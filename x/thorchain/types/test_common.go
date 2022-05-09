@@ -36,7 +36,7 @@ func GetRandomValidatorNode(status NodeStatus) NodeAccount {
 	}
 	addr, _ := pubKeys.Secp256k1.GetThorAddress()
 	bondAddr := common.Address(addr.String())
-	na := NewNodeAccount(addr, status, pubKeys, k, cosmos.NewUint(100*common.One), bondAddr, 1)
+	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
@@ -61,7 +61,7 @@ func GetRandomVaultNode(status NodeStatus) NodeAccount {
 	}
 	addr, _ := pubKeys.Secp256k1.GetThorAddress()
 	bondAddr := common.Address(addr.String())
-	na := NewNodeAccount(addr, status, pubKeys, k, cosmos.NewUint(100*common.One), bondAddr, 1)
+	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
@@ -141,6 +141,14 @@ func GetRandomTHORAddress() common.Address {
 	str, _ := common.ConvertAndEncode(cmd.Bech32PrefixAccAddr, crypto.AddressHash([]byte(name)))
 	thor, _ := common.NewAddress(str)
 	return thor
+}
+
+// GetRandomTERRAAddress will just create a random terra address used for test purpose
+func GetRandomAZTECAddress() common.Address {
+	name := common.RandStringBytesMask(10)
+	str, _ := common.ConvertAndEncode("aztec", crypto.AddressHash([]byte(name)))
+	aztec, _ := common.NewAddress(str)
+	return aztec
 }
 
 // GetRandomBNBAddress will just create a random bnb address used for test purpose

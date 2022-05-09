@@ -263,3 +263,5 @@ replace (
 	github.com/tendermint/go-amino => github.com/binance-chain/bnc-go-amino v0.14.1-binance.1
 	github.com/zondax/ledger-go => github.com/binance-chain/ledger-go v0.9.1
 )
+
+replace gitlab.com/mayachain/thornode => ./

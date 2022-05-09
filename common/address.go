@@ -35,10 +35,12 @@ func NewAddress(address string) (Address, error) {
 	}
 
 	// Check bech32 addresses, would succeed any string bech32 encoded (e.g. BNB, TERRA, ATOM)
+	fmt.Println("NewAddress: ", address)
 	_, _, err := bech32.Decode(address)
 	if err == nil {
 		return Address(address), nil
 	}
+	fmt.Println(err)
 
 	// Check other BTC address formats with mainnet
 	_, err = btcutil.DecodeAddress(address, &chaincfg.MainNetParams)
@@ -228,6 +230,10 @@ func (addr Address) IsChain(chain Chain) bool {
 		// Note: Terra does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "terra"
+	case AZTECChain:
+		// Note: Terra does not use a special prefix for testnet
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "aztec" || prefix == "terra" || prefix == "aztecvaloper" || prefix == "terravaloper"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
@@ -331,6 +337,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 			return TestNet
 		}
 	case TERRAChain:
+	case AZTECChain:
 		return currentNetwork
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())

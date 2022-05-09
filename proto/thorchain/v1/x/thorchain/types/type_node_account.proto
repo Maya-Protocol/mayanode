@@ -5,7 +5,7 @@ option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
 option (gogoproto.goproto_stringer_all) = false;
 option (gogoproto.stringer_all)         = false;
 option (gogoproto.goproto_getters_all) = false;
-  
+
 import "thorchain/v1/common/common.proto";
 import "gogoproto/gogo.proto";
 
@@ -31,6 +31,7 @@ message NodeAccount {
   bytes node_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   NodeStatus status = 2;
   common.PubKeySet pub_key_set = 3 [(gogoproto.nullable) = false];
+  string aztec_address = 16 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string validator_cons_pub_key = 4;
   string bond = 5 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   int64 active_block_height = 6;
