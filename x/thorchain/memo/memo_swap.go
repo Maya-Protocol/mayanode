@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type SwapMemo struct {

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 )
 
 type TxIn struct {

@@ -1,6 +1,6 @@
 package blockscanner
 
-import "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
+import "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 
 type DummyFetcher struct {
 	Tx  types.TxIn

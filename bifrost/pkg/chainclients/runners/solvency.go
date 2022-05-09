@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // SolvencyCheckProvider methods that a SolvencyChecker implementation should have

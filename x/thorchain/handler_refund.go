@@ -3,7 +3,7 @@ package thorchain
 import (
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // RefundHandler a handle to process tx that had refund memo

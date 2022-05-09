@@ -3,7 +3,7 @@ package types
 import (
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewMsgSetVersion is a constructor function for NewMsgSetVersion

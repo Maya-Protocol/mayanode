@@ -8,8 +8,8 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -28,7 +28,7 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type MsgSwitch struct {
 	Tx          common.Tx                                     `protobuf:"bytes,1,opt,name=tx,proto3" json:"tx"`
-	Destination gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=destination,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"destination,omitempty"`
+	Destination gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=destination,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"destination,omitempty"`
 	Signer      github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,3,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
 }
 

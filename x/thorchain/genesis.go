@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	abci "github.com/tendermint/tendermint/abci/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // NewGenesisState create a new instance of GenesisState

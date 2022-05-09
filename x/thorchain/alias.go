@@ -3,8 +3,8 @@ package thorchain
 import (
 	"github.com/cosmos/cosmos-sdk/codec"
 
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (

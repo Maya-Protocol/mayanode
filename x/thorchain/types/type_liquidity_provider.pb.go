@@ -8,8 +8,8 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -28,14 +28,14 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type LiquidityProvider struct {
 	Asset              common.Asset                                 `protobuf:"bytes,1,opt,name=asset,proto3" json:"asset"`
-	RuneAddress        gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,2,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"rune_address,omitempty"`
-	AssetAddress       gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"asset_address,omitempty"`
+	RuneAddress        gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,2,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"rune_address,omitempty"`
+	AssetAddress       gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"asset_address,omitempty"`
 	LastAddHeight      int64                                        `protobuf:"varint,4,opt,name=last_add_height,json=lastAddHeight,proto3" json:"last_add_height,omitempty"`
 	LastWithdrawHeight int64                                        `protobuf:"varint,5,opt,name=last_withdraw_height,json=lastWithdrawHeight,proto3" json:"last_withdraw_height,omitempty"`
 	Units              github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,6,opt,name=units,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"units"`
 	PendingRune        github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,7,opt,name=pending_rune,json=pendingRune,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"pending_rune"`
 	PendingAsset       github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,8,opt,name=pending_asset,json=pendingAsset,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"pending_asset"`
-	PendingTxID        gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,9,opt,name=pending_tx_Id,json=pendingTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"pending_tx_Id,omitempty"`
+	PendingTxID        gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,9,opt,name=pending_tx_Id,json=pendingTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"pending_tx_Id,omitempty"`
 	RuneDepositValue   github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,10,opt,name=rune_deposit_value,json=runeDepositValue,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"rune_deposit_value"`
 	AssetDepositValue  github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,11,opt,name=asset_deposit_value,json=assetDepositValue,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"asset_deposit_value"`
 }

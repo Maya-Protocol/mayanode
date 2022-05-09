@@ -9,7 +9,7 @@ import (
 	"github.com/tendermint/tendermint/crypto/ed25519"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }

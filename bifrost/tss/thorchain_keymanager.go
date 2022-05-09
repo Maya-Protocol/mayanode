@@ -4,7 +4,7 @@ import (
 	"gitlab.com/thorchain/binance-sdk/keys"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // ThorchainKeyManager it is a composite of binance chain keymanager

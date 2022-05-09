@@ -7,8 +7,8 @@ import (
 	fmt "fmt"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -28,15 +28,15 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type TxOutItem struct {
-	Chain       gitlab_com_thorchain_thornode_common.Chain   `protobuf:"bytes,1,opt,name=chain,proto3,casttype=gitlab.com/thorchain/thornode/common.Chain" json:"chain,omitempty"`
-	ToAddress   gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,2,opt,name=to_address,json=toAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"to_address,omitempty"`
-	VaultPubKey gitlab_com_thorchain_thornode_common.PubKey  `protobuf:"bytes,3,opt,name=vault_pub_key,json=vaultPubKey,proto3,casttype=gitlab.com/thorchain/thornode/common.PubKey" json:"vault_pub_key,omitempty"`
+	Chain       gitlab_com_thorchain_thornode_common.Chain   `protobuf:"bytes,1,opt,name=chain,proto3,casttype=gitlab.com/mayachain/thornode/common.Chain" json:"chain,omitempty"`
+	ToAddress   gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,2,opt,name=to_address,json=toAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"to_address,omitempty"`
+	VaultPubKey gitlab_com_thorchain_thornode_common.PubKey  `protobuf:"bytes,3,opt,name=vault_pub_key,json=vaultPubKey,proto3,casttype=gitlab.com/mayachain/thornode/common.PubKey" json:"vault_pub_key,omitempty"`
 	Coin        common.Coin                                  `protobuf:"bytes,4,opt,name=coin,proto3" json:"coin"`
 	Memo        string                                       `protobuf:"bytes,5,opt,name=memo,proto3" json:"memo,omitempty"`
-	MaxGas      gitlab_com_thorchain_thornode_common.Gas     `protobuf:"bytes,6,rep,name=max_gas,json=maxGas,proto3,castrepeated=gitlab.com/thorchain/thornode/common.Gas" json:"max_gas"`
+	MaxGas      gitlab_com_thorchain_thornode_common.Gas     `protobuf:"bytes,6,rep,name=max_gas,json=maxGas,proto3,castrepeated=gitlab.com/mayachain/thornode/common.Gas" json:"max_gas"`
 	GasRate     int64                                        `protobuf:"varint,7,opt,name=gas_rate,json=gasRate,proto3" json:"gas_rate,omitempty"`
-	InHash      gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,8,opt,name=in_hash,json=inHash,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"in_hash,omitempty"`
-	OutHash     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,9,opt,name=out_hash,json=outHash,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"out_hash,omitempty"`
+	InHash      gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,8,opt,name=in_hash,json=inHash,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"in_hash,omitempty"`
+	OutHash     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,9,opt,name=out_hash,json=outHash,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"out_hash,omitempty"`
 	ModuleName  string                                       `protobuf:"bytes,10,opt,name=module_name,json=-,proto3" json:"-"`
 }
 

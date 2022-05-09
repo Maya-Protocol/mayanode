@@ -5,23 +5,23 @@
 The default image will start a fullnode:
 
 ```bash
-docker run -e NET=mainnet registry.gitlab.com/thorchain/thornode:chaosnet-multichain
+docker run -e NET=mainnet registry.gitlab.com/mayachain/thornode:chaosnet-multichain
 ```
 
 Since this image tag contains the latest version of THORNode, the node can auto update by simply placing this in a loop to re-pull the image on exit:
 
 ```bash
 while true; do
-  docker pull registry.gitlab.com/thorchain/thornode:chaosnet-multichain
-  docker run -e NET=mainnet registry.gitlab.com/thorchain/thornode:chaosnet-multichain
+  docker pull registry.gitlab.com/mayachain/thornode:chaosnet-multichain
+  docker run -e NET=mainnet registry.gitlab.com/mayachain/thornode:chaosnet-multichain
 do
 ```
 
 The above commands also apply to `testnet` and `stagenet` by simply using the respective image (in these cases `-e NET=...` is not required):
 
 ```code
-testnet  => registry.gitlab.com/thorchain/thornode:testnet
-stagenet => registry.gitlab.com/thorchain/thornode:stagenet
+testnet  => registry.gitlab.com/mayachain/thornode:testnet
+stagenet => registry.gitlab.com/mayachain/thornode:stagenet
 ```
 
 ## Validator

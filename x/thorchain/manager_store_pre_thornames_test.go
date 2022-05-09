@@ -1,7 +1,7 @@
 package thorchain
 
 import (
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 	. "gopkg.in/check.v1"
 )
 

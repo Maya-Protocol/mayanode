@@ -4,19 +4,19 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/dogecoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/binance"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/bitcoin"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/bitcoincash"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/ethereum"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/litecoin"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/terra"
-	"gitlab.com/thorchain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoincash"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/litecoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra"
+	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // LoadChains returns chain clients from chain configuration

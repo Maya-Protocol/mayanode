@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // GetKeygenBlock retrieves keygen request for the given block height from thorchain

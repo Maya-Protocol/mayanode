@@ -10,7 +10,7 @@ import (
 	maddr "github.com/multiformats/go-multiaddr"
 	"github.com/spf13/viper"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type Configuration struct {

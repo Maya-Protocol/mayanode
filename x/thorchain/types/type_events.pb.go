@@ -8,8 +8,8 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -220,12 +220,12 @@ func (m *EventSwap) GetEmitAsset() common.Coin {
 type EventAddLiquidity struct {
 	Pool          common.Asset                                 `protobuf:"bytes,1,opt,name=pool,proto3" json:"pool"`
 	ProviderUnits github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,2,opt,name=provider_units,json=providerUnits,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"provider_units"`
-	RuneAddress   gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"rune_address,omitempty"`
+	RuneAddress   gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"rune_address,omitempty"`
 	RuneAmount    github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,4,opt,name=rune_amount,json=runeAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"rune_amount"`
 	AssetAmount   github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,5,opt,name=asset_amount,json=assetAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"asset_amount"`
-	RuneTxID      gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,6,opt,name=rune_tx_id,json=runeTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"rune_tx_id,omitempty"`
-	AssetTxID     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,7,opt,name=asset_tx_id,json=assetTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"asset_tx_id,omitempty"`
-	AssetAddress  gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,8,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"asset_address,omitempty"`
+	RuneTxID      gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,6,opt,name=rune_tx_id,json=runeTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"rune_tx_id,omitempty"`
+	AssetTxID     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,7,opt,name=asset_tx_id,json=assetTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"asset_tx_id,omitempty"`
+	AssetAddress  gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,8,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"asset_address,omitempty"`
 }
 
 func (m *EventAddLiquidity) Reset()         { *m = EventAddLiquidity{} }
@@ -364,12 +364,12 @@ func (m *EventWithdraw) GetInTx() common.Tx {
 type EventPendingLiquidity struct {
 	Pool         common.Asset                                 `protobuf:"bytes,1,opt,name=pool,proto3" json:"pool"`
 	PendingType  PendingLiquidityType                         `protobuf:"varint,2,opt,name=pending_type,json=pendingType,proto3,enum=types.PendingLiquidityType" json:"pending_type,omitempty"`
-	RuneAddress  gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"rune_address,omitempty"`
+	RuneAddress  gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,3,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"rune_address,omitempty"`
 	RuneAmount   github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,4,opt,name=rune_amount,json=runeAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"rune_amount"`
-	AssetAddress gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,5,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"asset_address,omitempty"`
+	AssetAddress gitlab_com_thorchain_thornode_common.Address `protobuf:"bytes,5,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"asset_address,omitempty"`
 	AssetAmount  github_com_cosmos_cosmos_sdk_types.Uint      `protobuf:"bytes,6,opt,name=asset_amount,json=assetAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"asset_amount"`
-	RuneTxID     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,7,opt,name=rune_tx_id,json=runeTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"rune_tx_id,omitempty"`
-	AssetTxID    gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,8,opt,name=asset_tx_id,json=assetTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"asset_tx_id,omitempty"`
+	RuneTxID     gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,7,opt,name=rune_tx_id,json=runeTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"rune_tx_id,omitempty"`
+	AssetTxID    gitlab_com_thorchain_thornode_common.TxID    `protobuf:"bytes,8,opt,name=asset_tx_id,json=assetTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"asset_tx_id,omitempty"`
 }
 
 func (m *EventPendingLiquidity) Reset()         { *m = EventPendingLiquidity{} }
@@ -1068,7 +1068,7 @@ func (m *EventSlash) GetSlashAmount() []PoolAmt {
 }
 
 type EventErrata struct {
-	TxID  gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID  gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 	Pools PoolMods                                  `protobuf:"bytes,2,rep,name=pools,proto3,castrepeated=PoolMods" json:"pools"`
 }
 
@@ -1120,7 +1120,7 @@ func (m *EventErrata) GetPools() PoolMods {
 }
 
 type EventFee struct {
-	TxID       gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID       gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 	Fee        common.Fee                                `protobuf:"bytes,2,opt,name=fee,proto3" json:"fee"`
 	SynthUnits github_com_cosmos_cosmos_sdk_types.Uint   `protobuf:"bytes,3,opt,name=synth_units,json=synthUnits,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"synth_units"`
 }
@@ -1173,7 +1173,7 @@ func (m *EventFee) GetFee() common.Fee {
 }
 
 type EventOutbound struct {
-	InTxID gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=in_tx_id,json=inTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"in_tx_id,omitempty"`
+	InTxID gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=in_tx_id,json=inTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"in_tx_id,omitempty"`
 	Tx     common.Tx                                 `protobuf:"bytes,2,opt,name=tx,proto3" json:"tx"`
 }
 
@@ -1225,7 +1225,7 @@ func (m *EventOutbound) GetTx() common.Tx {
 }
 
 type EventTssKeygenMetric struct {
-	PubKey           gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,1,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/thorchain/thornode/common.PubKey" json:"pub_key,omitempty"`
+	PubKey           gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,1,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/mayachain/thornode/common.PubKey" json:"pub_key,omitempty"`
 	MedianDurationMs int64                                       `protobuf:"varint,2,opt,name=median_duration_ms,json=medianDurationMs,proto3" json:"median_duration_ms,omitempty"`
 }
 
@@ -1277,7 +1277,7 @@ func (m *EventTssKeygenMetric) GetMedianDurationMs() int64 {
 }
 
 type EventTssKeysignMetric struct {
-	TxID             gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID             gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 	MedianDurationMs int64                                     `protobuf:"varint,2,opt,name=median_duration_ms,json=medianDurationMs,proto3" json:"median_duration_ms,omitempty"`
 }
 
@@ -1442,9 +1442,9 @@ func (m *EventPoolBalanceChanged) GetReason() string {
 
 type EventSwitch struct {
 	ToAddress   github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,1,opt,name=to_address,json=toAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"to_address,omitempty"`
-	FromAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=from_address,json=fromAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"from_address,omitempty"`
+	FromAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=from_address,json=fromAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"from_address,omitempty"`
 	Burn        common.Coin                                   `protobuf:"bytes,3,opt,name=burn,proto3" json:"burn"`
-	TxID        gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,4,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID        gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,4,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 }
 
 func (m *EventSwitch) Reset()         { *m = EventSwitch{} }
@@ -1510,9 +1510,9 @@ func (m *EventSwitch) GetTxID() gitlab_com_thorchain_thornode_common.TxID {
 
 type EventSwitchV87 struct {
 	ToAddress   github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,1,opt,name=to_address,json=toAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"to_address,omitempty"`
-	FromAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=from_address,json=fromAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"from_address,omitempty"`
+	FromAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=from_address,json=fromAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"from_address,omitempty"`
 	Burn        common.Coin                                   `protobuf:"bytes,3,opt,name=burn,proto3" json:"burn"`
-	TxID        gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,4,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID        gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,4,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 	Mint        github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,5,opt,name=mint,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"mint"`
 }
 
@@ -1579,8 +1579,8 @@ func (m *EventSwitchV87) GetTxID() gitlab_com_thorchain_thornode_common.TxID {
 
 type EventTHORName struct {
 	Name            string                                        `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Chain           gitlab_com_thorchain_thornode_common.Chain    `protobuf:"bytes,2,opt,name=chain,proto3,casttype=gitlab.com/thorchain/thornode/common.Chain" json:"chain,omitempty"`
-	Address         gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,3,opt,name=address,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"address,omitempty"`
+	Chain           gitlab_com_thorchain_thornode_common.Chain    `protobuf:"bytes,2,opt,name=chain,proto3,casttype=gitlab.com/mayachain/thornode/common.Chain" json:"chain,omitempty"`
+	Address         gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,3,opt,name=address,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"address,omitempty"`
 	RegistrationFee github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,4,opt,name=registration_fee,json=registrationFee,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"registration_fee"`
 	FundAmt         github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,5,opt,name=fund_amt,json=fundAmt,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"fund_amt"`
 	Expire          int64                                         `protobuf:"varint,6,opt,name=expire,proto3" json:"expire,omitempty"`

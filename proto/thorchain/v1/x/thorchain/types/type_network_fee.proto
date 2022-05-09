@@ -1,7 +1,7 @@
 syntax = "proto3";
 package types;
 
-option go_package = "gitlab.com/thorchain/thornode/x/thorchain/types";
+option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
 
 import "gogoproto/gogo.proto";
 
@@ -12,7 +12,7 @@ import "gogoproto/gogo.proto";
 // should be 37500, for multiple coin , Transaction size should the number of
 // coins
 message NetworkFee {
-  string chain = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Chain"];
+  string chain = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Chain"];
   uint64 transaction_size = 2;
   uint64 transaction_fee_rate = 3;
 }

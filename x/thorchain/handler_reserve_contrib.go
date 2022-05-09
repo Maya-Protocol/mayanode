@@ -5,7 +5,7 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // ReserveContributorHandler is handler to process MsgReserveContributor

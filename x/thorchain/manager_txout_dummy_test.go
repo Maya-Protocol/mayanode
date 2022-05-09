@@ -1,8 +1,8 @@
 package thorchain
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // TxOutStoreDummy is going to manage all the outgoing tx

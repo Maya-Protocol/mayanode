@@ -7,10 +7,10 @@ import (
 
 	svrcmd "github.com/cosmos/cosmos-sdk/server/cmd"
 
-	"gitlab.com/thorchain/thornode/app"
-	prefix "gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/cmd/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/app"
+	prefix "gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/cmd/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func main() {

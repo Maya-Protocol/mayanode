@@ -8,8 +8,8 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -31,9 +31,9 @@ type MsgAddLiquidity struct {
 	Asset                common.Asset                                  `protobuf:"bytes,2,opt,name=asset,proto3" json:"asset"`
 	AssetAmount          github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,3,opt,name=asset_amount,json=assetAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"asset_amount"`
 	RuneAmount           github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,4,opt,name=rune_amount,json=runeAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"rune_amount"`
-	RuneAddress          gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,5,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"rune_address,omitempty"`
-	AssetAddress         gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,6,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"asset_address,omitempty"`
-	AffiliateAddress     gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,7,opt,name=affiliate_address,json=affiliateAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"affiliate_address,omitempty"`
+	RuneAddress          gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,5,opt,name=rune_address,json=runeAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"rune_address,omitempty"`
+	AssetAddress         gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,6,opt,name=asset_address,json=assetAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"asset_address,omitempty"`
+	AffiliateAddress     gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,7,opt,name=affiliate_address,json=affiliateAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"affiliate_address,omitempty"`
 	AffiliateBasisPoints github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,8,opt,name=affiliate_basis_points,json=affiliateBasisPoints,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"affiliate_basis_points"`
 	Signer               github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,9,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/rest"
 	"github.com/gorilla/mux"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/query"
+	"gitlab.com/mayachain/thornode/x/thorchain/query"
 )
 
 // Ping - endpoint to check that the API is up and available

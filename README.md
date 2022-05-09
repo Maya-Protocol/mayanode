@@ -1,8 +1,8 @@
 <!-- markdownlint-disable MD041 -->
 
-[![pipeline status](https://gitlab.com/thorchain/thornode/badges/develop/pipeline.svg)](https://gitlab.com/thorchain/thornode/commits/develop)
-[![coverage report](https://gitlab.com/thorchain/thornode/badges/develop/coverage.svg)](https://gitlab.com/thorchain/thornode/-/commits/develop)
-[![Go Report Card](https://goreportcard.com/badge/gitlab.com/thorchain/thornode)](https://goreportcard.com/report/gitlab.com/thorchain/thornode)
+[![pipeline status](https://gitlab.com/mayachain/thornode/badges/develop/pipeline.svg)](https://gitlab.com/mayachain/thornode/commits/develop)
+[![coverage report](https://gitlab.com/mayachain/thornode/badges/develop/coverage.svg)](https://gitlab.com/mayachain/thornode/-/commits/develop)
+[![Go Report Card](https://goreportcard.com/badge/gitlab.com/mayachain/thornode)](https://goreportcard.com/report/gitlab.com/mayachain/thornode)
 
 # THORChain
 
@@ -13,7 +13,7 @@
 > This repo mirrors from THORChain Gitlab to Github.
 > To contribute, please contact the team and commit to the Gitlab repo:
 >
-> https://gitlab.com/thorchain/thornode
+> https://gitlab.com/mayachain/thornode
 
 ---
 
@@ -211,7 +211,7 @@ go build -tags cgo,ledger
 
 ### How to contribute
 
-- Create an issue or find an existing issue on https://gitlab.com/thorchain/thornode/-/issues
+- Create an issue or find an existing issue on https://gitlab.com/mayachain/thornode/-/issues
 - About to work on an issue? Start a conversation at #Thornode channel on [discord](https://discord.gg/kvZhpEtHAw)
 - Assign the issue to yourself
 - Create a branch using the issue id, for example if the issue you are working on is 600, then create a branch call `600-issue` , this way , gitlab will link your PR with the issue
@@ -228,7 +228,7 @@ If you find a vulnerability in THORNode, please submit it for a bounty according
 ### the semantic version and release
 
 THORNode manage changelog entry the same way like gitlab, refer to (https://docs.gitlab.com/ee/development/changelog.html) for more detail. Once a merge request get merged into master branch,
-if the merge request upgrade the [version](https://gitlab.com/thorchain/thornode/-/blob/master/version), then a new release will be created automatically, and the repository will be tagged with
+if the merge request upgrade the [version](https://gitlab.com/mayachain/thornode/-/blob/master/version), then a new release will be created automatically, and the repository will be tagged with
 the new version by the release tool.
 
 ### How to generate a changelog entry

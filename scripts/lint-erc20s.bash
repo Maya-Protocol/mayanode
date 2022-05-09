@@ -1,6 +1,6 @@
 #!/bin/bash
 
-curl -s https://gitlab.com/thorchain/thornode/-/raw/develop/bifrost/pkg/chainclients/ethereum/token_list.json | jq -r '.tokens[] | .address | ascii_downcase' | sort -n | uniq -u >/tmp/orig_erc20_token_list.txt
+curl -s https://gitlab.com/mayachain/thornode/-/raw/develop/bifrost/pkg/chainclients/ethereum/token_list.json | jq -r '.tokens[] | .address | ascii_downcase' | sort -n | uniq -u >/tmp/orig_erc20_token_list.txt
 
 jq -r '.tokens[] | .address | ascii_downcase' <bifrost/pkg/chainclients/ethereum/token_list.json | uniq -u >/tmp/modified_erc20_token_list.txt
 

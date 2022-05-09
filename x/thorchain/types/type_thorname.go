@@ -6,7 +6,7 @@ import (
 
 	b64 "encoding/base64"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // NewTHORName create a new instance of network fee

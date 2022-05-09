@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // NetworkMgrV76 is going to manage the vaults
@@ -843,7 +843,7 @@ func (vm *NetworkMgrV76) getPoolShare(incentiveCurve int64, totalProvidedLiquidi
 		0 : 100%
 		33% : 50% <- need to be 50% to match node rewards, when 33% is pooled
 		50% : 0%
-		https://gitlab.com/thorchain/thornode/-/issues/693
+		https://gitlab.com/mayachain/thornode/-/issues/693
 	*/
 	if incentiveCurve <= 0 {
 		incentiveCurve = 1

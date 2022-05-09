@@ -1,7 +1,7 @@
 package keeperv1
 
 import (
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 	. "gopkg.in/check.v1"
 )
 
