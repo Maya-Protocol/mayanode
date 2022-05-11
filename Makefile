@@ -160,3 +160,11 @@ ps-mocknet-cluster:
 	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
 
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
+
+update-thornode:
+	git remote add thorchain git@gitlab.com:thorchain/thornode.git
+	git fetch thorchain develop
+	git checkout -b update-thornode
+	git reset --hard thorchain/develop
+	# $(shell rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/thorchain/thornode@gitlab.com/mayachain/thornode@g')
+	git remote rm thorchain
