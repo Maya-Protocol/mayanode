@@ -160,3 +160,6 @@ ps-mocknet-cluster:
 	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
 
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
+
+update-thornode:
+	@./scripts/update-thornode.bash
