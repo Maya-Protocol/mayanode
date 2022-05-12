@@ -17,16 +17,16 @@ import (
 	"github.com/ethereum/go-ethereum/ethclient"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/ethereum/types"
-	"gitlab.com/thorchain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 type BlockScannerTestSuite struct {

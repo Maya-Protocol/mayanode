@@ -37,7 +37,7 @@ iptables -A INPUT -p tcp  --match multiport --dports 8545,30301,30303,28443 -j A
 ## Clone thornode
 
 ```bash
-git clone --single-branch --branch develop https://gitlab.com/thorchain/thornode.git ~/thornode
+git clone --single-branch --branch develop https://gitlab.com/mayachain/thornode.git ~/thornode
 ```
 
 This will get from master branch , likely it is not the one you want to use , so checkout the `branch` you would like to test. Here let's assume you will testing `develop` branch

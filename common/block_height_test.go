@@ -8,7 +8,7 @@ import (
 	tmproto "github.com/tendermint/tendermint/proto/tendermint/types"
 	dbm "github.com/tendermint/tm-db"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 type BlockHeightSuite struct{}

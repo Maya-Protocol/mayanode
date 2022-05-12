@@ -3,7 +3,7 @@ package binance
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type MetadataSuite struct{}

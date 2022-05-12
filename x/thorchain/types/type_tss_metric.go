@@ -3,8 +3,8 @@ package types
 import (
 	"sort"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewTssKeygenMetric create a new instance of TssKeygenMetric

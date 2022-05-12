@@ -3,8 +3,8 @@ package keeperv1
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func (k KVStore) setChainContract(ctx cosmos.Context, key string, record ChainContract) {

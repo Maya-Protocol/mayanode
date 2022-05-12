@@ -11,8 +11,8 @@ import (
 	ecore "github.com/ethereum/go-ethereum/core"
 	etypes "github.com/ethereum/go-ethereum/core/types"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 type SignedTxItem struct {

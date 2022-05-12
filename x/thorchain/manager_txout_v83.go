@@ -7,10 +7,10 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // TxOutStorageV83 is going to manage all the outgoing tx
@@ -398,7 +398,7 @@ func (tos *TxOutStorageV83) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 						// rather than RuneReimbursementForAssetWithdrawal. Currently the constant
 						// product rule is violated and there is a small decrease in the LUVI
 						// index, a price-independent measure of value. See:
-						// https://gitlab.com/thorchain/thornode/-/issues/1155
+						// https://gitlab.com/mayachain/thornode/-/issues/1155
 					}
 
 					outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, assetFee) // Deduct Asset fee

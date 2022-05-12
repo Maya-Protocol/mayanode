@@ -14,13 +14,13 @@ import (
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/terra/wasm"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra/wasm"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/common"
 
-	"gitlab.com/thorchain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/cmd"
 	. "gopkg.in/check.v1"
 )
 

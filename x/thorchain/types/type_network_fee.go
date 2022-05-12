@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // NewNetworkFee create a new instance of network fee

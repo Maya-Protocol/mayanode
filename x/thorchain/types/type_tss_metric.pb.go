@@ -8,7 +8,7 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -78,7 +78,7 @@ func (m *NodeTssTime) GetTssTime() int64 {
 }
 
 type TssKeygenMetric struct {
-	PubKey       gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,1,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/thorchain/thornode/common.PubKey" json:"pub_key,omitempty"`
+	PubKey       gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,1,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/mayachain/thornode/common.PubKey" json:"pub_key,omitempty"`
 	NodeTssTimes []NodeTssTime                               `protobuf:"bytes,2,rep,name=node_tss_times,json=nodeTssTimes,proto3" json:"node_tss_times"`
 }
 
@@ -130,7 +130,7 @@ func (m *TssKeygenMetric) GetNodeTssTimes() []NodeTssTime {
 }
 
 type TssKeysignMetric struct {
-	TxID         gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"tx_id,omitempty"`
+	TxID         gitlab_com_thorchain_thornode_common.TxID `protobuf:"bytes,1,opt,name=tx_id,json=txId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"tx_id,omitempty"`
 	NodeTssTimes []NodeTssTime                             `protobuf:"bytes,2,rep,name=node_tss_times,json=nodeTssTimes,proto3" json:"node_tss_times"`
 }
 

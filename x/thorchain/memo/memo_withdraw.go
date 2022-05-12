@@ -3,9 +3,9 @@ package thorchain
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type WithdrawLiquidityMemo struct {

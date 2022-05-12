@@ -12,11 +12,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	types2 "github.com/cosmos/cosmos-sdk/types"
 	abci "github.com/tendermint/tendermint/abci/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	q "gitlab.com/thorchain/thornode/x/thorchain/query"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	q "gitlab.com/mayachain/thornode/x/thorchain/query"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // NewQuerier is the module level router for state queries

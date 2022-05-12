@@ -1,4 +1,4 @@
-module gitlab.com/thorchain/thornode
+module gitlab.com/mayachain/thornode
 
 go 1.17
 

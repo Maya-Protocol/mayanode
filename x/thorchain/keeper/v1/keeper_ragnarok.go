@@ -3,8 +3,8 @@ package keeperv1
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 func (k KVStore) setRagnarokWithdrawPosition(ctx cosmos.Context, key string, record RagnarokWithdrawPosition) {

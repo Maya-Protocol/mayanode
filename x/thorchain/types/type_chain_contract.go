@@ -3,7 +3,7 @@ package types
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // NewChainContract create a new instance of ChainContract

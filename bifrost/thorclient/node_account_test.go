@@ -7,7 +7,7 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/config"
 )
 
 type NodeAccountSuite struct {
