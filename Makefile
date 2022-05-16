@@ -124,40 +124,40 @@ pull:
 # ------------------------------ Single Node Mocknet ------------------------------
 
 cli-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml run --rm cli
+	@docker compose -f build/docker/docker-compose.yml run --rm cli
 
 run-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
 
 stop-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down -v
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down -v
 
 build-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build
 
 ps-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard images
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard images
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
 
 logs-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet logs -f thornode bifrost
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet logs -f thornode bifrost
 
 reset-mocknet: stop-mocknet run-mocknet
 
 # ------------------------------ Multi Node Mocknet ------------------------------
 
 run-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard up -d
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard up -d
 
 stop-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard down -v
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard down -v
 
 build-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build
 
 ps-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard images
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard images
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
 
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
 
