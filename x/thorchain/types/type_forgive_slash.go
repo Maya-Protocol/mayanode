@@ -3,9 +3,15 @@ package types
 import (
 	"errors"
 
+<<<<<<< HEAD
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+=======
+	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/thorchain/thornode/constants"
+>>>>>>> a82532040 (WIP Add base slasher)
 )
 
 // NewForgiveSlashVoter create a new instance of ForgiveSlashVoter

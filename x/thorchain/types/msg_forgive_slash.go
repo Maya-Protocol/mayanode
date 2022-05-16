@@ -1,8 +1,13 @@
 package types
 
 import (
+<<<<<<< HEAD
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+=======
+	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/thorchain/thornode/common/cosmos"
+>>>>>>> a82532040 (WIP Add base slasher)
 )
 
 var _ cosmos.Msg = &MsgForgiveSlash{}

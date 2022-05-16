@@ -582,6 +582,7 @@ func (s *SlasherV89) DecSlashPoints(ctx cosmos.Context, point int64, addresses .
 	}
 }
 
+<<<<<<< HEAD
 // IncSlashUnits will increase the given account's slash points
 func (s *SlasherV89) IncSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error {
 	// Get available slash ratio.
@@ -710,6 +711,24 @@ func (s *SlasherV89) DecSlashUnits(ctx cosmos.Context, asset common.Asset, units
 		}
 	}
 	return nil
+=======
+// ShadowIncSlashPoints will increase the given account's slash points
+func (s *SlasherV88) ShadowIncSlashPoints(ctx cosmos.Context, asset common.Asset, point int64, addresses ...cosmos.AccAddress) {
+	for _, addr := range addresses {
+		if err := s.keeper.ShadowIncNodeAccountSlashPoints(ctx, addr, asset, point); err != nil {
+			ctx.Logger().Error("fail to shadow increase node account slash point", "error", err, "address", addr.String())
+		}
+	}
+}
+
+// ShadowDecSlashPoints will decrease the given account's slash points
+func (s *SlasherV88) ShadowDecSlashPoints(ctx cosmos.Context, asset common.Asset, point int64, addresses ...cosmos.AccAddress) {
+	for _, addr := range addresses {
+		if err := s.keeper.ShadowDecNodeAccountSlashPoints(ctx, addr, asset, point); err != nil {
+			ctx.Logger().Error("fail to shadow decrease node account slash point", "error", err, "address", addr.String())
+		}
+	}
+>>>>>>> a82532040 (WIP Add base slasher)
 }
 
 // adjustPoolForSlashedAsset - deduct the asset coin amount from the pool and

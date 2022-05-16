@@ -3,7 +3,11 @@ package keeperv1
 import (
 	"fmt"
 
+<<<<<<< HEAD
 	"gitlab.com/mayachain/thornode/common/cosmos"
+=======
+	"gitlab.com/thorchain/thornode/common/cosmos"
+>>>>>>> a82532040 (WIP Add base slasher)
 )
 
 func (k KVStore) setForgiveSlashVoter(ctx cosmos.Context, key string, record ForgiveSlashVoter) {

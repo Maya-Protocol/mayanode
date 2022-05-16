@@ -44,11 +44,13 @@ while [ "$(find /tmp/shared -maxdepth 1 -type f -name 'node_*.json' | awk -F/ '{
 done
 
 if [ "$SEED" = "$(hostname)" ]; then
-  echo "Setting THORNode as genesis"
+  echo "Setting THORNode as genesis in genesissss222"
   if [ ! -f ~/.thornode/config/genesis.json ]; then
     # get a list of addresses (thor bech32)
     ADDRS=""
+    echo "in da if"
     for f in /tmp/shared/node_*.json; do
+      echo "found an address"
       ADDRS="$ADDRS,$(awk <"$f" '{print $1}')"
     done
     init_chain "$(echo "$ADDRS" | sed -e 's/^,*//')"
