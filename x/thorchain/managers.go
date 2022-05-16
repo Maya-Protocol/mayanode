@@ -115,7 +115,6 @@ type Slasher interface {
 	DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	IncSlashUnits(ctx cosmos.Context, asset common.Asset, point int64, addresses ...cosmos.AccAddress)
 	DecSlashUnits(ctx cosmos.Context, asset common.Asset, point int64, addresses ...cosmos.AccAddress)
-	ShadowDecSlashPoints(ctx cosmos.Context, asset common.Asset, point int64, addresses ...cosmos.AccAddress)
 }
 
 // YggManager define method to fund yggdrasil

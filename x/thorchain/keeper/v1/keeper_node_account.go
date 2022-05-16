@@ -244,6 +244,15 @@ func (k KVStore) GetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return record, err
 }
 
+// ShadowGetNodeAccountSlashPoints - get the slash points associated with the given
+// node address
+func (k KVStore) ShadowGetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	return record, err
+}
+
 // SetNodeAccountSlashPoints - set the slash points associated with the given
 // node address and uint
 func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, pts int64) {
@@ -302,6 +311,29 @@ func (k KVStore) IncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
+// ShadowIncNodeAccountSlashPoints - increments the slash points associated with the
+// given node address, uint and asset
+func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
+	current, err := k.ShadowGetNodeAccountSlashPoints(ctx, addr, asset)
+	if err != nil {
+		return err
+	}
+	k.ShadowSetNodeAccountSlashPoints(ctx, addr, asset, current+pts)
+
+	// TODO(kevinwkt): update telematics.
+	// metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+	// telemetry.IncrCounterWithLabels(
+	// 	[]string{"thornode", "point_slash"},
+	// 	float32(pts),
+	// 	append(
+	// 		metricLabels,
+	// 		telemetry.NewLabel("address", addr.String()),
+	// 	),
+	// )
+
+	return nil
+}
+
 // DecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
 func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, pts int64) error {
@@ -325,6 +357,34 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 			telemetry.NewLabel("address", addr.String()),
 		),
 	)
+
+	return nil
+}
+
+// ShadowDecNodeAccountSlashPoints - decrements the slash points associated with the
+// given node address and uint
+func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
+	current, err := k.ShadowGetNodeAccountSlashPoints(ctx, addr, asset)
+	if err != nil {
+		return err
+	}
+	k.ShadowSetNodeAccountSlashPoints(ctx, addr, asset, current-pts)
+
+	dec := pts
+	if dec > current {
+		dec = current
+	}
+
+	// TODO(kevinwkt): update telematics.
+	// metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+	// telemetry.IncrCounterWithLabels(
+	// 	[]string{"thornode", "point_slash_refund"},
+	// 	float32(dec),
+	// 	append(
+	// 		metricLabels,
+	// 		telemetry.NewLabel("address", addr.String()),
+	// 	),
+	// )
 
 	return nil
 }
