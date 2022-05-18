@@ -8,8 +8,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/types"
 	dogchaincfg "github.com/eager7/dogd/chaincfg"
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
-	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 )
 
 var (
