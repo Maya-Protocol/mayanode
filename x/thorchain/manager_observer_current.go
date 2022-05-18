@@ -3,9 +3,9 @@ package thorchain
 import (
 	"sort"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	keeper "gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	keeper "gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // ObserverMgrV1 implement a ObserverManager which will store the

@@ -11,13 +11,13 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/constants"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // BlockScannerFetcher define the methods a block scanner need to implement

@@ -17,13 +17,13 @@ import (
 	"github.com/spf13/cobra"
 	abci "github.com/tendermint/tendermint/abci/types"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/client/cli"
-	"gitlab.com/thorchain/thornode/x/thorchain/client/rest"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/client/cli"
+	"gitlab.com/mayachain/thornode/x/thorchain/client/rest"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // type check to ensure the interface is properly implemented

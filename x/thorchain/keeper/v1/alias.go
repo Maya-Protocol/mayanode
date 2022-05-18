@@ -1,7 +1,7 @@
 package keeperv1
 
 import (
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (

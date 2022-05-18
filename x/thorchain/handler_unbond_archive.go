@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func (h UnBondHandler) validateV81(ctx cosmos.Context, msg MsgUnBond) error {

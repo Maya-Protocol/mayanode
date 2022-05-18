@@ -22,15 +22,15 @@ import (
 	bmsg "gitlab.com/thorchain/binance-sdk/types/msg"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	bltypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	btypes "gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/binance/types"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	bltypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	btypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // SolvencyReporter is to report solvency info to THORNode

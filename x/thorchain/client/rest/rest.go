@@ -11,8 +11,8 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/rakyll/statik/fs"
 
-	_ "gitlab.com/thorchain/thornode/docs/statik"
-	"gitlab.com/thorchain/thornode/x/thorchain/query"
+	_ "gitlab.com/mayachain/thornode/docs/statik"
+	"gitlab.com/mayachain/thornode/x/thorchain/query"
 )
 
 const (

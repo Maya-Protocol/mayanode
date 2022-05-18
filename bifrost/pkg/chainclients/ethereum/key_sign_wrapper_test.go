@@ -10,12 +10,12 @@ import (
 	etypes "github.com/ethereum/go-ethereum/core/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/tss"
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/tss"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type ETHKeysignWrapperTestSuite struct {

@@ -15,7 +15,7 @@ Patch version , is backward compatible, usually changes only in bifrost
 1. Create a milestone using the release version
 2. Tag issues & PRs using the milestone, so we can identify which PR is on which version
 3. PRs need to get approved by #thornode-team and #thorsec, once get approved , merge to `develop` branch
-4. Once all PRs for a version have been merged , then create a tag from `develop` branch. for example: https://gitlab.com/thorchain/thornode/-/tags/v0.76.0
+4. Once all PRs for a version have been merged , then create a tag from `develop` branch. for example: https://gitlab.com/mayachain/thornode/-/tags/v0.76.0
 
 ## Test release candidate
 
@@ -44,31 +44,31 @@ Patch version , is backward compatible, usually changes only in bifrost
 ### testnet
 
 1. Raise a PR to merge all changes from `develop` branch -> `testnet` branch , once the PR get approved & merged , testnet image should be created automatically by pipeline
-   for example: https://gitlab.com/thorchain/thornode/-/pipelines/433627075
+   for example: https://gitlab.com/mayachain/thornode/-/pipelines/433627075
 2. If you click "build-thornode" pipeline step , you should be able to see the docker image has been build and tagged successfully
 
 ```logs
 Successfully built a15350678d3e
-Successfully tagged registry.gitlab.com/thorchain/thornode:testnet
-Successfully tagged registry.gitlab.com/thorchain/thornode:testnet-0
-Successfully tagged registry.gitlab.com/thorchain/thornode:testnet-0.77
-Successfully tagged registry.gitlab.com/thorchain/thornode:testnet-0.77.2
-Successfully tagged registry.gitlab.com/thorchain/thornode:8be434a
+Successfully tagged registry.gitlab.com/mayachain/thornode:testnet
+Successfully tagged registry.gitlab.com/mayachain/thornode:testnet-0
+Successfully tagged registry.gitlab.com/mayachain/thornode:testnet-0.77
+Successfully tagged registry.gitlab.com/mayachain/thornode:testnet-0.77.2
+Successfully tagged registry.gitlab.com/mayachain/thornode:8be434a
 ```
 
 ### chaosnet
 
 1. Raise a PR to merge all changes from `develop` branch -> `chaosnet-multichain` branch, once the PR get approved & merged, chaosnet image should be created automatically by pipeline
-   for example: https://gitlab.com/thorchain/thornode/-/pipelines/433627314
+   for example: https://gitlab.com/mayachain/thornode/-/pipelines/433627314
 2. Make sure "build-thornode" pipeline step is successful, when you click the step , inside you should be able to see
 
 ```logs
 Successfully built fdfd001f96ba
-Successfully tagged registry.gitlab.com/thorchain/thornode:chaosnet-multichain
-Successfully tagged registry.gitlab.com/thorchain/thornode:chaosnet-multichain-0
-Successfully tagged registry.gitlab.com/thorchain/thornode:chaosnet-multichain-0.77
-Successfully tagged registry.gitlab.com/thorchain/thornode:chaosnet-multichain-0.77.2
-Successfully tagged registry.gitlab.com/thorchain/thornode:d24c9bd
+Successfully tagged registry.gitlab.com/mayachain/thornode:chaosnet-multichain
+Successfully tagged registry.gitlab.com/mayachain/thornode:chaosnet-multichain-0
+Successfully tagged registry.gitlab.com/mayachain/thornode:chaosnet-multichain-0.77
+Successfully tagged registry.gitlab.com/mayachain/thornode:chaosnet-multichain-0.77.2
+Successfully tagged registry.gitlab.com/mayachain/thornode:d24c9bd
 ```
 
 ## Release to testnet

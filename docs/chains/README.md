@@ -18,7 +18,7 @@ Integrating a new chain into THORChain is inherently a risky process. THORChain 
 
 ### Phase II: Development, Testing, and Auditing
 
-4. **Chain Client Development Period:** Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/thorchain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/thorchain/node-launcher), and the [`smoke-test`](https://gitlab.com/thorchain/heimdall) repo.
+4. **Chain Client Development Period:** Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/mayachain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/thorchain/node-launcher), and the [`smoke-test`](https://gitlab.com/thorchain/heimdall) repo.
 
    1. All PRs should meet the public requirements set forth in [High-Level Software Requirements](#high-level-software-requirements).
 
@@ -59,7 +59,7 @@ Number of previous hard forks:
 
 ### High-level Software Requirements
 
-A new Chain Integration must include a pull request to [`thornode`](https://gitlab.com/thorchain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/thorchain/node-launcher), and the [`smoke-test`](https://gitlab.com/thorchain/heimdall) repo.
+A new Chain Integration must include a pull request to [`thornode`](https://gitlab.com/mayachain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/thorchain/node-launcher), and the [`smoke-test`](https://gitlab.com/thorchain/heimdall) repo.
 
 #### Thornode PR Requirements
 

@@ -8,7 +8,7 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -27,7 +27,7 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type MsgRefundTx struct {
 	Tx     ObservedTx                                    `protobuf:"bytes,1,opt,name=tx,proto3" json:"tx"`
-	InTxID gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,2,opt,name=in_tx_id,json=inTxId,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"in_tx_id,omitempty"`
+	InTxID gitlab_com_thorchain_thornode_common.TxID     `protobuf:"bytes,2,opt,name=in_tx_id,json=inTxId,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"in_tx_id,omitempty"`
 	Signer github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,3,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
 }
 

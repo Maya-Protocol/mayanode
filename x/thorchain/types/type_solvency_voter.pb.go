@@ -7,8 +7,8 @@ import (
 	fmt "fmt"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -26,10 +26,10 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type SolvencyVoter struct {
-	Id                   gitlab_com_thorchain_thornode_common.TxID   `protobuf:"bytes,1,opt,name=id,proto3,casttype=gitlab.com/thorchain/thornode/common.TxID" json:"id,omitempty"`
-	Chain                gitlab_com_thorchain_thornode_common.Chain  `protobuf:"bytes,2,opt,name=chain,proto3,casttype=gitlab.com/thorchain/thornode/common.Chain" json:"chain,omitempty"`
-	PubKey               gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,3,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/thorchain/thornode/common.PubKey" json:"pub_key,omitempty"`
-	Coins                gitlab_com_thorchain_thornode_common.Coins  `protobuf:"bytes,4,rep,name=coins,proto3,castrepeated=gitlab.com/thorchain/thornode/common.Coins" json:"coins"`
+	Id                   gitlab_com_thorchain_thornode_common.TxID   `protobuf:"bytes,1,opt,name=id,proto3,casttype=gitlab.com/mayachain/thornode/common.TxID" json:"id,omitempty"`
+	Chain                gitlab_com_thorchain_thornode_common.Chain  `protobuf:"bytes,2,opt,name=chain,proto3,casttype=gitlab.com/mayachain/thornode/common.Chain" json:"chain,omitempty"`
+	PubKey               gitlab_com_thorchain_thornode_common.PubKey `protobuf:"bytes,3,opt,name=pub_key,json=pubKey,proto3,casttype=gitlab.com/mayachain/thornode/common.PubKey" json:"pub_key,omitempty"`
+	Coins                gitlab_com_thorchain_thornode_common.Coins  `protobuf:"bytes,4,rep,name=coins,proto3,castrepeated=gitlab.com/mayachain/thornode/common.Coins" json:"coins"`
 	Height               int64                                       `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
 	ConsensusBlockHeight int64                                       `protobuf:"varint,6,opt,name=consensus_block_height,json=consensusBlockHeight,proto3" json:"consensus_block_height,omitempty"`
 	Signers              []string                                    `protobuf:"bytes,7,rep,name=signers,proto3" json:"signers,omitempty"`

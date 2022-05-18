@@ -8,8 +8,8 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-	common "gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
+	common "gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -28,7 +28,7 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type MsgWithdrawLiquidity struct {
 	Tx              common.Tx                                     `protobuf:"bytes,1,opt,name=tx,proto3" json:"tx"`
-	WithdrawAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=withdraw_address,json=withdrawAddress,proto3,casttype=gitlab.com/thorchain/thornode/common.Address" json:"withdraw_address,omitempty"`
+	WithdrawAddress gitlab_com_thorchain_thornode_common.Address  `protobuf:"bytes,2,opt,name=withdraw_address,json=withdrawAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"withdraw_address,omitempty"`
 	BasisPoints     github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,3,opt,name=basis_points,json=basisPoints,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"basis_points"`
 	Asset           common.Asset                                  `protobuf:"bytes,4,opt,name=asset,proto3" json:"asset"`
 	WithdrawalAsset common.Asset                                  `protobuf:"bytes,5,opt,name=withdrawal_asset,json=withdrawalAsset,proto3" json:"withdrawal_asset"`

@@ -9,10 +9,10 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 // NOTE: Always end a dbPrefix with a slash ("/"). This is to ensure that there

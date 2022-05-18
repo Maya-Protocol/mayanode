@@ -1,8 +1,8 @@
 package keeperv1
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // AddPoolFeeToReserve add fee to reserve, the fee is always in RUNE

@@ -1,7 +1,7 @@
 syntax = "proto3";
 package types;
 
-option go_package = "gitlab.com/thorchain/thornode/x/thorchain/types";
+option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
 
 import "thorchain/v1/common/common.proto";
 import "thorchain/v1/x/thorchain/types/type_pool.proto";
@@ -32,12 +32,12 @@ message EventSwap {
 message EventAddLiquidity {
   common.Asset pool = 1 [(gogoproto.nullable) = false];
   string provider_units = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  string rune_address = 3 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string rune_address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string rune_amount = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string asset_amount = 5 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  string rune_tx_id = 6 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "RuneTxID"];
-  string asset_tx_id = 7 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "AssetTxID"];
-  string asset_address = 8 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string rune_tx_id = 6 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "RuneTxID"];
+  string asset_tx_id = 7 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "AssetTxID"];
+  string asset_address = 8 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
 }
 
 message EventWithdraw {
@@ -59,12 +59,12 @@ enum PendingLiquidityType {
 message EventPendingLiquidity {
   common.Asset pool = 1 [(gogoproto.nullable) = false];
   PendingLiquidityType pending_type = 2;
-  string rune_address = 3 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string rune_address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string rune_amount = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  string asset_address = 5 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string asset_address = 5 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string asset_amount = 6 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  string rune_tx_id = 7 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "RuneTxID"];
-  string asset_tx_id = 8 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "AssetTxID"];
+  string rune_tx_id = 7 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "RuneTxID"];
+  string asset_tx_id = 8 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "AssetTxID"];
 }
 
 message EventDonate {
@@ -138,28 +138,28 @@ message EventSlash {
 }
 
 message EventErrata {
-  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
+  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
   repeated PoolMod pools = 2 [(gogoproto.castrepeated) = "PoolMods", (gogoproto.nullable) = false];
 }
 
 message EventFee {
-  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
+  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
   common.Fee fee = 2 [(gogoproto.nullable) = false];
   string synth_units = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
 
 message EventOutbound {
-  string in_tx_id = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "InTxID"];
+  string in_tx_id = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "InTxID"];
   common.Tx tx = 2 [(gogoproto.nullable) = false];
 }
 
 message EventTssKeygenMetric {
-  string pub_key = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.PubKey"];
+  string pub_key = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.PubKey"];
   int64 median_duration_ms = 2;
 }
 
 message EventTssKeysignMetric {
-  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
+  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
   int64 median_duration_ms = 2;
 }
 
@@ -176,16 +176,16 @@ message EventPoolBalanceChanged {
 
 message EventSwitch {
   bytes to_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
-  string from_address = 2 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string from_address = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   common.Coin burn = 3 [(gogoproto.nullable) = false];
-  string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
+  string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
 }
 
 message EventSwitchV87 {
   bytes to_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
-  string from_address = 2 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string from_address = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   common.Coin burn = 3 [(gogoproto.nullable) = false];
-  string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
+  string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "TxID"];
   string mint = 5 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
 
@@ -193,8 +193,8 @@ message EventSwitchV87 {
 
 message EventTHORName {
   string name = 1;
-  string chain = 2 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Chain"];
-  string address = 3 [(gogoproto.casttype) = "gitlab.com/thorchain/thornode/common.Address"];
+  string chain = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Chain"];
+  string address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string registration_fee = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string fund_amt = 5 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   int64 expire = 6;

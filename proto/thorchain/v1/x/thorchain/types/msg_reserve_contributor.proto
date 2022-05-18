@@ -1,7 +1,7 @@
 syntax = "proto3";
 package types;
 
-option go_package = "gitlab.com/thorchain/thornode/x/thorchain/types";
+option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
 
 import "thorchain/v1/x/thorchain/types/type_reserve_contributor.proto";
 import "thorchain/v1/common/common.proto";

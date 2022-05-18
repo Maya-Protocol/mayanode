@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/config"
 )
 
 // MetricName

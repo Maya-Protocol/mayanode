@@ -3,9 +3,9 @@ package thorchain
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type YggdrasilManagerV79Suite struct{}
@@ -46,7 +46,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts(c *C) {
 
 func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts2(c *C) {
 	// Adding specific test per PR request
-	// https://gitlab.com/thorchain/thornode/merge_requests/246#note_241913460
+	// https://gitlab.com/mayachain/thornode/merge_requests/246#note_241913460
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset

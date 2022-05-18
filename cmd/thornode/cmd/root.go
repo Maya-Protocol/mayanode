@@ -30,8 +30,8 @@ import (
 	"github.com/tendermint/tendermint/libs/log"
 	dbm "github.com/tendermint/tm-db"
 
-	"gitlab.com/thorchain/thornode/app"
-	"gitlab.com/thorchain/thornode/app/params"
+	"gitlab.com/mayachain/thornode/app"
+	"gitlab.com/mayachain/thornode/app/params"
 )
 
 // NewRootCmd creates a new root command for simd. It is called once in the

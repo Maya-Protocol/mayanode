@@ -1,19 +1,19 @@
 include Makefile.cicd
 .PHONY: build test tools export healthcheck run-mocknet build-mocknet stop-mocknet ps-mocknet reset-mocknet logs-mocknet
 
-module = gitlab.com/thorchain/thornode
+module = gitlab.com/mayachain/thornode
 GOBIN?=${GOPATH}/bin
 NOW=$(shell date +'%Y-%m-%d_%T')
 COMMIT:=$(shell git log -1 --format='%H')
 VERSION:=$(shell cat version)
 TAG?=testnet
-IMAGE?=registry.gitlab.com/thorchain/thornode
+IMAGE?=registry.gitlab.com/mayachain/thornode
 TEST_DIR?="./..."
 # native coin denom string
 
-ldflags = -X gitlab.com/thorchain/thornode/constants.Version=$(VERSION) \
-		  -X gitlab.com/thorchain/thornode/constants.GitCommit=$(COMMIT) \
-		  -X gitlab.com/thorchain/thornode/constants.BuildTime=${NOW} \
+ldflags = -X gitlab.com/mayachain/thornode/constants.Version=$(VERSION) \
+		  -X gitlab.com/mayachain/thornode/constants.GitCommit=$(COMMIT) \
+		  -X gitlab.com/mayachain/thornode/constants.BuildTime=${NOW} \
 		  -X github.com/cosmos/cosmos-sdk/version.Name=THORChain \
 		  -X github.com/cosmos/cosmos-sdk/version.AppName=thornode \
 		  -X github.com/cosmos/cosmos-sdk/version.Version=$(VERSION) \

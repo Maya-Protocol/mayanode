@@ -3,8 +3,8 @@ package thorchain
 import (
 	abci "github.com/tendermint/tendermint/abci/types"
 
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 type ValidatorDummyMgr struct{}

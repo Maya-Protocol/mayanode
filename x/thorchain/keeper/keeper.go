@@ -6,10 +6,10 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
-	kv1 "gitlab.com/thorchain/thornode/x/thorchain/keeper/v1"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
+	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
 )
 
 type Keeper interface {

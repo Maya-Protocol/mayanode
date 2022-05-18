@@ -5,8 +5,8 @@ import (
 
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 
-	common "gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	common "gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 
 	. "gopkg.in/check.v1"
 )
