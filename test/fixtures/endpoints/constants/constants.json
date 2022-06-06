@@ -31,6 +31,7 @@
     "StrictBondLiquidityRatio": false
   },
   "string_values": {
-    "DefaultPoolStatus": "Available"
+    "DefaultPoolStatus": "Available",
+		"EnabledBondLiquidity": "BTC.BTC,ETH.ETH,THOR.RUNE"
   }
 }

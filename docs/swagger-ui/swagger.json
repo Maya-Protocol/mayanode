@@ -1376,7 +1376,8 @@
                   "StrictBondLiquidityRatio": true
                 },
                 "string_values": {
-                  "DefaultPoolStatus": "Staged"
+                  "DefaultPoolStatus": "Staged",
+		              "EnabledBondLiquidity": "BTC.BTC,ETH.ETH,THOR.RUNE"
                 }
               }
             }

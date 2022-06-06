@@ -80,6 +80,16 @@ func (h WithdrawLiquidityHandler) validateV80(ctx cosmos.Context, msg MsgWithdra
 		return fmt.Errorf("unable to withdraw liquidity while chain is halted or paused LP actions")
 	}
 
+	// If liquidity provider is a bond provider. disallow withdraw until unbonded.
+	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
+	if err != nil {
+		return multierror.Append(errFailGetLiquidityProvider, err)
+	}
+
+	if lp.IsBondProvider {
+		return fmt.Errorf("unable to withdraw bonded liquidity")
+	}
+
 	return nil
 }
 
@@ -108,6 +118,13 @@ func (h WithdrawLiquidityHandler) handleV88(ctx cosmos.Context, msg MsgWithdrawL
 	if err != nil {
 		return nil, multierror.Append(errFailGetLiquidityProvider, err)
 	}
+
+	// If Liquidity Provider is a bond provider, disallow withdraw.
+	// First, it must be unbonded.
+	if lp.IsBondProvider {
+		return nil, multierror.Append(errWithdrawFailIsBonderValidation)
+	}
+
 	runeAmt, assetAmount, impLossProtection, units, gasAsset, err := withdraw(ctx, msg, h.mgr)
 	if err != nil {
 		return nil, ErrInternal(err, "fail to process withdraw request")

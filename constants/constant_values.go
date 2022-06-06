@@ -45,6 +45,7 @@ const (
 	MaximumLiquidityRune
 	StrictBondLiquidityRatio
 	DefaultPoolStatus
+	EnabledBondLiquidity
 	MaxOutboundAttempts
 	PauseOnSlashThreshold
 	FailKeygenSlashPoints
@@ -119,6 +120,7 @@ var nameToString = map[ConstantName]string{
 	MaximumLiquidityRune:           "MaximumLiquidityRune",
 	StrictBondLiquidityRatio:       "StrictBondLiquidityRatio",
 	DefaultPoolStatus:              "DefaultPoolStatus",
+	EnabledBondLiquidity:           "EnabledBondLiquidity",
 	MaxOutboundAttempts:            "MaxOutboundAttempts",
 	PauseOnSlashThreshold:          "PauseOnSlashThreshold",
 	FailKeygenSlashPoints:          "FailKeygenSlashPoints",
