@@ -29,7 +29,7 @@ func NewConstantValue010() *ConstantVals {
 			LowBondValidatorRate:           43200,              // rate to mark a validator to be rotated out for low bond
 			LackOfObservationPenalty:       2,                  // add two slash point for each block where a node does not observe
 			SigningTransactionPeriod:       300,                // how many blocks before a request to sign a tx by yggdrasil pool, is counted as delinquent.
-			DoubleSignMaxAge:               24,                 // number of blocks to limit double signing a block
+			DoubleSignMaxAge:               23,                 // number of blocks to limit double signing a block
 			PauseBond:                      0,                  // pauses the ability to bond
 			PauseUnbond:                    0,                  // pauses the ability to unbond
 			MinimumBondInRune:              1_000_000_00000000, // 1 million rune

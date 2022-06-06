@@ -55,8 +55,9 @@ func NewBondProviders(acc cosmos.AccAddress) BondProviders {
 
 func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{
-		BondAddress: acc,
-		Bond:        cosmos.ZeroUint(),
+		BondAddress:    acc,
+		Bond:           cosmos.ZeroUint(),
+		LiquidityBonds: []LiquidityBond{},
 	}
 }
 
@@ -68,9 +69,24 @@ func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKey
 		ValidatorConsPubKey: validatorConsPubKey,
 		Bond:                bond,
 		BondAddress:         bondAddress,
+		LiquidityBonds: []LiquidityBond{
+			LiquidityBond{
+				Asset:                common.RuneNative,
+				LiquidityBondAddress: bondAddress,
+				Bond:                 cosmos.ZeroUint(),
+			},
+		},
 	}
 	na.UpdateStatus(status, height)
 	return na
+}
+
+func (m *NodeAccount) NewLiquidityBond(asset common.Asset) LiquidityBond {
+	return LiquidityBond{
+		Asset:                asset,
+		LiquidityBondAddress: m.BondAddress,
+		Bond:                 cosmos.ZeroUint(),
+	}
 }
 
 // IsEmpty decide whether NodeAccount is empty
@@ -122,6 +138,19 @@ func (m *NodeAccount) UpdateStatus(status NodeStatus, height int64) {
 	if status != NodeStatus_Active {
 		m.ActiveBlockHeight = 0
 	}
+}
+
+// GetLiquidityBondFromAsset gets LiquidityBond model within a NodeAccount.
+func (m *NodeAccount) GetLiquidityBondFromAsset(asset common.Asset) *LiquidityBond {
+	for _, lb := range m.LiquidityBonds {
+		if lb.Asset == asset {
+			return &lb
+		}
+	}
+	// Migrate liquidity bond and generate a fund with 0 if enabled bond liquidity asset.
+	addedLiquidityBond := m.NewLiquidityBond(asset)
+	m.LiquidityBonds = append(m.LiquidityBonds, addedLiquidityBond)
+	return &addedLiquidityBond
 }
 
 // Equals compare two node account, to see whether they are equal
@@ -255,8 +284,18 @@ func (m *BondProvider) IsEmpty() bool {
 	return m.BondAddress.Empty()
 }
 
+<<<<<<< HEAD
 func (m *BondProvider) HasBonded() bool {
 	return m.Bond.GT(cosmos.ZeroUint())
+=======
+func (m *BondProvider) GetLiquidityBondFromAsset(asset common.Asset) *LiquidityBond {
+	for _, lb := range m.LiquidityBonds {
+		if lb.Asset == asset {
+			return &lb
+		}
+	}
+	return nil
+>>>>>>> 64391f5f9 (feat: add base logic for multiple liquidity bonds)
 }
 
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
@@ -277,6 +316,16 @@ func (bp *BondProviders) BondLiquidity(bond cosmos.Uint, acc cosmos.AccAddress) 
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
 			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(bond)
+			bp.Providers[i].GetLiquidityBondFromAsset(common.RuneNative).Bond.Add(bond)
+			return
+		}
+	}
+}
+
+func (bp *BondProviders) BondLiquidity(asset common.Asset, bond cosmos.Uint, acc cosmos.AccAddress) {
+	for i, provider := range bp.Providers {
+		if provider.BondAddress.Equals(acc) {
+			bp.Providers[i].GetLiquidityBondFromAsset(common.RuneNative).Bond.Add(bond)
 			return
 		}
 	}

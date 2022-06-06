@@ -261,8 +261,6 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		bp.BondLiquidity(liquidityBond, from)
 	}
 
-	// TODO Bonder which is not BP
-
 	// backfill bond provider information (passive migration code)
 	if len(bp.Providers) == 0 {
 		// no providers yet, add node operator bond address to the bond provider list
