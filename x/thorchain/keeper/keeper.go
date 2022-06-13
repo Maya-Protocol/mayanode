@@ -8,6 +8,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
 )
@@ -239,6 +240,7 @@ type KeeperNetworkFee interface {
 	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
 	SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkFee NetworkFee) error
 	GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator
+	DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues)
 }
 
 type KeeperObservedNetworkFeeVoter interface {

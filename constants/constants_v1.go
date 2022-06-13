@@ -5,6 +5,7 @@ func NewConstantValue010() *ConstantVals {
 	return &ConstantVals{
 		int64values: map[ConstantName]int64{
 			EmissionCurve:                  6,
+			BlocksPerDay:                   14400,
 			BlocksPerYear:                  5256000,
 			IncentiveCurve:                 100,                // configures incentive pendulum
 			OutboundTransactionFee:         2_000000,           // A 0.02 Rune fee on all swaps and withdrawals
@@ -63,6 +64,8 @@ func NewConstantValue010() *ConstantVals {
 			ValidatorMaxRewardRatio:        1,                  // the ratio to MinimumBondInRune at which validators stop receiving rewards proportional to their bond
 			PoolDepthForYggFundingMin:      500_000_00000000,   // the minimum pool depth in RUNE required for ygg funding
 			MaxNodeToChurnOutForLowVersion: 1,                  // the maximum number of nodes to churn out for low version per churn
+			MayaFundPerc:                   10,                 // The percentage for the Maya Fund when the gas is distribute
+			MinRuneForMayaFundDist:         100000000,          // The minimun amount of tokens need it to distribute on MayaFund
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,

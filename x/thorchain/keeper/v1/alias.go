@@ -10,6 +10,7 @@ const (
 	AsgardName  = types.AsgardName
 	BondName    = types.BondName
 	StoreKey    = types.StoreKey
+	MayaFund    = types.MayaFund
 
 	// Vaults
 	AsgardVault    = types.VaultType_AsgardVault

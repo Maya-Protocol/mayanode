@@ -222,6 +222,17 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		}
 	}
 
+	// Mint coins into the maya fund
+	if data.MayaFund > 0 {
+		coin := common.NewCoin(common.RuneNative, cosmos.NewUint(data.MayaFund))
+		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
+			panic(err)
+		}
+		if err := keeper.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(coin)); err != nil {
+			panic(err)
+		}
+	}
+
 	for _, admin := range ADMINS {
 		addr, err := cosmos.AccAddressFromBech32(admin)
 		if err != nil {
@@ -251,6 +262,8 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 	ctx.Logger().Info("Bond    Module", "address", bondAddr.String())
 	asgardAddr, _ := keeper.GetModuleAddress(AsgardName)
 	ctx.Logger().Info("Asgard  Module", "address", asgardAddr.String())
+	mayaAddr, _ := keeper.GetModuleAddress(MayaFund)
+	ctx.Logger().Info("Reserve Module", "address", mayaAddr.String())
 
 	return validators
 }

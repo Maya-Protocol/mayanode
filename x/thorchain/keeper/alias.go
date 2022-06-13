@@ -11,6 +11,7 @@ const (
 	BondName    = types.BondName
 	RouterKey   = types.RouterKey
 	StoreKey    = types.StoreKey
+	MayaFund    = types.MayaFund
 
 	ActiveVault = types.VaultStatus_ActiveVault
 

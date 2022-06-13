@@ -12,6 +12,7 @@ type ConstantName int
 const (
 	EmissionCurve ConstantName = iota
 	IncentiveCurve
+	BlocksPerDay
 	BlocksPerYear
 	OutboundTransactionFee
 	NativeTransactionFee
@@ -77,11 +78,14 @@ const (
 	ValidatorMaxRewardRatio
 	PoolDepthForYggFundingMin
 	MaxNodeToChurnOutForLowVersion
+	MayaFundPerc
+	MinRuneForMayaFundDist
 )
 
 var nameToString = map[ConstantName]string{
 	EmissionCurve:                  "EmissionCurve",
 	IncentiveCurve:                 "IncentiveCurve",
+	BlocksPerDay:                   "BlocksPerDay",
 	BlocksPerYear:                  "BlocksPerYear",
 	OutboundTransactionFee:         "OutboundTransactionFee",
 	NativeTransactionFee:           "NativeTransactionFee",
@@ -147,6 +151,8 @@ var nameToString = map[ConstantName]string{
 	NodeOperatorFee:                "NodeOperatorFee",
 	PoolDepthForYggFundingMin:      "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion: "MaxNodeToChurnOutForLowVersion",
+	MayaFundPerc:                   "MayaFundPerc",
+	MinRuneForMayaFundDist:         "MinRuneForMayaFundDist",
 }
 
 // String implement fmt.stringer

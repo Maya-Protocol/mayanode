@@ -13,6 +13,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
@@ -424,6 +425,8 @@ func (k KVStoreDummy) GetTHORName(ctx cosmos.Context, _ string) (THORName, error
 func (k KVStoreDummy) SetTHORName(ctx cosmos.Context, name THORName)          {}
 func (k KVStoreDummy) GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
 func (k KVStoreDummy) DeleteTHORName(ctx cosmos.Context, _ string) error      { return kaboom }
+func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
+}
 
 // a mock cosmos.Iterator implementation for testing purposes
 type DummyIterator struct {

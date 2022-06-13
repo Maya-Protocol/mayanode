@@ -3,8 +3,10 @@ package keeperv1
 import (
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 func (k KVStore) setNetworkFee(ctx cosmos.Context, key string, record NetworkFee) {
@@ -53,4 +55,42 @@ func (k KVStore) SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkF
 // GetNetworkFeeIterator
 func (k KVStore) GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator {
 	return k.getIterator(ctx, prefixNetworkFee)
+}
+
+// Distribute the tokens that are in the MayaFund
+func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
+	accounts := k.accountKeeper.GetAllAccounts(ctx)
+	mayaFundBalance := k.GetRuneBalanceOfModule(ctx, MayaFund)
+	token := common.NewCoin(common.RuneNative, mayaFundBalance)
+	totalAmountOfMaya := k.GetTotalSupply(ctx, common.MayaNative)
+
+	// Check if we have a new mimir value
+	minMultiple, err := k.GetMimir(ctx, constants.MinRuneForMayaFundDist.String())
+	if minMultiple < 0 || err != nil {
+		minMultiple = constAccessor.GetInt64Value(constants.MinRuneForMayaFundDist)
+	}
+
+	// Distribute only if the amount of token is at least MinMultiple
+	if token.Amount.GTE(sdk.NewUint((uint64)(minMultiple))) {
+		// Iterate for all the available accounts
+		for _, acc := range accounts {
+
+			// Get the amount of MayaToken from the account
+			accBalance := k.GetBalance(ctx, acc.GetAddress())
+			mayaBalance := accBalance.AmountOf(common.MayaNative.Native())
+
+			// Check if account has MayaToken
+			if !mayaBalance.IsZero() {
+				millionToken := token.Amount.QuoUint64((uint64)(minMultiple))
+				tokenAmt := sdk.NewUint((uint64)(minMultiple)).Mul(millionToken)
+				mayaAmt := common.GetSafeShare(sdk.NewUint(mayaBalance.Uint64()), totalAmountOfMaya, tokenAmt)
+				mayaCoins := common.NewCoins(common.NewCoin(token.Asset, mayaAmt))
+
+				err := k.SendFromModuleToAccount(ctx, MayaFund, acc.GetAddress(), mayaCoins)
+				if err != nil {
+					ctx.Logger().Error("fail to send RUNE on MayaFund", "error", err)
+				}
+			}
+		}
+	}
 }

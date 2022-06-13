@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -923,4 +924,38 @@ func (s *HelperSuite) TestUpdateTxOutGas(c *C) {
 	}
 
 	c.Assert(didUpdate, Equals, true)
+}
+
+func (s *HelperSuite) TestIsPeriodLastBlock(c *C) {
+	ctx, _ := setupManagerForTest(c)
+	var blockVar uint64
+
+	blockVar = 10
+	ctx = ctx.WithBlockHeight(10)
+	result := IsPeriodLastBlock(ctx, blockVar)
+	c.Assert(result, Equals, true)
+
+	blockVar = 100
+	ctx = ctx.WithBlockHeight(100)
+	result = IsPeriodLastBlock(ctx, blockVar)
+	c.Assert(result, Equals, true)
+
+	blockVar = 90
+	ctx = ctx.WithBlockHeight(89)
+	result = IsPeriodLastBlock(ctx, blockVar)
+	c.Assert(result, Equals, false)
+
+	blockVar = 100
+	ctx = ctx.WithBlockHeight(101)
+	result = IsPeriodLastBlock(ctx, blockVar)
+	c.Assert(result, Equals, false)
+}
+
+func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
+	_, mgr := setupManagerForTest(c)
+	inGas := common.NewCoin(common.RuneNative, sdk.NewUint(100))
+
+	outGas, mayaGas := CalculateMayaFundPercentage(inGas, mgr)
+	c.Assert(outGas.Amount.Equal(sdk.NewUint(90)), Equals, true)
+	c.Assert(mayaGas.Amount.Equal(sdk.NewUint(10)), Equals, true)
 }

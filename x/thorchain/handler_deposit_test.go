@@ -242,7 +242,10 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 	fee := common.NewCoin(common.RuneAsset(), cosmos.NewUint(2000000))
+	gasFee := common.NewCoin(common.RuneAsset(), cosmos.NewUint(1800000))
+	mayaFee := common.NewCoin(common.RuneAsset(), cosmos.NewUint(200000))
 	acctAddr := GetRandomBech32Addr()
+	mayaAcctAddr := GetRandomBech32Addr()
 	testCases := []struct {
 		name            string
 		moduleName      string
@@ -250,7 +253,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		validator       func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint)
 	}{
 		{
-			name:       "thorname coins should go to reserve",
+			name:       "90 percent of thorname coins should go to reserve",
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomRUNEAddress()
@@ -259,7 +262,20 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
 				c.Check(err, IsNil, Commentf(name))
-				c.Assert(cosmos.NewUint(20_00000000).Add(fee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+				c.Assert(cosmos.NewUint(20_00000000).Add(gasFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+			},
+		},
+		{
+			name:       "10 percent of thorname coins should go to maya fund",
+			moduleName: MayaFund,
+			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
+				addr := GetRandomRUNEAddress()
+				coin := common.NewCoin(common.RuneAsset(), cosmos.NewUint(20_00000000))
+				return NewMsgDeposit(common.Coins{coin}, "name:test:THOR:"+addr.String(), mayaAcctAddr)
+			},
+			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
+				c.Check(err, IsNil, Commentf(name))
+				c.Assert(cosmos.NewUint(0).Add(mayaFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
 			},
 		},
 	}

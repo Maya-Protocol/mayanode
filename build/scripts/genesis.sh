@@ -101,6 +101,12 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr rune 200000000000000 # fox
       add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u rune 200000000000000 # pig
 
+      # local cluster accounts (1/4 of total maya token)
+      add_account tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej thor.maya 25000000 # cat
+      add_account tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m thor.maya 25000000 # dog
+      add_account tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr thor.maya 25000000 # fox
+      add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u thor.maya 25000000 # pig
+
       reserve 22000000000000000
       # deploy eth contract
       deploy_eth_contract $ETH_HOST

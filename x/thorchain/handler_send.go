@@ -60,7 +60,8 @@ func (h SendHandler) validateV87(ctx cosmos.Context, msg MsgSend) error {
 	if msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(AsgardName)) ||
 		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(BondName)) ||
 		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(ReserveName)) ||
-		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(ModuleName)) {
+		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(ModuleName)) ||
+		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(MayaFund)) {
 		return errors.New("cannot use MsgSend for Module transactions, use MsgDeposit instead")
 	}
 
@@ -97,14 +98,24 @@ func (h SendHandler) handleV1(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, 
 	}
 
 	totalCoins := cosmos.NewCoins(gasFee).Add(msg.Amount...)
+
 	if !h.mgr.Keeper().HasCoins(ctx, msg.FromAddress, totalCoins) {
 		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 	}
 
-	// send gas to reserve
-	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, ReserveName, common.NewCoins(gas))
+	// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
+	newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
+
+	// send newGas to reserve
+	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, ReserveName, common.NewCoins(newGas))
 	if sdkErr != nil {
 		return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+	}
+
+	// send corresponding fees to Maya Fund
+	sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, MayaFund, common.NewCoins(mayaGas))
+	if sdkErr != nil {
+		return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
 	}
 
 	sdkErr = h.mgr.Keeper().SendCoins(ctx, msg.FromAddress, msg.ToAddress, msg.Amount)

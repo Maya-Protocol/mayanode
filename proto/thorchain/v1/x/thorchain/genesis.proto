@@ -49,4 +49,5 @@ message GenesisState {
   repeated mimir mimirs = 24 [(gogoproto.nullable) = false];
   int64 store_version = 25;
   repeated types.BondProviders bond_providers = 26 [(gogoproto.nullable) = false];
+  uint64 maya_fund = 27;
 }

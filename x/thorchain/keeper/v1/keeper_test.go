@@ -37,8 +37,21 @@ func FundModule(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
 	c.Assert(err, IsNil)
 }
 
+func FundModuleMayaToken(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
+	coin := common.NewCoin(common.MayaNative, cosmos.NewUint(amt))
+	err := k.MintToModule(ctx, ModuleName, coin)
+	c.Assert(err, IsNil)
+	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
+	c.Assert(err, IsNil)
+}
+
 func FundAccount(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
 	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
+}
+
+func FundAccountMayaToken(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
+	coin := common.NewCoin(common.MayaNative, cosmos.NewUint(amt))
 	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
 }
 
@@ -90,6 +103,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, KVStore) {
 		ReserveName:                    {},
 		AsgardName:                     {},
 		BondName:                       {authtypes.Staking},
+		MayaFund:                       {},
 	}
 
 	pk := paramskeeper.NewKeeper(marshaler, legacyCodec, keys[paramstypes.StoreKey], tkeyParams)

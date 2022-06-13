@@ -95,10 +95,19 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 	}
 
+	// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
+	newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
+
 	// send gas to reserve
-	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(gas))
+	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(newGas))
 	if sdkErr != nil {
 		return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+	}
+
+	// send corresponding fees to Maya Fund
+	sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], MayaFund, common.NewCoins(mayaGas))
+	if sdkErr != nil {
+		return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
 	}
 
 	hash := tmtypes.Tx(ctx.TxBytes()).Hash()

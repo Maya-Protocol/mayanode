@@ -15,6 +15,7 @@ const (
 	RouterKey        = types.RouterKey
 	StoreKey         = types.StoreKey
 	DefaultCodespace = types.DefaultCodespace
+	MayaFund         = types.MayaFund
 
 	// pool status
 	PoolAvailable = types.PoolStatus_Available

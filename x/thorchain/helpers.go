@@ -9,6 +9,7 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/hashicorp/go-multierror"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -1199,4 +1200,20 @@ func updateTxOutGasV88(ctx cosmos.Context, keeper keeper.Keeper, txOut types.TxO
 // No-op
 func updateTxOutGasV1(ctx cosmos.Context, keeper keeper.Keeper, txOut types.TxOutItem, gas common.Gas) error {
 	return nil
+}
+
+func IsPeriodLastBlock(ctx cosmos.Context, blocksPerPeriod uint64) bool {
+	return (uint64)(ctx.BlockHeight())%blocksPerPeriod == 0
+}
+
+// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
+func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, common.Coin) {
+	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
+	reservePerc := 100 - mayaFundPerc
+
+	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(sdk.NewUint(100))
+	gas.Amount = gas.Amount.MulUint64(uint64(reservePerc)).Quo(sdk.NewUint(100))
+	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
+
+	return gas, mayaGas
 }

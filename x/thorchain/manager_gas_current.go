@@ -201,6 +201,11 @@ func (gm *GasMgrV89) SubGas(gas common.Gas) {
 func (gm *GasMgrV89) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
 	gm.ProcessGas(ctx, keeper)
 
+	blockPerDar := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
+	if IsPeriodLastBlock(ctx, uint64(blockPerDar)) {
+		keeper.DistributeMayaFund(ctx, gm.constantsAccessor)
+	}
+
 	if len(gm.gasEvent.Pools) == 0 {
 		return
 	}
