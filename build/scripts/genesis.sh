@@ -61,7 +61,16 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_vault "$VAULT_PUBKEY" "$(echo "$PUBKEYS" | sed -e 's/^,*//')"
     fi
 
-    NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
+    NODE_IP_ADDRESS=""
+    if [ "$NET" = "mocknet" ]; then
+      IP=$(ifconfig eth0 | grep -o -E 'addr:([0-9]{1,3}\.){3}[0-9]{1,3}')
+      NODE_IP_ADDRESS=${IP#*addr:}
+    else
+      NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
+    fi
+
+    EXTERNAL_IP=$NODE_IP_ADDRESS
+    echo "This is your ip: $EXTERNAL_IP"
 
     # add node accounts to genesis file
     for f in /tmp/shared/node_*.json; do

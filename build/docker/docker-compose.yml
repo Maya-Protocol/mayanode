@@ -349,7 +349,7 @@ services:
       BLOCK_TIME: ${BLOCK_TIME:-1s}
     ports:
       - "24457:26657"
-      - "9090:9090"
+      - "9094:9090"
       - "11317:1317"
     command: /mocknet/init-terra.sh
 

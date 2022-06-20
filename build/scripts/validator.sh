@@ -74,7 +74,16 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     # add IP address
     sleep 10 # wait for thorchain to commit a block
 
-    NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
+    if [ "$NET" = "mocknet" ]; then
+      IP=$(ifconfig eth0 | grep -o -E 'addr:([0-9]{1,3}\.){3}[0-9]{1,3}')
+      NODE_IP_ADDRESS=${IP#*addr:}
+    else
+      NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
+    fi
+
+    EXTERNAL_IP=$NODE_IP_ADDRESS
+    echo "This is your ip: $EXTERNAL_IP"
+
     until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-ip-address "$NODE_IP_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
