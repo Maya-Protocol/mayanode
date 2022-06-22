@@ -345,7 +345,6 @@ func (h TssHandler) judgeLateSigner(ctx cosmos.Context, msg MsgTssPool, voter Ts
 	// when voter already has 2/3 majority signers , restore current message signer's slash points
 	if voter.MajorityConsensusBlockHeight > 0 {
 		h.mgr.Slasher().DecSlashPoints(slashCtx, slashPoints, msg.Signer)
-		h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, slashPoints, msg.Signer)
 		if err := h.mgr.Keeper().ReleaseNodeAccountFromJail(ctx, msg.Signer); err != nil {
 			ctx.Logger().Error("fail to release node account from jail", "node address", msg.Signer, "error", err)
 		}
