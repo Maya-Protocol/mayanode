@@ -68,6 +68,7 @@ func (h MigrateHandler) slashV1(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
+	// TODO(@cizin): Use lp asset slash instead of slashing vault.
 	return h.mgr.Slasher().SlashVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
 }
 

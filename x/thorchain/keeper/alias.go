@@ -41,6 +41,7 @@ type (
 	LiquidityProvider        = types.LiquidityProvider
 	ObservedTxVoter          = types.ObservedTxVoter
 	BanVoter                 = types.BanVoter
+	ForgiveSlashVoter        = types.ForgiveSlashVoter
 	ErrataTxVoter            = types.ErrataTxVoter
 	TssVoter                 = types.TssVoter
 	TssKeysignFailVoter      = types.TssKeysignFailVoter

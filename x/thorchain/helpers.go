@@ -157,6 +157,7 @@ func subsidizePoolWithSlashBondV88(ctx cosmos.Context, ygg Vault, yggTotalStolen
 	if slashRuneAmt.IsZero() {
 		return nil
 	}
+	// TODO(cizin): Contemplate using slashed lp asset for subsidizing pool.
 	stolenRUNE := ygg.GetCoin(common.RuneAsset()).Amount
 	slashRuneAmt = common.SafeSub(slashRuneAmt, stolenRUNE)
 	yggTotalStolen = common.SafeSub(yggTotalStolen, stolenRUNE)

@@ -83,6 +83,7 @@ var (
 	NewBanVoter                    = types.NewBanVoter
 	NewErrataTxVoter               = types.NewErrataTxVoter
 	NewObservedTxVoter             = types.NewObservedTxVoter
+	NewMsgForgiveSlash             = types.NewMsgForgiveSlash
 	NewMsgMimir                    = types.NewMsgMimir
 	NewMsgNodePauseChain           = types.NewMsgNodePauseChain
 	NewMsgDeposit                  = types.NewMsgDeposit
@@ -193,6 +194,7 @@ var (
 	NewYggdrasilReturn     = mem.NewYggdrasilReturn
 	NewYggdrasilFund       = mem.NewYggdrasilFund
 	NewMigrateMemo         = mem.NewMigrateMemo
+	NewForgiveSlashMemo    = mem.NewForgiveSlashMemo
 )
 
 type (
@@ -214,6 +216,7 @@ type (
 	MsgRefundTx                    = types.MsgRefundTx
 	MsgErrataTx                    = types.MsgErrataTx
 	MsgBan                         = types.MsgBan
+	MsgForgiveSlash                = types.MsgForgiveSlash
 	MsgSwap                        = types.MsgSwap
 	MsgSetVersion                  = types.MsgSetVersion
 	MsgSetIPAddress                = types.MsgSetIPAddress
@@ -317,6 +320,7 @@ type (
 	NoOpMemo              = mem.NoOpMemo
 	ConsolidateMemo       = mem.ConsolidateMemo
 	ManageTHORNameMemo    = mem.ManageTHORNameMemo
+	ForgiveSlashMemo      = mem.ForgiveSlashMemo
 )
 
 var _ codec.ProtoMarshaler = &types.LiquidityProvider{}

@@ -254,6 +254,26 @@ func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, addr.String()), pts)
 }
 
+// GetNodeAccountSlashUnitsByAsset - get the slash points associated with the given
+// node address and asset
+func (k KVStore) GetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	return record, err
+}
+
+// SetNodeAccountSlashUnits - set the slash points associated with the given
+// node address, uint and asset
+func (k KVStore) SetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64) {
+	// make sure slash point doesn't go to negative
+	if units < 0 {
+		units = 0
+	}
+	appendedKey := addr.String() + asset.String()
+	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), units)
+}
+
 // ResetNodeAccountSlashPoints - reset the slash points to zero for associated
 // with the given node address
 func (k KVStore) ResetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress) {

@@ -41,6 +41,7 @@ func NewConstantValue010() *ConstantVals {
 			LiquidityLockUpBlocks:          0,                  // the number of blocks LP can withdraw after their liquidity
 			ObserveSlashPoints:             1,                  // the number of slashpoints for making an observation (redeems later if observation reaches consensus
 			ObservationDelayFlexibility:    10,                 // number of blocks of flexibility for a validator to get their slash points taken off for making an observation
+			ForgiveSlashPeriod:             17280,              // number of blocks a forgive slash request has to gain consensus. (24 hours)
 			YggFundLimit:                   50,                 // percentage of the amount of funds a ygg vault is allowed to have.
 			YggFundRetry:                   1000,               // number of blocks before retrying to fund a yggdrasil vault
 			JailTimeKeygen:                 720 * 6,            // blocks a node account is jailed for failing to keygen. DO NOT drop below tss timeout
@@ -49,6 +50,7 @@ func NewConstantValue010() *ConstantVals {
 			NodeOperatorFee:                500,                // Node operator fee
 			MinSwapsPerBlock:               10,                 // process all swaps if queue is less than this number
 			MaxSwapsPerBlock:               100,                // max swaps to process per block
+			MaxSlashRatio:                  25,                 // max percentage a node can have its bond slashed before being banned.
 			VirtualMultSynths:              2,                  // pool depth multiplier for synthetic swaps
 			MaxSynthPerAssetDepth:          3300,               // percentage (in basis points) of how many synths are allowed relative to asset depth of the related pool
 			MinSlashPointsForBadValidator:  100,                // The minimum slash point

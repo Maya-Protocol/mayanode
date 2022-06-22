@@ -186,6 +186,7 @@ func (h ObservedTxOutHandler) handleV89(ctx cosmos.Context, msg MsgObservedTxOut
 				telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 			}))
 
+			// TODO(@cizin): Change slashvault to slash lps.
 			if err := h.mgr.Slasher().SlashVault(slashCtx, tx.ObservedPubKey, toSlash, h.mgr); err != nil {
 				ctx.Logger().Error("fail to slash account for sending extra fund", "error", err)
 			}

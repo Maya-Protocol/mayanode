@@ -280,6 +280,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 						return nil, fmt.Errorf("fail to get reserve vault: %w", err)
 					}
 
+					// TODO(@cizin): Subtract bond from lp assets also.
 					slashBond := reserveVault.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
 					if slashBond.GT(na.Bond) {
 						slashBond = na.Bond
@@ -342,6 +343,7 @@ func (h TssHandler) judgeLateSigner(ctx cosmos.Context, msg MsgTssPool, voter Ts
 	// when voter already has 2/3 majority signers , restore current message signer's slash points
 	if voter.MajorityConsensusBlockHeight > 0 {
 		h.mgr.Slasher().DecSlashPoints(slashCtx, slashPoints, msg.Signer)
+		h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, slashPoints, msg.Signer)
 		if err := h.mgr.Keeper().ReleaseNodeAccountFromJail(ctx, msg.Signer); err != nil {
 			ctx.Logger().Error("fail to release node account from jail", "node address", msg.Signer, "error", err)
 		}

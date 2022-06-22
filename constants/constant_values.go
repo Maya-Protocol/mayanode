@@ -53,6 +53,7 @@ const (
 	LiquidityLockUpBlocks
 	ObserveSlashPoints
 	ObservationDelayFlexibility
+	ForgiveSlashPeriod
 	YggFundLimit
 	YggFundRetry
 	JailTimeKeygen
@@ -60,6 +61,7 @@ const (
 	NodePauseChainBlocks
 	MinSwapsPerBlock
 	MaxSwapsPerBlock
+	MaxSlashRatio
 	MaxSynthPerAssetDepth
 	VirtualMultSynths
 	MinSlashPointsForBadValidator
@@ -128,6 +130,7 @@ var nameToString = map[ConstantName]string{
 	LiquidityLockUpBlocks:          "LiquidityLockUpBlocks",
 	ObserveSlashPoints:             "ObserveSlashPoints",
 	ObservationDelayFlexibility:    "ObservationDelayFlexibility",
+	ForgiveSlashPeriod:             "ForgiveSlashPeriod",
 	YggFundLimit:                   "YggFundLimit",
 	YggFundRetry:                   "YggFundRetry",
 	JailTimeKeygen:                 "JailTimeKeygen",
@@ -138,6 +141,7 @@ var nameToString = map[ConstantName]string{
 	VirtualMultSynths:              "VirtualMultSynths",
 	MaxSynthPerAssetDepth:          "MaxSynthPerAssetDepth",
 	MinSlashPointsForBadValidator:  "MinSlashPointsForBadValidator",
+	MaxSlashRatio:                  "MaxSlashRatio",
 	FullImpLossProtectionBlocks:    "FullImpLossProtectionBlocks",
 	BondLockupPeriod:               "BondLockupPeriod",
 	NumberOfNewNodesPerChurn:       "NumberOfNewNodesPerChurn",

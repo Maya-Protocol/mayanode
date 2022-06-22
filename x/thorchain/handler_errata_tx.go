@@ -98,18 +98,7 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 		return &cosmos.Result{}, nil
 	}
 
-	if voter.BlockHeight > 0 {
-		if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
-			h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
-		}
-		// errata tx already processed
-		return &cosmos.Result{}, nil
-	}
-
-	voter.BlockHeight = common.BlockHeight(ctx)
-	h.mgr.Keeper().SetErrataTxVoter(ctx, voter)
-	// decrease the slash points
-	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
+	// Get voter and tx.
 	observedVoter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, msg.TxID)
 	if err != nil {
 		return nil, err
@@ -127,6 +116,36 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	}
 
 	tx := observedVoter.Tx.Tx
+	// Get tx coin details
+	runeCoin := common.NoCoin
+	assetCoin := common.NoCoin
+	for _, coin := range tx.Coins {
+		if coin.Asset.IsRune() {
+			runeCoin = coin
+		} else {
+			assetCoin = coin
+		}
+	}
+
+	// fetch pool from memo
+	pool, err := h.mgr.Keeper().GetPool(ctx, assetCoin.Asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool for errata tx", "error", err)
+		return nil, err
+	}
+
+	if voter.BlockHeight > 0 {
+		if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
+			h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
+		}
+		// errata tx already processed
+		return &cosmos.Result{}, nil
+	}
+
+	voter.BlockHeight = common.BlockHeight(ctx)
+	h.mgr.Keeper().SetErrataTxVoter(ctx, voter)
+	// decrease the slash points
+	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
 	if !tx.Chain.Equals(msg.Chain) {
 		// does not match chain
 		return &cosmos.Result{}, nil
@@ -160,23 +179,6 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	if !memo.IsType(TxSwap) && !memo.IsType(TxAdd) {
 		// must be a swap or add transaction
 		return &cosmos.Result{}, nil
-	}
-
-	runeCoin := common.NoCoin
-	assetCoin := common.NoCoin
-	for _, coin := range tx.Coins {
-		if coin.Asset.IsRune() {
-			runeCoin = coin
-		} else {
-			assetCoin = coin
-		}
-	}
-
-	// fetch pool from memo
-	pool, err := h.mgr.Keeper().GetPool(ctx, assetCoin.Asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get pool for errata tx", "error", err)
-		return nil, err
 	}
 
 	// subtract amounts from pool balances
