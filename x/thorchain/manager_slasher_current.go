@@ -647,7 +647,7 @@ func (s *SlasherV89) IncSlashUnits(ctx cosmos.Context, asset common.Asset, units
 	return nil
 }
 
-// ShadowDecSlashPoints will decrease the given account's slash points
+// DecSlashUnits will decrease the given account's slash points
 func (s *SlasherV89) DecSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error {
 	// Get available slash ratio.
 	maxSlashRatio, err := s.keeper.GetMimir(ctx, constants.MaxSlashRatio.String())
