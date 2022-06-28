@@ -9,7 +9,6 @@ require (
 	github.com/binance-chain/tss-lib v1.3.2
 	github.com/blang/semver v3.5.1+incompatible
 	github.com/btcsuite/btcd v0.22.0-beta
-	github.com/btcsuite/btcutil v1.0.3-0.20201208143702-a53e38424cce
 	github.com/cenkalti/backoff v2.2.1+incompatible
 	github.com/cosmos/cosmos-sdk v0.45.1
 	github.com/cosmos/go-bip39 v1.0.0
@@ -253,7 +252,7 @@ require (
 	nhooyr.io/websocket v1.8.6 // indirect
 )
 
-require golang.org/x/mod v0.5.1 // indirect
+require github.com/btcsuite/btcutil v1.0.3-0.20201208143702-a53e38424cce
 
 replace (
 	github.com/agl/ed25519 => github.com/binance-chain/edwards25519 v0.0.0-20200305024217-f36fc4b53d43

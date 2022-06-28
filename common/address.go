@@ -6,7 +6,7 @@ import (
 
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
-	"github.com/btcsuite/btcutil/bech32"
+	"github.com/cosmos/btcutil/bech32"
 	dogchaincfg "github.com/eager7/dogd/chaincfg"
 	"github.com/eager7/dogutil"
 	eth "github.com/ethereum/go-ethereum/common"
@@ -36,7 +36,7 @@ func NewAddress(address string) (Address, error) {
 
 	// Check bech32 addresses, would succeed any string bech32 encoded (e.g. BNB, TERRA, ATOM)
 	fmt.Println("NewAddress: ", address)
-	_, _, err := bech32.Decode(address)
+	_, _, err := bech32.Decode(address, 90)
 	if err == nil {
 		return Address(address), nil
 	}
@@ -224,21 +224,21 @@ func (addr Address) IsChain(chain Chain) bool {
 	case ETHChain:
 		return strings.HasPrefix(addr.String(), "0x")
 	case BNBChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		return prefix == "bnb" || prefix == "tbnb"
 	case TERRAChain:
 		// Note: Terra does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		return prefix == "terra"
 	case AZTECChain:
 		// Note: Terra does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		return prefix == "aztec" || prefix == "terra" || prefix == "aztecvaloper" || prefix == "terravaloper"
 	case THORChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
 	case BTCChain:
-		prefix, _, err := bech32.Decode(addr.String())
+		prefix, _, err := bech32.Decode(addr.String(), 90)
 		if err == nil && (prefix == "bc" || prefix == "tb") {
 			return true
 		}
@@ -254,7 +254,7 @@ func (addr Address) IsChain(chain Chain) bool {
 		}
 		return false
 	case LTCChain:
-		prefix, _, err := bech32.Decode(addr.String())
+		prefix, _, err := bech32.Decode(addr.String(), 90)
 		if err == nil && (prefix == "ltc" || prefix == "tltc" || prefix == "rltc") {
 			return true
 		}
@@ -329,7 +329,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 	case ETHChain:
 		return currentNetwork
 	case BNBChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		if strings.EqualFold(prefix, "bnb") {
 			return mainNetPredicate()
 		}
@@ -340,7 +340,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 	case AZTECChain:
 		return currentNetwork
 	case THORChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		if strings.EqualFold(prefix, "thor") {
 			return mainNetPredicate()
 		}
@@ -351,7 +351,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 			return StageNet
 		}
 	case BTCChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		switch prefix {
 		case "bc":
 			return mainNetPredicate()
@@ -374,7 +374,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 			}
 		}
 	case LTCChain:
-		prefix, _, _ := bech32.Decode(addr.String())
+		prefix, _, _ := bech32.Decode(addr.String(), 90)
 		switch prefix {
 		case "ltc":
 			return mainNetPredicate()
