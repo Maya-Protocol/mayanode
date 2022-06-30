@@ -719,6 +719,25 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
+// canMsgInLiquidityAuction checks the given msg to decide it can be processed if the LiquidityAuction is enabled
+func canMsgInLiquidityAuction(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+	if isLiquidityAuction(ctx, mgr) {
+		if _, isSwap := msg.(*MsgSwap); isSwap {
+			return true
+		}
+	}
+	return false
+}
+
+// isLiquidityAuction checks for the LiquidityAuction mimir attribute
+func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
+	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, "LiquidityAuction")
+	if err == nil && (liquidityAuction > 0 && liquidityAuction < common.BlockHeight(ctx)) {
+		return true
+	}
+	return false
+}
+
 // isTradingHalt is to check the given msg against the key value store to decide it can be processed
 // if trade is halt across all chain , then the message should be refund
 // if trade for the target chain is halt , then the message should be refund as well

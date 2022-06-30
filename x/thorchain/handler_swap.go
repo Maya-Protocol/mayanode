@@ -62,6 +62,7 @@ func (h SwapHandler) validateV88(ctx cosmos.Context, msg MsgSwap) error {
 	if isTradingHalt(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
+
 	if target.IsSyntheticAsset() {
 
 		// the following  only applicable for chaosnet

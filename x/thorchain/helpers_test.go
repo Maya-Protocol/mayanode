@@ -707,6 +707,85 @@ func (s *HelperSuite) TestEmitPoolStageCostEvent(c *C) {
 	c.Assert(found, Equals, true)
 }
 
+func (s *HelperSuite) TestIsLiquidityAuctionAndCanMsgInLiquidityAuction(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	txID := GetRandomTxHash()
+	tx := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
+	}, "swap:BNB.BNB:"+GetRandomBNBAddress().String())
+	memo, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), tx.Memo)
+	c.Assert(err, IsNil)
+	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	c.Assert(err, IsNil)
+
+	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
+	}, "add:BTC.BTC:"+GetRandomTHORAddress().String())
+	memoAddExternal, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
+	c.Assert(err, IsNil)
+	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
+		memoAddExternal.(AddLiquidityMemo),
+		NewObservedTx(txAddLiquidity, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)),
+		GetRandomBech32Addr())
+
+	c.Assert(err, IsNil)
+	txAddRUNE := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(), common.NewCoins(common.NewCoin(common.RuneNative, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.RuneNative, cosmos.NewUint(100)),
+	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
+	memoAddRUNE, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddRUNE.Memo)
+	c.Assert(err, IsNil)
+	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
+		memoAddRUNE.(AddLiquidityMemo),
+		NewObservedTx(txAddRUNE, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)),
+		GetRandomBech32Addr())
+	c.Assert(err, IsNil)
+
+	mgr.Keeper().SetTHORName(ctx, THORName{
+		Name:              "testtest",
+		ExpireBlockHeight: common.BlockHeight(ctx) + 1024,
+		Owner:             GetRandomBech32Addr(),
+		PreferredAsset:    common.BNBAsset,
+		Aliases: []THORNameAlias{
+			{
+				Chain:   common.BNBChain,
+				Address: GetRandomBNBAddress(),
+			},
+		},
+	})
+	txWithThorname := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
+	}, "swap:BNB.BNB:testtest")
+	memoWithThorname, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txWithThorname.Memo)
+	c.Assert(err, IsNil)
+	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	c.Assert(err, IsNil)
+
+	txSynth := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(),
+		common.NewCoins(common.NewCoin(common.BNBAsset.GetSyntheticAsset(), cosmos.NewUint(100))),
+		common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
+		"swap:ETH.ETH:"+GetRandomTHORAddress().String())
+	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
+	c.Assert(err, IsNil)
+	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	c.Assert(err, IsNil)
+
+	c.Assert(isLiquidityAuction(ctx, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, m, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddExternal, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddRUNE, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mWithThorname, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mRedeemSynth, mgr), Equals, false)
+
+	mgr.Keeper().SetMimir(ctx, "LiquidityAuction", 1)
+	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, m, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddExternal, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddRUNE, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, mRedeemSynth, mgr), Equals, true)
+	c.Assert(mgr.Keeper().DeleteMimir(ctx, "LiquidityAuction"), IsNil)
+}
+
 func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	txID := GetRandomTxHash()
