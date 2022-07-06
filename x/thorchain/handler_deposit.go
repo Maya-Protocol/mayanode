@@ -95,19 +95,35 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 	}
 
-	// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
-	newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
-
-	// send gas to reserve
-	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(newGas))
-	if sdkErr != nil {
-		return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+	memo, _ := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
+	if memo.IsOutbound() || memo.IsInternal() {
+		return nil, fmt.Errorf("cannot send inbound an outbound or internal transacion")
 	}
 
-	// send corresponding fees to Maya Fund
-	sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], MayaFund, common.NewCoins(mayaGas))
-	if sdkErr != nil {
-		return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
+	// Only calculate percentages if the msg is not bond, otherwise send 100% to Reserve
+	switch memo.GetType() {
+	case TxBond, TxUnBond, TxLeave:
+		// send gas to reserve
+		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(gas))
+		if sdkErr != nil {
+			return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+		}
+	default:
+		// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
+		newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
+
+		// send gas to reserve
+		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(newGas))
+		if sdkErr != nil {
+			return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+		}
+
+		// send corresponding fees to Maya Fund
+		sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], MayaFund, common.NewCoins(mayaGas))
+		if sdkErr != nil {
+			return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
+		}
+
 	}
 
 	hash := tmtypes.Tx(ctx.TxBytes()).Hash()
@@ -122,11 +138,6 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 
 	handler := NewInternalHandler(h.mgr)
 
-	memo, _ := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
-	if memo.IsOutbound() || memo.IsInternal() {
-		return nil, fmt.Errorf("cannot send inbound an outbound or internal transacion")
-	}
-
 	var targetModule string
 	switch memo.GetType() {
 	case TxBond, TxUnBond, TxLeave:
@@ -139,7 +150,7 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	coinsInMsg := msg.Coins
 	if !coinsInMsg.IsEmpty() {
 		// send funds to target module
-		sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], targetModule, msg.Coins)
+		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], targetModule, msg.Coins)
 		if sdkErr != nil {
 			return nil, sdkErr
 		}
