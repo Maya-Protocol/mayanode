@@ -837,18 +837,17 @@ func (vm *NetworkMgrV89) getPoolShare(incentiveCurve int64, totalProvidedLiquidi
 }
 
 // Calculate the block rewards that bonders and liquidity providers should receive
-func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, emissionCurve, incentiveCurve, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	// Block emission amount will not change from Thorchain.
 	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
-	ecD := cosmos.NewDec(emissionCurve)
 	bpyD := cosmos.NewDec(blocksPerYear)
-	blockRewardD := trD.Quo(ecD).Quo(bpyD)
+	blockRewardD := trD.Quo(bpyD)
 	blockReward := cosmos.NewUint(uint64((blockRewardD).RoundInt64()))
 
 	systemIncome := blockReward.Add(totalLiquidityFees) // Get total system income for block
 
-	bonderSplit := vm.getBonderPoolShare(incentiveCurve, totalProvidedLiquidity, totalBonded, systemIncome) // Get liquidity provider share
-	lpSplit := common.SafeSub(systemIncome, bonderSplit)                                                    // Remainder to Bonders
+	bonderSplit := vm.getBonderPoolShare(totalProvidedLiquidity, totalBonded, systemIncome) // Get liquidity provider share
+	lpSplit := common.SafeSub(systemIncome, bonderSplit)                                    // Remainder to Bonders
 	lpShare := common.GetSafeShare(lpSplit, systemIncome, cosmos.NewUint(10_000))
 
 	lpDeficit := cosmos.ZeroUint()
@@ -865,24 +864,24 @@ func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonde
 	return bonderSplit, poolReward, lpDeficit, lpShare
 }
 
-func (vm *NetworkMgrV89) getBonderPoolShare(incentiveCurve int64, totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
+func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
 	// Calculate x where x is (Bonded LP)/(Total LP)
 	precisionFactor := uint64(10_000)
 	var x cosmos.Uint = totalProvidedLiquidity.MulUint64(precisionFactor).Quo(totalBonded)
 
-	// If x < 0.6667, ner = 1
-	if x.LT(cosmos.NewUint(6667)) {
+	// If x <= 0.6667, ner = 1
+	if x.LTE(cosmos.NewUint(6667)) {
 		return totalRewards
 	}
 
 	/*
-		If x >= 0.6667, ner = 3(1-x)
+		If x > 0.6667, ner = 3(1-x)
 		ner = 3(1-((Bonded LP)/(Total LP))), where (Bonded LP) == BP and (Total LP) == TP.
 		since TP/TP == 1, ner = 3((TP/TP) - (BP/TP)).
 		simplifying above to ner = 3((TP-BP)/TP), ner = 3(TP-BP) / TP.
 	*/
 	part := cosmos.NewUint(3).Mul(common.SafeSub(totalBonded, totalProvidedLiquidity))
-	return common.GetSafeShare(part, totalBonded, totalRewards)
+	return common.GetSafeShare(part, totalProvidedLiquidity, totalRewards)
 }
 
 // deductPoolRewardDeficit - When swap fees accrued by the pools surpass what
