@@ -60,7 +60,6 @@ func (vm *NetworkMgrV87) processGenesisSetup(ctx cosmos.Context) error {
 			common.BNBChain,
 			common.ETHChain,
 			common.DOGEChain,
-			common.TERRAChain,
 		}
 		vault := NewVault(0, ActiveVault, AsgardVault, active[0].PubKeySet.Secp256k1, supportChains.Strings(), vm.k.GetChainContracts(ctx, supportChains))
 		vault.Membership = common.PubKeys{active[0].PubKeySet.Secp256k1}.Strings()
