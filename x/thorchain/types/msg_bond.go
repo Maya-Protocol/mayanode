@@ -6,11 +6,10 @@ import (
 )
 
 // NewMsgBond create new MsgBond message
-func NewMsgBond(txin common.Tx, nodeAddr cosmos.AccAddress, bond cosmos.Uint, bondAddress common.Address, provider, signer cosmos.AccAddress, operatorFee int64) *MsgBond {
+func NewMsgBond(txin common.Tx, nodeAddr cosmos.AccAddress, bondAddress common.Address, provider, signer cosmos.AccAddress, operatorFee int64) *MsgBond {
 	return &MsgBond{
 		TxIn:                txin,
 		NodeAddress:         nodeAddr,
-		Bond:                bond,
 		BondAddress:         bondAddress,
 		BondProviderAddress: provider,
 		Signer:              signer,
@@ -29,9 +28,6 @@ func (m *MsgBond) ValidateBasic() error {
 	if m.NodeAddress.Empty() {
 		return cosmos.ErrInvalidAddress("node address cannot be empty")
 	}
-	if m.Bond.IsZero() {
-		return cosmos.ErrUnknownRequest("bond cannot be zero")
-	}
 	if m.BondAddress.IsEmpty() {
 		return cosmos.ErrInvalidAddress("bond address cannot be empty")
 	}
@@ -42,7 +38,7 @@ func (m *MsgBond) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("cannot bond more than one coin")
 	}
 	if len(m.TxIn.Coins) == 0 {
-		return cosmos.ErrUnknownRequest("must bond with rune")
+		return cosmos.ErrUnknownRequest("bond msg should receive at least one rune")
 	}
 	if !m.TxIn.Coins[0].Asset.IsNativeRune() {
 		return cosmos.ErrUnknownRequest("cannot bond non-native rune asset")

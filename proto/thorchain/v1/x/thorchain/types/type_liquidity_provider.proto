@@ -2,7 +2,7 @@ syntax = "proto3";
 package types;
 
 option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
- 
+
 import "thorchain/v1/common/common.proto";
 import "gogoproto/gogo.proto";
 
@@ -18,6 +18,5 @@ message LiquidityProvider {
   string pending_tx_Id = 9 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "PendingTxID"];
   string rune_deposit_value = 10 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string asset_deposit_value = 11 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  bool is_bond_provider = 12;
   string bond_node_address = 13 [(gogoproto.casttype) = 'github.com/cosmos/cosmos-sdk/types.AccAddress'];
 }
