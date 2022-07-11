@@ -66,18 +66,19 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 	return record, nil
 }
 
+// GetLiquidityProviderByAssets returns an LP in the provided assets
 func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets []common.Asset, addr common.Address) ([]LiquidityProvider, error) {
-  liquidityProviders := LiquidityProvider[]{}
+	liquidityProviders := []LiquidityProvider{}
 
-  for _, asset := range assets {
-    lp, err := k.GetLiquidityProvider(ctx, asset, addr)
-    if err != nil {
-      return liquidityProviders, err
-    }
-    liquidityProviders = append(liquidityProviders, lp)
-  }
+	for _, asset := range assets {
+		lp, err := k.GetLiquidityProvider(ctx, asset, addr)
+		if err != nil {
+			return liquidityProviders, err
+		}
+		liquidityProviders = append(liquidityProviders, lp)
+	}
 
-  return liquidityProviders, nil
+	return liquidityProviders, nil
 }
 
 // SetLiquidityProvider save the liquidity provider to kv store

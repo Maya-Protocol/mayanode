@@ -1217,3 +1217,44 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 
 	return gas, mayaGas
 }
+
+func getEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager) ([]common.Asset, error) {
+	enabledLiquidityBondAssets := []common.Asset{}
+
+	enabledLiquidityBond := mgr.GetConstants().GetStringValue(constants.EnabledLiquidityBond)
+	enabledLiquidityBondStrings := strings.Split(enabledLiquidityBond, ",")
+	for _, assetString := range enabledLiquidityBondStrings {
+		asset, err := common.NewAsset(assetString)
+		if err != nil {
+			return enabledLiquidityBondAssets, err
+		}
+		enabledLiquidityBondAssets = append(enabledLiquidityBondAssets, asset)
+	}
+
+	return enabledLiquidityBondAssets, nil
+}
+
+// getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
+func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (cosmos.Uint, error) {
+	enabledLiquidityBondAssets, err := getEnabledLiquidityBondAssets(ctx, mgr)
+	liquidityBond := cosmos.ZeroUint()
+
+	if err != nil {
+		return cosmos.ZeroUint(), ErrInternal(err, "fail to get whitelisted liquidity bond assets")
+	}
+	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, enabledLiquidityBondAssets, address)
+
+	// Add LP units value in rune for all pools
+	for _, assetLp := range liquidityProvider {
+		// Update liquidity provider status as bonder to disallow withdrawals.
+		bondAsset := assetLp.Asset
+		pool, err := mgr.Keeper().GetPool(ctx, bondAsset)
+		if err != nil {
+			return cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
+		}
+		// Get rune value based on LP units.
+		liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
+	}
+
+	return liquidityBond, nil
+}

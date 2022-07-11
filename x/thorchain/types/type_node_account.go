@@ -307,20 +307,10 @@ func (bp *BondProviders) Get(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{}
 }
 
-func (bp *BondProviders) Bond(bond cosmos.Uint, acc cosmos.AccAddress) {
+func (bp *BondProviders) BondLiquidity(bond cosmos.Uint, acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
 			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(bond)
-			bp.Providers[i].GetLiquidityBondFromAsset(common.RuneNative).Bond.Add(bond)
-			return
-		}
-	}
-}
-
-func (bp *BondProviders) BondLiquidity(asset common.Asset, bond cosmos.Uint, acc cosmos.AccAddress) {
-	for i, provider := range bp.Providers {
-		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].GetLiquidityBondFromAsset(common.RuneNative).Bond.Add(bond)
 			return
 		}
 	}

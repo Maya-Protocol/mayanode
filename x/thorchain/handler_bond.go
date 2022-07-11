@@ -2,8 +2,6 @@ package thorchain
 
 import (
 	"fmt"
-	"strings"
-
 	"github.com/blang/semver"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -32,7 +30,7 @@ func (h BondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 	ctx.Logger().Info("receive MsgBond",
 		"node address", msg.NodeAddress,
 		"request hash", msg.TxIn.ID,
-		"bond", msg.Bond)
+		"signer", msg.Signer)
 	if err := h.validate(ctx, *msg); err != nil {
 		ctx.Logger().Error("msg bond fail validation", "error", err)
 		return nil, err
@@ -63,24 +61,27 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
+
 	// When RUNE is on thorchain , pay bond doesn't need to be active node
 	// in fact , usually the node will not be active at the time it bond
-
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
 	}
 
+	// TODO Copy to add liquidity
 	if nodeAccount.Status == NodeReady {
 		return ErrInternal(err, "cannot add bond while node is ready status")
 	}
 
+	// TODO Copy to add liquidity
 	if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
 		if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
 			return ErrInternal(err, "bonding has been paused")
 		}
 	}
 
+	// TODO Copy to add liquidity
 	if nodeAccount.Status == NodeActive {
 		validatorMaxRewardRatio, err := h.mgr.Keeper().GetMimir(ctx, constants.ValidatorMaxRewardRatio.String())
 		if validatorMaxRewardRatio < 0 || err != nil {
@@ -100,7 +101,16 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	bond := msg.Bond.Add(nodeAccount.Bond)
+	liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, h.mgr, msg.BondAddress)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", msg.BondAddress))
+	}
+
+	if liquidityBond.LTE(cosmos.ZeroUint()) {
+		return ErrInternal(err, "insufficient liquidity in whitelisted pools")
+	}
+
+	bond := nodeAccount.Bond.Add(liquidityBond)
 	maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 	if maxBond > 0 && err == nil {
 		maxValidatorBond := cosmos.NewUint(uint64(maxBond))
@@ -116,6 +126,17 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 	bp, err := h.mgr.Keeper().GetBondProviders(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
+	}
+
+	from, err := msg.BondAddress.AccAddress()
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
+	}
+
+	// Liquidity Bond Providers can only send msg_bond the first time. After that it they want to add more
+	// bond they have to do it through add_liquidity
+	if bp.HasProviderBonded(from) {
+		return ErrInternal(err, fmt.Sprintf("cannot add more bond through msg_bond, use add_liquidity", msg.BondAddress))
 	}
 
 	// Attemping to set Operator Fee. If the Node has no bond address yet it will have no fee set, continue
@@ -196,62 +217,27 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	originalRuneBond := nodeAccount.Bond
-	bondAsset := common.RuneNative
-	foundLiquidityProviders := []LiquidityProvider{}
-	enabledLiquidity := h.mgr.GetConstants().GetStringValue(constants.EnabledBondLiquidity)
-	enabledBondLiquidityAssets := strings.Split(enabledLiquidity, ",")
-	// If liquidity bond is enabled and valid lp is provided as bonder.
-	if msg.LiquidityProviderAddress == "" || msg.LiquidityProviderAddress.IsEmpty() {
-		// Get liquidity providers.
-		for _, v := range enabledBondLiquidityAssets {
-			enabledBondLPAsset, err := common.NewAsset(v)
-			if err != nil {
-				return ErrInternal(err, "failed to get whitelisted bond liquidity asset from mimir")
-			}
-			lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, enabledBondLPAsset, msg.LiquidityProviderAddress)
-			if err != nil {
-				return ErrInternal(err, "fail to get liquidity provider")
-			}
-
-			// Update liquidity provider status as bonder to disallow withdrawals.
-			bondAsset = lp.Asset
-			lp.IsBondProvider = true
-			h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
-		}
-	} else {
-		// Else normal Rune bond.
-		nodeAccount.Bond = nodeAccount.Bond.Add(*msg.Bond)
+	liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, h.mgr, msg.BondAddress)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", msg.NodeAddress))
 	}
-
-	for _, lp := range foundLiquidityProviders {
-		lb := nodeAccount.GetLiquidityBondFromAsset(lp.Asset)
-		if lb != nil {
-			lb.Bond.Add(*msg.Bond)
-		}
-	}
-
+	nodeAccount.Bond = nodeAccount.Bond.Add(liquidityBond)
 	acct := h.mgr.Keeper().GetAccount(ctx, msg.NodeAddress)
 
 	// when node bond for the first time , send 1 RUNE to node address
 	// so as the node address will be created on THORChain otherwise node account won't be able to send tx
 	if acct == nil && nodeAccount.Bond.GTE(cosmos.NewUint(common.One)) {
-		coin := common.NewCoin(common.RuneNative, cosmos.NewUint(common.One))
-		if err := h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to send one RUNE to node address", "error", err)
+		// Send the same amount sent in the msg to the Node Account
+		coins := msg.TxIn.Coins
+		if err := h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
+			ctx.Logger().Error("fail to msg RUNE to node address", "error", err)
 			nodeAccount.Status = NodeUnknown
 		}
-		nodeAccount.Bond = common.SafeSub(nodeAccount.Bond, cosmos.NewUint(common.One))
-		bondAmount := common.SafeSub(*msg.Bond, cosmos.NewUint(common.One))
-		msg.Bond = &bondAmount
-
-		// Update corresponding liquidity_bond for rune tx.
-		lb := nodeAccount.GetLiquidityBondFromAsset(common.RuneNative)
-		lb.Bond = nodeAccount.Bond
 
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.ToAddress = common.Address(nodeAccount.String())
-		bondEvent := NewEventBond(cosmos.NewUint(common.One), BondCost, tx)
+		bondEvent := NewEventBond(coins[0].Amount, BondCost, tx)
 		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
@@ -264,9 +250,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 
 	// Re-distribute current bond if needed
 	// Adjusting using NodeOperator fees is only currently for Rune.
-	if bondAsset == common.RuneNative {
-		bp.Adjust(originalRuneBond)
-	}
+	bp.Adjust(originalRuneBond)
 
 	// backfill bond provider information (passive migration code)
 	if len(bp.Providers) == 0 {
@@ -300,7 +284,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", msg.BondAddress))
 	}
 	if bp.Has(from) {
-		bp.BondLiquidity(bondAsset, *msg.Bond, from)
+		bp.BondLiquidity(liquidityBond, from)
 	}
 
 	// Update operator fee (-1 means operator fee is not being set)
@@ -316,7 +300,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
-	bondEvent := NewEventBond(*msg.Bond, BondPaid, msg.TxIn)
+	bondEvent := NewEventBond(liquidityBond, BondPaid, msg.TxIn)
 	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 		ctx.Logger().Error("fail to emit bond event", "error", err)
 	}
