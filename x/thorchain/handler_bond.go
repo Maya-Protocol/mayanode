@@ -50,8 +50,6 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return h.validateV88(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.validateV81(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -69,19 +67,16 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
 	}
 
-	// TODO Copy to add liquidity
 	if nodeAccount.Status == NodeReady {
 		return ErrInternal(err, "cannot add bond while node is ready status")
 	}
 
-	// TODO Copy to add liquidity
 	if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
 		if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
 			return ErrInternal(err, "bonding has been paused")
 		}
 	}
 
-	// TODO Copy to add liquidity
 	if nodeAccount.Status == NodeActive {
 		validatorMaxRewardRatio, err := h.mgr.Keeper().GetMimir(ctx, constants.ValidatorMaxRewardRatio.String())
 		if validatorMaxRewardRatio < 0 || err != nil {
@@ -170,7 +165,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return nil
 	}
 
-	from, err := msg.BondAddress.AccAddress()
+	from, err = msg.BondAddress.AccAddress()
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", msg.BondAddress))
 	}
@@ -186,12 +181,6 @@ func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return h.handleV88(ctx, msg)
-	case version.GTE(semver.MustParse("1.87.0")):
-		return h.handleV87(ctx, msg)
-	case version.GTE(semver.MustParse("1.86.0")):
-		return h.handleV86(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.handleV81(ctx, msg)
 	}
 	return errBadVersion
 }
@@ -261,7 +250,6 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 		p := NewBondProvider(nodeOpBondAddr)
 		p.Bond = originalRuneBond
-		p.GetLiquidityBondFromAsset(common.RuneNative).Bond = originalRuneBond
 		bp.Providers = append(bp.Providers, p)
 	}
 

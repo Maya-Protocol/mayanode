@@ -85,6 +85,71 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
+	// Liquidity Bond logic
+	enabledLiquidityBondAssets, err := getEnabledLiquidityBondAssets(ctx, h.mgr)
+	return ErrInternal(err, "fail to get enabled LB assets")
+	for _, asset := range enabledLiquidityBondAssets {
+		if asset.Equals(msg.Asset) {
+			lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, asset, msg.RuneAddress)
+			if err != nil {
+				return ErrInternal(err, "failed to get LP")
+			}
+
+			// Is a liquidity bond provider. If this is set it means the pool is already available
+			if !lp.BondNodeAddress.Empty() {
+				na, err := h.mgr.Keeper().GetNodeAccount(ctx, lp.BondNodeAddress)
+				if err != nil {
+					return ErrInternal(err, "failed to get node account for lbp")
+				}
+
+				if na.Status == NodeReady {
+					return ErrInternal(err, "cannot add bond while node is ready status")
+				}
+
+				if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
+					if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+						return ErrInternal(err, "bonding has been paused")
+					}
+				}
+
+				if na.Status == NodeActive {
+					validatorMaxRewardRatio, err := h.mgr.Keeper().GetMimir(ctx, constants.ValidatorMaxRewardRatio.String())
+					if validatorMaxRewardRatio < 0 || err != nil {
+						validatorMaxRewardRatio = h.mgr.GetConstants().GetInt64Value(constants.ValidatorMaxRewardRatio)
+					}
+
+					if validatorMaxRewardRatio > 1 {
+						retiring, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+						if err != nil {
+							return err
+						}
+
+						if len(retiring) == 0 {
+							return ErrInternal(err, "cannot add bond while the network is not churning")
+						}
+
+					}
+				}
+
+				liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, h.mgr, lp.RuneAddress)
+				if err != nil {
+					return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.RuneAddress))
+				}
+
+				bond := na.Bond.Add(liquidityBond)
+				maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+				if maxBond > 0 && err == nil {
+					maxValidatorBond := cosmos.NewUint(uint64(maxBond))
+					if bond.GT(maxValidatorBond) {
+						return cosmos.ErrUnknownRequest(fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", maxValidatorBond.String(), bond))
+					}
+				}
+
+			}
+			break
+		}
+	}
+
 	ensureLiquidityNoLargerThanBond := h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
 	// the following  only applicable for chaosnet
 	totalLiquidityRUNE, err := h.getTotalLiquidityRUNE(ctx)
@@ -116,7 +181,8 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 	if err != nil {
 		return ErrInternal(err, "fail to get total bond RUNE")
 	}
-	if totalLiquidityRUNE.GT(totalBondRune) {
+	// Substract the liquidity that is being used for bond
+	if totalLiquidityRUNE.Sub(totalBondRune).GT(totalBondRune) {
 		ctx.Logger().Info("total liquidity RUNE is more than total Bond", "rune", totalLiquidityRUNE.String(), "bond", totalBondRune.String())
 		return errAddLiquidityRUNEMoreThanBond
 	}

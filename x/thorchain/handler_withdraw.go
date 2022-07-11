@@ -86,8 +86,8 @@ func (h WithdrawLiquidityHandler) validateV80(ctx cosmos.Context, msg MsgWithdra
 		return multierror.Append(errFailGetLiquidityProvider, err)
 	}
 
-	if lp.IsBondProvider {
-		return fmt.Errorf("unable to withdraw bonded liquidity")
+	if lp.IsLiquidityBondProvider() {
+		return fmt.Errorf("unable to withdraw while bonded")
 	}
 
 	return nil
@@ -121,7 +121,7 @@ func (h WithdrawLiquidityHandler) handleV88(ctx cosmos.Context, msg MsgWithdrawL
 
 	// If Liquidity Provider is a bond provider, disallow withdraw.
 	// First, it must be unbonded.
-	if lp.IsBondProvider {
+	if lp.IsLiquidityBondProvider() {
 		return nil, multierror.Append(errWithdrawFailIsBonderValidation)
 	}
 

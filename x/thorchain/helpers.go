@@ -1252,8 +1252,11 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 		if err != nil {
 			return cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
 		}
-		// Get rune value based on LP units.
-		liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
+
+		if pool.IsAvailable() {
+			// Get rune value based on LP units.
+			liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
+		}
 	}
 
 	return liquidityBond, nil
