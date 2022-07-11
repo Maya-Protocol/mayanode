@@ -36,3 +36,7 @@ func (lp LiquidityProvider) GetAddress() common.Address {
 func (lp LiquidityProvider) Key() string {
 	return fmt.Sprintf("%s/%s", lp.Asset.String(), lp.GetAddress().String())
 }
+
+func (lp LiquidityProvider) IsLiquidityBondProvider() bool {
+	return !lp.BondNodeAddress.Empty()
+}
