@@ -959,3 +959,11 @@ func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
 	c.Assert(outGas.Amount.Equal(sdk.NewUint(90)), Equals, true)
 	c.Assert(mayaGas.Amount.Equal(sdk.NewUint(10)), Equals, true)
 }
+
+func (s *HelperSuite) TestGetEnabledLiquidityBondAssets(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	enabledLiquidityBondAssets, err := getEnabledLiquidityBondAssets(ctx, mgr)
+
+	c.Assert(err, IsNil)
+	c.Assert(len(enabledLiquidityBondAssets) > 0, Equals, true)
+}

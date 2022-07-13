@@ -71,7 +71,8 @@ func NewConstantValue010() *ConstantVals {
 			StrictBondLiquidityRatio: true,
 		},
 		stringValues: map[ConstantName]string{
-			DefaultPoolStatus: "Staged",
+			DefaultPoolStatus:    "Staged",
+			EnabledLiquidityBond: "BTC.BTC,ETH.ETH,THOR.RUNE",
 		},
 	}
 }

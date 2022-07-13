@@ -337,6 +337,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	FundAccount(c, ctx, k, activeNA, amt.Uint64())
 
 	// TEST HANDLER //
+
 	// happy path, and add a whitelisted address
 	standbyNALP, _ := setupLiquidityBond(c, ctx, handler.mgr.Keeper(), standbyNAAddress, amt)
 	msg := NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), standbyNALP.RuneAddress, additionalBondAddress, activeNA, -1)
