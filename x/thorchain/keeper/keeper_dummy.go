@@ -154,7 +154,7 @@ func (k KVStoreDummy) GetLiquidityProviderIterator(_ cosmos.Context, _ common.As
 func (k KVStoreDummy) GetLiquidityProvider(_ cosmos.Context, _ common.Asset, _ common.Address) (LiquidityProvider, error) {
 	return LiquidityProvider{}, kaboom
 }
-func (k KVStoreDummy) GetLiquidityProviderByAssets(_ cosmos.Context, _ common.Assets, _ common.Address) ([]LiquidityProvider, error) {
+func (k KVStoreDummy) GetLiquidityProviderByAssets(_ cosmos.Context, _ []common.Asset, _ common.Address) ([]LiquidityProvider, error) {
 	return []LiquidityProvider{
 		{},
 	}, kaboom

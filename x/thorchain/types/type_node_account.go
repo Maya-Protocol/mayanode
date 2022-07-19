@@ -284,18 +284,8 @@ func (m *BondProvider) IsEmpty() bool {
 	return m.BondAddress.Empty()
 }
 
-<<<<<<< HEAD
 func (m *BondProvider) HasBonded() bool {
 	return m.Bond.GT(cosmos.ZeroUint())
-=======
-func (m *BondProvider) GetLiquidityBondFromAsset(asset common.Asset) *LiquidityBond {
-	for _, lb := range m.LiquidityBonds {
-		if lb.Asset == asset {
-			return &lb
-		}
-	}
-	return nil
->>>>>>> 64391f5f9 (feat: add base logic for multiple liquidity bonds)
 }
 
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
