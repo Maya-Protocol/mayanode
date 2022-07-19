@@ -111,6 +111,13 @@ func (m *MsgBond) GetOperatorFee() int64 {
 	return 0
 }
 
+func (m *MsgBond) GetLiquidityProviderAddress() gitlab_com_mayachain_thornode_common.Address {
+	if m != nil {
+		return m.LiquidityProviderAddress
+	}
+	return ""
+}
+
 func init() {
 	proto.RegisterType((*MsgBond)(nil), "types.MsgBond")
 }
@@ -521,6 +528,38 @@ func (m *MsgBond) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field LiquidityProviderAddress", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowMsgBond
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthMsgBond
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthMsgBond
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.LiquidityProviderAddress = gitlab_com_mayachain_thornode_common.Address(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipMsgBond(dAtA[iNdEx:])
