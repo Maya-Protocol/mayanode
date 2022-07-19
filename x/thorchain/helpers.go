@@ -900,7 +900,7 @@ func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 	busd, _ := common.NewAsset("BNB.BUSD-BD1")
 	usdc, _ := common.NewAsset("ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48")
 	usdt, _ := common.NewAsset("ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	usdAssets := []common.Asset{busd, usdc, usdt}
+	usdAssets := common.Assets{busd, usdc, usdt}
 
 	usd := make([]cosmos.Uint, 0)
 	for _, asset := range usdAssets {
@@ -1218,31 +1218,14 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 	return gas, mayaGas
 }
 
-func getEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager) ([]common.Asset, error) {
-	enabledLiquidityBondAssets := []common.Asset{}
-
-	enabledLiquidityBond := mgr.GetConstants().GetStringValue(constants.EnabledLiquidityBond)
-	enabledLiquidityBondStrings := strings.Split(enabledLiquidityBond, ",")
-	for _, assetString := range enabledLiquidityBondStrings {
-		asset, err := common.NewAsset(assetString)
-		if err != nil {
-			return enabledLiquidityBondAssets, err
-		}
-		enabledLiquidityBondAssets = append(enabledLiquidityBondAssets, asset)
-	}
-
-	return enabledLiquidityBondAssets, nil
-}
-
 // getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
-func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (cosmos.Uint, error) {
-	enabledLiquidityBondAssets, err := getEnabledLiquidityBondAssets(ctx, mgr)
+func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
 	liquidityBond := cosmos.ZeroUint()
 
+	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, address)
 	if err != nil {
-		return cosmos.ZeroUint(), ErrInternal(err, "fail to get whitelisted liquidity bond assets")
+		return nil, cosmos.ZeroUint(), ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
-	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, enabledLiquidityBondAssets, address)
 
 	// Add LP units value in rune for all pools
 	for _, assetLp := range liquidityProvider {
@@ -1250,14 +1233,14 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 		bondAsset := assetLp.Asset
 		pool, err := mgr.Keeper().GetPool(ctx, bondAsset)
 		if err != nil {
-			return cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
+			return liquidityProvider, cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
 		}
 
 		if pool.IsAvailable() {
 			// Get rune value based on LP units.
-			liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
+			liquidityBond = liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
 		}
 	}
 
-	return liquidityBond, nil
+	return liquidityProvider, liquidityBond, nil
 }

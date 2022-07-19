@@ -52,7 +52,7 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 		PendingAsset:      cosmos.ZeroUint(),
 		RuneDepositValue:  cosmos.ZeroUint(),
 		AssetDepositValue: cosmos.ZeroUint(),
-		BondNodeAddress:   nil,
+		NodeBondAddress:   nil,
 	}
 	if !addr.IsChain(common.RuneAsset().Chain) {
 		record.AssetAddress = addr
@@ -68,7 +68,7 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 }
 
 // GetLiquidityProviderByAssets returns an LP in the provided assets
-func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets []common.Asset, addr common.Address) ([]LiquidityProvider, error) {
+func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) ([]LiquidityProvider, error) {
 	liquidityProviders := []LiquidityProvider{}
 
 	for _, asset := range assets {
@@ -76,7 +76,9 @@ func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets []commo
 		if err != nil {
 			return liquidityProviders, err
 		}
-		liquidityProviders = append(liquidityProviders, lp)
+		if lp.Units.GT(cosmos.ZeroUint()) {
+			liquidityProviders = append(liquidityProviders, lp)
+		}
 	}
 
 	return liquidityProviders, nil

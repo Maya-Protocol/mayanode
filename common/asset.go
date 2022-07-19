@@ -9,6 +9,8 @@ import (
 	"github.com/gogo/protobuf/jsonpb"
 )
 
+type Assets []Asset
+
 var (
 	// EmptyAsset empty asset, not valid
 	EmptyAsset = Asset{Chain: EmptyChain, Symbol: "", Ticker: "", Synth: false}
@@ -188,6 +190,16 @@ func (a Asset) MarshalJSONPB(*jsonpb.Marshaler) ([]byte, error) {
 // UnmarshalJSONPB implement jsonpb.Unmarshaler
 func (a *Asset) UnmarshalJSONPB(unmarshal *jsonpb.Unmarshaler, content []byte) error {
 	return a.UnmarshalJSON(content)
+}
+
+// Contains checks if the array contains the specified element
+func (as *Assets) Contains(a Asset) bool {
+	for _, asset := range *as {
+		if asset.Equals(a) {
+			return true
+		}
+	}
+	return false
 }
 
 // RuneAsset return RUNE Asset depends on different environment

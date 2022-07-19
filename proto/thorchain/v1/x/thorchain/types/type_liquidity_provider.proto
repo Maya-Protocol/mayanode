@@ -18,5 +18,5 @@ message LiquidityProvider {
   string pending_tx_Id = 9 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.TxID", (gogoproto.customname) = "PendingTxID"];
   string rune_deposit_value = 10 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string asset_deposit_value = 11 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  bytes bond_node_address = 12 [(gogoproto.casttype) = 'github.com/cosmos/cosmos-sdk/types.AccAddress'];
+  bytes node_bond_address = 12 [(gogoproto.casttype) = 'github.com/cosmos/cosmos-sdk/types.AccAddress'];
 }

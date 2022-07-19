@@ -28,7 +28,6 @@ func init() {
 		StrictBondLiquidityRatio: false,
 	}
 	stringOverrides = map[ConstantName]string{
-		DefaultPoolStatus:    "Available",
-		EnabledLiquidityBond: "BTC.BTC,ETH.ETH,THOR.RUNE",
+		DefaultPoolStatus: "Available",
 	}
 }

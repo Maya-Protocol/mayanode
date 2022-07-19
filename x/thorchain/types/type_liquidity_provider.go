@@ -7,6 +7,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 var _ codec.ProtoMarshaler = &LiquidityProvider{}
@@ -38,5 +39,11 @@ func (lp LiquidityProvider) Key() string {
 }
 
 func (lp LiquidityProvider) IsLiquidityBondProvider() bool {
-	return !lp.BondNodeAddress.Empty()
+	return !lp.NodeBondAddress.Empty()
+}
+
+func (lps LiquidityProviders) SetNodeAccount(na cosmos.AccAddress) {
+	for i := range lps {
+		lps[i].NodeBondAddress = na
+	}
 }

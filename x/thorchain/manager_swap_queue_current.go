@@ -190,7 +190,8 @@ func (vm *SwapQv58) scoreMsgs(ctx cosmos.Context, items swapItems) (swapItems, e
 		// the asset customer want
 		targetAsset := item.msg.TargetAsset
 
-		for _, a := range []common.Asset{sourceAsset, targetAsset} {
+		assets := common.Assets{sourceAsset, targetAsset}
+		for _, a := range assets {
 			if a.IsRune() {
 				continue
 			}

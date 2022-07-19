@@ -102,9 +102,9 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	mgr.K = k
 	// happy path
 	addHandler := NewAddLiquidityHandler(mgr)
-	addTxHash := GetRandomTxHash()
+	addTx := GetRandomTx()
 	tx := common.NewTx(
-		addTxHash,
+		addTx.ID,
 		runeAddr,
 		GetRandomBNBAddress(),
 		common.Coins{common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One*5))},
@@ -168,9 +168,9 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNe
 	preLiquidityPool, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	c.Assert(preLiquidityPool.IsEmpty(), Equals, true)
-	addTxHash := GetRandomTxHash()
+	addTx := GetRandomTx()
 	tx := common.NewTx(
-		addTxHash,
+		addTx.ID,
 		runeAddr,
 		GetRandomBNBAddress(),
 		common.Coins{common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One*5))},
@@ -340,9 +340,9 @@ func (s *HandlerAddLiquiditySuite) TestHandlerAddLiquidityFailScenario(c *C) {
 	for _, tc := range testCases {
 		runeAddr := GetRandomRUNEAddress()
 		bnbAddr := GetRandomBNBAddress()
-		addTxHash := GetRandomTxHash()
+		addTx := GetRandomTx()
 		tx := common.NewTx(
-			addTxHash,
+			addTx.ID,
 			runeAddr,
 			GetRandomBNBAddress(),
 			common.Coins{common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One*5))},
@@ -514,18 +514,18 @@ func (s *HandlerAddLiquiditySuite) TestValidateAddLiquidityMessage(c *C) {
 	ps := NewAddLiquidityTestKeeper()
 	ctx, mgr := setupManagerForTest(c)
 	mgr.K = ps
-	txID := GetRandomTxHash()
+	tx := GetRandomTx()
 	bnbAddress := GetRandomBNBAddress()
 	assetAddress := GetRandomBNBAddress()
 	h := NewAddLiquidityHandler(mgr)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.Asset{}, txID, bnbAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, bnbAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, bnbAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, common.TxID(""), bnbAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, common.NoAddress, common.NoAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, bnbAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, common.NoAddress, assetAddress), NotNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BTCAsset, txID, bnbAddress, common.NoAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.Asset{}, tx, bnbAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, bnbAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, bnbAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, common.Tx{}, bnbAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, common.NoAddress, common.NoAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, bnbAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, common.NoAddress, assetAddress), NotNil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BTCAsset, tx, bnbAddress, common.NoAddress), NotNil)
 	c.Assert(ps.SetPool(ctx, Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -533,13 +533,13 @@ func (s *HandlerAddLiquiditySuite) TestValidateAddLiquidityMessage(c *C) {
 		LPUnits:      cosmos.NewUint(100 * common.One),
 		Status:       PoolAvailable,
 	}), IsNil)
-	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, txID, bnbAddress, assetAddress), Equals, nil)
+	c.Assert(h.validateAddLiquidityMessage(ctx, ps, common.BNBAsset, tx, bnbAddress, assetAddress), Equals, nil)
 }
 
 func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 	ps := NewAddLiquidityTestKeeper()
 	ctx, _ := setupKeeperForTest(c)
-	txID := GetRandomTxHash()
+	tx := GetRandomTx()
 
 	runeAddress := GetRandomRUNEAddress()
 	assetAddress := GetRandomBNBAddress()
@@ -547,7 +547,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 	c.Assert(err, IsNil)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(ps))
-	err = h.addLiquidity(ctx, common.Asset{}, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.Asset{}, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, NotNil)
 	c.Assert(ps.SetPool(ctx, Pool{
 		BalanceRune:         cosmos.ZeroUint(),
@@ -559,7 +559,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 		PendingInboundRune:  cosmos.ZeroUint(),
 		Status:              PoolAvailable,
 	}), IsNil)
-	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 	su, err := ps.GetLiquidityProvider(ctx, common.BNBAsset, runeAddress)
 	c.Assert(err, IsNil)
@@ -576,12 +576,12 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 		Status:              PoolAvailable,
 	}), IsNil)
 	// add asymmetically
-	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
-	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 
-	err = h.addLiquidity(ctx, notExistLiquidityProviderAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, notExistLiquidityProviderAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, NotNil)
 	c.Assert(ps.SetPool(ctx, Pool{
 		BalanceRune:         cosmos.NewUint(100 * common.One),
@@ -598,10 +598,10 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 		lp := LiquidityProvider{Units: cosmos.NewUint(common.One / 5000)}
 		ps.SetLiquidityProvider(ctx, lp)
 	}
-	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(common.One), cosmos.NewUint(common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(common.One), cosmos.NewUint(common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 
-	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), runeAddress, assetAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 	p, err := ps.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
@@ -621,13 +621,13 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 	}), IsNil)
 
 	// add rune
-	err = h.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddress, btcAddress, txID, true, constAccessor)
+	err = h.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddress, btcAddress, tx, true, constAccessor)
 	c.Assert(err, IsNil)
 	_, err = ps.GetLiquidityProvider(ctx, common.BTCAsset, runeAddress)
 	c.Assert(err, IsNil)
 	// c.Check(su.Units.IsZero(), Equals, true)
 	// add btc
-	err = h.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddress, btcAddress, txID, false, constAccessor)
+	err = h.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddress, btcAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 	su, err = ps.GetLiquidityProvider(ctx, common.BTCAsset, runeAddress)
 	c.Assert(err, IsNil)
@@ -641,7 +641,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 
 func (HandlerAddLiquiditySuite) TestRuneOnlyLiquidity(c *C) {
 	ctx, k := setupKeeperForTest(c)
-	txID := GetRandomTxHash()
+	tx := GetRandomTx()
 
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
@@ -655,7 +655,7 @@ func (HandlerAddLiquiditySuite) TestRuneOnlyLiquidity(c *C) {
 	runeAddr := GetRandomRUNEAddress()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
-	err := h.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddr, common.NoAddress, txID, false, constAccessor)
+	err := h.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), runeAddr, common.NoAddress, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 
 	su, err := k.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
@@ -669,7 +669,7 @@ func (HandlerAddLiquiditySuite) TestRuneOnlyLiquidity(c *C) {
 
 func (HandlerAddLiquiditySuite) TestAssetOnlyProvidedLiquidity(c *C) {
 	ctx, k := setupKeeperForTest(c)
-	txID := GetRandomTxHash()
+	tx := GetRandomTx()
 
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
@@ -683,7 +683,7 @@ func (HandlerAddLiquiditySuite) TestAssetOnlyProvidedLiquidity(c *C) {
 	assetAddr := GetRandomBTCAddress()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
-	err := h.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), common.NoAddress, assetAddr, txID, false, constAccessor)
+	err := h.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), common.NoAddress, assetAddr, tx, false, constAccessor)
 	c.Assert(err, IsNil)
 
 	su, err := k.GetLiquidityProvider(ctx, common.BTCAsset, assetAddr)

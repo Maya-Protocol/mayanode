@@ -634,7 +634,7 @@ func (s *WithdrawSuiteV76) TestWithdrawWithImpermanentLossProtection(c *C) {
 			cosmos.NewUint(common.One),
 			GetRandomTHORAddress(),
 			GetRandomBTCAddress(),
-			GetRandomTxHash(),
+			GetRandomTx(),
 			false,
 			constantAccessor), IsNil)
 	}
@@ -645,7 +645,7 @@ func (s *WithdrawSuiteV76) TestWithdrawWithImpermanentLossProtection(c *C) {
 		cosmos.NewUint(common.One),
 		lpAddr,
 		GetRandomBTCAddress(),
-		GetRandomTxHash(),
+		GetRandomTx(),
 		false,
 		constantAccessor), IsNil)
 	newctx := ctx.WithBlockHeight(ctx.BlockHeight() + 17280*2)

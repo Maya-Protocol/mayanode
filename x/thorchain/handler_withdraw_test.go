@@ -118,7 +118,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 		cosmos.NewUint(common.One*100),
 		runeAddr,
 		GetRandomBNBAddress(),
-		GetRandomTxHash(),
+		GetRandomTx(),
 		false,
 		constAccessor)
 	c.Assert(err, IsNil)
@@ -158,7 +158,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 		cosmos.ZeroUint(),
 		runeAddr,
 		btcAddress,
-		GetRandomTxHash(),
+		GetRandomTx(),
 		true,
 		constAccessor)
 	c.Assert(err, IsNil)
@@ -167,7 +167,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.Valid(), IsNil)
 	c.Assert(lp.PendingRune.Equal(cosmos.NewUint(common.One*100)), Equals, true)
 	// Stake some BTC , make sure stake finished
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTxHash(), false, constAccessor)
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
@@ -177,7 +177,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
 	runeAddr1 := GetRandomRUNEAddress()
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTxHash(), false, constAccessor)
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr1)
 	c.Assert(err, IsNil)
@@ -198,7 +198,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	// stake some BTC only
 	btcAddress1 := GetRandomBTCAddress()
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(50*common.One),
-		common.NoAddress, btcAddress1, GetRandomTxHash(), false, constAccessor)
+		common.NoAddress, btcAddress1, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
 	c.Assert(err, IsNil)

@@ -255,6 +255,10 @@ func (m *BondProvider) IsEmpty() bool {
 	return m.BondAddress.Empty()
 }
 
+func (m *BondProvider) HasBonded() bool {
+	return m.Bond.GT(cosmos.ZeroUint())
+}
+
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
 	provider := bp.Get(acc)
 	return !provider.IsEmpty()
