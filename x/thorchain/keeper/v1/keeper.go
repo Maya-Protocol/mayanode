@@ -11,6 +11,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
@@ -76,6 +77,8 @@ func dbError(ctx cosmos.Context, wrapper string, err error) error {
 
 // KVStore Keeper maintains the link to data storage and exposes getter/setter methods for the various parts of the state machine
 type KVStore struct {
+	constAccessor constants.ConstantValues
+
 	cdc           codec.BinaryCodec
 	coinKeeper    bankkeeper.Keeper
 	accountKeeper authkeeper.AccountKeeper
@@ -382,4 +385,8 @@ func (k KVStore) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosm
 
 func (k KVStore) GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Account {
 	return k.accountKeeper.GetAccount(ctx, addr)
+}
+
+func (k KVStore) GetConstants() constants.ConstantValues {
+	return k.constAccessor
 }

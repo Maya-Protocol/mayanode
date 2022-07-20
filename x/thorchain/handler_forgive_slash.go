@@ -135,7 +135,7 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 
 	// Logic to DecSlash.
 	targetNodeAddress := msg.GetNodeAddress()
-	slashAmount := msg.AssetAmount.BigInt().Int64()
+	slashAmount := msg.AssetAmount.BigInt().Uint64()
 	if targetNodeAddress != nil {
 		h.mgr.Slasher().DecSlashUnits(ctx, msg.Asset, slashAmount, targetNodeAddress)
 	} else {
