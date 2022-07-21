@@ -112,6 +112,7 @@ type KeeperNodeAccount interface {
 <<<<<<< HEAD
 	GetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, _ common.Asset) (int64, error)
 	SetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64)
+<<<<<<< HEAD
 	//GetSlashUnitRatio(_ cosmos.Context, _ cosmos.AccAddress) error
 =======
 	ShadowGetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset) (int64, error)
@@ -119,6 +120,8 @@ type KeeperNodeAccount interface {
 	ShadowIncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset, _ int64) error
 	ShadowDecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset, _ int64) error
 >>>>>>> a82532040 (WIP Add base slasher)
+=======
+>>>>>>> 3913d0b08 (feat: update manager slasher)
 	ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress)
 	GetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress) (Jail, error)
 	SetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress, height int64, reason string) error

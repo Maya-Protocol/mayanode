@@ -60,8 +60,7 @@ func (h ConsolidateHandler) slash(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
-	// TODO(@cizin): Slash units instead of moving slash vaults.
-	return h.mgr.Slasher().SlashVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
+	return h.mgr.Slasher().SlashUnitsToVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
 }
 
 func (h ConsolidateHandler) handle(ctx cosmos.Context, msg MsgConsolidate) (*cosmos.Result, error) {

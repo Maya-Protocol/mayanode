@@ -263,13 +263,12 @@ func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, addr.String()), pts)
 }
 
-<<<<<<< HEAD
 // GetNodeAccountSlashUnitsByAsset - get the slash points associated with the given
 // node address and asset
 func (k KVStore) GetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
 	record := int64(0)
 	appendedKey := addr.String() + asset.String()
-	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashUnits, appendedKey), &record)
 	return record, err
 }
 
@@ -282,17 +281,6 @@ func (k KVStore) SetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos
 	}
 	appendedKey := addr.String() + asset.String()
 	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), units)
-=======
-// ShadowSetNodeAccountSlashPoints - set the slash points associated with the given
-// node address, uint and asset
-func (k KVStore) ShadowSetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) {
-	// make sure slash point doesn't go to negative
-	if pts < 0 {
-		pts = 0
-	}
-	appendedKey := addr.String() + asset.String()
-	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), pts)
->>>>>>> a82532040 (WIP Add base slasher)
 }
 
 // ResetNodeAccountSlashPoints - reset the slash points to zero for associated
@@ -323,10 +311,7 @@ func (k KVStore) IncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
-<<<<<<< HEAD
 /*
-=======
->>>>>>> a82532040 (WIP Add base slasher)
 // ShadowIncNodeAccountSlashPoints - increments the slash points associated with the
 // given node address, uint and asset
 func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
@@ -349,10 +334,7 @@ func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos
 
 	return nil
 }
-<<<<<<< HEAD
 */
-=======
->>>>>>> a82532040 (WIP Add base slasher)
 
 // DecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
@@ -381,10 +363,7 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
-<<<<<<< HEAD
 /*
-=======
->>>>>>> a82532040 (WIP Add base slasher)
 // ShadowDecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
 func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
@@ -412,10 +391,7 @@ func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos
 
 	return nil
 }
-<<<<<<< HEAD
 */
-=======
->>>>>>> a82532040 (WIP Add base slasher)
 
 func (k KVStore) setJail(ctx cosmos.Context, key string, record Jail) {
 	store := ctx.KVStore(k.storeKey)

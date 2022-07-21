@@ -489,8 +489,6 @@ func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 	reward := common.GetShare(naReward, totalEffectiveBond, totalBondReward)
 	reward = common.GetShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 
-	// TODO(@cizin): Subtract slashed rune for Node.
-
 	// Add to their bond the amount rewarded
 	// na.Bond = na.Bond.Add(reward)
 

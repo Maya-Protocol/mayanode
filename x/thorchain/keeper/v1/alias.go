@@ -114,7 +114,6 @@ type (
 
 	ProtoInt64        = types.ProtoInt64
 	ProtoUint64       = types.ProtoUint64
-	ProtoFloat64      = types.ProtoFloat64
 	ProtoAccAddresses = types.ProtoAccAddresses
 	ProtoStrings      = types.ProtoStrings
 )

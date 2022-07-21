@@ -137,11 +137,11 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 	targetNodeAddress := msg.GetNodeAddress()
 	slashAmount := msg.AssetAmount.BigInt().Uint64()
 	if targetNodeAddress != nil {
-		h.mgr.Slasher().DecSlashUnits(ctx, msg.Asset, slashAmount, targetNodeAddress)
+		h.mgr.Slasher().DecSlashUnits(ctx, h.mgr, msg.Asset, slashAmount, targetNodeAddress)
 	} else {
 		// Run DecSlash on all active validators.
 		for _, ana := range active {
-			h.mgr.Slasher().DecSlashUnits(ctx, msg.Asset, slashAmount, ana.NodeAddress)
+			h.mgr.Slasher().DecSlashUnits(ctx, h.mgr, msg.Asset, slashAmount, ana.NodeAddress)
 		}
 	}
 

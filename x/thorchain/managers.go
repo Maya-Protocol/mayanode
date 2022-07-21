@@ -111,6 +111,7 @@ type Slasher interface {
 	LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error
 	LackSigning(ctx cosmos.Context, mgr Manager) error
 	SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
+	SlashUnitsToVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
 	IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	IncSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error
@@ -348,12 +349,6 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 	switch {
 	case version.GTE(semver.MustParse("1.89.0")):
 		return newSlasherV89(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("1.88.0")):
-		return newSlasherV88(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("1.86.0")):
-		return newSlasherV86(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("0.75.0")):
-		return newSlasherV75(keeper, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}
