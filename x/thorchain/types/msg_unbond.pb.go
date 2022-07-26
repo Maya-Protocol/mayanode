@@ -27,12 +27,14 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type MsgUnBond struct {
-	TxIn                common.Tx                                     `protobuf:"bytes,1,opt,name=tx_in,json=txIn,proto3" json:"tx_in"`
-	NodeAddress         github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,2,opt,name=node_address,json=nodeAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"node_address,omitempty"`
-	BondAddress         gitlab_com_mayachain_thornode_common.Address  `protobuf:"bytes,5,opt,name=bond_address,json=bondAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"bond_address,omitempty"`
-	Amount              github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,6,opt,name=amount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"amount"`
-	Signer              github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,7,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
-	BondProviderAddress github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,8,opt,name=bond_provider_address,json=bondProviderAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"bond_provider_address,omitempty"`
+	TxIn                     common.Tx                                     `protobuf:"bytes,1,opt,name=tx_in,json=txIn,proto3" json:"tx_in"`
+	NodeAddress              github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,2,opt,name=node_address,json=nodeAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"node_address,omitempty"`
+	BondAddress              gitlab_com_mayachain_thornode_common.Address  `protobuf:"bytes,5,opt,name=bond_address,json=bondAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"bond_address,omitempty"`
+	Amount                   github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,6,opt,name=amount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"amount"`
+	Signer                   github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,7,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
+	BondProviderAddress      github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,8,opt,name=bond_provider_address,json=bondProviderAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"bond_provider_address,omitempty"`
+	LiquidityAsset           *common.Asset                                 `protobuf:"bytes,9,opt,name=liquidity_asset,json=liquidityAsset,proto3" json:"liquidity_asset,omitempty"`
+	LiquidityProviderAddress gitlab_com_mayachain_thornode_common.Address  `protobuf:"bytes,10,opt,name=liquidity_provider_address,json=liquidityProviderAddress,proto3,casttype=gitlab.com/mayachain/thornode/common.Address" json:"liquidity_provider_address,omitempty"`
 }
 
 func (m *MsgUnBond) Reset()         { *m = MsgUnBond{} }
@@ -175,6 +177,25 @@ func (m *MsgUnBond) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if len(m.LiquidityProviderAddress) > 0 {
+		i -= len(m.LiquidityProviderAddress)
+		copy(dAtA[i:], m.LiquidityProviderAddress)
+		i = encodeVarintMsgUnbond(dAtA, i, uint64(len(m.LiquidityProviderAddress)))
+		i--
+		dAtA[i] = 0x52
+	}
+	if m.LiquidityAsset != nil {
+		{
+			size, err := m.LiquidityAsset.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintMsgUnbond(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x4a
+	}
 	if len(m.BondProviderAddress) > 0 {
 		i -= len(m.BondProviderAddress)
 		copy(dAtA[i:], m.BondProviderAddress)
@@ -260,6 +281,14 @@ func (m *MsgUnBond) Size() (n int) {
 		n += 1 + l + sovMsgUnbond(uint64(l))
 	}
 	l = len(m.BondProviderAddress)
+	if l > 0 {
+		n += 1 + l + sovMsgUnbond(uint64(l))
+	}
+	if m.LiquidityAsset != nil {
+		l = m.LiquidityAsset.Size()
+		n += 1 + l + sovMsgUnbond(uint64(l))
+	}
+	l = len(m.LiquidityProviderAddress)
 	if l > 0 {
 		n += 1 + l + sovMsgUnbond(uint64(l))
 	}

@@ -43,6 +43,7 @@ message NodeAccount {
   string ip_address = 13 [(gogoproto.customname) = "IPAddress"];
   string version = 14;
   NodeType type = 15;
+  string reward = 16 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
 
 message BondProvider {

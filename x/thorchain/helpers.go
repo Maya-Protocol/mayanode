@@ -1245,3 +1245,16 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 
 	return liquidityProvider, liquidityBond, nil
 }
+
+// Take BondProviders and calculate current LiquidityBond of a node
+func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, bp BondProviders) (cosmos.Uint, error) {
+	totalLiquidityBond := cosmos.ZeroUint()
+	for _, b := range bp.Providers {
+		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(b.BondAddress.String()))
+		if err != nil {
+			return totalLiquidityBond, err
+		}
+		totalLiquidityBond = totalLiquidityBond.Add(liquidityBond)
+	}
+	return totalLiquidityBond, nil
+}
