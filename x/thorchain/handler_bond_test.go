@@ -333,6 +333,11 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	standbyNA := standbyNodeAccount.NodeAddress
 	standbyNAAddress := common.Address(standbyNA.String())
 	additionalBondAddress := GetRandomBech32Addr()
+	bp := NewBondProviders(standbyNA)
+	b := NewBondProvider(standbyNA)
+	b.Bond = amt
+	bp.Providers = append(bp.Providers, b)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	FundAccount(c, ctx, k, standbyNA, amt.Uint64())
 	FundAccount(c, ctx, k, activeNA, amt.Uint64())
 
@@ -343,16 +348,15 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	err := handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ := handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
-	// GetRandomValidatorNode returns a node with 100 bond
-	c.Check(na.Bond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", na.Bond.Uint64()))
-	bp, _ := k.GetBondProviders(ctx, standbyNA)
+	c.Check(na.Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", na.Bond.Uint64()))
+	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
 	// New BP should have no bond
 	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, uint64(0), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
 	// First BP should have its added bond, and it should have the orignal 100 bond that the node was created with - bond is re-distributed
 	// to current BPs before new bond is added
-	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, cosmos.NewUint(100*common.One).Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
+	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
 
 	// bond with additional bonder
 	additionalLP, _ := setupLiquidityBond(c, ctx, handler.mgr.Keeper(), common.Address(additionalBondAddress.String()), amt)
@@ -362,7 +366,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
-	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, uint64(100*common.One), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
+	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
 
 	// bond with random bonder (doesnt' add new provider, still 2) - effectively adding to rewards, since this random address is not a BP
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, activeNA, -1)
@@ -377,19 +381,19 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 
 	// Simulate Network Rewards by adding to the bond
-	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
-	na.Bond = na.Bond.Add(cosmos.NewUint(200 * common.One))
-	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+	// na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
+	// na.Bond = na.Bond.Add(cosmos.NewUint(200 * common.One))
+	// c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 
 	// Check total bond - 400 RUNE
-	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
-	c.Check(na.Bond.Uint64(), Equals, amt.MulUint64(5).Uint64(), Commentf("%d", na.Bond.Uint64()))
+	// na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
+	// c.Check(na.Bond.Uint64(), Equals, amt.MulUint64(4).Uint64(), Commentf("%d", na.Bond.Uint64()))
 
 	// Check BP bond - Node Operator should have 200 (2/3rd share), BP #2 should have 100 (1/3rd share)
 	// This means there are 300 RUNE in rewards to distribute (NodeAccount.Bond - sum(BondProviders bond))
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
-	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
+	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
 
 	// BP #2 Adds more bond through liquidity after rewards were earned - rewards should be distributed first
 	txIn = common.NewTx(
@@ -409,14 +413,8 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	err = addHandler.handle(ctx, *addMsg)
 	c.Assert(err, IsNil)
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
-	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, uint64(26333333333), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
-
-	// Check BP Bond - Node Operator Should have 2/3rd rewards + 5% operator fee of BP#2 rewards (405)
-	// BP#2 should have 1/3rd rewards - 5% operator fee + the 100 RUNE new bond (295)
-	bp, _ = k.GetBondProviders(ctx, standbyNA)
-	c.Assert(bp.Providers, HasLen, 2)
-	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, uint64(26333333333), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
-	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, uint64(33666666667), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
+	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
+	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
 }
 
 func setupLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {

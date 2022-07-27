@@ -258,14 +258,10 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 		nodeAccount.Bond = originalRuneBond.Add(liquidityBond)
 		lps.SetNodeAccount(nodeAccount.NodeAddress)
-	}
-
-	// Re-distribute current bond if needed
-	// Adjusting using NodeOperator fees is only currently for Rune.
-	bp.Adjust(originalRuneBond)
-	if bp.Has(from) {
 		bp.BondLiquidity(liquidityBond, from)
 	}
+
+	// TODO Bonder which is not BP
 
 	// backfill bond provider information (passive migration code)
 	if len(bp.Providers) == 0 {

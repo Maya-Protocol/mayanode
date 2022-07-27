@@ -1022,12 +1022,12 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNodeAccount), IsNil)
 
-	btcProvider := GetRandomBech32Addr()
-	bnbProvider := GetRandomBech32Addr()
+	btcProvider := NewBondProvider(GetRandomBech32Addr())
+	bnbProvider := NewBondProvider(GetRandomBech32Addr())
 	bp := NewBondProviders(activeNodeAccount.NodeAddress)
 	bp.Providers = []BondProvider{
-		NewBondProvider(btcProvider),
-		NewBondProvider(bnbProvider),
+		btcProvider,
+		bnbProvider,
 	}
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 
@@ -1035,6 +1035,8 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(0))
 
+	bp.Providers[0].Bond = cosmos.NewUint(2000 * common.One)
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.Status = PoolAvailable
@@ -1052,6 +1054,10 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
 
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	c.Assert(err, IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", totalLiquidityBond.Uint64()))
+
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
 	bnbPool.Status = PoolAvailable
@@ -1059,10 +1065,6 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	bnbPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	bnbPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
-
-	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
-	c.Assert(err, IsNil)
-	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
 
 	bnbLP := LiquidityProvider{
 		Asset:        common.BNBAsset,
@@ -1075,6 +1077,15 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 
 	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
 
+	// Check it doesn't take into account if bond provider hasn't bonded
 	c.Assert(err, IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
+
+	bp.Providers[1].Bond = cosmos.NewUint(2000 * common.One)
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(4000*common.One))
+
+	bnbPool.Status = PoolStaged
+	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
 }

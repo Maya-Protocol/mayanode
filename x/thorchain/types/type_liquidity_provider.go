@@ -42,6 +42,7 @@ func (lp LiquidityProvider) IsLiquidityBondProvider() bool {
 	return !lp.NodeBondAddress.Empty()
 }
 
+// SetNodeAccount sets the nodeAccount to which the LPs have provided liquidity bond
 func (lps LiquidityProviders) SetNodeAccount(na cosmos.AccAddress) {
 	for i := range lps {
 		lps[i].NodeBondAddress = na

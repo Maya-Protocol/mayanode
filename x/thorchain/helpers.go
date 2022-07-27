@@ -1248,6 +1248,9 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, bp BondProviders) (cosmos.Uint, error) {
 	totalLiquidityBond := cosmos.ZeroUint()
 	for _, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
 		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(b.BondAddress.String()))
 		if err != nil {
 			return totalLiquidityBond, err
