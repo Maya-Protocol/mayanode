@@ -436,7 +436,7 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 
 func (ymgr YggMgrV79) slash(ctx cosmos.Context, slasher Slasher, mgr Manager, pk common.PubKey, ygg Vault) error {
 	ctx.Logger().Info(fmt.Sprintf("slash, node account %s churned out , but fail to return yggdrasil fund", pk.String()), "coins", ygg.Coins.String())
-	err := slasher.SlashUnitsToVault(ctx, pk, ygg.Coins, mgr)
+	err := slasher.SlashVaultToLP(ctx, pk, ygg.Coins, mgr)
 	ygg.SubFunds(ygg.Coins)
 	if err := ymgr.keeper.SetVault(ctx, ygg); err != nil {
 		return fmt.Errorf("fail to save yggdrasil vault: %w", err)

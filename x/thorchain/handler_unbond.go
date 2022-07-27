@@ -175,6 +175,8 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 			return nil
 		}
+		h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue, h.mgr)
+		// Get the 1.5x only for verification for unbond.
 		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
 		totalAmountCanBeUnbond := common.SafeSub(na.Bond, totalRuneValue)
 		if msg.Amount.GT(totalAmountCanBeUnbond) {

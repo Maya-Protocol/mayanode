@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
@@ -104,13 +103,7 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		}
 	}
 
-	// Get units that should be slashed for the asset to be withdrawn.
-	unitsToSlash, err := mgr.Keeper().GetNodeAccountSlashUnitsByAsset(ctx, types.AccAddress(lp.RuneAddress), lp.Asset)
-	if err != nil {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
-	}
-
-	withdrawRune, withDrawAsset, unitAfter, slashedUnits, err := calculateWithdrawV89(pool.GetPoolUnits(), poolRune, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, cosmos.NewUint(uint64(unitsToSlash)), assetToWithdraw)
+	withdrawRune, withDrawAsset, unitAfter, err := calculateWithdrawV89(pool.GetPoolUnits(), poolRune, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
 	if err != nil {
 		ctx.Logger().Error("fail to withdraw", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail
@@ -193,57 +186,38 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), ErrInternal(err, "fail to move imp loss protection rune from the reserve to asgard")
 		}
 	}
-
-	// Update slashed units in slasher.
-	updatedSlashUnit := unitsToSlash - slashedUnits.BigInt().Int64()
-	mgr.Keeper().SetNodeAccountSlashUnitsByAsset(ctx, types.AccAddress(lp.RuneAddress), lp.Asset, updatedSlashUnit)
-
 	return withdrawRune, withDrawAsset, protectionRuneAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
 }
 
-func calculateWithdrawV89(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints, unitsToSlash cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+func calculateWithdrawV89(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	if poolUnits.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("poolUnits can't be zero")
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("poolUnits can't be zero")
 	}
 	if poolRune.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool rune balance can't be zero")
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool rune balance can't be zero")
 	}
 	if poolAsset.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool asset balance can't be zero")
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool asset balance can't be zero")
 	}
 	if lpUnits.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("liquidity provider unit can't be zero")
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("liquidity provider unit can't be zero")
 	}
 	if withdrawBasisPoints.GT(cosmos.NewUint(MaxWithdrawBasisPoints)) {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("withdraw basis point %s is not valid", withdrawBasisPoints.String())
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("withdraw basis point %s is not valid", withdrawBasisPoints.String())
 	}
-
-	// Calculate used slash points.
-	slashUnitsUsed := cosmos.ZeroUint()
 
 	unitsToClaim := common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(10000), lpUnits)
-
-	// If slashed amount should never be greater than units to claim.
-	if unitsToClaim.LT(unitsToSlash) {
-		slashUnitsUsed = unitsToClaim
-		unitsToClaim = cosmos.ZeroUint()
-	} else {
-		// Subtract all the slash units from claiming units.
-		slashUnitsUsed = cosmos.ZeroUint().Add(unitsToSlash)
-		unitsToClaim = unitsToClaim.Sub(unitsToSlash)
-	}
-
 	unitAfter := common.SafeSub(lpUnits, unitsToClaim)
 	unitsToClaim = unitsToClaim.Add(extraUnits)
 	if withdrawalAsset.IsEmpty() {
 		withdrawRune := common.GetSafeShare(unitsToClaim, poolUnits, poolRune)
 		withdrawAsset := common.GetSafeShare(unitsToClaim, poolUnits, poolAsset)
-		return withdrawRune, withdrawAsset, unitAfter, slashUnitsUsed, nil
+		return withdrawRune, withdrawAsset, unitAfter, nil
 	}
 	if withdrawalAsset.IsRune() {
-		return calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolRune), cosmos.ZeroUint(), unitAfter, slashUnitsUsed, nil
+		return calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolRune), cosmos.ZeroUint(), unitAfter, nil
 	}
-	return cosmos.ZeroUint(), calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolAsset), unitAfter, slashUnitsUsed, nil
+	return cosmos.ZeroUint(), calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolAsset), unitAfter, nil
 }
 
 // calcImpLossV89 if there needs to add some imp loss protection, in rune

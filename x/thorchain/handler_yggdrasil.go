@@ -95,7 +95,7 @@ func (h YggdrasilHandler) handleYggdrasilFundV1(ctx cosmos.Context, msg MsgYggdr
 }
 
 func (h YggdrasilHandler) slashV1(ctx cosmos.Context, pk common.PubKey, coins common.Coins) error {
-	return h.mgr.Slasher().SlashUnitsToVault(ctx, pk, coins, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, pk, coins, h.mgr)
 }
 
 func (h YggdrasilHandler) handleV1(ctx cosmos.Context, msg MsgYggdrasil) (*cosmos.Result, error) {
