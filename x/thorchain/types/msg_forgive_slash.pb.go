@@ -8,11 +8,7 @@ import (
 	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/gogo/protobuf/gogoproto"
 	proto "github.com/gogo/protobuf/proto"
-<<<<<<< HEAD
 	common "gitlab.com/mayachain/thornode/common"
-=======
-	common "gitlab.com/thorchain/thornode/common"
->>>>>>> a82532040 (WIP Add base slasher)
 	io "io"
 	math "math"
 	math_bits "math/bits"
@@ -30,10 +26,9 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 type MsgForgiveSlash struct {
-	Asset       common.Asset                                  `protobuf:"bytes,2,opt,name=asset,proto3" json:"asset"`
-	AssetAmount github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,3,opt,name=asset_amount,json=assetAmount,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"asset_amount"`
-	NodeAddress github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,4,opt,name=node_address,json=nodeAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"node_address,omitempty"`
-	Signer      github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,5,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
+	Blocks      github_com_cosmos_cosmos_sdk_types.Uint       `protobuf:"bytes,2,opt,name=blocks,proto3,customtype=github.com/cosmos/cosmos-sdk/types.Uint" json:"blocks"`
+	NodeAddress github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,3,opt,name=node_address,json=nodeAddress,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"node_address,omitempty"`
+	Signer      github_com_cosmos_cosmos_sdk_types.AccAddress `protobuf:"bytes,4,opt,name=signer,proto3,casttype=github.com/cosmos/cosmos-sdk/types.AccAddress" json:"signer,omitempty"`
 }
 
 func (m *MsgForgiveSlash) Reset()         { *m = MsgForgiveSlash{} }
@@ -69,13 +64,6 @@ func (m *MsgForgiveSlash) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgForgiveSlash proto.InternalMessageInfo
 
-func (m *MsgForgiveSlash) GetAsset() common.Asset {
-	if m != nil {
-		return m.Asset
-	}
-	return common.Asset{}
-}
-
 func (m *MsgForgiveSlash) GetNodeAddress() github_com_cosmos_cosmos_sdk_types.AccAddress {
 	if m != nil {
 		return m.NodeAddress
@@ -99,7 +87,6 @@ func init() {
 }
 
 var fileDescriptor_a56bf8ae8463e5e4 = []byte{
-<<<<<<< HEAD
 	// 324 bytes of a gzipped FileDescriptorProto
 	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x91, 0xbf, 0x4a, 0xc3, 0x50,
 	0x14, 0xc6, 0x93, 0xda, 0x16, 0x4c, 0x2b, 0x42, 0x70, 0x08, 0x1d, 0xd2, 0xe0, 0x62, 0x1d, 0xda,
@@ -122,30 +109,6 @@ var fileDescriptor_a56bf8ae8463e5e4 = []byte{
 	0x40, 0x58, 0x29, 0x66, 0x54, 0x03, 0x2b, 0xba, 0xa2, 0xa6, 0xc0, 0x02, 0xb8, 0xfc, 0x95, 0xdf,
 	0xad, 0x4e, 0xdb, 0xaa, 0x85, 0xcb, 0xaf, 0x00, 0x00, 0x00, 0xff, 0xff, 0xb4, 0x58, 0xf0, 0x12,
 	0xfe, 0x01, 0x00, 0x00,
-=======
-	// 322 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x91, 0x31, 0x4b, 0xc3, 0x40,
-	0x14, 0xc7, 0x93, 0xda, 0x16, 0x4c, 0x2b, 0x42, 0x70, 0x08, 0x1d, 0xd2, 0xe0, 0x62, 0x1d, 0xda,
-	0xa3, 0x0a, 0xee, 0xc9, 0x20, 0x74, 0x70, 0x89, 0xba, 0xb8, 0x84, 0x34, 0x89, 0x97, 0xc3, 0xe6,
-	0x5e, 0xb9, 0x77, 0x2d, 0xfa, 0x2d, 0xfc, 0x2a, 0x7e, 0x8b, 0x8e, 0x1d, 0xc5, 0xa1, 0x48, 0xfb,
-	0x2d, 0x9c, 0xe4, 0xee, 0x02, 0x2a, 0x2e, 0xe2, 0xf4, 0xfe, 0xef, 0xe5, 0xff, 0xff, 0x91, 0xe3,
-	0xef, 0x5c, 0xc8, 0x12, 0x44, 0x56, 0xa6, 0x8c, 0x93, 0xe5, 0x98, 0x3c, 0x92, 0xaf, 0x55, 0x3e,
-	0xcd, 0x0b, 0x24, 0x15, 0xd2, 0xe4, 0x1e, 0x04, 0x65, 0xcb, 0x22, 0xc1, 0x59, 0x8a, 0xe5, 0x68,
-	0x2e, 0x40, 0x82, 0xdb, 0xd2, 0x9f, 0x7b, 0xc1, 0x8f, 0x78, 0x06, 0x55, 0x05, 0xbc, 0x1e, 0xc6,
-	0xd8, 0x3b, 0xa2, 0x40, 0x41, 0x4b, 0xa2, 0x94, 0xb9, 0x1e, 0xbf, 0x34, 0x9c, 0xc3, 0x2b, 0xa4,
-	0x97, 0x86, 0x7c, 0xad, 0xc0, 0xee, 0xa9, 0xd3, 0x4a, 0x11, 0x0b, 0xe9, 0x35, 0x02, 0x7b, 0xd0,
-	0x39, 0x3b, 0x18, 0xd5, 0x9c, 0x50, 0x1d, 0xa3, 0xe6, 0x6a, 0xd3, 0xb7, 0x62, 0xe3, 0x70, 0x63,
-	0xa7, 0xab, 0x45, 0x92, 0x56, 0xb0, 0xe0, 0xd2, 0xdb, 0x0b, 0xec, 0xc1, 0x7e, 0x44, 0x94, 0xe5,
-	0x6d, 0xd3, 0x3f, 0xa1, 0x4c, 0x96, 0x8b, 0xa9, 0xca, 0x93, 0x0c, 0xb0, 0x02, 0xac, 0xc7, 0x10,
-	0xf3, 0x07, 0xf3, 0xae, 0xd1, 0x2d, 0xe3, 0x32, 0xee, 0x68, 0x48, 0xa8, 0x19, 0xee, 0x8d, 0xd3,
-	0xe5, 0x90, 0x17, 0x49, 0x9a, 0xe7, 0xa2, 0x40, 0xf4, 0x9a, 0x81, 0x3d, 0xe8, 0x46, 0xe3, 0x8f,
-	0x4d, 0x7f, 0xf8, 0x07, 0x5e, 0x98, 0x65, 0xa1, 0x09, 0xc6, 0x1d, 0x85, 0xa9, 0x17, 0x77, 0xe2,
-	0xb4, 0x91, 0x51, 0x5e, 0x08, 0xaf, 0xf5, 0x5f, 0x5e, 0x0d, 0x88, 0x26, 0xab, 0xad, 0x6f, 0xaf,
-	0xb7, 0xbe, 0xfd, 0xbe, 0xf5, 0xed, 0xe7, 0x9d, 0x6f, 0xad, 0x77, 0xbe, 0xf5, 0xba, 0xf3, 0xad,
-	0x3b, 0x42, 0x99, 0x9c, 0xa5, 0x06, 0xf8, 0xad, 0xc0, 0x12, 0x84, 0xfa, 0x95, 0xdf, 0xad, 0x4e,
-	0xdb, 0xba, 0x85, 0xf3, 0xcf, 0x00, 0x00, 0x00, 0xff, 0xff, 0xb6, 0x92, 0x1e, 0xb5, 0xfe, 0x01,
-	0x00, 0x00,
->>>>>>> a82532040 (WIP Add base slasher)
 }
 
 func (m *MsgForgiveSlash) Marshal() (dAtA []byte, err error) {
@@ -173,31 +136,21 @@ func (m *MsgForgiveSlash) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		copy(dAtA[i:], m.Signer)
 		i = encodeVarintMsgForgiveSlash(dAtA, i, uint64(len(m.Signer)))
 		i--
-		dAtA[i] = 0x2a
+		dAtA[i] = 0x22
 	}
 	if len(m.NodeAddress) > 0 {
 		i -= len(m.NodeAddress)
 		copy(dAtA[i:], m.NodeAddress)
 		i = encodeVarintMsgForgiveSlash(dAtA, i, uint64(len(m.NodeAddress)))
 		i--
-		dAtA[i] = 0x22
+		dAtA[i] = 0x1a
 	}
 	{
-		size := m.AssetAmount.Size()
+		size := m.Blocks.Size()
 		i -= size
-		if _, err := m.AssetAmount.MarshalTo(dAtA[i:]); err != nil {
+		if _, err := m.Blocks.MarshalTo(dAtA[i:]); err != nil {
 			return 0, err
 		}
-		i = encodeVarintMsgForgiveSlash(dAtA, i, uint64(size))
-	}
-	i--
-	dAtA[i] = 0x1a
-	{
-		size, err := m.Asset.MarshalToSizedBuffer(dAtA[:i])
-		if err != nil {
-			return 0, err
-		}
-		i -= size
 		i = encodeVarintMsgForgiveSlash(dAtA, i, uint64(size))
 	}
 	i--
@@ -222,9 +175,7 @@ func (m *MsgForgiveSlash) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = m.Asset.Size()
-	n += 1 + l + sovMsgForgiveSlash(uint64(l))
-	l = m.AssetAmount.Size()
+	l = m.Blocks.Size()
 	n += 1 + l + sovMsgForgiveSlash(uint64(l))
 	l = len(m.NodeAddress)
 	if l > 0 {
@@ -274,40 +225,7 @@ func (m *MsgForgiveSlash) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 2:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Asset", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowMsgForgiveSlash
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthMsgForgiveSlash
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthMsgForgiveSlash
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := m.Asset.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 3:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field AssetAmount", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Blocks", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -335,11 +253,11 @@ func (m *MsgForgiveSlash) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if err := m.AssetAmount.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+			if err := m.Blocks.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
-		case 4:
+		case 3:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field NodeAddress", wireType)
 			}
@@ -373,7 +291,7 @@ func (m *MsgForgiveSlash) Unmarshal(dAtA []byte) error {
 				m.NodeAddress = []byte{}
 			}
 			iNdEx = postIndex
-		case 5:
+		case 4:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}

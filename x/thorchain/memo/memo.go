@@ -205,7 +205,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 
 	var asset common.Asset
 	switch tx {
-	case TxDonate, TxAdd, TxSwap, TxWithdraw, TxForgiveSlash:
+	case TxDonate, TxAdd, TxSwap, TxWithdraw:
 		if len(parts) < 2 {
 			return mem, fmt.Errorf("cannot parse given memo: length %d", len(parts))
 		}
@@ -251,7 +251,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
 	case TxForgiveSlash:
-		return ParseForgiveSlashMemo(asset, parts)
+		return ParseForgiveSlashMemo(parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}
@@ -323,7 +323,7 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 	case TxTHORName:
 		return ParseManageTHORNameMemo(parts)
 	case TxForgiveSlash:
-		return ParseForgiveSlashMemo(asset, parts)
+		return ParseForgiveSlashMemo(parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}

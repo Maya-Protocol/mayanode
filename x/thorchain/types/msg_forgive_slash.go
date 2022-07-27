@@ -1,22 +1,16 @@
 package types
 
 import (
-<<<<<<< HEAD
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
-=======
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
->>>>>>> a82532040 (WIP Add base slasher)
 )
 
 var _ cosmos.Msg = &MsgForgiveSlash{}
 
 // NewMsgForgiveSlash is a constructor function for NewMsgForgiveSlash.
-func NewMsgForgiveSlash(asset common.Asset, amount cosmos.Uint, addr, signer cosmos.AccAddress) *MsgForgiveSlash {
+func NewMsgForgiveSlash(amount cosmos.Uint, addr, signer cosmos.AccAddress) *MsgForgiveSlash {
 	return &MsgForgiveSlash{
-		Asset:       asset,
-		AssetAmount: amount,
+		Blocks:      amount,
 		NodeAddress: addr,
 		Signer:      signer,
 	}
@@ -33,8 +27,8 @@ func (m *MsgForgiveSlash) ValidateBasic() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
-	if m.Asset.IsEmpty() {
-		return cosmos.ErrInvalidAddress(m.Asset.String())
+	if m.Blocks == types.ZeroUint() {
+		return cosmos.ErrUnknownRequest("need block amount to slash to forgive_slash")
 	}
 	return nil
 }

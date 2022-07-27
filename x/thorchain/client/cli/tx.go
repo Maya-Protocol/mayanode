@@ -202,21 +202,16 @@ func GetCmdBan() *cobra.Command {
 // GetCmdForgiveSlash command to ban a node accounts
 func GetCmdForgiveSlash() *cobra.Command {
 	return &cobra.Command{
-		Use:   "forgive_slash [asset] [amount] [node address (optional)]",
+		Use:   "forgive_slash [block_amount] [node address (optional)]",
 		Short: "votes to forgive slash of node address or to all node addresses",
-		Args:  cobra.RangeArgs(2, 3),
+		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			clientCtx, err := client.GetClientTxContext(cmd)
 			if err != nil {
 				return err
 			}
 
-			amount, err := cosmos.ParseUint(args[1])
-			if err != nil {
-				return err
-			}
-
-			asset, err := common.NewAsset(args[0])
+			amount, err := cosmos.ParseUint(args[0])
 			if err != nil {
 				return err
 			}
@@ -229,7 +224,7 @@ func GetCmdForgiveSlash() *cobra.Command {
 				}
 			}
 
-			msg := types.NewMsgForgiveSlash(asset, amount, addr, clientCtx.GetFromAddress())
+			msg := types.NewMsgForgiveSlash(amount, addr, clientCtx.GetFromAddress())
 			if err := msg.ValidateBasic(); err != nil {
 				return err
 			}
