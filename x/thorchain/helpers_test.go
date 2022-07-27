@@ -959,3 +959,122 @@ func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
 	c.Assert(outGas.Amount.Equal(sdk.NewUint(90)), Equals, true)
 	c.Assert(mayaGas.Amount.Equal(sdk.NewUint(10)), Equals, true)
 }
+
+func (s *HelperSuite) TestGetRuneValueInEnabledLiquidityBondAssets(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	addr := GetRandomTHORAddress()
+
+	// Empty lp
+	lps, bond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(""))
+	c.Assert(err, IsNil)
+	c.Assert(len(lps), Equals, 0)
+	c.Assert(bond.Uint64(), Equals, uint64(0))
+
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
+	btcLP := LiquidityProvider{
+		Asset:        common.BTCAsset,
+		RuneAddress:  addr,
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
+
+	bnbPool := NewPool()
+	bnbPool.Asset = common.BNBAsset
+	bnbPool.Status = PoolAvailable
+	bnbPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	bnbPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	bnbPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
+
+	bnbLP := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		RuneAddress:  addr,
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, bnbLP)
+
+	lps, bond, err = getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, addr)
+	c.Assert(err, IsNil)
+	c.Assert(len(lps), Equals, 2)
+	c.Assert(bond.Uint64(), Equals, uint64(4000*common.One))
+
+	btcPool.Status = PoolStaged
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+	lps, bond, err = getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, addr)
+	c.Assert(err, IsNil)
+	c.Assert(len(lps), Equals, 2)
+	c.Assert(bond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d", bond.Uint64()))
+}
+
+func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	activeNodeAccount := GetRandomValidatorNode(NodeActive)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNodeAccount), IsNil)
+
+	btcProvider := GetRandomBech32Addr()
+	bnbProvider := GetRandomBech32Addr()
+	bp := NewBondProviders(activeNodeAccount.NodeAddress)
+	bp.Providers = []BondProvider{
+		NewBondProvider(btcProvider),
+		NewBondProvider(bnbProvider),
+	}
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+
+	totalLiquidityBond, err := getNodeLiquidityBond(ctx, mgr, bp)
+	c.Assert(err, IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(0))
+
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
+	btcLP := LiquidityProvider{
+		Asset:        common.BTCAsset,
+		RuneAddress:  common.Address(btcProvider.String()),
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
+
+	bnbPool := NewPool()
+	bnbPool.Asset = common.BNBAsset
+	bnbPool.Status = PoolAvailable
+	bnbPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	bnbPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	bnbPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
+
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	c.Assert(err, IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
+
+	bnbLP := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		RuneAddress:  common.Address(bnbProvider.String()),
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, bnbLP)
+
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+
+	c.Assert(err, IsNil)
+	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(4000*common.One))
+}

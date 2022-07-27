@@ -232,10 +232,14 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	originalRuneBond := nodeAccount.Bond
 	bp, err := h.mgr.Keeper().GetBondProviders(ctx, nodeAccount.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
+	}
+
+	originalRuneBond, err := getNodeLiquidityBond(ctx, h.mgr, bp)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", msg.BondAddress))
 	}
 
 	from, err := msg.BondAddress.AccAddress()
@@ -252,7 +256,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", msg.NodeAddress))
 		}
-		nodeAccount.Bond = nodeAccount.Bond.Add(liquidityBond)
+		nodeAccount.Bond = originalRuneBond.Add(liquidityBond)
 		lps.SetNodeAccount(nodeAccount.NodeAddress)
 	}
 
