@@ -452,7 +452,7 @@ func (vm *validatorMgrV87) getChangedNodes(ctx cosmos.Context, activeNodes NodeA
 
 // payNodeAccountBondAward pay
 func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager) error {
-	if na.ActiveBlockHeight == 0 || na.Bond.IsZero() {
+	if na.ActiveBlockHeight == 0 || na.Reward.IsZero() {
 		return nil
 	}
 	// The node account seems to have become a non active node account.

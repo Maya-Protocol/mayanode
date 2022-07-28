@@ -311,6 +311,7 @@ func (k KVStore) IncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
+/*
 // ShadowIncNodeAccountSlashPoints - increments the slash points associated with the
 // given node address, uint and asset
 func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
@@ -333,6 +334,7 @@ func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos
 
 	return nil
 }
+*/
 
 // DecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
@@ -361,6 +363,7 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
+/*
 // ShadowDecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
 func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
@@ -388,6 +391,7 @@ func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos
 
 	return nil
 }
+*/
 
 func (k KVStore) setJail(ctx cosmos.Context, key string, record Jail) {
 	store := ctx.KVStore(k.storeKey)
