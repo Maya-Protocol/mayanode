@@ -380,17 +380,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	bp.NodeOperatorFee = cosmos.NewUint(500)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 
-	// Simulate Network Rewards by adding to the bond
-	// na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
-	// na.Bond = na.Bond.Add(cosmos.NewUint(200 * common.One))
-	// c.Assert(k.SetNodeAccount(ctx, na), IsNil)
-
-	// Check total bond - 400 RUNE
-	// na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
-	// c.Check(na.Bond.Uint64(), Equals, amt.MulUint64(4).Uint64(), Commentf("%d", na.Bond.Uint64()))
-
-	// Check BP bond - Node Operator should have 200 (2/3rd share), BP #2 should have 100 (1/3rd share)
-	// This means there are 300 RUNE in rewards to distribute (NodeAccount.Bond - sum(BondProviders bond))
+	// Check BP bond - Node Operator should have 100, BP #2 should have 100
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Get(additionalBondAddress).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(additionalBondAddress).Bond.Uint64()))
 	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
