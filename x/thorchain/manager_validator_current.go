@@ -452,7 +452,7 @@ func (vm *validatorMgrV87) getChangedNodes(ctx cosmos.Context, activeNodes NodeA
 
 // payNodeAccountBondAward pay
 func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager) error {
-	if na.ActiveBlockHeight == 0 || na.Bond.IsZero() {
+	if na.ActiveBlockHeight == 0 || na.Reward.IsZero() {
 		return nil
 	}
 	// The node account seems to have become a non active node account.
@@ -476,16 +476,26 @@ func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 		earnedBlocks = 0
 	}
 
-	naBond := na.Bond
-	if naBond.GT(bondHardCap) {
-		naBond = bondHardCap
+	//	naBond := na.Bond
+	//	if naBond.GT(bondHardCap) {
+	//		naBond = bondHardCap
+	//	}
+
+	naReward := na.Reward
+	if naReward.GT(bondHardCap) {
+		naReward = bondHardCap
 	}
 
-	reward := common.GetShare(naBond, totalEffectiveBond, totalBondReward)
+	reward := common.GetShare(naReward, totalEffectiveBond, totalBondReward)
 	reward = common.GetShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 
+	// TODO(@cizin): Subtract slashed rune for Node.
+
 	// Add to their bond the amount rewarded
-	na.Bond = na.Bond.Add(reward)
+	// na.Bond = na.Bond.Add(reward)
+
+	// Add to their rewards the amount rewarded
+	na.Reward = na.Reward.Add(reward)
 
 	// Minus the number of rune THORNode have awarded them
 	network.BondRewardRune = common.SafeSub(network.BondRewardRune, reward)
@@ -655,14 +665,28 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 
 	bondHardCap := cosmos.NewUint(uint64(validatorMaxRewardRatio)).MulUint64(uint64(minBondInRune))
 
+	/*
+		totalEffectiveBond := cosmos.ZeroUint()
+		for _, item := range active {
+			b := item.Bond
+			if item.Bond.GT(bondHardCap) {
+				b = bondHardCap
+			}
+
+			totalEffectiveBond = totalEffectiveBond.Add(b)
+		}
+	*/
 	totalEffectiveBond := cosmos.ZeroUint()
 	for _, item := range active {
-		b := item.Bond
-		if item.Bond.GT(bondHardCap) {
-			b = bondHardCap
+		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(item.NodeAddress))
+		if err != nil {
+			return ErrInternal(err, "fail to get lp unit for LPs")
+		}
+		if liquidityBond.GT(bondHardCap) {
+			liquidityBond = bondHardCap
 		}
 
-		totalEffectiveBond = totalEffectiveBond.Add(b)
+		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
 	}
 
 	network, err := vm.k.GetNetwork(ctx)

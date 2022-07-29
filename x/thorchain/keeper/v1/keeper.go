@@ -11,6 +11,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
@@ -51,6 +52,7 @@ const (
 	prefixRagnarokPosition        kvTypes.DbPrefix = "ragnarokPosition/"
 	prefixErrataTx                kvTypes.DbPrefix = "errata/"
 	prefixBanVoter                kvTypes.DbPrefix = "ban/"
+	prefixForgiveSlashVoter       kvTypes.DbPrefix = "forgive_slash/"
 	prefixNodeSlashPoints         kvTypes.DbPrefix = "slash/"
 	prefixNodeJail                kvTypes.DbPrefix = "jail/"
 	prefixSwapQueueItem           kvTypes.DbPrefix = "swapitem/"
@@ -75,6 +77,8 @@ func dbError(ctx cosmos.Context, wrapper string, err error) error {
 
 // KVStore Keeper maintains the link to data storage and exposes getter/setter methods for the various parts of the state machine
 type KVStore struct {
+	constAccessor constants.ConstantValues
+
 	cdc           codec.BinaryCodec
 	coinKeeper    bankkeeper.Keeper
 	accountKeeper authkeeper.AccountKeeper
@@ -198,6 +202,32 @@ func (k KVStore) getUint64(ctx cosmos.Context, key string, record *uint64) (bool
 	}
 
 	value := ProtoUint64{Value: *record}
+	bz := store.Get([]byte(key))
+	if err := k.cdc.Unmarshal(bz, &value); err != nil {
+		return true, dbError(ctx, fmt.Sprintf("Unmarshal kvstore: (%T) %s", record, key), err)
+	}
+	*record = value.GetValue()
+	return true, nil
+}
+
+func (k KVStore) setFloat64(ctx cosmos.Context, key string, record float64) {
+	store := ctx.KVStore(k.storeKey)
+	value := ProtoFloat64{Value: record}
+	buf := k.cdc.MustMarshal(&value)
+	if buf == nil {
+		store.Delete([]byte(key))
+	} else {
+		store.Set([]byte(key), buf)
+	}
+}
+
+func (k KVStore) getFloat64(ctx cosmos.Context, key string, record *float64) (bool, error) {
+	store := ctx.KVStore(k.storeKey)
+	if !store.Has([]byte(key)) {
+		return false, nil
+	}
+
+	value := ProtoFloat64{}
 	bz := store.Get([]byte(key))
 	if err := k.cdc.Unmarshal(bz, &value); err != nil {
 		return true, dbError(ctx, fmt.Sprintf("Unmarshal kvstore: (%T) %s", record, key), err)
@@ -355,4 +385,8 @@ func (k KVStore) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosm
 
 func (k KVStore) GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Account {
 	return k.accountKeeper.GetAccount(ctx, addr)
+}
+
+func (k KVStore) GetConstants() constants.ConstantValues {
+	return k.constAccessor
 }

@@ -35,6 +35,7 @@ const (
 	TxNoOp
 	TxConsolidate
 	TxTHORName
+	TxForgiveSlash
 )
 
 var stringToTxTypeMap = map[string]TxType{
@@ -85,6 +86,7 @@ var txToStringMap = map[TxType]string{
 	TxNoOp:            "noop",
 	TxConsolidate:     "consolidate",
 	TxTHORName:        "thorname",
+	TxForgiveSlash:    "forgive_slash",
 }
 
 // converts a string into a txType
@@ -99,7 +101,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch, TxReserve, TxNoOp, TxTHORName:
+	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch, TxReserve, TxNoOp, TxTHORName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -203,7 +205,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 
 	var asset common.Asset
 	switch tx {
-	case TxDonate, TxAdd, TxSwap, TxWithdraw:
+	case TxDonate, TxAdd, TxSwap, TxWithdraw, TxForgiveSlash:
 		if len(parts) < 2 {
 			return mem, fmt.Errorf("cannot parse given memo: length %d", len(parts))
 		}
@@ -248,6 +250,8 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
+	case TxForgiveSlash:
+		return ParseForgiveSlashMemo(asset, parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}
@@ -271,7 +275,7 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 
 	var asset common.Asset
 	switch tx {
-	case TxDonate, TxAdd, TxSwap, TxWithdraw:
+	case TxDonate, TxAdd, TxSwap, TxWithdraw, TxForgiveSlash:
 		if len(parts) < 2 {
 			return mem, fmt.Errorf("cannot parse given memo: length %d", len(parts))
 		}
@@ -318,6 +322,8 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 		return ParseConsolidateMemo(parts)
 	case TxTHORName:
 		return ParseManageTHORNameMemo(parts)
+	case TxForgiveSlash:
+		return ParseForgiveSlashMemo(asset, parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}

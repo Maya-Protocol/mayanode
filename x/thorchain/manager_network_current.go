@@ -836,6 +836,54 @@ func (vm *NetworkMgrV89) getPoolShare(incentiveCurve int64, totalProvidedLiquidi
 	return common.GetSafeShare(part, total, totalRewards)
 }
 
+// Calculate the block rewards that bonders and liquidity providers should receive
+func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+	// Block emission amount will not change from Thorchain.
+	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
+	bpyD := cosmos.NewDec(blocksPerYear)
+	blockRewardD := trD.Quo(bpyD)
+	blockReward := cosmos.NewUint(uint64((blockRewardD).RoundInt64()))
+
+	systemIncome := blockReward.Add(totalLiquidityFees) // Get total system income for block
+
+	bonderSplit := vm.getBonderPoolShare(totalProvidedLiquidity, totalBonded, systemIncome) // Get liquidity provider share
+	lpSplit := common.SafeSub(systemIncome, bonderSplit)                                    // Remainder to Bonders
+	lpShare := common.GetSafeShare(lpSplit, systemIncome, cosmos.NewUint(10_000))
+
+	lpDeficit := cosmos.ZeroUint()
+	poolReward := cosmos.ZeroUint()
+
+	if lpSplit.GTE(totalLiquidityFees) {
+		// Liquidity Providers have not been paid enough already, pay more
+		poolReward = common.SafeSub(lpSplit, totalLiquidityFees) // Get how much to divert to add to liquidity provider split
+	} else {
+		// Liquidity Providers have been paid too much, calculate deficit
+		lpDeficit = common.SafeSub(totalLiquidityFees, lpSplit) // Deduct existing income from split
+	}
+
+	return bonderSplit, poolReward, lpDeficit, lpShare
+}
+
+func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
+	// Calculate x where x is (Bonded LP)/(Total LP)
+	precisionFactor := uint64(10_000)
+	var x cosmos.Uint = totalProvidedLiquidity.MulUint64(precisionFactor).Quo(totalBonded)
+
+	// If x <= 0.6667, ner = 1
+	if x.LTE(cosmos.NewUint(6667)) {
+		return totalRewards
+	}
+
+	/*
+		If x > 0.6667, ner = 3(1-x)
+		ner = 3(1-((Bonded LP)/(Total LP))), where (Bonded LP) == BP and (Total LP) == TP.
+		since TP/TP == 1, ner = 3((TP/TP) - (BP/TP)).
+		simplifying above to ner = 3((TP-BP)/TP), ner = 3(TP-BP) / TP.
+	*/
+	part := cosmos.NewUint(3).Mul(common.SafeSub(totalBonded, totalProvidedLiquidity))
+	return common.GetSafeShare(part, totalProvidedLiquidity, totalRewards)
+}
+
 // deductPoolRewardDeficit - When swap fees accrued by the pools surpass what
 // the incentive pendulum dictates, the difference (lpDeficit) is deducted from
 // the pools and sent to the reserve. The amount of RUNE deducted from each

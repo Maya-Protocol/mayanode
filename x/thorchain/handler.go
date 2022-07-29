@@ -68,6 +68,7 @@ func getHandlerMappingV65(mgr Manager) map[string]MsgHandler {
 	m[MsgBan{}.Type()] = NewBanHandler(mgr)
 	m[MsgNetworkFee{}.Type()] = NewNetworkFeeHandler(mgr)
 	m[MsgSolvency{}.Type()] = NewSolvencyHandler(mgr)
+	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
 
 	// cli handlers (non-consensus)
 	m[MsgMimir{}.Type()] = NewMimirHandler(mgr)
@@ -138,6 +139,7 @@ func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	m[MsgNoOp{}.Type()] = NewNoOpHandler(mgr)
 	m[MsgConsolidate{}.Type()] = NewConsolidateHandler(mgr)
 	m[MsgManageTHORName{}.Type()] = NewManageTHORNameHandler(mgr)
+	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
 	return m
 }
 
@@ -221,6 +223,10 @@ func getMsgManageTHORNameFromMemo(memo ManageTHORNameMemo, tx ObservedTx, signer
 	return NewMsgManageTHORName(memo.Name, memo.Chain, memo.Address, tx.Tx.Coins[0], memo.Expire, memo.PreferredAsset, memo.Owner, signer), nil
 }
 
+func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+	return NewMsgForgiveSlash(memo.ForgiveAsset, memo.Amount, memo.ForgiveAddress, signer), nil
+}
+
 func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	if version.GTE(semver.MustParse("0.63.0")) {
 		return processOneTxInV63(ctx, keeper, tx, signer)
@@ -279,6 +285,8 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 		newMsg = NewMsgConsolidate(tx, signer)
 	case ManageTHORNameMemo:
 		newMsg, err = getMsgManageTHORNameFromMemo(m, tx, signer)
+	case ForgiveSlashMemo:
+		newMsg, err = getMsgForgiveSlashFromMemo(m, tx, signer)
 	default:
 		return nil, errInvalidMemo
 	}

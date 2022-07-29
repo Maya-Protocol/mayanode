@@ -70,6 +70,7 @@ func (h RagnarokHandler) slashV1(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
+	// TODO(@cizin): Change slashvault to slash lps.
 	return h.mgr.Slasher().SlashVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
 }
 

@@ -29,6 +29,7 @@ func GetTxCmd() *cobra.Command {
 	cmd.AddCommand(GetCmdSetVersion())
 	cmd.AddCommand(GetCmdSetIPAddress())
 	cmd.AddCommand(GetCmdBan())
+	cmd.AddCommand(GetCmdForgiveSlash())
 	cmd.AddCommand(GetCmdMimir())
 	cmd.AddCommand(GetCmdNodePauseChain())
 	cmd.AddCommand(GetCmdNodeResumeChain())
@@ -190,6 +191,45 @@ func GetCmdBan() *cobra.Command {
 			}
 
 			msg := types.NewMsgBan(addr, clientCtx.GetFromAddress())
+			if err := msg.ValidateBasic(); err != nil {
+				return err
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+}
+
+// GetCmdForgiveSlash command to ban a node accounts
+func GetCmdForgiveSlash() *cobra.Command {
+	return &cobra.Command{
+		Use:   "forgive_slash [asset] [amount] [node address (optional)]",
+		Short: "votes to forgive slash of node address or to all node addresses",
+		Args:  cobra.RangeArgs(2, 3),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+
+			amount, err := cosmos.ParseUint(args[1])
+			if err != nil {
+				return err
+			}
+
+			asset, err := common.NewAsset(args[0])
+			if err != nil {
+				return err
+			}
+
+			addr := cosmos.AccAddress{}
+			if len(args) > 2 {
+				addr, err = cosmos.AccAddressFromBech32(args[2])
+				if err != nil {
+					return fmt.Errorf("invalid node address: %w", err)
+				}
+			}
+
+			msg := types.NewMsgForgiveSlash(asset, amount, addr, clientCtx.GetFromAddress())
 			if err := msg.ValidateBasic(); err != nil {
 				return err
 			}

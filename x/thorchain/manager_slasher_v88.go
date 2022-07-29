@@ -565,6 +565,136 @@ func (s *SlasherV88) DecSlashPoints(ctx cosmos.Context, point int64, addresses .
 	}
 }
 
+// IncSlashUnits will increase the given account's slash points
+func (s *SlasherV88) IncSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error {
+	// Get available slash ratio.
+	maxSlashRatio, err := s.keeper.GetMimir(ctx, constants.MaxSlashRatio.String())
+	if maxSlashRatio <= 0 || err != nil {
+		maxSlashRatio = s.keeper.GetConstants().GetInt64Value(constants.MaxSlashRatio)
+	}
+
+	for _, addr := range addresses {
+		// Get total bonded rune value and total slashed rune value.
+		na, err := s.keeper.GetNodeAccount(ctx, addr)
+		if err != nil {
+			return err
+		}
+		totalSlashedRune := cosmos.ZeroUint()
+		totalBondedRune, runeToSlash, err := s.calculateLiquidityBondValues(ctx, na, asset, units)
+		if err != nil {
+			return err
+		}
+		if runeToSlash.IsZero() {
+			// return error, could not find pool to slash.
+			return fmt.Errorf("failed to slash input value since resolved to 0")
+		}
+
+		// Distribute proportionally slash amount to liquidity bonds.
+		for _, lb := range na.LiquidityBonds {
+			pool, err := s.keeper.GetPool(ctx, lb.Asset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for slash", "asset", lb.Asset, "error", err)
+				return err
+			}
+			bondInRune := pool.AssetValueInRune(lb.Bond)
+			unitToSlashInRune := common.GetSafeShare(bondInRune, totalBondedRune, runeToSlash)
+			lbAddress, err := lb.LiquidityBondAddress.AccAddress()
+			if err != nil {
+				return err
+			}
+
+			// Find current slashed asset values and proportional slash units to it.
+			slashedAssetValue, err := s.keeper.GetNodeAccountSlashUnitsByAsset(ctx, lbAddress, lb.Asset)
+			if err != nil {
+				return err
+			}
+			updatedSlashedAssetValue := cosmos.NewUint(uint64(slashedAssetValue)).Add(pool.RuneValueInAsset(unitToSlashInRune))
+
+			// Increase slash proportionally to node accounts.
+			s.keeper.SetNodeAccountSlashUnitsByAsset(ctx, lbAddress, lb.Asset, updatedSlashedAssetValue.BigInt().Int64())
+
+			// Accumulate slashed value in rune to check ratio of bond-slashed.
+			slashedAssetValueInRune := pool.AssetValueInRune(updatedSlashedAssetValue)
+			totalSlashedRune.Add(slashedAssetValueInRune)
+		}
+
+		// Check if Node should be banned due to overwhelming slashes.
+		if s.slashOverThreshold(ctx, totalSlashedRune, totalBondedRune, maxSlashRatio) {
+			na.ForcedToLeave = true
+			na.LeaveScore = 1
+			if err := s.keeper.SetNodeAccount(ctx, na); err != nil {
+				ctx.Logger().Error("fail to save node account for slash banning", "error", err)
+			}
+		}
+	}
+	return nil
+}
+
+// DecSlashUnits will decrease the given account's slash points
+func (s *SlasherV88) DecSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error {
+	// Get available slash ratio.
+	maxSlashRatio, err := s.keeper.GetMimir(ctx, constants.MaxSlashRatio.String())
+	if maxSlashRatio <= 0 || err != nil {
+		maxSlashRatio = s.keeper.GetConstants().GetInt64Value(constants.MaxSlashRatio)
+	}
+
+	for _, addr := range addresses {
+		// Get total bonded rune value and total slashed rune value.
+		na, err := s.keeper.GetNodeAccount(ctx, addr)
+		if err != nil {
+			return err
+		}
+		totalSlashedRune := cosmos.ZeroUint()
+		totalBondedRune, runeToSlash, err := s.calculateLiquidityBondValues(ctx, na, asset, units)
+		if err != nil {
+			return err
+		}
+		if runeToSlash.IsZero() {
+			// return error, could not find pool to slash.
+			return fmt.Errorf("failed to slash input value since resolved to 0")
+		}
+
+		// Distribute proportionally slash amount to liquidity bonds.
+		for _, lb := range na.LiquidityBonds {
+			pool, err := s.keeper.GetPool(ctx, lb.Asset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for slash", "asset", lb.Asset, "error", err)
+				return err
+			}
+			bondInRune := pool.AssetValueInRune(lb.Bond)
+			unitToSlashInRune := common.GetSafeShare(bondInRune, totalBondedRune, runeToSlash)
+			lbAddress, err := lb.LiquidityBondAddress.AccAddress()
+			if err != nil {
+				return err
+			}
+
+			// Find current slashed asset values and proportional slash units to it.
+			slashedAssetValue, err := s.keeper.GetNodeAccountSlashUnitsByAsset(ctx, lbAddress, lb.Asset)
+			if err != nil {
+				return err
+			}
+			updatedSlashedAssetValue := cosmos.NewUint(uint64(slashedAssetValue)).Sub(pool.RuneValueInAsset(unitToSlashInRune))
+
+			// Decrease slash proportionally to node accounts.
+			s.keeper.SetNodeAccountSlashUnitsByAsset(ctx, lbAddress, lb.Asset, updatedSlashedAssetValue.BigInt().Int64())
+
+			// Accumulate slashed value in rune to check ratio of bond-slashed.
+			slashedAssetValueInRune := pool.AssetValueInRune(updatedSlashedAssetValue)
+			totalSlashedRune.Add(slashedAssetValueInRune)
+		}
+
+		// Check if Node should be banned due to overwhelming slashes.
+		if s.slashOverThreshold(ctx, totalSlashedRune, totalBondedRune, maxSlashRatio) {
+			na.ForcedToLeave = true
+			na.LeaveScore = 1
+			if err := s.keeper.SetNodeAccount(ctx, na); err != nil {
+				ctx.Logger().Error("fail to save node account for slash banning", "error", err)
+			}
+		}
+	}
+	return nil
+}
+
 // adjustPoolForSlashedAsset - deduct the asset coin amount from the pool and
 // reimburse with the RUNE value of the deducted amount. Returns the RUNE value
 // but does not transfer RUNE to the Asgard module.
@@ -605,4 +735,28 @@ func (s *SlasherV88) adjustPoolForSlashedAsset(ctx cosmos.Context, coin common.C
 		ctx.Logger().Error("fail to emit slash event", "error", err)
 	}
 	return runeValue
+}
+
+func (s *SlasherV88) slashOverThreshold(ctx cosmos.Context, slashedUnits, totalUnits cosmos.Uint, threshold int64) bool {
+	return slashedUnits.Quo(totalUnits).MulUint64(100).GT(cosmos.NewUint(uint64(threshold)))
+}
+
+func (s *SlasherV88) calculateLiquidityBondValues(ctx cosmos.Context, na NodeAccount, slashAsset common.Asset, slashUnit uint64) (cosmos.Uint, cosmos.Uint, error) {
+	totalBondedRune := cosmos.ZeroUint()
+	runeToSlash := cosmos.ZeroUint()
+	for _, lb := range na.LiquidityBonds {
+		pool, err := s.keeper.GetPool(ctx, lb.Asset)
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for slash", "asset", lb.Asset, "error", err)
+			return cosmos.ZeroUint(), cosmos.ZeroUint(), err
+		}
+		bondInRune := pool.AssetValueInRune(lb.Bond)
+		totalBondedRune.Add(bondInRune)
+
+		// Calculate amount to slash in rune.
+		if lb.Asset == slashAsset {
+			runeToSlash = pool.AssetValueInRune(cosmos.NewUint(slashUnit))
+		}
+	}
+	return totalBondedRune, runeToSlash, nil
 }

@@ -95,6 +95,7 @@ func (h YggdrasilHandler) handleYggdrasilFundV1(ctx cosmos.Context, msg MsgYggdr
 }
 
 func (h YggdrasilHandler) slashV1(ctx cosmos.Context, pk common.PubKey, coins common.Coins) error {
+	// TODO(@cizin): Slash lp assets instead of vault.
 	return h.mgr.Slasher().SlashVault(ctx, pk, coins, h.mgr)
 }
 

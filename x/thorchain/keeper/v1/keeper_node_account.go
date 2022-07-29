@@ -244,6 +244,15 @@ func (k KVStore) GetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return record, err
 }
 
+// ShadowGetNodeAccountSlashPoints - get the slash points associated with the given
+// node address
+func (k KVStore) ShadowGetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	return record, err
+}
+
 // SetNodeAccountSlashPoints - set the slash points associated with the given
 // node address and uint
 func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, pts int64) {
@@ -252,6 +261,26 @@ func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 		pts = 0
 	}
 	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, addr.String()), pts)
+}
+
+// GetNodeAccountSlashUnitsByAsset - get the slash points associated with the given
+// node address and asset
+func (k KVStore) GetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	return record, err
+}
+
+// SetNodeAccountSlashUnits - set the slash points associated with the given
+// node address, uint and asset
+func (k KVStore) SetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64) {
+	// make sure slash point doesn't go to negative
+	if units < 0 {
+		units = 0
+	}
+	appendedKey := addr.String() + asset.String()
+	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), units)
 }
 
 // ResetNodeAccountSlashPoints - reset the slash points to zero for associated
@@ -282,6 +311,31 @@ func (k KVStore) IncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return nil
 }
 
+/*
+// ShadowIncNodeAccountSlashPoints - increments the slash points associated with the
+// given node address, uint and asset
+func (k KVStore) ShadowIncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
+	current, err := k.ShadowGetNodeAccountSlashPoints(ctx, addr, asset)
+	if err != nil {
+		return err
+	}
+	k.ShadowSetNodeAccountSlashPoints(ctx, addr, asset, current+pts)
+
+	// TODO(kevinwkt): update telematics.
+	// metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+	// telemetry.IncrCounterWithLabels(
+	// 	[]string{"thornode", "point_slash"},
+	// 	float32(pts),
+	// 	append(
+	// 		metricLabels,
+	// 		telemetry.NewLabel("address", addr.String()),
+	// 	),
+	// )
+
+	return nil
+}
+*/
+
 // DecNodeAccountSlashPoints - decrements the slash points associated with the
 // given node address and uint
 func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, pts int64) error {
@@ -308,6 +362,36 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 
 	return nil
 }
+
+/*
+// ShadowDecNodeAccountSlashPoints - decrements the slash points associated with the
+// given node address and uint
+func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
+	current, err := k.ShadowGetNodeAccountSlashPoints(ctx, addr, asset)
+	if err != nil {
+		return err
+	}
+	k.ShadowSetNodeAccountSlashPoints(ctx, addr, asset, current-pts)
+
+	dec := pts
+	if dec > current {
+		dec = current
+	}
+
+	// TODO(kevinwkt): update telematics.
+	// metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+	// telemetry.IncrCounterWithLabels(
+	// 	[]string{"thornode", "point_slash_refund"},
+	// 	float32(dec),
+	// 	append(
+	// 		metricLabels,
+	// 		telemetry.NewLabel("address", addr.String()),
+	// 	),
+	// )
+
+	return nil
+}
+*/
 
 func (k KVStore) setJail(ctx cosmos.Context, key string, record Jail) {
 	store := ctx.KVStore(k.storeKey)
