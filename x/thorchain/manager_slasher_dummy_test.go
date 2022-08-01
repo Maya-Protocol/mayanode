@@ -41,6 +41,10 @@ func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 	return errKaboom
 }
 
+func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint, mgr Manager) error {
+	return errKaboom
+}
+
 func (d DummySlasher) SlashUnitsToVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
 	return errKaboom
 }

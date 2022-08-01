@@ -43,7 +43,7 @@ func (s *HandlerOutboundTxSuite) TestValidate(c *C) {
 	}
 
 	mgr.K = k
-	mgr.slasher = newSlasherV75(k, NewDummyEventMgr())
+	mgr.slasher = newSlasherV89(k, NewDummyEventMgr())
 
 	handler := NewOutboundTxHandler(mgr)
 
@@ -235,7 +235,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 		InHash:      tx.Tx.ID,
 	}
 	mgr.K = keeperHelper
-	mgr.slasher = newSlasherV75(keeperHelper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV89(keeperHelper, NewDummyEventMgr())
 	result, err := txOutStorage.TryAddTxOutItem(ctx, mgr, toi)
 	c.Assert(err, IsNil)
 	c.Check(result, Equals, true)

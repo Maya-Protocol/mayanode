@@ -112,7 +112,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 
 	mgr := NewDummyMgrWithKeeper(keeper)
 	mgr.validatorMgr = newValidatorMgrV80(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
-	mgr.slasher = newSlasherV75(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
 	c.Assert(mgr.ValidatorMgr().BeginBlock(ctx, constAccessor, nil), IsNil)
 	asgardVault := GetRandomVault()
 	asgardVault.Type = AsgardVault

@@ -224,7 +224,7 @@ func getMsgManageTHORNameFromMemo(memo ManageTHORNameMemo, tx ObservedTx, signer
 }
 
 func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
-	return NewMsgForgiveSlash(memo.ForgiveAsset, memo.Amount, memo.ForgiveAddress, signer), nil
+	return NewMsgForgiveSlash(memo.Blocks, memo.ForgiveAddress, signer), nil
 }
 
 func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {

@@ -116,8 +116,8 @@ type Slasher interface {
 	SlashUnitsToVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
 	IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
-	IncSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error
-	DecSlashUnits(ctx cosmos.Context, asset common.Asset, units uint64, addresses ...cosmos.AccAddress) error
+	IncSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error
+	DecSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error
 }
 
 // YggManager define method to fund yggdrasil

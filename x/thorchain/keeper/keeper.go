@@ -31,7 +31,6 @@ type Keeper interface {
 	GetBalance(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Coins
 	HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool
 	GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Account
-	GetConstants() constants.ConstantValues
 
 	// passthrough funcs
 	SendCoins(ctx cosmos.Context, from, to cosmos.AccAddress, coins cosmos.Coins) error
@@ -109,19 +108,8 @@ type KeeperNodeAccount interface {
 	SetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64)
 	IncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
 	DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
-<<<<<<< HEAD
 	GetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, _ common.Asset) (int64, error)
 	SetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64)
-<<<<<<< HEAD
-	//GetSlashUnitRatio(_ cosmos.Context, _ cosmos.AccAddress) error
-=======
-	ShadowGetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset) (int64, error)
-	ShadowSetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset, _ int64)
-	ShadowIncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset, _ int64) error
-	ShadowDecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ common.Asset, _ int64) error
->>>>>>> a82532040 (WIP Add base slasher)
-=======
->>>>>>> 3913d0b08 (feat: update manager slasher)
 	ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress)
 	GetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress) (Jail, error)
 	SetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress, height int64, reason string) error

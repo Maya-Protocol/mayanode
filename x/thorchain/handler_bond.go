@@ -153,10 +153,6 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return nil
 	}
 
-	if bp.HasProviderBonded(from) {
-		return cosmos.ErrUnknownRequest(fmt.Sprintf("cannot add more bond through msg_bond"))
-	}
-
 	if nodeAccount.BondAddress.IsEmpty() {
 		// no bond address yet, allow it to be bonded by any address
 		return nil
@@ -236,7 +232,6 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	originalRuneBond := nodeAccount.Bond
 	bp, err := h.mgr.Keeper().GetBondProviders(ctx, nodeAccount.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))

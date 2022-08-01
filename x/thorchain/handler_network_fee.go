@@ -101,7 +101,7 @@ func (h NetworkFeeHandler) handleV47(ctx cosmos.Context, msg MsgNetworkFee) (*co
 	if voter.BlockHeight > 0 {
 		if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
 			h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
-			h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, msg.Signer)
+			// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, msg.Signer)
 		}
 		// MsgNetworkFee tx already processed
 		return &cosmos.Result{}, nil
@@ -111,7 +111,7 @@ func (h NetworkFeeHandler) handleV47(ctx cosmos.Context, msg MsgNetworkFee) (*co
 	h.mgr.Keeper().SetObservedNetworkFeeVoter(ctx, voter)
 	// decrease the slash points
 	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
-	h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
+	// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
 	ctx.Logger().Info("update network fee", "chain", msg.Chain.String(), "transaction-size", msg.TransactionSize, "fee-rate", msg.TransactionFeeRate)
 	if err := h.mgr.Keeper().SaveNetworkFee(ctx, msg.Chain, NetworkFee{
 		Chain:              msg.Chain,

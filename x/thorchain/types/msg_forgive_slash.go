@@ -1,7 +1,6 @@
 package types
 
 import (
-	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
@@ -27,7 +26,7 @@ func (m *MsgForgiveSlash) ValidateBasic() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
-	if m.Blocks == types.ZeroUint() {
+	if m.Blocks == cosmos.ZeroUint() {
 		return cosmos.ErrUnknownRequest("need block amount to slash to forgive_slash")
 	}
 	return nil
