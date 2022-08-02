@@ -451,8 +451,8 @@ func (vm *validatorMgrV87) getChangedNodes(ctx cosmos.Context, activeNodes NodeA
 }
 
 // payNodeAccountBondAward pay
-func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager) error {
-	if na.ActiveBlockHeight == 0 || na.Reward.IsZero() {
+func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager, liquidityBond sdk.Uint) error {
+	if na.ActiveBlockHeight == 0 && liquidityBond.IsZero() {
 		return nil
 	}
 	// The node account seems to have become a non active node account.
@@ -481,12 +481,11 @@ func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 	//		naBond = bondHardCap
 	//	}
 
-	naReward := na.Reward
-	if naReward.GT(bondHardCap) {
-		naReward = bondHardCap
+	if liquidityBond.GT(bondHardCap) {
+		liquidityBond = bondHardCap
 	}
 
-	reward := common.GetShare(naReward, totalEffectiveBond, totalBondReward)
+	reward := common.GetShare(liquidityBond, totalEffectiveBond, totalBondReward)
 	reward = common.GetShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 
 	// Add to their bond the amount rewarded
@@ -675,8 +674,9 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 		}
 	*/
 	totalEffectiveBond := cosmos.ZeroUint()
+	var liquidityBonds []sdk.Uint
 	for _, item := range active {
-		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(item.NodeAddress))
+		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(item.NodeAddress.String()))
 		if err != nil {
 			return ErrInternal(err, "fail to get lp unit for LPs")
 		}
@@ -684,6 +684,7 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 			liquidityBond = bondHardCap
 		}
 
+		liquidityBonds = append(liquidityBonds, liquidityBond)
 		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
 	}
 
@@ -692,8 +693,8 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 		return fmt.Errorf("fail to get network: %w", err)
 	}
 
-	for _, item := range active {
-		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr); err != nil {
+	for num, item := range active {
+		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr, liquidityBonds[num]); err != nil {
 			resultErr = err
 			ctx.Logger().Error("fail to pay node account bond award", "node address", item.NodeAddress.String(), "error", err)
 		}
