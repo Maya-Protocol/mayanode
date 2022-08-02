@@ -567,8 +567,8 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	// Set pool
 	pool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	pool.LPUnits = cosmos.NewUint(36)
-	pool.BalanceRune = cosmos.NewUint(4 * common.One)
+	pool.LPUnits = cosmos.NewUint(7)
+	pool.BalanceRune = cosmos.NewUint(7 * common.One)
 	pool.Asset = common.BNBAsset
 	err = mgr.Keeper().SetPool(ctx, pool)
 	c.Assert(err, IsNil)
@@ -582,13 +582,32 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	na3 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
+	// Set BondProviders
+	bp := NewBondProviders(na1.NodeAddress)
+	b := NewBondProvider(na1.NodeAddress)
+	b.Bond = cosmos.NewUint(3 * common.One)
+	bp.Providers = append(bp.Providers, b)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	bp = NewBondProviders(na2.NodeAddress)
+	b = NewBondProvider(na2.NodeAddress)
+	b.Bond = cosmos.NewUint(3 * common.One)
+	bp.Providers = append(bp.Providers, b)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	bp = NewBondProviders(na3.NodeAddress)
+	b = NewBondProvider(na3.NodeAddress)
+	b.Bond = cosmos.NewUint(1 * common.One)
+	bp.Providers = append(bp.Providers, b)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
 	network, _ := networkMgr.k.GetNetwork(ctx)
-	network.BondRewardRune = cosmos.NewUint(12 * common.One)
+	network.BondRewardRune = cosmos.NewUint(7 * common.One)
 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
 
-	setTestLiquidityProvider(c, ctx, na1.NodeAddress, k, cosmos.NewUint(10))
-	setTestLiquidityProvider(c, ctx, na2.NodeAddress, k, cosmos.NewUint(10))
-	setTestLiquidityProvider(c, ctx, na3.NodeAddress, k, cosmos.NewUint(5))
+	setTestLiquidityProvider(c, ctx, na1.NodeAddress, k, cosmos.NewUint(3))
+	setTestLiquidityProvider(c, ctx, na2.NodeAddress, k, cosmos.NewUint(3))
+	setTestLiquidityProvider(c, ctx, na3.NodeAddress, k, cosmos.NewUint(1))
 
 	// pay out bond rewards
 	c.Assert(networkMgr.ragnarokBondReward(ctx, mgr), IsNil)
@@ -598,9 +617,9 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	na3, _ = mgr.Keeper().GetNodeAccount(ctx, na3.NodeAddress)
 
 	// The Reward hard cap in the test environment is 3 * common.One, both na1 and na2 should have the same reward
-	c.Check(na1.Reward.Uint64(), Equals, uint64(4_37500000))
-	c.Check(na2.Reward.Uint64(), Equals, uint64(3_37500000))
+	c.Check(na1.Reward.Uint64(), Equals, uint64(3_00000000))
+	c.Check(na2.Reward.Uint64(), Equals, uint64(3_00000000))
 
 	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
-	c.Check(na3.Reward.Uint64(), Equals, uint64(2_25000000))
+	c.Check(na3.Reward.Uint64(), Equals, uint64(1_00000000))
 }
