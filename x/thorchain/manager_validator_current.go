@@ -480,7 +480,6 @@ func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 	//	if naBond.GT(bondHardCap) {
 	//		naBond = bondHardCap
 	//	}
-
 	if liquidityBond.GT(bondHardCap) {
 		liquidityBond = bondHardCap
 	}
@@ -662,24 +661,19 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 
 	bondHardCap := cosmos.NewUint(uint64(validatorMaxRewardRatio)).MulUint64(uint64(minBondInRune))
 
-	/*
-		totalEffectiveBond := cosmos.ZeroUint()
-		for _, item := range active {
-			b := item.Bond
-			if item.Bond.GT(bondHardCap) {
-				b = bondHardCap
-			}
-
-			totalEffectiveBond = totalEffectiveBond.Add(b)
-		}
-	*/
 	totalEffectiveBond := cosmos.ZeroUint()
 	var liquidityBonds []sdk.Uint
 	for _, item := range active {
-		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(item.NodeAddress.String()))
+		bp, err := mgr.Keeper().GetBondProviders(ctx, item.NodeAddress)
 		if err != nil {
-			return ErrInternal(err, "fail to get lp unit for LPs")
+			return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", item.NodeAddress))
 		}
+
+		liquidityBond, err := getNodeLiquidityBond(ctx, mgr, bp)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", item.BondAddress))
+		}
+
 		if liquidityBond.GT(bondHardCap) {
 			liquidityBond = bondHardCap
 		}
@@ -687,7 +681,6 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 		liquidityBonds = append(liquidityBonds, liquidityBond)
 		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
 	}
-
 	network, err := vm.k.GetNetwork(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get network: %w", err)
