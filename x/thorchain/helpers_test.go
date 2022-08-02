@@ -1090,3 +1090,33 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
 }
+
+func (s *HelperSuite) TestremoveBondAddress(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	addr := GetRandomTHORAddress()
+
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
+	btcLP := LiquidityProvider{
+		Asset:        common.BTCAsset,
+		RuneAddress:  addr,
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
+
+	c.Assert(removeBondAddress(ctx, mgr, addr), IsNil)
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, addr)
+	c.Assert(err, IsNil)
+
+	for _, liquidityProvider := range liquidityProviders {
+		c.Assert(liquidityProvider.NodeBondAddress, IsNil)
+	}
+}
