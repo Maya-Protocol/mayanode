@@ -1,11 +1,13 @@
 package thorchain
 
 import (
+	"github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type ValidatorMgrV87TestSuite struct{}
@@ -14,6 +16,19 @@ var _ = Suite(&ValidatorMgrV87TestSuite{})
 
 func (vts *ValidatorMgrV87TestSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
+}
+
+func setTestLiquidityProvider(c *C, ctx types.Context, address types.AccAddress, keeper keeper.Keeper, units types.Uint) {
+	var err error
+	lp := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		Units:        units,
+		RuneAddress:  common.Address(address.String()),
+		AssetAddress: GetRandomBTCAddress(),
+	}
+	keeper.SetLiquidityProvider(ctx, lp)
+	lp, err = keeper.GetLiquidityProvider(ctx, common.BNBAsset, lp.RuneAddress)
+	c.Assert(err, IsNil)
 }
 
 func (vts *ValidatorMgrV87TestSuite) TestSetupValidatorNodes(c *C) {
@@ -549,21 +564,31 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	networkMgr := newValidatorMgrV87(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
+	// Set pool
+	pool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	pool.LPUnits = cosmos.NewUint(36)
+	pool.BalanceRune = cosmos.NewUint(4 * common.One)
+	pool.Asset = common.BNBAsset
+	err = mgr.Keeper().SetPool(ctx, pool)
+	c.Assert(err, IsNil)
+
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(4 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na1), IsNil)
 
 	na2 := GetRandomValidatorNode(NodeActive)
-	na2.Bond = cosmos.NewUint(3 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na2), IsNil)
 
 	na3 := GetRandomValidatorNode(NodeActive)
-	na3.Bond = cosmos.NewUint(2 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
 	network, _ := networkMgr.k.GetNetwork(ctx)
-	network.BondRewardRune = cosmos.NewUint(1 * common.One)
+	network.BondRewardRune = cosmos.NewUint(12 * common.One)
 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
+
+	setTestLiquidityProvider(c, ctx, na1.NodeAddress, k, cosmos.NewUint(10))
+	setTestLiquidityProvider(c, ctx, na2.NodeAddress, k, cosmos.NewUint(10))
+	setTestLiquidityProvider(c, ctx, na3.NodeAddress, k, cosmos.NewUint(5))
 
 	// pay out bond rewards
 	c.Assert(networkMgr.ragnarokBondReward(ctx, mgr), IsNil)
@@ -572,10 +597,10 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	na2, _ = mgr.Keeper().GetNodeAccount(ctx, na2.NodeAddress)
 	na3, _ = mgr.Keeper().GetNodeAccount(ctx, na3.NodeAddress)
 
-	// The bond hard cap in the test environment is 3 * common.One, both na1 and na2 should have the same reward
-	c.Check(na1.Bond.Uint64(), Equals, uint64(4_37500000))
-	c.Check(na2.Bond.Uint64(), Equals, uint64(3_37500000))
+	// The Reward hard cap in the test environment is 3 * common.One, both na1 and na2 should have the same reward
+	c.Check(na1.Reward.Uint64(), Equals, uint64(4_37500000))
+	c.Check(na2.Reward.Uint64(), Equals, uint64(3_37500000))
 
-	// na3.Bond is below the hard cap, it should have a smaller reward accordingly
-	c.Check(na3.Bond.Uint64(), Equals, uint64(2_25000000))
+	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
+	c.Check(na3.Reward.Uint64(), Equals, uint64(2_25000000))
 }
