@@ -59,7 +59,7 @@ func (m *MockAddLiquidityKeeper) GetLiquidityProvider(_ cosmos.Context, asset co
 	return m.lp, nil
 }
 
-func (m *MockAddLiquidityKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) ([]LiquidityProvider, error) {
+func (m *MockAddLiquidityKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
 	return []LiquidityProvider{m.lp}, nil
 }
 

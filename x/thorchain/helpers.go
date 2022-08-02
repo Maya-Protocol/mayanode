@@ -1266,10 +1266,9 @@ func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) 
 	if err != nil {
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
-	for _, liquidityProvider := range liquidityProviders {
-		liquidityProvider.NodeBondAddress = nil
-		mgr.Keeper().SetLiquidityProvider(ctx, liquidityProvider)
-	}
+
+	liquidityProviders.SetNodeAccount(nil)
+	mgr.Keeper().SetLiquidityProviders(ctx, liquidityProviders)
 
 	return nil
 }

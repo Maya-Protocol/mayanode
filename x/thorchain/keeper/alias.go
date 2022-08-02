@@ -39,6 +39,7 @@ type (
 	Pool                     = types.Pool
 	Pools                    = types.Pools
 	LiquidityProvider        = types.LiquidityProvider
+	LiquidityProviders       = types.LiquidityProviders
 	ObservedTxVoter          = types.ObservedTxVoter
 	BanVoter                 = types.BanVoter
 	ForgiveSlashVoter        = types.ForgiveSlashVoter
