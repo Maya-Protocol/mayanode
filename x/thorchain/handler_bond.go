@@ -237,7 +237,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
 	}
 
-	originalRuneBond, err := getNodeLiquidityBond(ctx, h.mgr, bp)
+	originalRuneBond, err := getNodeLiquidityBond(ctx, h.mgr, nodeAccount)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", msg.BondAddress))
 	}
