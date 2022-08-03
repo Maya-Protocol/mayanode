@@ -215,8 +215,16 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
-		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
-			return ErrInternal(err, "fail to unbond")
+		bp, err := h.mgr.Keeper().GetBondProviders(ctx, from)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
+		}
+
+		for _, provider := range bp.Providers {
+			if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+				return ErrInternal(err, "fail to unbond")
+			}
+			removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress))
 		}
 
 		// remove bond provider (if bond is now zero)
@@ -238,8 +246,13 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				}
 			}
 		}
-	} else if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
-		return ErrInternal(err, "fail to unbond")
+	} else {
+
+		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+			return ErrInternal(err, "fail to unbond")
+		}
+		removeBondAddress(ctx, h.mgr, common.Address(from))
+
 	}
 
 	coin := msg.TxIn.Coins.GetCoin(common.RuneAsset())
