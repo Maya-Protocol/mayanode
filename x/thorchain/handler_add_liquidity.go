@@ -599,7 +599,11 @@ func (h AddLiquidityHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint
 		if na.Status != NodeActive {
 			continue
 		}
-		total = total.Add(na.Bond)
+		liquidityBond, err := getNodeLiquidityBond(ctx, h.mgr, na)
+		if err != nil {
+			return cosmos.ZeroUint(), err
+		}
+		total = total.Add(liquidityBond)
 	}
 	return total, nil
 }

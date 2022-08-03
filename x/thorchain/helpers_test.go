@@ -1031,7 +1031,7 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	}
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 
-	totalLiquidityBond, err := getNodeLiquidityBond(ctx, mgr, bp)
+	totalLiquidityBond, err := getNodeLiquidityBond(ctx, mgr, standByNodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(0))
 
@@ -1054,7 +1054,7 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
 
-	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, standByNodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", totalLiquidityBond.Uint64()))
 
@@ -1075,23 +1075,23 @@ func (s *HelperSuite) TestGetNodeLiquidityBond(c *C) {
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, bnbLP)
 
-	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, standByNodeAccount)
 	// Check it doesn't take into account if bond provider hasn't bonded
 	c.Assert(err, IsNil)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
 
 	bp.Providers[1].Bond = cosmos.NewUint(2000 * common.One)
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
-	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, standByNodeAccount)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(4000*common.One))
 
 	bnbPool.Status = PoolStaged
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
-	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, bp)
+	totalLiquidityBond, err = getNodeLiquidityBond(ctx, mgr, standByNodeAccount)
 	c.Assert(totalLiquidityBond.Uint64(), Equals, uint64(2000*common.One))
 }
 
-func (s *HelperSuite) TestremoveBondAddress(c *C) {
+func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	addr := GetRandomTHORAddress()
 

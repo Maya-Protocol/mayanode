@@ -1243,8 +1243,14 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 	return liquidityProvider, liquidityBond, nil
 }
 
-func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, bp BondProviders) (cosmos.Uint, error) {
+func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosmos.Uint, error) {
 	totalLiquidityBond := cosmos.ZeroUint()
+
+	bp, err := mgr.Keeper().GetBondProviders(ctx, ns.NodeAddress)
+	if err != nil {
+		return totalLiquidityBond, err
+	}
+
 	for _, b := range bp.Providers {
 		if !b.HasBonded() {
 			continue

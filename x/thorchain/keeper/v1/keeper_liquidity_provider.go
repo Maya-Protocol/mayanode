@@ -92,10 +92,8 @@ func (k KVStore) SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) 
 // SetLiquidityProvider save the liquidity provider to kv store
 func (k KVStore) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
 	for _, liquidityProvider := range lps {
-		liquidityProvider.NodeBondAddress = nil
 		k.SetLiquidityProvider(ctx, liquidityProvider)
 	}
-
 }
 
 // RemoveLiquidityProvider remove the liquidity provider to kv store
