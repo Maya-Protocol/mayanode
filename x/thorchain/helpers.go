@@ -267,7 +267,7 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cos
 	version := mgr.GetVersion()
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
-		return refundBondV88(ctx, tx, acc, amt, nodeAcc, mgr)
+		return refundBondV88(ctx, tx, acc, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("0.81.0")):
 		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
 	default:
@@ -275,7 +275,7 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cos
 	}
 }
 
-func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -286,10 +286,6 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 	if nodeAcc.Status == NodeReady {
 		ctx.Logger().Info("node ready, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
-	}
-
-	if amt.IsZero() || amt.GT(nodeAcc.Bond) {
-		amt = nodeAcc.Bond
 	}
 
 	ygg := Vault{}
@@ -340,11 +336,9 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 	bp.Adjust(nodeAcc.Bond) // redistribute node bond amongst bond providers
 	provider := bp.Get(acc)
 
-	if !provider.IsEmpty() && !provider.Bond.IsZero() {
-		if amt.GT(provider.Bond) {
-			amt = provider.Bond
-		}
+	if !provider.IsEmpty() && !nodeAcc.Bond.IsZero() && !provider.Bond.IsZero() {
 
+		amt := provider.Bond
 		bp.Unbond(amt, provider.BondAddress)
 
 		toAddress, err := common.NewAddress(provider.BondAddress.String())
@@ -352,12 +346,16 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 			return fmt.Errorf("fail to parse bond address: %w", err)
 		}
 
+		// calculate rewards for bond provider
+		//  Rewards * (ProviderBond / NodeBond)
+		bondRewards := nodeAcc.Reward.Mul(amt.Quo(nodeAcc.Bond))
+
 		// refund bond
 		txOutItem := TxOutItem{
 			Chain:      common.RuneAsset().Chain,
 			ToAddress:  toAddress,
 			InHash:     tx.ID,
-			Coin:       common.NewCoin(common.RuneAsset(), amt),
+			Coin:       common.NewCoin(common.RuneAsset(), bondRewards),
 			ModuleName: BondName,
 		}
 		_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem)

@@ -41,6 +41,7 @@ func GetRandomValidatorNode(status NodeStatus) NodeAccount {
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
 		na.Bond = cosmos.NewUint(1000 * common.One)
+		na.Reward = cosmos.ZeroUint()
 	}
 	na.IPAddress = "192.168.0.1"
 	na.Type = NodeType_TypeValidator
@@ -66,6 +67,7 @@ func GetRandomVaultNode(status NodeStatus) NodeAccount {
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
 		na.Bond = cosmos.NewUint(1000 * common.One)
+		na.Reward = cosmos.ZeroUint()
 	}
 	na.IPAddress = "192.168.0.1"
 	na.Type = NodeType_TypeVault

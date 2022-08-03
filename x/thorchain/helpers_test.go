@@ -1006,7 +1006,7 @@ func (s *HelperSuite) TestGetRuneValueInEnabledLiquidityBondAssets(c *C) {
 
 	lps, bond, err = getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, addr)
 	c.Assert(err, IsNil)
-	c.Assert(len(lps), Equals, 2)
+	c.Assert(len(lps), Equals, 1)
 	c.Assert(bond.Uint64(), Equals, uint64(4000*common.One))
 
 	btcPool.Status = PoolStaged
