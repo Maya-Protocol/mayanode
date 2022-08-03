@@ -31,8 +31,7 @@ func (h UnBondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, er
 	}
 	ctx.Logger().Info("receive MsgUnBond",
 		"node address", msg.NodeAddress,
-		"request hash", msg.TxIn.ID,
-		"amount", msg.Amount)
+		"request hash", msg.TxIn.ID)
 	if err := h.validate(ctx, *msg); err != nil {
 		ctx.Logger().Error("msg unbond fail validation", "error", err)
 		return nil, err
@@ -178,10 +177,11 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue, h.mgr)
 		// Get the 1.5x only for verification for unbond.
 		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
-		totalAmountCanBeUnbond := common.SafeSub(na.Bond, totalRuneValue)
-		if msg.Amount.GT(totalAmountCanBeUnbond) {
-			return cosmos.ErrUnknownRequest(fmt.Sprintf("unbond amount %s is more than %s , not allowed", msg.Amount, totalAmountCanBeUnbond))
+
+		if totalRuneValue.GT(na.Bond) {
+			return cosmos.ErrUnknownRequest(fmt.Sprintf("bond %s is less than %s , not allowed", na.Bond, totalRuneValue))
 		}
+
 	}
 
 	bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
@@ -215,7 +215,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
-		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Amount, &na, h.mgr); err != nil {
+		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
 
@@ -238,7 +238,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				}
 			}
 		}
-	} else if err := refundBond(ctx, msg.TxIn, from, msg.Amount, &na, h.mgr); err != nil {
+	} else if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 		return ErrInternal(err, "fail to unbond")
 	}
 

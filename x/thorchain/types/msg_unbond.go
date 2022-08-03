@@ -10,7 +10,6 @@ func NewMsgUnBond(txin common.Tx, nodeAddr cosmos.AccAddress, amount cosmos.Uint
 	return &MsgUnBond{
 		TxIn:                txin,
 		NodeAddress:         nodeAddr,
-		Amount:              amount,
 		BondAddress:         bondAddress,
 		BondProviderAddress: provider,
 		Signer:              signer,
@@ -27,9 +26,6 @@ func (m MsgUnBond) Type() string { return "unbond" }
 func (m *MsgUnBond) ValidateBasic() error {
 	if m.NodeAddress.Empty() {
 		return cosmos.ErrInvalidAddress("node address cannot be empty")
-	}
-	if m.Amount.IsZero() {
-		return cosmos.ErrUnknownRequest("unbond amount cannot be zero")
 	}
 	if m.BondAddress.IsEmpty() {
 		return cosmos.ErrInvalidAddress("bond address cannot be empty")

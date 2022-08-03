@@ -268,12 +268,11 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxLeave), Equals, true)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String()+":300")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String())
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxUnbond), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	c.Assert(memo.GetAmount().Equal(cosmos.NewUint(300)), Equals, true)
-	unbondMemo, err := ParseUnbondMemo(k.Version(), []string{"UNBOND", whiteListAddr.String(), "400", bondProvider.String()})
+	unbondMemo, err := ParseUnbondMemo(k.Version(), []string{"UNBOND", whiteListAddr.String(), bondProvider.String()})
 	c.Assert(err, IsNil)
 	c.Assert(unbondMemo.BondProviderAddress.String(), Equals, bondProvider.String())
 

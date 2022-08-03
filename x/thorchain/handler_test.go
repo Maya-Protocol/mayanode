@@ -438,7 +438,7 @@ func (HandlerSuite) TestGetMsgUnBondFromMemo(c *C) {
 	tx.Coins = common.Coins{
 		common.NewCoin(common.RuneAsset(), cosmos.NewUint(100*common.One)),
 	}
-	tx.Memo = "unbond:" + GetRandomTHORAddress().String() + ":1000"
+	tx.Memo = "unbond:" + GetRandomTHORAddress().String()
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
 	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
