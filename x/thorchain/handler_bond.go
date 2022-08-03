@@ -301,9 +301,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	// Add the NodeBondAddress to lps
-	for _, lp := range lps {
-		h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
-	}
+	h.mgr.Keeper().SetLiquidityProviders(ctx, lps)
 
 	bondEvent := NewEventBond(liquidityBond, BondPaid, msg.TxIn)
 	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
