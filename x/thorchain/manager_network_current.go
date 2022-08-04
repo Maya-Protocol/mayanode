@@ -764,39 +764,6 @@ func (vm *NetworkMgrV89) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.U
 	return common.GetSafeShare(poolFees, totalFees, lpDeficit)
 }
 
-func (vm *NetworkMgrV89) getPoolShare(incentiveCurve int64, totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
-	/*
-		Pooled : Share
-		0 : 100%
-		33% : 50% <- need to be 50% to match node rewards, when 33% is pooled
-		50% : 0%
-		https://gitlab.com/mayachain/thornode/-/issues/693
-	*/
-	if incentiveCurve <= 0 {
-		incentiveCurve = 1
-	}
-	if totalProvidedLiquidity.GTE(totalBonded) { // Zero payments to liquidity providers when provided liquidity == bonded
-		return cosmos.ZeroUint()
-	}
-	/*
-		B = bondedRune
-		P = pooledRune
-		incentiveCurve = 33
-		poolShareFactor = (B - P)/(B + P/incentiveCurve)
-	*/
-
-	var total cosmos.Uint
-	if incentiveCurve >= 100 {
-		total = totalBonded
-	} else {
-		inD := cosmos.NewDec(incentiveCurve)
-		divi := cosmos.NewDecFromBigInt(totalProvidedLiquidity.BigInt()).Quo(inD)
-		total = cosmos.NewUint(uint64((divi).RoundInt64())).Add(totalBonded)
-	}
-	part := common.SafeSub(totalBonded, totalProvidedLiquidity)
-	return common.GetSafeShare(part, total, totalRewards)
-}
-
 // Calculate the block rewards that bonders and liquidity providers should receive
 func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	// Block emission amount will not change from Thorchain.
@@ -828,6 +795,11 @@ func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonde
 func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
 	// Calculate x where x is (Bonded LP)/(Total LP)
 	precisionFactor := uint64(10_000)
+
+	if totalBonded.IsZero() {
+		return cosmos.ZeroUint()
+	}
+
 	var x cosmos.Uint = totalProvidedLiquidity.MulUint64(precisionFactor).Quo(totalBonded)
 
 	// If x <= 0.6667, ner = 1
