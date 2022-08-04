@@ -638,17 +638,8 @@ func (vm *NetworkMgrV89) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 	if err != nil {
 		return fmt.Errorf("fail to get total active bond: %w", err)
 	}
-
-	emissionCurve, err := vm.k.GetMimir(ctx, constants.EmissionCurve.String())
-	if emissionCurve < 0 || err != nil {
-		emissionCurve = constAccessor.GetInt64Value(constants.EmissionCurve)
-	}
-	incentiveCurve, err := vm.k.GetMimir(ctx, constants.IncentiveCurve.String())
-	if incentiveCurve < 0 || err != nil {
-		incentiveCurve = constAccessor.GetInt64Value(constants.IncentiveCurve)
-	}
 	blocksPerYear := constAccessor.GetInt64Value(constants.BlocksPerYear)
-	bondReward, totalPoolRewards, lpDeficit, lpShare := vm.calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees, emissionCurve, incentiveCurve, blocksPerYear)
+	bondReward, totalPoolRewards, lpDeficit, lpShare := vm.calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees, blocksPerYear)
 
 	network.LPIncomeSplit = int64(lpShare.Uint64())
 	network.NodeIncomeSplit = int64(10_000) - network.LPIncomeSplit
@@ -771,36 +762,6 @@ func (vm *NetworkMgrV89) payPoolRewards(ctx cosmos.Context, poolRewards []cosmos
 // Calculate pool deficit based on the pool's accrued fees compared with total fees.
 func (vm *NetworkMgrV89) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.Uint) cosmos.Uint {
 	return common.GetSafeShare(poolFees, totalFees, lpDeficit)
-}
-
-// Calculate the block rewards that bonders and liquidity providers should receive
-func (vm *NetworkMgrV89) calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, emissionCurve, incentiveCurve, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
-	// Block Rewards will take the latest reserve, divide it by the emission
-	// curve factor, then divide by blocks per year
-	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
-	ecD := cosmos.NewDec(emissionCurve)
-	bpyD := cosmos.NewDec(blocksPerYear)
-	blockRewardD := trD.Quo(ecD).Quo(bpyD)
-	blockReward := cosmos.NewUint(uint64((blockRewardD).RoundInt64()))
-
-	systemIncome := blockReward.Add(totalLiquidityFees) // Get total system income for block
-
-	lpSplit := vm.getPoolShare(incentiveCurve, totalProvidedLiquidity, totalBonded, systemIncome) // Get liquidity provider share
-	bonderSplit := common.SafeSub(systemIncome, lpSplit)                                          // Remainder to Bonders
-	lpShare := common.GetSafeShare(lpSplit, systemIncome, cosmos.NewUint(10_000))
-
-	lpDeficit := cosmos.ZeroUint()
-	poolReward := cosmos.ZeroUint()
-
-	if lpSplit.GTE(totalLiquidityFees) {
-		// Liquidity Providers have not been paid enough already, pay more
-		poolReward = common.SafeSub(lpSplit, totalLiquidityFees) // Get how much to divert to add to liquidity provider split
-	} else {
-		// Liquidity Providers have been paid too much, calculate deficit
-		lpDeficit = common.SafeSub(totalLiquidityFees, lpSplit) // Deduct existing income from split
-	}
-
-	return bonderSplit, poolReward, lpDeficit, lpShare
 }
 
 func (vm *NetworkMgrV89) getPoolShare(incentiveCurve int64, totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
