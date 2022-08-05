@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/cosmos/cosmos-sdk/types"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
@@ -46,6 +47,15 @@ func (k *TestSetNodeKeysKeeper) SetNodeAccount(ctx cosmos.Context, na NodeAccoun
 
 func (k *TestSetNodeKeysKeeper) SendFromModuleToModule(ctx cosmos.Context, from, to string, coins common.Coins) error {
 	return nil
+}
+
+func (k *TestSetNodeKeysKeeper) GetAllBalances(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Coins {
+	return cosmos.NewCoins(cosmos.NewCoin(common.RuneAsset().Native(), types.NewInt(2_000000)))
+}
+
+func (k *TestSetNodeKeysKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
+	balance := k.GetAllBalances(ctx, addr)
+	return balance.IsAllGTE(coins)
 }
 
 var _ = Suite(&HandlerSetNodeKeysSuite{})
