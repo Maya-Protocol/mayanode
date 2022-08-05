@@ -113,10 +113,13 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	signerRuneAmt := h.mgr.Keeper().GetBalance(ctx, msg.Signer).AmountOf(common.RuneAsset().Native()).Int64()
-	signerRune := cosmos.NewUint((uint64)(signerRuneAmt))
-	if cost.GT(signerRune) {
-		cost = signerRune
+
+	bond, err := getNodeLiquidityBond(ctx, h.mgr, nodeAccount)
+	if err != nil {
+		return nil, fmt.Errorf("fail to getNodeLiquidityBond: %w", err)
+	}
+	if cost.GT(bond) {
+		cost = bond
 	}
 	// Here make sure THORNode don't change the node account's bond
 	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))

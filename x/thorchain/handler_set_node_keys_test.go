@@ -4,13 +4,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/cosmos/cosmos-sdk/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type HandlerSetNodeKeysSuite struct{}
@@ -19,6 +20,9 @@ type TestSetNodeKeysKeeper struct {
 	keeper.KVStoreDummy
 	na     NodeAccount
 	ensure error
+	bps    types.BondProviders
+	lps    types.LiquidityProviders
+	pool   types.Pool
 }
 
 func (k *TestSetNodeKeysKeeper) SendFromAccountToModule(ctx cosmos.Context, from cosmos.AccAddress, to string, coins common.Coins) error {
@@ -49,13 +53,24 @@ func (k *TestSetNodeKeysKeeper) SendFromModuleToModule(ctx cosmos.Context, from,
 	return nil
 }
 
-func (k *TestSetNodeKeysKeeper) GetAllBalances(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Coins {
-	return cosmos.NewCoins(cosmos.NewCoin(common.RuneAsset().Native(), types.NewInt(2_000000)))
+func (k *TestSetNodeKeysKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
+	if k.ensure == fmt.Errorf("not enough balance") {
+		return false
+	}
+
+	return true
 }
 
-func (k *TestSetNodeKeysKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
-	balance := k.GetAllBalances(ctx, addr)
-	return balance.IsAllGTE(coins)
+func (k *TestSetNodeKeysKeeper) GetBondProviders(ctx sdk.Context, add sdk.AccAddress) (types.BondProviders, error) {
+	return k.bps, nil
+}
+
+func (k *TestSetNodeKeysKeeper) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return k.lps, nil
+}
+
+func (k *TestSetNodeKeysKeeper) GetPool(ctx sdk.Context, asset common.Asset) (types.Pool, error) {
+	return k.pool, nil
 }
 
 var _ = Suite(&HandlerSetNodeKeysSuite{})
@@ -120,6 +135,12 @@ func (s *HandlerSetNodeKeysSuite) TestValidate(c *C) {
 	result, err = handler.Run(ctx, NewMsgMimir("what", 1, GetRandomBech32Addr()))
 	c.Check(err, NotNil)
 	c.Check(result, IsNil)
+
+	// not enough balance
+	keeper.ensure = fmt.Errorf("not enough balance")
+	msg = NewMsgSetNodeKeys(keeper.na.PubKeySet, consensPubKey, keeper.na.NodeAddress)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
 }
 
 type TestSetNodeKeysHandleKeeper struct {
