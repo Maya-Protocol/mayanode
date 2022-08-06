@@ -68,6 +68,7 @@ func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKey
 		ValidatorConsPubKey: validatorConsPubKey,
 		Bond:                bond,
 		BondAddress:         bondAddress,
+		Reward:              cosmos.ZeroUint(),
 	}
 	na.UpdateStatus(status, height)
 	return na
