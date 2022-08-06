@@ -328,17 +328,21 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
-	if slashRune.GT(nodeAcc.Bond) {
-		slashRune = nodeAcc.Bond
-	}
-	bondBeforeSlash := nodeAcc.Bond
-	nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, slashRune)
-	bp.Adjust(nodeAcc.Bond) // redistribute node bond amongst bond providers
+	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune, mgr)
 	provider := bp.Get(acc)
 
-	if !provider.IsEmpty() && !nodeAcc.Bond.IsZero() && !provider.Bond.IsZero() {
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity"))
+	}
 
-		amt := provider.Bond
+	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress), LIQUIDITY_POOLS)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+	}
+	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
+
+		amt := providerBond
 		bp.Unbond(amt, provider.BondAddress)
 
 		toAddress, err := common.NewAddress(provider.BondAddress.String())
@@ -348,7 +352,8 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 		// calculate rewards for bond provider
 		//  Rewards * (ProviderBond / NodeBond)
-		bondRewards := nodeAcc.Reward.Mul(amt.Quo(nodeAcc.Bond))
+		bondRewards := nodeAcc.Reward.Mul(amt.Quo(nodeBond))
+		nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
 
 		// refund bond
 		txOutItem := TxOutItem{
@@ -363,16 +368,11 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 			return fmt.Errorf("fail to add outbound tx: %w", err)
 		}
 
-		bondEvent := NewEventBond(amt, BondReturned, tx)
+		bondEvent := NewEventBond(bondRewards, BondReturned, tx)
 		if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
 
-		nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, amt)
-	} else {
-		// if it get into here that means the node account doesn't have any bond left after slash.
-		// which means the real slashed RUNE could be the bond they have before slash
-		slashRune = bondBeforeSlash
 	}
 
 	if nodeAcc.RequestedToLeave {
