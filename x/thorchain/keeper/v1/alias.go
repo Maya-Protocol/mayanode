@@ -30,6 +30,10 @@ const (
 
 	// Bond type
 	AsgardKeygen = types.KeygenType_AsgardKeygen
+
+	// Pool Status
+	PoolAvailable = types.PoolStatus_Available
+	PoolStaged    = types.PoolStatus_Staged
 )
 
 var (

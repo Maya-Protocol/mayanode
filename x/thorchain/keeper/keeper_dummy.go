@@ -444,6 +444,13 @@ func (k KVStoreDummy) GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator { 
 func (k KVStoreDummy) DeleteTHORName(ctx cosmos.Context, _ string) error      { return kaboom }
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 }
+func (k KVStoreDummy) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), nil
+}
+
+func (k KVStoreDummy) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, assets common.Assets) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), nil
+}
 
 // a mock cosmos.Iterator implementation for testing purposes
 type DummyIterator struct {

@@ -487,3 +487,24 @@ func (k KVStore) SetBondProviders(ctx cosmos.Context, record BondProviders) erro
 	k.setBondProviders(ctx, k.GetKey(ctx, prefixBondProviders, record.NodeAddress.String()), record)
 	return nil
 }
+
+// CalcNodeLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its rune side value based on LP Units
+func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+	nodeBond := cosmos.ZeroUint()
+	bp, err := k.GetBondProviders(ctx, na.NodeAddress)
+	if err != nil {
+		return nodeBond, err
+	}
+	for _, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
+
+		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), assets)
+		if err != nil {
+			return nodeBond, err
+		}
+		nodeBond = nodeBond.Add(bond)
+	}
+	return nodeBond, nil
+}

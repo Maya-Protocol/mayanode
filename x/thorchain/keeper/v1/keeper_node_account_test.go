@@ -294,3 +294,85 @@ func (s *KeeperNodeAccountSuite) TestBondProviders(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(providers.Providers, HasLen, 1)
 }
+
+func (s *KeeperNodeAccountSuite) TestCalculateNodeLiquidityBond(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	standByNodeAccount := GetRandomValidatorNode(NodeStandby)
+	// Simulate LIQUIDITY_POOLS assets
+	assets := common.Assets{common.BTCAsset, common.BNBAsset}
+	c.Assert(k.SetNodeAccount(ctx, standByNodeAccount), IsNil)
+
+	btcProvider := NewBondProvider(GetRandomBech32Addr())
+	btcProvider.Bonded = true
+	bnbProvider := NewBondProvider(GetRandomBech32Addr())
+	bp := NewBondProviders(standByNodeAccount.NodeAddress)
+	bp.Providers = []BondProvider{
+		btcProvider,
+		bnbProvider,
+	}
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	liquidityBond, err := k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(err, IsNil)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(0))
+
+	bp.Providers[0].Bond = cosmos.NewUint(2000 * common.One)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(k.SetPool(ctx, btcPool), IsNil)
+
+	btcLP := LiquidityProvider{
+		Asset:           common.BTCAsset,
+		NodeBondAddress: standByNodeAccount.NodeAddress,
+		RuneAddress:     common.Address(btcProvider.BondAddress.String()),
+		AssetAddress:    GetRandomBTCAddress(),
+		PendingRune:     cosmos.ZeroUint(),
+		Units:           cosmos.NewUint(2000 * common.One),
+	}
+	k.SetLiquidityProvider(ctx, btcLP)
+
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(err, IsNil)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+
+	bnbPool := NewPool()
+	bnbPool.Asset = common.BNBAsset
+	bnbPool.Status = PoolAvailable
+	bnbPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	bnbPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	bnbPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
+
+	bnbLP := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		RuneAddress:  common.Address(bnbProvider.BondAddress.String()),
+		AssetAddress: GetRandomBTCAddress(),
+		PendingRune:  cosmos.ZeroUint(),
+		Units:        cosmos.NewUint(2000 * common.One),
+	}
+	k.SetLiquidityProvider(ctx, bnbLP)
+
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	// Check it doesn't take into account if bond provider hasn't bonded
+	c.Assert(err, IsNil)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+
+	// should increase bond after bp has bonded
+	bnbLP.NodeBondAddress = standByNodeAccount.NodeAddress
+	k.SetLiquidityProvider(ctx, bnbLP)
+	bp.Providers[1].Bonded = true
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(4000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+
+	// should only take available pools into account
+	bnbPool.Status = PoolStaged
+	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+}

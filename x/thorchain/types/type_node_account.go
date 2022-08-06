@@ -256,7 +256,7 @@ func (m *BondProvider) IsEmpty() bool {
 }
 
 func (m *BondProvider) HasBonded() bool {
-	return m.Bond.GT(cosmos.ZeroUint())
+	return m.Bonded
 }
 
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
@@ -276,7 +276,7 @@ func (bp *BondProviders) Get(acc cosmos.AccAddress) BondProvider {
 func (bp *BondProviders) BondLiquidity(bond cosmos.Uint, acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(bond)
+			bp.Providers[i].Bonded = true
 			return
 		}
 	}
