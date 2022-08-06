@@ -79,7 +79,16 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 	if err != nil || cost < 0 {
 		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	if nodeAccount.Bond.LT(cosmos.NewUint(uint64(cost))) {
+	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, cosmos.NewCoins(cosmos.NewCoin(common.RuneNative.Native(), cosmos.NewInt((int64(cost)))))) {
+		return cosmos.ErrUnauthorized("not enough rune for transaction in node account")
+	}
+
+	nodeLiquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
+	if err != nil {
+		return cosmos.ErrUnknownRequest("fail to get node liquidity bond: %s")
+	}
+
+	if nodeLiquidityBond.LT(cosmos.NewUint(uint64(cost))) {
 		return cosmos.ErrUnauthorized("not enough bond")
 	}
 
@@ -110,36 +119,23 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 		nodeAccount.Version = version.String()
 	}
 
-	c, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-	if err != nil || c < 0 {
-		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-	}
-	cost := cosmos.NewUint(uint64(c))
-	if cost.GT(nodeAccount.Bond) {
-		cost = nodeAccount.Bond
-	}
-
-	nodeAccount.Bond = common.SafeSub(nodeAccount.Bond, cost)
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
 	}
 
-	// add bond to reserve
+	c, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
+	if err != nil || c < 0 {
+		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
+	}
+
+	cost := cosmos.NewUint(uint64(c))
 	coin := common.NewCoin(common.RuneNative, cost)
 	if !cost.IsZero() {
 		// cost has been deducted from node account's bond , thus just send the cost from bond to reserve
-		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
+		if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
+			ctx.Logger().Error("unable to send gas to reserve", "error", err)
 			return err
 		}
-	}
-
-	tx := common.Tx{}
-	tx.ID = common.BlankTxID
-	tx.FromAddress = nodeAccount.BondAddress
-	bondEvent := NewEventBond(cost, BondCost, tx)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-		return fmt.Errorf("fail to emit bond event: %w", err)
 	}
 
 	ctx.EventManager().EmitEvent(
