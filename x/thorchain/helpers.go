@@ -343,7 +343,7 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
 
 		amt := providerBond
-		bp.Unbond(amt, provider.BondAddress)
+		bp.Unbond(provider.BondAddress)
 
 		toAddress, err := common.NewAddress(provider.BondAddress.String())
 		if err != nil {

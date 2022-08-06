@@ -563,7 +563,7 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 			}
 
 			if bp.Has(from) {
-				bp.BondLiquidity(addedBond, from)
+				bp.BondLiquidity(from)
 			}
 
 			if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {

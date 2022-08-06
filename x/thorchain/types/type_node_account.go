@@ -283,7 +283,7 @@ func (bp *BondProviders) BondLiquidity(acc cosmos.AccAddress) {
 	}
 }
 
-func (bp *BondProviders) Unbond(bond cosmos.Uint, acc cosmos.AccAddress) {
+func (bp *BondProviders) Unbond(acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
 			bp.Providers[i].Bonded = false
