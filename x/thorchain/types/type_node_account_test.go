@@ -149,7 +149,7 @@ func (s *NodeAccountSuite) TestBondProviders(c *C) {
 	c.Assert(bp.HasProviderBonded(acc1), Equals, false)
 	bp.BondLiquidity(acc2)
 	// Provider has bonded
-	c.Assert(bp.HasProviderBonded(acc1), Equals, true)
+	c.Assert(bp.HasProviderBonded(acc1), Equals, false)
 	bp.BondLiquidity(acc3)
 
 	c.Assert(bp.Has(acc1), Equals, true)
