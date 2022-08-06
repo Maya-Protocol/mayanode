@@ -114,9 +114,9 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 	}
 	cost := cosmos.NewUint(uint64(c))
 
-	bond, err := getNodeLiquidityBond(ctx, h.mgr, nodeAccount)
+	bond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
 	if err != nil {
-		return nil, fmt.Errorf("fail to getNodeLiquidityBond: %w", err)
+		return nil, fmt.Errorf("fail to CalcNodeLiquidityBond: %w", err)
 	}
 	if cost.GT(bond) {
 		cost = bond
