@@ -274,7 +274,7 @@ func (bp *BondProviders) Get(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{}
 }
 
-func (bp *BondProviders) BondLiquidity(bond cosmos.Uint, acc cosmos.AccAddress) {
+func (bp *BondProviders) BondLiquidity(acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
 			bp.Providers[i].Bonded = true
@@ -286,7 +286,7 @@ func (bp *BondProviders) BondLiquidity(bond cosmos.Uint, acc cosmos.AccAddress) 
 func (bp *BondProviders) Unbond(bond cosmos.Uint, acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].Bond = common.SafeSub(bp.Providers[i].Bond, bond)
+			bp.Providers[i].Bonded = false
 			return
 		}
 	}
