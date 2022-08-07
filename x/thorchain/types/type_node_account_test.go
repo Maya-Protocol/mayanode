@@ -155,7 +155,9 @@ func (s *NodeAccountSuite) TestBondProviders(c *C) {
 	c.Assert(bp.Has(acc1), Equals, true)
 	c.Assert(bp.Get(acc1).Bonded, Equals, true)
 	bp.Unbond(acc1)
-	c.Assert(bp.Has(acc1), Equals, false)
+	c.Assert(bp.Get(acc1).Bonded, Equals, false)
+	c.Assert(bp.Remove(acc1), Equals, false)
+	c.Assert(bp.Has(acc1), Equals, true)
 	bp.Remove(acc3) // unsuccessful remove, due to bond still being there
 	c.Assert(bp.Has(acc3), Equals, true)
 	c.Assert(bp.Get(acc3).Bonded, Equals, true)

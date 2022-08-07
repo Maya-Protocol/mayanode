@@ -299,7 +299,7 @@ func (bp *BondProviders) Remove(acc cosmos.AccAddress) bool {
 			// cannot remove the first bond provider
 			continue
 		}
-		if provider.BondAddress.Equals(acc) && provider.Bond.IsZero() {
+		if provider.BondAddress.Equals(acc) && !provider.Bonded {
 			bp.Providers = append(bp.Providers[:i], bp.Providers[i+1:]...)
 			return true
 		}
