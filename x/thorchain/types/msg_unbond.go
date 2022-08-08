@@ -6,7 +6,7 @@ import (
 )
 
 // NewMsgUnBond create new MsgUnBond message
-func NewMsgUnBond(txin common.Tx, nodeAddr cosmos.AccAddress, amount cosmos.Uint, bondAddress common.Address, provider, signer cosmos.AccAddress) *MsgUnBond {
+func NewMsgUnBond(txin common.Tx, nodeAddr cosmos.AccAddress, bondAddress common.Address, provider, signer cosmos.AccAddress) *MsgUnBond {
 	return &MsgUnBond{
 		TxIn:                txin,
 		NodeAddress:         nodeAddr,
