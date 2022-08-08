@@ -22,6 +22,7 @@ type TestVersionlKeeper struct {
 	failSaveNodeAccount bool
 	failGetNetwork      bool
 	failSetNetwork      bool
+	failHasCoins        bool
 }
 
 func (k *TestVersionlKeeper) SendFromAccountToModule(ctx cosmos.Context, from cosmos.AccAddress, to string, coins common.Coins) error {
@@ -67,6 +68,10 @@ func (k *TestVersionlKeeper) SendFromModuleToModule(ctx cosmos.Context, from, to
 	return nil
 }
 
+func (k *TestVersionlKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
+	return !k.failHasCoins
+}
+
 var _ = Suite(&HandlerVersionSuite{})
 
 func (s *HandlerVersionSuite) TestValidate(c *C) {
@@ -78,6 +83,7 @@ func (s *HandlerVersionSuite) TestValidate(c *C) {
 		failNodeAccount:  GetRandomValidatorNode(NodeActive),
 		emptyNodeAccount: GetRandomValidatorNode(NodeStandby),
 		vaultNodeAccount: GetRandomVaultNode(NodeActive),
+		failHasCoins:     false,
 	}
 
 	handler := NewVersionHandler(NewDummyMgrWithKeeper(keeper))
@@ -109,6 +115,14 @@ func (s *HandlerVersionSuite) TestValidate(c *C) {
 	// vault node should fail
 	msg3 := NewMsgSetVersion(ver.String(), keeper.vaultNodeAccount.NodeAddress)
 	result, err = handler.Run(ctx, msg3)
+	c.Assert(err, NotNil)
+	c.Assert(result, IsNil)
+	c.Assert(errors.Is(err, se.ErrUnauthorized), Equals, true)
+
+	// not enough coins should fail
+	keeper.failHasCoins = true
+	msg4 := NewMsgSetVersion(ver.String(), keeper.na.NodeAddress)
+	result, err = handler.Run(ctx, msg4)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 	c.Assert(errors.Is(err, se.ErrUnauthorized), Equals, true)

@@ -83,15 +83,6 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 		return cosmos.ErrUnauthorized("not enough rune for transaction in node account")
 	}
 
-	nodeLiquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
-	if err != nil {
-		return cosmos.ErrUnknownRequest("fail to get node liquidity bond: %s")
-	}
-
-	if nodeLiquidityBond.LT(cosmos.NewUint(uint64(cost))) {
-		return cosmos.ErrUnauthorized("not enough bond")
-	}
-
 	return nil
 }
 
