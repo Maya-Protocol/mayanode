@@ -111,17 +111,6 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to calculate lp liquidity: %s", msg.BondAddress))
 	}
 
-	bond := nodeBond.Add(lpBond)
-	maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
-	if maxBond > 0 && err == nil {
-		maxValidatorBond := cosmos.NewUint(uint64(maxBond))
-		if bond.GT(maxValidatorBond) {
-			return cosmos.ErrUnknownRequest(
-				fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", maxValidatorBond.String(), bond),
-			)
-		}
-	}
-
 	bp, err := h.mgr.Keeper().GetBondProviders(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
@@ -129,7 +118,6 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 
 	// Attemping to set Operator Fee. If the Node has no bond address yet it will have no fee set, continue
 	if msg.OperatorFee > -1 && !nodeAccount.BondAddress.IsEmpty() {
-
 		// Only Node Operator can set fee
 		if !msg.BondAddress.Equals(nodeAccount.BondAddress) {
 			return cosmos.ErrUnknownRequest("only node operator can set fee")
@@ -174,6 +162,17 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 
 	if b := bp.Get(from); b.HasBonded() {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("cannot add more bond through msg_bond"))
+	}
+
+	bond := nodeBond.Add(lpBond)
+	maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+	if maxBond > 0 && err == nil {
+		maxValidatorBond := cosmos.NewUint(uint64(maxBond))
+		if bond.GT(maxValidatorBond) {
+			return cosmos.ErrUnknownRequest(
+				fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", maxValidatorBond.String(), bond),
+			)
+		}
 	}
 
 	return nil

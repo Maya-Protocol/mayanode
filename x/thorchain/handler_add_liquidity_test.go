@@ -18,10 +18,11 @@ var _ = Suite(&HandlerAddLiquiditySuite{})
 
 type MockAddLiquidityKeeper struct {
 	keeper.KVStoreDummy
-	currentPool       Pool
-	activeNodeAccount NodeAccount
-	failGetPool       bool
-	lp                LiquidityProvider
+	currentPool           Pool
+	activeNodeAccount     NodeAccount
+	activeNodeAccountBond cosmos.Uint
+	failGetPool           bool
+	lp                    LiquidityProvider
 }
 
 func (m *MockAddLiquidityKeeper) PoolExist(_ cosmos.Context, asset common.Asset) bool {
@@ -72,6 +73,10 @@ func (m *MockAddLiquidityKeeper) AddOwnership(ctx cosmos.Context, coin common.Co
 	return nil
 }
 
+func (m *MockAddLiquidityKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+	return m.activeNodeAccountBond, nil
+}
+
 type MockConstant struct {
 	constants.DummyConstants
 }
@@ -90,8 +95,9 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	pool.Asset = common.BNBAsset
 	pool.Status = PoolAvailable
 	k := &MockAddLiquidityKeeper{
-		activeNodeAccount: activeNodeAccount,
-		currentPool:       pool,
+		activeNodeAccount:     activeNodeAccount,
+		activeNodeAccountBond: cosmos.NewUint(100 * common.One),
+		currentPool:           pool,
 		lp: LiquidityProvider{
 			Asset:             common.BNBAsset,
 			RuneAddress:       runeAddr,
@@ -146,14 +152,14 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 
 func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNewPool(c *C) {
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
-	activeNodeAccount.Bond = cosmos.NewUint(1000000 * common.One)
 	runeAddr := GetRandomRUNEAddress()
 	bnbAddr := GetRandomBNBAddress()
 	pool := NewPool()
 	pool.Status = PoolAvailable
 	k := &MockAddLiquidityKeeper{
-		activeNodeAccount: activeNodeAccount,
-		currentPool:       pool,
+		activeNodeAccount:     activeNodeAccount,
+		activeNodeAccountBond: cosmos.NewUint(1000000 * common.One),
+		currentPool:           pool,
 		lp: LiquidityProvider{
 			Asset:             common.BNBAsset,
 			RuneAddress:       runeAddr,
@@ -222,12 +228,14 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 	)
 
 	k := &MockAddLiquidityKeeper{
-		activeNodeAccount: activeNodeAccount,
+		activeNodeAccount:     activeNodeAccount,
+		activeNodeAccountBond: cosmos.NewUint(1000 * common.One),
 		currentPool: Pool{
 			BalanceRune:  cosmos.ZeroUint(),
 			BalanceAsset: cosmos.ZeroUint(),
 			Asset:        common.BNBAsset,
 			LPUnits:      cosmos.ZeroUint(),
+			SynthUnits:   cosmos.ZeroUint(),
 			Status:       PoolAvailable,
 		},
 		lp: LiquidityProvider{
@@ -320,16 +328,18 @@ func (s *HandlerAddLiquiditySuite) TestHandlerAddLiquidityFailScenario(c *C) {
 		{
 			name: "fail to get pool should fail add liquidity",
 			k: &MockAddLiquidityKeeper{
-				activeNodeAccount: activeNodeAccount,
-				currentPool:       emptyPool,
-				failGetPool:       true,
+				activeNodeAccount:     activeNodeAccount,
+				activeNodeAccountBond: cosmos.NewUint(1000000 * common.One),
+				currentPool:           emptyPool,
+				failGetPool:           true,
 			},
 			expectedResult: errInternal,
 		},
 		{
 			name: "suspended pool should fail add liquidity",
 			k: &MockAddLiquidityKeeper{
-				activeNodeAccount: activeNodeAccount,
+				activeNodeAccount:     activeNodeAccount,
+				activeNodeAccountBond: cosmos.NewUint(1000000 * common.One),
 				currentPool: Pool{
 					BalanceRune:  cosmos.ZeroUint(),
 					BalanceAsset: cosmos.ZeroUint(),

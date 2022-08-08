@@ -127,12 +127,12 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 				}
 			}
 
-			_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, h.mgr, lp.RuneAddress)
+			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.RuneAddress))
 			}
 
-			bond := na.Bond.Add(liquidityBond)
+			bond := liquidityBond.Add(msg.RuneAmount)
 			maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 			if maxBond > 0 && err == nil {
 				maxValidatorBond := cosmos.NewUint(uint64(maxBond))
@@ -599,7 +599,7 @@ func (h AddLiquidityHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint
 		if na.Status != NodeActive {
 			continue
 		}
-		liquidityBond, err := getNodeLiquidityBond(ctx, h.mgr, na)
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
 		if err != nil {
 			return cosmos.ZeroUint(), err
 		}
