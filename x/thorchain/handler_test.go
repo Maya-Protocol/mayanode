@@ -174,6 +174,40 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	return ctx, k
 }
 
+func setupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+	// Coins sent to BondName are sent to NodeAccount
+	FundModule(c, ctx, k, BondName, 100*common.One)
+	lp := LiquidityProvider{
+		Asset:             common.BTCAsset,
+		RuneAddress:       common.Address(addr),
+		AssetAddress:      GetRandomBTCAddress(),
+		Units:             cosmos.NewUint(10000000000000),
+		PendingRune:       cosmos.ZeroUint(),
+		PendingAsset:      cosmos.ZeroUint(),
+		RuneDepositValue:  bond,
+		AssetDepositValue: cosmos.NewUint(10000000000),
+	}
+	k.SetLiquidityProvider(ctx, lp)
+	pool, err := k.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	if pool.IsEmpty() {
+		pool = Pool{
+			BalanceRune:  bond,
+			BalanceAsset: cosmos.NewUint(10000000000),
+			Asset:        common.BTCAsset,
+			LPUnits:      cosmos.NewUint(10000000000000),
+			Status:       PoolAvailable,
+		}
+	} else {
+		pool.BalanceAsset.Add(bond)
+	}
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+	k.SetLiquidityProvider(ctx, lp)
+
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	return lp, calcBond
+}
+
 type handlerTestWrapper struct {
 	ctx                  cosmos.Context
 	keeper               keeper.Keeper

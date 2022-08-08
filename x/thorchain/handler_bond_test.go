@@ -60,7 +60,7 @@ func (HandlerBondSuite) TestBondHandler_ValidateActive(c *C) {
 		BNBGasFeeSingleton,
 		"bond",
 	)
-	lp, _ := setupLiquidityBond(c, ctx, k, activeNodeAccount.BondAddress, cosmos.NewUint(100*common.One))
+	lp, _ := setupLiquidityBondForTest(c, ctx, k, activeNodeAccount.BondAddress, cosmos.NewUint(100*common.One))
 	msg := NewMsgBond(txIn, activeNodeAccount.NodeAddress, txIn.Coins[0].Amount, lp.RuneAddress, nil, activeNodeAccount.NodeAddress, -1)
 
 	// happy path
@@ -100,7 +100,7 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 	)
 	amt := cosmos.NewUint(100 * common.One)
 
-	lp, _ := setupLiquidityBond(c, ctx, k1, GetRandomTHORAddress(), amt)
+	lp, _ := setupLiquidityBondForTest(c, ctx, k1, GetRandomTHORAddress(), amt)
 	msg := NewMsgBond(txIn, GetRandomValidatorNode(NodeUnknown).NodeAddress, cosmos.NewUint(common.One), lp.RuneAddress, nil, standbyNodeAccount.NodeAddress, -1)
 	_, err := handler.Run(ctx, msg)
 	c.Assert(err, IsNil)
@@ -122,7 +122,7 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 	c.Assert(errors.Is(err, errInternal), Equals, true)
 
 	// When node account is standby , it is ok to bond
-	lp, _ = setupLiquidityBond(c, ctx, k, common.Address(k.notEmptyNodeAccount.NodeAddress.String()), amt)
+	lp, _ = setupLiquidityBondForTest(c, ctx, k, common.Address(k.notEmptyNodeAccount.NodeAddress.String()), amt)
 	msg = NewMsgBond(txIn, k.notEmptyNodeAccount.NodeAddress, cosmos.NewUint(common.One), lp.RuneAddress, nil, standbyNodeAccount.NodeAddress, -1)
 	_, err = handler.Run(ctx, msg)
 	c.Assert(err, IsNil)
@@ -216,19 +216,19 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	errCheck(c, err, "insufficient liquidity in whitelisted pools")
 
 	// happy path
-	standbyNAAddressLP, _ := setupLiquidityBond(c, ctx, k, standbyNAAddress, amt)
+	standbyNAAddressLP, _ := setupLiquidityBondForTest(c, ctx, k, standbyNAAddress, amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), standbyNAAddressLP.RuneAddress, additionalBondAddress, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
 	// try to bond while node account is active
-	lp, _ := setupLiquidityBond(c, ctx, k, activeNAAddress, amt)
+	lp, _ := setupLiquidityBondForTest(c, ctx, k, activeNAAddress, amt)
 	msg = NewMsgBond(txIn, activeNA, cosmos.NewUint(common.One), lp.RuneAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	errCheck(c, err, "cannot add bond while the network is not churning")
 
 	// try to bond with a bnb address
-	lp, _ = setupLiquidityBond(c, ctx, k, GetRandomTHORAddress(), amt)
+	lp, _ = setupLiquidityBondForTest(c, ctx, k, GetRandomTHORAddress(), amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.AssetAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	errCheck(c, err, "bonding address is NOT a THORChain address")
@@ -237,13 +237,13 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	bp := NewBondProviders(standbyNA)
 	bp.Providers = []BondProvider{NewBondProvider(additionalBondAddress)}
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-	lp, _ = setupLiquidityBond(c, ctx, k, common.Address(additionalBondAddress.String()), amt)
+	lp, _ = setupLiquidityBondForTest(c, ctx, k, common.Address(additionalBondAddress.String()), amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.RuneAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
 	// try to bond with an invalid additional bond provider
-	lp, _ = setupLiquidityBond(c, ctx, k, GetRandomTHORAddress(), amt)
+	lp, _ = setupLiquidityBondForTest(c, ctx, k, GetRandomTHORAddress(), amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.RuneAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	errCheck(c, err, "bond address is not valid for node account")
@@ -270,7 +270,7 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	/* Test Validation and Handling */
 
 	// happy path should be able to set node operator fee
-	lp, _ := setupLiquidityBond(c, ctx, k, operatorBondAddress, amt)
+	lp, _ := setupLiquidityBondForTest(c, ctx, k, operatorBondAddress, amt)
 	msg := NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), lp.RuneAddress, providerAccAddr, operatorAccAddress, 5000)
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
@@ -315,7 +315,7 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	c.Assert(k.SetNodeAccount(ctx, standbyNodeAccount), IsNil)
 	bp.Providers = []BondProvider{}
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-	lp, _ = setupLiquidityBond(c, ctx, k, providerBondAddress, amt)
+	lp, _ = setupLiquidityBondForTest(c, ctx, k, providerBondAddress, amt)
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), lp.RuneAddress, providerAccAddr, providerAccAddr, 4000)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
@@ -346,7 +346,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	// TEST HANDLER //
 
 	// happy path, and add a whitelisted address
-	standbyNALP, _ := setupLiquidityBond(c, ctx, handler.mgr.Keeper(), standbyNAAddress, amt)
+	standbyNALP, _ := setupLiquidityBondForTest(c, ctx, handler.mgr.Keeper(), standbyNAAddress, amt)
 	msg := NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), standbyNALP.RuneAddress, additionalBondAddress, activeNA, -1)
 	err := handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
@@ -362,7 +362,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(bp.Get(standbyNA).Bond.Uint64(), Equals, amt.Uint64(), Commentf("%d", bp.Get(standbyNA).Bond.Uint64()))
 
 	// bond with additional bonder
-	additionalLP, _ := setupLiquidityBond(c, ctx, handler.mgr.Keeper(), common.Address(additionalBondAddress.String()), amt)
+	additionalLP, _ := setupLiquidityBondForTest(c, ctx, handler.mgr.Keeper(), common.Address(additionalBondAddress.String()), amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), additionalLP.RuneAddress, nil, standbyNA, -1)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
@@ -413,38 +413,4 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(lpBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", lpBond.Uint64()))
 	naBond, err = k.CalcLPLiquidityBond(ctx, standbyNAAddress, LIQUIDITY_POOLS)
 	c.Assert(naBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", naBond.Uint64()))
-}
-
-func setupLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
-	// Coins sent to BondName are sent to NodeAccount
-	FundModule(c, ctx, k, BondName, 100*common.One)
-	lp := LiquidityProvider{
-		Asset:             common.BTCAsset,
-		RuneAddress:       common.Address(addr),
-		AssetAddress:      GetRandomBTCAddress(),
-		Units:             cosmos.NewUint(10000000000000),
-		PendingRune:       cosmos.ZeroUint(),
-		PendingAsset:      cosmos.ZeroUint(),
-		RuneDepositValue:  bond,
-		AssetDepositValue: cosmos.NewUint(10000000000),
-	}
-	k.SetLiquidityProvider(ctx, lp)
-	pool, err := k.GetPool(ctx, common.BTCAsset)
-	c.Assert(err, IsNil)
-	if pool.IsEmpty() {
-		pool = Pool{
-			BalanceRune:  bond,
-			BalanceAsset: cosmos.NewUint(10000000000),
-			Asset:        common.BTCAsset,
-			LPUnits:      cosmos.NewUint(10000000000000),
-			Status:       PoolAvailable,
-		}
-	} else {
-		pool.BalanceAsset.Add(bond)
-	}
-	c.Assert(k.SetPool(ctx, pool), IsNil)
-	k.SetLiquidityProvider(ctx, lp)
-
-	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
-	return lp, calcBond
 }
