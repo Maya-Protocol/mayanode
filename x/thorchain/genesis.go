@@ -319,7 +319,13 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		if na.IsEmpty() {
 			continue
 		}
-		if na.Bond.IsZero() {
+
+		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		if err != nil {
+			ctx.Logger().Error("fail to get liquiditybond for node account:", na)
+		}
+
+		if liquidityBond.IsZero() {
 			continue
 		}
 		nodeAccounts = append(nodeAccounts, na)
