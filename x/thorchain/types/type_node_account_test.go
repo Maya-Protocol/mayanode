@@ -144,25 +144,28 @@ func (s *NodeAccountSuite) TestBondProviders(c *C) {
 	// Provider hasn't bonded yet
 	c.Assert(bp.HasProviderBonded(acc1), Equals, false)
 
+	// Provider still hasn't bonded (different than operator)
 	bp.BondLiquidity(acc1)
-	// Provider still hasn't bonded
 	c.Assert(bp.HasProviderBonded(acc1), Equals, false)
-	bp.BondLiquidity(acc2)
-	// Provider has bonded
-	c.Assert(bp.HasProviderBonded(acc1), Equals, false)
-	bp.BondLiquidity(acc3)
 
+	// Provider has bonded
+	bp.BondLiquidity(acc2)
+	c.Assert(bp.HasProviderBonded(acc1), Equals, true)
+
+	bp.BondLiquidity(acc3)
 	c.Assert(bp.Has(acc1), Equals, true)
 	c.Assert(bp.Get(acc1).Bonded, Equals, true)
+
 	bp.Unbond(acc1)
 	c.Assert(bp.Get(acc1).Bonded, Equals, false)
 	c.Assert(bp.Remove(acc1), Equals, false)
 	c.Assert(bp.Has(acc1), Equals, true)
+
 	bp.Remove(acc3) // unsuccessful remove, due to bond still being there
 	c.Assert(bp.Has(acc3), Equals, true)
 	c.Assert(bp.Get(acc3).Bonded, Equals, true)
+
 	bp.Unbond(acc3)
 	bp.Remove(acc3) // unsuccessful remove, due to bond still being there
 	c.Assert(bp.Has(acc3), Equals, false)
-
 }
