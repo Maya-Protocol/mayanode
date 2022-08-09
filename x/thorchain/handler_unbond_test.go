@@ -42,16 +42,32 @@ func (vm BlankValidatorManager) NodeAccountPreflightCheck(ctx cosmos.Context, na
 	return NodeActive, nil
 }
 
+type TestProviderBond struct {
+	BondAddress common.Address
+	Bond        cosmos.Uint
+}
+
 type TestUnBondKeeper struct {
 	keeper.KVStoreDummy
-	activeNodeAccount   NodeAccount
-	failGetNodeAccount  NodeAccount
-	notEmptyNodeAccount NodeAccount
-	jailNodeAccount     NodeAccount
-	vault               Vault
+	activeNodeAccount      NodeAccount
+	failGetNodeAccount     NodeAccount
+	notEmptyNodeAccount    NodeAccount
+	jailNodeAccount        NodeAccount
+	standbyNodeAccount     NodeAccount
+	standbyNodeAccountBond cosmos.Uint
+	currentPool            Pool
+	failGetPool            bool
+	lp                     LiquidityProvider
+	bp                     BondProviders
+	providerBond           []TestProviderBond
+
+	vault Vault
 }
 
 func (k *TestUnBondKeeper) GetNodeAccount(_ cosmos.Context, addr cosmos.AccAddress) (NodeAccount, error) {
+	if k.standbyNodeAccount.NodeAddress.Equals(addr) {
+		return k.standbyNodeAccount, nil
+	}
 	if k.activeNodeAccount.NodeAddress.Equals(addr) {
 		return k.activeNodeAccount, nil
 	}
@@ -89,10 +105,6 @@ func (k *TestUnBondKeeper) GetNodeAccountJail(ctx cosmos.Context, addr cosmos.Ac
 	return Jail{}, nil
 }
 
-func (k *TestUnBondKeeper) GetBondProviders(_ cosmos.Context, acc cosmos.AccAddress) (BondProviders, error) {
-	return NewBondProviders(acc), nil
-}
-
 func (k *TestUnBondKeeper) GetAsgardVaultsByStatus(_ cosmos.Context, status VaultStatus) (Vaults, error) {
 	if status == k.vault.Status {
 		return Vaults{k.vault}, nil
@@ -105,6 +117,42 @@ func (k *TestUnBondKeeper) GetMostSecure(_ cosmos.Context, vaults Vaults, _ int6
 		return Vault{}
 	}
 	return vaults[0]
+}
+
+func (k *TestUnBondKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+	return k.standbyNodeAccountBond, nil
+}
+
+func (k *TestUnBondKeeper) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, assets common.Assets) (cosmos.Uint, error) {
+	for _, p := range k.providerBond {
+		if p.BondAddress == addr {
+			return p.Bond, nil
+		}
+	}
+	return cosmos.ZeroUint(), fmt.Errorf("BondProvider not found")
+}
+
+func (k *TestUnBondKeeper) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	k.bp = bp
+	return nil
+}
+
+func (k *TestUnBondKeeper) GetBondProviders(ctx cosmos.Context, acc cosmos.AccAddress) (BondProviders, error) {
+	return k.bp, nil
+}
+
+func (k *TestUnBondKeeper) SetVault(ctx cosmos.Context, vault Vault) error {
+	k.vault = vault
+	return nil
+}
+
+func (k *TestUnBondKeeper) SetNodeAccount(ctx cosmos.Context, na NodeAccount) error {
+	k.standbyNodeAccount = na
+	return nil
+}
+
+func (k *TestUnBondKeeper) DeleteVault(ctx cosmos.Context, pk common.PubKey) error {
+	return nil
 }
 
 var _ = Suite(&HandlerUnBondSuite{})
@@ -136,7 +184,6 @@ func (HandlerUnBondSuite) TestUnBondHandler_Run(c *C) {
 		"unbond me please",
 	)
 	na, _ := k1.GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
-	fmt.Printf("rewards %d", na.Reward.Uint64())
 	msg := NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, standbyNodeAccount.BondAddress, nil, activeNodeAccount.NodeAddress)
 	_, err := handler.Run(ctx, msg)
 	c.Assert(err, IsNil)
@@ -144,11 +191,17 @@ func (HandlerUnBondSuite) TestUnBondHandler_Run(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(na.Reward.Equal(cosmos.ZeroUint()), Equals, true, Commentf("%d", na.Reward.Uint64()))
 
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.Status = PoolAvailable
+	pool.BalanceRune = cosmos.ZeroUint()
 	k := &TestUnBondKeeper{
-		activeNodeAccount:   activeNodeAccount,
-		failGetNodeAccount:  GetRandomValidatorNode(NodeActive),
-		notEmptyNodeAccount: standbyNodeAccount,
-		jailNodeAccount:     GetRandomValidatorNode(NodeStandby),
+		activeNodeAccount:      activeNodeAccount,
+		failGetNodeAccount:     GetRandomValidatorNode(NodeActive),
+		notEmptyNodeAccount:    standbyNodeAccount,
+		jailNodeAccount:        GetRandomValidatorNode(NodeStandby),
+		currentPool:            pool,
+		standbyNodeAccountBond: cosmos.NewUint(100 * common.One),
 	}
 	mgr := NewDummyMgrWithKeeper(k)
 	mgr.validatorMgr = BlankValidatorManager{}
@@ -338,67 +391,86 @@ func (HandlerUnBondSuite) TestBondProviders_Validate(c *C) {
 }
 
 func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
-	ctx, k := setupKeeperForTest(c)
-	activeNodeAccount := GetRandomValidatorNode(NodeActive)
+	ctx, _ := setupKeeperForTest(c)
 	standbyNodeAccount := GetRandomValidatorNode(NodeStandby)
-	c.Assert(k.SetNodeAccount(ctx, activeNodeAccount), IsNil)
-	c.Assert(k.SetNodeAccount(ctx, standbyNodeAccount), IsNil)
+	standbyNodeAccount.Reward = cosmos.NewUint(1 * common.One)
+
 	vaultStandby := GetRandomVault()
 	vaultStandby.Type = YggdrasilVault
 	vaultStandby.PubKey = standbyNodeAccount.PubKeySet.Secp256k1
-	c.Assert(k.SetVault(ctx, vaultStandby), IsNil)
-	vaultActive := GetRandomVault()
-	vaultActive.Type = YggdrasilVault
-	vaultActive.PubKey = activeNodeAccount.PubKeySet.Secp256k1
-	c.Assert(k.SetVault(ctx, vaultActive), IsNil)
 	txIn := GetRandomTx()
 	txIn.Coins = common.NewCoins(common.NewCoin(common.RuneAsset(), cosmos.NewUint(0)))
+	runeAddr := GetRandomRUNEAddress()
+	bnbAddr := GetRandomBNBAddress()
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.Status = PoolAvailable
+	bp := NewBondProviders(standbyNodeAccount.NodeAddress)
+	b := NewBondProvider(standbyNodeAccount.NodeAddress)
+	b.Bonded = true
+	bp.Providers = append(bp.Providers, b)
+	bond := []TestProviderBond{}
+	bond = append(bond, TestProviderBond{BondAddress: common.Address(b.BondAddress),
+		Bond: cosmos.NewUint(100 * common.One)})
+	k := &TestUnBondKeeper{
+		standbyNodeAccount:     standbyNodeAccount,
+		standbyNodeAccountBond: cosmos.NewUint(100 * common.One),
+		providerBond:           bond,
+		currentPool:            pool,
+		lp: LiquidityProvider{
+			Asset:             common.BNBAsset,
+			RuneAddress:       runeAddr,
+			AssetAddress:      bnbAddr,
+			Units:             cosmos.ZeroUint(),
+			PendingRune:       cosmos.ZeroUint(),
+			PendingAsset:      cosmos.ZeroUint(),
+			RuneDepositValue:  cosmos.ZeroUint(),
+			AssetDepositValue: cosmos.ZeroUint(),
+		},
+		vault: vaultStandby,
+		bp:    bp,
+	}
 	handler := NewUnBondHandler(NewDummyMgrWithKeeper(k))
 
-	// happy path
-	msg := NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, standbyNodeAccount.BondAddress, nil, activeNodeAccount.NodeAddress)
+	// // happy path
+	c.Check(bp.Get(standbyNodeAccount.NodeAddress).Bonded, Equals, true)
+	msg := NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, standbyNodeAccount.BondAddress, nil, standbyNodeAccount.NodeAddress)
 	err := handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ := handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(na.Reward, Equals, uint64(0), Commentf("%d", na.Reward.Uint64()))
-	bp, _ := handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
-	provider := bp.Get(standbyNodeAccount.NodeAddress)
-	providerBond, _ := handler.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress), LIQUIDITY_POOLS)
-
-	c.Check(providerBond.Uint64(), Equals, na.Bond.Uint64())
+	c.Check(na.Reward.Uint64(), Equals, uint64(0), Commentf("%d", standbyNodeAccount.Reward.Uint64()))
+	bp, _ = handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
+	c.Check(len(bp.Providers), Equals, 1)
+	c.Check(bp.Get(standbyNodeAccount.NodeAddress).Bonded, Equals, false)
 
 	// node operator unbonds/removes bond provider
+	k.standbyNodeAccount.Reward = cosmos.NewUint(100 * common.One)
 	p := NewBondProvider(GetRandomBech32Addr())
-	p.Bond = cosmos.NewUint(50 * common.One)
-	bp.Providers = append(bp.Providers, p)
-	na.Bond = na.Bond.Add(p.Bond)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
-
-	c.Assert(k.SetVault(ctx, vaultStandby), IsNil)
-	msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, standbyNodeAccount.BondAddress, p.BondAddress, activeNodeAccount.NodeAddress)
+	p.Bonded = true
+	k.bp.Providers = append(bp.Providers, p)
+	k.providerBond = append(k.providerBond, TestProviderBond{BondAddress: common.Address(p.BondAddress),
+		Bond: cosmos.NewUint(50 * common.One)})
+	msg = NewMsgUnBond(txIn, k.standbyNodeAccount.NodeAddress, k.standbyNodeAccount.BondAddress, p.BondAddress, k.standbyNodeAccount.NodeAddress)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(na.Bond.Uint64(), Equals, uint64(0), Commentf("%d", na.Bond.Uint64()))
+	c.Check(na.Reward.Uint64(), Equals, cosmos.NewUint(50*common.One).Uint64(), Commentf("%d", na.Reward.Uint64()))
 	bp, _ = handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(bp.Has(p.BondAddress), Equals, false)
+	c.Check(bp.Get(p.BondAddress).Bonded, Equals, false)
 
-	// bond provider unbond themselves
-	p = NewBondProvider(GetRandomBech32Addr())
-	p.Bond = cosmos.NewUint(50 * common.One)
-	bp.Providers = append(bp.Providers, p)
-	na.Bond = na.Bond.Add(p.Bond)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
-
-	c.Assert(k.SetVault(ctx, vaultStandby), IsNil)
-	msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(p.BondAddress.String()), nil, activeNodeAccount.NodeAddress)
+	// // bond provider unbond themselves
+	k.standbyNodeAccount.Reward = cosmos.NewUint(100 * common.One)
+	p2 := NewBondProvider(GetRandomBech32Addr())
+	p.Bonded = true
+	k.bp.Providers = append(bp.Providers, p2)
+	k.providerBond = append(k.providerBond, TestProviderBond{BondAddress: common.Address(p2.BondAddress),
+		Bond: cosmos.NewUint(50 * common.One)})
+	msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(p2.BondAddress.String()), nil, standbyNodeAccount.NodeAddress)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(na.Bond.Uint64(), Equals, uint64(0), Commentf("%d", na.Bond.Uint64()))
+	c.Check(na.Reward.Uint64(), Equals, cosmos.NewUint(50*common.One).Uint64(), Commentf("%d", na.Reward.Uint64()))
 	bp, _ = handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(bp.Has(p.BondAddress), Equals, true)
-	c.Check(bp.Get(p.BondAddress).Bond.Uint64(), Equals, uint64(0))
+	c.Check(bp.Has(p2.BondAddress), Equals, true)
+	c.Check(bp.Get(p2.BondAddress).Bonded, Equals, false)
 }
