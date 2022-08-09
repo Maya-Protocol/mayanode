@@ -225,7 +225,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	pk := GetRandomPubKey()
 	na := GetRandomValidatorNode(NodeActive)
 	na.PubKeySet.Secp256k1 = pk
-	na.Bond = cosmos.NewUint(100 * common.One)
+	na.Reward = cosmos.NewUint(100 * common.One)
 	tx := GetRandomTx()
 	tx.FromAddress = GetRandomTHORAddress()
 	keeper1 := &TestRefundBondKeeper{
@@ -274,7 +274,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(12098 * common.One)
+	na.Reward = cosmos.NewUint(12098 * common.One)
 	pk := GetRandomPubKey()
 	na.PubKeySet.Secp256k1 = pk
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
