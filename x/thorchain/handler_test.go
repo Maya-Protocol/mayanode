@@ -179,13 +179,13 @@ func setupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, addr c
 	FundModule(c, ctx, k, BondName, 100*common.One)
 	lp := LiquidityProvider{
 		Asset:             common.BTCAsset,
-		RuneAddress:       common.Address(addr),
+		RuneAddress:       addr,
 		AssetAddress:      GetRandomBTCAddress(),
-		Units:             cosmos.NewUint(10000000000000),
+		Units:             cosmos.NewUint(100000_00000000),
 		PendingRune:       cosmos.ZeroUint(),
 		PendingAsset:      cosmos.ZeroUint(),
 		RuneDepositValue:  bond,
-		AssetDepositValue: cosmos.NewUint(10000000000),
+		AssetDepositValue: cosmos.NewUint(100_00000000),
 	}
 	k.SetLiquidityProvider(ctx, lp)
 	pool, err := k.GetPool(ctx, common.BTCAsset)
@@ -193,13 +193,15 @@ func setupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, addr c
 	if pool.IsEmpty() {
 		pool = Pool{
 			BalanceRune:  bond,
-			BalanceAsset: cosmos.NewUint(10000000000),
+			BalanceAsset: cosmos.NewUint(100_00000000),
 			Asset:        common.BTCAsset,
-			LPUnits:      cosmos.NewUint(10000000000000),
+			LPUnits:      cosmos.NewUint(100000_00000000),
 			Status:       PoolAvailable,
 		}
 	} else {
 		pool.BalanceAsset.Add(bond)
+		pool.BalanceRune.Add(bond)
+		pool.LPUnits.Add(cosmos.NewUint(100000_00000000))
 	}
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 	k.SetLiquidityProvider(ctx, lp)
