@@ -1,11 +1,14 @@
 package thorchain
 
 import (
+	"fmt"
+
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type HandlerIPAddressSuite struct{}
@@ -14,7 +17,10 @@ type TestIPAddresslKeeper struct {
 	keeper.KVStoreDummy
 	na        NodeAccount
 	vaultNode NodeAccount
+	ensure    error
 }
+
+var errNotEnoughBalance = fmt.Errorf("not enough balance")
 
 func (k *TestIPAddresslKeeper) SendFromAccountToModule(ctx cosmos.Context, from cosmos.AccAddress, to string, coins common.Coins) error {
 	return nil
@@ -44,6 +50,58 @@ func (k *TestIPAddresslKeeper) SendFromModuleToModule(ctx cosmos.Context, from, 
 	return nil
 }
 
+func (k *TestIPAddresslKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
+	if k.ensure == errNotEnoughBalance {
+		return false
+	}
+
+	return true
+}
+
+func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standByNodeAccount types.NodeAccount, amt uint64) {
+	// Simulate LIQUIDITY_POOLS assets
+	assets := common.Assets{common.BTCAsset, common.BNBAsset}
+	c.Assert(k.SetNodeAccount(ctx, standByNodeAccount), IsNil)
+
+	btcProvider := NewBondProvider(GetRandomBech32Addr())
+	btcProvider.Bonded = true
+	bnbProvider := NewBondProvider(GetRandomBech32Addr())
+	bp := NewBondProviders(standByNodeAccount.NodeAddress)
+	bp.Providers = []BondProvider{
+		btcProvider,
+		bnbProvider,
+	}
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	liquidityBond, err := k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(err, IsNil)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(0))
+
+	bp.Providers[0].Bond = cosmos.NewUint(amt * common.One)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(k.SetPool(ctx, btcPool), IsNil)
+
+	btcLP := LiquidityProvider{
+		Asset:           common.BTCAsset,
+		NodeBondAddress: standByNodeAccount.NodeAddress,
+		RuneAddress:     common.Address(btcProvider.BondAddress.String()),
+		AssetAddress:    GetRandomBTCAddress(),
+		PendingRune:     cosmos.ZeroUint(),
+		Units:           cosmos.NewUint(amt * common.One),
+	}
+	k.SetLiquidityProvider(ctx, btcLP)
+
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	c.Assert(err, IsNil)
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(amt*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+}
+
 var _ = Suite(&HandlerIPAddressSuite{})
 
 func (s *HandlerIPAddressSuite) TestValidate(c *C) {
@@ -52,6 +110,7 @@ func (s *HandlerIPAddressSuite) TestValidate(c *C) {
 	keeper := &TestIPAddresslKeeper{
 		na:        GetRandomValidatorNode(NodeActive),
 		vaultNode: GetRandomVaultNode(NodeActive),
+		ensure:    nil,
 	}
 
 	handler := NewIPAddressHandler(NewDummyMgrWithKeeper(keeper))
@@ -67,6 +126,12 @@ func (s *HandlerIPAddressSuite) TestValidate(c *C) {
 
 	// vault nodes can't set ip address
 	msg = NewMsgSetIPAddress("8.8.8.8", keeper.vaultNode.NodeAddress)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// not enough balance
+	keeper.ensure = errNotEnoughBalance
+	msg = NewMsgSetIPAddress("8.8.8.8", keeper.na.NodeAddress)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, NotNil)
 }
@@ -181,6 +246,7 @@ func (s *HandlerIPAddressSuite) TestHandlerSetIPAddress_validation(c *C) {
 					common.NewCoin(common.RuneAsset(), cosmos.NewUint(1000*common.One)),
 				}), IsNil)
 				c.Assert(helper.Keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
+				setCalcNodeLiquidityBond(c, ctx, helper, nodeAccount, 10)
 				return NewMsgSetIPAddress("192.168.0.1", nodeAccount.NodeAddress)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *HandlerIPAddressTestHelper, name string) {
