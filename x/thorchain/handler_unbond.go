@@ -237,10 +237,10 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 
 		} else {
 
-			if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
-			removeBondAddress(ctx, h.mgr, common.Address(from))
+			removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress))
 
 			// remove bond provider (if bond is now zero)
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
@@ -261,7 +261,6 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 		}
 	} else {
-
 		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}

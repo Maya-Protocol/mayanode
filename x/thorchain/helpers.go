@@ -316,7 +316,6 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		p.Bond = nodeAcc.Bond
 		bp.Providers = append(bp.Providers, p)
 	}
-
 	// Calculate total value (in rune) the Yggdrasil pool has
 	yggRune, err := getTotalYggValueInRune(ctx, mgr.Keeper(), ygg)
 	if err != nil {
@@ -340,9 +339,9 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 	}
+
 	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
 
-		amt := providerBond
 		bp.Unbond(provider.BondAddress)
 
 		toAddress, err := common.NewAddress(provider.BondAddress.String())
@@ -352,25 +351,31 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 		// calculate rewards for bond provider
 		//  Rewards * (ProviderBond / NodeBond)
-		bondRewards := nodeAcc.Reward.Mul(amt.Quo(nodeBond))
-		nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
+		if !nodeAcc.Reward.IsZero() {
+			amtbondProvider := cosmos.NewDecFromBigInt(providerBond.BigInt())
+			amtNodeBond := cosmos.NewDecFromBigInt(nodeBond.BigInt())
+			amtRewards := cosmos.NewDecFromBigInt(nodeAcc.Reward.BigInt())
 
-		// refund bond
-		txOutItem := TxOutItem{
-			Chain:      common.RuneAsset().Chain,
-			ToAddress:  toAddress,
-			InHash:     tx.ID,
-			Coin:       common.NewCoin(common.RuneAsset(), bondRewards),
-			ModuleName: BondName,
-		}
-		_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem)
-		if err != nil {
-			return fmt.Errorf("fail to add outbound tx: %w", err)
-		}
+			bondRewards := cosmos.NewUintFromBigInt(amtRewards.Mul(amtbondProvider.Quo(amtNodeBond)).TruncateInt().BigInt())
+			nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
 
-		bondEvent := NewEventBond(bondRewards, BondReturned, tx)
-		if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-			ctx.Logger().Error("fail to emit bond event", "error", err)
+			// refund bond
+			txOutItem := TxOutItem{
+				Chain:      common.RuneAsset().Chain,
+				ToAddress:  toAddress,
+				InHash:     tx.ID,
+				Coin:       common.NewCoin(common.RuneAsset(), bondRewards),
+				ModuleName: BondName,
+			}
+			_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem)
+			if err != nil {
+				return fmt.Errorf("fail to add outbound tx: %w", err)
+			}
+
+			bondEvent := NewEventBond(bondRewards, BondReturned, tx)
+			if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+				ctx.Logger().Error("fail to emit bond event", "error", err)
+			}
 		}
 
 	}
