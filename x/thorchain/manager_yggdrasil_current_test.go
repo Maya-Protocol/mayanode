@@ -188,7 +188,15 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		setupLiquidityBondForTest(c, ctx, k, na.BondAddress, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
@@ -196,7 +204,15 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	err := ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	setupLiquidityBondForTest(c, ctx, k, na1.BondAddress, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -226,7 +242,15 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		setupLiquidityBondForTest(c, ctx, k, na.BondAddress, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
@@ -234,7 +258,15 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	setupLiquidityBondForTest(c, ctx, k, na1.BondAddress, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -273,14 +305,30 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		setupLiquidityBondForTest(c, ctx, k, na.BondAddress, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
-	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000_00000000)
+	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000*common.One)
 
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	setupLiquidityBondForTest(c, ctx, k, na1.BondAddress, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -372,7 +420,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	c.Assert(err, IsNil)
 	naDisabledBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, naDisabled, LIQUIDITY_POOLS)
 	c.Assert(err, IsNil)
-	c.Check(naDisabledBond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabled.Bond.Uint64(), 99932511250000))
+	c.Check(naDisabledBond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabledBond.Uint64(), 99932511250000))
 }
 
 type abandonYggdrasilTestHelper struct {
@@ -412,7 +460,15 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	// setup 6 active nodes ,  so it will fund yggdrasil
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		setupLiquidityBondForTest(c, ctx, mgr.Keeper(), na.BondAddress, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
