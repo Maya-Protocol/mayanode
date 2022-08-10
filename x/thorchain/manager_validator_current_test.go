@@ -1,13 +1,11 @@
 package thorchain
 
 import (
-	"github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type ValidatorMgrV87TestSuite struct{}
@@ -16,19 +14,6 @@ var _ = Suite(&ValidatorMgrV87TestSuite{})
 
 func (vts *ValidatorMgrV87TestSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
-}
-
-func setTestLiquidityProvider(c *C, ctx types.Context, address types.AccAddress, keeper keeper.Keeper, units types.Uint) {
-	var err error
-	lp := LiquidityProvider{
-		Asset:        common.BNBAsset,
-		Units:        units,
-		RuneAddress:  common.Address(address.String()),
-		AssetAddress: GetRandomBTCAddress(),
-	}
-	keeper.SetLiquidityProvider(ctx, lp)
-	lp, err = keeper.GetLiquidityProvider(ctx, common.BNBAsset, lp.RuneAddress)
-	c.Assert(err, IsNil)
 }
 
 func (vts *ValidatorMgrV87TestSuite) TestSetupValidatorNodes(c *C) {
@@ -582,32 +567,13 @@ func (vts *ValidatorMgrV87TestSuite) TestWeightedBondReward(c *C) {
 	na3 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
-	// Set BondProviders
-	bp := NewBondProviders(na1.NodeAddress)
-	b := NewBondProvider(na1.NodeAddress)
-	b.Bond = cosmos.NewUint(3 * common.One)
-	bp.Providers = append(bp.Providers, b)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-
-	bp = NewBondProviders(na2.NodeAddress)
-	b = NewBondProvider(na2.NodeAddress)
-	b.Bond = cosmos.NewUint(3 * common.One)
-	bp.Providers = append(bp.Providers, b)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-
-	bp = NewBondProviders(na3.NodeAddress)
-	b = NewBondProvider(na3.NodeAddress)
-	b.Bond = cosmos.NewUint(1 * common.One)
-	bp.Providers = append(bp.Providers, b)
-	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
-
 	network, _ := networkMgr.k.GetNetwork(ctx)
 	network.BondRewardRune = cosmos.NewUint(7 * common.One)
 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
 
-	setTestLiquidityProvider(c, ctx, na1.NodeAddress, k, cosmos.NewUint(3))
-	setTestLiquidityProvider(c, ctx, na2.NodeAddress, k, cosmos.NewUint(3))
-	setTestLiquidityProvider(c, ctx, na3.NodeAddress, k, cosmos.NewUint(1))
+	setCalcNodeLiquidityBond(c, ctx, k, na1, 3)
+	setCalcNodeLiquidityBond(c, ctx, k, na2, 3)
+	setCalcNodeLiquidityBond(c, ctx, k, na3, 1)
 
 	// pay out bond rewards
 	c.Assert(networkMgr.ragnarokBondReward(ctx, mgr), IsNil)

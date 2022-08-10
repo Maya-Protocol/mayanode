@@ -664,7 +664,7 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 	totalEffectiveBond := cosmos.ZeroUint()
 	var liquidityBonds []sdk.Uint
 	for _, item := range active {
-		liquidityBond, err := getNodeLiquidityBond(ctx, mgr, item)
+		liquidityBond, err := vm.k.CalcNodeLiquidityBond(ctx, item, LIQUIDITY_POOLS)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", item.BondAddress))
 		}
