@@ -327,7 +327,7 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
-	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune, mgr)
+	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
 	provider := bp.Get(acc)
 
 	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)

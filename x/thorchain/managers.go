@@ -112,12 +112,9 @@ type Slasher interface {
 	LackSigning(ctx cosmos.Context, mgr Manager) error
 	SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
 	SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
-	SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint, mgr Manager) error
-	SlashUnitsToVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
+	SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error
 	IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
-	IncSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error
-	DecSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error
 }
 
 // YggManager define method to fund yggdrasil

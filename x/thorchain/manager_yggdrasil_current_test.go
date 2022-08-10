@@ -325,16 +325,31 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	bnbPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
 	// setup 6 active nodes ,  so it will fund yggdrasil
+	bond := cosmos.NewUint(1000000 * common.One)
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
-		FundModule(c, ctx, mgr.Keeper(), BondName, na.Bond.Uint64())
+		setupLiquidityBondForTest(c, ctx, mgr.Keeper(), na.BondAddress, bond)
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
+	lp, bond := setupLiquidityBondForTest(c, ctx, mgr.Keeper(), naDisabled.BondAddress, bond)
 	naDisabled.RequestedToLeave = true
-	naDisabled.Bond = cosmos.NewUint(common.One * 1000000)
-	FundModule(c, ctx, mgr.Keeper(), BondName, naDisabled.Bond.Uint64())
+	acc, err := lp.RuneAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(naDisabled.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, naDisabled), IsNil)
 
 	yggdrasilVault := GetRandomVault()
@@ -348,14 +363,16 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	yggdrasilVault.Status = ActiveVault
 	c.Assert(mgr.Keeper().SetVault(ctx, yggdrasilVault), IsNil)
 	ymgr := newYggMgrV79(mgr.Keeper())
-	err := ymgr.Fund(ctx, mgr)
+	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	// make sure the yggdrasil vault had been removed
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, false)
 	// make sure the node account had been slashed with bond
 	naDisabled, err = mgr.Keeper().GetNodeAccount(ctx, naDisabled.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(naDisabled.Bond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabled.Bond.Uint64(), 99932511250000))
+	naDisabledBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, naDisabled, LIQUIDITY_POOLS)
+	c.Assert(err, IsNil)
+	c.Check(naDisabledBond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabled.Bond.Uint64(), 99932511250000))
 }
 
 type abandonYggdrasilTestHelper struct {

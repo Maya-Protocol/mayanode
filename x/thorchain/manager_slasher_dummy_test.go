@@ -41,11 +41,7 @@ func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 	return errKaboom
 }
 
-func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint, mgr Manager) error {
-	return errKaboom
-}
-
-func (d DummySlasher) SlashUnitsToVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error {
 	return errKaboom
 }
 
@@ -79,12 +75,4 @@ func (d DummySlasher) DecSlashPoints(ctx cosmos.Context, point int64, addresses 
 			d.pts[addr.String()] = -point
 		}
 	}
-}
-
-func (d DummySlasher) IncSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error {
-	return errKaboom
-}
-
-func (d DummySlasher) DecSlashUnits(ctx cosmos.Context, mgr Manager, asset common.Asset, amount uint64, addresses ...cosmos.AccAddress) error {
-	return errKaboom
 }

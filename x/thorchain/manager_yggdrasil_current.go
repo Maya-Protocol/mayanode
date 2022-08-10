@@ -74,7 +74,11 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	for _, na := range nodeAccs {
-		totalBond = totalBond.Add(na.Bond)
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		if err != nil {
+			return err
+		}
+		totalBond = totalBond.Add(naBond)
 	}
 
 	// We don't want to check all Yggdrasil pools every time THORNode run this
@@ -88,7 +92,13 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	if minBond < 0 || err != nil {
 		minBond = mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 	}
-	if na.Bond.LT(cosmos.NewUint(uint64(minBond))) {
+
+	naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+	if err != nil {
+		return err
+	}
+
+	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return nil
 	}
 
@@ -149,7 +159,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 		minRuneDepth = mgr.GetConstants().GetInt64Value(constants.PoolDepthForYggFundingMin)
 	}
 
-	targetCoins, err := ymgr.calcTargetYggCoins(pools, ygg, na.Bond, totalBond, cosmos.NewUint(uint64(yggFundLimit)), cosmos.NewUint(uint64(minRuneDepth)))
+	targetCoins, err := ymgr.calcTargetYggCoins(pools, ygg, naBond, totalBond, cosmos.NewUint(uint64(yggFundLimit)), cosmos.NewUint(uint64(minRuneDepth)))
 	if err != nil {
 		return err
 	}
@@ -403,7 +413,9 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 		if na.Status != NodeDisabled {
 			continue
 		}
-		if na.Bond.IsZero() {
+
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		if naBond.IsZero() {
 			continue
 		}
 
