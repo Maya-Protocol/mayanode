@@ -15,10 +15,14 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 var bnbSingleTxFee = cosmos.NewUint(37500)
+var btcSingleTxFee = cosmos.NewUint(37500)
 
 // Gas Fees
 var BNBGasFeeSingleton = common.Gas{
 	{Asset: common.BNBAsset, Amount: bnbSingleTxFee},
+}
+var BTCGasFeeSingleton = common.Gas{
+	{Asset: common.BTCAsset, Amount: btcSingleTxFee},
 }
 
 type ThorchainSuite struct{}
