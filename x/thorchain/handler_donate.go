@@ -78,19 +78,28 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("pool %s not exist", msg.Asset.String()))
 	}
 
-	var lps LiquidityProviders
-	iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
-	defer iterator.Close()
-	for ; iterator.Valid(); iterator.Next() {
-		var lp LiquidityProvider
-		h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-		lps = append(lps, lp)
-	}
+	if isLiquidityAuction(ctx, h.mgr) {
+		var lps LiquidityProviders
+		iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
+		defer iterator.Close()
+		for ; iterator.Valid(); iterator.Next() {
+			var lp LiquidityProvider
+			h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+			lps = append(lps, lp)
+		}
 
-	for _, lp := range lps {
-		err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
-		if err != nil {
-			return ErrInternal(err, "fail to add liquidity with donate memo")
+		for _, lp := range lps {
+			err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
+			if err != nil {
+				return ErrInternal(err, "fail to add liquidity with donate memo")
+			}
+		}
+	} else {
+		pool.BalanceAsset = pool.BalanceAsset.Add(msg.AssetAmount)
+		pool.BalanceRune = pool.BalanceRune.Add(msg.RuneAmount)
+
+		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to set pool(%s)", pool))
 		}
 	}
 
