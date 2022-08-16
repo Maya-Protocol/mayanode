@@ -549,8 +549,6 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 			if err != nil {
 				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.RuneAddress)
 			}
-			// Adjust rewards before adding new bond
-			bp.Adjust(na.Bond)
 
 			addedUnits := su.Units.Sub(originalUnits)
 			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
