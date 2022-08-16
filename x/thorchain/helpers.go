@@ -305,37 +305,29 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", nodeAcc.NodeAddress))
 	}
 
-	// backfill bond provider information (passive migration code)
-	if len(bp.Providers) == 0 {
-		// no providers yet, add node operator bond address to the bond provider list
-		nodeOpBondAddr, err := nodeAcc.BondAddress.AccAddress()
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", nodeAcc.BondAddress))
-		}
-		p := NewBondProvider(nodeOpBondAddr)
-		p.Bond = nodeAcc.Bond
-		bp.Providers = append(bp.Providers, p)
-	}
 	// Calculate total value (in rune) the Yggdrasil pool has
 	yggRune, err := getTotalYggValueInRune(ctx, mgr.Keeper(), ygg)
 	if err != nil {
 		return fmt.Errorf("fail to get total ygg value in RUNE: %w", err)
 	}
 
-	if nodeAcc.Bond.LT(yggRune) {
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
+	}
+
+	if nodeBond.LT(yggRune) {
 		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeAcc.Bond)
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
+	if slashRune.GT(nodeBond) {
+		slashRune = nodeBond
+	}
 	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
 	provider := bp.Get(acc)
 
-	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)
-	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity"))
-	}
-
-	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress), LIQUIDITY_POOLS)
+	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), LIQUIDITY_POOLS)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 	}
@@ -352,11 +344,7 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		// calculate rewards for bond provider
 		//  Rewards * (ProviderBond / NodeBond)
 		if !nodeAcc.Reward.IsZero() {
-			amtbondProvider := cosmos.NewDecFromBigInt(providerBond.BigInt())
-			amtNodeBond := cosmos.NewDecFromBigInt(nodeBond.BigInt())
-			amtRewards := cosmos.NewDecFromBigInt(nodeAcc.Reward.BigInt())
-
-			bondRewards := cosmos.NewUintFromBigInt(amtRewards.Mul(amtbondProvider.Quo(amtNodeBond)).TruncateInt().BigInt())
+			bondRewards := common.GetSafeShare(providerBond, nodeBond, nodeAcc.Reward)
 			nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
 
 			// refund bond

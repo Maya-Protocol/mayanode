@@ -91,10 +91,12 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 		return cosmos.ErrUnauthorized(fmt.Sprintf("%s are not authorized to manage %s", msg.Tx.FromAddress, msg.NodeAddress))
 	}
 	// THORNode add the node to leave queue
-
 	coin := msg.Tx.Coins.GetCoin(common.RuneAsset())
 	if !coin.IsEmpty() {
-		nodeAcc.Bond = nodeAcc.Bond.Add(coin.Amount)
+		err = h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, nodeAcc.NodeAddress, common.NewCoins(coin))
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to send coins to node account %s", nodeAcc.NodeAddress.String()))
+		}
 	}
 	bondAddr, err := nodeAcc.BondAddress.AccAddress()
 	if err != nil {

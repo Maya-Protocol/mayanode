@@ -22,12 +22,10 @@ func (HandlerLeaveSuite) TestLeaveHandler_NotActiveNodeLeave(c *C) {
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 	leaveHandler := NewLeaveHandler(NewDummyMgrWithKeeper(w.keeper))
 	acc2 := GetRandomValidatorNode(NodeStandby)
-	acc2.Bond = cosmos.NewUint(100 * common.One)
+	setupLiquidityBondForTest(c, w.ctx, w.keeper, common.Address(acc2.BondAddress), cosmos.NewUint(100*common.One))
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
 	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.RuneAsset().Chain}.Strings(), []ChainContract{})
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
-
-	FundModule(c, w.ctx, w.keeper, BondName, 100)
 
 	txID := GetRandomTxHash()
 	tx := common.NewTx(
@@ -51,7 +49,12 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	leaveHandler := NewLeaveHandler(NewDummyMgrWithKeeper(w.keeper))
 	acc2 := GetRandomValidatorNode(NodeActive)
-	acc2.Bond = cosmos.NewUint(100 * common.One)
+	setupLiquidityBondForTest(c, w.ctx, w.keeper, acc2.BondAddress, cosmos.NewUint(100*common.One))
+	bp := NewBondProviders(acc2.NodeAddress)
+	acc, err := acc2.BondAddress.AccAddress()
+	bp.Providers = []BondProvider{NewBondProvider(acc)}
+	bp.Providers[0].Bonded = true
+	c.Assert(w.keeper.SetBondProviders(w.ctx, bp), IsNil)
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
 	txID := GetRandomTxHash()
 	tx := common.NewTx(
@@ -68,7 +71,8 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 
 	acc2, err = w.keeper.GetNodeAccount(w.ctx, acc2.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(acc2.Bond.Equal(cosmos.NewUint(10000000001)), Equals, true, Commentf("Bond:%d\n", acc2.Bond.Uint64()))
+	acc2Bond, err := w.keeper.CalcNodeLiquidityBond(w.ctx, acc2, LIQUIDITY_POOLS)
+	c.Check(acc2Bond.Equal(cosmos.NewUint(10000000000)), Equals, true, Commentf("Bond:%d\n", acc2Bond.Uint64()))
 }
 
 func (HandlerLeaveSuite) TestLeaveJail(c *C) {
@@ -77,15 +81,13 @@ func (HandlerLeaveSuite) TestLeaveJail(c *C) {
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 	leaveHandler := NewLeaveHandler(NewDummyMgrWithKeeper(w.keeper))
 	acc2 := GetRandomValidatorNode(NodeStandby)
-	acc2.Bond = cosmos.NewUint(100 * common.One)
+	setupLiquidityBondForTest(c, w.ctx, w.keeper, common.Address(acc2.BondAddress), cosmos.NewUint(100*common.One))
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
 
 	c.Assert(w.keeper.SetNodeAccountJail(w.ctx, acc2.NodeAddress, common.BlockHeight(w.ctx)+100, "test it"), IsNil)
 
 	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.RuneAsset().Chain}.Strings(), []ChainContract{})
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
-
-	FundModule(c, w.ctx, w.keeper, BondName, 100)
 
 	txID := GetRandomTxHash()
 	tx := common.NewTx(
@@ -257,10 +259,18 @@ func (HandlerLeaveSuite) TestLeaveDifferentValidations(c *C) {
 			},
 		},
 		{
-			name: "fail to refund bond should return an error",
+			name: "fail to refund rewards should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *LeaveHandlerTestHelper) cosmos.Msg {
 				nodeAccount := GetRandomValidatorNode(NodeStandby)
 				activeNodeAccount := GetRandomValidatorNode(NodeActive)
+				setupLiquidityBondForTest(c, ctx, helper.Keeper, nodeAccount.BondAddress, cosmos.NewUint(100*common.One))
+				bp := NewBondProviders(nodeAccount.NodeAddress)
+				acc, err := nodeAccount.BondAddress.AccAddress()
+				c.Assert(err, IsNil)
+				bp.Providers = append(bp.Providers, NewBondProvider(acc))
+				bp.Providers[0].Bonded = true
+				nodeAccount.Reward = cosmos.NewUint(100 * common.One)
+				c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
 				c.Assert(helper.Keeper.SetNodeAccount(ctx, activeNodeAccount), IsNil)
 				c.Assert(helper.Keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 				tx := GetRandomTx()
