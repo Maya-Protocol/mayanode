@@ -128,6 +128,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	yggdrasilVault.Type = YggdrasilVault
 	yggdrasilVault.Status = ActiveVault
 	yggdrasilVault.Membership = []string{yggdrasilVault.PubKey.String()}
+	yggdrasilVault.Coins = append(yggdrasilVault.Coins, common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One*100)))
 	c.Assert(keeper.SetVault(ctx, yggdrasilVault), IsNil)
 
 	return yggdrasilHandlerTestHelper{
@@ -234,7 +235,7 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 		{
 			name: "yggdrasil return fund to asgard but to address is not asgard should be slashed",
 			messageCreator: func(helper yggdrasilHandlerTestHelper) cosmos.Msg {
-				fromAddr, _ := helper.yggVault.PubKey.GetAddress(common.BNBChain)
+				fromAddr, _ := helper.yggVault.PubKey.GetAddress(common.BTCChain)
 				coins := common.Coins{
 					common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One)),
 					common.NewCoin(common.RuneAsset(), cosmos.NewUint(common.One)),

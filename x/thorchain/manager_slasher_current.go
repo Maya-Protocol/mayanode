@@ -621,8 +621,9 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		// Rune value is the value in RUNE of the missing funds.
 		runeValue := cosmos.ZeroUint()
 		coinAmount := coin.Amount
-		if coinAmount.GT(totalBondInVault) {
-			coinAmount = totalBondInVault
+		vaultAmount := vault.GetCoin(coin.Asset).Amount
+		if coinAmount.GT(vaultAmount) {
+			coinAmount = vaultAmount
 		}
 		if coin.Asset.IsRune() {
 			runeValue = coinAmount
@@ -702,6 +703,19 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 					}
 				}
 			}
+
+			// Check if we should ban the Node Account.
+			naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+			if err != nil {
+				return ErrInternal(err, "fail to get node account bond")
+			}
+			if naBond.IsZero() {
+				na.ForcedToLeave = true
+				na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
+				if err := mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+					ctx.Logger().Error("fail to save node account for slash", "error", err)
+				}
+			}
 		}
 	}
 	return nil
@@ -754,6 +768,19 @@ func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				lp.Units = lp.Units.Sub(slashLPUnits)
 				s.keeper.SetLiquidityProvider(ctx, lp)
 			}
+		}
+	}
+
+	// Check if we should ban the Node Account.
+	naBond, err = s.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+	if err != nil {
+		return ErrInternal(err, "fail to get node account bond")
+	}
+	if naBond.IsZero() {
+		na.ForcedToLeave = true
+		na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
+		if err := s.keeper.SetNodeAccount(ctx, na); err != nil {
+			ctx.Logger().Error("fail to save node account for slash", "error", err)
 		}
 	}
 	return nil
