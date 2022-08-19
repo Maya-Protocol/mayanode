@@ -174,34 +174,33 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	return ctx, k
 }
 
-func setupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
 	// Coins sent to BondName are sent to NodeAccount
 	FundModule(c, ctx, k, BondName, 100*common.One)
+	pk := GetRandomPubKey()
+	assetAddr, err := pk.GetAddress(asset.GetChain())
+	c.Assert(err, IsNil)
 	lp := LiquidityProvider{
-		Asset:             common.BTCAsset,
-		RuneAddress:       addr,
-		AssetAddress:      GetRandomBTCAddress(),
-		Units:             cosmos.NewUint(100000_00000000),
-		PendingRune:       cosmos.ZeroUint(),
-		PendingAsset:      cosmos.ZeroUint(),
-		RuneDepositValue:  bond,
-		AssetDepositValue: cosmos.NewUint(100_00000000),
+		Asset:        asset,
+		RuneAddress:  addr,
+		AssetAddress: assetAddr,
+		Units:        bond,
 	}
 	k.SetLiquidityProvider(ctx, lp)
-	pool, err := k.GetPool(ctx, common.BTCAsset)
+	pool, err := k.GetPool(ctx, asset)
 	c.Assert(err, IsNil)
 	if pool.IsEmpty() {
 		pool = Pool{
 			BalanceRune:  bond,
-			BalanceAsset: cosmos.NewUint(100_00000000),
-			Asset:        common.BTCAsset,
-			LPUnits:      cosmos.NewUint(100000_00000000),
+			BalanceAsset: bond,
+			Asset:        asset,
+			LPUnits:      bond,
 			Status:       PoolAvailable,
 		}
 	} else {
-		pool.BalanceAsset.Add(bond)
-		pool.BalanceRune.Add(bond)
-		pool.LPUnits.Add(cosmos.NewUint(100000_00000000))
+		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
+		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.LPUnits = pool.LPUnits.Add(bond)
 	}
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 	k.SetLiquidityProvider(ctx, lp)

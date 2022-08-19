@@ -23,6 +23,9 @@ type TestRefundBondKeeper struct {
 	ygg     Vault
 	pool    Pool
 	na      NodeAccount
+	naBond  cosmos.Uint
+	bp      BondProviders
+	lp      LiquidityProvider
 	vaults  Vaults
 	modules map[string]int64
 }
@@ -80,12 +83,13 @@ func (k *TestRefundBondKeeper) SetVault(ctx cosmos.Context, vault Vault) error {
 	return nil
 }
 
-func (k *TestRefundBondKeeper) SetBondProviders(ctx cosmos.Context, _ BondProviders) error {
+func (k *TestRefundBondKeeper) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	k.bp = bp
 	return nil
 }
 
 func (k *TestRefundBondKeeper) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error) {
-	return BondProviders{}, nil
+	return k.bp, nil
 }
 
 func (k *TestRefundBondKeeper) SendFromModuleToModule(_ cosmos.Context, from, to string, coins common.Coins) error {
@@ -94,116 +98,20 @@ func (k *TestRefundBondKeeper) SendFromModuleToModule(_ cosmos.Context, from, to
 	return nil
 }
 
-func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
-	ctx, mgr := setupManagerForTest(c)
-	ygg := GetRandomVault()
-	c.Assert(subsidizePoolWithSlashBond(ctx, ygg, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), mgr), IsNil)
-	poolBNB := NewPool()
-	poolBNB.Asset = common.BNBAsset
-	poolBNB.BalanceRune = cosmos.NewUint(100 * common.One)
-	poolBNB.BalanceAsset = cosmos.NewUint(100 * common.One)
-	poolBNB.Status = PoolAvailable
-	c.Assert(mgr.Keeper().SetPool(ctx, poolBNB), IsNil)
+func (k *TestRefundBondKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+	return k.naBond, nil
+}
 
-	poolTCAN := NewPool()
-	tCanAsset, err := common.NewAsset("BNB.TCAN-014")
-	c.Assert(err, IsNil)
-	poolTCAN.Asset = tCanAsset
-	poolTCAN.BalanceRune = cosmos.NewUint(200 * common.One)
-	poolTCAN.BalanceAsset = cosmos.NewUint(200 * common.One)
-	poolTCAN.Status = PoolAvailable
-	c.Assert(mgr.Keeper().SetPool(ctx, poolTCAN), IsNil)
+func (k *TestRefundBondKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
+	k.lp = lp
+}
 
-	poolBTC := NewPool()
-	poolBTC.Asset = common.BTCAsset
-	poolBTC.BalanceAsset = cosmos.NewUint(300 * common.One)
-	poolBTC.BalanceRune = cosmos.NewUint(300 * common.One)
-	poolBTC.Status = PoolAvailable
-	c.Assert(mgr.Keeper().SetPool(ctx, poolBTC), IsNil)
-	ygg.Type = YggdrasilVault
-	ygg.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(1*common.One)),
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),            // 1
-		common.NewCoin(tCanAsset, cosmos.NewUint(common.One).QuoUint64(2)),       // 0.5 TCAN
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One).QuoUint64(4)), // 0.25 BTC
-	}
-	totalRuneLeft, err := getTotalYggValueInRune(ctx, mgr.Keeper(), ygg)
-	c.Assert(err, IsNil)
+func (k *TestRefundBondKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+	return k.lp, nil
+}
 
-	totalRuneStolen := ygg.GetCoin(common.RuneAsset()).Amount
-	slashAmt := totalRuneLeft.MulUint64(3).QuoUint64(2)
-
-	FundModule(c, ctx, mgr.Keeper(), BondName, slashAmt.Uint64())
-	asgardBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	bondBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	poolsBeforeSlash := poolBNB.BalanceRune.Add(poolTCAN.BalanceRune).Add(poolBTC.BalanceRune)
-
-	c.Assert(subsidizePoolWithSlashBond(ctx, ygg, totalRuneLeft, slashAmt, mgr), IsNil)
-
-	slashAmt = common.SafeSub(slashAmt, totalRuneStolen)
-	totalRuneLeft = common.SafeSub(totalRuneLeft, totalRuneStolen)
-
-	amountBNBForBNBPool := slashAmt.Mul(poolBNB.AssetValueInRune(cosmos.NewUint(common.One))).Quo(totalRuneLeft)
-	runeBNB := poolBNB.BalanceRune.Add(amountBNBForBNBPool)
-	bnbPoolAsset := poolBNB.BalanceAsset.Sub(cosmos.NewUint(common.One))
-	poolBNB, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
-	c.Assert(err, IsNil)
-	c.Assert(poolBNB.BalanceRune.Equal(runeBNB), Equals, true)
-	c.Assert(poolBNB.BalanceAsset.Equal(bnbPoolAsset), Equals, true)
-	amountRuneForTCANPool := slashAmt.Mul(poolTCAN.AssetValueInRune(cosmos.NewUint(common.One).QuoUint64(2))).Quo(totalRuneLeft)
-	runeTCAN := poolTCAN.BalanceRune.Add(amountRuneForTCANPool)
-	tcanPoolAsset := poolTCAN.BalanceAsset.Sub(cosmos.NewUint(common.One).QuoUint64(2))
-	poolTCAN, err = mgr.Keeper().GetPool(ctx, tCanAsset)
-	c.Assert(err, IsNil)
-	c.Assert(poolTCAN.BalanceRune.Equal(runeTCAN), Equals, true)
-	c.Assert(poolTCAN.BalanceAsset.Equal(tcanPoolAsset), Equals, true)
-	amountRuneForBTCPool := slashAmt.Mul(poolBTC.AssetValueInRune(cosmos.NewUint(common.One).QuoUint64(4))).Quo(totalRuneLeft)
-	runeBTC := poolBTC.BalanceRune.Add(amountRuneForBTCPool)
-	btcPoolAsset := poolBTC.BalanceAsset.Sub(cosmos.NewUint(common.One).QuoUint64(4))
-	poolBTC, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
-	c.Assert(err, IsNil)
-	c.Assert(poolBTC.BalanceRune.Equal(runeBTC), Equals, true)
-	c.Assert(poolBTC.BalanceAsset.Equal(btcPoolAsset), Equals, true)
-
-	asgardAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	bondAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	poolsAfterSlash := poolBNB.BalanceRune.Add(poolTCAN.BalanceRune).Add(poolBTC.BalanceRune)
-
-	// subsidized RUNE should move from bond to asgard
-	c.Assert(poolsAfterSlash.Sub(poolsBeforeSlash).Uint64(), Equals, asgardAfterSlash.Sub(asgardBeforeSlash).Uint64())
-	c.Assert(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, bondBeforeSlash.Sub(bondAfterSlash).Uint64())
-
-	ygg1 := GetRandomVault()
-	ygg1.Type = YggdrasilVault
-	ygg1.Coins = common.Coins{
-		common.NewCoin(tCanAsset, cosmos.NewUint(common.One*2)),       // 2 TCAN
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One*4)), // 4 BTC
-	}
-	totalRuneLeft, err = getTotalYggValueInRune(ctx, mgr.Keeper(), ygg1)
-	c.Assert(err, IsNil)
-	slashAmt = cosmos.NewUint(100 * common.One)
-	c.Assert(subsidizePoolWithSlashBond(ctx, ygg1, totalRuneLeft, slashAmt, mgr), IsNil)
-	amountRuneForTCANPool = slashAmt.Mul(poolTCAN.AssetValueInRune(cosmos.NewUint(common.One * 2))).Quo(totalRuneLeft)
-	runeTCAN = poolTCAN.BalanceRune.Add(amountRuneForTCANPool)
-	poolTCAN, err = mgr.Keeper().GetPool(ctx, tCanAsset)
-	c.Assert(err, IsNil)
-	c.Assert(poolTCAN.BalanceRune.Equal(runeTCAN), Equals, true)
-	amountRuneForBTCPool = slashAmt.Mul(poolBTC.AssetValueInRune(cosmos.NewUint(common.One * 4))).Quo(totalRuneLeft)
-	runeBTC = poolBTC.BalanceRune.Add(amountRuneForBTCPool)
-	poolBTC, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
-	c.Assert(err, IsNil)
-	c.Assert(poolBTC.BalanceRune.Equal(runeBTC), Equals, true)
-
-	ygg2 := GetRandomVault()
-	ygg2.Type = YggdrasilVault
-	ygg2.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(2*common.One)),
-		common.NewCoin(tCanAsset, cosmos.NewUint(0)),
-	}
-	totalRuneLeft, err = getTotalYggValueInRune(ctx, mgr.Keeper(), ygg2)
-	c.Assert(err, IsNil)
-	slashAmt = cosmos.NewUint(2 * common.One)
-	c.Assert(subsidizePoolWithSlashBond(ctx, ygg2, totalRuneLeft, slashAmt, mgr), IsNil)
+func (k *TestRefundBondKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return LiquidityProviders{k.lp}, nil
 }
 
 func (s *HelperSuite) TestPausedLP(c *C) {
@@ -230,6 +138,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	tx.FromAddress = GetRandomTHORAddress()
 	keeper1 := &TestRefundBondKeeper{
 		modules: make(map[string]int64),
+		naBond:  cosmos.NewUint(100 * common.One),
 	}
 	mgr := NewDummyMgrWithKeeper(keeper1)
 	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), IsNil)
@@ -272,9 +181,15 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 }
 
 func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
-	ctx, _ := setupKeeperForTest(c)
+	ctx, mgr := setupManagerForTest(c)
 	na := GetRandomValidatorNode(NodeActive)
 	na.Reward = cosmos.NewUint(12098 * common.One)
+	naBond := cosmos.NewUint(23376 * common.One)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na.NodeAddress)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 	pk := GetRandomPubKey()
 	na.PubKeySet.Secp256k1 = pk
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
@@ -283,18 +198,31 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 		common.NewCoin(common.RuneAsset(), cosmos.NewUint(3946*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(27*common.One)),
 	}
+	poolUnits := cosmos.NewUint(23789 * common.One)
+	lpUnits := cosmos.NewUint(23376 * common.One)
 	keeper := &TestRefundBondKeeper{
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(23789 * common.One),
+			BalanceRune:  poolUnits,
 			BalanceAsset: cosmos.NewUint(167 * common.One),
+			LPUnits:      poolUnits,
+			Status:       PoolAvailable,
 		},
 		ygg:     ygg,
 		vaults:  Vaults{GetRandomVault()},
 		modules: make(map[string]int64),
+		naBond:  naBond,
+		bp:      bp,
+		lp: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        lpUnits,
+			RuneAddress:  common.Address(na.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
 	}
+	mgr.K = keeper
+	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
 	na.Status = NodeStandby
-	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
@@ -305,18 +233,23 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 0)
-	p, err := keeper.GetPool(ctx, common.BNBAsset)
+	// we have pool units equal rune balance we can avoid calculating slash to units
+	expectedUnits := lpUnits.Sub(slashAmt)
 	c.Assert(err, IsNil)
-	expectedPoolRune := cosmos.NewUint(23789 * common.One).Sub(cosmos.NewUint(3946 * common.One)).Add(slashAmt)
-	c.Assert(p.BalanceRune.Equal(expectedPoolRune), Equals, true, Commentf("expect %s however we got %s", expectedPoolRune, p.BalanceRune))
-	expectedPoolBNB := cosmos.NewUint(167 * common.One).Sub(cosmos.NewUint(27 * common.One))
-	c.Assert(p.BalanceAsset.Equal(expectedPoolBNB), Equals, true, Commentf("expected BNB in pool %s , however we got %s", expectedPoolBNB, p.BalanceAsset))
+	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
+	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expect %s, got %s", poolUnits, keeper.pool.LPUnits))
+	c.Assert(keeper.na.Status == NodeStandby, Equals, true)
 }
 
 func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
-	ctx, _ := setupKeeperForTest(c)
+	ctx, mgr := setupManagerForTest(c)
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(12098 * common.One)
+	naBond := cosmos.NewUint(23376 * common.One)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na.NodeAddress)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 	pk := GetRandomPubKey()
 	na.PubKeySet.Secp256k1 = pk
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
@@ -325,19 +258,33 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 		common.NewCoin(common.RuneAsset(), cosmos.NewUint(3946*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(27*common.One)),
 	}
+	poolUnits := cosmos.NewUint(23789 * common.One)
+	lpUnits := cosmos.NewUint(23376 * common.One)
 	keeper := &TestRefundBondKeeper{
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(23789 * common.One),
+			BalanceRune:  poolUnits,
 			BalanceAsset: cosmos.NewUint(167 * common.One),
+			LPUnits:      poolUnits,
+			Status:       PoolAvailable,
 		},
 		ygg:     ygg,
 		vaults:  Vaults{GetRandomVault()},
 		modules: make(map[string]int64),
+		naBond:  naBond,
+		bp:      bp,
+		lp: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        lpUnits,
+			RuneAddress:  common.Address(na.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
 	}
+
+	mgr.K = keeper
+	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
 	na.Status = NodeStandby
 	na.RequestedToLeave = true
-	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
@@ -348,12 +295,11 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 0)
-	p, err := keeper.GetPool(ctx, common.BNBAsset)
+	// we have pool units equal rune balance we can avoid calculating slash to units
+	expectedUnits := lpUnits.Sub(slashAmt)
 	c.Assert(err, IsNil)
-	expectedPoolRune := cosmos.NewUint(23789 * common.One).Sub(cosmos.NewUint(3946 * common.One)).Add(slashAmt)
-	c.Assert(p.BalanceRune.Equal(expectedPoolRune), Equals, true, Commentf("expect %s however we got %s", expectedPoolRune, p.BalanceRune))
-	expectedPoolBNB := cosmos.NewUint(167 * common.One).Sub(cosmos.NewUint(27 * common.One))
-	c.Assert(p.BalanceAsset.Equal(expectedPoolBNB), Equals, true, Commentf("expected BNB in pool %s , however we got %s", expectedPoolBNB, p.BalanceAsset))
+	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
+	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expect %d, got %d", poolUnits.Uint64(), keeper.pool.LPUnits.Uint64()))
 	c.Assert(keeper.na.Status == NodeDisabled, Equals, true)
 }
 
