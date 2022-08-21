@@ -68,6 +68,9 @@ type TestObservedTxOutHandleKeeper struct {
 	keeper.KVStoreDummy
 	nas        NodeAccounts
 	na         NodeAccount
+	naBond     cosmos.Uint
+	bp         BondProviders
+	lp         LiquidityProvider
 	voter      ObservedTxVoter
 	txInVoter  ObservedTxVoter
 	yggExists  bool
@@ -172,6 +175,31 @@ func (k *TestObservedTxOutHandleKeeper) GetObservedLink(ctx cosmos.Context, inha
 	return k.hashes
 }
 
+func (k *TestObservedTxOutHandleKeeper) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	k.bp = bp
+	return nil
+}
+
+func (k *TestObservedTxOutHandleKeeper) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error) {
+	return k.bp, nil
+}
+
+func (k *TestObservedTxOutHandleKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
+	k.lp = lp
+}
+
+func (k *TestObservedTxOutHandleKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+	return k.lp, nil
+}
+
+func (k *TestObservedTxOutHandleKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return LiquidityProviders{k.lp}, nil
+}
+
+func (k *TestObservedTxOutHandleKeeper) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount, _ common.Assets) (cosmos.Uint, error) {
+	return k.naBond, nil
+}
+
 func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
@@ -241,8 +269,12 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFunds(c *C) {
 	c.Assert(err, IsNil)
 
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(1000000 * common.One)
 	na.PubKeySet.Secp256k1 = pk
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	ygg.Membership = []string{pk.String()}
@@ -250,13 +282,24 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFunds(c *C) {
 		common.NewCoin(common.RuneAsset(), cosmos.NewUint(500*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
+	lpUnits := cosmos.NewUint(1000 * common.One)
 	keeper := &TestObservedTxOutHandleKeeper{
-		nas:   NodeAccounts{na},
+		nas:    NodeAccounts{na},
+		naBond: lpUnits,
+		bp:     bp,
+		lp: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        lpUnits,
+			RuneAddress:  common.Address(na.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
 		voter: NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200 * common.One),
-			BalanceAsset: cosmos.NewUint(300 * common.One),
+			BalanceRune:  cosmos.NewUint(1000 * common.One),
+			BalanceAsset: cosmos.NewUint(1000 * common.One),
+			LPUnits:      cosmos.NewUint(1000 * common.One),
+			Status:       PoolAvailable,
 		},
 		yggExists: true,
 		ygg:       ygg,
@@ -274,7 +317,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFunds(c *C) {
 	c.Assert(err, IsNil)
 	// make sure the coin has been subtract from the vault
 	c.Check(ygg.Coins.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(9999962500)), Equals, true, Commentf("%d", ygg.Coins.GetCoin(common.BNBAsset).Amount.Uint64()))
-	c.Assert(keeper.na.Bond.LT(cosmos.NewUint(1000000*common.One)), Equals, true, Commentf("%d", keeper.na.Bond.Uint64()))
+	c.Assert(keeper.lp.Units.LT(lpUnits), Equals, true, Commentf("%d", keeper.lp.Units.Uint64()))
 }
 
 type HandlerObservedTxOutTestHelper struct {

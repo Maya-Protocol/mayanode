@@ -98,6 +98,19 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 		return &cosmos.Result{}, nil
 	}
 
+	if voter.BlockHeight > 0 {
+		if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
+			h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
+		}
+		// errata tx already processed
+		return &cosmos.Result{}, nil
+	}
+
+	voter.BlockHeight = common.BlockHeight(ctx)
+	h.mgr.Keeper().SetErrataTxVoter(ctx, voter)
+	// decrease the slash points
+	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
+
 	// Get voter and tx.
 	observedVoter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, msg.TxID)
 	if err != nil {
@@ -134,18 +147,6 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 		return nil, err
 	}
 
-	if voter.BlockHeight > 0 {
-		if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
-			h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
-		}
-		// errata tx already processed
-		return &cosmos.Result{}, nil
-	}
-
-	voter.BlockHeight = common.BlockHeight(ctx)
-	h.mgr.Keeper().SetErrataTxVoter(ctx, voter)
-	// decrease the slash points
-	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
 	if !tx.Chain.Equals(msg.Chain) {
 		// does not match chain
 		return &cosmos.Result{}, nil
@@ -276,7 +277,13 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 			if err != nil {
 				return nil, fmt.Errorf("fail to get node account with pubkey: %s,err: %w", v.PubKey, err)
 			}
-			if !node.IsEmpty() && !node.Bond.IsZero() {
+
+			nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node, LIQUIDITY_POOLS)
+			if err != nil {
+				return nil, fmt.Errorf("fail to calculate node liquidity with pubkey: %s,err: %w", v.PubKey, err)
+			}
+
+			if !node.IsEmpty() && !nodeBond.IsZero() {
 				// as long as the node still has bond , we can just credit it back to it's yggdrasil vault.
 				// if the node request to leave , but has not refund it's bond yet , then they will be slashed,
 				// if the node stay in the network , then they can still hold the fund until they leave

@@ -807,7 +807,7 @@ func (s *SlasherV89) adjustPoolForSlashedAsset(ctx cosmos.Context, coin common.C
 
 	runeValue := pool.AssetValueInRune(coinAmount)
 	pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, coinAmount)
-	pool.BalanceRune = pool.BalanceRune.Add(runeValue)
+	// pool.BalanceRune = pool.BalanceRune.Add(runeValue)
 	if err := s.keeper.SetPool(ctx, pool); err != nil {
 		ctx.Logger().Error("fail to save pool for slash", "asset", coin.Asset, "error", err)
 		return cosmos.ZeroUint()
@@ -817,11 +817,12 @@ func (s *SlasherV89) adjustPoolForSlashedAsset(ctx cosmos.Context, coin common.C
 			Asset:  pool.Asset,
 			Amount: 0 - int64(coinAmount.Uint64()),
 		},
-		{
-			Asset:  common.RuneAsset(),
-			Amount: int64(runeValue.Uint64()),
-		},
 	}
+	// 	{
+	// 		Asset:  common.RuneAsset(),
+	// 		Amount: int64(runeValue.Uint64()),
+	// 	},
+	// }
 	eventSlash := NewEventSlash(pool.Asset, poolSlashAmt)
 	if err := mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
 		ctx.Logger().Error("fail to emit slash event", "error", err)

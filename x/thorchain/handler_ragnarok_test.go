@@ -70,11 +70,14 @@ func (HandlerRagnarokSuite) TestRagnarok(c *C) {
 
 type TestRagnarokKeeperHappyPath struct {
 	keeper.KVStoreDummy
-	activeNodeAccount NodeAccount
-	newVault          Vault
-	retireVault       Vault
-	txout             *TxOut
-	pool              Pool
+	activeNodeAccount     NodeAccount
+	activeNodeAccountBond cosmos.Uint
+	bp                    BondProviders
+	lp                    LiquidityProvider
+	newVault              Vault
+	retireVault           Vault
+	txout                 *TxOut
+	pool                  Pool
 }
 
 func (k *TestRagnarokKeeperHappyPath) GetTxOut(ctx cosmos.Context, blockHeight int64) (*TxOut, error) {
@@ -118,6 +121,31 @@ func (k *TestRagnarokKeeperHappyPath) GetPool(_ cosmos.Context, _ common.Asset) 
 func (k *TestRagnarokKeeperHappyPath) SetPool(_ cosmos.Context, p Pool) error {
 	k.pool = p
 	return nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount, _ common.Assets) (cosmos.Uint, error) {
+	return k.activeNodeAccountBond, nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	k.bp = bp
+	return nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error) {
+	return k.bp, nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
+	k.lp = lp
+}
+
+func (k *TestRagnarokKeeperHappyPath) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+	return k.lp, nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return LiquidityProviders{k.lp}, nil
 }
 
 func (HandlerRagnarokSuite) TestRagnarokHappyPath(c *C) {
@@ -182,17 +210,35 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = cosmos.NewUint(100 * common.One)
+
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(100 * common.One)
+	naBond := cosmos.NewUint(100 * common.One)
+
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+
 	retireVault.Membership = []string{
 		na.PubKeySet.Secp256k1.String(),
 	}
+	retireVault.Coins = common.NewCoins(common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)))
 	keeper := &TestRagnarokKeeperHappyPath{
-		activeNodeAccount: na,
-		newVault:          newVault,
-		retireVault:       retireVault,
-		txout:             txout,
-		pool:              pool,
+		activeNodeAccount:     na,
+		activeNodeAccountBond: naBond,
+		bp:                    bp,
+		lp: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        naBond,
+			RuneAddress:  common.Address(na.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
+		newVault:    newVault,
+		retireVault: retireVault,
+		txout:       txout,
+		pool:        pool,
 	}
 	addr, err := keeper.retireVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
@@ -216,5 +262,5 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	msgRagnarok := NewMsgRagnarok(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handle(ctx, *msgRagnarok)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.activeNodeAccount.Bond.Equal(cosmos.NewUint(9999942214)), Equals, true, Commentf("%d", keeper.activeNodeAccount.Bond.Uint64()))
+	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999942214)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(9999942214), keeper.lp.Units))
 }

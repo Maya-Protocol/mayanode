@@ -406,26 +406,26 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	pool.Asset = common.BNBAsset
 	pool.Status = PoolAvailable
 	bp := NewBondProviders(standbyNodeAccount.NodeAddress)
-	b := NewBondProvider(standbyNodeAccount.NodeAddress)
+	acc, err := standbyNodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	b := NewBondProvider(acc)
 	b.Bonded = true
 	bp.Providers = append(bp.Providers, b)
 	bond := []TestProviderBond{}
-	bond = append(bond, TestProviderBond{BondAddress: common.Address(b.BondAddress),
-		Bond: cosmos.NewUint(100 * common.One)})
+	bond = append(bond, TestProviderBond{
+		BondAddress: standbyNodeAccount.BondAddress,
+		Bond:        cosmos.NewUint(100 * common.One),
+	})
 	k := &TestUnBondKeeper{
 		standbyNodeAccount:     standbyNodeAccount,
 		standbyNodeAccountBond: cosmos.NewUint(100 * common.One),
 		providerBond:           bond,
 		currentPool:            pool,
 		lp: LiquidityProvider{
-			Asset:             common.BNBAsset,
-			RuneAddress:       runeAddr,
-			AssetAddress:      bnbAddr,
-			Units:             cosmos.ZeroUint(),
-			PendingRune:       cosmos.ZeroUint(),
-			PendingAsset:      cosmos.ZeroUint(),
-			RuneDepositValue:  cosmos.ZeroUint(),
-			AssetDepositValue: cosmos.ZeroUint(),
+			Asset:        common.BNBAsset,
+			RuneAddress:  runeAddr,
+			AssetAddress: bnbAddr,
+			Units:        bond[0].Bond,
 		},
 		vault: vaultStandby,
 		bp:    bp,
@@ -435,7 +435,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	// // happy path
 	c.Check(bp.Get(standbyNodeAccount.NodeAddress).Bonded, Equals, true)
 	msg := NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, standbyNodeAccount.BondAddress, nil, standbyNodeAccount.NodeAddress)
-	err := handler.handle(ctx, *msg)
+	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ := handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
 	c.Check(na.Reward.Uint64(), Equals, uint64(0), Commentf("%d", standbyNodeAccount.Reward.Uint64()))
@@ -448,8 +448,10 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	p := NewBondProvider(GetRandomBech32Addr())
 	p.Bonded = true
 	k.bp.Providers = append(bp.Providers, p)
-	k.providerBond = append(k.providerBond, TestProviderBond{BondAddress: common.Address(p.BondAddress),
-		Bond: cosmos.NewUint(50 * common.One)})
+	k.providerBond = append(k.providerBond, TestProviderBond{
+		BondAddress: common.Address(p.BondAddress.String()),
+		Bond:        cosmos.NewUint(50 * common.One),
+	})
 	msg = NewMsgUnBond(txIn, k.standbyNodeAccount.NodeAddress, k.standbyNodeAccount.BondAddress, p.BondAddress, k.standbyNodeAccount.NodeAddress)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
@@ -463,7 +465,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	p2 := NewBondProvider(GetRandomBech32Addr())
 	p.Bonded = true
 	k.bp.Providers = append(bp.Providers, p2)
-	k.providerBond = append(k.providerBond, TestProviderBond{BondAddress: common.Address(p2.BondAddress),
+	k.providerBond = append(k.providerBond, TestProviderBond{BondAddress: common.Address(p2.BondAddress.String()),
 		Bond: cosmos.NewUint(50 * common.One)})
 	msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(p2.BondAddress.String()), nil, standbyNodeAccount.NodeAddress)
 	err = handler.handle(ctx, *msg)

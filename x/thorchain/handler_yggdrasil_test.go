@@ -99,7 +99,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeBond := cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
-	setupLiquidityBondForTest(c, ctx, keeper, nodeAccount.BondAddress, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, keeper, common.BTCAsset, nodeAccount.BondAddress, nodeBond)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(nodeAccount.NodeAddress)

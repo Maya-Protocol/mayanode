@@ -481,7 +481,7 @@ func (s *SlashingV89Suite) TestDoubleSign(c *C) {
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	naBond := cosmos.NewUint(1000000 * common.One)
-	setupLiquidityBondForTest(c, ctx, mgr.Keeper(), na.BondAddress, naBond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, naBond)
 	acc, err := na.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(na.NodeAddress)
@@ -541,7 +541,7 @@ func (s *SlashingV89Suite) TestSlashVault(c *C) {
 	node := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
 	nodeBond := cosmos.NewUint(1000000 * common.One)
-	setupLiquidityBondForTest(c, ctx, mgr.Keeper(), node.BondAddress, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, nodeBond)
 	acc, err := node.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(node.NodeAddress)
@@ -601,7 +601,7 @@ func (s *SlashingV89Suite) TestSlashVault(c *C) {
 	node1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node1), IsNil)
 	node1Bond := cosmos.NewUint(1_000_000 * common.One)
-	setupLiquidityBondForTest(c, ctx, mgr.Keeper(), node1.BondAddress, node1Bond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node1.BondAddress, node1Bond)
 	acc, err = node1.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp = NewBondProviders(node1.NodeAddress)
@@ -676,7 +676,7 @@ func (s *SlashingV89Suite) TestAdjustPoolForSlashedAsset(c *C) {
 	poolAfter, err := mgr.Keeper().GetPool(ctx, pool.Asset)
 	c.Assert(err, IsNil)
 	c.Assert(runeValue.Uint64(), Equals, expRuneValue.Uint64(), Commentf("%d", runeValue.Uint64()))
-	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Add(runeValue).Uint64())
+	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Uint64())
 	c.Assert(poolAfter.BalanceAsset.Uint64(), Equals, pool.BalanceAsset.Sub(coin.Amount).Uint64())
 
 	// when coin is more than pool balance, full pool balance should be used
@@ -687,7 +687,7 @@ func (s *SlashingV89Suite) TestAdjustPoolForSlashedAsset(c *C) {
 	poolAfter, err = mgr.Keeper().GetPool(ctx, pool.Asset)
 	c.Assert(err, IsNil)
 	c.Assert(runeValue.Uint64(), Equals, expRuneValue.Uint64())
-	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Add(runeValue).Uint64())
+	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Uint64())
 	c.Assert(poolAfter.BalanceAsset.Uint64(), Equals, uint64(0))
 
 	// empty pool should return 0
@@ -710,7 +710,7 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	node := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
 	nodeBond := cosmos.NewUint(1000000 * common.One)
-	setupLiquidityBondForTest(c, ctx, mgr.Keeper(), node.BondAddress, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, nodeBond)
 	acc, err := node.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(node.NodeAddress)
@@ -749,26 +749,11 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(calcNodeBond.LT(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
 
-	// asgardAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	// bondAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	// reserveAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-
-	// pool, err = mgr.Keeper().GetPool(ctx, pool.Asset)
-	// c.Assert(err, IsNil)
-	// poolAfterSlash := pool.BalanceRune
-
-	// ensure pool's change is in sync with asgard's change
-	// c.Assert(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, poolAfterSlash.Sub(poolBeforeSlash).Uint64(), Commentf("%d", "pool/asgard rune mismatch"))
-
-	// c.Check(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, uint64(50000000), Commentf("%d", asgardAfterSlash.Sub(asgardBeforeSlash).Uint64()))
-	// c.Check(bondBeforeSlash.Sub(bondAfterSlash).Uint64(), Equals, uint64(75000000), Commentf("%d", bondBeforeSlash.Sub(bondAfterSlash).Uint64()))
-	// c.Check(reserveAfterSlash.Sub(reserveBeforeSlash).Uint64(), Equals, uint64(25000000), Commentf("%d", reserveAfterSlash.Sub(reserveBeforeSlash).Uint64()))
-
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node1), IsNil)
 	node1Bond := cosmos.NewUint(1_000_000 * common.One)
-	setupLiquidityBondForTest(c, ctx, mgr.Keeper(), node1.BondAddress, node1Bond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node1.BondAddress, node1Bond)
 	acc, err = node1.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp = NewBondProviders(node1.NodeAddress)
