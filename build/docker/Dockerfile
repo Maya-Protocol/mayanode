@@ -5,7 +5,7 @@
 #
 # Build
 #
-FROM registry.gitlab.com/mayachain/thornode:builder-v1@sha256:0ffb0457f92e1d4029b25aa9263695035e8d25811e446ac83bffcb64b60e5784 as build
+FROM registry.gitlab.com/mayachain/thornode:builder-v1@sha256:9b763f3b8053fc7d0c937368e1f9911f36198dc123556aeac114aba586969f3a as build
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
@@ -24,7 +24,7 @@ RUN make install
 #
 # Main
 #
-FROM registry.gitlab.com/mayachain/thornode:runner-base-v1@sha256:948c0173514ebbfbec1ec82119454662767e5b90e9d9e56fadda7f559e488c8d
+FROM registry.gitlab.com/mayachain/thornode:runner-base-v1@sha256:c60d1289772ddac3658bb6ec2ff042cb146642d7b69924d4e5fe7a8b8f77701e
 # Copy the compiled binaries over.
 COPY --from=build /go/bin/generate /go/bin/thornode /go/bin/bifrost /usr/bin/
 
