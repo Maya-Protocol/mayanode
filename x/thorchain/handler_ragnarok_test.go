@@ -123,7 +123,7 @@ func (k *TestRagnarokKeeperHappyPath) SetPool(_ cosmos.Context, p Pool) error {
 	return nil
 }
 
-func (k *TestRagnarokKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount, _ common.Assets) (cosmos.Uint, error) {
+func (k *TestRagnarokKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount) (cosmos.Uint, error) {
 	return k.activeNodeAccountBond, nil
 }
 

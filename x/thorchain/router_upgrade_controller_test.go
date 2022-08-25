@@ -30,6 +30,13 @@ func (s *RouterUpgradeControllerTestSuite) TestUpgradeProcess(c *C) {
 	activeNodes := make(NodeAccounts, 4)
 	for i := 0; i < 4; i++ {
 		activeNodes[i] = GetRandomValidatorNode(NodeActive)
+		bp := NewBondProviders(activeNodes[i].NodeAddress)
+		acc, err := activeNodes[i].BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp.Providers = append(bp.Providers, NewBondProvider(acc))
+		bp.Providers[0].Bonded = true
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, activeNodes[i].BondAddress, activeNodes[i], cosmos.NewUint(100*common.One))
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNodes[i]), IsNil)
 	}
 	oldContractAddr, err := common.NewAddress(ethOldRouter)

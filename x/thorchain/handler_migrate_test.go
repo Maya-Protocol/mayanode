@@ -117,7 +117,7 @@ func (k *TestMigrateKeeperHappyPath) SetPool(_ cosmos.Context, p Pool) error {
 	return nil
 }
 
-func (k *TestMigrateKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount, _ common.Assets) (cosmos.Uint, error) {
+func (k *TestMigrateKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount) (cosmos.Uint, error) {
 	return k.activeNodeAccountBond, nil
 }
 

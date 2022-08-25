@@ -174,17 +174,16 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	return ctx, k
 }
 
-func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
-	// Coins sent to BondName are sent to NodeAccount
-	FundModule(c, ctx, k, BondName, 100*common.One)
+func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, na NodeAccount, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
 	pk := GetRandomPubKey()
 	assetAddr, err := pk.GetAddress(asset.GetChain())
 	c.Assert(err, IsNil)
 	lp := LiquidityProvider{
-		Asset:        asset,
-		RuneAddress:  addr,
-		AssetAddress: assetAddr,
-		Units:        bond,
+		Asset:           asset,
+		RuneAddress:     addr,
+		AssetAddress:    assetAddr,
+		Units:           bond,
+		NodeBondAddress: na.NodeAddress,
 	}
 	k.SetLiquidityProvider(ctx, lp)
 	pool, err := k.GetPool(ctx, asset)
@@ -201,6 +200,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
 		pool.BalanceRune = pool.BalanceRune.Add(bond)
 		pool.LPUnits = pool.LPUnits.Add(bond)
+		pool.Status = PoolAvailable
 	}
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 	k.SetLiquidityProvider(ctx, lp)

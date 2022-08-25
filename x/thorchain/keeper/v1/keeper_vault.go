@@ -80,8 +80,13 @@ func (k KVStore) SortBySecurity(ctx cosmos.Context, vaults Vaults, signingTransP
 				ctx.Logger().Error("failed to get node account by pubkey", "error", err)
 				continue
 			}
+			naBond, err := k.CalcNodeLiquidityBond(ctx, na)
+			if err != nil {
+				ctx.Logger().Error("fail to calculate node liquidity bond", "error", err)
+				continue
+			}
 			if na.Status == NodeActive {
-				totalBond = totalBond.Add(na.Bond)
+				totalBond = totalBond.Add(naBond)
 			}
 		}
 

@@ -278,7 +278,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 				return nil, fmt.Errorf("fail to get node account with pubkey: %s,err: %w", v.PubKey, err)
 			}
 
-			nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node, LIQUIDITY_POOLS)
+			nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 			if err != nil {
 				return nil, fmt.Errorf("fail to calculate node liquidity with pubkey: %s,err: %w", v.PubKey, err)
 			}

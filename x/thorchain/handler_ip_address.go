@@ -104,7 +104,7 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	bond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
+	bond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
 	if err != nil {
 		return fmt.Errorf("fail to CalcNodeLiquidityBond: %w", err)
 	}

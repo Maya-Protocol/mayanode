@@ -59,8 +59,6 @@ func (k *TestIPAddresslKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddre
 }
 
 func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standByNodeAccount types.NodeAccount, amt uint64) {
-	// Simulate LIQUIDITY_POOLS assets
-	assets := common.Assets{common.BTCAsset, common.BNBAsset}
 	c.Assert(k.SetNodeAccount(ctx, standByNodeAccount), IsNil)
 
 	btcProvider := NewBondProvider(GetRandomBech32Addr())
@@ -73,11 +71,11 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 	}
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 
-	liquidityBond, err := k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	liquidityBond, err := k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(liquidityBond.Uint64(), Equals, uint64(0))
 
-	bp.Providers[0].Bond = cosmos.NewUint(amt * common.One)
+	bp.Providers[0].Bonded = true
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
@@ -97,7 +95,7 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 	}
 	k.SetLiquidityProvider(ctx, btcLP)
 
-	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount, assets)
+	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(liquidityBond.Uint64(), Equals, uint64(amt*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 }

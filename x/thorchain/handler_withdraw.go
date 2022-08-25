@@ -86,7 +86,8 @@ func (h WithdrawLiquidityHandler) validateV80(ctx cosmos.Context, msg MsgWithdra
 		return multierror.Append(errFailGetLiquidityProvider, err)
 	}
 
-	if lp.IsLiquidityBondProvider() {
+	// only allows to withdraw bond provider when we're in ragnarok
+	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
 		return fmt.Errorf("unable to withdraw while bonded")
 	}
 
@@ -121,7 +122,7 @@ func (h WithdrawLiquidityHandler) handleV88(ctx cosmos.Context, msg MsgWithdrawL
 
 	// If Liquidity Provider is a bond provider, disallow withdraw.
 	// First, it must be unbonded.
-	if lp.IsLiquidityBondProvider() {
+	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
 		return nil, multierror.Append(errWithdrawFailIsBonderValidation)
 	}
 

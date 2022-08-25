@@ -176,7 +176,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		}
 		// Get the 1.5x only for verification for unbond.
 		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
-		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return err
 		}
@@ -248,7 +248,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
 			}
 			provider := bp.Get(msg.BondProviderAddress)
-			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), LIQUIDITY_POOLS)
+			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 			}

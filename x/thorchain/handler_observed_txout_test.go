@@ -196,7 +196,7 @@ func (k *TestObservedTxOutHandleKeeper) GetLiquidityProviderByAssets(_ cosmos.Co
 	return LiquidityProviders{k.lp}, nil
 }
 
-func (k *TestObservedTxOutHandleKeeper) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount, _ common.Assets) (cosmos.Uint, error) {
+func (k *TestObservedTxOutHandleKeeper) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount) (cosmos.Uint, error) {
 	return k.naBond, nil
 }
 

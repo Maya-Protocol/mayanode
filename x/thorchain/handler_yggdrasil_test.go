@@ -99,7 +99,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeBond := cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
-	SetupLiquidityBondForTest(c, ctx, keeper, common.BTCAsset, nodeAccount.BondAddress, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, nodeBond)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(nodeAccount.NodeAddress)
@@ -108,14 +108,14 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 		Bonded:      true,
 	})
 	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
-	calcNodeBond, err := keeper.CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
+	calcNodeBond, err := keeper.CalcNodeLiquidityBond(ctx, nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(calcNodeBond.Equal(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
 
 	constAccessor := constants.GetConstantValues(version)
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.validatorMgr = newValidatorMgrV80(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	mgr.validatorMgr = newValidatorMgrV87(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
 	c.Assert(mgr.ValidatorMgr().BeginBlock(ctx, constAccessor, nil), IsNil)
 	asgardVault := GetRandomVault()
@@ -259,7 +259,7 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 				expectedBond := cosmos.NewUint(100 * common.One)
 				na, err := helper.keeper.GetNodeAccountByPubKey(helper.ctx, helper.yggVault.PubKey)
 				c.Assert(err, IsNil)
-				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na, LIQUIDITY_POOLS)
+				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 				c.Assert(err, IsNil)
 				c.Assert(calcNodeBond.LT(expectedBond), Equals, true, Commentf("%d/%d", calcNodeBond.Uint64(), expectedBond.Uint64()))
 			},

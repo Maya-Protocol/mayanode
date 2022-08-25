@@ -98,7 +98,7 @@ func (k *TestRefundBondKeeper) SendFromModuleToModule(_ cosmos.Context, from, to
 	return nil
 }
 
-func (k *TestRefundBondKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+func (k *TestRefundBondKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return k.naBond, nil
 }
 
@@ -929,7 +929,7 @@ func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
 
 	c.Assert(removeBondAddress(ctx, mgr, addr), IsNil)
-	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, addr)
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, addr)
 	c.Assert(err, IsNil)
 
 	for _, liquidityProvider := range liquidityProviders {

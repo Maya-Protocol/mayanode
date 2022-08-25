@@ -229,32 +229,61 @@ func (vts *ValidatorMgrV80TestSuite) TestFindLowBondActor(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
-	networkMgr := newValidatorMgrV80(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV87(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(10)
-	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
-	na, err := networkMgr.findLowBondActor(ctx)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(10))
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+
+	na, err = networkMgr.findLowBondActor(ctx)
+	c.Assert(err, IsNil)
+
+	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+	c.Assert(err, IsNil)
+
 	c.Assert(na.IsEmpty(), Equals, false)
-	c.Assert(na.Bond.Uint64(), Equals, uint64(10))
+	c.Assert(int64(naBond.Uint64()), Equals, int64(10))
 
 	na2 := GetRandomValidatorNode(NodeActive)
-	na2.Bond = cosmos.NewUint(9)
+	na2Bond := cosmos.NewUint(9)
+	bp = NewBondProviders(na2.NodeAddress)
+	acc, err = na2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na2.BondAddress, na2, na2Bond)
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na2), IsNil)
 
 	na, err = networkMgr.findLowBondActor(ctx)
 	c.Assert(err, IsNil)
-	c.Assert(na.Bond.Uint64(), Equals, uint64(9))
+	naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+	c.Assert(err, IsNil)
+	c.Assert(int64(naBond.Uint64()), Equals, int64(9))
 
 	na3 := GetRandomValidatorNode(NodeActive)
-	na3.Bond = cosmos.ZeroUint()
+	na3Bond := cosmos.ZeroUint()
+	bp = NewBondProviders(na3.NodeAddress)
+	acc, err = na3.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na3.BondAddress, na3, na3Bond)
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
 	na, err = networkMgr.findLowBondActor(ctx)
 	c.Assert(err, IsNil)
-	c.Assert(na.Bond.IsZero(), Equals, true)
+	naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+	c.Assert(err, IsNil)
+	c.Assert(naBond.IsZero(), Equals, true)
 }
 
 func (vts *ValidatorMgrV80TestSuite) TestRagnarokBond(c *C) {
@@ -263,7 +292,7 @@ func (vts *ValidatorMgrV80TestSuite) TestRagnarokBond(c *C) {
 	ver := GetCurrentVersion()
 
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newValidatorMgrV80(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV87(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	constAccessor := constants.GetConstantValues(ver)
@@ -271,23 +300,41 @@ func (vts *ValidatorMgrV80TestSuite) TestRagnarokBond(c *C) {
 	c.Assert(err, IsNil)
 
 	activeNode := GetRandomValidatorNode(NodeActive)
-	activeNode.Bond = cosmos.NewUint(100)
+	activeNodeBond := cosmos.NewUint(100)
+	bp := NewBondProviders(activeNode.NodeAddress)
+	acc, err := activeNode.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, activeNode.BondAddress, activeNode, activeNodeBond)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNode), IsNil)
 
 	disabledNode := GetRandomValidatorNode(NodeDisabled)
-	disabledNode.Bond = cosmos.ZeroUint()
+	disabledNodeBond := cosmos.ZeroUint()
+	bp = NewBondProviders(disabledNode.NodeAddress)
+	acc, err = disabledNode.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, disabledNode.BondAddress, disabledNode, disabledNodeBond)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, disabledNode), IsNil)
 
 	// no unbonding for first 10
 	c.Assert(networkMgr.ragnarokBond(ctx, 1, mgr), IsNil)
 	activeNode, err = mgr.Keeper().GetNodeAccount(ctx, activeNode.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(activeNode.Bond.Equal(cosmos.NewUint(100)), Equals, true)
+	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, activeNode)
+	c.Assert(err, IsNil)
+	c.Check(naBond.Equal(cosmos.NewUint(100)), Equals, true)
 
 	c.Assert(networkMgr.ragnarokBond(ctx, 11, mgr), IsNil)
 	activeNode, err = mgr.Keeper().GetNodeAccount(ctx, activeNode.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(activeNode.Bond.Equal(cosmos.NewUint(90)), Equals, true)
+	activeNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, activeNode)
+	c.Assert(err, IsNil)
+	c.Check(activeNodeBond.Uint64(), Equals, cosmos.NewUint(100).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(90), activeNodeBond))
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Check(items, HasLen, 0, Commentf("Len %d", items))
@@ -296,10 +343,13 @@ func (vts *ValidatorMgrV80TestSuite) TestRagnarokBond(c *C) {
 	c.Assert(networkMgr.ragnarokBond(ctx, 12, mgr), IsNil)
 	activeNode, err = mgr.Keeper().GetNodeAccount(ctx, activeNode.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(activeNode.Bond.Equal(cosmos.NewUint(72)), Equals, true)
+	activeNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, activeNode)
+	c.Assert(err, IsNil)
+	c.Check(activeNodeBond.Equal(cosmos.NewUint(100)), Equals, true)
 	items, err = mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Check(items, HasLen, 0, Commentf("Len %d", items))
+
 }
 
 func (vts *ValidatorMgrV80TestSuite) TestGetChangedNodes(c *C) {
@@ -473,28 +523,39 @@ func (vts *ValidatorMgrV80TestSuite) TestFindNextVaultNodeAccounts(c *C) {
 }
 
 func (vts *ValidatorMgrV80TestSuite) TestWeightedBondReward(c *C) {
+
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(20)
 
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newValidatorMgrV80(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV87(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
+	// Set pool
+	pool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	pool.LPUnits = cosmos.NewUint(7)
+	pool.BalanceRune = cosmos.NewUint(7 * common.One)
+	pool.Asset = common.BNBAsset
+	err = mgr.Keeper().SetPool(ctx, pool)
+	c.Assert(err, IsNil)
+
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(4 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na1), IsNil)
 
 	na2 := GetRandomValidatorNode(NodeActive)
-	na2.Bond = cosmos.NewUint(3 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na2), IsNil)
 
 	na3 := GetRandomValidatorNode(NodeActive)
-	na3.Bond = cosmos.NewUint(2 * common.One)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
 	network, _ := networkMgr.k.GetNetwork(ctx)
-	network.BondRewardRune = cosmos.NewUint(1 * common.One)
+	network.BondRewardRune = cosmos.NewUint(7 * common.One)
 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
+
+	setCalcNodeLiquidityBond(c, ctx, k, na1, 3)
+	setCalcNodeLiquidityBond(c, ctx, k, na2, 3)
+	setCalcNodeLiquidityBond(c, ctx, k, na3, 1)
 
 	// pay out bond rewards
 	c.Assert(networkMgr.ragnarokBondReward(ctx, mgr), IsNil)
@@ -503,10 +564,11 @@ func (vts *ValidatorMgrV80TestSuite) TestWeightedBondReward(c *C) {
 	na2, _ = mgr.Keeper().GetNodeAccount(ctx, na2.NodeAddress)
 	na3, _ = mgr.Keeper().GetNodeAccount(ctx, na3.NodeAddress)
 
-	// The bond hard cap in the test environment is 3 * common.One, both na1 and na2 should have the same reward
-	c.Check(na1.Bond.Uint64(), Equals, uint64(4_37500000))
-	c.Check(na2.Bond.Uint64(), Equals, uint64(3_37500000))
+	// The Reward hard cap in the test environment is 3 * common.One, both na1 and na2 should have the same reward
+	c.Check(na1.Reward.Uint64(), Equals, uint64(3_00000000))
+	c.Check(na2.Reward.Uint64(), Equals, uint64(3_00000000))
 
-	// na3.Bond is below the hard cap, it should have a smaller reward accordingly
-	c.Check(na3.Bond.Uint64(), Equals, uint64(2_25000000))
+	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
+	c.Check(na3.Reward.Uint64(), Equals, uint64(1_00000000))
+
 }

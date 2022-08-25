@@ -119,11 +119,11 @@ func (k *TestUnBondKeeper) GetMostSecure(_ cosmos.Context, vaults Vaults, _ int6
 	return vaults[0]
 }
 
-func (k *TestUnBondKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+func (k *TestUnBondKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return k.standbyNodeAccountBond, nil
 }
 
-func (k *TestUnBondKeeper) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, assets common.Assets) (cosmos.Uint, error) {
+func (k *TestUnBondKeeper) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	for _, p := range k.providerBond {
 		if p.BondAddress == addr {
 			return p.Bond, nil

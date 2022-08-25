@@ -231,7 +231,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
-	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BNBAsset, nodeAccount.BondAddress, cosmos.NewUint(10000112500))
+	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(10000112500))
 	bp := NewBondProviders(nodeAccount.NodeAddress)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
@@ -398,7 +398,6 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
-	// expectedBond := helper.nodeAccount.Bond.Sub(cosmos.NewUint(common.One * 2).Add(BNBGasFeeSingleton[0].Amount).MulUint64(3).QuoUint64(2))
 	expectedBond := cosmos.NewUint(9699945439)
 	// valid outbound message, with event, with txout
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
@@ -406,7 +405,7 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 	c.Assert(err, IsNil)
 	na, err := helper.keeper.GetNodeAccount(helper.ctx, helper.nodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
@@ -433,7 +432,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldB
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
@@ -468,7 +467,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 	outMsg := NewMsgOutboundTx(tx, tx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 
@@ -530,7 +529,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expected %s, got %s", expectedBond, naBond))
 }
@@ -583,7 +582,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasPer
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expected %s, got %s", expectedBond, naBond))
 }
@@ -636,7 +635,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expected %s, got %s", expectedBond, naBond))
 }

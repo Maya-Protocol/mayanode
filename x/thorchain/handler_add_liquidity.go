@@ -85,7 +85,7 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
-	if LIQUIDITY_POOLS.Contains(msg.Asset) {
+	if LiquidityPools.Contains(msg.Asset) {
 		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.RuneAddress)
 		if err != nil {
 			return ErrInternal(err, "failed to get LP")
@@ -127,7 +127,7 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 				}
 			}
 
-			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.RuneAddress))
 			}
@@ -539,7 +539,7 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
 		}
 		// Recalculate bond provided to node if lp is bonder
-		if LIQUIDITY_POOLS.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
+		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
 			if err != nil {
 				ctx.Logger().Error("fail to get bonded node account of LP %s", su.RuneAddress)
@@ -553,7 +553,6 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 			addedUnits := su.Units.Sub(originalUnits)
 			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
 			bondEvent := NewEventBond(addedBond, BondPaid, tx)
-			na.Bond = na.Bond.Add(addedBond)
 
 			from, err := su.RuneAddress.AccAddress()
 			if err != nil {
@@ -597,7 +596,7 @@ func (h AddLiquidityHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint
 		if na.Status != NodeActive {
 			continue
 		}
-		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return cosmos.ZeroUint(), err
 		}

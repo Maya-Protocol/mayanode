@@ -164,7 +164,7 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	bp := NewBondProviders(nodeAccount.NodeAddress)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
@@ -329,7 +329,6 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
-	// expectedBond := helper.nodeAccount.Bond.Sub(cosmos.NewUint(common.One * 2).Add(BNBGasFeeSingleton[0].Amount).MulUint64(3).QuoUint64(2))
 	expectedBond := cosmos.NewUint(9699832939)
 	// valid refund message, with event, with txout
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
@@ -337,7 +336,7 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 	c.Assert(err, IsNil)
 	na, err := helper.keeper.GetNodeAccount(helper.ctx, helper.nodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
@@ -364,7 +363,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
@@ -399,7 +398,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 	outMsg := NewMsgRefundTx(tx, tx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount, LIQUIDITY_POOLS)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 

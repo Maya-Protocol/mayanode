@@ -320,7 +320,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 			continue
 		}
 
-		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			ctx.Logger().Error("fail to get liquiditybond for node account:", na)
 		}

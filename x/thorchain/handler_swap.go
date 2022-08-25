@@ -181,7 +181,11 @@ func (h SwapHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint, error)
 		if na.Status != NodeActive {
 			continue
 		}
-		total = total.Add(na.Bond)
+		naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		total = total.Add(naBond)
 	}
 	return total, nil
 }

@@ -75,6 +75,7 @@ var (
 	NewTssKeysignFailVoter     = types.NewTssKeysignFailVoter
 	SetupConfigForTest         = types.SetupConfigForTest
 	NewChainContract           = types.NewChainContract
+	LiquidityPools             = types.LiquidityPools
 )
 
 type (

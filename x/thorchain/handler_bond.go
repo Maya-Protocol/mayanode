@@ -101,12 +101,12 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a THORChain address: %s", msg.BondAddress.String()))
 	}
 
-	nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
+	nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to calculate node liquidity: %s", nodeAccount.NodeAddress.String()))
 	}
 
-	lpBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, msg.BondAddress, LIQUIDITY_POOLS)
+	lpBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, msg.BondAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to calculate lp liquidity: %s", msg.BondAddress))
 	}
@@ -134,7 +134,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 				return cosmos.ErrUnknownRequest("can't increase operator fee after a provider has bonded")
 			}
 		}
-		// After that it they want to add more bond they have to do it through add_liquidity
+		// After that if they want to add more bond they have to do it through add_liquidity
 	}
 
 	if lpBond.LTE(cosmos.ZeroUint()) {
@@ -241,11 +241,6 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
 	}
 
-	originalRuneBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount, LIQUIDITY_POOLS)
-	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", msg.BondAddress))
-	}
-
 	from, err := msg.BondAddress.AccAddress()
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
@@ -259,7 +254,6 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 			return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", msg.BondAddress))
 		}
 		p := NewBondProvider(nodeOpBondAddr)
-		p.Bond = originalRuneBond
 		bp.Providers = append(bp.Providers, p)
 	}
 
@@ -268,7 +262,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 	liquidityBond := cosmos.ZeroUint()
 	lps := LiquidityProviders{}
 	if b := bp.Get(from); len(bp.Providers) == 0 || !b.IsEmpty() && !b.HasBonded() {
-		lps, err = h.mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, msg.BondAddress)
+		lps, err = h.mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, msg.BondAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get lps for signer: %s", msg.NodeAddress))
 		}

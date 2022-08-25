@@ -22,6 +22,7 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
   create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
   NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
+  NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain --pubkey --keyring-backend=file | thornode pubkey)
   init_chain "$NODE_ADDRESS"
 
   if [ "$PEER" != "none" ]; then
@@ -54,24 +55,25 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
 
     # switch the BNB bond to native RUNE
     "$(dirname "$0")/mock/switch.sh" $BINANCE "$ADDRESS" "$NODE_ADDRESS" $PEER
-
     sleep 30 # wait for thorchain to register the new node account
 
-    printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000000000 RUNE "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes
-
-    # send bond
-
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000000000 RUNE "add:$ADDRESS:BNB.BNB" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto'; do
+      sleep 5
+    done
+    $(dirname "$0")/mock/transfer.sh 127.0.0.1 $ADDRESS $BNB_INBOUND_ADDRESS 100000000000000 BNB add:BNB.BNB:$NODE_ADDRESS
     sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
 
-    NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain --pubkey --keyring-backend=file | thornode pubkey)
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 RUNE "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto'; do
+      sleep 5
+    done
+    sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
+
     VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 
     # set node keys
     until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
-
-    # add IP address
     sleep 10 # wait for thorchain to commit a block
 
     if [ "$NET" = "mocknet" ]; then

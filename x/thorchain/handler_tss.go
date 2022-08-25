@@ -106,12 +106,16 @@ func (h TssHandler) validateSigner(ctx cosmos.Context, signer cosmos.AccAddress)
 	if nodeSigner.Status != NodeActive && nodeSigner.Status != NodeReady {
 		return fmt.Errorf("invalid signer status(%s)", nodeSigner.Status)
 	}
+	nodeSignerBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeSigner)
+	if err != nil {
+		return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+	}
 	// ensure we have enough rune
 	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
 	if minBond < 0 || err != nil {
 		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 	}
-	if nodeSigner.Bond.LT(cosmos.NewUint(uint64(minBond))) {
+	if nodeSignerBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return fmt.Errorf("signer doesn't have enough rune")
 	}
 	return nil
@@ -254,6 +258,12 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 				if err != nil {
 					return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
 				}
+
+				naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+				if err != nil {
+					return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+				}
+
 				if na.Status == NodeActive {
 					failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 						telemetry.NewLabel("reason", "failed_keygen"),
@@ -283,11 +293,11 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 
 					// TODO(@cizin): Subtract bond from lp assets also.
 					slashBond := reserveVault.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
-					if slashBond.GT(na.Bond) {
-						slashBond = na.Bond
+					if slashBond.GT(naBond) {
+						slashBond = naBond
 					}
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-					na.Bond = common.SafeSub(na.Bond, slashBond)
+					naBond = common.SafeSub(naBond, slashBond)
 					totalSlash = totalSlash.Add(slashBond)
 					coin := common.NewCoin(common.RuneNative, slashBond)
 					if !coin.Amount.IsZero() {

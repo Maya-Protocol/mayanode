@@ -1,12 +1,12 @@
 //go:build !mocknet && !stagenet
 // +build !mocknet,!stagenet
 
-package thorchain
+package types
 
 import (
 	"gitlab.com/mayachain/thornode/common"
 )
 
-var LIQUIDITY_POOLS = common.Assets{
+var LiquidityPools = common.Assets{
 	common.BTCAsset,
 }

@@ -268,8 +268,6 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cos
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return refundBondV88(ctx, tx, acc, nodeAcc, mgr)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
 	default:
 		return errBadVersion
 	}
@@ -311,13 +309,13 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return fmt.Errorf("fail to get total ygg value in RUNE: %w", err)
 	}
 
-	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
 	}
 
 	if nodeBond.LT(yggRune) {
-		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeAcc.Bond)
+		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeBond)
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
@@ -327,7 +325,7 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
 	provider := bp.Get(acc)
 
-	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), LIQUIDITY_POOLS)
+	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 	}
@@ -992,9 +990,13 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			}
 			yggs = append(yggs, ygg)
 		}
+		nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+		if err != nil {
+			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
 		telemetry.SetGaugeWithLabels(
 			[]string{"thornode", "node", "bond"},
-			telem(cosmos.NewUint(node.Bond.Uint64())),
+			telem(cosmos.NewUint(nodeBond.Uint64())),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String()), telemetry.NewLabel("status", node.Status.String())},
 		)
 		pts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, node.NodeAddress)
@@ -1213,7 +1215,7 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
 	liquidityBond := cosmos.ZeroUint()
 
-	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, address)
+	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
 	if err != nil {
 		return nil, cosmos.ZeroUint(), ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
@@ -1259,7 +1261,7 @@ func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosm
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
 
-	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, address)
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
 	if err != nil {
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
