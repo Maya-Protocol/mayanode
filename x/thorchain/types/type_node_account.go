@@ -56,7 +56,7 @@ func NewBondProviders(acc cosmos.AccAddress) BondProviders {
 func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{
 		BondAddress: acc,
-		Bond:        cosmos.ZeroUint(),
+		Bonded:      false,
 	}
 }
 

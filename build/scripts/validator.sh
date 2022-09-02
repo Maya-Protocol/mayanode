@@ -53,17 +53,17 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     gen_bnb_address
     ADDRESS=$(cat ~/.bond/address.txt)
 
-    # switch the BNB bond to native RUNE
-    "$(dirname "$0")/mock/switch.sh" $BINANCE "$ADDRESS" "$NODE_ADDRESS" $PEER
-    sleep 30 # wait for thorchain to register the new node account
-
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000000000 RUNE "add:$ADDRESS:BNB.BNB" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto'; do
+    # add liqudity for bond
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 10000000000 rune "add:BNB.BNB:$ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
-    $(dirname "$0")/mock/transfer.sh 127.0.0.1 $ADDRESS $BNB_INBOUND_ADDRESS 100000000000000 BNB add:BNB.BNB:$NODE_ADDRESS
-    sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
+    sleep 30 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
 
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 RUNE "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto'; do
+    "$(dirname "$0")/mock/add.sh" binance $PEER $ADDRESS $NODE_ADDRESS 1000000000000 BNB
+    sleep 20
+
+    # bond our liquidity
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 RUNE "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' > log && grep -v 'out of gas' log; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number

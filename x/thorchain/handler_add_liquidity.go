@@ -95,15 +95,18 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 		if !lp.NodeBondAddress.Empty() {
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
 			if err != nil {
+				ctx.Logger().Error("failed to get node account for lbp")
 				return ErrInternal(err, "failed to get node account for lbp")
 			}
 
 			if na.Status == NodeReady {
+				ctx.Logger().Error("cannot add bond while node is ready status")
 				return ErrInternal(err, "cannot add bond while node is ready status")
 			}
 
 			if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
 				if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+					ctx.Logger().Error("bonding has been paused")
 					return ErrInternal(err, "bonding has been paused")
 				}
 			}
