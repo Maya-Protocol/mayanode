@@ -166,7 +166,7 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
 		}
 		// Recalculate bond provided to node if lp is bonder
-		if LIQUIDITY_POOLS.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
+		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
 			if err != nil {
 				ctx.Logger().Error("fail to get bonded node account of LP %s", su.RuneAddress)
@@ -176,8 +176,6 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 			if err != nil {
 				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.RuneAddress)
 			}
-			// Adjust rewards before adding new bond
-			bp.Adjust(na.Bond)
 
 			addedUnits := su.Units.Sub(originalUnits)
 			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
