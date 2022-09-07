@@ -73,7 +73,7 @@ func (m *MockAddLiquidityKeeper) AddOwnership(ctx cosmos.Context, coin common.Co
 	return nil
 }
 
-func (m *MockAddLiquidityKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+func (m *MockAddLiquidityKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return m.activeNodeAccountBond, nil
 }
 

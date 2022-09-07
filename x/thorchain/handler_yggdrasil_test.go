@@ -95,23 +95,27 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	version := GetCurrentVersion()
 	keeper := newYggdrasilTestKeeper(k)
 
-	// test pool
-	pool := NewPool()
-	pool.Asset = common.BNBAsset
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	c.Assert(keeper.SetPool(ctx, pool), IsNil)
-
 	// active account
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.Bond = cosmos.NewUint(100 * common.One)
-	FundModule(c, ctx, k, BondName, nodeAccount.Bond.Uint64())
+	nodeBond := cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
+	SetupLiquidityBondForTest(c, ctx, keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, nodeBond)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
+	calcNodeBond, err := keeper.CalcNodeLiquidityBond(ctx, nodeAccount)
+	c.Assert(err, IsNil)
+	c.Assert(calcNodeBond.Equal(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
 
 	constAccessor := constants.GetConstantValues(version)
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.validatorMgr = newValidatorMgrV80(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	mgr.validatorMgr = newValidatorMgrV87(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
 	c.Assert(mgr.ValidatorMgr().BeginBlock(ctx, constAccessor, nil), IsNil)
 	asgardVault := GetRandomVault()
@@ -124,6 +128,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	yggdrasilVault.Type = YggdrasilVault
 	yggdrasilVault.Status = ActiveVault
 	yggdrasilVault.Membership = []string{yggdrasilVault.PubKey.String()}
+	yggdrasilVault.Coins = append(yggdrasilVault.Coins, common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One*100)))
 	c.Assert(keeper.SetVault(ctx, yggdrasilVault), IsNil)
 
 	return yggdrasilHandlerTestHelper{
@@ -230,18 +235,18 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 		{
 			name: "yggdrasil return fund to asgard but to address is not asgard should be slashed",
 			messageCreator: func(helper yggdrasilHandlerTestHelper) cosmos.Msg {
-				fromAddr, _ := helper.yggVault.PubKey.GetAddress(common.BNBChain)
+				fromAddr, _ := helper.yggVault.PubKey.GetAddress(common.BTCChain)
 				coins := common.Coins{
-					common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
+					common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One)),
 					common.NewCoin(common.RuneAsset(), cosmos.NewUint(common.One)),
 				}
 				tx := common.Tx{
 					ID:          GetRandomTxHash(),
-					Chain:       common.BNBChain,
+					Chain:       common.BTCChain,
 					FromAddress: fromAddr,
-					ToAddress:   GetRandomBNBAddress(),
+					ToAddress:   GetRandomBTCAddress(),
 					Coins:       coins,
-					Gas:         BNBGasFeeSingleton,
+					Gas:         BTCGasFeeSingleton,
 					Memo:        "yggdrasil-:30",
 				}
 				return NewMsgYggdrasil(tx, helper.yggVault.PubKey, 12, false, coins, helper.nodeAccount.NodeAddress)
@@ -251,10 +256,12 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 			},
 			expectedResult: nil,
 			validator: func(helper yggdrasilHandlerTestHelper, msg cosmos.Msg, result *cosmos.Result, c *C) {
-				expectedBond := cosmos.NewUint(9398425586)
+				expectedBond := cosmos.NewUint(100 * common.One)
 				na, err := helper.keeper.GetNodeAccountByPubKey(helper.ctx, helper.yggVault.PubKey)
 				c.Assert(err, IsNil)
-				c.Assert(na.Bond.Equal(expectedBond), Equals, true, Commentf("%d/%d", na.Bond.Uint64(), expectedBond.Uint64()))
+				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
+				c.Assert(err, IsNil)
+				c.Assert(calcNodeBond.LT(expectedBond), Equals, true, Commentf("%d/%d", calcNodeBond.Uint64(), expectedBond.Uint64()))
 			},
 		},
 		{

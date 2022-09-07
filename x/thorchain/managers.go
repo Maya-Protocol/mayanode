@@ -110,7 +110,6 @@ type Slasher interface {
 	HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error
 	LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error
 	LackSigning(ctx cosmos.Context, mgr Manager) error
-	SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
 	SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
 	SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error
 	IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
@@ -319,8 +318,6 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 		return newValidatorMgrV87(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.84.0")):
 		return newValidatorMgrV84(keeper, networkMgr, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("0.80.0")):
-		return newValidatorMgrV80(keeper, networkMgr, txOutStore, eventMgr), nil
 
 	}
 	return nil, errInvalidVersion

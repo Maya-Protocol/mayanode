@@ -103,7 +103,13 @@ func newTssHandlerTestHelper(c *C) tssHandlerTestHelper {
 	FundModule(c, ctx, k, BondName, 500)
 	// active account
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.Bond = cosmos.NewUint(100 * common.One)
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeAccount), IsNil)
 
 	mgr := NewDummyMgr()
@@ -118,7 +124,14 @@ func newTssHandlerTestHelper(c *C) tssHandlerTestHelper {
 	c.Assert(err, IsNil)
 	nodeReady := GetRandomValidatorNode(NodeReady)
 	nodeReady.NodeAddress = signer
-	nodeReady.Bond = cosmos.NewUint(1000000 * common.One)
+	nodeReadyBond := cosmos.NewUint(1000000 * common.One)
+	bp = NewBondProviders(nodeReady.NodeAddress)
+	acc, err = nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, nodeReadyBond)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeReady), IsNil)
 	keygenBlock := NewKeygenBlock(common.BlockHeight(ctx))
 	keygenBlock.Keygens = []Keygen{
@@ -519,7 +532,9 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				pubKey := helper.members[3]
 				na, err := helper.keeper.GetNodeAccountByPubKey(helper.ctx, pubKey)
 				c.Assert(err, IsNil)
-				c.Assert(na.Bond.Equal(cosmos.ZeroUint()), Equals, true)
+				naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
+				c.Assert(err, IsNil)
+				c.Assert(naBond.Equal(cosmos.ZeroUint()), Equals, true)
 				jail, err := helper.keeper.GetNodeAccountJail(helper.ctx, na.NodeAddress)
 				c.Assert(err, IsNil)
 				c.Check(jail.ReleaseHeight > 0, Equals, true)

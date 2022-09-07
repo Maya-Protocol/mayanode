@@ -15,10 +15,14 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 var bnbSingleTxFee = cosmos.NewUint(37500)
+var btcSingleTxFee = cosmos.NewUint(50)
 
 // Gas Fees
 var BNBGasFeeSingleton = common.Gas{
 	{Asset: common.BNBAsset, Amount: bnbSingleTxFee},
+}
+var BTCGasFeeSingleton = common.Gas{
+	{Asset: common.BTCAsset, Amount: btcSingleTxFee},
 }
 
 type ThorchainSuite struct{}
@@ -126,6 +130,13 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	var existingValidators []string
 	for i := 0; i <= 3; i++ {
 		na := GetRandomValidatorNode(NodeActive)
+		bp := NewBondProviders(na.NodeAddress)
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp.Providers = append(bp.Providers, NewBondProvider(acc))
+		bp.Providers[0].Bonded = true
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		addresses[i] = na.NodeAddress
 		na.SignerMembership = common.PubKeys{vault.PubKey}.Strings()
 		if i == 0 { // give the first node account slash points
@@ -145,12 +156,19 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 
 	// create new node account to rotate in
 	na := GetRandomValidatorNode(NodeReady)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 
 	// trigger marking bad actors as well as a keygen
 	rotateHeight := consts.GetInt64Value(constants.ChurnInterval) + vault.BlockHeight
 	ctx = ctx.WithBlockHeight(rotateHeight)
-	valMgr := newValidatorMgrV80(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	valMgr := newValidatorMgrV87(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(valMgr.BeginBlock(ctx, consts, existingValidators), IsNil)
 
 	// check we've created a keygen, with the correct members
@@ -256,6 +274,11 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		TransactionSize:    1,
 		TransactionFeeRate: bnbSingleTxFee.Uint64(),
 	}), IsNil)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BTCChain, NetworkFee{
+		Chain:              common.BTCChain,
+		TransactionSize:    70,
+		TransactionFeeRate: btcSingleTxFee.Uint64(),
+	}), IsNil)
 
 	// create active asgard vault
 	asgard := GetRandomVault()
@@ -283,12 +306,14 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(50*common.One), cosmos.NewUint(11*common.One), lp1, lp1asset, GetRandomTx(), false, consts)
 	c.Assert(err, IsNil)
+
 	lp2 := GetRandomRUNEAddress() // liquidity provider 2
 	lp2asset := GetRandomBNBAddress()
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp2, lp2asset, GetRandomTx(), false, consts)
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(20*common.One), cosmos.NewUint(4*common.One), lp2, lp2asset, GetRandomTx(), false, consts)
 	c.Assert(err, IsNil)
+
 	lp3 := GetRandomRUNEAddress() // liquidity provider 3
 	lp3asset := GetRandomBNBAddress()
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp3, lp3asset, GetRandomTx(), false, consts)
@@ -302,8 +327,8 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	lp5 := GetRandomTHORAddress() // Rune only
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), lp5, common.NoAddress, GetRandomTx(), false, consts)
 	c.Assert(err, IsNil)
-	lp6Asset := GetRandomBTCAddress() // BTC only
 
+	lp6Asset := GetRandomBTCAddress() // BTC only
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), common.NoAddress, lp6Asset, GetRandomTx(), false, consts)
 	c.Assert(err, IsNil)
 
@@ -329,14 +354,41 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	bonders := make(NodeAccounts, bonderCount)
 	for i := 1; i <= bonderCount; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(1_000_000 * uint64(i) * common.One)
-		FundModule(c, ctx, mgr.Keeper(), BondName, na.Bond.Uint64())
+		naBond := cosmos.NewUint(1_000_000 * uint64(i) * common.One)
+		bp := NewBondProviders(na.NodeAddress)
+		var acc cosmos.AccAddress
+		var lp LiquidityProvider
+		switch i {
+		case 1:
+			acc, err = lp1.AccAddress()
+			c.Assert(err, IsNil)
+			lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, lp1)
+			c.Assert(err, IsNil)
+			break
+		case 2:
+			acc, err = lp2.AccAddress()
+			c.Assert(err, IsNil)
+			lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, lp2)
+			c.Assert(err, IsNil)
+			break
+		case 3:
+			acc, err = lp3.AccAddress()
+			c.Assert(err, IsNil)
+			lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, lp3)
+			c.Assert(err, IsNil)
+		}
+		lp.NodeBondAddress = na.NodeAddress
+		mgr.Keeper().SetLiquidityProvider(ctx, lp)
+		c.Assert(err, IsNil)
+		bp.Providers = append(bp.Providers, NewBondProvider(acc))
+		bp.Providers[0].Bonded = true
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 		bonders[i-1] = na
 
 		// Add bond to asgard
 		asgard.AddFunds(common.Coins{
-			common.NewCoin(common.RuneAsset(), na.Bond),
+			common.NewCoin(common.RuneAsset(), naBond),
 		})
 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
 
@@ -345,10 +397,10 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		ygg.PubKey = na.PubKeySet.Secp256k1
 		ygg.Type = YggdrasilVault
 		ygg.AddFunds(common.Coins{
-			common.NewCoin(common.RuneAsset(), bnbPool.BalanceRune.QuoUint64(uint64(bonderCount))),
-			common.NewCoin(common.BNBAsset, bnbPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-			common.NewCoin(common.RuneAsset(), boltPool.BalanceRune.QuoUint64(uint64(bonderCount))),
-			common.NewCoin(boltAsset, boltPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
+			common.NewCoin(common.RuneAsset(), bnbPool.BalanceRune.QuoUint64(3)),
+			common.NewCoin(common.BNBAsset, bnbPool.BalanceAsset.QuoUint64(3)),
+			common.NewCoin(common.RuneAsset(), boltPool.BalanceRune.QuoUint64(3)),
+			common.NewCoin(boltAsset, boltPool.BalanceAsset.QuoUint64(3)),
 		})
 		c.Assert(mgr.Keeper().SetVault(ctx, ygg), IsNil)
 	}
@@ -373,7 +425,7 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	for idx, bonder := range bonders {
 		na, err := mgr.Keeper().GetNodeAccount(ctx, bonder.NodeAddress)
 		c.Assert(err, IsNil)
-		bonders[idx].Bond = na.Bond
+		bonders[idx].Reward = na.Reward
 	}
 	// make sure all yggdrasil vault get recalled
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
@@ -473,13 +525,20 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 	for i := 1; i <= bonderCount; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		na.ActiveBlockHeight = 5
-		na.Bond = cosmos.NewUint(1_000_000 * uint64(i) * common.One)
+		naBond := cosmos.NewUint(1_000_000 * uint64(i) * common.One)
+		bp := NewBondProviders(na.NodeAddress)
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp.Providers = append(bp.Providers, NewBondProvider(acc))
+		bp.Providers[0].Bonded = true
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 		bonders[i-1] = na
 
 		// Add bond to asgard
 		asgard.AddFunds(common.Coins{
-			common.NewCoin(common.RuneAsset(), na.Bond),
+			common.NewCoin(common.RuneAsset(), naBond),
 		})
 		asgard.Membership = append(asgard.Membership, na.PubKeySet.Secp256k1.String())
 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)

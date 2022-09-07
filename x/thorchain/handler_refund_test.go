@@ -123,16 +123,25 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	ctx = ctx.WithBlockHeight(1023)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	// pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	// pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	// pool.LPUnits = pool.BalanceRune
+	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
 	asgardVault := GetRandomVault()
 	asgardVault.Membership = []string{asgardVault.PubKey.String()}
+	asgardVault.Coins = common.NewCoins(
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.RuneAsset(), cosmos.NewUint(200*common.One)),
+	)
 	addr, err := asgardVault.PubKey.GetAddress(common.BNBChain)
 	yggVault := GetRandomVault()
 	yggVault.Membership = []string{yggVault.PubKey.String()}
+	yggVault.Coins = common.NewCoins(
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.RuneAsset(), cosmos.NewUint(200*common.One)),
+	)
 	c.Assert(err, IsNil)
 
 	tx := NewObservedTx(common.Tx{
@@ -150,16 +159,20 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 
 	mgr := NewDummyMgrWithKeeper(keeperTestHelper)
 	mgr.slasher = newSlasherV89(keeperTestHelper, NewDummyEventMgr())
+	c.Assert(keeperTestHelper.SetPool(ctx, pool), IsNil)
 
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
-	nodeAccount.Bond = cosmos.NewUint(100 * common.One)
-	FundModule(c, ctx, k, BondName, nodeAccount.Bond.Uint64())
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 	nodeAccount.PubKeySet = common.NewPubKeySet(yggVault.PubKey, yggVault.PubKey)
+	c.Assert(keeperTestHelper.Keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperTestHelper.SetNodeAccount(ctx, nodeAccount), IsNil)
-
-	c.Assert(keeperTestHelper.SetPool(ctx, pool), IsNil)
 
 	voter := NewObservedTxVoter(tx.Tx.ID, make(ObservedTxs, 0))
 	voter.Add(tx, nodeAccount.NodeAddress)
@@ -316,19 +329,16 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
-	// expectedBond := helper.nodeAccount.Bond.Sub(cosmos.NewUint(common.One * 2).Add(BNBGasFeeSingleton[0].Amount).MulUint64(3).QuoUint64(2))
-	expectedBond := cosmos.NewUint(9699945439)
-	expectedVaultTotalReserve := cosmos.NewUint(7766279631552373170)
-	// valid outbound message, with event, with txout
+	expectedBond := cosmos.NewUint(9699832939)
+	// valid refund message, with event, with txout
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
 	na, err := helper.keeper.GetNodeAccount(helper.ctx, helper.nodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Assert(na.Bond.Equal(expectedBond), Equals, true, Commentf("%d/%d", na.Bond.Uint64(), expectedBond.Uint64()))
-	newReserve := helper.keeper.GetRuneBalanceOfModule(helper.ctx, ReserveName)
-	c.Log(newReserve.String())
-	c.Assert(newReserve.Equal(expectedVaultTotalReserve), Equals, true)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
+	c.Assert(err, IsNil)
+	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
 
 func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSlashed(c *C) {
@@ -341,21 +351,21 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 		Chain: common.BNBChain,
 		Coins: common.Coins{
 			common.NewCoin(common.RuneAsset(), cosmos.NewUint(1*common.One)),
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
-	expectedBond := cosmos.NewUint(9700704420)
+	expectedBond := cosmos.NewUint(9702085444)
 	// slash one BNB and one rune
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	na, err := helper.keeper.GetNodeAccount(helper.ctx, helper.nodeAccount.NodeAddress)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(na.Bond.Equal(expectedBond), Equals, true, Commentf("Bond: %d != %d", na.Bond.Uint64(), expectedBond.Uint64()))
+	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 }
 
 func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSlash(c *C) {
@@ -376,25 +386,25 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
 
-	expectedBond := cosmos.NewUint(9700704420)
+	expectedBond := cosmos.NewUint(9702085444)
+
 	// expected 0.5 slashed RUNE be added to reserve
-	expectedVaultTotalReserve := cosmos.NewUint(7766279631552877459)
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	poolBNB := common.SafeSub(pool.BalanceAsset, cosmos.NewUint(common.One).Add(BNBGasFeeSingleton[0].Amount))
 
-	// given the outbound tx doesn't have relevant OservedTxVoter in system , thus it should be slashed with 1.5 * the full amount of assets
+	// given the outbound tx doesn't have relevant OservedTxVoter in system ,
+	// thus it should be slashed with 1.5 * the full amount of assets
 	outMsg := NewMsgRefundTx(tx, tx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
-	na, err := helper.keeper.GetNodeAccount(helper.ctx, helper.nodeAccount.NodeAddress)
+	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, helper.nodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(na.Bond.Equal(expectedBond), Equals, true, Commentf("Bond: %d != %d", na.Bond.Uint64(), expectedBond.Uint64()))
+	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 
-	newReserve := helper.keeper.GetRuneBalanceOfModule(helper.ctx, ReserveName)
-	c.Assert(newReserve.Equal(expectedVaultTotalReserve), Equals, true)
+	// Balance shouldn't change
 	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(10100933578)), Equals, true, Commentf("%d/%d", pool.BalanceRune.Uint64(), cosmos.NewUint(10149884125).Uint64()))
-	c.Assert(pool.BalanceAsset.Equal(poolBNB), Equals, true, Commentf("%s/%s", pool.BalanceAsset, poolBNB))
+	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(9999887500)), Equals, true, Commentf("expect %s, got %s", cosmos.NewUint(9999887500), pool.BalanceRune))
+	c.Assert(pool.BalanceAsset.Equal(poolBNB), Equals, true, Commentf("expected %s, got %s", poolBNB, pool.BalanceAsset))
 }

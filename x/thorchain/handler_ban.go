@@ -95,6 +95,10 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 	if err := banner.Valid(); err != nil {
 		return nil, err
 	}
+	bannerBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, banner)
+	if err != nil {
+		return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+	}
 
 	active, err := h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
@@ -115,10 +119,10 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 		}
 		slashAmount := cosmos.NewUint(uint64(minBond)).QuoUint64(1000)
-		if slashAmount.GT(banner.Bond) {
-			slashAmount = banner.Bond
+		if slashAmount.GT(bannerBond) {
+			slashAmount = bannerBond
 		}
-		banner.Bond = common.SafeSub(banner.Bond, slashAmount)
+		h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
 
 		coin := common.NewCoin(common.RuneNative, slashAmount)
 		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {

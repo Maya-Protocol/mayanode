@@ -74,7 +74,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	for _, na := range nodeAccs {
-		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return err
 		}
@@ -93,7 +93,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 		minBond = mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 	}
 
-	naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+	naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
 	if err != nil {
 		return err
 	}
@@ -414,7 +414,7 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 			continue
 		}
 
-		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
 		if naBond.IsZero() {
 			continue
 		}

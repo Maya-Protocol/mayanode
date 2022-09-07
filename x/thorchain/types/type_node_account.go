@@ -56,7 +56,7 @@ func NewBondProviders(acc cosmos.AccAddress) BondProviders {
 func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{
 		BondAddress: acc,
-		Bond:        cosmos.ZeroUint(),
+		Bonded:      false,
 	}
 }
 
@@ -131,7 +131,7 @@ func (m *NodeAccount) Equals(n1 NodeAccount) bool {
 		m.PubKeySet.Equals(n1.PubKeySet) &&
 		m.ValidatorConsPubKey == n1.ValidatorConsPubKey &&
 		m.BondAddress.Equals(n1.BondAddress) &&
-		m.Bond.Equal(n1.Bond) &&
+		m.Reward.Equal(n1.Reward) &&
 		m.GetVersion().Equals(n1.GetVersion()) {
 		return true
 	}
@@ -145,7 +145,7 @@ func (m *NodeAccount) String() string {
 	sb.WriteString("status:" + m.Status.String() + "\n")
 	sb.WriteString("node pubkeys:" + m.PubKeySet.String() + "\n")
 	sb.WriteString("validator consensus pub key:" + m.ValidatorConsPubKey + "\n")
-	sb.WriteString("bond:" + m.Bond.String() + "\n")
+	sb.WriteString("reward:" + m.Reward.String() + "\n")
 	sb.WriteString("version:" + m.Version + "\n")
 	sb.WriteString("bond address:" + m.BondAddress.String() + "\n")
 	sb.WriteString("requested to leave:" + strconv.FormatBool(m.RequestedToLeave) + "\n")
@@ -305,40 +305,6 @@ func (bp *BondProviders) Remove(acc cosmos.AccAddress) bool {
 		}
 	}
 	return false
-}
-
-// realigns the bond providers relative to the node bond
-func (bp *BondProviders) Adjust(nodeBond cosmos.Uint) {
-	totalBond := cosmos.ZeroUint()
-	if len(bp.Providers) == 0 {
-		// no adjustment needed
-		return
-	}
-
-	for _, provider := range bp.Providers {
-		totalBond = totalBond.Add(provider.Bond)
-	}
-
-	if totalBond.Equal(nodeBond) {
-		// no adjustment needed
-		return
-	}
-
-	// deduct node operator fee from income
-	fee := cosmos.ZeroUint()
-	if totalBond.LT(nodeBond) {
-		surplus := common.SafeSub(nodeBond, totalBond)
-		fee = common.GetSafeShare(bp.NodeOperatorFee, cosmos.NewUint(10000), surplus)
-	}
-	nodeBond = common.SafeSub(nodeBond, fee)
-
-	for i := range bp.Providers {
-		bond := bp.Providers[i].Bond
-		bp.Providers[i].Bond = common.GetSafeShare(bond, totalBond, nodeBond)
-		if i == 0 { // first bond provider is node operator
-			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(fee)
-		}
-	}
 }
 
 // HasProviderBonded: Checks if a bond provider (not the operator) has bonded to the node

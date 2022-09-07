@@ -71,29 +71,29 @@ func (s *KeeperVaultSuite) TestVaultSorBySecurity(c *C) {
 
 	// Add node accounts
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(100 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na1.BondAddress, cosmos.NewUint(100*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	na2 := GetRandomValidatorNode(NodeActive)
-	na2.Bond = cosmos.NewUint(200 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na2.BondAddress, cosmos.NewUint(200*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na2), IsNil)
 	na3 := GetRandomValidatorNode(NodeActive)
-	na3.Bond = cosmos.NewUint(300 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na3.BondAddress, cosmos.NewUint(300*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na3), IsNil)
 	na4 := GetRandomValidatorNode(NodeActive)
-	na4.Bond = cosmos.NewUint(400 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na4.BondAddress, cosmos.NewUint(400*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na4), IsNil)
 	na5 := GetRandomValidatorNode(NodeActive)
-	na5.Bond = cosmos.NewUint(500 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na5.BondAddress, cosmos.NewUint(500*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na5), IsNil)
 	na6 := GetRandomValidatorNode(NodeActive)
-	na6.Bond = cosmos.NewUint(600 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na6.BondAddress, cosmos.NewUint(600*common.One))
 	c.Assert(k.SetNodeAccount(ctx, na6), IsNil)
 
 	// Create Pools
-	pool1 := NewPool()
-	pool1.Asset = common.BNBAsset
-	pool1.BalanceRune = cosmos.NewUint(common.One * 100)
-	pool1.BalanceAsset = cosmos.NewUint(common.One * 100)
+	pool1, err := k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	pool1.BalanceRune = pool1.BalanceRune.Add(cosmos.NewUint(common.One * 100))
+	pool1.BalanceAsset = pool1.BalanceAsset.Add(cosmos.NewUint(common.One * 100))
 	c.Assert(k.SetPool(ctx, pool1), IsNil)
 
 	// Create three vaults

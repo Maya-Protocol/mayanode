@@ -176,7 +176,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		}
 		// Get the 1.5x only for verification for unbond.
 		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
-		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return err
 		}
@@ -232,7 +232,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 					return ErrInternal(err, "fail to unbond")
 				}
-				removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress))
+				removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String()))
 			}
 
 		} else {
@@ -240,7 +240,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
-			removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress))
+			removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String()))
 
 			// remove bond provider (if bond is now zero)
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
@@ -248,7 +248,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
 			}
 			provider := bp.Get(msg.BondProviderAddress)
-			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress), LIQUIDITY_POOLS)
+			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 			}
@@ -264,7 +264,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
-		removeBondAddress(ctx, h.mgr, common.Address(from))
+		removeBondAddress(ctx, h.mgr, common.Address(from.String()))
 
 	}
 

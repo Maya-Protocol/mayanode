@@ -129,6 +129,7 @@ type QueryNodeAccount struct {
 	PubKeySet           common.PubKeySet               `json:"pub_key_set"`
 	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
 	Bond                cosmos.Uint                    `json:"bond"`
+	Reward              cosmos.Uint                    `json:"reward"`
 	ActiveBlockHeight   int64                          `json:"active_block_height"`
 	BondAddress         common.Address                 `json:"bond_address"`
 	StatusSince         int64                          `json:"status_since"`
@@ -147,13 +148,14 @@ type QueryNodeAccount struct {
 }
 
 // NewQueryNodeAccount create a new QueryNodeAccount based on the given node account parameter
-func NewQueryNodeAccount(na NodeAccount) QueryNodeAccount {
+func NewQueryNodeAccount(na NodeAccount, naBond cosmos.Uint) QueryNodeAccount {
 	return QueryNodeAccount{
 		NodeAddress:         na.NodeAddress,
 		Status:              na.Status,
 		PubKeySet:           na.PubKeySet,
 		ValidatorConsPubKey: na.ValidatorConsPubKey,
-		Bond:                na.Bond,
+		Bond:                naBond,
+		Reward:              na.Reward,
 		ActiveBlockHeight:   na.ActiveBlockHeight,
 		BondAddress:         na.BondAddress,
 		StatusSince:         na.StatusSince,

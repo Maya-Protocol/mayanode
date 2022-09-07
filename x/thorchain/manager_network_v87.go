@@ -749,7 +749,11 @@ func (vm *NetworkMgrV87) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint, er
 		return cosmos.ZeroUint(), fmt.Errorf("fail to get all active accounts: %w", err)
 	}
 	for _, node := range nodes {
-		totalBonded = totalBonded.Add(node.Bond)
+		nodeBond, err := vm.k.CalcNodeLiquidityBond(ctx, node)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		totalBonded = totalBonded.Add(nodeBond)
 	}
 	return totalBonded, nil
 }
@@ -849,7 +853,11 @@ func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, err
 	}
 	var total int64
 	for _, item := range nas {
-		if !item.Bond.IsZero() {
+		itemBond, err := k.CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return 0, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		if !itemBond.IsZero() {
 			total++
 		}
 	}

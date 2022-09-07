@@ -91,7 +91,7 @@ type KeeperLiquidityProvider interface {
 	SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders)
 	RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint
-	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, assets common.Assets) (cosmos.Uint, error)
+	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)
 }
 
 type KeeperNodeAccount interface {
@@ -118,7 +118,7 @@ type KeeperNodeAccount interface {
 	ReleaseNodeAccountFromJail(ctx cosmos.Context, addr cosmos.AccAddress) error
 	SetBondProviders(ctx cosmos.Context, _ BondProviders) error
 	GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error)
-	CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error)
+	CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error)
 }
 
 type KeeperObserver interface {

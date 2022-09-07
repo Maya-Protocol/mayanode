@@ -20,6 +20,7 @@ func main() {
 	nw := common.GetCurrentChainNetwork()
 	switch nw {
 	case common.TestNet:
+	case common.MockNet:
 		fmt.Println("THORChain testnet:")
 		config := cosmos.GetConfig()
 		config.SetBech32PrefixForAccount("tthor", "tthorpub")

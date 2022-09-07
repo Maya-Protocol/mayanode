@@ -28,6 +28,8 @@ VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain -a --keyring-backend file)
 NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
+ADDRESS=$(NET=$NET pubkey2address -p $NODE_PUB_KEY | grep BNB | awk '{print $3}')
+echo "Your BNB Address: $ADDRESS"
 
 mkdir -p /tmp/shared
 
@@ -44,13 +46,10 @@ while [ "$(find /tmp/shared -maxdepth 1 -type f -name 'node_*.json' | awk -F/ '{
 done
 
 if [ "$SEED" = "$(hostname)" ]; then
-  echo "Setting THORNode as genesis in genesissss222"
   if [ ! -f ~/.thornode/config/genesis.json ]; then
     # get a list of addresses (thor bech32)
     ADDRS=""
-    echo "in da if"
     for f in /tmp/shared/node_*.json; do
-      echo "found an address"
       ADDRS="$ADDRS,$(awk <"$f" '{print $1}')"
     done
     init_chain "$(echo "$ADDRS" | sed -e 's/^,*//')"
@@ -89,8 +88,11 @@ if [ "$SEED" = "$(hostname)" ]; then
     # for mocknet, add initial balances
     echo "Using NET $NET"
     if [ "$NET" = "mocknet" ]; then
-      echo "Setting up accounts"
+      echo "Adding pool and lp bonder for first node"
+      add_pool "BNB.BNB" 8
+      add_lp "BNB.BNB" $NODE_ADDRESS $ADDRESS 100000000 $NODE_ADDRESS
 
+      echo "Setting up accounts"
       # heimdall accounts
       add_account tthor1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54 rune 5000000000000
       add_account tthor1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257 rune 25000000000100
@@ -104,14 +106,14 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u rune 200000000000000 # pig
 
       # local cluster accounts (1/4 of total maya token)
-      add_account tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej thor.maya 25000000 # cat
-      add_account tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m thor.maya 25000000 # dog
-      add_account tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr thor.maya 25000000 # fox
-      add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u thor.maya 25000000 # pig
+      # add_account tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej thor.maya 25000000 # cat
+      # add_account tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m thor.maya 25000000 # dog
+      # add_account tthor12wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr thor.maya 25000000 # fox
+      # add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u thor.maya 25000000 # pig
 
       reserve 22000000000000000
       # deploy eth contract
-      deploy_eth_contract $ETH_HOST
+      # deploy_eth_contract $ETH_HOST
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
@@ -141,7 +143,7 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     echo "Genesis content"
     cat ~/.thornode/config/genesis.json
-    thornode validate-genesis --trace
+    thornode validate-genesis --trace --log_level debug
   fi
 fi
 

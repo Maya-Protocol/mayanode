@@ -168,7 +168,12 @@ func (vm *validatorMgrV80) splitNext(ctx cosmos.Context, nas NodeAccounts, asgar
 	// distribution between asgard vaults is somewhat close to each other,
 	// while still maintain that each asgard has the same number of members
 	sort.SliceStable(nas, func(i, j int) bool {
-		return nas[i].Bond.GT(nas[j].Bond)
+		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[i])
+		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[j])
+		if err != nil {
+			return false
+		}
+		return iBond.GT(jBond)
 	})
 
 	groups := make([]NodeAccounts, group_num)
@@ -453,7 +458,12 @@ func (vm *validatorMgrV80) getChangedNodes(ctx cosmos.Context, activeNodes NodeA
 
 // payNodeAccountBondAward pay
 func (vm *validatorMgrV80) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager) error {
-	if na.ActiveBlockHeight == 0 || na.Bond.IsZero() {
+	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+	if err != nil {
+		return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+	}
+
+	if na.ActiveBlockHeight == 0 || naBond.IsZero() {
 		return nil
 	}
 	// The node account seems to have become a non active node account.
@@ -477,7 +487,6 @@ func (vm *validatorMgrV80) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 		earnedBlocks = 0
 	}
 
-	naBond := na.Bond
 	if naBond.GT(bondHardCap) {
 		naBond = bondHardCap
 	}
@@ -486,7 +495,7 @@ func (vm *validatorMgrV80) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 	reward = common.GetShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 
 	// Add to their bond the amount rewarded
-	na.Bond = na.Bond.Add(reward)
+	na.Reward = na.Reward.Add(reward)
 
 	// Minus the number of rune THORNode have awarded them
 	network.BondRewardRune = common.SafeSub(network.BondRewardRune, reward)
@@ -659,8 +668,11 @@ func (vm *validatorMgrV80) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 
 	totalEffectiveBond := cosmos.ZeroUint()
 	for _, item := range active {
-		b := item.Bond
-		if item.Bond.GT(bondHardCap) {
+		b, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		if b.GT(bondHardCap) {
 			b = bondHardCap
 		}
 
@@ -695,7 +707,12 @@ func (vm *validatorMgrV80) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manag
 	}
 	// nth * 10 == the amount of the bond we want to send
 	for _, na := range nas {
-		if na.Bond.IsZero() {
+		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+
+		if naBond.IsZero() {
 			continue
 		}
 		if vm.k.VaultExists(ctx, na.PubKeySet.Secp256k1) {
@@ -712,7 +729,7 @@ func (vm *validatorMgrV80) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manag
 		if nth >= 9 { // cap at 10
 			nth = 10
 		}
-		amt := na.Bond.MulUint64(uint64(nth)).QuoUint64(10)
+		amt := naBond.MulUint64(uint64(nth)).QuoUint64(10)
 
 		// refund bond
 		txOutItem := TxOutItem{
@@ -741,7 +758,7 @@ func (vm *validatorMgrV80) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manag
 		}
 		vm.k.SetRagnarokPending(ctx, pending+1)
 
-		na.Bond = common.SafeSub(na.Bond, amt)
+		mgr.Slasher().SlashNodeAccountLP(ctx, na, amt)
 		if err := vm.k.SetNodeAccount(ctx, na); err != nil {
 			return err
 		}
@@ -1184,11 +1201,18 @@ func (vm *validatorMgrV80) findLowBondActor(ctx cosmos.Context) (NodeAccount, er
 	}
 
 	if len(nas) > 0 {
-		bond := nas[0].Bond
 		na = nas[0]
+		bond, err := vm.k.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return na, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
 		for _, n := range nas {
-			if n.Bond.LT(bond) {
-				bond = n.Bond
+			nBond, err := vm.k.CalcNodeLiquidityBond(ctx, n)
+			if err != nil {
+				return na, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+			}
+			if nBond.LT(bond) {
+				bond = nBond
 				na = n
 			}
 		}
@@ -1325,6 +1349,11 @@ func (vm *validatorMgrV80) NodeAccountPreflightCheck(ctx cosmos.Context, na Node
 		return NodeWhiteListed, fmt.Errorf("node account has registered their pubkey set")
 	}
 
+	naBond, err := vm.k.CalcNodeLiquidityBond(ctx, na)
+	if err != nil {
+		return NodeStandby, fmt.Errorf("fail to calculate node liquidity bond")
+	}
+
 	// check if node account is whitelisted. This is used for testnet/stagenet environments
 	if len(VALIDATORS) > 0 {
 		found := false
@@ -1348,8 +1377,8 @@ func (vm *validatorMgrV80) NodeAccountPreflightCheck(ctx cosmos.Context, na Node
 	if minBond < 0 || err != nil {
 		minBond = constAccessor.GetInt64Value(constants.MinimumBondInRune)
 	}
-	if na.Bond.LT(cosmos.NewUint(uint64(minBond))) {
-		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", na.Bond.Uint64(), minBond)
+	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
+		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", naBond.Uint64(), minBond)
 	}
 
 	minVersion := vm.k.GetMinJoinVersion(ctx)
@@ -1390,7 +1419,12 @@ func (vm *validatorMgrV80) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 
 	// sort by bond size, descending
 	sort.SliceStable(ready, func(i, j int) bool {
-		return ready[i].Bond.GT(ready[j].Bond)
+		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[i])
+		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
+		if err != nil {
+			return false
+		}
+		return iBond.GT(jBond)
 	})
 
 	active, err := vm.k.ListActiveValidators(ctx)

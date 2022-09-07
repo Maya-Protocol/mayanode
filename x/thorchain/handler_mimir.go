@@ -82,8 +82,6 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	switch {
 	case version.GTE(semver.MustParse("1.87.0")):
 		return h.handleV87(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.handleV81(ctx, msg)
 	}
 	ctx.Logger().Error(errInvalidVersion.Error())
 	return errBadVersion
@@ -114,16 +112,9 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 			c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 		}
 		cost := cosmos.NewUint(uint64(c))
-		nodeAccount.Bond = common.SafeSub(nodeAccount.Bond, cost)
-		if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
-			ctx.Logger().Error("fail to save node account", "error", err)
-			return fmt.Errorf("fail to save node account: %w", err)
-		}
-
-		// add 10 bond to reserve
 		coin := common.NewCoin(common.RuneNative, cost)
 		if !cost.IsZero() {
-			if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
+			if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
 				return err
 			}

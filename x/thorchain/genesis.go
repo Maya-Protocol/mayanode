@@ -50,6 +50,18 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
+	for _, pool := range data.Pools {
+		if err := pool.Valid(); err != nil {
+			return err
+		}
+	}
+
+	for _, lp := range data.LiquidityProviders {
+		if err := lp.Valid(); err != nil {
+			return err
+		}
+	}
+
 	for _, vault := range data.Vaults {
 		if err := vault.Valid(); err != nil {
 			return err
@@ -320,7 +332,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 			continue
 		}
 
-		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na, LIQUIDITY_POOLS)
+		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			ctx.Logger().Error("fail to get liquiditybond for node account:", na)
 		}

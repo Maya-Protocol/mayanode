@@ -142,108 +142,108 @@ func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
 	return fee
 }
 
-func subsidizePoolWithSlashBond(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
-	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.88.0")) {
-		return subsidizePoolWithSlashBondV88(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
-	} else if version.GTE(semver.MustParse("0.74.0")) {
-		return subsidizePoolWithSlashBondV74(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
-	}
-	return errBadVersion
-}
+// func subsidizePoolWithSlashBond(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
+// 	version := mgr.GetVersion()
+// 	if version.GTE(semver.MustParse("1.88.0")) {
+// 		return subsidizePoolWithSlashBondV88(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
+// 	} else if version.GTE(semver.MustParse("0.74.0")) {
+// 		return subsidizePoolWithSlashBondV74(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
+// 	}
+// 	return errBadVersion
+// }
 
-func subsidizePoolWithSlashBondV88(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
-	// Thorchain did not slash the node account
-	if slashRuneAmt.IsZero() {
-		return nil
-	}
-	stolenRUNE := ygg.GetCoin(common.RuneAsset()).Amount
-	slashRuneAmt = common.SafeSub(slashRuneAmt, stolenRUNE)
-	yggTotalStolen = common.SafeSub(yggTotalStolen, stolenRUNE)
-
-	// Should never happen, but this prevents a divide-by-zero panic in case it does
-	if yggTotalStolen.IsZero() {
-		return nil
-	}
-
-	type fund struct {
-		asset         common.Asset
-		stolenAsset   cosmos.Uint
-		subsidiseRune cosmos.Uint
-	}
-	// here need to use a map to hold on to the amount of RUNE need to be subsidized to each pool
-	// reason being , if ygg pool has both RUNE and BNB coin left, these two coin share the same pool
-	// which is BNB pool , if add the RUNE directly back to pool , it will affect BNB price , which will affect the result
-	subsidize := make([]fund, 0)
-	for _, coin := range ygg.Coins {
-		if coin.IsEmpty() {
-			continue
-		}
-		if coin.Asset.IsRune() {
-			// when the asset is RUNE, thorchain don't need to update the RUNE balance on pool
-			continue
-		}
-		f := fund{
-			asset:         coin.Asset,
-			stolenAsset:   cosmos.ZeroUint(),
-			subsidiseRune: cosmos.ZeroUint(),
-		}
-
-		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
-		if err != nil {
-			return err
-		}
-		f.stolenAsset = f.stolenAsset.Add(coin.Amount)
-		runeValue := pool.AssetValueInRune(coin.Amount)
-		// the amount of RUNE thorchain used to subsidize the pool is calculate by ratio
-		// slashRune * (stealAssetRuneValue /totalStealAssetRuneValue)
-		subsidizeAmt := slashRuneAmt.Mul(runeValue).Quo(yggTotalStolen)
-		f.subsidiseRune = f.subsidiseRune.Add(subsidizeAmt)
-		subsidize = append(subsidize, f)
-	}
-
-	for _, f := range subsidize {
-		pool, err := mgr.Keeper().GetPool(ctx, f.asset)
-		if err != nil {
-			ctx.Logger().Error("fail to get pool", "asset", f.asset, "error", err)
-			continue
-		}
-		if pool.IsEmpty() {
-			continue
-		}
-
-		pool.BalanceRune = pool.BalanceRune.Add(f.subsidiseRune)
-		pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, f.stolenAsset)
-
-		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
-			ctx.Logger().Error("fail to save pool", "asset", pool.Asset, "error", err)
-			continue
-		}
-
-		// Send the subsidized RUNE from the Bond module to Asgard
-		runeToAsgard := common.NewCoin(common.RuneNative, f.subsidiseRune)
-		if err := mgr.Keeper().SendFromModuleToModule(ctx, BondName, AsgardName, common.NewCoins(runeToAsgard)); err != nil {
-			ctx.Logger().Error("fail to send subsidy from bond to asgard", "error", err)
-			return err
-		}
-
-		poolSlashAmt := []PoolAmt{
-			{
-				Asset:  pool.Asset,
-				Amount: 0 - int64(f.stolenAsset.Uint64()),
-			},
-			{
-				Asset:  common.RuneAsset(),
-				Amount: int64(f.subsidiseRune.Uint64()),
-			},
-		}
-		eventSlash := NewEventSlash(pool.Asset, poolSlashAmt)
-		if err := mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
-			ctx.Logger().Error("fail to emit slash event", "error", err)
-		}
-	}
-	return nil
-}
+// func subsidizePoolWithSlashBondV88(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
+// 	// Thorchain did not slash the node account
+// 	if slashRuneAmt.IsZero() {
+// 		return nil
+// 	}
+// 	stolenRUNE := ygg.GetCoin(common.RuneAsset()).Amount
+// 	slashRuneAmt = common.SafeSub(slashRuneAmt, stolenRUNE)
+// 	yggTotalStolen = common.SafeSub(yggTotalStolen, stolenRUNE)
+//
+// 	// Should never happen, but this prevents a divide-by-zero panic in case it does
+// 	if yggTotalStolen.IsZero() {
+// 		return nil
+// 	}
+//
+// 	type fund struct {
+// 		asset         common.Asset
+// 		stolenAsset   cosmos.Uint
+// 		subsidiseRune cosmos.Uint
+// 	}
+// 	// here need to use a map to hold on to the amount of RUNE need to be subsidized to each pool
+// 	// reason being , if ygg pool has both RUNE and BNB coin left, these two coin share the same pool
+// 	// which is BNB pool , if add the RUNE directly back to pool , it will affect BNB price , which will affect the result
+// 	subsidize := make([]fund, 0)
+// 	for _, coin := range ygg.Coins {
+// 		if coin.IsEmpty() {
+// 			continue
+// 		}
+// 		if coin.Asset.IsRune() {
+// 			// when the asset is RUNE, thorchain don't need to update the RUNE balance on pool
+// 			continue
+// 		}
+// 		f := fund{
+// 			asset:         coin.Asset,
+// 			stolenAsset:   cosmos.ZeroUint(),
+// 			subsidiseRune: cosmos.ZeroUint(),
+// 		}
+//
+// 		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
+// 		if err != nil {
+// 			return err
+// 		}
+// 		f.stolenAsset = f.stolenAsset.Add(coin.Amount)
+// 		runeValue := pool.AssetValueInRune(coin.Amount)
+// 		// the amount of RUNE thorchain used to subsidize the pool is calculate by ratio
+// 		// slashRune * (stealAssetRuneValue /totalStealAssetRuneValue)
+// 		subsidizeAmt := slashRuneAmt.Mul(runeValue).Quo(yggTotalStolen)
+// 		f.subsidiseRune = f.subsidiseRune.Add(subsidizeAmt)
+// 		subsidize = append(subsidize, f)
+// 	}
+//
+// 	for _, f := range subsidize {
+// 		pool, err := mgr.Keeper().GetPool(ctx, f.asset)
+// 		if err != nil {
+// 			ctx.Logger().Error("fail to get pool", "asset", f.asset, "error", err)
+// 			continue
+// 		}
+// 		if pool.IsEmpty() {
+// 			continue
+// 		}
+//
+// 		pool.BalanceRune = pool.BalanceRune.Add(f.subsidiseRune)
+// 		pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, f.stolenAsset)
+//
+// 		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+// 			ctx.Logger().Error("fail to save pool", "asset", pool.Asset, "error", err)
+// 			continue
+// 		}
+//
+// 		// Send the subsidized RUNE from the Bond module to Asgard
+// 		runeToAsgard := common.NewCoin(common.RuneNative, f.subsidiseRune)
+// 		if err := mgr.Keeper().SendFromModuleToModule(ctx, BondName, AsgardName, common.NewCoins(runeToAsgard)); err != nil {
+// 			ctx.Logger().Error("fail to send subsidy from bond to asgard", "error", err)
+// 			return err
+// 		}
+//
+// 		poolSlashAmt := []PoolAmt{
+// 			{
+// 				Asset:  pool.Asset,
+// 				Amount: 0 - int64(f.stolenAsset.Uint64()),
+// 			},
+// 			{
+// 				Asset:  common.RuneAsset(),
+// 				Amount: int64(f.subsidiseRune.Uint64()),
+// 			},
+// 		}
+// 		eventSlash := NewEventSlash(pool.Asset, poolSlashAmt)
+// 		if err := mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
+// 			ctx.Logger().Error("fail to emit slash event", "error", err)
+// 		}
+// 	}
+// 	return nil
+// }
 
 // getTotalYggValueInRune will go through all the coins in ygg , and calculate the total value in RUNE
 // return value will be totalValueInRune,error
@@ -268,8 +268,6 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cos
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return refundBondV88(ctx, tx, acc, nodeAcc, mgr)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
 	default:
 		return errBadVersion
 	}
@@ -311,13 +309,13 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return fmt.Errorf("fail to get total ygg value in RUNE: %w", err)
 	}
 
-	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc, LIQUIDITY_POOLS)
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
 	}
 
 	if nodeBond.LT(yggRune) {
-		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeAcc.Bond)
+		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeBond)
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
@@ -327,7 +325,7 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
 	provider := bp.Get(acc)
 
-	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), LIQUIDITY_POOLS)
+	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
 	}
@@ -381,10 +379,10 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
-	if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
-		ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
-		return err
-	}
+	// if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
+	// 	ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
+	// 	return err
+	// }
 
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed
 	ygg.SubFunds(ygg.Coins)
@@ -992,9 +990,13 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			}
 			yggs = append(yggs, ygg)
 		}
+		nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+		if err != nil {
+			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
 		telemetry.SetGaugeWithLabels(
 			[]string{"thornode", "node", "bond"},
-			telem(cosmos.NewUint(node.Bond.Uint64())),
+			telem(cosmos.NewUint(nodeBond.Uint64())),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String()), telemetry.NewLabel("status", node.Status.String())},
 		)
 		pts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, node.NodeAddress)
@@ -1213,7 +1215,7 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
 	liquidityBond := cosmos.ZeroUint()
 
-	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, address)
+	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
 	if err != nil {
 		return nil, cosmos.ZeroUint(), ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
@@ -1259,7 +1261,7 @@ func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosm
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
 
-	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LIQUIDITY_POOLS, address)
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
 	if err != nil {
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
 	}

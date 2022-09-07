@@ -183,6 +183,7 @@ var (
 	DefaultGenesis                 = types.DefaultGenesis
 	NewSolvencyVoter               = types.NewSolvencyVoter
 	NewMsgSolvency                 = types.NewMsgSolvency
+	LiquidityPools                 = types.LiquidityPools
 
 	// Memo
 	ParseMemo              = mem.ParseMemo

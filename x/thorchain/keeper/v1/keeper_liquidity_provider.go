@@ -85,9 +85,9 @@ func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.
 }
 
 // CalcLPLiquidityBond returns the liquidity value of the LP in rune
-func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, assets common.Assets) (cosmos.Uint, error) {
+func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	liquidity := cosmos.ZeroUint()
-	lps, err := k.GetLiquidityProviderByAssets(ctx, assets, addr)
+	lps, err := k.GetLiquidityProviderByAssets(ctx, LiquidityPools, addr)
 	if err != nil {
 		return cosmos.ZeroUint(), err
 	}
@@ -98,9 +98,7 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address, as
 			return cosmos.ZeroUint(), err
 		}
 
-		if pool.IsAvailable() {
-			liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
-		}
+		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
 	}
 	return liquidity, nil
 }

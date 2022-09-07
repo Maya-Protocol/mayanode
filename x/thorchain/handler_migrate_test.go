@@ -64,11 +64,14 @@ func (HandlerMigrateSuite) TestMigrate(c *C) {
 
 type TestMigrateKeeperHappyPath struct {
 	keeper.KVStoreDummy
-	activeNodeAccount NodeAccount
-	newVault          Vault
-	retireVault       Vault
-	txout             *TxOut
-	pool              Pool
+	activeNodeAccount     NodeAccount
+	activeNodeAccountBond cosmos.Uint
+	bp                    BondProviders
+	lp                    LiquidityProvider
+	newVault              Vault
+	retireVault           Vault
+	txout                 *TxOut
+	pool                  Pool
 }
 
 func (k *TestMigrateKeeperHappyPath) GetVault(_ cosmos.Context, pk common.PubKey) (Vault, error) {
@@ -112,6 +115,31 @@ func (k *TestMigrateKeeperHappyPath) GetPool(_ cosmos.Context, _ common.Asset) (
 func (k *TestMigrateKeeperHappyPath) SetPool(_ cosmos.Context, p Pool) error {
 	k.pool = p
 	return nil
+}
+
+func (k *TestMigrateKeeperHappyPath) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount) (cosmos.Uint, error) {
+	return k.activeNodeAccountBond, nil
+}
+
+func (k *TestMigrateKeeperHappyPath) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	k.bp = bp
+	return nil
+}
+
+func (k *TestMigrateKeeperHappyPath) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error) {
+	return k.bp, nil
+}
+
+func (k *TestMigrateKeeperHappyPath) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
+	k.lp = lp
+}
+
+func (k *TestMigrateKeeperHappyPath) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+	return k.lp, nil
+}
+
+func (k *TestMigrateKeeperHappyPath) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return LiquidityProviders{k.lp}, nil
 }
 
 func (HandlerMigrateSuite) TestMigrateHappyPath(c *C) {
@@ -166,21 +194,38 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	newVaultAddr, err := newVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 
+	lpUnits := cosmos.NewUint(100 * common.One)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceRune = lpUnits
+	pool.LPUnits = lpUnits
 	na := GetRandomValidatorNode(NodeActive)
-	na.Bond = cosmos.NewUint(100 * common.One)
 	retireVault.Membership = []string{
 		na.PubKeySet.Secp256k1.String(),
 	}
+	retireVault.Coins = common.NewCoins(
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+	)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 	keeper := &TestMigrateKeeperHappyPath{
-		activeNodeAccount: na,
-		newVault:          newVault,
-		retireVault:       retireVault,
-		txout:             txout,
-		pool:              pool,
+		activeNodeAccount:     na,
+		activeNodeAccountBond: cosmos.NewUint(100 * common.One),
+		bp:                    bp,
+		newVault:              newVault,
+		retireVault:           retireVault,
+		txout:                 txout,
+		pool:                  pool,
+		lp: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        lpUnits,
+			RuneAddress:  common.Address(na.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
 	}
 	addr, err := keeper.retireVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
@@ -202,7 +247,7 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	msgMigrate := NewMsgMigrate(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handleV1(ctx, *msgMigrate)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.activeNodeAccount.Bond.Equal(cosmos.NewUint(9999942214)), Equals, true, Commentf("%d", keeper.activeNodeAccount.Bond.Uint64()))
+	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999998464)), Equals, true, Commentf("%s", keeper.lp.Units.String()))
 }
 
 func (HandlerMigrateSuite) TestHandlerMigrateValidation(c *C) {

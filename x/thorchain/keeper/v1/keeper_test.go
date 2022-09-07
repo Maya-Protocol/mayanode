@@ -55,6 +55,41 @@ func FundAccountMayaToken(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAd
 	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
 }
 
+func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common.Asset, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+	// Coins sent to BondName are sent to NodeAccount
+	FundModule(c, ctx, k, BondName, 100*common.One)
+	pk := GetRandomPubKey()
+	assetAddr, err := pk.GetAddress(asset.GetChain())
+	c.Assert(err, IsNil)
+	lp := LiquidityProvider{
+		Asset:        asset,
+		RuneAddress:  addr,
+		AssetAddress: assetAddr,
+		Units:        bond,
+	}
+	k.SetLiquidityProvider(ctx, lp)
+	pool, err := k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	if pool.IsEmpty() {
+		pool = Pool{
+			BalanceRune:  bond,
+			BalanceAsset: bond,
+			Asset:        asset,
+			LPUnits:      bond,
+			Status:       PoolAvailable,
+		}
+	} else {
+		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
+		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.LPUnits = pool.LPUnits.Add(bond)
+	}
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+	k.SetLiquidityProvider(ctx, lp)
+
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	return lp, calcBond
+}
+
 // nolint: deadcode unused
 // create a codec used only for testing
 func makeTestCodec() *codec.LegacyAmino {

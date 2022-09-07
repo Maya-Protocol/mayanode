@@ -55,7 +55,11 @@ func (k KVStore) ListValidatorsWithBond(ctx cosmos.Context) (NodeAccounts, error
 		if err := k.cdc.Unmarshal(naIterator.Value(), &na); err != nil {
 			return nodeAccounts, dbError(ctx, "Unmarshal: node account", err)
 		}
-		if na.Type == NodeTypeValidator && !na.Bond.IsZero() {
+		naBond, err := k.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return nodeAccounts, err
+		}
+		if na.Type == NodeTypeValidator && !naBond.IsZero() {
 			nodeAccounts = append(nodeAccounts, na)
 		}
 	}
@@ -489,7 +493,7 @@ func (k KVStore) SetBondProviders(ctx cosmos.Context, record BondProviders) erro
 }
 
 // CalcNodeLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its rune side value based on LP Units
-func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, assets common.Assets) (cosmos.Uint, error) {
+func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	nodeBond := cosmos.ZeroUint()
 	bp, err := k.GetBondProviders(ctx, na.NodeAddress)
 	if err != nil {
@@ -500,7 +504,7 @@ func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount, asset
 			continue
 		}
 
-		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), assets)
+		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()))
 		if err != nil {
 			return nodeBond, err
 		}

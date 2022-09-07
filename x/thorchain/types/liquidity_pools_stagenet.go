@@ -1,13 +1,13 @@
-//go:build mocknet
-// +build mocknet
+//go:build stagenet
+// +build stagenet
 
-package thorchain
+package types
 
 import (
 	"gitlab.com/mayachain/thornode/common"
 )
 
-var LIQUIDITY_POOLS = common.Assets{
+var LiquidityPools = common.Assets{
 	common.BTCAsset,
 	common.BNBAsset,
 }
