@@ -73,6 +73,33 @@ add_account() {
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
+add_balance() {
+
+  PREV_AMOUNT=$( jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json )
+  echo "El valor es:"
+  echo ""
+  echo $PREV_AMOUNT
+  echo ""
+  echo "El valor es:"
+  if [ -n "$PREV_AMOUNT"]; then
+    # Add balance to address
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
+      .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
+      "denom": $ASSET,
+      "amount": $AMOUNT
+      }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  else
+    #WIP:
+    NEW_AMOUNT = $AMOUNT + $PREV_AMOUNT
+    # Add balance to address
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '
+    (.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount = $NEW_AMOUNT)' 
+    <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  fi
+}
+
 add_vault() {
   POOL_PUBKEY=$1
   shift
