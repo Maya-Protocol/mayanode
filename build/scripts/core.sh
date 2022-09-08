@@ -74,15 +74,9 @@ add_account() {
 }
 
 add_balance() {
-
   PREV_AMOUNT=$( jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json )
-  echo "El valor es:"
-  echo ""
-  echo $PREV_AMOUNT
-  echo ""
-  echo "El valor es:"
   if [ -n "$PREV_AMOUNT"]; then
-    # Add balance to address
+    # Add new balance to address from non-exiting asset
     jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
       .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
       "denom": $ASSET,
@@ -90,12 +84,10 @@ add_balance() {
       }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
     mv /tmp/genesis.json ~/.thornode/config/genesis.json
   else
-    #WIP:
-    NEW_AMOUNT = $AMOUNT + $PREV_AMOUNT
-    # Add balance to address
-    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '
-    (.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount = $NEW_AMOUNT)' 
-    <~/.thornode/config/genesis.json >/tmp/genesis.json
+    # Add balance to address from existing asset
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
+      .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
+      ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
     mv /tmp/genesis.json ~/.thornode/config/genesis.json
   fi
 }
