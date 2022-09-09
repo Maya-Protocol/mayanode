@@ -56,40 +56,44 @@ disable_bank_send() {
 }
 
 add_account() {
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
-        "@type": "/cosmos.auth.v1beta1.BaseAccount",
-        "address": $ADDRESS,
-        "pub_key": null,
-        "account_number": "0",
-        "sequence": "0"
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  ADDRS=$( jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json )
 
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
-        "address": $ADDRESS,
-        "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-}
+  if [ -z "$ADDRS" ]; then
+    #If account doesn't exist, create account with asset
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": $ADDRESS,
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
 
-add_balance() {
-  PREV_AMOUNT=$( jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json )
-  if [ -n "$PREV_AMOUNT"]; then
-    # Add new balance to address from non-exiting asset
-    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
-      .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
-      "denom": $ASSET,
-      "amount": $AMOUNT
-      }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
+          "address": $ADDRESS,
+          "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
     mv /tmp/genesis.json ~/.thornode/config/genesis.json
-  else
-    # Add balance to address from existing asset
-    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
-      .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
-      ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
-  fi
+    else
+        #If account exist, add balance
+        PREV_AMOUNT=$( jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json )
+        if [ -z "$PREV_AMOUNT" ]; then
+          # Add new balance to address from non-exiting asset
+          jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
+            .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
+            "denom": $ASSET,
+            "amount": $AMOUNT
+            }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+          mv /tmp/genesis.json ~/.thornode/config/genesis.json
+        else
+          # Add balance to address from existing asset
+          jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
+            .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
+            ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+          mv /tmp/genesis.json ~/.thornode/config/genesis.json
+        fi
+    fi
 }
 
 add_vault() {
