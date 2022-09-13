@@ -228,9 +228,9 @@ func (addr Address) IsChain(chain Chain) bool {
 		// Note: Terra does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "terra"
-	case THORChain:
+	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
+		return prefix == "thor" || prefix == "tmaya" || prefix == "sthor"
 	case BTCChain:
 		prefix, _, err := bech32.Decode(addr.String())
 		if err == nil && (prefix == "bc" || prefix == "tb") {
@@ -303,7 +303,7 @@ func (addr Address) IsChain(chain Chain) bool {
 }
 
 func (addr Address) GetChain() Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, THORChain, BTCChain, LTCChain, BCHChain, DOGEChain, TERRAChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, TERRAChain} {
 		if addr.IsChain(chain) {
 			return chain
 		}
@@ -332,12 +332,12 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 		}
 	case TERRAChain:
 		return currentNetwork
-	case THORChain:
+	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		if strings.EqualFold(prefix, "thor") {
 			return mainNetPredicate()
 		}
-		if strings.EqualFold(prefix, "tthor") {
+		if strings.EqualFold(prefix, "tmaya") {
 			return TestNet
 		}
 		if strings.EqualFold(prefix, "sthor") {

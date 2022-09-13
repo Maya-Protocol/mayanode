@@ -102,12 +102,12 @@ var (
 )
 
 var (
-	_ App                     = (*THORChainApp)(nil)
-	_ servertypes.Application = (*THORChainApp)(nil)
+	_ App                     = (*BASEChainApp)(nil)
+	_ servertypes.Application = (*BASEChainApp)(nil)
 )
 
 // THORChainApp extends an ABCI application
-type THORChainApp struct {
+type BASEChainApp struct {
 	*baseapp.BaseApp
 	appName           string
 	cdc               *codec.LegacyAmino
@@ -145,7 +145,7 @@ type THORChainApp struct {
 func New(
 	appName string, logger log.Logger, db dbm.DB, traceStore io.Writer, loadLatest bool, skipUpgradeHeights map[int64]bool,
 	homePath string, invCheckPeriod uint, encodingConfig appparams.EncodingConfig, telemetryEnabled bool, baseAppOptions ...func(*baseapp.BaseApp),
-) *THORChainApp {
+) *BASEChainApp {
 	appCodec := encodingConfig.Marshaler
 	cdc := encodingConfig.Amino
 	interfaceRegistry := encodingConfig.InterfaceRegistry
@@ -166,7 +166,7 @@ func New(
 	tkeys := sdk.NewTransientStoreKeys(paramstypes.TStoreKey)
 	memKeys := sdk.NewMemoryStoreKeys(capabilitytypes.MemStoreKey)
 
-	app := &THORChainApp{
+	app := &BASEChainApp{
 		BaseApp:           bApp,
 		appName:           appName,
 		cdc:               cdc,
@@ -301,33 +301,33 @@ func New(
 }
 
 // Name returns the name of the App
-func (app *THORChainApp) Name() string { return app.BaseApp.Name() }
+func (app *BASEChainApp) Name() string { return app.BaseApp.Name() }
 
 // BeginBlocker application updates every begin block
-func (app *THORChainApp) BeginBlocker(ctx sdk.Context, req abci.RequestBeginBlock) abci.ResponseBeginBlock {
+func (app *BASEChainApp) BeginBlocker(ctx sdk.Context, req abci.RequestBeginBlock) abci.ResponseBeginBlock {
 	res := app.mm.BeginBlock(ctx, req)
 	return res
 }
 
 // EndBlocker application updates every end block
-func (app *THORChainApp) EndBlocker(ctx sdk.Context, req abci.RequestEndBlock) abci.ResponseEndBlock {
+func (app *BASEChainApp) EndBlocker(ctx sdk.Context, req abci.RequestEndBlock) abci.ResponseEndBlock {
 	return app.mm.EndBlock(ctx, req)
 }
 
 // InitChainer application update at chain initialization
-func (app *THORChainApp) InitChainer(ctx sdk.Context, req abci.RequestInitChain) abci.ResponseInitChain {
+func (app *BASEChainApp) InitChainer(ctx sdk.Context, req abci.RequestInitChain) abci.ResponseInitChain {
 	var genesisState GenesisState
 	app.cdc.MustUnmarshalJSON(req.AppStateBytes, &genesisState)
 	return app.mm.InitGenesis(ctx, app.appCodec, genesisState)
 }
 
 // LoadHeight loads a particular height
-func (app *THORChainApp) LoadHeight(height int64) error {
+func (app *BASEChainApp) LoadHeight(height int64) error {
 	return app.LoadVersion(height)
 }
 
 // ModuleAccountAddrs returns all the app's module account addresses.
-func (app *THORChainApp) ModuleAccountAddrs() map[string]bool {
+func (app *BASEChainApp) ModuleAccountAddrs() map[string]bool {
 	modAccAddrs := make(map[string]bool)
 	for acc := range maccPerms {
 		modAccAddrs[authtypes.NewModuleAddress(acc).String()] = true
@@ -338,7 +338,7 @@ func (app *THORChainApp) ModuleAccountAddrs() map[string]bool {
 
 // BlockedAddrs returns all the app's module account addresses that are not
 // allowed to receive external tokens.
-func (app *THORChainApp) BlockedAddrs() map[string]bool {
+func (app *BASEChainApp) BlockedAddrs() map[string]bool {
 	blockedAddrs := make(map[string]bool)
 	for acc := range maccPerms {
 		blockedAddrs[authtypes.NewModuleAddress(acc).String()] = !allowedReceivingModAcc[acc]
@@ -351,7 +351,7 @@ func (app *THORChainApp) BlockedAddrs() map[string]bool {
 //
 // NOTE: This is solely to be used for testing purposes as it may be desirable
 // for modules to register their own custom testing types.
-func (app *THORChainApp) LegacyAmino() *codec.LegacyAmino {
+func (app *BASEChainApp) LegacyAmino() *codec.LegacyAmino {
 	return app.cdc
 }
 
@@ -359,47 +359,47 @@ func (app *THORChainApp) LegacyAmino() *codec.LegacyAmino {
 //
 // NOTE: This is solely to be used for testing purposes as it may be desirable
 // for modules to register their own custom testing types.
-func (app *THORChainApp) AppCodec() codec.Codec {
+func (app *BASEChainApp) AppCodec() codec.Codec {
 	return app.appCodec
 }
 
 // InterfaceRegistry returns InterfaceRegistry
-func (app *THORChainApp) InterfaceRegistry() types.InterfaceRegistry {
+func (app *BASEChainApp) InterfaceRegistry() types.InterfaceRegistry {
 	return app.interfaceRegistry
 }
 
 // GetKey returns the KVStoreKey for the provided store key.
 //
 // NOTE: This is solely to be used for testing purposes.
-func (app *THORChainApp) GetKey(storeKey string) *sdk.KVStoreKey {
+func (app *BASEChainApp) GetKey(storeKey string) *sdk.KVStoreKey {
 	return app.keys[storeKey]
 }
 
 // GetTKey returns the TransientStoreKey for the provided store key.
 //
 // NOTE: This is solely to be used for testing purposes.
-func (app *THORChainApp) GetTKey(storeKey string) *sdk.TransientStoreKey {
+func (app *BASEChainApp) GetTKey(storeKey string) *sdk.TransientStoreKey {
 	return app.tkeys[storeKey]
 }
 
 // GetMemKey returns the MemStoreKey for the provided mem key.
 //
 // NOTE: This is solely used for testing purposes.
-func (app *THORChainApp) GetMemKey(storeKey string) *sdk.MemoryStoreKey {
+func (app *BASEChainApp) GetMemKey(storeKey string) *sdk.MemoryStoreKey {
 	return app.memKeys[storeKey]
 }
 
 // GetSubspace returns a param subspace for a given module name.
 //
 // NOTE: This is solely to be used for testing purposes.
-func (app *THORChainApp) GetSubspace(moduleName string) paramstypes.Subspace {
+func (app *BASEChainApp) GetSubspace(moduleName string) paramstypes.Subspace {
 	subspace, _ := app.ParamsKeeper.GetSubspace(moduleName)
 	return subspace
 }
 
 // RegisterAPIRoutes registers all application module routes with the provided
 // API server.
-func (app *THORChainApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
+func (app *BASEChainApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
 	clientCtx := apiSvr.ClientCtx
 	rpc.RegisterRoutes(clientCtx, apiSvr.Router)
 	authrest.RegisterTxRoutes(clientCtx, apiSvr.Router)
@@ -415,12 +415,12 @@ func (app *THORChainApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.
 }
 
 // RegisterTendermintService implements the Application.RegisterTendermintService method.
-func (app *THORChainApp) RegisterTendermintService(ctx client.Context) {
+func (app *BASEChainApp) RegisterTendermintService(ctx client.Context) {
 	tmservice.RegisterTendermintService(app.BaseApp.GRPCQueryRouter(), ctx, app.interfaceRegistry)
 }
 
 // RegisterTxService implements the Application.RegisterTxService method.
-func (app *THORChainApp) RegisterTxService(ctx client.Context) {
+func (app *BASEChainApp) RegisterTxService(ctx client.Context) {
 	authtx.RegisterTxService(app.BaseApp.GRPCQueryRouter(), ctx, app.BaseApp.Simulate, app.interfaceRegistry)
 }
 

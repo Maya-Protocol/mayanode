@@ -192,7 +192,7 @@ func (vm *SwapQv58) scoreMsgs(ctx cosmos.Context, items swapItems) (swapItems, e
 
 		assets := common.Assets{sourceAsset, targetAsset}
 		for _, a := range assets {
-			if a.IsRune() {
+			if a.IsBase() {
 				continue
 			}
 
@@ -207,7 +207,7 @@ func (vm *SwapQv58) scoreMsgs(ctx cosmos.Context, items swapItems) (swapItems, e
 		}
 
 		poolAsset := sourceAsset
-		if poolAsset.IsRune() {
+		if poolAsset.IsBase() {
 			poolAsset = targetAsset
 		}
 		pool := pools[poolAsset]
@@ -216,12 +216,12 @@ func (vm *SwapQv58) scoreMsgs(ctx cosmos.Context, items swapItems) (swapItems, e
 		}
 		vm.getLiquidityFeeAndSlip(pool, item.msg.Tx.Coins[0], &items[i])
 
-		if sourceAsset.IsRune() || targetAsset.IsRune() {
+		if sourceAsset.IsBase() || targetAsset.IsBase() {
 			// single swap , stop here
 			continue
 		}
 		// double swap , thus need to convert source coin to RUNE and calculate fee and slip again
-		runeCoin := common.NewCoin(common.RuneAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
+		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
 		poolAsset = targetAsset
 		pool = pools[poolAsset]
 		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
@@ -238,7 +238,7 @@ func (vm *SwapQv58) getLiquidityFeeAndSlip(pool Pool, sourceCoin common.Coin, it
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
-	if sourceCoin.Asset.IsRune() {
+	if sourceCoin.Asset.IsBase() {
 		X = pool.BalanceRune
 		Y = pool.BalanceAsset
 	} else {
@@ -248,7 +248,7 @@ func (vm *SwapQv58) getLiquidityFeeAndSlip(pool Pool, sourceCoin common.Coin, it
 
 	swapper := newSwapperV81()
 	fee := swapper.calcLiquidityFee(X, x, Y)
-	if sourceCoin.Asset.IsRune() {
+	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)
 	}
 	slip := swapper.calcSwapSlip(X, x)

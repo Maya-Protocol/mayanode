@@ -14,7 +14,7 @@ TEST_DIR?="./..."
 ldflags = -X gitlab.com/mayachain/thornode/constants.Version=$(VERSION) \
 		  -X gitlab.com/mayachain/thornode/constants.GitCommit=$(COMMIT) \
 		  -X gitlab.com/mayachain/thornode/constants.BuildTime=${NOW} \
-		  -X github.com/cosmos/cosmos-sdk/version.Name=THORChain \
+		  -X github.com/cosmos/cosmos-sdk/version.Name=MAYAChain \
 		  -X github.com/cosmos/cosmos-sdk/version.AppName=thornode \
 		  -X github.com/cosmos/cosmos-sdk/version.Version=$(VERSION) \
 		  -X github.com/cosmos/cosmos-sdk/version.Commit=$(COMMIT) \

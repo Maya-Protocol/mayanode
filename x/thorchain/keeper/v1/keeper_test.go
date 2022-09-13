@@ -30,7 +30,7 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 func FundModule(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
@@ -46,7 +46,7 @@ func FundModuleMayaToken(c *C, ctx cosmos.Context, k KVStore, name string, amt u
 }
 
 func FundAccount(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
 	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
 }
 
@@ -164,7 +164,7 @@ func (KeeperTestSuit) TestKeeperVersion(c *C) {
 	c.Check(k.GetStoreVersion(ctx), Equals, int64(2))
 
 	c.Check(k.GetRuneBalanceOfModule(ctx, AsgardName).Equal(cosmos.NewUint(100000000*common.One)), Equals, true)
-	coinsToSend := common.NewCoins(common.NewCoin(common.RuneNative, cosmos.NewUint(1*common.One)))
+	coinsToSend := common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(1*common.One)))
 	c.Check(k.SendFromModuleToModule(ctx, AsgardName, BondName, coinsToSend), IsNil)
 
 	acct := GetRandomBech32Addr()

@@ -225,7 +225,7 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 
 	// Mint coins into the reserve
 	if data.Reserve > 0 {
-		coin := common.NewCoin(common.RuneNative, cosmos.NewUint(data.Reserve))
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.Reserve))
 		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
 			panic(err)
 		}
@@ -236,7 +236,7 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 
 	// Mint coins into the maya fund
 	if data.MayaFund > 0 {
-		coin := common.NewCoin(common.RuneNative, cosmos.NewUint(data.MayaFund))
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.MayaFund))
 		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
 			panic(err)
 		}
@@ -250,7 +250,7 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		if err != nil {
 			panic(err)
 		}
-		mimir, _ := common.NewAsset("THOR.MIMIR")
+		mimir, _ := common.NewAsset("MAYA.MIMIR")
 		coin := common.NewCoin(mimir, cosmos.NewUint(1000*common.One))
 		// mint some gas asset
 		err = keeper.MintToModule(ctx, ModuleName, coin)

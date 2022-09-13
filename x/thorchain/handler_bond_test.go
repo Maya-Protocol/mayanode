@@ -54,7 +54,7 @@ func (HandlerBondSuite) TestBondHandler_ValidateActive(c *C) {
 		GetRandomBNBAddress(),
 		GetRandomBNBAddress(),
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(10*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One)),
 		},
 		// FIXME Use btc
 		BNBGasFeeSingleton,
@@ -88,13 +88,13 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k1))
 	txIn := common.NewTx(
 		GetRandomTxHash(),
-		GetRandomTHORAddress(),
-		GetRandomTHORAddress(),
+		GetRandomBaseAddress(),
+		GetRandomBaseAddress(),
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(10*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One)),
 		},
 		common.Gas{
-			common.NewCoin(common.RuneNative, cosmos.NewUint(200000)),
+			common.NewCoin(common.BaseNative, cosmos.NewUint(200000)),
 		},
 		"bond",
 	)
@@ -113,7 +113,7 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 	msg := NewMsgBond(txIn, na.NodeAddress, cosmos.NewUint(common.One), lp.RuneAddress, nil, standbyNodeAccount.NodeAddress, -1)
 	_, err = handler.Run(ctx, msg)
 	c.Assert(err, IsNil)
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(common.One))
 	nativeRuneCoin, err := coin.Native()
 	c.Assert(err, IsNil)
 	c.Assert(k1.HasCoins(ctx, msg.NodeAddress, cosmos.NewCoins(nativeRuneCoin)), Equals, true)
@@ -126,7 +126,7 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 
 	// simulate fail to get node account
 	handler = NewBondHandler(NewDummyMgrWithKeeper(k))
-	msg = NewMsgBond(txIn, k.failGetNodeAccount.NodeAddress, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, standbyNodeAccount.NodeAddress, -1)
+	msg = NewMsgBond(txIn, k.failGetNodeAccount.NodeAddress, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, standbyNodeAccount.NodeAddress, -1)
 	_, err = handler.Run(ctx, msg)
 	c.Assert(errors.Is(err, errInternal), Equals, true)
 
@@ -144,10 +144,10 @@ func (HandlerBondSuite) TestBondHandlerFailValidation(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k))
 	txIn := common.NewTx(
 		GetRandomTxHash(),
-		GetRandomTHORAddress(),
-		GetRandomTHORAddress(),
+		GetRandomBaseAddress(),
+		GetRandomBaseAddress(),
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(10*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One)),
 		},
 		BNBGasFeeSingleton,
 		"apply",
@@ -161,12 +161,12 @@ func (HandlerBondSuite) TestBondHandlerFailValidation(c *C) {
 	}{
 		{
 			name:        "empty node address",
-			msg:         NewMsgBond(txIn, cosmos.AccAddress{}, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, standbyNodeAccount.NodeAddress, -1),
+			msg:         NewMsgBond(txIn, cosmos.AccAddress{}, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, standbyNodeAccount.NodeAddress, -1),
 			expectedErr: se.ErrInvalidAddress,
 		},
 		{
 			name:        "zero bond",
-			msg:         NewMsgBond(txIn, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, standbyNodeAccount.NodeAddress, -1),
+			msg:         NewMsgBond(txIn, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, standbyNodeAccount.NodeAddress, -1),
 			expectedErr: se.ErrUnknownRequest,
 		},
 		{
@@ -176,12 +176,12 @@ func (HandlerBondSuite) TestBondHandlerFailValidation(c *C) {
 		},
 		{
 			name:        "empty request hash",
-			msg:         NewMsgBond(txInNoTxID, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, standbyNodeAccount.NodeAddress, -1),
+			msg:         NewMsgBond(txInNoTxID, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, standbyNodeAccount.NodeAddress, -1),
 			expectedErr: se.ErrUnknownRequest,
 		},
 		{
 			name:        "empty signer",
-			msg:         NewMsgBond(txIn, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, cosmos.AccAddress{}, -1),
+			msg:         NewMsgBond(txIn, GetRandomValidatorNode(NodeStandby).NodeAddress, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, cosmos.AccAddress{}, -1),
 			expectedErr: se.ErrInvalidAddress,
 		},
 		{
@@ -206,7 +206,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k))
 	txIn := GetRandomTx()
 	amt := cosmos.NewUint(100 * common.One)
-	txIn.Coins = common.NewCoins(common.NewCoin(common.RuneAsset(), amt))
+	txIn.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), amt))
 	activeNA := activeNodeAccount.NodeAddress
 	activeNAAddress := common.Address(activeNA.String())
 	standbyNA := standbyNodeAccount.NodeAddress
@@ -237,7 +237,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	errCheck(c, err, "cannot add bond while the network is not churning")
 
 	// try to bond with a bnb address
-	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomTHORAddress(), standbyNodeAccount, amt)
+	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomBaseAddress(), standbyNodeAccount, amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.AssetAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	errCheck(c, err, "bonding address is NOT a THORChain address")
@@ -252,7 +252,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	c.Assert(err, IsNil)
 
 	// try to bond with an invalid additional bond provider
-	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomTHORAddress(), standbyNodeAccount, amt)
+	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomBaseAddress(), standbyNodeAccount, amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.RuneAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
 	errCheck(c, err, "bond address is not valid for node account")
@@ -279,9 +279,9 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k))
 
 	standbyNodeAccount := GetRandomValidatorNode(NodeStandby)
-	operatorBondAddress := GetRandomRUNEAddress()
+	operatorBondAddress := GetRandomBASEAssetAddress()
 	operatorAccAddress, _ := operatorBondAddress.AccAddress()
-	providerBondAddress := GetRandomRUNEAddress()
+	providerBondAddress := GetRandomBASEAssetAddress()
 	providerAccAddr, _ := providerBondAddress.AccAddress()
 	standbyNodeAccount.BondAddress = operatorBondAddress
 
@@ -290,7 +290,7 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	standbyNodeAddr := standbyNodeAccount.NodeAddress
 	amt := cosmos.NewUint(100 * common.One)
 	txIn := GetRandomTx()
-	txIn.Coins = common.NewCoins(common.NewCoin(common.RuneAsset(), amt))
+	txIn.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), amt))
 
 	/* Test Validation and Handling */
 
@@ -355,7 +355,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k))
 	txIn := GetRandomTx()
 	amt := cosmos.NewUint(100 * common.One)
-	txIn.Coins = common.NewCoins(common.NewCoin(common.RuneAsset(), amt))
+	txIn.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), amt))
 	activeNA := activeNodeAccount.NodeAddress
 	standbyNA := standbyNodeAccount.NodeAddress
 	standbyNAAddress := common.Address(standbyNA.String())
@@ -403,7 +403,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(lpBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", lpBond.Uint64()))
 
 	// Random bonder
-	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), GetRandomTHORAddress(), nil, activeNA, -1)
+	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, activeNA, -1)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	bp, _ = k.GetBondProviders(ctx, standbyNA)

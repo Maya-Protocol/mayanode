@@ -54,7 +54,7 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 		AssetDepositValue: cosmos.ZeroUint(),
 		NodeBondAddress:   nil,
 	}
-	if !addr.IsChain(common.RuneAsset().Chain) {
+	if !addr.IsChain(common.BaseAsset().Chain) {
 		record.AssetAddress = addr
 		record.RuneAddress = common.NoAddress
 	}

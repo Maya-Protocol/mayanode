@@ -112,7 +112,7 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 			c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 		}
 		cost := cosmos.NewUint(uint64(c))
-		coin := common.NewCoin(common.RuneNative, cost)
+		coin := common.NewCoin(common.BaseNative, cost)
 		if !cost.IsZero() {
 			if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)

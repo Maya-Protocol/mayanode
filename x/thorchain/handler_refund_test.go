@@ -133,14 +133,14 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	asgardVault.Membership = []string{asgardVault.PubKey.String()}
 	asgardVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
 	)
 	addr, err := asgardVault.PubKey.GetAddress(common.BNBChain)
 	yggVault := GetRandomVault()
 	yggVault.Membership = []string{yggVault.PubKey.String()}
 	yggVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
 	)
 	c.Assert(err, IsNil)
 
@@ -322,7 +322,7 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(2*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(2*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
@@ -350,7 +350,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(1*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(1*common.One)),
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
@@ -377,7 +377,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(1*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(1*common.One)),
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),

@@ -61,7 +61,7 @@ func (k KVStore) GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator {
 func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 	accounts := k.accountKeeper.GetAllAccounts(ctx)
 	mayaFundBalance := k.GetRuneBalanceOfModule(ctx, MayaFund)
-	token := common.NewCoin(common.RuneNative, mayaFundBalance)
+	token := common.NewCoin(common.BaseNative, mayaFundBalance)
 	totalAmountOfMaya := k.GetTotalSupply(ctx, common.MayaNative)
 
 	// Check if we have a new mimir value

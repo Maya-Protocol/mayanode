@@ -5,7 +5,7 @@ import "strings"
 type CosmosAssetMapping struct {
 	CosmosDenom     string
 	CosmosDecimals  int
-	THORChainSymbol string
+	BASEChainSymbol string
 }
 
 // CosmosAssetMappings maps a Cosmos denom to a THORChain symbol and provides the asset decimals
@@ -14,12 +14,12 @@ var CosmosAssetMappings = []CosmosAssetMapping{
 	{
 		CosmosDenom:     "uluna",
 		CosmosDecimals:  6,
-		THORChainSymbol: "LUNA",
+		BASEChainSymbol: "LUNA",
 	},
 	{
 		CosmosDenom:     "uusd",
 		CosmosDecimals:  6,
-		THORChainSymbol: "UST",
+		BASEChainSymbol: "UST",
 	},
 }
 
@@ -34,7 +34,7 @@ func GetAssetByCosmosDenom(denom string) (CosmosAssetMapping, bool) {
 
 func GetAssetByThorchainSymbol(symbol string) (CosmosAssetMapping, bool) {
 	for _, asset := range CosmosAssetMappings {
-		if strings.EqualFold(asset.THORChainSymbol, symbol) {
+		if strings.EqualFold(asset.BASEChainSymbol, symbol) {
 			return asset, true
 		}
 	}

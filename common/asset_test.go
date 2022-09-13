@@ -11,21 +11,21 @@ var _ = Suite(&AssetSuite{})
 func (s AssetSuite) TestAsset(c *C) {
 	asset, err := NewAsset("thor.rune")
 	c.Assert(err, IsNil)
-	c.Check(asset.Equals(RuneNative), Equals, true)
-	c.Check(asset.IsRune(), Equals, true)
+	c.Check(asset.Equals(BaseNative), Equals, true)
+	c.Check(asset.IsBase(), Equals, true)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.Synth, Equals, false)
-	c.Check(asset.String(), Equals, "THOR.RUNE")
+	c.Check(asset.String(), Equals, "MAYA.CACAO")
 
-	asset, err = NewAsset("thor/rune")
+	asset, err = NewAsset("maya/cacao")
 	c.Assert(err, IsNil)
-	c.Check(asset.Equals(RuneNative), Equals, false)
-	c.Check(asset.IsRune(), Equals, false)
+	c.Check(asset.Equals(BaseNative), Equals, false)
+	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.Synth, Equals, true)
 	c.Check(asset.String(), Equals, "THOR/RUNE")
 
-	c.Check(asset.Chain.Equals(THORChain), Equals, true)
+	c.Check(asset.Chain.Equals(BASEChain), Equals, true)
 	c.Check(asset.Symbol.Equals(Symbol("RUNE")), Equals, true)
 	c.Check(asset.Ticker.Equals(Ticker("RUNE")), Equals, true)
 
@@ -37,9 +37,9 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.Ticker.Equals(Ticker("SWIPE.B")), Equals, true)
 
 	// parse without chain
-	asset, err = NewAsset("rune")
+	asset, err = NewAsset("cacao")
 	c.Assert(err, IsNil)
-	c.Check(asset.Equals(RuneNative), Equals, true)
+	c.Check(asset.Equals(BaseNative), Equals, true)
 
 	// ETH test
 	asset, err = NewAsset("eth.knc")
@@ -55,7 +55,7 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(asset.Chain.Equals(DOGEChain), Equals, true)
 	c.Check(asset.Equals(DOGEAsset), Equals, true)
-	c.Check(asset.IsRune(), Equals, false)
+	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "DOGE.DOGE")
 
@@ -64,7 +64,7 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(asset.Chain.Equals(BCHChain), Equals, true)
 	c.Check(asset.Equals(BCHAsset), Equals, true)
-	c.Check(asset.IsRune(), Equals, false)
+	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "BCH.BCH")
 
@@ -73,7 +73,7 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(asset.Chain.Equals(LTCChain), Equals, true)
 	c.Check(asset.Equals(LTCAsset), Equals, true)
-	c.Check(asset.IsRune(), Equals, false)
+	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "LTC.LTC")
 

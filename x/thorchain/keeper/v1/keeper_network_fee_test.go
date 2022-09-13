@@ -60,19 +60,19 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 
 	// Distribute MayaFund -> acc1 with 75% and acc2 with 25%
 	for _, coin := range balAcc1 {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.Equal(cosmos.NewInt((int64)(amtAcc1))), Equals, true)
 		}
 	}
 	for _, coin := range balAcc2 {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.Equal(cosmos.NewInt((int64)(amtAcc2))), Equals, true)
 		}
 	}
 
 	// At the end the MayaFund should be left with 0 rune
 	for _, coin := range balMaya {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.IsZero(), Equals, true)
 		}
 	}
@@ -84,7 +84,7 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 	outAmt2 := inAmt2 - (amt2Acc1 + amt2Acc2)
 
 	// Mint MayaFund
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(inAmt2))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(inAmt2))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(coin))
@@ -99,19 +99,19 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 
 	// Distribute MayaFund -> acc1 with 75% and acc2 with 25%
 	for _, coin := range balAcc1 {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.Equal(cosmos.NewInt((int64)(amtAcc1+amt2Acc1))), Equals, true)
 		}
 	}
 	for _, coin := range balAcc2 {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.Equal(cosmos.NewInt((int64)(amtAcc2+amt2Acc2))), Equals, true)
 		}
 	}
 
 	// At the end the MayaFund should be left with 876,543 rune
 	for _, coin := range balMaya {
-		if coin.GetDenom() == common.RuneNative.Native() {
+		if coin.GetDenom() == common.BaseNative.Native() {
 			c.Assert(coin.Amount.Equal(cosmos.NewInt((int64)(outAmt2))), Equals, true)
 		}
 	}

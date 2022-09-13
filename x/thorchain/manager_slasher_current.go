@@ -355,7 +355,7 @@ func (s *SlasherV89) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			tx.GasRate = int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
 
 			// if a pool with the asset name doesn't exist, skip rescheduling
-			if !tx.Coin.Asset.IsRune() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
+			if !tx.Coin.Asset.IsBase() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
 				ctx.Logger().Error("fail to add outbound tx", "error", "coin is not rune and does not have an associated pool")
 				continue
 			}
@@ -436,7 +436,7 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		if coinAmount.GT(vaultAmount) {
 			coinAmount = vaultAmount
 		}
-		if coin.Asset.IsRune() {
+		if coin.Asset.IsBase() {
 			runeValue = coinAmount
 		} else {
 			runeValue = s.adjustPoolForSlashedAsset(ctx, common.NewCoin(coin.Asset, coinAmount), mgr)

@@ -25,7 +25,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_NotActiveNodeLeave(c *C) {
 	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, common.Address(acc2.BondAddress), acc2, cosmos.NewUint(100*common.One))
 	FundModule(c, w.ctx, w.keeper, BondName, 100*common.One)
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
-	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.RuneAsset().Chain}.Strings(), []ChainContract{})
+	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.BaseAsset().Chain}.Strings(), []ChainContract{})
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
 
 	txID := GetRandomTxHash()
@@ -33,7 +33,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_NotActiveNodeLeave(c *C) {
 		txID,
 		acc2.BondAddress,
 		GetRandomBNBAddress(),
-		common.Coins{common.NewCoin(common.RuneAsset(), cosmos.OneUint())},
+		common.Coins{common.NewCoin(common.BaseAsset(), cosmos.OneUint())},
 		BNBGasFeeSingleton,
 		"LEAVE",
 	)
@@ -63,7 +63,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 		txID,
 		acc2.BondAddress,
 		GetRandomBNBAddress(),
-		common.Coins{common.NewCoin(common.RuneAsset(), cosmos.OneUint())},
+		common.Coins{common.NewCoin(common.BaseAsset(), cosmos.OneUint())},
 		BNBGasFeeSingleton,
 		"",
 	)
@@ -88,7 +88,7 @@ func (HandlerLeaveSuite) TestLeaveJail(c *C) {
 
 	c.Assert(w.keeper.SetNodeAccountJail(w.ctx, acc2.NodeAddress, common.BlockHeight(w.ctx)+100, "test it"), IsNil)
 
-	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.RuneAsset().Chain}.Strings(), []ChainContract{})
+	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.BaseAsset().Chain}.Strings(), []ChainContract{})
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
 
 	txID := GetRandomTxHash()
@@ -96,7 +96,7 @@ func (HandlerLeaveSuite) TestLeaveJail(c *C) {
 		txID,
 		acc2.BondAddress,
 		GetRandomBNBAddress(),
-		common.Coins{common.NewCoin(common.RuneAsset(), cosmos.OneUint())},
+		common.Coins{common.NewCoin(common.BaseAsset(), cosmos.OneUint())},
 		BNBGasFeeSingleton,
 		"LEAVE",
 	)

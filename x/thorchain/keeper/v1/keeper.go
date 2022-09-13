@@ -266,7 +266,7 @@ func (k KVStore) getStrings(ctx cosmos.Context, key string, record *[]string) (b
 // GetRuneBalanceOfModule get the RUNE balance
 func (k KVStore) GetRuneBalanceOfModule(ctx cosmos.Context, moduleName string) cosmos.Uint {
 	addr := k.accountKeeper.GetModuleAddress(moduleName)
-	coin := k.coinKeeper.GetBalance(ctx, addr, common.RuneNative.Native())
+	coin := k.coinKeeper.GetBalance(ctx, addr, common.BaseNative.Native())
 	return cosmos.NewUintFromBigInt(coin.Amount.BigInt())
 }
 

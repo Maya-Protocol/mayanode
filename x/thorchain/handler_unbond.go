@@ -268,7 +268,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 
 	}
 
-	coin := msg.TxIn.Coins.GetCoin(common.RuneAsset())
+	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())
 	if !coin.IsEmpty() {
 		na.Reward = na.Reward.Add(coin.Amount)
 		if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {

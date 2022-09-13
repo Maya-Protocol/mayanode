@@ -124,7 +124,7 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 		}
 		h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
 
-		coin := common.NewCoin(common.RuneNative, slashAmount)
+		coin := common.NewCoin(common.BaseNative, slashAmount)
 		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
 			return nil, err

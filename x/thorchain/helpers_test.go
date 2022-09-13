@@ -135,7 +135,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	na.PubKeySet.Secp256k1 = pk
 	na.Reward = cosmos.NewUint(100 * common.One)
 	tx := GetRandomTx()
-	tx.FromAddress = GetRandomTHORAddress()
+	tx.FromAddress = GetRandomBaseAddress()
 	keeper1 := &TestRefundBondKeeper{
 		modules: make(map[string]int64),
 		naBond:  cosmos.NewUint(100 * common.One),
@@ -159,7 +159,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	// fail to get pool should fail
 	ygg = NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	ygg.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(27*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(27*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(27*common.One)),
 	}
 	keeper1.ygg = ygg
@@ -195,7 +195,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 
 	ygg.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(3946*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(3946*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(27*common.One)),
 	}
 	poolUnits := cosmos.NewUint(23789 * common.One)
@@ -255,7 +255,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 
 	ygg.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(3946*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(3946*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(27*common.One)),
 	}
 	poolUnits := cosmos.NewUint(23789 * common.One)
@@ -389,7 +389,7 @@ func (s *HelperSuite) TestAbandonPool(c *C) {
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
@@ -555,7 +555,7 @@ func (s *HelperSuite) TestAddGasFees(c *C) {
 						ToAddress:   GetRandomBNBAddress(),
 						Coins: common.Coins{
 							common.NewCoin(common.BNBAsset, cosmos.NewUint(5*common.One)),
-							common.NewCoin(common.RuneAsset(), cosmos.NewUint(8*common.One)),
+							common.NewCoin(common.BaseAsset(), cosmos.NewUint(8*common.One)),
 						},
 						Gas: common.Gas{
 							common.NewCoin(common.BNBAsset, BNBGasFeeSingleton[0].Amount),
@@ -668,7 +668,7 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndCanMsgInLiquidityAuction(c *C) {
 
 	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
-	}, "add:BTC.BTC:"+GetRandomTHORAddress().String())
+	}, "add:BTC.BTC:"+GetRandomBaseAddress().String())
 	memoAddExternal, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
 	c.Assert(err, IsNil)
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
@@ -677,8 +677,8 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndCanMsgInLiquidityAuction(c *C) {
 		GetRandomBech32Addr())
 
 	c.Assert(err, IsNil)
-	txAddRUNE := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(), common.NewCoins(common.NewCoin(common.RuneNative, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.RuneNative, cosmos.NewUint(100)),
+	txAddRUNE := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(), common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.BaseNative, cosmos.NewUint(100)),
 	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
 	memoAddRUNE, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddRUNE.Memo)
 	c.Assert(err, IsNil)
@@ -708,10 +708,10 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndCanMsgInLiquidityAuction(c *C) {
 	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
-	txSynth := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(),
+	txSynth := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(),
 		common.NewCoins(common.NewCoin(common.BNBAsset.GetSyntheticAsset(), cosmos.NewUint(100))),
 		common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
-		"swap:ETH.ETH:"+GetRandomTHORAddress().String())
+		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
 	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
 	c.Assert(err, IsNil)
 	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
@@ -747,7 +747,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 
 	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
-	}, "add:BTC.BTC:"+GetRandomTHORAddress().String())
+	}, "add:BTC.BTC:"+GetRandomBaseAddress().String())
 	memoAddExternal, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
 	c.Assert(err, IsNil)
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
@@ -756,8 +756,8 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 		GetRandomBech32Addr())
 
 	c.Assert(err, IsNil)
-	txAddRUNE := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(), common.NewCoins(common.NewCoin(common.RuneNative, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.RuneNative, cosmos.NewUint(100)),
+	txAddRUNE := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(), common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100))), common.Gas{
+		common.NewCoin(common.BaseNative, cosmos.NewUint(100)),
 	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
 	memoAddRUNE, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddRUNE.Memo)
 	c.Assert(err, IsNil)
@@ -787,10 +787,10 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
-	txSynth := common.NewTx(txID, GetRandomTHORAddress(), GetRandomTHORAddress(),
+	txSynth := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(),
 		common.NewCoins(common.NewCoin(common.BNBAsset.GetSyntheticAsset(), cosmos.NewUint(100))),
 		common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
-		"swap:ETH.ETH:"+GetRandomTHORAddress().String())
+		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
 	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
 	c.Assert(err, IsNil)
 	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
@@ -900,7 +900,7 @@ func (s *HelperSuite) TestIsPeriodLastBlock(c *C) {
 
 func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
 	_, mgr := setupManagerForTest(c)
-	inGas := common.NewCoin(common.RuneNative, sdk.NewUint(100))
+	inGas := common.NewCoin(common.BaseNative, sdk.NewUint(100))
 
 	outGas, mayaGas := CalculateMayaFundPercentage(inGas, mgr)
 	c.Assert(outGas.Amount.Equal(sdk.NewUint(90)), Equals, true)
@@ -909,7 +909,7 @@ func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
 
 func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	addr := GetRandomTHORAddress()
+	addr := GetRandomBaseAddress()
 
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset

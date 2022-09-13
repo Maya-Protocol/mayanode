@@ -20,7 +20,7 @@ var (
 	LTCChain   = Chain("LTC")
 	BCHChain   = Chain("BCH")
 	DOGEChain  = Chain("DOGE")
-	THORChain  = Chain("THOR")
+	BASEChain  = Chain("MAYA")
 	TERRAChain = Chain("TERRA")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
@@ -65,8 +65,8 @@ func (c Chain) Equals(c2 Chain) bool {
 	return strings.EqualFold(c.String(), c2.String())
 }
 
-func (c Chain) IsTHORChain() bool {
-	return c.Equals(THORChain)
+func (c Chain) IsBASEChain() bool {
+	return c.Equals(BASEChain)
 }
 
 // IsEmpty is to determinate whether the chain is empty
@@ -94,8 +94,8 @@ func (c Chain) GetSigningAlgo() SigningAlgo {
 // GetGasAsset chain's base asset
 func (c Chain) GetGasAsset() Asset {
 	switch c {
-	case THORChain:
-		return RuneNative
+	case BASEChain:
+		return BaseNative
 	case BNBChain:
 		return BNBAsset
 	case BTCChain:
@@ -146,7 +146,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "terra"
 		case ETHChain:
 			return "0x"
-		case THORChain:
+		case BASEChain:
 			// TODO update this to use testnet address prefix
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
@@ -164,7 +164,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "terra"
 		case ETHChain:
 			return "0x"
-		case THORChain:
+		case BASEChain:
 			// TODO update this to use testnet address prefix
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
@@ -182,7 +182,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "terra"
 		case ETHChain:
 			return "0x"
-		case THORChain:
+		case BASEChain:
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
 			return chaincfg.MainNetParams.Bech32HRPSegwit

@@ -358,13 +358,13 @@
                       "amount": "100000"
                     }
                   ],
-                  "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                  "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
                 },
                 "status": "incomplete",
                 "out_hashes": null,
                 "block_height": "162",
-                "signers": ["tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
-                "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+                "signers": ["tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
+                "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
               }
             }
           }
@@ -413,13 +413,13 @@
                         "amount": "100000"
                       }
                     ],
-                    "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                    "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
                   },
                   "status": "incomplete",
                   "out_hashes": null,
                   "block_height": "162",
-                  "signers": ["tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
-                  "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+                  "signers": ["tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
+                  "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
                 },
                 "height": "15",
                 "in_tx": [
@@ -441,13 +441,13 @@
                           "amount": "100000"
                         }
                       ],
-                      "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                      "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
                     },
                     "status": "incomplete",
                     "out_hashes": null,
                     "block_height": "162",
-                    "signers": ["tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
-                    "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+                    "signers": ["tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"],
+                    "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
                   }
                 ],
                 "actions": null,
@@ -481,13 +481,13 @@
             "headers": {},
             "examples": {
               "application/json": {
-                "node_address": "tthor1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
+                "node_address": "tmaya1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
                 "status": "active",
                 "pub_key_set": {
-                  "secp256k1": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
-                  "ed25519": "tthorpub1zcjduepqcuwkyr4d0lfrftdla7f6nnkxuxu9p7grpfmy36jktv9wcqal5w3qgds2ch"
+                  "secp256k1": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                  "ed25519": "tmayapub1zcjduepqcuwkyr4d0lfrftdla7f6nnkxuxu9p7grpfmy36jktv9wcqal5w3qgds2ch"
                 },
-                "validator_cons_pub_key": "tthorcpub1zcjduepq44vy0erpdcmekppgknu2u05znl8vmqs2nl0f92ezp4uj3zn695rqqdhta0",
+                "validator_cons_pub_key": "tmayacpub1zcjduepq44vy0erpdcmekppgknu2u05znl8vmqs2nl0f92ezp4uj3zn695rqqdhta0",
                 "bond": "0",
                 "active_block_height": "1",
                 "bond_address": "tbnb1ftdj7ttfa4chaf6xl04elnh30shhg4qvy4mw3r",
@@ -500,7 +500,7 @@
                 "version": "0.17.0",
                 "slash_points": "1",
                 "jail": {
-                  "node_address": "tthor1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
+                  "node_address": "tmaya1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
                   "release_height": "0",
                   "reason": ""
                 },
@@ -723,7 +723,7 @@
               "application/json": [
                 {
                   "block_height": 30,
-                  "pub_key": "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
+                  "pub_key": "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
                   "coins": [
                     {
                       "asset": "BNB.RUNE-67C",
@@ -765,7 +765,7 @@
                   "type": "AsgardVault",
                   "status": "ActiveVault",
                   "membership": [
-                    "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
+                    "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                   ],
                   "chains": ["THOR", "BTC", "LTC", "BCH", "BNB", "ETH"],
                   "inbound_tx_count": 11,
@@ -778,7 +778,7 @@
                   "addresses": [
                     {
                       "chain": "THOR",
-                      "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                      "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                     },
                     {
                       "chain": "BTC",
@@ -828,7 +828,7 @@
               "application/json": [
                 {
                   "block_height": "0",
-                  "pub_key": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                  "pub_key": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
                   "coins": [
                     {
                       "asset": "BNB.BNB",
@@ -855,7 +855,7 @@
                   "status": "active",
                   "status_since": "0",
                   "membership": [
-                    "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
+                    "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
                   ],
                   "chains": ["THOR", "BTC", "BNB", "ETH"],
                   "inbound_tx_count": "21",
@@ -870,7 +870,7 @@
                   "addresses": [
                     {
                       "chain": "THOR",
-                      "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                      "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                     },
                     {
                       "chain": "BTC",
@@ -919,7 +919,7 @@
             "examples": {
               "application/json": {
                 "block_height": 30,
-                "pub_key": "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
+                "pub_key": "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
                 "coins": [
                   {
                     "asset": "BNB.RUNE-67C",
@@ -961,7 +961,7 @@
                 "type": "AsgardVault",
                 "status": "ActiveVault",
                 "membership": [
-                  "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
+                  "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                 ],
                 "chains": ["THOR", "BTC", "LTC", "BCH", "BNB", "ETH"],
                 "inbound_tx_count": 11,
@@ -974,7 +974,7 @@
                 "addresses": [
                   {
                     "chain": "THOR",
-                    "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                    "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                   },
                   {
                     "chain": "BTC",
@@ -1089,7 +1089,7 @@
             "examples": {
               "application/json": {
                 "asgard": [
-                  "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
+                  "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
                 ],
                 "yggdrasil": []
               }
@@ -1464,7 +1464,7 @@
                 {
                   "chain": "ETH",
                   "to_address": "0xf42d7db7fde6060349d61ad29636df23cf03e4b1",
-                  "vault_pub_key": "tthorpub1addwnpepqtg7cdttvvy5wvchvwaytsklst483gmrf7cv42qkq392aa29h6cyv4p83ug",
+                  "vault_pub_key": "tmayapub1addwnpepqtg7cdttvvy5wvchvwaytsklst483gmrf7cv42qkq392aa29h6cyv4p83ug",
                   "coin": {
                     "asset": "ETH.ETH",
                     "amount": "158037"
@@ -1573,7 +1573,7 @@
                     {
                       "chain": "BNB",
                       "to": "tbnb189az9plcke2c00vns0zfmllfpfdw67dtv25kgx",
-                      "vault_pubkey": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                      "vault_pubkey": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
                       "coin": {
                         "asset": "BNB.BNB",
                         "amount": "149887500"

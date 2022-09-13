@@ -97,7 +97,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	if !msg.BondAddress.IsChain(common.THORChain) {
+	if !msg.BondAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a THORChain address: %s", msg.BondAddress.String()))
 	}
 
@@ -221,7 +221,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 	// so as the node address will be created on THORChain otherwise node account won't be able to send tx
 	if acct == nil && msg.Amount.GTE(cosmos.NewUint(common.One)) {
 		// Send the same amount sent in the msg to the Node Account
-		coins := common.NewCoins(common.NewCoin(common.RuneAsset(), msg.Amount))
+		coins := common.NewCoins(common.NewCoin(common.BaseAsset(), msg.Amount))
 		if err := h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
 			ctx.Logger().Error("fail to msg RUNE to node address", "error", err)
 			nodeAccount.Status = NodeUnknown

@@ -10,4 +10,5 @@ import (
 var LiquidityPools = common.Assets{
 	common.BTCAsset,
 	common.BNBAsset,
+	common.ETHAsset,
 }

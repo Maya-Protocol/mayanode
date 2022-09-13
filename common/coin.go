@@ -10,7 +10,7 @@ import (
 )
 
 // THORChainDecimals indicate the number of decimal points used in THORChain
-const THORChainDecimals = 8
+const BASEChainDecimals = 8
 
 // NoCoin is empty Coin
 var NoCoin = Coin{
@@ -74,7 +74,7 @@ func (c Coin) Valid() error {
 
 // IsNative check whether the coin is native on THORChain
 func (c Coin) IsNative() bool {
-	return c.Asset.GetChain().Equals(THORChain)
+	return c.Asset.GetChain().Equals(BASEChain)
 }
 
 // Native create a new instance of cosmos.Coin
@@ -252,7 +252,7 @@ func (cs Coins) Adds(coins Coins) Coins {
 //  At the moment, there are BEP2 RUNE, ERC20 RUNE and Native RUNE
 func (cs Coins) HasNoneNativeRune() bool {
 	for _, c := range cs {
-		if c.Asset.IsRune() && !c.IsNative() {
+		if c.Asset.IsBase() && !c.IsNative() {
 			return true
 		}
 	}

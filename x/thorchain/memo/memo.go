@@ -31,7 +31,6 @@ const (
 	TxRefund
 	TxMigrate
 	TxRagnarok
-	TxSwitch
 	TxNoOp
 	TxConsolidate
 	TxTHORName
@@ -59,7 +58,6 @@ var stringToTxTypeMap = map[string]TxType{
 	"refund":      TxRefund,
 	"migrate":     TxMigrate,
 	"ragnarok":    TxRagnarok,
-	"switch":      TxSwitch,
 	"noop":        TxNoOp,
 	"consolidate": TxConsolidate,
 	"name":        TxTHORName,
@@ -82,7 +80,6 @@ var txToStringMap = map[TxType]string{
 	TxReserve:         "reserve",
 	TxMigrate:         "migrate",
 	TxRagnarok:        "ragnarok",
-	TxSwitch:          "switch",
 	TxNoOp:            "noop",
 	TxConsolidate:     "consolidate",
 	TxTHORName:        "thorname",
@@ -101,7 +98,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch, TxReserve, TxNoOp, TxTHORName, TxForgiveSlash:
+	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxTHORName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -129,7 +126,7 @@ func (tx TxType) IsInternal() bool {
 // HasOutbound whether the txtype might trigger outbound tx
 func (tx TxType) HasOutbound() bool {
 	switch tx {
-	case TxAdd, TxBond, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok, TxSwitch:
+	case TxAdd, TxBond, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
 		return false
 	default:
 		return true
@@ -244,8 +241,6 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 		return ParseMigrateMemo(parts)
 	case TxRagnarok:
 		return ParseRagnarokMemo(parts)
-	case TxSwitch:
-		return ParseSwitchMemo(cosmos.Context{}, nil, parts)
 	case TxNoOp:
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:
@@ -314,8 +309,6 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 		return ParseMigrateMemo(parts)
 	case TxRagnarok:
 		return ParseRagnarokMemo(parts)
-	case TxSwitch:
-		return ParseSwitchMemo(ctx, keeper, parts)
 	case TxNoOp:
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:

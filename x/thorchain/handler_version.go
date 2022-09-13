@@ -79,7 +79,7 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 	if err != nil || cost < 0 {
 		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, cosmos.NewCoins(cosmos.NewCoin(common.RuneNative.Native(), cosmos.NewInt((int64(cost)))))) {
+	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, cosmos.NewCoins(cosmos.NewCoin(common.BaseNative.Native(), cosmos.NewInt((int64(cost)))))) {
 		return cosmos.ErrUnauthorized("not enough rune for transaction in node account")
 	}
 
@@ -120,7 +120,7 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 	}
 
 	cost := cosmos.NewUint(uint64(c))
-	coin := common.NewCoin(common.RuneNative, cost)
+	coin := common.NewCoin(common.BaseNative, cost)
 	if !cost.IsZero() {
 		// cost has been deducted from node account's bond , thus just send the cost from bond to reserve
 		if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {

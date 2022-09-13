@@ -1,9 +1,9 @@
 FORMAT: 1A
 
-# THORChain API
-This documentation outlines the API for THORChain.
+# BASEChain API
+This documentation outlines the API for BASEChain.
 
- Add `?height={blockheight}` to the end of a query to return data for a specific block height (only works from current height to hardfork height). 
+ Add `?height={blockheight}` to the end of a query to return data for a specific block height (only works from current height to hardfork height).
 
 NOTE: This document is a **work in progress**.
 
@@ -22,7 +22,7 @@ NOTE: This document is a **work in progress**.
 This section documents the pools API resources.
 
 ## Pool [/thorchain/pool/{asset}]
-A pool contains all the information of THORChain liquidity pool
+A pool contains all the information of BASEChain liquidity pool
 
 + Parameters
     + asset: `BNB.BNB` (required, string) - The asset of the pool
@@ -56,7 +56,7 @@ Retrieve a liquidity pool with the given asset
         }
 
 ### Get all the liquidity pools [GET /thorchain/pools]
-Retrieve all the liquidity pools from THORChain
+Retrieve all the liquidity pools from BASEChain
 
 + Response 200 (application/json)
     + Attributes (array[Pool])
@@ -185,7 +185,7 @@ This section document Tx API resource
     + observed_pub_key (string) - public key of the vault which observe this tx
 
 ### Get a tx with given hash [GET]
-Retrieve a tx with the given hash from THORChain
+Retrieve a tx with the given hash from BASEChain
 
 + Response 200 (application/json)
     + Body
@@ -206,15 +206,15 @@ Retrieve a tx with the given hash from THORChain
                         "asset": "BTC.BTC",
                         "amount": "100000"
                     }],
-                "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
             },
             "status": "incomplete",
             "out_hashes": null,
             "block_height": "162",
             "signers": [
-                "tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+                "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
             ],
-            "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+            "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
             }
 
 ## TxSigners [/thorchain/tx/{hash}/signers]
@@ -256,15 +256,15 @@ Get tx signers that match the request hash
                         "amount": "100000"
                     }
                 ],
-                "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
                 },
                 "status": "incomplete",
                 "out_hashes": null,
                 "block_height": "162",
                 "signers": [
-                    "tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+                    "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
                 ],
-                "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+                "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
                 },
                 "height": "15",
                 "in_tx": [
@@ -286,15 +286,15 @@ Get tx signers that match the request hash
                             "amount": "100000"
                         }
                         ],
-                        "memo": "ADD:BTC.BTC:tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+                        "memo": "ADD:BTC.BTC:tmaya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
                     },
                     "status": "incomplete",
                     "out_hashes": null,
                     "block_height": "162",
                     "signers": [
-                        "tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+                        "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
                     ],
-                    "observed_pub_key": "tthorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+                    "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
                     }
                 ],
                 "actions": null,
@@ -338,20 +338,20 @@ This section document all the API for Node resource
         + code (string) - error code
 
 ### Get a node [GET]
-Retrieve the node with given node address from THORChain
+Retrieve the node with given node address from BASEChain
 
 + Response 200 (application/json)
     + Attributes (Node)
     + Body
 
             {
-                "node_address": "tthor1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
+                "node_address": "tmaya1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
                 "status": "active",
                 "pub_key_set": {
-                    "secp256k1": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
-                    "ed25519": "tthorpub1zcjduepqcuwkyr4d0lfrftdla7f6nnkxuxu9p7grpfmy36jktv9wcqal5w3qgds2ch"
+                    "secp256k1": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                    "ed25519": "tmayapub1zcjduepqcuwkyr4d0lfrftdla7f6nnkxuxu9p7grpfmy36jktv9wcqal5w3qgds2ch"
                 },
-                "validator_cons_pub_key": "tthorcpub1zcjduepq44vy0erpdcmekppgknu2u05znl8vmqs2nl0f92ezp4uj3zn695rqqdhta0",
+                "validator_cons_pub_key": "tmayacpub1zcjduepq44vy0erpdcmekppgknu2u05znl8vmqs2nl0f92ezp4uj3zn695rqqdhta0",
                 "bond": "0",
                 "active_block_height": "1",
                 "bond_address": "tbnb1ftdj7ttfa4chaf6xl04elnh30shhg4qvy4mw3r",
@@ -364,7 +364,7 @@ Retrieve the node with given node address from THORChain
                 "version": "0.17.0",
                 "slash_points": "1",
                 "jail": {
-                    "node_address": "tthor1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
+                    "node_address": "tmaya1257g60tcxvu4dvflpszgkwq34d5vw6pgz0wkdu",
                     "release_height": "0",
                     "reason": ""
                 },
@@ -426,7 +426,7 @@ Retrieve all current active Asgard vaults from thorchain
             [
                 {
                     "block_height": 30,
-                    "pub_key": "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
+                    "pub_key": "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
                     "coins": [
                         {
                             "asset": "BNB.RUNE-67C",
@@ -468,10 +468,10 @@ Retrieve all current active Asgard vaults from thorchain
                     "type": "AsgardVault",
                     "status": "ActiveVault",
                     "membership": [
-                        "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
+                        "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                     ],
                     "chains": [
-                        "THOR",
+                        "BASE",
                         "BTC",
                         "LTC",
                         "BCH",
@@ -487,8 +487,8 @@ Retrieve all current active Asgard vaults from thorchain
                     ],
                     "addresses": [
                         {
-                            "chain": "THOR",
-                            "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                            "chain": "BASE",
+                            "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                         },
                         {
                             "chain": "BTC",
@@ -534,7 +534,7 @@ Retrieve all current active Asgard vaults from thorchain
     + addresses (array[ChainAddress]) - chain addresses
 
 ### Get Yggdrasil vaults [GET /thorchain/vaults/yggdrasil]
-Retrieve all Yggdrasil vaults from THORChain
+Retrieve all Yggdrasil vaults from BASEChain
 
 + Response 200 (application/json)
     + Attributes (array[YggdrasilVault])
@@ -543,7 +543,7 @@ Retrieve all Yggdrasil vaults from THORChain
             [
                 {
                     "block_height": "0",
-                    "pub_key": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                    "pub_key": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
                     "coins": [
                     {
                         "asset": "BNB.BNB",
@@ -570,10 +570,10 @@ Retrieve all Yggdrasil vaults from THORChain
                     "status": "active",
                     "status_since": "0",
                     "membership": [
-                    "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
+                    "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
                     ],
                     "chains": [
-                    "THOR",
+                    "BASE",
                     "BTC",
                     "BNB",
                     "ETH"
@@ -589,8 +589,8 @@ Retrieve all Yggdrasil vaults from THORChain
                     ],
                     "addresses": [
                         {
-                            "chain": "THOR",
-                            "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                            "chain": "BASE",
+                            "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                         },
                         {
                             "chain": "BTC",
@@ -627,7 +627,7 @@ Retrieve all Yggdrasil vaults from THORChain
 
             {
                 "block_height": 30,
-                "pub_key": "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
+                "pub_key": "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd",
                 "coins": [
                     {
                         "asset": "BNB.RUNE-67C",
@@ -669,10 +669,10 @@ Retrieve all Yggdrasil vaults from THORChain
                 "type": "AsgardVault",
                 "status": "ActiveVault",
                 "membership": [
-                    "tthorpub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
+                    "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                 ],
                 "chains": [
-                    "THOR",
+                    "BASE",
                     "BTC",
                     "LTC",
                     "BCH",
@@ -688,8 +688,8 @@ Retrieve all Yggdrasil vaults from THORChain
                 ],
                 "addresses": [
                     {
-                        "chain": "THOR",
-                        "address": "tthor1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
+                        "chain": "BASE",
+                        "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                     },
                     {
                         "chain": "BTC",
@@ -725,13 +725,13 @@ Retrieve all vaults public keys
 
             {
                 "asgard": [
-                    "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
+                    "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
                 ],
                 "yggdrasil": []
             }
 
 # Group Network
-This section document all API related to THORChain network
+This section document all API related to BASEChain network
 
 ## Network [/thorchain/network]
 
@@ -744,7 +744,7 @@ This section document all API related to THORChain network
 
 ### Get network data [GET]
 
-Retrieve network data from THORChain
+Retrieve network data from BASEChain
 
 + Response 200 (applicaton/json)
     + Attributes (Network)
@@ -759,7 +759,7 @@ Retrieve network data from THORChain
             }
 
 ## InboundAddresses [/thorchain/inbound_addresses]
-Inbound addresses will return a list of addresses, one per chain. The address might change frequently if THORChain has multiple Asgards.
+Inbound addresses will return a list of addresses, one per chain. The address might change frequently if BASEChain has multiple Asgards.
 
 + Attributes
     + chain (string) - chain
@@ -769,7 +769,7 @@ Inbound addresses will return a list of addresses, one per chain. The address mi
     + gas_rate (string) - gas rate, for ETH, it is in Gwei, for BTC/BCH/LTC it is gas_rate per vbyte
 
 ### Get inbound addresses [GET]
-Retrieve all the inbound addresses from THORChain
+Retrieve all the inbound addresses from BASEChain
 
 + Response 200 (application/json)
     + Attributes (array[InboundAddresses])
@@ -886,7 +886,7 @@ Network version using semantic version
     + next (string) - next version
 
 ### Get current network version [GET]
-Retrieve current network version from THORChain
+Retrieve current network version from BASEChain
 
 + Response 200 (application/json)
     + Attributes (Version)
@@ -898,10 +898,10 @@ Retrieve current network version from THORChain
             }
 
 ## Constants [/thorchain/constants]
-Constant values used by THORChain, some of the values can be overrided by mimir
+Constant values used by BASEChain, some of the values can be overrided by mimir
 
-### Get constant values from THORChain [GET]
-Retrieve constant values from THORChain
+### Get constant values from BASEChain [GET]
+Retrieve constant values from BASEChain
 
 + Response 200 (application/json)
     + Body
@@ -955,7 +955,7 @@ Retrieve constant values from THORChain
             }
 
 ## Ragnarok [/thorchain/ragnarok]
-This is just a true/false indicate whether THORChain is in Ragnarok or not
+This is just a true/false indicate whether BASEChain is in Ragnarok or not
 
 ### Get Ragnarok status [GET]
 + Response 200 (application/json)
@@ -974,7 +974,7 @@ This is just a true/false indicate whether THORChain is in Ragnarok or not
     + internal (number) - number of internal tx in the queue. internal tx include migration,yggdrasil+
 
 ### Get outbound queue [GET]
-Retrieve the outbound queue information from THORChain
+Retrieve the outbound queue information from BASEChain
 
 + Response 200 (application/json)
     + Attributes (OutboundQueue)
@@ -997,7 +997,7 @@ Get the list of tx out items in the queue
                 {
                     "chain": "ETH",
                     "to_address": "0xf42d7db7fde6060349d61ad29636df23cf03e4b1",
-                    "vault_pub_key": "tthorpub1addwnpepqtg7cdttvvy5wvchvwaytsklst483gmrf7cv42qkq392aa29h6cyv4p83ug",
+                    "vault_pub_key": "tmayapub1addwnpepqtg7cdttvvy5wvchvwaytsklst483gmrf7cv42qkq392aa29h6cyv4p83ug",
                     "coin": {
                         "asset": "ETH.ETH",
                         "amount": "158037"
@@ -1029,7 +1029,7 @@ Get the list of tx out items in the queue
     + signature (string) - base64 encoded signaure of the keygen block
 
 ### Get Keygen [GET]
-Retrieve Keygen block from THORChain
+Retrieve Keygen block from BASEChain
 
 + Response 200 (application/json)
     + Attributes (Keygen)
@@ -1056,7 +1056,7 @@ Retrieve Keygen block from THORChain
     + signature (string) - base64 encoded signature of keysign
 
 ### Get Keysign [GET]
-Retrieve Keysign information from THORChain
+Retrieve Keysign information from BASEChain
 
 + Response 200 (application/json)
     + Attributes (Keysign)
@@ -1069,7 +1069,7 @@ Retrieve Keysign information from THORChain
                     {
                         "chain": "BNB",
                         "to": "tbnb189az9plcke2c00vns0zfmllfpfdw67dtv25kgx",
-                        "vault_pubkey": "tthorpub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
+                        "vault_pubkey": "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37",
                         "coin": {
                         "asset": "BNB.BNB",
                         "amount": "149887500"
@@ -1090,24 +1090,24 @@ Retrieve Keysign information from THORChain
                 "signature": "0cJZ7kFoe6h3VA9yC/D+joTtfq7pJibxTK6GsjpHayNjapNCig20cqqSUerscKTwRPxB2D9DJaYVJ1C41wM9Bw=="
             }
 
-# Group THORNames
+# Group BASENames
 
-## THORName [/thorchain/thorname/{name}]
+## BASEName [/thorchain/thorname/{name}]
 
 + Parameters
-    + name (string,required) - THORName name
+    + name (string,required) - BASEName name
 
 ### Get Keygen [GET]
-Retrieve THORName from THORChain
+Retrieve BASEName from BASEChain
 
 + Response 200 (application/json)
-    + Attributes (array[THORName])
+    + Attributes (array[BASEName])
     + Body
 
             [
                 {
                     "name": "my-thorname",
-                    "chain": "THOR",
+                    "chain": "BASE",
                     "address": "thor1xxxxx",
                     "expire_block_height": 4000
                 }

@@ -23,9 +23,9 @@ func main() {
 	case common.MockNet:
 		fmt.Println("THORChain testnet:")
 		config := cosmos.GetConfig()
-		config.SetBech32PrefixForAccount("tthor", "tthorpub")
-		config.SetBech32PrefixForValidator("tthorv", "tthorvpub")
-		config.SetBech32PrefixForConsensusNode("tthorc", "tthorcpub")
+		config.SetBech32PrefixForAccount("tmaya", "tmayapub")
+		config.SetBech32PrefixForValidator("tmayav", "tmayavpub")
+		config.SetBech32PrefixForConsensusNode("tmayac", "tmayacpub")
 		config.Seal()
 	case common.StageNet:
 		fmt.Println("THORChain stagenet:")
@@ -49,7 +49,7 @@ func main() {
 	}
 
 	chains := common.Chains{
-		common.THORChain,
+		common.BASEChain,
 		common.BNBChain,
 		common.BTCChain,
 		common.ETHChain,

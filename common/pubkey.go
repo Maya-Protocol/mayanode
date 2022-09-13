@@ -27,8 +27,8 @@ import (
 
 // PubKey used in thorchain, it should be bech32 encoded string
 // thus it will be something like
-// tthorpub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv
-// tthorpub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe
+// tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv
+// tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe
 type (
 	PubKey  string
 	PubKeys []PubKey
@@ -96,7 +96,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
 		return NewAddress(str)
-	case THORChain:
+	case BASEChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
 			return NoAddress, err
@@ -201,7 +201,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 }
 
 func (pubKey PubKey) GetThorAddress() (cosmos.AccAddress, error) {
-	addr, err := pubKey.GetAddress(THORChain)
+	addr, err := pubKey.GetAddress(BASEChain)
 	if err != nil {
 		return nil, err
 	}

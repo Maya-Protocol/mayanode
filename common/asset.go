@@ -3,7 +3,6 @@ package common
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/gogo/protobuf/jsonpb"
@@ -28,15 +27,9 @@ var (
 	DOGEAsset = Asset{Chain: DOGEChain, Symbol: "DOGE", Ticker: "DOGE", Synth: false}
 	// ETHAsset ETH
 	ETHAsset = Asset{Chain: ETHChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
-	// Rune67CAsset RUNE on Binance test net
-	Rune67CAsset = Asset{Chain: BNBChain, Symbol: "RUNE-67C", Ticker: "RUNE", Synth: false} // testnet asset on binance ganges
-	// RuneB1AAsset RUNE on Binance main net
-	RuneB1AAsset = Asset{Chain: BNBChain, Symbol: "RUNE-B1A", Ticker: "RUNE", Synth: false} // mainnet
 	// RuneNative RUNE on thorchain
-	RuneNative            = Asset{Chain: THORChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
-	MayaNative            = Asset{Chain: THORChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
-	RuneERC20Asset        = Asset{Chain: ETHChain, Symbol: "RUNE-0x3155ba85d5f96b2d030a4966af206230e46849cb", Ticker: "RUNE", Synth: false}
-	RuneERC20TestnetAsset = Asset{Chain: ETHChain, Symbol: "RUNE-0xd601c6A3a36721320573885A8d8420746dA3d7A0", Ticker: "RUNE", Synth: false}
+	BaseNative = Asset{Chain: BASEChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
+	MayaNative = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
 )
 
 // NewAsset parse the given input into Asset object
@@ -53,7 +46,7 @@ func NewAsset(input string) (Asset, error) {
 		asset.Synth = false
 	}
 	if len(parts) == 1 {
-		asset.Chain = THORChain
+		asset.Chain = BASEChain
 		sym = parts[0]
 	} else {
 		asset.Chain, err = NewChain(parts[0])
@@ -84,7 +77,7 @@ func (a Asset) Equals(a2 Asset) bool {
 
 func (a Asset) GetChain() Chain {
 	if a.Synth {
-		return THORChain
+		return BASEChain
 	}
 	return a.Chain
 }
@@ -122,7 +115,7 @@ func (a Asset) IsSyntheticAsset() bool {
 
 // Native return native asset, only relevant on THORChain
 func (a Asset) Native() string {
-	if a.IsRune() {
+	if a.IsBase() {
 		return "rune"
 	}
 	return strings.ToLower(a.String())
@@ -151,14 +144,14 @@ func (a Asset) IsGasAsset() bool {
 	return a.Equals(gasAsset)
 }
 
-// IsRune is a helper function ,return true only when the asset represent RUNE
-func (a Asset) IsRune() bool {
-	return a.Equals(BEP2RuneAsset()) || a.Equals(RuneNative) || a.Equals(ERC20RuneAsset())
+// IsCacao is a helper function ,return true only when the asset represent RUNE
+func (a Asset) IsBase() bool {
+	return a.Equals(BaseNative)
 }
 
 // IsNativeRune is a helper function, return true only when the asset represent NATIVE RUNE
 func (a Asset) IsNativeRune() bool {
-	return a.IsRune() && a.Chain.IsTHORChain()
+	return a.IsBase() && a.Chain.IsBASEChain()
 }
 
 // IsBNB is a helper function, return true only when the asset represent BNB
@@ -203,32 +196,6 @@ func (as *Assets) Contains(a Asset) bool {
 }
 
 // RuneAsset return RUNE Asset depends on different environment
-func RuneAsset() Asset {
-	return RuneNative
-}
-
-// BEP2RuneAsset is RUNE on BEP2
-func BEP2RuneAsset() Asset {
-	if strings.EqualFold(os.Getenv("NET"), "testnet") || strings.EqualFold(os.Getenv("NET"), "mocknet") {
-		return Rune67CAsset
-	}
-	return RuneB1AAsset
-}
-
-// ERC20RuneAsset is RUNE on ETH
-func ERC20RuneAsset() Asset {
-	if strings.EqualFold(os.Getenv("NET"), "testnet") || strings.EqualFold(os.Getenv("NET"), "mocknet") {
-		// On testnet/mocknet, return  ERC20_RUNE_CONTRACT if it is explicitly set
-		if os.Getenv("ERC20_RUNE_CONTRACT") != "" {
-			return Asset{
-				Chain:  ETHChain,
-				Symbol: Symbol(fmt.Sprintf("RUNE-%s", os.Getenv("ERC20_RUNE_CONTRACT"))),
-				Ticker: "RUNE",
-				Synth:  false,
-			}
-		}
-		// Default to hardcoded address
-		return RuneERC20TestnetAsset
-	}
-	return RuneERC20Asset
+func BaseAsset() Asset {
+	return BaseNative
 }

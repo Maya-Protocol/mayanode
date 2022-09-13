@@ -67,7 +67,7 @@ func (gm *GasMgrV89) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
 	// if the asset is Native RUNE , then we could just return the transaction Fee
 	// because transaction fee is always in native RUNE
-	if asset.IsRune() && chain.Equals(common.THORChain) {
+	if asset.IsBase() && chain.Equals(common.BASEChain) {
 		return transactionFee
 	}
 
@@ -112,7 +112,7 @@ func (gm *GasMgrV89) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 	}
 
 	fee = pool.AssetValueInRune(fee)
-	if asset.IsRune() {
+	if asset.IsBase() {
 		return fee
 	}
 
@@ -153,7 +153,7 @@ func (gm *GasMgrV89) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.U
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
 	}
 	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
-	if chain.Equals(common.THORChain) {
+	if chain.Equals(common.BASEChain) {
 		return transactionFee
 	}
 	networkFee, err := gm.keeper.GetNetworkFee(ctx, chain)
@@ -247,7 +247,7 @@ func (gm *GasMgrV89) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 		}
 		// If Rune owed now exceeds the Total Reserve, return it all
 		if runeGas.LT(keeper.GetRuneBalanceOfModule(ctx, ReserveName)) {
-			coin := common.NewCoin(common.RuneNative, runeGas)
+			coin := common.NewCoin(common.BaseNative, runeGas)
 			if err := keeper.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from reserve to asgard", "pool", gas.Asset, "error", err)
 				continue

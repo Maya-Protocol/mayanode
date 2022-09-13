@@ -63,8 +63,8 @@ var (
 	GetRandomBNBAddress        = types.GetRandomBNBAddress
 	GetRandomBTCAddress        = types.GetRandomBTCAddress
 	GetRandomBCHAddress        = types.GetRandomBCHAddress
-	GetRandomRUNEAddress       = types.GetRandomRUNEAddress
-	GetRandomTHORAddress       = types.GetRandomTHORAddress
+	GetRandomBASEAssetAddress       = types.GetRandomBASEAssetAddress
+	GetRandomBaseAddress       = types.GetRandomBaseAddress
 	GetRandomTxHash            = types.GetRandomTxHash
 	GetRandomBech32Addr        = types.GetRandomBech32Addr
 	GetRandomPubKey            = types.GetRandomPubKey
