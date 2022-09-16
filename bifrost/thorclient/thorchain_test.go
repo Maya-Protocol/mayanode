@@ -312,5 +312,5 @@ func (s *ThorchainSuite) TestTHORName(c *C) {
 	c.Assert(result.ExpireBlockHeight, Equals, int64(10000))
 	c.Assert(result.Aliases, HasLen, 1)
 	c.Assert(result.Aliases[0].Chain, Equals, common.BASEChain)
-	c.Assert(result.Aliases[0].Address, Equals, common.Address("tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sf7z3dw"))
+	c.Assert(result.Aliases[0].Address, Equals, common.Address("tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sffuam7"))
 }

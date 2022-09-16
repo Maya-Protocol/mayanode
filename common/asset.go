@@ -28,7 +28,7 @@ var (
 	// ETHAsset ETH
 	ETHAsset = Asset{Chain: ETHChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
 	// RuneNative RUNE on thorchain
-	BaseNative = Asset{Chain: BASEChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
+	BaseNative = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
 	MayaNative = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
 )
 

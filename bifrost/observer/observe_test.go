@@ -157,16 +157,16 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "0", "result": { "value": { "account_number": "0", "sequence": "0" } } } |`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/thorchain/vaults/pubkeys") {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["tmayapub1addwnpepq2jgpsw2lalzuk7sgtmyakj7l6890f5cfpwjyfp8k4y4t7cw2vk8v2ch5uz"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe"] } }`))
+			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["tmayapub1addwnpepq2jgpsw2lalzuk7sgtmyakj7l6890f5cfpwjyfp8k4y4t7cw2vk8vvgpt43"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe"] } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/thorchain/keysign") {
 			_, err := rw.Write([]byte(`{"chains":{}}`))
 			c.Assert(err, IsNil)
 		} else if strings.HasSuffix(req.RequestURI, "/signers") {
 			_, err := rw.Write([]byte(`[
-  "tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna576rfzjks",
-  "tmayapub1addwnpepq2flfr96skc5lkwdv0n5xjsnhmuju20x3zndgu42zd8dtkrud9m2vajhww6",
-  "tmayapub1addwnpepqwhnus6xs4208d4ynm05lv493amz3fexfjfx4vptntedd7k0ajlcunlfxxs"
+  "tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr",
+  "tmayapub1addwnpepq2flfr96skc5lkwdv0n5xjsnhmuju20x3zndgu42zd8dtkrud9m2vmzp38f",
+  "tmayapub1addwnpepqwhnus6xs4208d4ynm05lv493amz3fexfjfx4vptntedd7k0ajlcu40le0r"
 ]`))
 			c.Assert(err, IsNil)
 
@@ -174,7 +174,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			_, err := rw.Write([]byte(`{
 				"name": "all-good",
 				"expire_block_height": 10000,
-				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sf7z3dw",
+				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sffuam7",
 				"aliases": [
 					{"chain": "BNB", "address": "tbnb1yycn4mh6ffwpjf584t8lpp7c27ghu03gpvqkfjw"}
 				]
@@ -187,7 +187,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			_, err := rw.Write([]byte(`{
 				"name": "bnb-memo",
 				"expire_block_height": 10000,
-				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sf7z3dw",
+				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sffuam7",
 				"aliases": [
 					{"chain": "BNB", "address": "tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf"}
 				]

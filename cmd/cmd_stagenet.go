@@ -11,7 +11,7 @@ const (
 	Bech32PrefixConsAddr        = "smayac"
 	Bech32PrefixConsPub         = "smayacpub"
 	DenomRegex                  = `[a-zA-Z][a-zA-Z0-9:\\/\\\-\\_\\.]{2,127}`
-	BASEChainCoinType    uint32 = 931
+	BASEChainCoinType    uint32 = 932
 	BASEChainCoinPurpose uint32 = 44
-	BASEChainHDPath      string = `m/44'/931'/0'/0/0`
+	BASEChainHDPath      string = `m/44'/932'/0'/0/0`
 )

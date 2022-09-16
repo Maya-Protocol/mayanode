@@ -1,7 +1,7 @@
 [
   {
     "block_height": 212226,
-    "pub_key": "tmayapub1addwnpepqfe6kxcaq2jl4zyzdfvmpmt68lz2uvnutj20yy8sskkzvm5n94cgsavqhnr",
+    "pub_key": "tmayapub1addwnpepqfe6kxcaq2jl4zyzdfvmpmt68lz2uvnutj20yy8sskkzvm5n94cgsmukg6s",
     "coins": [
       {
         "asset": "BNB.BNB",
@@ -50,7 +50,7 @@
       "tmayapub1addwnpepqt8j3lmacayajv4uwey7mrzf87zwj8jmhd3922j9dhjm79tcjtm52pwj7rq",
       "tmayapub1addwnpepqwuxxttdzav8ukwdpq5za69tfmq7ax99tjnzr7f7w94h6hpvdsr267ds6gw"
     ],
-    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "THOR"],
+    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "MAYA"],
     "inbound_tx_count": 120,
     "outbound_tx_count": 94,
     "pending_tx_block_heights": [267190, 267190, 267190],
@@ -82,14 +82,14 @@
         "address": "tltc1qkgjkplvl0p8522df3vep8a6na5a9xcyhh9hrjs"
       },
       {
-        "chain": "THOR",
+        "chain": "MAYA",
         "address": "tmaya1kgjkplvl0p8522df3vep8a6na5a9xcyhspcw3a"
       }
     ]
   },
   {
     "block_height": 212227,
-    "pub_key": "tmayapub1addwnpepqfpc0xnyxsk2g0xddfmecam8fzj2cn9vjxek0dmar5e6m07l0ayrqsz9kwv",
+    "pub_key": "tmayapub1addwnpepqfpc0xnyxsk2g0xddfmecam8fzj2cn9vjxek0dmar5e6m07l0ayrqkjnf8l",
     "coins": [
       {
         "asset": "BNB.BNB",
@@ -139,7 +139,7 @@
       "tmayapub1addwnpepqv2plf6vrvu9lw57hkwl00n7u9c9evmzxsnnegm5tcstf2lp5en0wmmgwz3",
       "tmayapub1addwnpepqvfxu5clq0cupuvep6gqr0yzylthu6hzqf6tlz52eu0gw9qwetv57e05puz"
     ],
-    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "THOR"],
+    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "MAYA"],
     "inbound_tx_count": 131,
     "outbound_tx_count": 80,
     "pending_tx_block_heights": [267190, 267190],
@@ -171,14 +171,14 @@
         "address": "tltc1qkhtl8ch2zgay00c47ukvulam3a4faw25gt8nu3"
       },
       {
-        "chain": "THOR",
+        "chain": "MAYA",
         "address": "tmaya1khtl8ch2zgay00c47ukvulam3a4faw2500g7lu"
       }
     ]
   },
   {
     "block_height": 258549,
-    "pub_key": "tmayapub1addwnpepqdqs8g3qphedpy3uzjvdyfgjpts88thjxxj37c2cs7lwa0rny0hevc83nu6",
+    "pub_key": "tmayapub1addwnpepqdqs8g3qphedpy3uzjvdyfgjpts88thjxxj37c2cs7lwa0rny0hev7h8v4f",
     "coins": [
       {
         "asset": "BNB.BNB",
@@ -211,7 +211,7 @@
       "tmayapub1addwnpepqv2plf6vrvu9lw57hkwl00n7u9c9evmzxsnnegm5tcstf2lp5en0wmmgwz3",
       "tmayapub1addwnpepqwuxxttdzav8ukwdpq5za69tfmq7ax99tjnzr7f7w94h6hpvdsr267ds6gw"
     ],
-    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "THOR"],
+    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "MAYA"],
     "inbound_tx_count": 10,
     "routers": [
       {
@@ -241,14 +241,14 @@
         "address": "tltc1qu79qf7vus4u08ckzjasyzlg7exrysr6ecjzltn"
       },
       {
-        "chain": "THOR",
+        "chain": "MAYA",
         "address": "tmaya1u79qf7vus4u08ckzjasyzlg7exrysr6elkdjg7"
       }
     ]
   },
   {
     "block_height": 258550,
-    "pub_key": "tmayapub1addwnpepqgju00ejlv07ngmwdqzh5aq7uv8zstwfd5cn6wzv5fuj65jjrqxpvxfsya0",
+    "pub_key": "tmayapub1addwnpepqgju00ejlv07ngmwdqzh5aq7uv8zstwfd5cn6wzv5fuj65jjrqxpvqexm5u",
     "coins": [
       {
         "asset": "BNB.BNB",
@@ -298,7 +298,7 @@
       "tmayapub1addwnpepqv04qarz0n4ppcuthux9png363cepmg83ej2t2lphdjpzxgu5lhzvr93vqg",
       "tmayapub1addwnpepqvfxu5clq0cupuvep6gqr0yzylthu6hzqf6tlz52eu0gw9qwetv57e05puz"
     ],
-    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "THOR"],
+    "chains": ["BCH", "BNB", "BTC", "ETH", "LTC", "MAYA"],
     "inbound_tx_count": 94,
     "outbound_tx_count": 6,
     "routers": [
@@ -329,7 +329,7 @@
         "address": "tltc1qxwtqdrfs7czy0l8uztss5szv3t7hr7lted07uw"
       },
       {
-        "chain": "THOR",
+        "chain": "MAYA",
         "address": "tmaya1xwtqdrfs7czy0l8uztss5szv3t7hr7lt7fqnlr"
       }
     ]

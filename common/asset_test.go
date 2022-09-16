@@ -9,7 +9,7 @@ type AssetSuite struct{}
 var _ = Suite(&AssetSuite{})
 
 func (s AssetSuite) TestAsset(c *C) {
-	asset, err := NewAsset("thor.rune")
+	asset, err := NewAsset("maya.cacao")
 	c.Assert(err, IsNil)
 	c.Check(asset.Equals(BaseNative), Equals, true)
 	c.Check(asset.IsBase(), Equals, true)
@@ -23,11 +23,11 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.Synth, Equals, true)
-	c.Check(asset.String(), Equals, "THOR/RUNE")
+	c.Check(asset.String(), Equals, "MAYA/CACAO")
 
 	c.Check(asset.Chain.Equals(BASEChain), Equals, true)
-	c.Check(asset.Symbol.Equals(Symbol("RUNE")), Equals, true)
-	c.Check(asset.Ticker.Equals(Ticker("RUNE")), Equals, true)
+	c.Check(asset.Symbol.Equals(Symbol("CACAO")), Equals, true)
+	c.Check(asset.Ticker.Equals(Ticker("CACAO")), Equals, true)
 
 	asset, err = NewAsset("BNB.SWIPE.B-DC0")
 	c.Assert(err, IsNil)
@@ -47,7 +47,7 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.Chain.Equals(ETHChain), Equals, true)
 	c.Check(asset.Symbol.Equals(Symbol("KNC")), Equals, true)
 	c.Check(asset.Ticker.Equals(Ticker("KNC")), Equals, true)
-	asset, err = NewAsset("ETH.RUNE-0x3155ba85d5f96b2d030a4966af206230e46849cb")
+	asset, err = NewAsset("ETH.CACAO-0x3155ba85d5f96b2d030a4966af206230e46849cb")
 	c.Assert(err, IsNil)
 
 	// DOGE test

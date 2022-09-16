@@ -767,7 +767,7 @@
                   "membership": [
                     "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                   ],
-                  "chains": ["THOR", "BTC", "LTC", "BCH", "BNB", "ETH"],
+                  "chains": ["MAYA", "BTC", "LTC", "BCH", "BNB", "ETH"],
                   "inbound_tx_count": 11,
                   "routers": [
                     {
@@ -777,7 +777,7 @@
                   ],
                   "addresses": [
                     {
-                      "chain": "THOR",
+                      "chain": "MAYA",
                       "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                     },
                     {
@@ -857,7 +857,7 @@
                   "membership": [
                     "tmayapub1addwnpepqd9nqqmgay6mju0yq72ptjucmk9atawtev4v4n6wkee5y26q80eccg0xk37"
                   ],
-                  "chains": ["THOR", "BTC", "BNB", "ETH"],
+                  "chains": ["MAYA", "BTC", "BNB", "ETH"],
                   "inbound_tx_count": "21",
                   "outbound_tx_count": "23",
                   "pending_tx_heights": null,
@@ -869,7 +869,7 @@
                   ],
                   "addresses": [
                     {
-                      "chain": "THOR",
+                      "chain": "MAYA",
                       "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                     },
                     {
@@ -963,7 +963,7 @@
                 "membership": [
                   "tmayapub1addwnpepqfha5sms6cyxgmr9y6j3lg5pxzyc3x9g4hkanlwu2j5jgkva4ncaurn5zmd"
                 ],
-                "chains": ["THOR", "BTC", "LTC", "BCH", "BNB", "ETH"],
+                "chains": ["MAYA", "BTC", "LTC", "BCH", "BNB", "ETH"],
                 "inbound_tx_count": 11,
                 "routers": [
                   {
@@ -973,7 +973,7 @@
                 ],
                 "addresses": [
                   {
-                    "chain": "THOR",
+                    "chain": "MAYA",
                     "address": "tmaya1syneecwgwvn6zkv47k3cq65fuzrp24yzxyk279"
                   },
                   {
@@ -1653,7 +1653,7 @@
               "application/json": [
                 {
                   "name": "my-thorname",
-                  "chain": "THOR",
+                  "chain": "MAYA",
                   "address": "thor1xxxxx",
                   "expire_block_height": 4000
                 }

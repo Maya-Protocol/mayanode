@@ -635,7 +635,7 @@ func (s *DogecoinSuite) TestGetChain(c *C) {
 
 func (s *DogecoinSuite) TestGetAddress(c *C) {
 	c.Assert(os.Setenv("NET", "mainnet"), IsNil)
-	pubkey := common.PubKey("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv")
+	pubkey := common.PubKey("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l")
 	addr := s.client.GetAddress(pubkey)
 	c.Assert(addr, Equals, "DCdSuatdjCqdWJFB6LEeFweabLiypVxLsz")
 }
@@ -647,7 +647,7 @@ func (s *DogecoinSuite) TestGetHeight(c *C) {
 }
 
 func (s *DogecoinSuite) TestGetAccount(c *C) {
-	acct, err := s.client.GetAccount("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv", nil)
+	acct, err := s.client.GetAccount("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l", nil)
 	c.Assert(err, IsNil)
 	c.Assert(acct.AccountNumber, Equals, int64(0))
 	c.Assert(acct.Sequence, Equals, int64(0))
