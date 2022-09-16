@@ -112,15 +112,27 @@ if [ "$SEED" = "$(hostname)" ]; then
       # add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u thor.maya 25000000 # pig
 
       reserve 22000000000000000
-      # deploy eth contract
-      # deploy_eth_contract $ETH_HOST
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
-    else
-      echo "ETH Contract Address: $CONTRACT"
-      set_eth_contract "$CONTRACT"
     fi
+
+    if [ "$NET" = "stagenet" ]; then
+      echo "Adding pool and lp bonder for first node"
+      add_pool "BNB.BNB" 8
+      add_lp "BNB.BNB" $NODE_ADDRESS $ADDRESS 10000000000000 $NODE_ADDRESS
+
+      echo "Setting up accounts"
+      # heimdall accounts
+      add_account sthor18z343fsdlav47chtkyp0aawqt6sgxsh3cuxsvv rune 89980000000000000
+      add_account sthor18z343fsdlav47chtkyp0aawqt6sgxsh3cuxsvv thor.maya 10000000000000000
+
+      reserve 10000000000000
+
+      # override block time for faster smoke tests
+      block_time "$THOR_BLOCK_TIME"
+    fi
+
     if [ "$NET" = "testnet" ]; then
       # mint 1m RUNE to reserve for testnet
       reserve 100000000000000
