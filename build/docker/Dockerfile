@@ -19,6 +19,7 @@ RUN go mod download
 COPY . .
 
 ARG TAG=mainnet
+ARG NET=mainnet
 RUN make install
 RUN make tools
 

@@ -26,14 +26,14 @@ services:
     profiles:
       - _
     restart: unless-stopped
-    image: registry.gitlab.com/mayachain/thornode:mocknet
+    image: registry.gitlab.com/mayachain/thornode:stagenet
     build:
       context: ../..
       dockerfile: ./build/docker/Dockerfile
       args:
-        TAG: mocknet
+        TAG: stagenet
     environment: &thorchain-environment
-      NET: mocknet
+      NET: stagenet
       CHAIN_ID: ${CHAIN_ID:-thorchain}
     logging: &logging
       driver: "json-file"

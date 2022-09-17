@@ -30,5 +30,5 @@ docker-gitlab-push:
 	docker push registry.gitlab.com/mayachain/thornode:${GITREF}
 
 docker-gitlab-build:
-	docker build -f build/docker/Dockerfile $(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/thornode ${BRANCH} $(shell cat version)) -t registry.gitlab.com/mayachain/thornode:${GITREF} --build-arg TAG=${BUILDTAG} .
+	docker build -f build/docker/Dockerfile $(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/thornode ${BRANCH} $(shell cat version)) -t registry.gitlab.com/mayachain/thornode:${GITREF} --build-arg TAG=${BUILDTAG} --build-arg NET=${BUILDTAG} .
 # ------------------------------------------------------------------ #

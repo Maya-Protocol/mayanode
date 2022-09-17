@@ -27,6 +27,13 @@ func main() {
 		config.SetBech32PrefixForValidator("tthorv", "tthorvpub")
 		config.SetBech32PrefixForConsensusNode("tthorc", "tthorcpub")
 		config.Seal()
+	case common.StageNet:
+		fmt.Println("THORChain stagenet:")
+		config := cosmos.GetConfig()
+		config.SetBech32PrefixForAccount("sthor", "sthorpub")
+		config.SetBech32PrefixForValidator("sthorv", "sthorvpub")
+		config.SetBech32PrefixForConsensusNode("sthorc", "sthorcpub")
+		config.Seal()
 	case common.MainNet:
 		fmt.Println("THORChain mainnet:")
 		config := cosmos.GetConfig()

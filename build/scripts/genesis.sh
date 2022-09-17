@@ -25,10 +25,10 @@ fi
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
 VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
-NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain -a --keyring-backend file)
-NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show thorchain -p --keyring-backend file | thornode pubkey)
+NODE_ADDRESS=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -a --keyring-backend file)
+NODE_PUB_KEY=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
-ADDRESS=$(NET=$NET pubkey2address -p $NODE_PUB_KEY | grep BNB | awk '{print $3}')
+ADDRESS=$(pubkey2address -p $NODE_PUB_KEY | grep BNB | awk '{print $3}')
 echo "Your BNB Address: $ADDRESS"
 
 mkdir -p /tmp/shared
