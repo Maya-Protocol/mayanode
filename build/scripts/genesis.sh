@@ -94,22 +94,22 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       # heimdall accounts
-      add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54 rune 5000000000000
-      add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257 rune 25000000000100
-      add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhku0uj6 rune 25000000000100
-      add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2 rune 5090000000000
+      add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 rune 5000000000000
+      add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw rune 25000000000100
+      add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 rune 25000000000100
+      add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 rune 5090000000000
 
       # local cluster accounts (2M RUNE)
-      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej rune 200000000000000 # cat
+      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z rune 200000000000000 # cat
       add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt rune 200000000000000 # dog
-      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr rune 200000000000000 # fox
-      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u rune 200000000000000 # pig
+      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn rune 200000000000000 # fox
+      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv rune 200000000000000 # pig
 
       # local cluster accounts (1/4 of total maya token)
-      # add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej thor.maya 25000000 # cat
-      # add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt thor.maya 25000000 # dog
-      # add_account tmaya12wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr thor.maya 25000000 # fox
-      # add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u thor.maya 25000000 # pig
+      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z thor.maya 25000000000000 # cat
+      add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt thor.maya 25000000000000 # dog
+      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn thor.maya 25000000000000 # fox
+      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv thor.maya 25000000000000 # pig
 
       reserve 22000000000000000
 
