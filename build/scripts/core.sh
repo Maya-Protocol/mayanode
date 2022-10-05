@@ -238,7 +238,7 @@ enable_telemetry() {
 }
 
 set_minimum_gas() {
-  sed -i -e 's/minimum-gas-prices = ""/minimum-gas-prices = "0"/g' ~/.thornode/config/app.toml
+  sed -i -e 's/minimum-gas-prices = ""/minimum-gas-prices = 0/g' ~/.thornode/config/app.toml
 }
 
 gen_bnb_address() {
