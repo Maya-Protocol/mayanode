@@ -9,7 +9,7 @@ const (
 	// BNBTicker BNB
 	BNBTicker = Ticker("BNB")
 	// RuneTicker RUNE
-	RuneTicker = Ticker("RUNE")
+	RuneTicker = Ticker("CACAO")
 )
 
 type (
@@ -50,6 +50,6 @@ func (t Ticker) IsEmpty() bool {
 // String implement fmt.Stringer
 func (t Ticker) String() string {
 	// upper casing again just in case someone created a ticker via
-	// Ticker("rune")
+	// Ticker("cacao")
 	return strings.ToUpper(string(t))
 }

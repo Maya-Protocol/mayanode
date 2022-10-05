@@ -5,7 +5,7 @@ package thorchain
 
 // ADMINS hard coded admin address
 var ADMINS = []string{
-	"tthor17z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh",
+	"tmaya1tqn0l6spm9fukjv6az9nhffm40k0003rmhsylw",
 
 	// "dog" mnemonic key for local testing:
 	// dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil

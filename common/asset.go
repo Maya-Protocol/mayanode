@@ -116,7 +116,7 @@ func (a Asset) IsSyntheticAsset() bool {
 // Native return native asset, only relevant on THORChain
 func (a Asset) Native() string {
 	if a.IsBase() {
-		return "rune"
+		return "cacao"
 	}
 	return strings.ToLower(a.String())
 }
