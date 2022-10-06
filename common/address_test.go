@@ -48,7 +48,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Assert(err, IsNil)
 
 	// thor tests
-	addr, err = NewAddress("thor1kljxxccrheghavaw97u78le6yy3sdj7h696nl4")
+	addr, err = NewAddress("maya1kljxxccrheghavaw97u78le6yy3sdj7h6jylf9")
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(BASEChain), Equals, true)
 	c.Check(addr.IsChain(BNBChain), Equals, false)

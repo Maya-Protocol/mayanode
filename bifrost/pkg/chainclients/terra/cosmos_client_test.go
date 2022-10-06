@@ -60,7 +60,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 
 func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
-	cosmosSDKConfg.SetBech32PrefixForAccount("sthor", "sthorpub")
+	cosmosSDKConfg.SetBech32PrefixForAccount("smaya", "smayapub")
 
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
@@ -116,7 +116,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Check(acc.Sequence, Equals, int64(3))
 	c.Check(acc.Coins.Equals(expectedCoins), Equals, true)
 
-	pk := common.PubKey("sthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswf4es66")
+	pk := common.PubKey("smayapub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdsw0900nf")
 	acc, err = cc.GetAccount(pk, big.NewInt(0))
 	c.Assert(err, IsNil)
 	c.Check(acc.AccountNumber, Equals, int64(3530305))
@@ -141,7 +141,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
 
-	vaultPubKey, err := common.NewPubKey("sthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kz0zaecw")
+	vaultPubKey, err := common.NewPubKey("smayapub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kzfjtx3a")
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("TERRA.LUNA")
 	c.Assert(err, IsNil)

@@ -230,7 +230,7 @@ func (addr Address) IsChain(chain Chain) bool {
 		return prefix == "terra"
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "thor" || prefix == "tmaya" || prefix == "sthor"
+		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
 	case BTCChain:
 		prefix, _, err := bech32.Decode(addr.String())
 		if err == nil && (prefix == "bc" || prefix == "tb") {
@@ -334,13 +334,13 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 		return currentNetwork
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
-		if strings.EqualFold(prefix, "thor") {
+		if strings.EqualFold(prefix, "maya") {
 			return mainNetPredicate()
 		}
 		if strings.EqualFold(prefix, "tmaya") {
 			return TestNet
 		}
-		if strings.EqualFold(prefix, "sthor") {
+		if strings.EqualFold(prefix, "smaya") {
 			return StageNet
 		}
 	case BTCChain:
