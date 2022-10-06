@@ -336,6 +336,40 @@ services:
     ports:
       - 26660:26660
 
+  # ------------------------------ thorchain ------------------------------
+
+  thorchain:
+    image: registry.gitlab.com/thorchain/thornode:mocknet
+    restart: unless-stopped
+    hostname: thorchain # required for genesis.sh
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    environment:
+      NET: mocknet
+      CHAIN_ID: thorchain
+      NODES: 1
+      SEED: thorchain
+      THOR_BLOCK_TIME: 5s
+      THORNODE_API_ENABLE: "true"
+    ports:
+      - 26659:26659
+      - 26658:26658
+      - 1318:1318
+      - 6061:6061
+    entrypoint: /scripts/genesis.sh
+    command:
+      - thornode
+      - start
+      - --log_level
+      - info
+      - --log_format
+      - plain
+      - --rpc.laddr
+      - tcp://0.0.0.0:26659
+      - --p2p.laddr
+      - tcp://0.0.0.0:26658
+
   # ------------------------------ bitcoin ------------------------------
 
   bitcoin:

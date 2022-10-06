@@ -22,7 +22,11 @@ var (
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	TERRAChain = Chain("TERRA")
+<<<<<<< HEAD
 	AZTECChain = Chain("AZTEC")
+=======
+	THORChain  = Chain("RUNE")
+>>>>>>> 4ba2667dd (Rebase MAYA-70)
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -111,6 +115,8 @@ func (c Chain) GetGasAsset() Asset {
 		return ETHAsset
 	case TERRAChain:
 		return LUNAAsset
+	case THORChain:
+		return RUNEAsset
 	default:
 		return EmptyAsset
 	}
@@ -123,6 +129,8 @@ func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
 	case TERRAChain:
 		return 6
+	case THORChain:
+		return 8
 	default:
 		return cosmos.DefaultCoinDecimals
 	}
@@ -145,6 +153,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return btypes.TestNetwork.Bech32Prefixes()
 		case TERRAChain:
 			return "terra"
+		case THORChain:
+			return "tthor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -161,8 +171,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		switch c {
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
+		case THORChain:
+			return "tthor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -175,12 +185,29 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		case DOGEChain:
 			return dogchaincfg.TestNet3Params.Bech32HRPSegwit
 		}
-	case MainNet, StageNet:
+	case StageNet:
 		switch c {
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
+		case THORChain:
+			return "sthor"
+		case ETHChain:
+			return "0x"
+		case BASEChain:
+			return types.GetConfig().GetBech32AccountAddrPrefix()
+		case BTCChain:
+			return chaincfg.MainNetParams.Bech32HRPSegwit
+		case LTCChain:
+			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
+		case DOGEChain:
+			return dogchaincfg.MainNetParams.Bech32HRPSegwit
+		}
+	case MainNet:
+		switch c {
+		case BNBChain:
+			return btypes.ProdNetwork.Bech32Prefixes()
+		case THORChain:
+			return "thor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:

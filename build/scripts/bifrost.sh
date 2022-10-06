@@ -29,10 +29,10 @@ DOGE_START_BLOCK_HEIGHT="${DOGE_START_BLOCK_HEIGHT:=0}"
 DOGE_DISABLED="${DOGE_DISABLED:=false}"
 DOGE_PARALLEL_MEMPOOL_SCAN="${DOGE_PARALLEL_MEMPOOL_SCAN:=5}"
 
-# Terra chain config
-TERRA_HOST="${TERRA_HOST:=cosmos-terra-daemon:9090}"
-TERRA_START_BLOCK_HEIGHT="${TERRA_START_BLOCK_HEIGHT:=0}"
-TERRA_DISABLED="${TERRA_DISABLED:=true}"
+# Thorchain chain config
+THOR_HOST="${THOR_HOST:=cosmos-thorchain-daemon:26658}"
+THOR_START_BLOCK_HEIGHT="${THOR_START_BLOCK_HEIGHT:=0}"
+THOR_DISABLED="${THOR_DISABLED:=true}"
 
 # Bitcoin Cash chain config
 BCH_HOST="${BCH_HOST:=bitcoin-cash:18443}"
@@ -188,6 +188,29 @@ echo "{
           \"http_request_write_timeout\": \"30s\",
           \"max_http_request_retry\": 10,
           \"start_block_height\": $TERRA_START_BLOCK_HEIGHT,
+          \"db_path\": \"$OBSERVER_PATH\"
+        }
+      },
+      {
+        \"chain_id\": \"THOR\",
+        \"rpc_host\": \"$THOR_HOST\",
+        \"username\": \"$RPC_USER\",
+        \"password\": \"$RPC_PASSWD\",
+        \"http_post_mode\": 1,
+        \"disable_tls\": 1,
+        \"disabled\":$THOR_DISABLED,
+        \"block_scanner\": {
+          \"rpc_host\": \"$THOR_HOST\",
+          \"enforce_block_height\": false,
+          \"block_scan_processors\": 1,
+          \"block_height_discover_back_off\": \"$BLOCK_SCANNER_BACKOFF\",
+          \"block_retry_interval\": \"10s\",
+          \"chain_id\": \"THOR\",
+          \"http_request_timeout\": \"30s\",
+          \"http_request_read_timeout\": \"30s\",
+          \"http_request_write_timeout\": \"30s\",
+          \"max_http_request_retry\": 10,
+          \"start_block_height\": $THOR_START_BLOCK_HEIGHT,
           \"db_path\": \"$OBSERVER_PATH\"
         }
       },
