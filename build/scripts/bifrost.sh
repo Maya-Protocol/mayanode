@@ -169,29 +169,6 @@ echo "{
         }
       },
       {
-        \"chain_id\": \"TERRA\",
-        \"rpc_host\": \"$TERRA_HOST\",
-        \"username\": \"$RPC_USER\",
-        \"password\": \"$RPC_PASSWD\",
-        \"http_post_mode\": 1,
-        \"disable_tls\": 1,
-        \"disabled\":$TERRA_DISABLED,
-        \"block_scanner\": {
-          \"rpc_host\": \"$TERRA_HOST\",
-          \"enforce_block_height\": false,
-          \"block_scan_processors\": 1,
-          \"block_height_discover_back_off\": \"$BLOCK_SCANNER_BACKOFF\",
-          \"block_retry_interval\": \"10s\",
-          \"chain_id\": \"TERRA\",
-          \"http_request_timeout\": \"30s\",
-          \"http_request_read_timeout\": \"30s\",
-          \"http_request_write_timeout\": \"30s\",
-          \"max_http_request_retry\": 10,
-          \"start_block_height\": $TERRA_START_BLOCK_HEIGHT,
-          \"db_path\": \"$OBSERVER_PATH\"
-        }
-      },
-      {
         \"chain_id\": \"THOR\",
         \"rpc_host\": \"$THOR_HOST\",
         \"username\": \"$RPC_USER\",

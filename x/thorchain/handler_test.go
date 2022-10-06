@@ -171,12 +171,6 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionFeeRate: 37500,
 	})
 	c.Assert(err, IsNil)
-	err = k.SaveNetworkFee(ctx, common.TERRAChain, NetworkFee{
-		Chain:              common.TERRAChain,
-		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
-	})
-	c.Assert(err, IsNil)
 	err = k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
 		Chain:              common.THORChain,
 		TransactionSize:    1,

@@ -21,12 +21,8 @@ var (
 	BCHChain   = Chain("BCH")
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
-	TERRAChain = Chain("TERRA")
-<<<<<<< HEAD
 	AZTECChain = Chain("AZTEC")
-=======
 	THORChain  = Chain("RUNE")
->>>>>>> 4ba2667dd (Rebase MAYA-70)
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -99,6 +95,8 @@ func (c Chain) GetSigningAlgo() SigningAlgo {
 // GetGasAsset chain's base asset
 func (c Chain) GetGasAsset() Asset {
 	switch c {
+  case AZTECChain:
+    return BaseNative
 	case BASEChain:
 		return BaseNative
 	case BNBChain:
@@ -113,8 +111,6 @@ func (c Chain) GetGasAsset() Asset {
 		return DOGEAsset
 	case ETHChain:
 		return ETHAsset
-	case TERRAChain:
-		return LUNAAsset
 	case THORChain:
 		return RUNEAsset
 	default:
@@ -123,13 +119,12 @@ func (c Chain) GetGasAsset() Asset {
 }
 
 // GetGasAssetDecimal for the gas asset of given chain , what kind of precision it is using
-// TERRA is using 1E6, all other gas asset so far using 1E8
 // THORChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case TERRAChain:
-		return 6
 	case THORChain:
+		return 8
+	case BASEChain:
 		return 8
 	default:
 		return cosmos.DefaultCoinDecimals
@@ -149,10 +144,10 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 	switch cn {
 	case MockNet:
 		switch c {
+    case AZTECChain:
+      return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
 		case THORChain:
 			return "tthor"
 		case ETHChain:
@@ -169,6 +164,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case TestNet:
 		switch c {
+    case AZTECChain:
+      return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
 		case THORChain:
@@ -187,6 +184,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case StageNet:
 		switch c {
+    case AZTECChain:
+      return "saztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
@@ -204,6 +203,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case MainNet:
 		switch c {
+    case AZTECChain:
+      return "aztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
