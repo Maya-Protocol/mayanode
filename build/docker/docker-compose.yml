@@ -152,7 +152,7 @@ services:
     depends_on:
       - midgard-db
       - thornode
-    image: registry.gitlab.com/thorchain/midgard:develop
+    image: registry.gitlab.com/mayachain/midgard:develop
     restart: unless-stopped
     environment:
       MIDGARD_THORCHAIN_THOR_NODE_URL: http://thornode:1317/thorchain
