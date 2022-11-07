@@ -85,7 +85,9 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 		for ; iterator.Valid(); iterator.Next() {
 			var lp LiquidityProvider
 			h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-			lps = append(lps, lp)
+			if !lp.PendingAsset.IsZero() {
+				lps = append(lps, lp)
+			}
 		}
 
 		for _, lp := range lps {
