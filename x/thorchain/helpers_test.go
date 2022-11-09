@@ -724,7 +724,20 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndCanMsgInLiquidityAuction(c *C) {
 	c.Assert(canMsgInLiquidityAuction(ctx, mWithThorname, mgr), Equals, false)
 	c.Assert(canMsgInLiquidityAuction(ctx, mRedeemSynth, mgr), Equals, false)
 
+	// Set BlockHeight to 1 to insure we still are on LA
+	ctx = ctx.WithBlockHeight(1)
 	mgr.Keeper().SetMimir(ctx, "LiquidityAuction", 1)
+	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, m, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddExternal, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mAddRUNE, mgr), Equals, false)
+	c.Assert(canMsgInLiquidityAuction(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(canMsgInLiquidityAuction(ctx, mRedeemSynth, mgr), Equals, true)
+	c.Assert(mgr.Keeper().DeleteMimir(ctx, "LiquidityAuction"), IsNil)
+
+	// Set BlockHeight to 80, below LA
+	ctx = ctx.WithBlockHeight(80)
+	mgr.Keeper().SetMimir(ctx, "LiquidityAuction", 100)
 	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
 	c.Assert(canMsgInLiquidityAuction(ctx, m, mgr), Equals, true)
 	c.Assert(canMsgInLiquidityAuction(ctx, mAddExternal, mgr), Equals, false)
