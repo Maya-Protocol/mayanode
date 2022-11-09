@@ -722,7 +722,7 @@ func canMsgInLiquidityAuction(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) b
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
 func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, "LiquidityAuction")
-	if err == nil && (liquidityAuction > 0 && liquidityAuction < common.BlockHeight(ctx)) {
+	if err == nil && (liquidityAuction > 0 && liquidityAuction >= common.BlockHeight(ctx)) {
 		return true
 	}
 	return false
