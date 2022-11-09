@@ -467,7 +467,8 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	k.bp.Providers = append(bp.Providers, p2)
 	k.providerBond = append(k.providerBond, TestProviderBond{
 		BondAddress: common.Address(p2.BondAddress.String()),
-		Bond:        cosmos.NewUint(50 * common.One)})
+		Bond:        cosmos.NewUint(50 * common.One),
+	})
 	msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(p2.BondAddress.String()), nil, standbyNodeAccount.NodeAddress)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)

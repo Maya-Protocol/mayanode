@@ -220,6 +220,7 @@ func (k KVStoreDummy) DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAd
 func (k KVStoreDummy) GetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, _ common.Asset) (int64, error) {
 	return 0, kaboom
 }
+
 func (k KVStoreDummy) SetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64) {
 }
 
