@@ -114,7 +114,6 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 }
 
 func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate, pool types.Pool, su types.LiquidityProvider) error {
-
 	ver := h.mgr.Keeper().GetLowestActiveVersion(ctx)
 	synthSupply := h.mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	originalUnits := pool.CalcUnits(ver, synthSupply)

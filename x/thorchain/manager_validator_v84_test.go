@@ -642,5 +642,4 @@ func (vts *ValidatorMgrV84TestSuite) TestWeightedBondReward(c *C) {
 
 	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
 	c.Check(na3.Reward.Uint64(), Equals, uint64(1_00000000))
-
 }

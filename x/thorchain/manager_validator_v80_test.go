@@ -349,7 +349,6 @@ func (vts *ValidatorMgrV80TestSuite) TestRagnarokBond(c *C) {
 	items, err = mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Check(items, HasLen, 0, Commentf("Len %d", items))
-
 }
 
 func (vts *ValidatorMgrV80TestSuite) TestGetChangedNodes(c *C) {
@@ -523,7 +522,6 @@ func (vts *ValidatorMgrV80TestSuite) TestFindNextVaultNodeAccounts(c *C) {
 }
 
 func (vts *ValidatorMgrV80TestSuite) TestWeightedBondReward(c *C) {
-
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(20)
 
@@ -570,5 +568,4 @@ func (vts *ValidatorMgrV80TestSuite) TestWeightedBondReward(c *C) {
 
 	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
 	c.Check(na3.Reward.Uint64(), Equals, uint64(1_00000000))
-
 }

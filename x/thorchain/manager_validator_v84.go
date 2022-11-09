@@ -1415,7 +1415,6 @@ func (vm *validatorMgrV84) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 
 	// sort by bond size, descending
 	sort.SliceStable(ready, func(i, j int) bool {
-
 		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[i])
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
 		if err != nil {

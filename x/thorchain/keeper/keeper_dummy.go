@@ -154,11 +154,13 @@ func (k KVStoreDummy) GetLiquidityProviderIterator(_ cosmos.Context, _ common.As
 func (k KVStoreDummy) GetLiquidityProvider(_ cosmos.Context, _ common.Asset, _ common.Address) (LiquidityProvider, error) {
 	return LiquidityProvider{}, kaboom
 }
+
 func (k KVStoreDummy) GetLiquidityProviderByAssets(_ cosmos.Context, _ common.Assets, _ common.Address) (LiquidityProviders, error) {
 	return []LiquidityProvider{
 		{},
 	}, kaboom
 }
+
 func (k KVStoreDummy) SetLiquidityProvider(_ cosmos.Context, _ LiquidityProvider)    {}
 func (k KVStoreDummy) SetLiquidityProviders(_ cosmos.Context, _ LiquidityProviders)  {}
 func (k KVStoreDummy) RemoveLiquidityProvider(_ cosmos.Context, _ LiquidityProvider) {}
@@ -444,6 +446,7 @@ func (k KVStoreDummy) GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator { 
 func (k KVStoreDummy) DeleteTHORName(ctx cosmos.Context, _ string) error      { return kaboom }
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 }
+
 func (k KVStoreDummy) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return cosmos.ZeroUint(), nil
 }

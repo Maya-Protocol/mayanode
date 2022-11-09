@@ -1260,7 +1260,6 @@ func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosm
 }
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
-
 	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
 	if err != nil {
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
