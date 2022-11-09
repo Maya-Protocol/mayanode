@@ -45,7 +45,7 @@ func (h *HandlerDonateTestHelper) SetPool(ctx cosmos.Context, p Pool) error {
 
 func (h *HandlerDonateTestHelper) GetMimir(_ sdk.Context, key string) (int64, error) {
 	if h.mimirChange {
-		return 1, nil
+		return 1000, nil
 	}
 	return 0, nil
 }
