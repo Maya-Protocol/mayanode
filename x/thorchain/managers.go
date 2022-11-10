@@ -318,7 +318,6 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 		return newValidatorMgrV87(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.84.0")):
 		return newValidatorMgrV84(keeper, networkMgr, txOutStore, eventMgr), nil
-
 	}
 	return nil, errInvalidVersion
 }
