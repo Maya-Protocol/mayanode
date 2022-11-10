@@ -79,7 +79,7 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 	if err != nil || cost < 0 {
 		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, cosmos.NewCoins(cosmos.NewCoin(common.BaseNative.Native(), cosmos.NewInt((int64(cost)))))) {
+	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, cosmos.NewCoins(cosmos.NewCoin(common.BaseNative.Native(), cosmos.NewInt((cost))))) {
 		return cosmos.ErrUnauthorized("not enough rune for transaction in node account")
 	}
 

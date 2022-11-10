@@ -181,7 +181,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 
 	lps := getLPs(c, testKeeper, w.ctx)
 
-	// At the begining we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
+	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
 	for _, lp := range lps {
 		c.Assert(lp.PendingRune.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)

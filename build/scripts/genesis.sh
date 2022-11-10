@@ -28,7 +28,7 @@ VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 NODE_ADDRESS=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -a --keyring-backend file)
 NODE_PUB_KEY=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
-ADDRESS=$(pubkey2address -p $NODE_PUB_KEY | grep BNB | awk '{print $3}')
+ADDRESS=$(pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
 echo "Your BNB Address: $ADDRESS"
 
 mkdir -p /tmp/shared
@@ -120,14 +120,12 @@ if [ "$SEED" = "$(hostname)" ]; then
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BNB.BNB" 8
-      add_lp "BNB.BNB" $NODE_ADDRESS $ADDRESS 10000000000000 $NODE_ADDRESS
+      add_lp "BNB.BNB" "$NODE_ADDRESS" "$ADDRESS" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       # heimdall accounts
       add_account smaya1tqn0l6spm9fukjv6az9nhffm40k0003rteazs4 cacao 89980000000000000
       add_account smaya1tqn0l6spm9fukjv6az9nhffm40k0003rteazs4 maya.maya 10000000000000000
-
-
       reserve 10000000000000
 
       # override block time for faster smoke tests

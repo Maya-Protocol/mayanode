@@ -22,7 +22,6 @@ if [ -z "$4" ]; then
   exit 1
 fi
 
-
 if [ -z "$5" ]; then
   echo "Missing amount argument"
   exit 1
