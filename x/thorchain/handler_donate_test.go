@@ -145,7 +145,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
-	p.Status = PoolAvailable
+	p.Status = PoolStaged
 	p.BalanceRune = cosmos.NewUint(common.One)
 	p.BalanceAsset = cosmos.NewUint(common.One)
 	p.LPUnits = cosmos.NewUint(common.One)
@@ -193,6 +193,14 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	mgr := NewDummyMgrWithKeeper(testKeeper)
 	donateHandler := NewDonateHandler(mgr)
 	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
+
+	// Pool != PoolAvailable should return an error
+	_, err = donateHandler.Run(w.ctx, msg)
+	c.Assert(err, Equals, errInvalidPoolStatus)
+
+	// Set pool as PoolAvailable
+	p.Status = PoolAvailable
+	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 	_, err = donateHandler.Run(w.ctx, msg)
 	c.Assert(err, IsNil)
 
