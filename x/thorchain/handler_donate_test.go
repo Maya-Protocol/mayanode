@@ -224,7 +224,6 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
-	p.Status = PoolStaged
 	p.BalanceRune = cosmos.NewUint(common.One)
 	p.BalanceAsset = cosmos.NewUint(common.One)
 	p.LPUnits = cosmos.NewUint(common.One)
