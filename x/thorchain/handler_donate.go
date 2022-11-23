@@ -101,6 +101,12 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 		}
 
 		for _, lp := range lps {
+
+			// If the lp is bonded don't add LPUnits
+			if !lp.NodeBondAddress.Empty() {
+				continue
+			}
+
 			err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
 			if err != nil {
 				return ErrInternal(err, "fail to add liquidity with donate memo")
@@ -175,44 +181,6 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 		} else {
 			su.RuneDepositValue = su.RuneDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceRune))
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
-		}
-		// Recalculate bond provided to node if lp is bonder
-		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
-			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
-			if err != nil {
-				ctx.Logger().Error("fail to get bonded node account of LP %s", su.RuneAddress)
-			}
-
-			bp, err := h.mgr.Keeper().GetBondProviders(ctx, su.NodeBondAddress)
-			if err != nil {
-				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.RuneAddress)
-			}
-
-			addedUnits := su.Units.Sub(originalUnits)
-			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
-			bondEvent := NewEventBond(addedBond, BondPaid, msg.Tx)
-			na.Bond = na.Bond.Add(addedBond)
-
-			from, err := su.RuneAddress.AccAddress()
-			if err != nil {
-				ctx.Logger().Error("fail to get lp account", "error", err)
-			}
-
-			if bp.Has(from) {
-				bp.BondLiquidity(from)
-			}
-
-			if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-				ctx.Logger().Error("fail to emit bond event", "error", err)
-			}
-
-			if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to save node account(%s)", na.String()))
-			}
-
-			if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
-			}
 		}
 	}
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
