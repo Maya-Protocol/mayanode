@@ -213,6 +213,14 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, false)
 		c.Assert(lp.Units.IsZero(), Equals, false)
 	}
+
+	// Check that the pool is updated with the 10*common.One pending asset from lp
+	p, err = testKeeper.GetPool(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Assert(p.LPUnits.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.BalanceRune.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.BalanceAsset.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.PendingInboundAsset.Equal(cosmos.NewUint(30*common.One)), Equals, true)
 }
 
 func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
