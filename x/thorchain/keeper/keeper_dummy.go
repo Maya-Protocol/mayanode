@@ -447,6 +447,9 @@ func (k KVStoreDummy) GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator { 
 func (k KVStoreDummy) DeleteTHORName(ctx cosmos.Context, _ string) error      { return kaboom }
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 }
+func (k KVStoreDummy) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+	return nil
+}
 
 func (k KVStoreDummy) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return cosmos.ZeroUint(), nil

@@ -253,6 +253,7 @@ type KeeperNetworkFee interface {
 	SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkFee NetworkFee) error
 	GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator
 	DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues)
+	DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error
 }
 
 type KeeperObservedNetworkFeeVoter interface {

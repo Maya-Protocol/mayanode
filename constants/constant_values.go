@@ -82,6 +82,8 @@ const (
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
 	MinRuneForMayaFundDist
+	InflationPercentageThreshold
+	InflationPoolPercentage
 )
 
 var nameToString = map[ConstantName]string{
@@ -157,6 +159,8 @@ var nameToString = map[ConstantName]string{
 	MaxNodeToChurnOutForLowVersion: "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                   "MayaFundPerc",
 	MinRuneForMayaFundDist:         "MinRuneForMayaFundDist",
+	InflationPercentageThreshold:   "InflationPercentageThreshold",
+	InflationPoolPercentage:        "InflationPoolPercentage",
 }
 
 // String implement fmt.stringer

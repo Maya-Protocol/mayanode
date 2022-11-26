@@ -94,3 +94,59 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 		}
 	}
 }
+
+func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+	amtCacaoOnPools := cosmos.ZeroUint()
+	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative)
+	inflationThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
+	if err != nil || inflationThold < 0 {
+		inflationThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
+	}
+
+	pools, err := k.GetPools(ctx)
+	if err != nil {
+		return err
+	}
+	for _, pool := range pools {
+		amtCacaoOnPools = amtCacaoOnPools.Add(pool.BalanceRune)
+	}
+
+	if amtCacaoOnPools.IsZero() {
+		ctx.Logger().Info("DynamicInflation: No cacao on pools")
+		return nil
+	}
+
+	// y = CACAO in Pools divided by CACAO total supply
+	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
+	// inflation = ((1-y) * 40%) + 1%
+	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
+	fmt.Println("LA INFLACION ES:", inflation)
+	// inflation_per_block = inflation / blocks_per_year
+	inflationPerBlock := inflation.Quo(sdk.NewUint(uint64(k.GetConstants().GetInt64Value(constants.BlocksPerYear))))
+	ctx.Logger().Info("Inflation value:", inflation, "Inflation per block value:", inflationPerBlock)
+
+	// If inflation is over a threshold it should not mint anything
+	if inflation.GTE(sdk.NewUint(uint64(inflationThold))) {
+		return nil
+	}
+
+	cacaoToMint := amtCacaoOnChain.Mul(inflationPerBlock)
+	k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint))
+
+	poolPerc, err := k.GetMimir(ctx, constants.InflationPoolPercentage.String())
+	if err != nil || inflationThold < 0 {
+		poolPerc = constAccessor.GetInt64Value(constants.InflationPoolPercentage)
+	}
+
+	// Distribute the cacao minted into the pools
+	cacaoMintedForPools := cacaoToMint.Mul(sdk.NewUint(100)).Quo(sdk.NewUint(uint64(poolPerc)))
+	for _, pool := range pools {
+		perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoMintedForPools)
+		pool.BalanceRune = pool.BalanceRune.Add(cacaoToMint.Mul(perc).Quo(sdk.NewUint(100)))
+		if err = k.SetPool(ctx, pool); err != nil {
+			ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
+		}
+	}
+
+	return nil
+}
