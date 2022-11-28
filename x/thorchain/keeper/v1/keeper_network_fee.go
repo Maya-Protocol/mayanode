@@ -120,9 +120,8 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
 	// inflation = ((1-y) * 40%) + 1%
 	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
-	fmt.Println("LA INFLACION ES:", inflation)
 	// inflation_per_block = inflation / blocks_per_year
-	inflationPerBlock := inflation.Quo(sdk.NewUint(uint64(k.GetConstants().GetInt64Value(constants.BlocksPerYear))))
+	inflationPerBlock := inflation.Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))))
 	ctx.Logger().Info("Inflation value:", inflation, "Inflation per block value:", inflationPerBlock)
 
 	// If inflation is over a threshold it should not mint anything
