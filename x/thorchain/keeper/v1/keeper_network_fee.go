@@ -1,6 +1,7 @@
 package keeperv1
 
 import (
+	"errors"
 	"fmt"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -30,6 +31,19 @@ func (k KVStore) getNetworkFee(ctx cosmos.Context, key string, record *NetworkFe
 		return true, dbError(ctx, fmt.Sprintf("Unmarshal kvstore: (%T) %s", record, key), err)
 	}
 	return true, nil
+}
+
+func (k KVStore) GetCACAOOnPools(ctx cosmos.Context) (sdk.Uint, error) {
+	cacao := sdk.ZeroUint()
+	pools, err := k.GetPools(ctx)
+	if err != nil {
+		return cacao, err
+	}
+	for _, pool := range pools {
+		cacao = cacao.Add(pool.BalanceRune)
+	}
+
+	return cacao, nil
 }
 
 // GetNetworkFee get the network fee of the given chain from kv store , if it doesn't exist , it will create an empty one
@@ -95,22 +109,14 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 	}
 }
 
+// This function will mint some percentage of the inflation and distribute it to the pools and system income
+// in case a threshold is not reach.
 func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
-	amtCacaoOnPools := cosmos.ZeroUint()
 	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative)
-	yThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
-	if err != nil || yThold < 0 {
-		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
-	}
-
-	pools, err := k.GetPools(ctx)
+	amtCacaoOnPools, err := k.GetCACAOOnPools(ctx)
 	if err != nil {
 		return err
 	}
-	for _, pool := range pools {
-		amtCacaoOnPools = amtCacaoOnPools.Add(pool.BalanceRune)
-	}
-
 	if amtCacaoOnPools.IsZero() {
 		ctx.Logger().Info("DynamicInflation: No cacao on pools")
 		return nil
@@ -122,6 +128,11 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
 	ctx.Logger().Info("Inflation value:", inflation)
 
+	yThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
+	if err != nil || yThold < 0 {
+		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
+	}
+
 	// If 'y' is over a threshold it should not mint anything
 	if y.GTE(sdk.NewUint(uint64(yThold))) {
 		return nil
@@ -129,22 +140,52 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 
 	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 100*100 from previous multiplications]
 	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(sdk.NewUint(10000)))
-	k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint))
+	return k.distributeDynamicInflation(ctx, constAccessor, cacaoToMint)
+}
+
+// Distribute the amount of cacao specified on the DynamicInflation calculation
+func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues, cacaoToMint sdk.Uint) error {
+	if cacaoToMint.IsZero() {
+		return errors.New("nothing to mint on distributeDynamicInflation")
+	}
+
+	if err := k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint)); err != nil {
+		return err
+	}
 
 	poolPerc, err := k.GetMimir(ctx, constants.InflationPoolPercentage.String())
-	if err != nil || yThold < 0 {
+	if err != nil || poolPerc < 0 {
 		poolPerc = constAccessor.GetInt64Value(constants.InflationPoolPercentage)
 	}
 
 	// Distribute the cacao minted into the pools
-	cacaoMintedForPools := cacaoToMint.Mul(sdk.NewUint(100)).Quo(sdk.NewUint(uint64(poolPerc)))
-	if !cacaoMintedForPools.IsZero() {
+	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
+	if !cacaoForPools.IsZero() {
+		pools, err := k.GetPools(ctx)
+		if err != nil {
+			return err
+		}
 		for _, pool := range pools {
-			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoMintedForPools)
+			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoForPools)
 			pool.BalanceRune = pool.BalanceRune.Add(cacaoToMint.Mul(perc).Quo(sdk.NewUint(100)))
 			if err = k.SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
 			}
+		}
+	}
+
+	// Distribute the cacao minted into system income (90% Reserve, 10% MayaFund)
+	cacaoForSystemIncome := cacaoToMint.Sub(cacaoForPools)
+	if !cacaoForSystemIncome.IsZero() {
+		mayaAmt := cacaoForSystemIncome.Mul(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.MayaFundPerc)))).Quo(sdk.NewUint(100))
+		reserveAmt := cacaoForSystemIncome.Sub(mayaAmt)
+		err = k.SendFromModuleToModule(ctx, ModuleName, ReserveName, common.NewCoins(common.NewCoin(common.BaseNative, reserveAmt)))
+		if err != nil {
+			return err
+		}
+		err = k.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(common.NewCoin(common.BaseNative, mayaAmt)))
+		if err != nil {
+			return err
 		}
 	}
 
