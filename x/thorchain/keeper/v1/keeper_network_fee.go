@@ -161,13 +161,17 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 	// Distribute the cacao minted into the pools
 	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
 	if !cacaoForPools.IsZero() {
+		amtCacaoOnPools, err := k.GetCACAOOnPools(ctx)
+		if err != nil {
+			return err
+		}
 		pools, err := k.GetPools(ctx)
 		if err != nil {
 			return err
 		}
 		for _, pool := range pools {
-			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoForPools)
-			pool.BalanceRune = pool.BalanceRune.Add(cacaoToMint.Mul(perc).Quo(sdk.NewUint(100)))
+			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(amtCacaoOnPools)
+			pool.BalanceRune = pool.BalanceRune.Add(cacaoForPools.Mul(perc).Quo(sdk.NewUint(100)))
 			if err = k.SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
 			}

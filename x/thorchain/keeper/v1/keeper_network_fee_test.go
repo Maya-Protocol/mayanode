@@ -1,6 +1,7 @@
 package keeperv1
 
 import (
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -182,4 +183,51 @@ func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
 	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
 	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
 	c.Assert(amtCacaoAter.Equal(amtCacaoBefore.Add(cosmos.NewUint(703_957_382))), Equals, true)
+}
+
+func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
+	ctx, k := SetupForDynamicInflationTest(c, 100_000_000)
+	v := GetCurrentVersion()
+	constantAccessor := constants.GetConstantValues(v)
+
+	// Zero cacao to mint
+	c.Assert(k.distributeDynamicInflation(ctx, constantAccessor, sdk.ZeroUint()).Error(), Equals, "nothing to mint on distributeDynamicInflation")
+
+	// Distribute 100,000,000
+	// 50% Pools = 50,000,000
+	// 50% System Income = 50,000,000 -> 90% to Reserve = 45,000,000, 10% to MayaFund = 5,000,000
+	pool, err := k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	poolBefore := pool.BalanceRune
+	reserveAmtBefore := k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
+	mayaAmtBefore := k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
+
+	c.Assert(k.distributeDynamicInflation(ctx, constantAccessor, sdk.NewUint(100_000_000)), IsNil)
+
+	pool, err = k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Assert(pool.BalanceRune.Equal(poolBefore.Add(sdk.NewUint(50_000_000))), Equals, true)
+	reserveAmtAfter := k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
+	c.Assert(reserveAmtAfter.Equal(reserveAmtBefore.Add(sdk.NewIntFromUint64(45_000_000))), Equals, true)
+	mayaAmtAfter := k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
+	c.Assert(mayaAmtAfter.Equal(mayaAmtBefore.Add(sdk.NewIntFromUint64(5_000_000))), Equals, true)
+
+	// Distribute 123,456,790
+	// 50% Pools = 61,728,395
+	// 50% System Income = 61,728,395 -> 90% to Reserve = 55,555,556, 10% to MayaFund = 6,172,839
+	pool, err = k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	poolBefore = pool.BalanceRune
+	reserveAmtBefore = k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
+	mayaAmtBefore = k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
+
+	c.Assert(k.distributeDynamicInflation(ctx, constantAccessor, sdk.NewUint(123_456_790)), IsNil)
+
+	pool, err = k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Assert(pool.BalanceRune.Equal(poolBefore.Add(sdk.NewUint(61_728_395))), Equals, true)
+	reserveAmtAfter = k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
+	c.Assert(reserveAmtAfter.Equal(reserveAmtBefore.Add(sdk.NewIntFromUint64(55_555_556))), Equals, true)
+	mayaAmtAfter = k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
+	c.Assert(mayaAmtAfter.Equal(mayaAmtBefore.Add(sdk.NewIntFromUint64(6_172_839))), Equals, true)
 }
