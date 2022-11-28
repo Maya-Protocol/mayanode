@@ -116,3 +116,62 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 		}
 	}
 }
+
+func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
+	v := GetCurrentVersion()
+	constantAccessor := constants.GetConstantValues(v)
+
+	// Inflation = 100% -> Should not mint cacao
+	ctx, k := SetupForDynamicInflationTest(c, 100_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao := k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000)), Equals, true)
+
+	// Inflation = 90% -> Should not mint cacao
+	ctx, k = SetupForDynamicInflationTest(c, 90_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000)), Equals, true)
+
+	// Inflation = 89% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.054 / 5,256,000 = 102,739,726
+	ctx, k = SetupForDynamicInflationTest(c, 89_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(102_739_726))), Equals, true)
+
+	// Inflation = 80% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.09 / 5,256,000 = 171,232,876
+	ctx, k = SetupForDynamicInflationTest(c, 80_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(171_232_876))), Equals, true)
+
+	// Inflation = 70% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.13 / 5,256,000 = 247,336,377
+	ctx, k = SetupForDynamicInflationTest(c, 70_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(247_336_377))), Equals, true)
+
+	// Inflation = 60% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.17 / 5,256,000 = 323,439,878
+	ctx, k = SetupForDynamicInflationTest(c, 60_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(323_439_878))), Equals, true)
+
+	// Inflation = 50% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.21 / 5,256,000 = 399,543,378
+	ctx, k = SetupForDynamicInflationTest(c, 50_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(399_543_378))), Equals, true)
+
+	// Inflation = 10% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.37 / 5,256,000 = 703,957,382
+	ctx, k = SetupForDynamicInflationTest(c, 10_000_000)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacao = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacao.Equal(cosmos.NewUint(10_000_000_000_000_000).Add(cosmos.NewUint(703_957_382))), Equals, true)
+}

@@ -90,6 +90,22 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common
 	return lp, calcBond
 }
 
+func SetupForDynamicInflationTest(c *C, poolBalance uint64) (cosmos.Context, KVStore) {
+	ctx, k := setupKeeperForTest(c)
+
+	// Set pool
+	p, err := k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	p.Asset = common.BNBAsset
+	p.BalanceRune = cosmos.NewUint(common.One * poolBalance)
+	p.BalanceAsset = cosmos.NewUint(common.One * common.One)
+	p.LPUnits = cosmos.NewUint(common.One * common.One)
+	p.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, p), IsNil)
+
+	return ctx, k
+}
+
 // nolint: deadcode unused
 // create a codec used only for testing
 func makeTestCodec() *codec.LegacyAmino {
