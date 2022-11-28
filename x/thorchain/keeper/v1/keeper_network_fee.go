@@ -98,9 +98,9 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	amtCacaoOnPools := cosmos.ZeroUint()
 	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative)
-	inflationThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
-	if err != nil || inflationThold < 0 {
-		inflationThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
+	yThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
+	if err != nil || yThold < 0 {
+		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
 	}
 
 	pools, err := k.GetPools(ctx)
@@ -116,34 +116,35 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 		return nil
 	}
 
-	// y = CACAO in Pools divided by CACAO total supply
+	// y = CACAO in Pools divided by CACAO total supply			[multiplied by 100 to get decimals]
 	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
-	// inflation = ((1-y) * 40%) + 1%
+	// inflation = ((1-y) * 40%) + 1%							[multiplied by 100 to get decimals]
 	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
-	// inflation_per_block = inflation / blocks_per_year
-	inflationPerBlock := inflation.Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))))
-	ctx.Logger().Info("Inflation value:", inflation, "Inflation per block value:", inflationPerBlock)
+	ctx.Logger().Info("Inflation value:", inflation)
 
-	// If inflation is over a threshold it should not mint anything
-	if inflation.GTE(sdk.NewUint(uint64(inflationThold))) {
+	// If 'y' is over a threshold it should not mint anything
+	if y.GTE(sdk.NewUint(uint64(yThold))) {
 		return nil
 	}
 
-	cacaoToMint := amtCacaoOnChain.Mul(inflationPerBlock)
+	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 100*100 from previous multiplications]
+	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(sdk.NewUint(10000)))
 	k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint))
 
 	poolPerc, err := k.GetMimir(ctx, constants.InflationPoolPercentage.String())
-	if err != nil || inflationThold < 0 {
+	if err != nil || yThold < 0 {
 		poolPerc = constAccessor.GetInt64Value(constants.InflationPoolPercentage)
 	}
 
 	// Distribute the cacao minted into the pools
 	cacaoMintedForPools := cacaoToMint.Mul(sdk.NewUint(100)).Quo(sdk.NewUint(uint64(poolPerc)))
-	for _, pool := range pools {
-		perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoMintedForPools)
-		pool.BalanceRune = pool.BalanceRune.Add(cacaoToMint.Mul(perc).Quo(sdk.NewUint(100)))
-		if err = k.SetPool(ctx, pool); err != nil {
-			ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
+	if !cacaoMintedForPools.IsZero() {
+		for _, pool := range pools {
+			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(cacaoMintedForPools)
+			pool.BalanceRune = pool.BalanceRune.Add(cacaoToMint.Mul(perc).Quo(sdk.NewUint(100)))
+			if err = k.SetPool(ctx, pool); err != nil {
+				ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
+			}
 		}
 	}
 
