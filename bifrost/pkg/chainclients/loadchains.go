@@ -83,12 +83,13 @@ func LoadChains(thorKeys *thorclient.Keys,
 			pubKeyValidator.RegisterCallback(doge.RegisterPublicKey)
 			chains[common.DOGEChain] = doge
 		case common.THORChain:
-			rune, err := thorchain.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
+			logger.Debug().Msg("Loading THORCHAIN")
+			thor, err := thorchain.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
-			chains[common.THORChain] = rune
+			chains[common.THORChain] = thor
 		}
 	}
 

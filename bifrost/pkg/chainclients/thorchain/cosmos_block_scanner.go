@@ -46,8 +46,11 @@ const (
 	// reciprocal of the gas price precision.
 	GasPriceFactor = uint64(1e9)
 
+	// GasPriceResolution is the resolution at which the gas price will be rounded up to.
+	GasPriceResolution = uint64(1000000) // rune per gas unit
+
 	// GasLimit is the default gas limit we will use for all outbound transactions.
-	GasLimit = 200000
+	GasLimit = 2000000
 
 	// GasCacheTransactions is the number of transactions over which we compute an average
 	// (mean) gas price to use for outbound transactions. Note that only transactions
@@ -190,7 +193,7 @@ func (c *CosmosBlockScanner) updateGasCache(tx ctypes.FeeTx) {
 		return
 	}
 
-	// only consider transactions with fee paid in uluna
+	// only consider transactions with fee paid in rune
 	coin, err := fromCosmosToThorchain(fees[0])
 	if err != nil || !coin.Asset.Equals(c.cfg.ChainID.GetGasAsset()) {
 		return
@@ -276,37 +279,47 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 	// Fetch the block results so that we can ensure the transaction was successful before processing a TxInItem
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
+	c.logger.Debug().Int64("block", height).Msg("obtaining block results")
 	blockResults, err := c.txService.BlockResults(ctx, &height)
 	if err != nil {
 		return []types.TxInItem{}, fmt.Errorf("unable to get BlockResults: %w", err)
 	}
 
 	var txIn []types.TxInItem
+	c.logger.Debug().Int64("block", height).Msgf("iterating over txs %d", len(rawTxs))
 	for i, rawTx := range rawTxs {
 		hash := hex.EncodeToString(tmhash.Sum(rawTx))
+		c.logger.Debug().Int64("block", height).Msg(string(rawTx))
 		tx, err := decoder(rawTx)
 		if err != nil {
+			c.logger.Debug().Str("tx", string(rawTx)).Err(err).Msg("unable to decode msg")
 			if strings.Contains(err.Error(), "unable to resolve type URL") {
 				// One of the transaction message contains an unknown type
 				// Though the transaction may contain valid MsgSend, we only support transactions
 				// containing MsgSend.
 				// Check for these in the error before discarding the transaction.
 				if strings.Contains(err.Error(), "MsgSend") {
-					// double check to make sure MsgSend or MsgExecuteContract isn't mentioned
+					// double check to make sure MsgSend isn't mentioned
 					c.logger.Error().Str("tx", string(rawTx)).Err(err).Msg("unable to decode msg")
 				}
 			}
+			c.logger.Debug().Msg("continue...")
 			continue
 		}
 
+		c.logger.Debug().Int64("block", height).Msg("getting fee")
 		feeTx, _ := tx.(ctypes.FeeTx)
 		fees := feeTx.GetFee()
 		mem, _ := tx.(ctypes.TxWithMemo)
+		c.logger.Debug().Int64("block", height).Msg("getting memo")
 		memo := mem.GetMemo()
+		c.logger.Debug().Int64("block", height).Msg(fmt.Sprintf("got memo %s", memo))
 		c.updateGasCache(feeTx)
 
 		for _, msg := range tx.GetMsgs() {
+			c.logger.Debug().Msg("checking if it's MsgSend")
 			if msg, isMsgSend := msg.(*tcTypes.MsgSend); isMsgSend {
+				c.logger.Debug().Msg("it is MsgSend")
 				// Transaction contains a relevant MsgSend, check if the transaction was successful...
 				if blockResults.TxsResults[i].Code != 0 {
 					c.logger.Warn().Str("txhash", hash).Int64("height", height).Msg("inbound tx has non-zero response code, ignoring...")
@@ -315,6 +328,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 
 				// Convert cosmos coins to thorchain coins (taking into account asset decimal precision)
 				coins := common.Coins{}
+				c.logger.Debug().Int64("block", height).Msg(fmt.Sprintf("iterating over coins %s", msg.Amount.String()))
 				for _, coin := range msg.Amount {
 					cCoin, err := fromCosmosToThorchain(coin)
 					if err != nil {
@@ -324,6 +338,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 					coins = append(coins, cCoin)
 				}
 
+				c.logger.Debug().Int64("block", height).Msg(fmt.Sprintf("resulting coins %s", coins.String()))
 				// Ignore the tx when no coins exist
 				if coins.IsEmpty() {
 					continue
@@ -340,6 +355,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 					gasFees = append(gasFees, cCoin)
 				}
 
+				c.logger.Debug().Msgf("setting txIn with memo %s", memo)
 				txIn = append(txIn, types.TxInItem{
 					Tx:          hash,
 					BlockHeight: height,
@@ -366,11 +382,13 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	block, err := c.GetBlock(height)
 	if err != nil {
+		c.logger.Debug().AnErr("could not get block", err)
 		return types.TxIn{}, err
 	}
-
+	c.logger.Debug().Int64("block", height).Msg("processing txs")
 	txs, err := c.processTxs(height, block.Data.Txs)
 	if err != nil {
+		c.logger.Debug().Err(err).Msg("error processing txs")
 		return types.TxIn{}, err
 	}
 

@@ -208,10 +208,10 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 		return txIn, fmt.Errorf("fail to set block scan status for block %d: %w", block.Height, err)
 	}
 
-	b.logger.Debug().Int64("block", block.Height).Int("txs", len(block.Txs)).Msg("txs")
+	// b.logger.Debug().Int64("block", block.Height).Int("txs", len(block.Txs)).Msg("txs")
 	if len(block.Txs) == 0 {
 		b.m.GetCounter(metrics.BlockWithoutTx("BNB")).Inc()
-		b.logger.Debug().Int64("block", block.Height).Msg("there are no txs in this block")
+		// b.logger.Debug().Int64("block", block.Height).Msg("there are no txs in this block")
 		return txIn, nil
 	}
 
@@ -238,12 +238,12 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 		if len(txItemIns) > 0 {
 			txIn.TxArray = append(txIn.TxArray, txItemIns...)
 			b.m.GetCounter(metrics.BlockWithTxIn("BNB")).Inc()
-			b.logger.Debug().Str("hash", hash).Msgf("%s got %d tx", b.cfg.ChainID, len(txItemIns))
+			// b.logger.Debug().Str("hash", hash).Msgf("%s got %d tx", b.cfg.ChainID, len(txItemIns))
 		}
 	}
 	if len(txIn.TxArray) == 0 {
 		b.m.GetCounter(metrics.BlockNoTxIn("BNB")).Inc()
-		b.logger.Debug().Int64("block", block.Height).Msg("no tx need to be processed in this block")
+		// b.logger.Debug().Int64("block", block.Height).Msg("no tx need to be processed in this block")
 		return txIn, nil
 	}
 
@@ -358,7 +358,7 @@ func (b *BinanceBlockScanner) FetchTxs(height int64) (stypes.TxIn, error) {
 	}
 	b.currentScanningHeight = height
 	block := blockscanner.Block{Height: height, Txs: rawTxs}
-	b.logger.Debug().Int64("block", block.Height).Msg("processing block")
+	// b.logger.Debug().Int64("block", block.Height).Msg("processing block")
 	txIn, err := b.processBlock(block)
 	if err != nil {
 		if errStatus := b.db.SetBlockScanStatus(block, blockscanner.Failed); errStatus != nil {

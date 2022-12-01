@@ -322,7 +322,7 @@ func (s *SignSuite) TestProcess(c *C) {
 		SignerDbPath: filepath.Join(os.TempDir(), "/var/data/bifrost/signer"),
 		BlockScanner: config.BlockScannerConfiguration{
 			RPCHost:                    "127.0.0.1:" + s.rpcHost,
-			ChainID:                    "ThorChain",
+			ChainID:                    "thorchain",
 			StartBlockHeight:           1,
 			EnforceBlockHeight:         true,
 			BlockScanProcessors:        1,

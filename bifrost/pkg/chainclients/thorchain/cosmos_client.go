@@ -123,10 +123,10 @@ func NewCosmosClient(
 	// Implement the logic here for determinine which chain ID to use.
 	chainID := ""
 	switch os.Getenv("NET") {
-	case "mainnet", "stagenet":
-		chainID = "mainnet"
-	case "testnet":
-		chainID = "testnet"
+	case "mainnet":
+		chainID = "thorchain-mainnet-v1"
+	case "stagenet":
+		chainID = "thorchain-stagenet-v2"
 	case "mocknet":
 		chainID = "thorchain"
 	}
@@ -498,7 +498,7 @@ func (c *CosmosClient) signMsg(
 
 // BroadcastTx is to broadcast the tx to cosmos chain
 func (c *CosmosClient) BroadcastTx(tx stypes.TxOutItem, txBytes []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
 
 	req := &txtypes.BroadcastTxRequest{
@@ -555,6 +555,9 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
+		if runners.IsVaultSolvent(acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
+			continue
+		}
 		select {
 		case c.globalSolvencyQueue <- stypes.Solvency{
 			Height: blockHeight,
@@ -570,13 +573,17 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 }
 
 func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
-	// Block time on Cosmos-based chains generally hovers around 6 seconds (10 blocks/min).
-	return height%10 == 0
+	// Block time on Cosmos-based chains generally hovers around 6 seconds (10
+	// blocks/min). Since the last fee is used as a buffer we also want to ensure that is
+	// non-zero (enough blocks have been seen) before checking insolvency to avoid false
+	// positives.
+	return height%10 == 0 && !c.cosmosScanner.lastFee.IsZero()
 }
 
 // OnObservedTxIn update the signer cache (in case we haven't already)
 func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	m, err := memo.ParseMemo(common.LatestVersion, txIn.Memo)
+	c.logger.Info().Str("memo", m.String())
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return

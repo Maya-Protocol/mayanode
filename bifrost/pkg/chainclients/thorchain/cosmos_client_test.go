@@ -104,7 +104,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 
 	addr := "sthor10tjz4ave7znpctgd2rfu6v2r6zkeup2dd99xlr"
 
-	rune, _ := common.NewAsset("RUNE.RUNE")
+	rune, _ := common.NewAsset("THOR.RUNE")
 	expectedCoins := common.NewCoins(
 		common.NewCoin(rune, cosmos.NewUint(496694100)))
 
@@ -112,7 +112,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(acc.AccountNumber, Equals, int64(3530305))
 	c.Check(acc.Sequence, Equals, int64(3))
-	c.Check(acc.Coins.Equals(expectedCoins), Equals, true)
+	c.Check(acc.Coins.Equals(expectedCoins), Equals, true, Commentf("expected %v, got %v", expectedCoins, acc.Coins))
 
 	pk := common.PubKey("sthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswf4es66")
 	acc, err = cc.GetAccount(pk, big.NewInt(0))
@@ -141,7 +141,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 
 	vaultPubKey, err := common.NewPubKey("sthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kz0zaecw")
 	c.Assert(err, IsNil)
-	outAsset, err := common.NewAsset("RUNE.RUNE")
+	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
@@ -208,7 +208,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 
 	vaultPubKey, err := common.NewPubKey(pk.String())
 	c.Assert(err, IsNil)
-	outAsset, err := common.NewAsset("RUNE.RUNE")
+	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)

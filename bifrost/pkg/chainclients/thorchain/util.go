@@ -2,7 +2,6 @@ package thorchain
 
 import (
 	"fmt"
-	"math/big"
 	"net"
 	"net/url"
 	"os"
@@ -73,22 +72,10 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 		return common.NoCoin, fmt.Errorf("invalid thorchain asset: %w", err)
 	}
 
-	decimals := cosmosAsset.CosmosDecimals
-	amount := c.Amount.BigInt()
-	var exp big.Int
-	// Decimals are more than native THORChain, so divide...
-	if decimals > common.BASEChainDecimals {
-		decimalDiff := int64(decimals - common.BASEChainDecimals)
-		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.BASEChainDecimals {
-		// Decimals are less than native THORChain, so multiply...
-		decimalDiff := int64(common.BASEChainDecimals - decimals)
-		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	}
 	return common.Coin{
 		Asset:    thorAsset,
-		Amount:   ctypes.NewUintFromBigInt(amount),
-		Decimals: int64(decimals),
+		Amount:   cosmos.NewUint(c.Amount.Uint64()),
+		Decimals: int64(cosmosAsset.CosmosDecimals),
 	}, nil
 }
 
@@ -98,18 +85,7 @@ func fromThorchainToCosmos(coin common.Coin) (cosmos.Coin, error) {
 		return cosmos.Coin{}, fmt.Errorf("asset does not exist / not whitelisted by client")
 	}
 
-	decimals := asset.CosmosDecimals
 	amount := coin.Amount.BigInt()
-	var exp big.Int
-	if decimals > common.BASEChainDecimals {
-		// Decimals are more than native THORChain, so multiply...
-		decimalDiff := int64(decimals - common.BASEChainDecimals)
-		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.BASEChainDecimals {
-		// Decimals are less than native THORChain, so divide...
-		decimalDiff := int64(common.BASEChainDecimals - decimals)
-		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	}
 	return cosmos.NewCoin(asset.CosmosDenom, ctypes.NewIntFromBigInt(amount)), nil
 }
 
