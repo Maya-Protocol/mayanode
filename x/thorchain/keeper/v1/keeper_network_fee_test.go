@@ -136,6 +136,13 @@ func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
 	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
 	c.Assert(amtCacaoAter.Equal(amtCacaoBefore), Equals, true)
 
+	// Inflation ~ 0% -> Should not mint
+	ctx, k = SetupForDynamicInflationTest(c, 1)
+	amtCacaoBefore = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacaoAter.Equal(amtCacaoBefore), Equals, true)
+
 	// Inflation = 89% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
 	// Minted = 10,000,000,000,000,000 * 0.054 / 5,256,000 = 102,739,726
 	ctx, k = SetupForDynamicInflationTest(c, 89_000_000)
@@ -183,6 +190,14 @@ func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
 	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
 	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
 	c.Assert(amtCacaoAter.Equal(amtCacaoBefore.Add(cosmos.NewUint(703_957_382))), Equals, true)
+
+	// Inflation = 1% -> Should mint: TotalCACAOonChain * Inflation / BlockPerYear
+	// Minted = 10,000,000,000,000,000 * 0.406 / 5,256,000 = 772,450,532
+	ctx, k = SetupForDynamicInflationTest(c, 1_000_000)
+	amtCacaoBefore = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
+	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
+	c.Assert(amtCacaoAter.Equal(amtCacaoBefore.Add(cosmos.NewUint(772_450_532))), Equals, true)
 }
 
 func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
