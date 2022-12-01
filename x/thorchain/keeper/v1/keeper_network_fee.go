@@ -126,7 +126,7 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
 	// inflation = ((1-y) * 40%) + 1%							[multiplied by 100 to get decimals]
 	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
-	ctx.Logger().Info("Inflation value:", inflation)
+	ctx.Logger().Info("DynamicInflation", "Inflation value", float32(inflation.Uint64()/100))
 
 	yThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
 	if err != nil || yThold < 0 {
