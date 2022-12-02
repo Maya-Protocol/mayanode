@@ -155,13 +155,21 @@ func (k KVStoreDummy) GetLiquidityProvider(_ cosmos.Context, _ common.Asset, _ c
 	return LiquidityProvider{}, kaboom
 }
 
+func (k KVStoreDummy) GetLiquidityAuctionTier(_ cosmos.Context, _ common.Address) (int64, error) {
+	return 0, nil
+}
+
 func (k KVStoreDummy) GetLiquidityProviderByAssets(_ cosmos.Context, _ common.Assets, _ common.Address) (LiquidityProviders, error) {
 	return []LiquidityProvider{
 		{},
 	}, kaboom
 }
 
-func (k KVStoreDummy) SetLiquidityProvider(_ cosmos.Context, _ LiquidityProvider)    {}
+func (k KVStoreDummy) SetLiquidityProvider(_ cosmos.Context, _ LiquidityProvider) {}
+func (k KVStoreDummy) SetLiquidityAuctionTier(_ cosmos.Context, _ common.Address, _ int64) error {
+	return nil
+}
+
 func (k KVStoreDummy) SetLiquidityProviders(_ cosmos.Context, _ LiquidityProviders)  {}
 func (k KVStoreDummy) RemoveLiquidityProvider(_ cosmos.Context, _ LiquidityProvider) {}
 func (k KVStoreDummy) GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint {

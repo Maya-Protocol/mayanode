@@ -19,4 +19,7 @@ message LiquidityProvider {
   string rune_deposit_value = 10 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string asset_deposit_value = 11 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   bytes node_bond_address = 12 [(gogoproto.casttype) = 'github.com/cosmos/cosmos-sdk/types.AccAddress'];
+  string withdraw_counter = 13 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  int64 last_withdraw_counter_height = 14;
+
 }

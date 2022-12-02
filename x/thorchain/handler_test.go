@@ -513,7 +513,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 		common.EmptyPubKey, 1024,
 	)
 
-	msg, err := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr())
+	msg, err := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr(), 0)
 	c.Assert(msg, NotNil)
 	c.Assert(err, IsNil)
 
@@ -524,7 +524,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	}
 
 	// provide only rune should be fine
-	msg1, err1 := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr())
+	msg1, err1 := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr(), 0)
 	c.Assert(msg1, NotNil)
 	c.Assert(err1, IsNil)
 
@@ -536,7 +536,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	}
 
 	// provide only token(BNB) should be fine
-	msg2, err2 := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr())
+	msg2, err2 := getMsgAddLiquidityFromMemo(w.ctx, lpMemo, txin, GetRandomBech32Addr(), 0)
 	c.Assert(msg2, NotNil)
 	c.Assert(err2, IsNil)
 
@@ -552,7 +552,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	runeAddr := GetRandomBASEAssetAddress()
 	lokiAddLiquidityMemo, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.LOKI:%s", runeAddr))
 	c.Assert(err, IsNil)
-	msg4, err4 := getMsgAddLiquidityFromMemo(w.ctx, lokiAddLiquidityMemo.(AddLiquidityMemo), txin, GetRandomBech32Addr())
+	msg4, err4 := getMsgAddLiquidityFromMemo(w.ctx, lokiAddLiquidityMemo.(AddLiquidityMemo), txin, GetRandomBech32Addr(), 0)
 	c.Assert(err4, IsNil)
 	c.Assert(msg4, NotNil)
 	msgAddLiquidity, ok := msg4.(*MsgAddLiquidity)

@@ -100,11 +100,13 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 			Status:              PoolAvailable,
 		},
 		lp: LiquidityProvider{
-			Units:             cosmos.ZeroUint(),
-			PendingRune:       cosmos.ZeroUint(),
-			PendingAsset:      cosmos.ZeroUint(),
-			RuneDepositValue:  cosmos.ZeroUint(),
-			AssetDepositValue: cosmos.ZeroUint(),
+			Units:                     cosmos.ZeroUint(),
+			PendingRune:               cosmos.ZeroUint(),
+			PendingAsset:              cosmos.ZeroUint(),
+			RuneDepositValue:          cosmos.ZeroUint(),
+			AssetDepositValue:         cosmos.ZeroUint(),
+			WithdrawCounter:           cosmos.ZeroUint(),
+			LastWithdrawCounterHeight: 0,
 		},
 	}
 	ver := GetCurrentVersion()
@@ -120,7 +122,8 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 		GetRandomBNBAddress(),
 		GetRandomTx(),
 		false,
-		constAccessor)
+		constAccessor,
+		0)
 	c.Assert(err, IsNil)
 	// let's just withdraw
 	withdrawHandler := NewWithdrawLiquidityHandler(NewDummyMgrWithKeeper(k))
@@ -160,14 +163,15 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 		btcAddress,
 		GetRandomTx(),
 		true,
-		constAccessor)
+		constAccessor,
+		0)
 	c.Assert(err, IsNil)
 	lp, err := keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), IsNil)
 	c.Assert(lp.PendingRune.Equal(cosmos.NewUint(common.One*100)), Equals, true)
 	// Stake some BTC , make sure stake finished
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTx(), false, constAccessor)
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTx(), false, constAccessor, 0)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
@@ -177,7 +181,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
 	runeAddr1 := GetRandomBASEAssetAddress()
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTx(), false, constAccessor)
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTx(), false, constAccessor, 0)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr1)
 	c.Assert(err, IsNil)
@@ -198,7 +202,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	// stake some BTC only
 	btcAddress1 := GetRandomBTCAddress()
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(50*common.One),
-		common.NoAddress, btcAddress1, GetRandomTx(), false, constAccessor)
+		common.NoAddress, btcAddress1, GetRandomTx(), false, constAccessor, 0)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
 	c.Assert(err, IsNil)

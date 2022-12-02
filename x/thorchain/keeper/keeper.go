@@ -87,8 +87,10 @@ type KeeperLiquidityProvider interface {
 	GetLiquidityProviderIterator(ctx cosmos.Context, _ common.Asset) cosmos.Iterator
 	GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error)
 	GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error)
+	GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error)
 	SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders)
+	SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error
 	RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint
 	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)

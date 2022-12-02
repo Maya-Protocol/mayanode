@@ -16,4 +16,5 @@ message MsgAddLiquidity {
   string affiliate_address = 7 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
   string affiliate_basis_points = 8 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   bytes signer = 9  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  int64 liquidity_auction_tier = 10;
 }

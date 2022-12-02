@@ -728,6 +728,67 @@ func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 	return false
 }
 
+// isWithDrawDaysLimit checks for the WithdrawDaysTierX mimir attribute or constant depending on tier
+func isWithDrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
+	var withdrawDays int64
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return false
+	}
+
+	switch tier {
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier1.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier1)
+		}
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier2.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier2)
+		}
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier3.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier3)
+		}
+	default:
+		return false
+	}
+
+	return (withdrawDays * cv.GetInt64Value(constants.BlocksPerDay)) >= common.BlockHeight(ctx)
+}
+
+// getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
+func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) (int64, error) {
+	var withdrawLimit int64
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return 0, err
+	}
+
+	switch tier {
+	case cv.GetInt64Value(constants.WithdrawTier1):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
+		}
+	case cv.GetInt64Value(constants.WithdrawTier2):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier2.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier2)
+		}
+	case cv.GetInt64Value(constants.WithdrawTier3):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier3.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier3)
+		}
+	default:
+		return withdrawLimit, errInvalidTier
+	}
+	return withdrawLimit, nil
+}
+
 // isTradingHalt is to check the given msg against the key value store to decide it can be processed
 // if trade is halt across all chain , then the message should be refund
 // if trade for the target chain is halt , then the message should be refund as well

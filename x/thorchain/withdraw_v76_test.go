@@ -636,7 +636,8 @@ func (s *WithdrawSuiteV76) TestWithdrawWithImpermanentLossProtection(c *C) {
 			GetRandomBTCAddress(),
 			GetRandomTx(),
 			false,
-			constantAccessor), IsNil)
+			constantAccessor,
+			0), IsNil)
 	}
 	lpAddr := GetRandomBaseAddress()
 	c.Assert(addHandler.addLiquidity(ctx,
@@ -647,7 +648,8 @@ func (s *WithdrawSuiteV76) TestWithdrawWithImpermanentLossProtection(c *C) {
 		GetRandomBTCAddress(),
 		GetRandomTx(),
 		false,
-		constantAccessor), IsNil)
+		constantAccessor,
+		0), IsNil)
 	newctx := ctx.WithBlockHeight(ctx.BlockHeight() + 17280*2)
 	msg2 := MsgWithdrawLiquidity{
 		WithdrawAddress: lpAddr,

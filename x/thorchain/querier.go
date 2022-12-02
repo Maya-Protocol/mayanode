@@ -96,6 +96,8 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryTssMetric(ctx, path[1:], req, mgr)
 		case q.QueryTHORName.Key:
 			return queryTHORName(ctx, path[1:], req, mgr)
+		case q.QueryLiquidityAuctionTier.Key:
+			return queryLiquidityAuctionTier(ctx, path[1:], req, mgr)
 		default:
 			return nil, cosmos.ErrUnknownRequest(
 				fmt.Sprintf("unknown thorchain query endpoint: %s", path[0]),
@@ -1565,4 +1567,27 @@ func queryTssMetric(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		KeysignMetric: keysignMetric,
 	}
 	return json.MarshalIndent(m, "", "	")
+}
+
+// queryLiquidityAuctionTier
+func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	if len(path) < 1 {
+		return nil, errors.New("address not provided")
+	}
+	addr, err := common.NewAddress(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to get parse address", "error", err)
+		return nil, fmt.Errorf("fail to parse address: %w", err)
+	}
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		ctx.Logger().Error("fail to get tier", "error", err)
+		return nil, fmt.Errorf("fail to tier: %w", err)
+	}
+	res, err := json.MarshalIndent(tier, "", "	")
+	if err != nil {
+		ctx.Logger().Error("fail to marshal tier to json", "error", err)
+		return nil, fmt.Errorf("fail to marshal tier to json: %w", err)
+	}
+	return res, nil
 }

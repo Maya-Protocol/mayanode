@@ -250,7 +250,8 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 			msg.AssetAddress,
 			msg.Tx,
 			stage,
-			h.mgr.GetConstants())
+			h.mgr.GetConstants(),
+			msg.LiquidityAuctionTier)
 	}
 
 	// add liquidity has an affiliate fee, add liquidity for both the user and their affiliate
@@ -269,6 +270,7 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 		msg.Tx,
 		stage,
 		h.mgr.GetConstants(),
+		msg.LiquidityAuctionTier,
 	)
 	if err != nil {
 		return err
@@ -284,6 +286,7 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 		msg.Tx,
 		stage,
 		h.mgr.GetConstants(),
+		msg.LiquidityAuctionTier,
 	)
 	if err != nil {
 		// we swallow this error so we don't trigger a refund, when we've
@@ -375,10 +378,11 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	tx common.Tx,
 	stage bool,
 	constAccessor constants.ConstantValues,
+	tier int64,
 ) error {
 	version := h.mgr.GetVersion()
 	if version.GTE(semver.MustParse("0.79.0")) {
-		return h.addLiquidityV79(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor)
+		return h.addLiquidityV79(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	}
 	return errBadVersion
 }
@@ -390,6 +394,7 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 	tx common.Tx,
 	stage bool,
 	constAccessor constants.ConstantValues,
+	tier int64,
 ) error {
 	ctx.Logger().Info("liquidity provision", "asset", asset, "rune amount", addRuneAmount, "asset amount", addAssetAmount)
 	if err := h.validateAddLiquidityMessage(ctx, h.mgr.Keeper(), asset, tx, runeAddr, assetAddr); err != nil {
@@ -579,6 +584,15 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 			}
 		}
 	}
+
+	if isLiquidityAuction(ctx, h.mgr) {
+		err = h.mgr.Keeper().SetLiquidityAuctionTier(ctx, runeAddr, tier)
+		if err != nil {
+			ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
+		}
+
+	}
+
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 
 	evt := NewEventAddLiquidity(asset, liquidityUnits, su.RuneAddress, pendingRuneAmt, pendingAssetAmt, runeTxID, assetTxID, su.AssetAddress)

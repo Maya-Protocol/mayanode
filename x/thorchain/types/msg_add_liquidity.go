@@ -10,7 +10,7 @@ import (
 var _ cosmos.Msg = &MsgAddLiquidity{}
 
 // NewMsgAddLiquidity is a constructor function for MsgAddLiquidity
-func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, r, amount cosmos.Uint, runeAddr, assetAddr, affAddr common.Address, affPts cosmos.Uint, signer cosmos.AccAddress) *MsgAddLiquidity {
+func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, r, amount cosmos.Uint, runeAddr, assetAddr, affAddr common.Address, affPts cosmos.Uint, signer cosmos.AccAddress, tier int64) *MsgAddLiquidity {
 	return &MsgAddLiquidity{
 		Tx:                   tx,
 		Asset:                asset,
@@ -21,6 +21,7 @@ func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, r, amount cosmos.Uint,
 		AffiliateAddress:     affAddr,
 		AffiliateBasisPoints: affPts,
 		Signer:               signer,
+		LiquidityAuctionTier: tier,
 	}
 }
 
@@ -64,6 +65,7 @@ func (m *MsgAddLiquidity) ValidateBasic() error {
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
+
 	return nil
 }
 
@@ -104,6 +106,7 @@ func (m *MsgAddLiquidity) ValidateBasicV63() error {
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
+
 	return nil
 }
 
