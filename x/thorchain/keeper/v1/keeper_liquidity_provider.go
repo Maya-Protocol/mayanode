@@ -8,7 +8,7 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
-const LATier_Dont_Exist = 123456789
+const LATier_Dont_Exist = int64(123456789)
 
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
 	store := ctx.KVStore(k.storeKey)
@@ -157,8 +157,8 @@ func (k KVStore) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 	if err != nil {
 		return err
 	}
-	if oldTier != LATier_Dont_Exist && newLATier.Tier < oldTier {
-		return cosmos.ErrUnknownRequest("you could not set a lower tier, only equal or greater")
+	if oldTier != LATier_Dont_Exist && newLATier.Tier > oldTier {
+		return cosmos.ErrUnknownRequest("you could not set a higher tier, only equal or lower")
 	}
 
 	k.setLiquidityAuctionTier(ctx, k.GetKey(ctx, prefixLiquidityAuctionTier, newLATier.Key()), newLATier)

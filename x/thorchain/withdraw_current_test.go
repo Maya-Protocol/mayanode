@@ -906,7 +906,6 @@ func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
 func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
 	testCases := []struct {
 		name                string
 		msg                 MsgWithdrawLiquidity
@@ -920,7 +919,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "no-withdraw-limit-because-of-tier",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -933,7 +932,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "no-withdraw-limit-because-of-ragnarok",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE", Memo: "Ragnarok"},
@@ -946,7 +945,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "max-withdraw-already-reach",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -960,7 +959,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "max-withdraw-will-be-reach",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -974,7 +973,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-1",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -989,7 +988,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-2",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1004,7 +1003,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-3",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1019,7 +1018,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "reset-counter-after-24-hrs",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: runeAddress,
+				WithdrawAddress: GetRandomBASEAssetAddress(),
 				BasisPoints:     cosmos.NewUint(40),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1035,13 +1034,13 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 	}
 	for _, tc := range testCases {
 		c.Logf("name:%s", tc.name)
-		mgr.K = getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), runeAddress, tc.lpTier, tc.withdrawCounterIn)
+		mgr.K = getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
 
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
 		}
 
-		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, runeAddress)
+		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
 		c.Assert(err, IsNil)
 		lpAfter, err := checkWithdrawLimit(ctx, mgr, tc.msg, mgr.constAccessor, lpBefore)
 

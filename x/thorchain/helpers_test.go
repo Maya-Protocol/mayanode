@@ -954,7 +954,6 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(100)
 	cv := mgr.GetConstants()
-	addr := GetRandomBaseAddress()
 
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
@@ -966,7 +965,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 
 	btcLPNoTier := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -977,7 +976,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -989,7 +988,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -1001,7 +1000,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 
 	btcLPTier3 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -1025,7 +1024,6 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	cv := mgr.GetConstants()
-	addr := GetRandomBaseAddress()
 
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
@@ -1037,7 +1035,7 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 
 	btcLPNoTier := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -1049,7 +1047,7 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -1063,7 +1061,7 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
@@ -1077,7 +1075,7 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 
 	btcLPTier3 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
