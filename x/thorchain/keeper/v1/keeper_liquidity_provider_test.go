@@ -83,5 +83,4 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityAuctionTier(c *C) {
 	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
 	c.Assert(err, IsNil)
 	c.Assert(laTierValue, Equals, int64(1))
-
 }
