@@ -8,6 +8,9 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
+// By default tier is set to 3
+const DefaultTierValue = 3
+
 type AddLiquidityMemo struct {
 	MemoBase
 	Address              common.Address
@@ -29,9 +32,8 @@ func NewAddLiquidityMemo(asset common.Asset, addr, affAddr common.Address, affPt
 }
 
 func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (AddLiquidityMemo, error) {
-	// By default tier is set to 3
-	tier := 3
 	var err error
+	tier := DefaultTierValue
 	addr := common.NoAddress
 	affAddr := common.NoAddress
 	affPts := cosmos.ZeroUint()
