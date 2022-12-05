@@ -466,6 +466,15 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 	pendingRuneAmt := su.PendingRune.Add(addRuneAmount)
 	pendingAssetAmt := su.PendingAsset.Add(addAssetAmount)
 
+	// Set Liquidity Auction Tier
+	if isLiquidityAuction(ctx, h.mgr) {
+		err = h.mgr.Keeper().SetLiquidityAuctionTier(ctx, runeAddr, tier)
+		if err != nil {
+			ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
+		}
+
+	}
+
 	// if we have an asset address and no asset amount, put the rune pending
 	if stage && pendingAssetAmt.IsZero() {
 		pool.PendingInboundRune = pool.PendingInboundRune.Add(addRuneAmount)
@@ -583,14 +592,6 @@ func (h AddLiquidityHandler) addLiquidityV79(ctx cosmos.Context,
 				return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 			}
 		}
-	}
-
-	if isLiquidityAuction(ctx, h.mgr) {
-		err = h.mgr.Keeper().SetLiquidityAuctionTier(ctx, runeAddr, tier)
-		if err != nil {
-			ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
-		}
-
 	}
 
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
