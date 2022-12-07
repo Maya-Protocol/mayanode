@@ -84,6 +84,8 @@ const (
 	MinRuneForMayaFundDist
 	InflationPercentageThreshold
 	InflationPoolPercentage
+	InflationFormulaMulValue
+	InflationFormulaSumValue
 )
 
 var nameToString = map[ConstantName]string{
@@ -161,6 +163,8 @@ var nameToString = map[ConstantName]string{
 	MinRuneForMayaFundDist:         "MinRuneForMayaFundDist",
 	InflationPercentageThreshold:   "InflationPercentageThreshold",
 	InflationPoolPercentage:        "InflationPoolPercentage",
+	InflationFormulaMulValue:       "InflationFormulaMulValue",
+	InflationFormulaSumValue:       "InflationFormulaSumValue",
 }
 
 // String implement fmt.stringer

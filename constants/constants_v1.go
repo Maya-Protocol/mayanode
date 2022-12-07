@@ -70,6 +70,8 @@ func NewConstantValue010() *ConstantVals {
 			MinRuneForMayaFundDist:         100000000,        // The minimun amount of tokens need it to distribute on MayaFund
 			InflationPercentageThreshold:   90,               // Percentage threshold in which inflation should be 0
 			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted
+			InflationFormulaMulValue:       40,               // Value for multiplying the dynamic inflation formula
+			InflationFormulaSumValue:       1,                // Value for adding the dynamic inflation formula
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,

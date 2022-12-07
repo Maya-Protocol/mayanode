@@ -122,10 +122,19 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 		return nil
 	}
 
+	mulValue, err := k.GetMimir(ctx, constants.InflationFormulaMulValue.String())
+	if err != nil || mulValue < 0 {
+		mulValue = constAccessor.GetInt64Value(constants.InflationFormulaMulValue)
+	}
+	sumValue, err := k.GetMimir(ctx, constants.InflationFormulaSumValue.String())
+	if err != nil || sumValue < 0 {
+		sumValue = constAccessor.GetInt64Value(constants.InflationFormulaSumValue)
+	}
+
 	// y = CACAO in Pools divided by CACAO total supply			[multiplied by 100 to get decimals]
 	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
 	// inflation = ((1-y) * 40%) + 1%							[multiplied by 100 to get decimals]
-	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(40))).Add(sdk.NewUint(100))
+	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(uint64(mulValue)))).Add(sdk.NewUint(uint64(100 * sumValue)))
 	if y.IsZero() {
 		inflation = sdk.ZeroUint()
 	}
