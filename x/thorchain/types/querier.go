@@ -128,6 +128,7 @@ type QueryNodeAccount struct {
 	Status              NodeStatus                     `json:"status"`
 	PubKeySet           common.PubKeySet               `json:"pub_key_set"`
 	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
+	AztecAddress        common.Address                 `json:"aztec_address"`
 	Bond                cosmos.Uint                    `json:"bond"`
 	Reward              cosmos.Uint                    `json:"reward"`
 	ActiveBlockHeight   int64                          `json:"active_block_height"`
@@ -156,6 +157,7 @@ func NewQueryNodeAccount(na NodeAccount, naBond cosmos.Uint) QueryNodeAccount {
 		ValidatorConsPubKey: na.ValidatorConsPubKey,
 		Bond:                naBond,
 		Reward:              na.Reward,
+		AztecAddress:        na.AztecAddress,
 		ActiveBlockHeight:   na.ActiveBlockHeight,
 		BondAddress:         na.BondAddress,
 		StatusSince:         na.StatusSince,

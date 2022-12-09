@@ -202,6 +202,10 @@ func (k KVStoreDummy) SetNodeAccount(_ cosmos.Context, _ NodeAccount) error { re
 func (k KVStoreDummy) EnsureNodeKeysUnique(_ cosmos.Context, _ string, _ common.PubKeySet) error {
 	return kaboom
 }
+
+func (k KVStoreDummy) EnsureAztecAddressUnique(_ cosmos.Context, _ common.Address) error {
+	return kaboom
+}
 func (k KVStoreDummy) GetNodeAccountIterator(_ cosmos.Context) cosmos.Iterator { return nil }
 
 func (k KVStoreDummy) GetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress) (int64, error) {
