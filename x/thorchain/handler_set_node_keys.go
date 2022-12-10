@@ -114,13 +114,6 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 	}
 	cost := cosmos.NewUint(uint64(c))
 
-	bond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
-	if err != nil {
-		return nil, fmt.Errorf("fail to CalcNodeLiquidityBond: %w", err)
-	}
-	if cost.GT(bond) {
-		cost = bond
-	}
 	// Here make sure THORNode don't change the node account's bond
 	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
 	nodeAccount.PubKeySet = msg.PubKeySetSet

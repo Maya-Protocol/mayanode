@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/blang/semver"
+	"github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
@@ -11,7 +12,7 @@ import (
 )
 
 // SetAztecAddressHandler process MsgSetAztecAddress
-// MsgSetAztecAddress is used by operators after the node account had been white list , to update the consensus pubkey and node account pubkey
+// MsgSetAztecAddress is used by operators to set their aztec address
 type SetAztecAddressHandler struct {
 	mgr Manager
 }
@@ -35,20 +36,20 @@ func (h SetAztecAddressHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.R
 	}
 	result, err := h.handle(ctx, *msg)
 	if err != nil {
-		ctx.Logger().Error("fail to process MsgSetNodeKey", "error", err)
+		ctx.Logger().Error("fail to process MsgSetAztecAddress", "error", err)
 	}
 	return result, err
 }
 
 func (h SetAztecAddressHandler) validate(ctx cosmos.Context, msg MsgSetAztecAddress) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.88.0")) {
-		return h.validateV88(ctx, msg)
+	if version.GTE(semver.MustParse("1.89.0")) {
+		return h.validateV89(ctx, msg)
 	}
 	return errInvalidVersion
 }
 
-func (h SetAztecAddressHandler) validateV88(ctx cosmos.Context, msg MsgSetAztecAddress) error {
+func (h SetAztecAddressHandler) validateV89(ctx cosmos.Context, msg MsgSetAztecAddress) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -65,8 +66,10 @@ func (h SetAztecAddressHandler) validateV88(ctx cosmos.Context, msg MsgSetAztecA
 	if err != nil || cost < 0 {
 		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	if nodeAccount.Bond.LT(cosmos.NewUint(uint64(cost))) {
-		return cosmos.ErrUnauthorized("not enough bond")
+
+	coins := types.NewCoins(types.NewCoin(common.BaseNative.Native(), types.NewInt(cost)))
+	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, coins) {
+		return cosmos.ErrUnauthorized("not enough balance")
 	}
 
 	if nodeAccount.Status == NodeDisabled {
@@ -74,7 +77,7 @@ func (h SetAztecAddressHandler) validateV88(ctx cosmos.Context, msg MsgSetAztecA
 	}
 
 	if !nodeAccount.AztecAddress.IsEmpty() {
-		return fmt.Errorf("node %s already has aztec address assigned", nodeAccount.NodeAddress)
+		return fmt.Errorf("node already has aztec address set: %s", nodeAccount.NodeAddress)
 	}
 
 	if err := h.mgr.Keeper().EnsureAztecAddressUnique(ctx, msg.AztecAddress); err != nil {
@@ -87,13 +90,13 @@ func (h SetAztecAddressHandler) validateV88(ctx cosmos.Context, msg MsgSetAztecA
 func (h SetAztecAddressHandler) handle(ctx cosmos.Context, msg MsgSetAztecAddress) (*cosmos.Result, error) {
 	ctx.Logger().Info("handleMsgSetAztecAddress request")
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.88.0")) {
-		return h.handleV88(ctx, msg)
+	if version.GTE(semver.MustParse("1.89.0")) {
+		return h.handleV89(ctx, msg)
 	}
 	return nil, errBadVersion
 }
 
-func (h SetAztecAddressHandler) handleV88(ctx cosmos.Context, msg MsgSetAztecAddress) (*cosmos.Result, error) {
+func (h SetAztecAddressHandler) handleV89(ctx cosmos.Context, msg MsgSetAztecAddress) (*cosmos.Result, error) {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
@@ -105,32 +108,15 @@ func (h SetAztecAddressHandler) handleV88(ctx cosmos.Context, msg MsgSetAztecAdd
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	if cost.GT(nodeAccount.Bond) {
-		cost = nodeAccount.Bond
-	}
-	// Here make sure THORNode don't change the node account's bond
+
 	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
+	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
+	if err != nil {
+		return nil, fmt.Errorf("fail to send from signer to Reserve: %w", err)
+	}
 	nodeAccount.AztecAddress = msg.AztecAddress
-	nodeAccount.Bond = common.SafeSub(nodeAccount.Bond, cost)
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return nil, fmt.Errorf("fail to save node account: %w", err)
-	}
-
-	// add 10 bond to reserve
-	coin := common.NewCoin(common.RuneNative, cost)
-	if !cost.IsZero() {
-		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
-			return nil, err
-		}
-	}
-
-	tx := common.Tx{}
-	tx.ID = common.BlankTxID
-	tx.FromAddress = nodeAccount.BondAddress
-	bondEvent := NewEventBond(cost, BondCost, tx)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-		return nil, fmt.Errorf("fail to emit bond event: %w", err)
 	}
 
 	ctx.EventManager().EmitEvent(

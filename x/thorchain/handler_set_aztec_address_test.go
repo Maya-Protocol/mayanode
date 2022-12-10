@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/cosmos/cosmos-sdk/types"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
@@ -16,8 +17,14 @@ type HandlerSetAztecAddressSuite struct{}
 
 type TestSetAztecAddressKeeper struct {
 	keeper.KVStoreDummy
-	na     NodeAccount
-	ensure error
+	na         NodeAccount
+	hasBalance bool
+	ensure     error
+}
+
+// Check balance
+func (k *TestSetAztecAddressKeeper) HasCoins(_ cosmos.Context, _ cosmos.AccAddress, _ types.Coins) bool {
+	return k.hasBalance
 }
 
 func (k *TestSetAztecAddressKeeper) SendFromAccountToModule(ctx cosmos.Context, from cosmos.AccAddress, to string, coins common.Coins) error {
@@ -54,8 +61,9 @@ func (s *HandlerSetAztecAddressSuite) TestValidate(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	keeper := &TestSetAztecAddressKeeper{
-		na:     GetRandomValidatorNode(NodeStandby),
-		ensure: nil,
+		na:         GetRandomValidatorNode(NodeStandby),
+		hasBalance: true,
+		ensure:     nil,
 	}
 	keeper.na.PubKeySet = common.PubKeySet{}
 
@@ -91,7 +99,7 @@ func (s *HandlerSetAztecAddressSuite) TestValidate(c *C) {
 	keeper.ensure = fmt.Errorf("duplicate keys")
 	msg = NewMsgSetAztecAddress(aztecAddress, signer)
 	err = handler.validate(ctx, *msg)
-	c.Assert(err, ErrorMatches, "duplicate keys")
+	c.Assert(err, ErrorMatches, "node already has aztec address set.*")
 	keeper.ensure = nil
 
 	// invalid msg
@@ -259,7 +267,7 @@ func (s *HandlerSetAztecAddressSuite) TestHandle(c *C) {
 		},
 	}
 	for _, tc := range testCases {
-		if common.RuneAsset().Native() != "" && tc.skipForNativeRune {
+		if common.BaseAsset().Native() != "" && tc.skipForNativeRune {
 			continue
 		}
 		ctx, mgr := setupManagerForTest(c)

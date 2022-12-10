@@ -227,7 +227,7 @@ func (addr Address) IsChain(chain Chain) bool {
 	case AZTECChain:
 		// Note: Terra does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "terra"
+		return prefix == "aztec"
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
