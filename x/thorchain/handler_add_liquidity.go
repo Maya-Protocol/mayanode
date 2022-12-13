@@ -178,9 +178,15 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 	if err != nil {
 		return ErrInternal(err, "fail to get total bond RUNE")
 	}
+
 	// Avoid overflow and substract the liquidity that is being used for bond to get Node Exclusive Liquidity (NEL)
-	if totalLiquidityRUNE.GT(totalBondRune) && totalLiquidityRUNE.Sub(totalBondRune).GT(totalBondRune) {
-		ctx.Logger().Info("total liquidity RUNE is more than total Bond", "rune", totalLiquidityRUNE.String(), "bond", totalBondRune.String())
+	totalNonNodeLiquidityRUNE, err := h.getTotalNonNodeLiquidityRUNE(ctx, msg.Asset)
+	if err != nil {
+		return ErrInternal(err, "fail to get total non node liquidity RUNE")
+	}
+
+	if totalNonNodeLiquidityRUNE.GT(totalBondRune) {
+		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidityRUNE.String(), "bond", totalBondRune.String())
 		return errAddLiquidityRUNEMoreThanBond
 	}
 
@@ -622,5 +628,26 @@ func (h AddLiquidityHandler) getTotalLiquidityRUNE(ctx cosmos.Context) (cosmos.U
 		}
 		total = total.Add(p.BalanceRune)
 	}
+	return total, nil
+}
+
+// Get total liquidity rune we have in all lp's with empty node_bond_address
+func (h AddLiquidityHandler) getTotalNonNodeLiquidityRUNE(ctx cosmos.Context, asset common.Asset) (cosmos.Uint, error) {
+	var lps LiquidityProviders
+	iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, asset)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var lp LiquidityProvider
+		h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+		if lp.NodeBondAddress.Empty() {
+			lps = append(lps, lp)
+		}
+	}
+
+	total := cosmos.ZeroUint()
+	for _, lp := range lps {
+		total = total.Add(lp.RuneDepositValue)
+	}
+
 	return total, nil
 }
