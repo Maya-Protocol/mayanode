@@ -17,6 +17,7 @@ import (
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	ctypes "github.com/cosmos/cosmos-sdk/types"
+	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/tmhash"
@@ -112,6 +113,7 @@ func NewCosmosBlockScanner(cfg config.BlockScannerConfiguration,
 	// And registered to the codec manually here.
 	// In this case, we are saying a MsgExecuteContract can be decoded as a ctypes.Msg,
 	// which is necessary when using the TxDecoder to decode the transaction bytes from Tendermint.
+	btypes.RegisterInterfaces(registry)
 	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
 
 	cdc := codec.NewProtoCodec(registry)

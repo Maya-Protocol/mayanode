@@ -83,6 +83,8 @@ services:
       THORNODE_API_ENABLE: "true"
       HARDFORK_BLOCK_HEIGHT: ${HARDFORK_BLOCK_HEIGHT:-}
       NEW_GENESIS_TIME: ${NEW_GENESIS_TIME:-}
+      SIGNER_NAME: thorchain
+      SIGNER_PASSWD: password
     ports:
       - 26657:26657
       - 26656:26656

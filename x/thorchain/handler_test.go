@@ -79,7 +79,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 	err := ms.LoadLatestVersion()
 	c.Assert(err, IsNil)
 
-	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "thorchain"}, false, log.NewNopLogger())
+	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
 	ctx = ctx.WithBlockHeight(18)
 	legacyCodec := makeTestCodec()
 	marshaler := simapp.MakeTestEncodingConfig().Marshaler
@@ -174,7 +174,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	err = k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
 		Chain:              common.THORChain,
 		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
+		TransactionFeeRate: 2_000000,
 	})
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")

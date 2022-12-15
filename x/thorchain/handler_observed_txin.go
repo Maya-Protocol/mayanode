@@ -32,6 +32,7 @@ func (h ObservedTxInHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 	if !ok {
 		return nil, errInvalidMessage
 	}
+	ctx.Logger().Debug("got MsgObservedTxIn")
 	err := h.validate(ctx, *msg)
 	if err != nil {
 		ctx.Logger().Error("MsgObservedTxIn failed validation", "error", err)

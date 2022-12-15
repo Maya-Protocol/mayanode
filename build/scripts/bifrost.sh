@@ -30,9 +30,11 @@ DOGE_DISABLED="${DOGE_DISABLED:=false}"
 DOGE_PARALLEL_MEMPOOL_SCAN="${DOGE_PARALLEL_MEMPOOL_SCAN:=5}"
 
 # Thorchain chain config
-THOR_HOST="${THOR_HOST:=cosmos-thorchain-daemon:26658}"
+THOR_HOST="${THOR_HOST:=thorchain:26657}"
 THOR_START_BLOCK_HEIGHT="${THOR_START_BLOCK_HEIGHT:=0}"
-THOR_DISABLED="${THOR_DISABLED:=true}"
+THOR_GRPC_HOST="${THOR_GRPC_HOST:=thorchain:9090}"
+THOR_GRPC_TLS="${THOR_GRPC_TLS:=true}"
+THOR_DISABLED="${THOR_DISABLED:=false}"
 
 # Bitcoin Cash chain config
 BCH_HOST="${BCH_HOST:=bitcoin-cash:18443}"
@@ -178,6 +180,8 @@ echo "{
         \"disabled\":$THOR_DISABLED,
         \"block_scanner\": {
           \"rpc_host\": \"$THOR_HOST\",
+          \"cosmos_grpc_host\": \"$THOR_GRPC_HOST\",
+          \"cosmos_grpc_tls\": \"$THOR_GRPC_TLS\",
           \"enforce_block_height\": false,
           \"block_scan_processors\": 1,
           \"block_height_discover_back_off\": \"$BLOCK_SCANNER_BACKOFF\",

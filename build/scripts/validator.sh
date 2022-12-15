@@ -57,10 +57,13 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
-    sleep 30 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
 
-    "$(dirname "$0")/mock/add.sh" binance $PEER $ADDRESS $NODE_ADDRESS 1000000000000 BNB
-    sleep 20
+    sleep 40 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
+
+    until "$(dirname "$0")/mock/add.sh" binance $PEER $ADDRESS $NODE_ADDRESS 1000000000000 BNB; do
+      sleep 5
+    done
+    sleep 10 # wait for maya to process txin
 
     # bond our liquidity
     until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
