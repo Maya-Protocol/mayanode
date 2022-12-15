@@ -5,5 +5,5 @@ package thorchain
 
 // ADMINS hard coded admin address
 var ADMINS = []string{
-	"smaya1tqn0l6spm9fukjv6az9nhffm40k0003rteazs4",
+	"smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u",
 }
