@@ -474,7 +474,8 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			}
 			naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 			if err != nil {
-				return ErrInternal(err, "fail to get node account bond")
+				ctx.Logger().Error("fail to get node account bond", "error", err)
+				continue
 			}
 			if naBond.IsZero() {
 				ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
@@ -489,17 +490,20 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			// Slash correspoding lpunits proportionally to LP.
 			bp, err := mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
 			if err != nil {
-				return ErrInternal(err, "fail to get node bond providers")
+				ctx.Logger().Error("fail to get node bond providers", "error", err)
+				continue
 			}
 			for _, b := range bp.Providers {
 				lps, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, common.Address(b.BondAddress.String()))
 				if err != nil {
-					return ErrInternal(err, fmt.Sprintf("fail to get lps for bond provider: %s", b.BondAddress))
+					ctx.Logger().Error("fail to get lps for bond providers", "bp", b.BondAddress, "error", err)
+					continue
 				}
 				for _, lp := range lps {
 					pool, err := mgr.Keeper().GetPool(ctx, lp.Asset)
 					if err != nil {
-						return ErrInternal(err, "fail to get pool")
+						ctx.Logger().Error("fail to get pool", "error", err)
+						continue
 					}
 
 					if pool.IsAvailable() {
@@ -518,7 +522,8 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			// Check if we should ban the Node Account.
 			naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 			if err != nil {
-				return ErrInternal(err, "fail to get node account bond")
+				ctx.Logger().Error("fail to get node account bond", "error", err)
+				continue
 			}
 			if naBond.IsZero() {
 				na.ForcedToLeave = true
