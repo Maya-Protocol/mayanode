@@ -122,7 +122,9 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 		if slashAmount.GT(bannerBond) {
 			slashAmount = bannerBond
 		}
-		h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
+		if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount); err != nil {
+			return nil, err
+		}
 
 		coin := common.NewCoin(common.BaseNative, slashAmount)
 		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
