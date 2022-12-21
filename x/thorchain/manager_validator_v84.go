@@ -756,7 +756,10 @@ func (vm *validatorMgrV84) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manag
 		}
 		vm.k.SetRagnarokPending(ctx, pending+1)
 
-		mgr.Slasher().SlashNodeAccountLP(ctx, na, amt)
+		if err := mgr.Slasher().SlashNodeAccountLP(ctx, na, amt); err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to slash node account"))
+		}
+
 		if err := vm.k.SetNodeAccount(ctx, na); err != nil {
 			return err
 		}
