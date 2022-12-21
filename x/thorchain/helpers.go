@@ -709,8 +709,8 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
-// canMsgInLiquidityAuction checks the given msg to decide it can be processed if the LiquidityAuction is enabled
-func canMsgInLiquidityAuction(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+// checkLiquidityAuctionEnabled checks the given msg to decide it can be processed if the LiquidityAuction is enabled
+func checkLiquidityAuctionEnabled(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	if isLiquidityAuction(ctx, mgr) {
 		if _, isSwap := msg.(*MsgSwap); isSwap {
 			return true

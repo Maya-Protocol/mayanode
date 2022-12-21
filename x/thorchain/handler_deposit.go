@@ -190,7 +190,7 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		return &cosmos.Result{}, nil
 	}
 
-	if canMsgInLiquidityAuction(ctx, m, h.mgr) {
+	if checkLiquidityAuctionEnabled(ctx, m, h.mgr) {
 		return nil, errors.New(fmt.Sprintf("liquidity auction enabled, can't process msg"))
 	}
 
