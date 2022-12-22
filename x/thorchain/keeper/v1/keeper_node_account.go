@@ -175,7 +175,7 @@ func (k KVStore) GetNodeAccount(ctx cosmos.Context, addr cosmos.AccAddress) (Nod
 		Secp256k1: common.EmptyPubKey,
 		Ed25519:   common.EmptyPubKey,
 	}
-	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", cosmos.ZeroUint(), "", common.BlockHeight(ctx))
+	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", "", cosmos.ZeroUint(), "", common.BlockHeight(ctx))
 	_, err := k.getNodeAccount(ctx, k.GetKey(ctx, prefixNodeAccount, addr.String()), &record)
 	return record, err
 }
@@ -229,6 +229,27 @@ func (k KVStore) EnsureNodeKeysUnique(ctx cosmos.Context, consensusPubKey string
 		}
 		if na.PubKeySet.Equals(pubKeys) {
 			return dbError(ctx, "", fmt.Errorf("%s already exist", pubKeys))
+		}
+	}
+
+	return nil
+}
+
+// EnsureAztecAddressUnique check the given aztec bech32 address set against all the the node account
+// return an error when it is overlap with any existing one
+func (k KVStore) EnsureAztecAddressUnique(ctx cosmos.Context, aztecAddress common.Address) error {
+	iter := k.GetNodeAccountIterator(ctx)
+	defer iter.Close()
+	for ; iter.Valid(); iter.Next() {
+		var na NodeAccount
+		if err := k.cdc.Unmarshal(iter.Value(), &na); err != nil {
+			return dbError(ctx, "Unmarshal: node account", err)
+		}
+		if strings.EqualFold("", aztecAddress.String()) {
+			return dbError(ctx, "", errors.New("Aztec Address cannot be empty"))
+		}
+		if na.AztecAddress == aztecAddress {
+			return dbError(ctx, "", fmt.Errorf("%s already exist", na.AztecAddress))
 		}
 	}
 

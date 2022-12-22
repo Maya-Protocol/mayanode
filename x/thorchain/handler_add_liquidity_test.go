@@ -77,6 +77,12 @@ func (m *MockAddLiquidityKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na No
 	return m.activeNodeAccountBond, nil
 }
 
+func (m *MockAddLiquidityKeeper) GetLiquidityProviderIterator(ctx cosmos.Context, _ common.Asset) cosmos.Iterator {
+	iter := keeper.NewDummyIterator()
+	iter.AddItem([]byte("key"), m.Cdc().MustMarshal(&m.lp))
+	return iter
+}
+
 type MockConstant struct {
 	constants.DummyConstants
 }
@@ -245,7 +251,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			Units:             cosmos.ZeroUint(),
 			PendingRune:       cosmos.ZeroUint(),
 			PendingAsset:      cosmos.ZeroUint(),
-			RuneDepositValue:  cosmos.ZeroUint(),
+			RuneDepositValue:  cosmos.NewUint(common.One * 1001),
 			AssetDepositValue: cosmos.ZeroUint(),
 		},
 	}
@@ -280,8 +286,8 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			expectedResult: errAddLiquidityFailValidation,
 		},
 		{
-			name:           "total liquidity provider is more than total bond should fail",
-			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5000), cosmos.NewUint(common.One*5000), GetRandomBASEAssetAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), activeNodeAccount.NodeAddress),
+			name:           "total non node liquidity provider is more than total bond should fail",
+			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBASEAssetAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), activeNodeAccount.NodeAddress),
 			expectedResult: errAddLiquidityRUNEMoreThanBond,
 		},
 		{

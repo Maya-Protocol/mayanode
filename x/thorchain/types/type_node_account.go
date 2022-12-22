@@ -61,11 +61,12 @@ func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 }
 
 // NewNodeAccount create new instance of NodeAccount
-func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKeySet common.PubKeySet, validatorConsPubKey string, bond cosmos.Uint, bondAddress common.Address, height int64) NodeAccount {
+func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKeySet common.PubKeySet, validatorConsPubKey string, aztecAddress common.Address, bond cosmos.Uint, bondAddress common.Address, height int64) NodeAccount {
 	na := NodeAccount{
 		NodeAddress:         nodeAddress,
 		PubKeySet:           nodePubKeySet,
 		ValidatorConsPubKey: validatorConsPubKey,
+		AztecAddress:        aztecAddress,
 		Bond:                bond,
 		BondAddress:         bondAddress,
 		Reward:              cosmos.ZeroUint(),
