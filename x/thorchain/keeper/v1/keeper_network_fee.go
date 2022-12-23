@@ -46,6 +46,22 @@ func (k KVStore) GetCACAOOnPools(ctx cosmos.Context) (sdk.Uint, error) {
 	return cacao, nil
 }
 
+func (k KVStore) GetCACAOOnAvailablePools(ctx cosmos.Context) (sdk.Uint, error) {
+	cacao := sdk.ZeroUint()
+	pools, err := k.GetPools(ctx)
+	if err != nil {
+		return cacao, err
+	}
+	for _, pool := range pools {
+		if pool.Status != PoolAvailable {
+			continue
+		}
+		cacao = cacao.Add(pool.BalanceRune)
+	}
+
+	return cacao, nil
+}
+
 // GetNetworkFee get the network fee of the given chain from kv store , if it doesn't exist , it will create an empty one
 func (k KVStore) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
 	record := NetworkFee{
@@ -173,7 +189,7 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 	// Distribute the cacao minted into the pools
 	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
 	if !cacaoForPools.IsZero() {
-		amtCacaoOnPools, err := k.GetCACAOOnPools(ctx)
+		amtCacaoOnPools, err := k.GetCACAOOnAvailablePools(ctx)
 		if err != nil {
 			return err
 		}
@@ -182,6 +198,9 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 			return err
 		}
 		for _, pool := range pools {
+			if pool.Status != PoolAvailable {
+				continue
+			}
 			perc := pool.BalanceRune.Mul(sdk.NewUint(100)).Quo(amtCacaoOnPools)
 			pool.BalanceRune = pool.BalanceRune.Add(cacaoForPools.Mul(perc).Quo(sdk.NewUint(100)))
 			if err = k.SetPool(ctx, pool); err != nil {

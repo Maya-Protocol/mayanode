@@ -277,12 +277,52 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 	pDOGE.BalanceRune = cosmos.NewUint(common.One)
 	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
 	pDOGE.LPUnits = cosmos.NewUint(common.One)
-	pDOGE.Status = PoolAvailable
+	pDOGE.Status = PoolStaged
 	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnPools
 	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune).Add(pDOGE.BalanceRune)
 	cacao, err := k.GetCACAOOnPools(ctx)
+	c.Assert(err, IsNil)
+	c.Assert(cacao.Equal(poolSum), Equals, true)
+}
+
+func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
+	ctx, k := setupKeeperForTest(c)
+
+	// Set BNB pool
+	pBNB, err := k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	pBNB.Asset = common.BNBAsset
+	pBNB.BalanceRune = cosmos.NewUint(common.One)
+	pBNB.BalanceAsset = cosmos.NewUint(common.One)
+	pBNB.LPUnits = cosmos.NewUint(common.One)
+	pBNB.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, pBNB), IsNil)
+
+	// Set BTC pool
+	pBTC, err := k.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	pBTC.Asset = common.BTCAsset
+	pBTC.BalanceRune = cosmos.NewUint(common.One)
+	pBTC.BalanceAsset = cosmos.NewUint(common.One)
+	pBTC.LPUnits = cosmos.NewUint(common.One)
+	pBTC.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, pBTC), IsNil)
+
+	// Set DOGE pool
+	pDOGE, err := k.GetPool(ctx, common.DOGEAsset)
+	c.Assert(err, IsNil)
+	pDOGE.Asset = common.DOGEAsset
+	pDOGE.BalanceRune = cosmos.NewUint(common.One)
+	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
+	pDOGE.LPUnits = cosmos.NewUint(common.One)
+	pDOGE.Status = PoolStaged
+	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
+
+	// The sum of the pools BalanceRune should be the same as GetCACAOOnAvailablePools only for the Available pools
+	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune)
+	cacao, err := k.GetCACAOOnAvailablePools(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)
 }
