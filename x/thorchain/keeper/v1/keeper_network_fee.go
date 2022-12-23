@@ -224,5 +224,11 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 		}
 	}
 
+	ctx.EventManager().EmitEvent(
+		cosmos.NewEvent("dynamic_inflation",
+			cosmos.NewAttribute("cacao to mint", cacaoToMint.String()),
+			cosmos.NewAttribute("cacao for pools", cacaoForPools.String()),
+			cosmos.NewAttribute("cacao for system income", cacaoForSystemIncome.String())))
+
 	return nil
 }
