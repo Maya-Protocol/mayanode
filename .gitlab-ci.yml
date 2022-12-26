@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/thornode:builder-v1
+image: registry.gitlab.com/mayachain/thornode:builder-v2
 
 workflow:
   rules:
