@@ -68,10 +68,10 @@ func NewConstantValue010() *ConstantVals {
 			MaxNodeToChurnOutForLowVersion: 1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                   10,               // The percentage for the Maya Fund when the gas is distribute
 			MinRuneForMayaFundDist:         100000000,        // The minimun amount of tokens need it to distribute on MayaFund
-			InflationPercentageThreshold:   90,               // Percentage threshold in which inflation should be 0
-			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted
-			InflationFormulaMulValue:       40,               // Value for multiplying the dynamic inflation formula
-			InflationFormulaSumValue:       1,                // Value for adding the dynamic inflation formula
+			InflationPercentageThreshold:   9000,             // Percentage threshold in which inflation should be 0 (90.00%)
+			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted (50%)
+			InflationFormulaMulValue:       4000,             // Value for multiplying the dynamic inflation formula (40.00%)
+			InflationFormulaSumValue:       100,              // Value for adding the dynamic inflation formula (1.00%)
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,

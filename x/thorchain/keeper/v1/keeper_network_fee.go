@@ -139,35 +139,31 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 	}
 
 	mulValue, err := k.GetMimir(ctx, constants.InflationFormulaMulValue.String())
-	if err != nil || mulValue < 0 {
+	if err != nil || mulValue < 0 || mulValue > 10000 {
 		mulValue = constAccessor.GetInt64Value(constants.InflationFormulaMulValue)
 	}
 	sumValue, err := k.GetMimir(ctx, constants.InflationFormulaSumValue.String())
-	if err != nil || sumValue < 0 {
+	if err != nil || sumValue < 0 || mulValue > 10000 {
 		sumValue = constAccessor.GetInt64Value(constants.InflationFormulaSumValue)
 	}
-
-	// y = CACAO in Pools divided by CACAO total supply			[multiplied by 100 to get decimals]
-	y := amtCacaoOnPools.Mul(sdk.NewUint(100)).Quo(amtCacaoOnChain)
-	// inflation = ((1-y) * 40%) + 1%							[multiplied by 100 to get decimals]
-	inflation := ((sdk.NewUint(100).Sub(y)).Mul(sdk.NewUint(uint64(mulValue)))).Add(sdk.NewUint(uint64(100 * sumValue)))
-	if y.IsZero() {
-		inflation = sdk.ZeroUint()
-	}
-	ctx.Logger().Info("DynamicInflation", "Inflation value", float32(inflation.Uint64()/100))
-
 	yThold, err := k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
-	if err != nil || yThold < 0 {
+	if err != nil || yThold < 0 || mulValue > 10000 {
 		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
 	}
+
+	// y = CACAO in Pools divided by CACAO total supply			[multiplied by 10000 to get decimals]
+	y := amtCacaoOnPools.Mul(sdk.NewUint(10000)).Quo(amtCacaoOnChain)
+	// inflation = ((1-y) * 40%) + 1%							[multiplied by 10000 to get decimals]
+	inflation := ((sdk.NewUint(10000).Sub(y)).Mul(sdk.NewUint(uint64(mulValue)))).Add(sdk.NewUint(uint64(10000 * sumValue)))
 
 	// If 'y' is over a threshold or equal to zero it should not mint anything
 	if y.GTE(sdk.NewUint(uint64(yThold))) || y.IsZero() {
 		return nil
 	}
 
-	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 100*100 from previous multiplications]
-	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(sdk.NewUint(10000)))
+	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 10000*10000 from previous multiplications]
+	ctx.Logger().Info("DynamicInflation", "Inflation value", float32(inflation.Uint64())/float32(1000000))
+	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(sdk.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(sdk.NewUint(100000000)))
 	return k.distributeDynamicInflation(ctx, constAccessor, cacaoToMint)
 }
 
