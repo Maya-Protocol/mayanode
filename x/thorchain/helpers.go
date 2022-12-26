@@ -784,6 +784,10 @@ func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValu
 			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier3)
 		}
 	default:
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
+		}
 		return withdrawLimit, errInvalidTier
 	}
 	return withdrawLimit, nil
