@@ -8,6 +8,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 func (k KVStore) setNetworkFee(ctx cosmos.Context, key string, record NetworkFee) {
@@ -33,27 +34,14 @@ func (k KVStore) getNetworkFee(ctx cosmos.Context, key string, record *NetworkFe
 	return true, nil
 }
 
-func (k KVStore) GetCACAOOnPools(ctx cosmos.Context) (sdk.Uint, error) {
+func (k KVStore) GetCACAOOnPools(ctx cosmos.Context, poolStatus types.PoolStatus) (sdk.Uint, error) {
 	cacao := sdk.ZeroUint()
 	pools, err := k.GetPools(ctx)
 	if err != nil {
 		return cacao, err
 	}
 	for _, pool := range pools {
-		cacao = cacao.Add(pool.BalanceRune)
-	}
-
-	return cacao, nil
-}
-
-func (k KVStore) GetCACAOOnAvailablePools(ctx cosmos.Context) (sdk.Uint, error) {
-	cacao := sdk.ZeroUint()
-	pools, err := k.GetPools(ctx)
-	if err != nil {
-		return cacao, err
-	}
-	for _, pool := range pools {
-		if pool.Status != PoolAvailable {
+		if poolStatus != AllPoolStatus && pool.Status != poolStatus {
 			continue
 		}
 		cacao = cacao.Add(pool.BalanceRune)
@@ -129,7 +117,7 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 // in case a threshold is not reach.
 func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative)
-	amtCacaoOnPools, err := k.GetCACAOOnPools(ctx)
+	amtCacaoOnPools, err := k.GetCACAOOnPools(ctx, AllPoolStatus)
 	if err != nil {
 		return err
 	}
@@ -185,7 +173,7 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 	// Distribute the cacao minted into the pools
 	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
 	if !cacaoForPools.IsZero() {
-		amtCacaoOnPools, err := k.GetCACAOOnAvailablePools(ctx)
+		amtCacaoOnPools, err := k.GetCACAOOnPools(ctx, PoolAvailable)
 		if err != nil {
 			return err
 		}

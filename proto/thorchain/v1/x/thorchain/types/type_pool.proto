@@ -19,7 +19,7 @@ enum PoolStatus {
   UnknownPoolStatus = 0;
   Available = 1;
   Staged = 2;
-  Suspended = 3;
+  Suspended = 4;
 }
 
 message Pool {

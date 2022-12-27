@@ -34,6 +34,8 @@ const (
 	// Pool Status
 	PoolAvailable = types.PoolStatus_Available
 	PoolStaged    = types.PoolStatus_Staged
+	PoolSuspended = types.PoolStatus_Suspended
+	AllPoolStatus = PoolAvailable & PoolStaged & PoolSuspended
 )
 
 var (
