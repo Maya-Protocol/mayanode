@@ -297,6 +297,7 @@ func (vts *ValidatorMgrV84TestSuite) TestRagnarokBond(c *C) {
 	ver := GetCurrentVersion()
 
 	mgr := NewDummyMgrWithKeeper(k)
+	mgr.slasher = BlankSlasherManager{}
 	networkMgr := newValidatorMgrV84(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
