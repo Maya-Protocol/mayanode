@@ -6,6 +6,7 @@ import (
 
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	abci "github.com/tendermint/tendermint/abci/types"
+	"github.com/tendermint/tendermint/crypto"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -40,6 +41,69 @@ func (vm BlankValidatorManager) processRagnarok(_ cosmos.Context, _ Manager) err
 
 func (vm BlankValidatorManager) NodeAccountPreflightCheck(ctx cosmos.Context, na NodeAccount, constAccessor constants.ConstantValues) (NodeStatus, error) {
 	return NodeActive, nil
+}
+
+type BlankSlasherManager struct {
+	DummySlasher
+}
+
+func (d BlankSlasherManager) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
+}
+
+func (d BlankSlasherManager) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
+	return nil
+}
+
+func (d BlankSlasherManager) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+	return nil
+}
+
+func (d BlankSlasherManager) LackSigning(ctx cosmos.Context, mgr Manager) error {
+	return nil
+}
+
+func (d BlankSlasherManager) SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+	return nil
+}
+
+func (d BlankSlasherManager) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+	return nil
+}
+
+func (d BlankSlasherManager) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error {
+	return nil
+}
+
+func (d BlankSlasherManager) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+	for _, addr := range addresses {
+		found := false
+		for k := range d.pts {
+			if k == addr.String() {
+				d.pts[k] += point
+				found = true
+				break
+			}
+		}
+		if !found {
+			d.pts[addr.String()] = point
+		}
+	}
+}
+
+func (d BlankSlasherManager) DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+	for _, addr := range addresses {
+		found := false
+		for k := range d.pts {
+			if k == addr.String() {
+				d.pts[k] -= point
+				found = true
+				break
+			}
+		}
+		if !found {
+			d.pts[addr.String()] = -point
+		}
+	}
 }
 
 type TestProviderBond struct {
@@ -123,6 +187,10 @@ func (k *TestUnBondKeeper) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAcco
 	return k.standbyNodeAccountBond, nil
 }
 
+func (k *TestUnBondKeeper) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	return LiquidityProviders{}, nil
+}
+
 func (k *TestUnBondKeeper) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	for _, p := range k.providerBond {
 		if p.BondAddress == addr {
@@ -172,7 +240,11 @@ func (HandlerUnBondSuite) TestUnBondHandler_Run(c *C) {
 	}
 	c.Assert(k1.SetVault(ctx, vault), IsNil)
 	standbyNodeAccount.Reward = cosmos.NewUint(2 * common.One)
-	handler := NewUnBondHandler(NewDummyMgrWithKeeper(k1))
+
+	mgr := NewDummyMgrWithKeeper(k1)
+	mgr.slasher = BlankSlasherManager{}
+	handler := NewUnBondHandler(mgr)
+
 	txIn := common.NewTx(
 		GetRandomTxHash(),
 		standbyNodeAccount.BondAddress,
@@ -203,7 +275,7 @@ func (HandlerUnBondSuite) TestUnBondHandler_Run(c *C) {
 		currentPool:            pool,
 		standbyNodeAccountBond: cosmos.NewUint(100 * common.One),
 	}
-	mgr := NewDummyMgrWithKeeper(k)
+	mgr = NewDummyMgrWithKeeper(k)
 	mgr.validatorMgr = BlankValidatorManager{}
 	handler = NewUnBondHandler(mgr)
 
@@ -430,7 +502,10 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 		vault: vaultStandby,
 		bp:    bp,
 	}
-	handler := NewUnBondHandler(NewDummyMgrWithKeeper(k))
+
+	mgr := NewDummyMgrWithKeeper(k)
+	mgr.slasher = BlankSlasherManager{}
+	handler := NewUnBondHandler(mgr)
 
 	// // happy path
 	c.Check(bp.Get(standbyNodeAccount.NodeAddress).Bonded, Equals, true)

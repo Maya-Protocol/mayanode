@@ -164,6 +164,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	}
 	keeper1.ygg = ygg
 	mgr.K = keeper1
+	mgr.slasher = BlankSlasherManager{}
 	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), NotNil)
 
 	// when ygg asset in RUNE is more then bond , thorchain should slash the node account with all their bond

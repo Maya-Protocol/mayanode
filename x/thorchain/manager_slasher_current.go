@@ -534,6 +534,7 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 
 func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
+
 	if err != nil {
 		return ErrInternal(err, "fail to get node account bond")
 	}
