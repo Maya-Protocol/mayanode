@@ -205,8 +205,8 @@ func (gm *GasMgrV89) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventMan
 		ctx.Logger().Error("fail on DynamicInflation", "error", err)
 	}
 
-	blockPerDay := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
-	if IsPeriodLastBlock(ctx, uint64(blockPerDay)) {
+	blocksPerDay := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
+	if IsPeriodLastBlock(ctx, uint64(blocksPerDay)) {
 		keeper.DistributeMayaFund(ctx, gm.constantsAccessor)
 	}
 
