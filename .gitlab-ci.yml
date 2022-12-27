@@ -63,6 +63,7 @@ lint:
   before_script:
     - git fetch origin develop $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
     - ./scripts/trunk check download
+    - go install mvdan.cc/gofumpt@latest
   script:
     - make lint
 
