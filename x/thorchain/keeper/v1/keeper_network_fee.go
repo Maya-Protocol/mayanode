@@ -144,7 +144,8 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 	// inflation = ((1-y) * 40%) + 1%							[multiplied by 10000 to get decimals]
 	inflation := ((sdk.NewUint(10000).Sub(y)).Mul(sdk.NewUint(uint64(mulValue)))).Add(sdk.NewUint(uint64(10000 * sumValue)))
 
-	// If 'y' is over a threshold or equal to zero it should not mint anything
+	// If 'y' is over a threshold or equal to zero it should not mint anything,
+	// when ratio between cacao in pools and total supply is below 1 we won't distribute
 	if y.GTE(sdk.NewUint(uint64(yThold))) || y.IsZero() {
 		return nil
 	}
