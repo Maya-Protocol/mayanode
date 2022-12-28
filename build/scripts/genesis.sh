@@ -113,8 +113,14 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       reserve 22000000000000000
 
+      # deploy eth contract
+      deploy_eth_contract $ETH_HOST
+
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
+    else
+      echo "ETH Contract Address: $CONTRACT"
+      set_eth_contract "$CONTRACT"
     fi
 
     if [ "$NET" = "stagenet" ]; then

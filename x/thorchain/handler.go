@@ -73,6 +73,7 @@ func getHandlerMappingV65(mgr Manager) map[string]MsgHandler {
 	// cli handlers (non-consensus)
 	m[MsgMimir{}.Type()] = NewMimirHandler(mgr)
 	m[MsgSetNodeKeys{}.Type()] = NewSetNodeKeysHandler(mgr)
+	m[MsgSetAztecAddress{}.Type()] = NewSetAztecAddressHandler(mgr)
 	m[MsgSetVersion{}.Type()] = NewVersionHandler(mgr)
 	m[MsgSetIPAddress{}.Type()] = NewIPAddressHandler(mgr)
 	m[MsgNodePauseChain{}.Type()] = NewNodePauseChainHandler(mgr)

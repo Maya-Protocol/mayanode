@@ -207,6 +207,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 			NodeWhiteListed,
 			emptyPubKeySet,
 			"",
+			"",
 			cosmos.ZeroUint(),
 			msg.BondAddress,
 			common.BlockHeight(ctx),

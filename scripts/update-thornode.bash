@@ -17,7 +17,6 @@ if git show-ref --verify --quiet refs/heads/update-thornode; then
 fi
 
 # Check if there are uncommited changes
-
 if ! git diff-index --quiet HEAD; then
   echo "You have uncommited changes, commit or stash them before updating"
   exit

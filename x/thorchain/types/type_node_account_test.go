@@ -25,7 +25,7 @@ func (NodeAccountSuite) TestNodeAccount(c *C) {
 		Ed25519:   GetRandomPubKey(),
 	}
 
-	na := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), bondAddr, 1)
+	na := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), bondAddr, 1)
 	result, err := json.MarshalIndent(na, "", "	")
 	c.Assert(err, IsNil)
 	c.Log(string(result))
@@ -36,19 +36,19 @@ func (NodeAccountSuite) TestNodeAccount(c *C) {
 	}
 	c.Assert(nas.IsNodeKeys(addr), Equals, false)
 	c.Assert(nas.IsNodeKeys(nodeAddress), Equals, true)
-	naEmpty := NewNodeAccount(cosmos.AccAddress{}, NodeStatus_Active, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), bondAddr, 1)
+	naEmpty := NewNodeAccount(cosmos.AccAddress{}, NodeStatus_Active, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), bondAddr, 1)
 	c.Assert(naEmpty.Valid(), NotNil)
 	c.Assert(naEmpty.IsEmpty(), Equals, true)
-	invalidBondAddr := NewNodeAccount(cosmos.AccAddress{}, NodeStatus_Active, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), "", 1)
+	invalidBondAddr := NewNodeAccount(cosmos.AccAddress{}, NodeStatus_Active, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), "", 1)
 	c.Assert(invalidBondAddr.Valid(), NotNil)
 
-	na1 := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), common.NoAddress, 1)
+	na1 := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), common.NoAddress, 1)
 	c.Check(na1.Valid(), NotNil)
 
-	na2 := NewNodeAccount(nodeAddress, NodeStatus_Unknown, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), bondAddr, 1)
+	na2 := NewNodeAccount(nodeAddress, NodeStatus_Unknown, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), bondAddr, 1)
 	c.Check(na2.Valid(), NotNil)
 
-	na3 := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, cosmos.NewUint(common.One), bondAddr, 1)
+	na3 := NewNodeAccount(nodeAddress, NodeStatus_Active, pubKeys, bepConsPubKey, "", cosmos.NewUint(common.One), bondAddr, 1)
 	c.Check(na3.Equals(na), Equals, true)
 	c.Check(na3.Equals(na1), Equals, false)
 }
@@ -102,7 +102,7 @@ func (NodeAccountSuite) TestNodeAccountUpdateStatusAndSort(c *C) {
 }
 
 func (NodeAccountSuite) TestTryAddSignerPubKey(c *C) {
-	na := NewNodeAccount(GetRandomBech32Addr(), NodeStatus_Active, GetRandomPubKeySet(), GetRandomBech32ConsensusPubKey(), cosmos.NewUint(100*common.One), GetRandomBNBAddress(), 1)
+	na := NewNodeAccount(GetRandomBech32Addr(), NodeStatus_Active, GetRandomPubKeySet(), GetRandomBech32ConsensusPubKey(), "", cosmos.NewUint(100*common.One), GetRandomBNBAddress(), 1)
 	pk := GetRandomPubKey()
 	emptyPK := common.EmptyPubKey
 	// make sure it get added

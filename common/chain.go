@@ -22,6 +22,7 @@ var (
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	TERRAChain = Chain("TERRA")
+	AZTECChain = Chain("AZTEC")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")

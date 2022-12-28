@@ -100,6 +100,7 @@ var (
 	NewKeygen                      = types.NewKeygen
 	NewKeygenBlock                 = types.NewKeygenBlock
 	NewMsgSetNodeKeys              = types.NewMsgSetNodeKeys
+	NewMsgSetAztecAddress          = types.NewMsgSetAztecAddress
 	NewMsgManageTHORName           = types.NewMsgManageTHORName
 	NewTxOut                       = types.NewTxOut
 	NewEventRewards                = types.NewEventRewards
@@ -163,6 +164,7 @@ var (
 	GetRandomVaultNode             = types.GetRandomVaultNode
 	GetRandomBaseAddress           = types.GetRandomBaseAddress
 	GetRandomBASEAssetAddress      = types.GetRandomBASEAssetAddress
+	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
 	GetRandomTERRAAddress          = types.GetRandomTERRAAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
@@ -218,6 +220,7 @@ type (
 	MsgSetVersion                  = types.MsgSetVersion
 	MsgSetIPAddress                = types.MsgSetIPAddress
 	MsgSetNodeKeys                 = types.MsgSetNodeKeys
+	MsgSetAztecAddress             = types.MsgSetAztecAddress
 	MsgLeave                       = types.MsgLeave
 	MsgReserveContributor          = types.MsgReserveContributor
 	MsgYggdrasil                   = types.MsgYggdrasil

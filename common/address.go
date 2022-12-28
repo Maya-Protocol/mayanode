@@ -224,10 +224,10 @@ func (addr Address) IsChain(chain Chain) bool {
 	case BNBChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "bnb" || prefix == "tbnb"
-	case TERRAChain:
+	case AZTECChain:
 		// Note: Terra does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "terra"
+		return prefix == "aztec"
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
@@ -331,6 +331,8 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 			return TestNet
 		}
 	case TERRAChain:
+		return currentNetwork
+	case AZTECChain:
 		return currentNetwork
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())

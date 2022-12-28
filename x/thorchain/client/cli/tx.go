@@ -26,6 +26,7 @@ func GetTxCmd() *cobra.Command {
 	}
 
 	cmd.AddCommand(GetCmdSetNodeKeys())
+	cmd.AddCommand(GetCmdSetAztecAddress())
 	cmd.AddCommand(GetCmdSetVersion())
 	cmd.AddCommand(GetCmdSetIPAddress())
 	cmd.AddCommand(GetCmdBan())
@@ -305,6 +306,34 @@ func GetCmdSetNodeKeys() *cobra.Command {
 				return fmt.Errorf("fail to convert public key to string: %w", err)
 			}
 			msg := types.NewMsgSetNodeKeys(pk, validatorConsPubKeyStr, clientCtx.GetFromAddress())
+			err = msg.ValidateBasic()
+			if err != nil {
+				return err
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+}
+
+// GetCmdSetAztecAddress command to add aztec address
+func GetCmdSetAztecAddress() *cobra.Command {
+	return &cobra.Command{
+		Use:   "set-aztec-address [bech32_aztec_chain_address]",
+		Short: "set aztec address, the account use to sign this tx has to be whitelist first",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+
+			fmt.Println(args[0])
+			aztecAddress, err := common.NewAddress(args[0])
+			if err != nil {
+				return fmt.Errorf("fail to parse bech32 address ,err:%w", err)
+			}
+
+			msg := types.NewMsgSetAztecAddress(aztecAddress, clientCtx.GetFromAddress())
 			err = msg.ValidateBasic()
 			if err != nil {
 				return err
