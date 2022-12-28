@@ -148,6 +148,12 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 	mgr.K = keeper
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, NotNil)
+
+	// test large synthSupply value
+	keeper.synthSupply = cosmos.NewUint(common.One * 180000000000)
+	mgr.K = keeper
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
 }
 
 func (s *HandlerSwapSuite) TestHandle(c *C) {

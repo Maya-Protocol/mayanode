@@ -108,8 +108,8 @@ func (h SwapHandler) validateV88(ctx cosmos.Context, msg MsgSwap) error {
 		if pool.BalanceAsset.IsZero() {
 			return fmt.Errorf("pool(%s) has zero asset balance", pool.Asset.String())
 		}
-		coverage := int64(synthSupply.MulUint64(MaxWithdrawBasisPoints).Quo(pool.BalanceAsset).Uint64())
-		if coverage > maxSynths {
+		coverage := synthSupply.MulUint64(MaxWithdrawBasisPoints).Quo(pool.BalanceAsset).Uint64()
+		if coverage > uint64(maxSynths) {
 			return fmt.Errorf("synth quantity is too high relative to asset depth of related pool (%d/%d)", coverage, maxSynths)
 		}
 
