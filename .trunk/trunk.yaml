@@ -21,7 +21,6 @@ lint:
         - "docs/swagger-ui"
         - "build/docker/Dockerfile"
         - ".trunk/trunk.yaml"
-        - "scripts/lint.sh"
     - linters:
         - prettier
       paths:
