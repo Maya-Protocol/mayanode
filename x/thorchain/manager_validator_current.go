@@ -741,6 +741,7 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 		position.Pool = pool.Asset
 
 		// withdraw gas asset pool on the back 10 nths
+		// TODO: Check for liquidity pools on back 10nths too
 		if nth <= 10 && pool.Asset.IsGasAsset() {
 			continue
 		}

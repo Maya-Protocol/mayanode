@@ -56,8 +56,7 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 	}
 
 	if !voter.HasSigned(msg.Signer) && voter.BlockHeight == 0 {
-		// take 0.1% of the minimum bond, and put it into the reserve
-		// TODO(@cizin): Instead of moving it to reserve, slash anti-lps.
+		// take 0.1% of the minimum bond and slash it
 		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
 		if minBond < 0 || err != nil {
 			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)

@@ -291,7 +291,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 						return nil, fmt.Errorf("fail to get reserve vault: %w", err)
 					}
 
-					// TODO(@cizin): Subtract bond from lp assets also.
+					// TODO(@bitol): Subtract bond from lp assets also.
 					slashBond := reserveVault.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
 					if slashBond.GT(naBond) {
 						slashBond = naBond
