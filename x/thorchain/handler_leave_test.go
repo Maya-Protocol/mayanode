@@ -20,7 +20,9 @@ func (HandlerLeaveSuite) TestLeaveHandler_NotActiveNodeLeave(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	vault := GetRandomVault()
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
-	leaveHandler := NewLeaveHandler(NewDummyMgrWithKeeper(w.keeper))
+	mgr := NewDummyMgrWithKeeper(w.keeper)
+	mgr.slasher = BlankSlasherManager{}
+	leaveHandler := NewLeaveHandler(mgr)
 	acc2 := GetRandomValidatorNode(NodeStandby)
 	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, common.Address(acc2.BondAddress), acc2, cosmos.NewUint(100*common.One))
 	FundModule(c, w.ctx, w.keeper, BondName, 100*common.One)
