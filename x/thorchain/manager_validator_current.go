@@ -6,6 +6,7 @@ import (
 	"net"
 	"sort"
 
+	"github.com/blang/semver"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	abci "github.com/tendermint/tendermint/abci/types"
 
@@ -689,6 +690,17 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 }
 
 func (vm *validatorMgrV87) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manager) error {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return vm.ragnarokBondV90(ctx, nth, mgr)
+	case version.GTE(semver.MustParse("1.89.0")):
+		return vm.ragnarokBondV89(ctx, nth, mgr)
+	}
+	return errBadVersion
+}
+
+func (vm *validatorMgrV87) ragnarokBondV90(ctx cosmos.Context, nth int64, mgr Manager) error {
 	// bond should be returned on the back 10, not the first 10
 	nth -= 10
 	if nth < 1 {
