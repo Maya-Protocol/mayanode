@@ -201,8 +201,12 @@ func (gm *GasMgrV89) SubGas(gas common.Gas) {
 func (gm *GasMgrV89) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
 	gm.ProcessGas(ctx, keeper)
 
-	blockPerDar := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
-	if IsPeriodLastBlock(ctx, uint64(blockPerDar)) {
+	if err := keeper.DynamicInflation(ctx, gm.constantsAccessor); err != nil {
+		ctx.Logger().Error("fail on DynamicInflation", "error", err)
+	}
+
+	blocksPerDay := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
+	if IsPeriodLastBlock(ctx, uint64(blocksPerDay)) {
 		keeper.DistributeMayaFund(ctx, gm.constantsAccessor)
 	}
 

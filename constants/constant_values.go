@@ -91,6 +91,10 @@ const (
 	WithdrawTier1
 	WithdrawTier2
 	WithdrawTier3
+	InflationPercentageThreshold
+	InflationPoolPercentage
+	InflationFormulaMulValue
+	InflationFormulaSumValue
 )
 
 var nameToString = map[ConstantName]string{
@@ -175,6 +179,10 @@ var nameToString = map[ConstantName]string{
 	WithdrawTier1:                  "WithdrawTier1",
 	WithdrawTier2:                  "WithdrawTier2",
 	WithdrawTier3:                  "WithdrawTier3",
+	InflationPercentageThreshold:   "InflationPercentageThreshold",
+	InflationPoolPercentage:        "InflationPoolPercentage",
+	InflationFormulaMulValue:       "InflationFormulaMulValue",
+	InflationFormulaSumValue:       "InflationFormulaSumValue",
 }
 
 // String implement fmt.stringer

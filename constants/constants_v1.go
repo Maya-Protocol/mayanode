@@ -77,7 +77,10 @@ func NewConstantValue010() *ConstantVals {
 			WithdrawTier1:                  1,                // Value of withdraw tier 1
 			WithdrawTier2:                  2,                // Value of withdraw tier 2
 			WithdrawTier3:                  3,                // Value of withdraw tier 3
-
+			InflationPercentageThreshold:   9000,             // Percentage threshold in which inflation should be 0 (90.00%)
+			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted (50%)
+			InflationFormulaMulValue:       4000,             // Value for multiplying the dynamic inflation formula (40.00%)
+			InflationFormulaSumValue:       100,              // Value for adding the dynamic inflation formula (1.00%)
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,
