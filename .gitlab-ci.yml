@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/thornode:builder-v1
+image: registry.gitlab.com/mayachain/thornode:builder-v3@sha256:a79b8ac0ae71338b6fa16e3f3888e57cd7ed183b9b1a3d9473154f949899286d
 
 workflow:
   rules:
@@ -63,6 +63,7 @@ lint:
   before_script:
     - git fetch origin develop $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
     - ./scripts/trunk check download
+    - go install mvdan.cc/gofumpt@latest
   script:
     - make lint
 

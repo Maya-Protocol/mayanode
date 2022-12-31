@@ -94,22 +94,22 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       # heimdall accounts
-      add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 cacao 5000000000000
-      add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw cacao 25000000000100
-      add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 25000000000100
-      add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
+      # add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 cacao 5000000000000
+      # add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw cacao 25000000000100
+      # add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 25000000000100
+      # add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
 
       # local cluster accounts (2M RUNE)
-      add_account tmaya14addhmmyqgelu63735pgc60df7qctlnffr9m0r cacao 200000000000000 # cat
-      add_account tmaya1gkx89nlh55urxht7tz7uw0z7whhyvvf822wv6t cacao 200000000000000 # dog
-      add_account tmaya18wgegv2668a38fmp3eur9ph2tfwqvk4jst2w9l cacao 200000000000000 # fox
-      add_account tmaya10xtw36wu3chexcmhr52gptu34mux4sdfjmjhc2 cacao 200000000000000 # pig
+      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z cacao 200000000000000 # cat
+      add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt cacao 200000000000000 # dog
+      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv cacao 200000000000000 # fox
+      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn cacao 200000000000000 # pig
 
       # local cluster accounts (1/4 of total maya token)
-      add_account tmaya14addhmmyqgelu63735pgc60df7qctlnffr9m0r maya.maya 25000000000000 # cat
-      add_account tmaya1gkx89nlh55urxht7tz7uw0z7whhyvvf822wv6t maya.maya 25000000000000 # dog
-      add_account tmaya18wgegv2668a38fmp3eur9ph2tfwqvk4jst2w9l maya.maya 25000000000000 # fox
-      add_account tmaya10xtw36wu3chexcmhr52gptu34mux4sdfjmjhc2 maya.maya 25000000000000 # pig
+      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z maya.maya 25000000000000 # cat
+      add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt maya.maya 25000000000000 # dog
+      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv maya.maya 25000000000000 # fox
+      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn maya.maya 25000000000000 # pig
 
       reserve 22000000000000000
 
@@ -130,9 +130,9 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       # heimdall accounts
-      add_account smaya1tqn0l6spm9fukjv6az9nhffm40k0003rteazs4 cacao 89980000000000000
-      add_account smaya1tqn0l6spm9fukjv6az9nhffm40k0003rteazs4 maya.maya 10000000000000000
-      reserve 10000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 89980000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000000000
+      reserve 100000000000000
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"

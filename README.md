@@ -86,7 +86,7 @@ The slip-based fee model has the following benefits:
 - Prevents Impermanent Loss to liquidity providers
 
 **Provide Liquidity**
-The provier units awarded to a liquidity provider is given by:
+The provider units awarded to a liquidity provider is given by:
 `liquidityUnits = ((R + T) * (r * T + R * t))/(4 * R * T)`, where `r = Rune Provided, R = Rune Balance, T = Token Balance, t = Token Provided`
 
 This allows them to provide liquidity asymmetrically since it has no opinion on price.

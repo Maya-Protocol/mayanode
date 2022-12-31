@@ -28,7 +28,7 @@ import (
 // PubKey used in thorchain, it should be bech32 encoded string
 // thus it will be something like
 // tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l
-// tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe
+// tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2
 type (
 	PubKey  string
 	PubKeys []PubKey

@@ -266,6 +266,8 @@ func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault)
 func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return refundBondV90(ctx, tx, acc, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.88.0")):
 		return refundBondV88(ctx, tx, acc, nodeAcc, mgr)
 	default:
@@ -273,7 +275,7 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cos
 	}
 }
 
-func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -322,7 +324,11 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	if slashRune.GT(nodeBond) {
 		slashRune = nodeBond
 	}
-	mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
+
+	if err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune); err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to slash node account"))
+	}
+
 	provider := bp.Get(acc)
 
 	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
@@ -709,8 +715,8 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
-// canMsgInLiquidityAuction checks the given msg to decide it can be processed if the LiquidityAuction is enabled
-func canMsgInLiquidityAuction(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+// checkLiquidityAuctionEnabled checks the given msg to decide it can be processed if the LiquidityAuction is enabled
+func checkLiquidityAuctionEnabled(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	if isLiquidityAuction(ctx, mgr) {
 		if _, isSwap := msg.(*MsgSwap); isSwap {
 			return true
@@ -746,7 +752,7 @@ func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 		for _, raw := range WhitelistedArbs {
 			address, err := common.NewAddress(strings.TrimSpace(raw))
 			if err != nil {
-				ctx.Logger().Error("failt to parse address for trading halt check", "address", raw, "error", err)
+				ctx.Logger().Error("fail to parse address for trading halt check", "address", raw, "error", err)
 				continue
 			}
 			if address.Equals(m.Tx.FromAddress) {
