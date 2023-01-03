@@ -104,6 +104,12 @@ func NewSignerStore(levelDbFolder, passphrase string) (*SignerStore, error) {
 	if err != nil {
 		return nil, errors.New("fail to create level db")
 	}
+	entropy := GetEntropy(passphrase)
+	if entropy < 50.0 {
+		return nil, errors.New(
+			"Signer passphrase very weak, change either length or complexity by adding special characters, numbers, lower and/or uppercase letters",
+		)
+	}
 	return &SignerStore{
 		LevelDBScannerStorage: levelDbStorage,
 		logger:                log.With().Str("module", "signer-storage").Logger(),
