@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -167,12 +168,13 @@ func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 
 	c.Assert(err, IsNil)
 	c.Assert(len(block.Data.Txs), Equals, 1)
-	c.Assert(block.Header.Height, Equals, int64(70))
+	c.Assert(block.Header.Height, Equals, int64(87))
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	mockTmServiceClient := NewMockTmServiceClient()
+	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	registry := s.bridge.GetContext().InterfaceRegistry
 	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
@@ -213,6 +215,10 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 	txInItems, err := blockScanner.processTxs(1, block.Data.Txs)
 	c.Assert(err, IsNil)
 
+  // Make sure AccAddress to String conversion is working
+  c.Assert(txInItems[0].Sender, Equals, "tthor18z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh")
+  c.Assert(txInItems[0].To, Equals, "tthor1xdmg4gfz8yvermj5yudn987nvs7f6zafq72m0q")
 	// proccessTxs should filter out everything besides the valid MsgSend
+
 	c.Assert(len(txInItems), Equals, 1)
 }

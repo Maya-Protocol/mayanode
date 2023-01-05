@@ -1,7 +1,8 @@
 package thorchain
 
 import (
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"bytes"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptocodec "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -156,15 +159,15 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 		InHash:      "hash",
 	}
 
-	msg, err := client.processOutboundTx(txOut, 1)
+	msg, err := client.processOutboundTx(txOut, 0)
 	c.Assert(err, IsNil)
 
 	expectedAmount := int64(24528352)
 	expectedDenom := "rune"
 	c.Check(msg.Amount[0].Amount.Int64(), Equals, expectedAmount)
 	c.Check(msg.Amount[0].Denom, Equals, expectedDenom)
-	c.Check(msg.FromAddress, Equals, "sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj")
-	c.Check(msg.ToAddress, Equals, toAddress.String())
+	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj")), Equals, true, Commentf("expected %v, got %v", []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj"), msg.FromAddress.Bytes()))
+	c.Check(bytes.Equal(msg.ToAddress.Bytes(), []byte(toAddress)), Equals, true, Commentf("expected %s, got %s", []byte(toAddress), msg.ToAddress.Bytes()))
 }
 
 func (s *CosmosTestSuite) TestSign(c *C) {
@@ -184,7 +187,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	}
 
 	interfaceRegistry := codectypes.NewInterfaceRegistry()
-	interfaceRegistry.RegisterImplementations((*types.Msg)(nil), &btypes.MsgSend{})
+	interfaceRegistry.RegisterImplementations((*types.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 
 	clientConfig := config.ChainConfiguration{ChainID: common.THORChain}

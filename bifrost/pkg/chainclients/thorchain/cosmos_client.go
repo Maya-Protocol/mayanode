@@ -32,6 +32,8 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
@@ -115,7 +117,7 @@ func NewCosmosClient(
 	}
 
 	interfaceRegistry := codectypes.NewInterfaceRegistry()
-	interfaceRegistry.RegisterImplementations((*ctypes.Msg)(nil), &btypes.MsgSend{})
+	interfaceRegistry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
@@ -278,7 +280,7 @@ func (c *CosmosClient) GetAccountByAddress(address string, _ *big.Int) (common.A
 	}, nil
 }
 
-func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight int64) (*btypes.MsgSend, error) {
+func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight int64) (*tcTypes.MsgSend, error) {
 	fromAddr, err := tx.VaultPubKey.GetAddress(c.GetChain())
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert address (%s) to bech32: %w", tx.VaultPubKey.String(), err)
@@ -295,7 +297,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 				subtractFee := c.cosmosScanner.averageFee().Mul(ctypes.NewUint(3)).Quo(ctypes.NewUint(2))
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
-					return &btypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
+					return &tcTypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
 				}
 				coin.Amount = coin.Amount.Sub(subtractFee)
 			}
@@ -310,11 +312,10 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
-	return &btypes.MsgSend{
-		FromAddress: fromAddr.String(),
-		ToAddress:   tx.ToAddress.String(),
-		Amount:      coins.Sort(),
-	}, nil
+	return tcTypes.NewMsgSend(
+		ctypes.AccAddress([]byte(fromAddr)),
+		ctypes.AccAddress([]byte(tx.ToAddress)),
+		coins.Sort()), nil
 }
 
 // SignTx sign the the given TxArrayItem

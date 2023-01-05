@@ -8,8 +8,12 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/client"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/bech32"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+
+	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	"github.com/gogo/protobuf/jsonpb"
 	"github.com/gogo/protobuf/proto"
 	"gitlab.com/mayachain/thornode/common"
@@ -22,7 +26,7 @@ import (
 // It can be used to simulateTx or as the input to signMsg before BraodcastTx
 func buildUnsigned(
 	txConfig client.TxConfig,
-	msg *btypes.MsgSend,
+	msg *tcTypes.MsgSend,
 	pubkey common.PubKey,
 	memo string,
 	fee ctypes.Coins,
@@ -113,4 +117,20 @@ func unmarshalJSONToPb(filePath string, msg proto.Message) error {
 	u := new(jsonpb.Unmarshaler)
 	u.AllowUnknownFields = true
 	return u.Unmarshal(jsonFile, msg)
+}
+
+// TODO Consider implement optimized solution
+// github.com/cosmos/cosmos-sdk/pull/8717
+// github.com/cosmos/cosmos-sdk/pull/8694
+func accAddressToString(acc ctypes.AccAddress, prefix string) (string, error) {
+  if acc.Empty() {
+    return "", fmt.Errorf("empty account address")
+  }
+
+  bech32Addr, err := bech32.ConvertAndEncode(prefix, acc)
+  if err != nil {
+    return "", fmt.Errorf("unable to encode AccAddress to bech32: %w", err)
+  }
+
+  return bech32Addr, nil
 }

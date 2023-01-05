@@ -2,7 +2,7 @@
 
 set -o pipefail
 
-CHAIN_ID="${CHAIN_ID:=thorchain}"
+CHAIN_ID="${CHAIN_ID:=mayachain}"
 # Binance chain config
 BINANCE_HOST="${BINANCE_HOST:=http://binance:26660}"
 BINANCE_START_BLOCK_HEIGHT="${BINANCE_START_BLOCK_HEIGHT:=0}"
@@ -31,6 +31,7 @@ DOGE_PARALLEL_MEMPOOL_SCAN="${DOGE_PARALLEL_MEMPOOL_SCAN:=5}"
 
 # Thorchain chain config
 THOR_HOST="${THOR_HOST:=thorchain:26657}"
+THOR_API="${THOR_HOST:=thorchain:1317}"
 THOR_START_BLOCK_HEIGHT="${THOR_START_BLOCK_HEIGHT:=0}"
 THOR_GRPC_HOST="${THOR_GRPC_HOST:=thorchain:9090}"
 THOR_GRPC_TLS="${THOR_GRPC_TLS:=true}"
@@ -57,7 +58,8 @@ PPROF_ENABLED="${PPROF_ENABLED:=false}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 BLOCK_SCANNER_BACKOFF="${BLOCK_SCANNER_BACKOFF:=5s}"
 . "$(dirname "$0")/core.sh"
-"$(dirname "$0")/wait-for-thorchain-api.sh" $CHAIN_API
+"$(dirname "$0")/wait-for-thorchain-api.sh" $CHAIN_API "MAYAChain"
+"$(dirname "$0")/wait-for-thorchain-api.sh" $THOR_API "THORChain"
 
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
