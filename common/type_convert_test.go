@@ -65,4 +65,16 @@ func (TypeConvertTestSuite) TestGetShare(c *C) {
 	y := cosmos.NewUintFromBigInt(z2)
 	share := GetShare(y, cosmos.NewUint(10000), x)
 	c.Assert(share.IsZero(), Equals, true)
+
+	// Test division by zero behaviour
+	part := cosmos.NewUint(0)
+	total := cosmos.NewUint(1000)
+	allocation := cosmos.NewUint(10)
+	share = GetShare(part, total, allocation)
+	c.Assert(share.Equal(cosmos.ZeroUint()), Equals, true)
+
+	part = cosmos.NewUint(1)
+	total = cosmos.NewUint(0)
+	share = GetShare(part, total, allocation)
+	c.Assert(share.Equal(cosmos.ZeroUint()), Equals, true)
 }
