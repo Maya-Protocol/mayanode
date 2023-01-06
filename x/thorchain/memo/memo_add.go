@@ -48,7 +48,7 @@ func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset commo
 		}
 	}
 
-	// Check optinal parameters
+	// Check optional parameters
 	if len(parts) == 4 && len(parts[3]) > 0 && (parts[3] == "TIER1" || parts[3] == "TIER2") {
 		tier, err = strconv.Atoi(parts[3][4:5])
 		if err != nil {
