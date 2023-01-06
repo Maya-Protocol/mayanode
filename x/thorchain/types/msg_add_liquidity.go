@@ -106,6 +106,9 @@ func (m *MsgAddLiquidity) ValidateBasicV63() error {
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
+	if m.LiquidityAuctionTier < 1 || m.LiquidityAuctionTier > 3 {
+		return cosmos.ErrUnknownRequest("invalid tier")
+	}
 
 	return nil
 }
