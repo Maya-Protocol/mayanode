@@ -116,7 +116,6 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 
 	if !voter.HasSigned(msg.Signer) && voter.BlockHeight == 0 {
 		// take 0.1% of the minimum bond, and put it into the reserve
-		// TODO(@cizin): Instead of moving it to reserve, slash anti-lps.
 		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
 		if minBond < 0 || err != nil {
 			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
@@ -127,16 +126,6 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		}
 		if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount); err != nil {
 			return nil, err
-		}
-
-		coin := common.NewCoin(common.BaseNative, slashAmount)
-		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
-			return nil, err
-		}
-
-		if err := h.mgr.Keeper().SetNodeAccount(ctx, banner); err != nil {
-			return nil, fmt.Errorf("fail to save node account: %w", err)
 		}
 
 		tx := common.Tx{}
