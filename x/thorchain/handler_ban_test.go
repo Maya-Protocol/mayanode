@@ -445,7 +445,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 		{
 			name: "ban an not active account should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
-				na := GetRandomValidatorNode(NodeStandby)
+				na := GetRandomValidatorNode(NodeDisabled)
 				c.Assert(helper.SetNodeAccount(ctx, na), IsNil)
 				return NewMsgBan(na.NodeAddress, bannerNodeAddr)
 			},
