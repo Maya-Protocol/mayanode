@@ -9,7 +9,6 @@ type CosmosAssetMapping struct {
 }
 
 // CosmosAssetMappings maps a Cosmos denom to a THORChain symbol and provides the asset decimals
-// CHANGEME: define assets that should be observed by THORChain here. This also acts a whitelist.
 var CosmosAssetMappings = []CosmosAssetMapping{
 	{
 		CosmosDenom:     "rune",

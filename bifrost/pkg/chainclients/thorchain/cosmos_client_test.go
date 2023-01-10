@@ -13,7 +13,6 @@ import (
 	"time"
 
 	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptocodec "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -29,6 +28,7 @@ import (
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	. "gopkg.in/check.v1"
 )
 

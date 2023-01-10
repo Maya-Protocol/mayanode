@@ -22,7 +22,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/tmhash"
 	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
-	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 
 	"google.golang.org/grpc"
@@ -52,7 +51,7 @@ const (
 	GasPriceResolution = uint64(100000000) // rune per gas unit
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
-	GasLimit = 200000000
+	GasLimit = 2000000
 
 	// GasCacheTransactions is the number of transactions over which we compute an average
 	// (mean) gas price to use for outbound transactions. Note that only transactions
@@ -61,16 +60,16 @@ const (
 )
 
 var (
-  _       ctypes.Msg =   &tcTypes.MsgSend{}
-	ErrInvalidScanStorage = errors.New("scan storage is empty or nil")
-	ErrInvalidMetrics     = errors.New("metrics is empty or nil")
-	ErrEmptyTx            = errors.New("empty tx")
+	_                     ctypes.Msg = &tcTypes.MsgSend{}
+	ErrInvalidScanStorage            = errors.New("scan storage is empty or nil")
+	ErrInvalidMetrics                = errors.New("metrics is empty or nil")
+	ErrEmptyTx                       = errors.New("empty tx")
 )
 
 // CosmosBlockScanner is to scan the blocks
 type CosmosBlockScanner struct {
 	cfg              config.BlockScannerConfiguration
-  network          string
+	network          string
 	logger           zerolog.Logger
 	db               blockscanner.ScannerStorage
 	cdc              *codec.ProtoCodec
@@ -110,13 +109,10 @@ func NewCosmosBlockScanner(cfg config.BlockScannerConfiguration,
 
 	// Registry for decoding txs
 	context := bridge.GetContext()
-  registry := context.InterfaceRegistry
+	registry := context.InterfaceRegistry
 
-	// CHANGEME: if you need to be able to process messages containing non-standard messages
-	// e.g. those not shipped with CosmosSDK by default, they need to be defined in the "proto" directory
-	// And registered to the codec manually here.
-	// In this case, we are saying a thorchain's MsgSend can be decoded as a ctypes.Msg,
-	// which is necessary when using the TxDecoder to decode the transaction bytes from Tendermint.
+	// Thorchain's MsgSend can be decoded as a ctypes.Msg,
+	// Necessary when using the TxDecoder to decode the transaction bytes from Tendermint.
 	btypes.RegisterInterfaces(registry)
 	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
 
@@ -350,19 +346,19 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 					gasFees = append(gasFees, cCoin)
 				}
 
-        // Change AccAddress to strings
-        // Can't use AccAddress.String() because uses cosmos config with Maya prefixes
-        fromAddr, err := accAddressToString(msg.FromAddress, c.cfg.ChainID.AddressPrefix(common.GetCurrentChainNetwork()))
-        if err != nil {
-          c.logger.Error().Err(err).Msg("unable to convert from address")
-          continue
-        }
+				// Change AccAddress to strings
+				// Can't use AccAddress.String() because uses cosmos config with Maya prefixes
+				fromAddr, err := accAddressToString(msg.FromAddress, c.cfg.ChainID.AddressPrefix(common.GetCurrentChainNetwork()))
+				if err != nil {
+					c.logger.Error().Err(err).Msg("unable to convert from address")
+					continue
+				}
 
-        toAddr, err := accAddressToString(msg.ToAddress, c.cfg.ChainID.AddressPrefix(common.GetCurrentChainNetwork()))
-        if err != nil {
-          c.logger.Error().Err(err).Msg("unable to convert to address")
-          continue
-        }
+				toAddr, err := accAddressToString(msg.ToAddress, c.cfg.ChainID.AddressPrefix(common.GetCurrentChainNetwork()))
+				if err != nil {
+					c.logger.Error().Err(err).Msg("unable to convert to address")
+					continue
+				}
 
 				txIn = append(txIn, types.TxInItem{
 					Tx:          hash,
@@ -379,7 +375,6 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 				// Therefore, limit to 1 MsgSend per transaction.
 				break
 			}
-
 		}
 
 	}

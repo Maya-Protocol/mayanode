@@ -11,13 +11,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 
-	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
-	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	"github.com/gogo/protobuf/jsonpb"
 	"github.com/gogo/protobuf/proto"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	grpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -101,7 +99,7 @@ func getGRPCConn(host string) (*grpc.ClientConn, error) {
 		return &grpc.ClientConn{}, fmt.Errorf("unable to parse RPCHost,err: %w", err)
 	}
 	host, _, _ = net.SplitHostPort(url.Host)
-	// CHANGEME: all Cosmos GRPC should be on port 9090. Update this if your chain uses something use else.
+
 	grpcHost := fmt.Sprintf("%s:9090", host)
 
 	return grpc.Dial(grpcHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -123,14 +121,14 @@ func unmarshalJSONToPb(filePath string, msg proto.Message) error {
 // github.com/cosmos/cosmos-sdk/pull/8717
 // github.com/cosmos/cosmos-sdk/pull/8694
 func accAddressToString(acc ctypes.AccAddress, prefix string) (string, error) {
-  if acc.Empty() {
-    return "", fmt.Errorf("empty account address")
-  }
+	if acc.Empty() {
+		return "", fmt.Errorf("empty account address")
+	}
 
-  bech32Addr, err := bech32.ConvertAndEncode(prefix, acc)
-  if err != nil {
-    return "", fmt.Errorf("unable to encode AccAddress to bech32: %w", err)
-  }
+	bech32Addr, err := bech32.ConvertAndEncode(prefix, acc)
+	if err != nil {
+		return "", fmt.Errorf("unable to encode AccAddress to bech32: %w", err)
+	}
 
-  return bech32Addr, nil
+	return bech32Addr, nil
 }

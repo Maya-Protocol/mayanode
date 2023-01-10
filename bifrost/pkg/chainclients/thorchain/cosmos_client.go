@@ -32,8 +32,6 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
-	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
@@ -41,6 +39,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0
@@ -121,8 +120,6 @@ func NewCosmosClient(
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
-	// CHANGEME: each THORNode network (e.g. mainnet, testnet, etc.) may connect to a Cosmos chain with a different chain ID
-	// Implement the logic here for determinine which chain ID to use.
 	chainID := ""
 	switch os.Getenv("NET") {
 	case "mainnet":
@@ -291,9 +288,6 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		// Handle yggdrasil return. Leave enough coin to pay for gas
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			if coin.Asset == c.cfg.ChainID.GetGasAsset() {
-				// CHANGEME: you may need to set aside for coins for Yggdrasil return if Thorchain
-				// will support a large # of assets (all returned in a single MsgSend).
-				// This subtractFee takes into account two assets being sent back. Test this thoroughly.
 				subtractFee := c.cosmosScanner.averageFee().Mul(ctypes.NewUint(3)).Quo(ctypes.NewUint(2))
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
@@ -381,7 +375,6 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 
 	gasCoins := tx.MaxGas.ToCoins()
 	if len(gasCoins) != 1 {
-		// CHANGEME: same as above, you may need to tweak this depending on the chain / # of assets
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			gasCoins = append(gasCoins, common.NewCoin(
 				c.GetChain().GetGasAsset(),

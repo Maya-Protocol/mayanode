@@ -168,7 +168,7 @@ func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 
 	c.Assert(err, IsNil)
 	c.Assert(len(block.Data.Txs), Equals, 1)
-	c.Assert(block.Header.Height, Equals, int64(87))
+	c.Assert(block.Header.Height, Equals, int64(162))
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
@@ -215,10 +215,10 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 	txInItems, err := blockScanner.processTxs(1, block.Data.Txs)
 	c.Assert(err, IsNil)
 
-  // Make sure AccAddress to String conversion is working
-  c.Assert(txInItems[0].Sender, Equals, "tthor18z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh")
-  c.Assert(txInItems[0].To, Equals, "tthor1xdmg4gfz8yvermj5yudn987nvs7f6zafq72m0q")
-	// proccessTxs should filter out everything besides the valid MsgSend
+	// Make sure AccAddress to String conversion is working
+	c.Assert(txInItems[0].Sender, Equals, "tthor18z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh")
+	c.Assert(txInItems[0].To, Equals, "tthor1xdmg4gfz8yvermj5yudn987nvs7f6zafq72m0q")
 
+	// proccessTxs should filter out everything besides the valid MsgSend
 	c.Assert(len(txInItems), Equals, 1)
 }
