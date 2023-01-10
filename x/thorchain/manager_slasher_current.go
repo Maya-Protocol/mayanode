@@ -532,9 +532,9 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 	return nil
 }
 
+// SlashNodeAccount slash a node account via its LP units
 func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
-
 	if err != nil {
 		return ErrInternal(err, "fail to get node account bond")
 	}
@@ -543,6 +543,7 @@ func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 		ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
 		return nil
 	}
+
 	if slash.GT(naBond) {
 		ctx.Logger().Info("slash amount is larger than bond", "slash amount", slash, "bond", naBond)
 		slash = naBond

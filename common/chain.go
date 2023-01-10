@@ -95,8 +95,8 @@ func (c Chain) GetSigningAlgo() SigningAlgo {
 // GetGasAsset chain's base asset
 func (c Chain) GetGasAsset() Asset {
 	switch c {
-  case AZTECChain:
-    return BaseNative
+	case AZTECChain:
+		return BaseNative
 	case BASEChain:
 		return BaseNative
 	case BNBChain:
@@ -144,8 +144,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 	switch cn {
 	case MockNet:
 		switch c {
-    case AZTECChain:
-      return "taztec"
+		case AZTECChain:
+			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
 		case THORChain:
@@ -164,8 +164,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case TestNet:
 		switch c {
-    case AZTECChain:
-      return "taztec"
+		case AZTECChain:
+			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
 		case THORChain:
@@ -184,8 +184,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case StageNet:
 		switch c {
-    case AZTECChain:
-      return "saztec"
+		case AZTECChain:
+			return "saztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
@@ -203,8 +203,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case MainNet:
 		switch c {
-    case AZTECChain:
-      return "aztec"
+		case AZTECChain:
+			return "aztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:

@@ -226,7 +226,7 @@ func (addr Address) IsChain(chain Chain) bool {
 		return prefix == "bnb" || prefix == "tbnb"
 	case AZTECChain:
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "aztec" || prefix =="taztec" || prefix == "saztec"
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
