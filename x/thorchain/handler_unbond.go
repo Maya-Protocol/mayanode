@@ -9,6 +9,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // UnBondHandler a handler to process unbond request
@@ -76,9 +77,8 @@ func (h UnBondHandler) validateV88(ctx cosmos.Context, msg MsgUnBond) error {
 		}
 	}
 
-	ygg := Vault{}
+	var ygg types.Vault
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err

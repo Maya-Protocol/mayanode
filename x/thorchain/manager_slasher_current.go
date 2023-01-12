@@ -430,7 +430,7 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			continue
 		}
 		// Rune value is the value in RUNE of the missing funds.
-		runeValue := cosmos.ZeroUint()
+		var runeValue cosmos.Uint
 		coinAmount := coin.Amount
 		vaultAmount := vault.GetCoin(coin.Asset).Amount
 		if coinAmount.GT(vaultAmount) {

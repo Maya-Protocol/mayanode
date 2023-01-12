@@ -120,7 +120,6 @@ type TestUnBondKeeper struct {
 	standbyNodeAccount     NodeAccount
 	standbyNodeAccountBond cosmos.Uint
 	currentPool            Pool
-	failGetPool            bool
 	lp                     LiquidityProvider
 	bp                     BondProviders
 	providerBond           []TestProviderBond

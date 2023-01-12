@@ -75,20 +75,17 @@ func (s *HandlerOutboundTxSuite) TestValidate(c *C) {
 }
 
 type outboundTxHandlerTestHelper struct {
-	ctx             cosmos.Context
-	pool            Pool
-	version         semver.Version
-	keeper          *outboundTxHandlerKeeperHelper
-	asgardVault     Vault
-	yggVault        Vault
-	constAccessor   constants.ConstantValues
-	nodeAccount     NodeAccount
-	nodeAccountBond cosmos.Uint
-	bp              BondProviders
-	lp              LiquidityProvider
-	inboundTx       ObservedTx
-	toi             TxOutItem
-	mgr             Manager
+	ctx           cosmos.Context
+	pool          Pool
+	version       semver.Version
+	keeper        *outboundTxHandlerKeeperHelper
+	asgardVault   Vault
+	yggVault      Vault
+	constAccessor constants.ConstantValues
+	nodeAccount   NodeAccount
+	inboundTx     ObservedTx
+	toi           TxOutItem
+	mgr           Manager
 }
 
 type outboundTxHandlerKeeperHelper struct {
