@@ -51,11 +51,7 @@ func (k *TestIPAddresslKeeper) SendFromModuleToModule(ctx cosmos.Context, from, 
 }
 
 func (k *TestIPAddresslKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
-	if k.ensure == errNotEnoughBalance {
-		return false
-	}
-
-	return true
+	return k.ensure != errNotEnoughBalance
 }
 
 func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standByNodeAccount types.NodeAccount, amt uint64) {

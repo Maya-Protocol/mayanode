@@ -23,6 +23,9 @@ func (vm *validatorMgrV87) ragnarokBondV89(ctx cosmos.Context, nth int64, mgr Ma
 	// nth * 10 == the amount of the bond we want to send
 	for _, na := range nas {
 		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return err
+		}
 		if naBond.IsZero() {
 			continue
 		}

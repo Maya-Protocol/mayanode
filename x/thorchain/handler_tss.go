@@ -297,7 +297,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 						slashBond = naBond
 					}
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-					naBond = common.SafeSub(naBond, slashBond)
+					// naBond = common.SafeSub(naBond, slashBond)
 					totalSlash = totalSlash.Add(slashBond)
 					coin := common.NewCoin(common.BaseNative, slashBond)
 					if !coin.Amount.IsZero() {

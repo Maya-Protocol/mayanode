@@ -337,7 +337,7 @@ func (vts *ValidatorMgrV87TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(naBond.IsZero(), Equals, true)
 }
 
-//func (vts *ValidatorMgrV87TestSuite) TestRagnarokBond(c *C) {
+// func (vts *ValidatorMgrV87TestSuite) TestRagnarokBond(c *C) {
 //	ctx, k := setupKeeperForTest(c)
 //	ctx = ctx.WithBlockHeight(1)
 //	ver := GetCurrentVersion()
