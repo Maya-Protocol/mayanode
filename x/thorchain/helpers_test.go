@@ -223,6 +223,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	}
 	mgr.K = keeper
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
+	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
@@ -284,6 +285,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 
 	mgr.K = keeper
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
+	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	na.RequestedToLeave = true
 	tx := GetRandomTx()

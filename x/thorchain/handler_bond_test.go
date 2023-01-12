@@ -376,17 +376,20 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(err, IsNil)
 	na, _ := handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
 	naBond, err := handler.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+	c.Assert(err, IsNil)
 	c.Check(naBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", naBond.Uint64()))
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
 	// New BP should have no bond
 	bpBond, err := handler.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()))
+	c.Assert(err, IsNil)
 	c.Assert(bpBond.Uint64(), Equals, uint64(0), Commentf("%d", bpBond.Uint64()))
 	c.Assert(bp.Get(additionalBondAddress).Bonded, Equals, false)
 	// First BP should have its added bond, and it should have the orignal 100 bond that the node was created with - bond is re-distributed
 	// to current BPs before new bond is added
 	standbyNABond, err := handler.mgr.Keeper().CalcLPLiquidityBond(ctx, standbyNALP.RuneAddress)
+	c.Assert(err, IsNil)
 	c.Assert(bp.Get(standbyNA).Bonded, Equals, true)
 	c.Assert(standbyNABond.Uint64(), Equals, amt.Uint64(), Commentf("%d", standbyNABond.Uint64()))
 
@@ -399,6 +402,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
 	lpBond, err := k.CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()))
+	c.Assert(err, IsNil)
 	c.Assert(bp.Get(additionalBondAddress).Bonded, Equals, true)
 	c.Assert(lpBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", lpBond.Uint64()))
 
@@ -420,7 +424,9 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	// Check BP bond - Node Operator should have 100, BP #2 should have 100
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	lpBond, err = k.CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()))
+	c.Assert(err, IsNil)
 	c.Assert(lpBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", lpBond.Uint64()))
 	naBond, err = k.CalcLPLiquidityBond(ctx, standbyNALP.RuneAddress)
+	c.Assert(err, IsNil)
 	c.Assert(naBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", naBond.Uint64()))
 }

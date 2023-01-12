@@ -682,6 +682,8 @@ func (s *SlasherV89) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, sig
 	return true
 }
 
+/*
 func (s *SlasherV89) slashOverThreshold(ctx cosmos.Context, slashedUnits, totalUnits cosmos.Uint, threshold int64) bool {
 	return slashedUnits.Quo(totalUnits).MulUint64(100).GT(cosmos.NewUint(uint64(threshold)))
 }
+*/

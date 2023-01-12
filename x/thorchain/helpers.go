@@ -1217,6 +1217,7 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 	return gas, mayaGas
 }
 
+/*
 // getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
 func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
 	liquidityBond := cosmos.ZeroUint()
@@ -1243,7 +1244,9 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 
 	return liquidityProvider, liquidityBond, nil
 }
+*/
 
+/*
 func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosmos.Uint, error) {
 	totalLiquidityBond := cosmos.ZeroUint()
 
@@ -1264,6 +1267,7 @@ func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosm
 	}
 	return totalLiquidityBond, nil
 }
+*/
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
 	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)

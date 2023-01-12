@@ -56,6 +56,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	FundModule(c, w.ctx, w.keeper, BondName, 100*common.One)
 	bp := NewBondProviders(acc2.NodeAddress)
 	acc, err := acc2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
 	bp.Providers = []BondProvider{NewBondProvider(acc)}
 	bp.Providers[0].Bonded = true
 	c.Assert(w.keeper.SetBondProviders(w.ctx, bp), IsNil)
@@ -76,6 +77,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	acc2, err = w.keeper.GetNodeAccount(w.ctx, acc2.NodeAddress)
 	c.Assert(err, IsNil)
 	acc2Bond, err := w.keeper.CalcNodeLiquidityBond(w.ctx, acc2)
+	c.Assert(err, IsNil)
 	c.Check(acc2Bond.Equal(cosmos.NewUint(10000000000)), Equals, true, Commentf("Bond:%d\n", acc2Bond.Uint64()))
 }
 
