@@ -258,7 +258,7 @@ func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
 			provider := bp.Get(msg.BondProviderAddress)
 			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+				return ErrInternal(err, "fail to get bond provider liquidity")
 			}
 			if !provider.IsEmpty() && providerBond.IsZero() {
 				if ok := bp.Remove(msg.BondProviderAddress); ok {
@@ -272,11 +272,9 @@ func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
 		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
-
 		if err = removeBondAddress(ctx, h.mgr, common.Address(from.String())); err != nil {
 			return ErrInternal(err, "fail to remove bond address")
 		}
-
 	}
 
 	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())

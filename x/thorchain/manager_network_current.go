@@ -707,7 +707,7 @@ func (vm *NetworkMgrV89) getTotalProvidedLiquidityRune(ctx cosmos.Context) (Pool
 	for ; iterator.Valid(); iterator.Next() {
 		var pool Pool
 		if err := vm.k.Cdc().Unmarshal(iterator.Value(), &pool); err != nil {
-			return nil, cosmos.ZeroUint(), fmt.Errorf("fail to unmarhsl pool: %w", err)
+			return nil, cosmos.ZeroUint(), fmt.Errorf("fail to unmarshal pool: %w", err)
 		}
 		if !pool.BalanceRune.IsZero() {
 			totalProvidedLiquidity = totalProvidedLiquidity.Add(pool.BalanceRune)

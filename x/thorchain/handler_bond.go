@@ -161,7 +161,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	if b := bp.Get(from); b.HasBonded() {
-		return cosmos.ErrUnknownRequest(fmt.Sprintf("cannot add more bond through msg_bond"))
+		return cosmos.ErrUnknownRequest("cannot add more bond through msg_bond")
 	}
 
 	bond := nodeBond.Add(lpBond)

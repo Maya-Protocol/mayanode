@@ -69,7 +69,9 @@ func (vm *validatorMgrV87) ragnarokBondV89(ctx cosmos.Context, nth int64, mgr Ma
 		}
 		vm.k.SetRagnarokPending(ctx, pending+1)
 
-		mgr.Slasher().SlashNodeAccountLP(ctx, na, amt)
+		if err := mgr.Slasher().SlashNodeAccountLP(ctx, na, amt); err != nil {
+			return ErrInternal(err, "fail to slash node account")
+		}
 
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID

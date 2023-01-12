@@ -67,7 +67,7 @@ func NewConstantValue010() *ConstantVals {
 			PoolDepthForYggFundingMin:      500_000_00000000, // the minimum pool depth in RUNE required for ygg funding
 			MaxNodeToChurnOutForLowVersion: 1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                   10,               // The percentage for the Maya Fund when the gas is distribute
-			MinRuneForMayaFundDist:         100000000,        // The minimun amount of tokens need it to distribute on MayaFund
+			MinRuneForMayaFundDist:         100000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			InflationPercentageThreshold:   9000,             // Percentage threshold in which inflation should be 0 (90.00%)
 			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted (50%)
 			InflationFormulaMulValue:       4000,             // Value for multiplying the dynamic inflation formula (40.00%)

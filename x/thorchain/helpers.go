@@ -326,14 +326,14 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	}
 
 	if err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune); err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to slash node account"))
+		return ErrInternal(err, "fail to slash node account")
 	}
 
 	provider := bp.Get(acc)
 
 	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+		return ErrInternal(err, "fail to get bond provider liquidity")
 	}
 
 	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {

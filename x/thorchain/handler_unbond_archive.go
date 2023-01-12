@@ -171,15 +171,17 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 					return ErrInternal(err, "fail to unbond")
 				}
-				removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String()))
+				if err = removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String())); err != nil {
+					return ErrInternal(err, "fail to remove bond address")
+				}
 			}
-
 		} else {
-
 			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
-			removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String()))
+			if err = removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String())); err != nil {
+				return ErrInternal(err, "fail to remove bond address")
+			}
 
 			// remove bond provider (if bond is now zero)
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
@@ -189,7 +191,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			provider := bp.Get(msg.BondProviderAddress)
 			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+				return ErrInternal(err, "fail to get bond provider liquidity")
 			}
 			if !provider.IsEmpty() && providerBond.IsZero() {
 				if ok := bp.Remove(msg.BondProviderAddress); ok {
@@ -203,7 +205,9 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
-		removeBondAddress(ctx, h.mgr, common.Address(from.String()))
+		if err = removeBondAddress(ctx, h.mgr, common.Address(from.String())); err != nil {
+			return ErrInternal(err, "fail to remove bond address")
+		}
 	}
 
 	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())
