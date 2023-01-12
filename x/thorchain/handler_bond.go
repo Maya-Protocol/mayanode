@@ -180,8 +180,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 
 func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.88.0")):
+	if version.GTE(semver.MustParse("1.88.0")) {
 		return h.handleV88(ctx, msg)
 	}
 	return errBadVersion

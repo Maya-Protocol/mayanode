@@ -79,8 +79,7 @@ func (h MimirHandler) validateV78(ctx cosmos.Context, msg MsgMimir) error {
 func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	ctx.Logger().Info("handleMsgMimir request", "node", msg.Signer, "key", msg.Key, "value", msg.Value)
 	version := h.mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.87.0")):
+	if version.GTE(semver.MustParse("1.87.0")) {
 		return h.handleV87(ctx, msg)
 	}
 	ctx.Logger().Error(errInvalidVersion.Error())
