@@ -1,7 +1,11 @@
 #!/bin/bash
 
-translate_imports() {
+rename_imports() {
   rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/thorchain/thornode@gitlab.com/mayachain/thornode@g'
+}
+rename_definitions() {
+  rg THORChain -l | xargs sed -i 's@THORChain@BASEChain@g'
+  rg RuneNative -l | xargs sed -i 's@RuneNative@BaseNative@g'
 }
 
 # Check if ripgrep and git are installed
@@ -24,12 +28,14 @@ fi
 
 git remote add thorchain git@gitlab.com:thorchain/thornode.git
 git fetch thorchain develop
-git checkout -b update-thornode
-git reset --hard thorchain/develop
+git branch update-thornode thorchain/develop
+git checkout update-thornode
 git remote rm thorchain
 
 # Translate
-translate_imports
+rename_imports
+rename_definitions
+
 # Commit
 git add -A
 git commit -m "Update thornode: $(git --no-pager show --oneline)"
