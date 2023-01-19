@@ -95,6 +95,8 @@ const (
 	InflationPoolPercentage
 	InflationFormulaMulValue
 	InflationFormulaSumValue
+	IBCReceiveEnabled
+	IBCSendEnabled
 )
 
 var nameToString = map[ConstantName]string{
@@ -183,6 +185,8 @@ var nameToString = map[ConstantName]string{
 	InflationPoolPercentage:        "InflationPoolPercentage",
 	InflationFormulaMulValue:       "InflationFormulaMulValue",
 	InflationFormulaSumValue:       "InflationFormulaSumValue",
+	IBCReceiveEnabled:              "IBCReceiveEnabled",
+	IBCSendEnabled:                 "IBCSendEnabled",
 }
 
 // String implement fmt.stringer

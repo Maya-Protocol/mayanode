@@ -8,6 +8,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	ibctransferkeeper "github.com/cosmos/ibc-go/v2/modules/apps/transfer/keeper"
+	ibctransfertypes "github.com/cosmos/ibc-go/v2/modules/apps/transfer/types"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
@@ -80,21 +82,23 @@ func dbError(ctx cosmos.Context, wrapper string, err error) error {
 type KVStore struct {
 	constAccessor constants.ConstantValues
 
-	cdc           codec.BinaryCodec
-	coinKeeper    bankkeeper.Keeper
-	accountKeeper authkeeper.AccountKeeper
-	storeKey      cosmos.StoreKey // Unexposed key to access store from cosmos.Context
-	version       semver.Version
+	cdc               codec.BinaryCodec
+	coinKeeper        bankkeeper.Keeper
+	accountKeeper     authkeeper.AccountKeeper
+	ibcTransferkeeper ibctransferkeeper.Keeper
+	storeKey          cosmos.StoreKey // Unexposed key to access store from cosmos.Context
+	version           semver.Version
 }
 
 // NewKVStore creates new instances of the thorchain Keeper
-func NewKVStore(cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, storeKey cosmos.StoreKey, version semver.Version) KVStore {
+func NewKVStore(cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey, version semver.Version) KVStore {
 	return KVStore{
-		coinKeeper:    coinKeeper,
-		accountKeeper: accountKeeper,
-		storeKey:      storeKey,
-		cdc:           cdc,
-		version:       version,
+		coinKeeper:        coinKeeper,
+		accountKeeper:     accountKeeper,
+		ibcTransferkeeper: ibcTransferkeeper,
+		storeKey:          storeKey,
+		cdc:               cdc,
+		version:           version,
 	}
 }
 
@@ -364,4 +368,12 @@ func (k KVStore) GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.A
 
 func (k KVStore) GetConstants() constants.ConstantValues {
 	return k.constAccessor
+}
+
+func (k KVStore) GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Params {
+	return k.ibcTransferkeeper.GetParams(ctx)
+}
+
+func (k KVStore) SetIBCTransferParams(ctx cosmos.Context, params ibctransfertypes.Params) {
+	k.ibcTransferkeeper.SetParams(ctx, params)
 }

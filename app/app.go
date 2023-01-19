@@ -228,7 +228,7 @@ func New(
 	app.IBCKeeper.SetRouter(ibcRouter)
 
 	app.thorchainKeeper = thorchainkeeper.NewKeeper(
-		appCodec, app.BankKeeper, app.AccountKeeper, keys[thorchaintypes.StoreKey],
+		appCodec, app.BankKeeper, app.AccountKeeper, app.TransferKeeper, keys[thorchaintypes.StoreKey],
 	)
 
 	// NOTE: Any module instantiated in the module manager that is later modified
@@ -246,7 +246,7 @@ func New(
 		ibc.NewAppModule(app.IBCKeeper),
 		params.NewAppModule(app.ParamsKeeper),
 		transferModule,
-		thorchain.NewAppModule(app.thorchainKeeper, appCodec, app.BankKeeper, app.AccountKeeper, keys[thorchaintypes.StoreKey], telemetryEnabled),
+		thorchain.NewAppModule(app.thorchainKeeper, appCodec, app.BankKeeper, app.AccountKeeper, app.TransferKeeper, keys[thorchaintypes.StoreKey], telemetryEnabled),
 	)
 
 	// NOTE: The genutils module must occur after staking so that pools are
@@ -436,6 +436,5 @@ func initParamsKeeper(appCodec codec.BinaryCodec, legacyAmino *codec.LegacyAmino
 	paramsKeeper.Subspace(ibctransfertypes.ModuleName).
 		WithKeyTable(pkt)
 	paramsKeeper.Subspace(ibchost.ModuleName)
-
 	return paramsKeeper
 }

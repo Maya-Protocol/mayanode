@@ -8,6 +8,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	ibctransferkeeper "github.com/cosmos/ibc-go/v2/modules/apps/transfer/keeper"
 	abci "github.com/tendermint/tendermint/abci/types"
 	"github.com/tendermint/tendermint/crypto"
 
@@ -135,21 +136,23 @@ type Mgrs struct {
 	slasher        Slasher
 	yggManager     YggManager
 
-	K             keeper.Keeper
-	cdc           codec.BinaryCodec
-	coinKeeper    bankkeeper.Keeper
-	accountKeeper authkeeper.AccountKeeper
-	storeKey      cosmos.StoreKey
+	K                 keeper.Keeper
+	cdc               codec.BinaryCodec
+	coinKeeper        bankkeeper.Keeper
+	accountKeeper     authkeeper.AccountKeeper
+	ibcTransferkeeper ibctransferkeeper.Keeper
+	storeKey          cosmos.StoreKey
 }
 
 // NewManagers  create a new Manager
-func NewManagers(keeper keeper.Keeper, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, storeKey cosmos.StoreKey) *Mgrs {
+func NewManagers(keeper keeper.Keeper, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey) *Mgrs {
 	return &Mgrs{
-		K:             keeper,
-		cdc:           cdc,
-		coinKeeper:    coinKeeper,
-		accountKeeper: accountKeeper,
-		storeKey:      storeKey,
+		K:                 keeper,
+		cdc:               cdc,
+		coinKeeper:        coinKeeper,
+		accountKeeper:     accountKeeper,
+		ibcTransferkeeper: ibcTransferkeeper,
+		storeKey:          storeKey,
 	}
 }
 
@@ -172,7 +175,7 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 	mgr.constAccessor = constants.GetConstantValues(v)
 	var err error
 
-	mgr.K, err = GetKeeper(v, mgr.cdc, mgr.coinKeeper, mgr.accountKeeper, mgr.storeKey)
+	mgr.K, err = GetKeeper(v, mgr.cdc, mgr.coinKeeper, mgr.accountKeeper, mgr.ibcTransferkeeper, mgr.storeKey)
 	if err != nil {
 		return fmt.Errorf("fail to create keeper: %w", err)
 	}
@@ -252,9 +255,9 @@ func (mgr *Mgrs) Slasher() Slasher { return mgr.slasher }
 func (mgr *Mgrs) YggManager() YggManager { return mgr.yggManager }
 
 // GetKeeper return Keeper
-func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, storeKey cosmos.StoreKey) (keeper.Keeper, error) {
+func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey) (keeper.Keeper, error) {
 	if version.GTE(semver.MustParse("0.1.0")) {
-		return kv1.NewKVStore(cdc, coinKeeper, accountKeeper, storeKey, version), nil
+		return kv1.NewKVStore(cdc, coinKeeper, accountKeeper, ibcTransferkeeper, storeKey, version), nil
 	}
 	return nil, errInvalidVersion
 }

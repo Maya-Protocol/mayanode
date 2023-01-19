@@ -94,6 +94,7 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 			_ = h.mgr.Keeper().DeleteMimir(ctx, msg.Key)
 		} else {
 			h.mgr.Keeper().SetMimir(ctx, msg.Key, msg.Value)
+			h.SetIBCTransfer(ctx, msg.Key, msg.Value)
 		}
 
 		mimirEvent := NewEventSetMimir(strings.ToUpper(msg.Key), strconv.FormatInt(msg.Value, 10))
@@ -141,4 +142,22 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 	}
 
 	return nil
+}
+
+func (h MimirHandler) SetIBCTransfer(ctx cosmos.Context, key string, value int64) {
+	params := h.mgr.Keeper().GetIBCTransferParams(ctx)
+	if key == "IBCReceiveEnabled" {
+		if value == 1 {
+			params.ReceiveEnabled = true
+		} else if value == 0 {
+			params.ReceiveEnabled = false
+		}
+	} else if key == "IBCSendEnabled" {
+		if value == 1 {
+			params.SendEnabled = true
+		} else if value == 0 {
+			params.SendEnabled = false
+		}
+	}
+	h.mgr.Keeper().SetIBCTransferParams(ctx, params)
 }
