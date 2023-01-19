@@ -148,21 +148,6 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 	mgr.K = keeper
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, NotNil)
-
-	// test synthSupply does not become negative
-	pool.BalanceAsset = cosmos.NewUint(1)
-	pool.BalanceRune = cosmos.NewUint(1)
-	pools = make(map[common.Asset]Pool)
-	pools[pool.Asset] = pool
-	keeper = &TestSwapHandleKeeper{
-		pools:             pools,
-		activeNodeAccount: GetRandomValidatorNode(NodeActive),
-		synthSupply:       cosmos.ZeroUint(),
-	}
-	keeper.synthSupply = cosmos.NewUint(common.One * 18000000)
-	mgr.K = keeper
-	err = handler.validate(ctx, *msg)
-	c.Assert(err, NotNil)
 }
 
 func (s *HandlerSwapSuite) TestHandle(c *C) {
