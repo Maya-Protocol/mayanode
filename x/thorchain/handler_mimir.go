@@ -146,13 +146,13 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 
 func (h MimirHandler) SetIBCTransfer(ctx cosmos.Context, key string, value int64) {
 	params := h.mgr.Keeper().GetIBCTransferParams(ctx)
-	if key == "IBCReceiveEnabled" {
+	if key == strings.ToUpper("IBCReceiveEnabled") {
 		if value == 1 {
 			params.ReceiveEnabled = true
 		} else if value == 0 {
 			params.ReceiveEnabled = false
 		}
-	} else if key == "IBCSendEnabled" {
+	} else if key == strings.ToUpper("IBCSendEnabled") {
 		if value == 1 {
 			params.SendEnabled = true
 		} else if value == 0 {
