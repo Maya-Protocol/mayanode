@@ -9,6 +9,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/simapp"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	ibctransfertypes "github.com/cosmos/ibc-go/v2/modules/apps/transfer/types"
 	"github.com/tendermint/tendermint/libs/log"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -224,6 +225,11 @@ func (k KVStoreDummy) ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.Acc
 func (k KVStoreDummy) IncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error {
 	return kaboom
 }
+
+func (k KVStoreDummy) GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Params {
+	return ibctransfertypes.Params{}
+}
+func (k KVStoreDummy) SetIBCTransferParams(ctx cosmos.Context, params ibctransfertypes.Params) {}
 
 func (k KVStoreDummy) DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error {
 	return kaboom
