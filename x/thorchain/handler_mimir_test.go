@@ -114,5 +114,4 @@ func (s *HandlerMimirSuite) TestHandle(c *C) {
 	params = keeper.GetIBCTransferParams(ctx)
 	c.Check(params.ReceiveEnabled, Equals, false)
 	c.Check(params.SendEnabled, Equals, false)
-
 }
