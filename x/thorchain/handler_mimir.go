@@ -152,12 +152,13 @@ func (h MimirHandler) SetIBCTransfer(ctx cosmos.Context, key string, value int64
 		} else if value == 0 {
 			params.ReceiveEnabled = false
 		}
+		h.mgr.Keeper().SetIBCTransferParams(ctx, params)
 	} else if key == strings.ToUpper("IBCSendEnabled") {
 		if value == 1 {
 			params.SendEnabled = true
 		} else if value == 0 {
 			params.SendEnabled = false
 		}
+		h.mgr.Keeper().SetIBCTransferParams(ctx, params)
 	}
-	h.mgr.Keeper().SetIBCTransferParams(ctx, params)
 }
