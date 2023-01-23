@@ -145,7 +145,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 	}), IsNil)
 
 	os.Setenv("NET", "mocknet")
-	mgr := NewManagers(k, marshaler, bk, ak, ibctransferkeeper.Keeper{}, keyThorchain)
+	mgr := NewManagers(k, marshaler, bk, ak, ibck, keyThorchain)
 	constants.SWVersion = GetCurrentVersion()
 	c.Assert(mgr.BeginBlock(ctx), IsNil)
 	return ctx, mgr
