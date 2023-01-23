@@ -116,9 +116,13 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
-	scopedIBCKeeper := capabilitykeeper.NewKeeper(marshaler, keyCap, memKeys[capabilitytypes.MemStoreKey]).ScopeToModule(ibchost.ModuleName)
+	ck := capabilitykeeper.NewKeeper(marshaler, keyCap, memKeys[capabilitytypes.MemStoreKey])
+	scopedIBCKeeper := ck.ScopeToModule(ibchost.ModuleName)
+	scopedTransferKeeper := ck.ScopeToModule(ibctransfertypes.ModuleName)
+	ck.Seal()
 	IBCKeeper := ibckeeper.NewKeeper(marshaler, keyIBCHost, sSIBC, stakingkeeper.Keeper{}, upgradekeeper.Keeper{}, scopedIBCKeeper)
-	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedIBCKeeper)
+	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedTransferKeeper)
+	ibck.SetParams(ctx, ibctransfertypes.Params{})
 	c.Assert(bk.MintCoins(ctx, ModuleName, cosmos.Coins{
 		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
@@ -194,9 +198,13 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
-	scopedIBCKeeper := capabilitykeeper.NewKeeper(marshaler, keyCap, memKeys[capabilitytypes.MemStoreKey]).ScopeToModule(ibchost.ModuleName)
+	ck := capabilitykeeper.NewKeeper(marshaler, keyCap, memKeys[capabilitytypes.MemStoreKey])
+	scopedIBCKeeper := ck.ScopeToModule(ibchost.ModuleName)
+	scopedTransferKeeper := ck.ScopeToModule(ibctransfertypes.ModuleName)
+	ck.Seal()
 	IBCKeeper := ibckeeper.NewKeeper(marshaler, keyIBCHost, sSIBC, stakingkeeper.Keeper{}, upgradekeeper.Keeper{}, scopedIBCKeeper)
-	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedIBCKeeper)
+	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedTransferKeeper)
+	ibck.SetParams(ctx, ibctransfertypes.Params{})
 	c.Assert(bk.MintCoins(ctx, ModuleName, cosmos.Coins{
 		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
