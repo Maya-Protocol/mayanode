@@ -172,10 +172,12 @@ func (vm *validatorMgrV87) splitNext(ctx cosmos.Context, nas NodeAccounts, asgar
 		if err != nil {
 			return false
 		}
+
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[j])
 		if err != nil {
 			return false
 		}
+
 		return iBond.GT(jBond)
 	})
 
@@ -1350,6 +1352,7 @@ func (vm *validatorMgrV87) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 		if err != nil {
 			return false
 		}
+
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
 		if err != nil {
 			return false

@@ -285,14 +285,6 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return newTxOutStorageV88(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.85.0")):
-		return newTxOutStorageV85(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.84.0")):
-		return newTxOutStorageV84(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.83.0")):
-		return newTxOutStorageV83(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("0.78.0")):
-		return newTxOutStorageV78(keeper, constAccessor, eventMgr, gasManager), nil
 	default:
 		return nil, errInvalidVersion
 	}

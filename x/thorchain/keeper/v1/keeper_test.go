@@ -168,11 +168,11 @@ func setupKeeperForTest(c *C) (cosmos.Context, KVStore) {
 	return ctx, k
 }
 
-type KeeperTestSuit struct{}
+type KeeperTestSuite struct{}
 
-var _ = Suite(&KeeperTestSuit{})
+var _ = Suite(&KeeperTestSuite{})
 
-func (KeeperTestSuit) TestKeeperVersion(c *C) {
+func (KeeperTestSuite) TestKeeperVersion(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	c.Check(k.GetStoreVersion(ctx), Equals, int64(38))
 

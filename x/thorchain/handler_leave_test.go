@@ -78,7 +78,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	c.Assert(err, IsNil)
 	acc2Bond, err := w.keeper.CalcNodeLiquidityBond(w.ctx, acc2)
 	c.Assert(err, IsNil)
-	c.Check(acc2Bond.Equal(cosmos.NewUint(10000000000)), Equals, true, Commentf("Bond:%d\n", acc2Bond.Uint64()))
+	c.Check(acc2Bond.Equal(cosmos.NewUint(20000000000)), Equals, true, Commentf("Bond:%d\n", acc2Bond.Uint64()))
 }
 
 func (HandlerLeaveSuite) TestLeaveJail(c *C) {
@@ -403,7 +403,7 @@ func (HandlerLeaveSuite) TestLeaveDifferentValidations(c *C) {
 				c.Assert(err, IsNil)
 				naBond, err := helper.Keeper.CalcNodeLiquidityBond(ctx, na)
 				c.Assert(err, IsNil)
-				c.Assert(naBond.Equal(cosmos.NewUint(100)), Equals, true)
+				c.Assert(naBond.Equal(cosmos.NewUint(200)), Equals, true)
 				c.Check(err, IsNil, Commentf(name))
 				c.Check(result, NotNil, Commentf(name))
 			},

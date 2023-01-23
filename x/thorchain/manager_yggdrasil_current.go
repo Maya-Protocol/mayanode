@@ -416,8 +416,9 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 
 		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
-			return err
+			return fmt.Errorf("fail to calculate node bond: %w", err)
 		}
+
 		if naBond.IsZero() {
 			continue
 		}

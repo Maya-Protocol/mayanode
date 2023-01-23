@@ -93,7 +93,7 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 
 	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(liquidityBond.Uint64(), Equals, amt*common.One, Commentf("%d\n", liquidityBond.Uint64()))
+	c.Assert(liquidityBond.Uint64(), Equals, amt*2*common.One, Commentf("%d\n", liquidityBond.Uint64()))
 }
 
 var _ = Suite(&HandlerIPAddressSuite{})

@@ -298,9 +298,9 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
 					totalSlash = totalSlash.Add(slashBond)
 
-          if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond); err != nil {
-            return nil, fmt.Errorf("fail to slash node account: %w", err)
-          }
+					if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond); err != nil {
+						return nil, fmt.Errorf("fail to slash node account: %w", err)
+					}
 
 					slashFloat, _ := new(big.Float).SetInt(slashBond.BigInt()).Float32()
 					telemetry.IncrCounterWithLabels(
