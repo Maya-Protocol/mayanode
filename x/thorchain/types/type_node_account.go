@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/blang/semver"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
@@ -16,7 +18,8 @@ import (
 
 // Valid check whether the node status is valid or not
 func (x NodeStatus) Valid() error {
-	if _, ok := NodeStatus_value[strings.Title(x.String())]; !ok {
+	caser := cases.Title(language.Und)
+	if _, ok := NodeStatus_value[caser.String(x.String())]; !ok {
 		return fmt.Errorf("invalid node status")
 	}
 	return nil
@@ -39,7 +42,8 @@ func (x *NodeStatus) UnmarshalJSON(b []byte) error {
 
 // getNodeStatus from string
 func getNodeStatus(ps string) NodeStatus {
-	if val, ok := NodeStatus_value[strings.Title(ps)]; ok {
+	caser := cases.Title(language.Und)
+	if val, ok := NodeStatus_value[caser.String(ps)]; ok {
 		return NodeStatus(val)
 	}
 	return NodeStatus_Unknown
