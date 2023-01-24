@@ -20,10 +20,10 @@ func (s *StorageSuite) SetUpSuite(c *C) {
 
 func (s *StorageSuite) TestStorage(c *C) {
 	// Test weak signer passphrase
-	store, err := NewSignerStore("", "passphrase")
+	_, err := NewSignerStore("", "passphrase")
 	c.Assert(err, NotNil)
 
-	store, err = NewSignerStore("", "1passw0rd1")
+	store, err := NewSignerStore("", "1passw0rd1")
 	c.Assert(err, IsNil)
 
 	item := NewTxOutStoreItem(12, types.TxOutItem{Memo: "foo"}, 1)

@@ -69,7 +69,6 @@ var (
 // CosmosBlockScanner is to scan the blocks
 type CosmosBlockScanner struct {
 	cfg              config.BlockScannerConfiguration
-	network          string
 	logger           zerolog.Logger
 	db               blockscanner.ScannerStorage
 	cdc              *codec.ProtoCodec

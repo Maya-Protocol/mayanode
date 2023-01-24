@@ -58,8 +58,8 @@ PPROF_ENABLED="${PPROF_ENABLED:=false}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 BLOCK_SCANNER_BACKOFF="${BLOCK_SCANNER_BACKOFF:=5s}"
 . "$(dirname "$0")/core.sh"
-"$(dirname "$0")/wait-for-thorchain-api.sh" $CHAIN_API "MAYAChain"
-"$(dirname "$0")/wait-for-thorchain-api.sh" $THOR_API "THORChain"
+"$(dirname "$0")/wait-for-thorchain-api.sh" "$CHAIN_API" "MAYAChain"
+"$(dirname "$0")/wait-for-thorchain-api.sh" "$THOR_API" "THORChain"
 
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
@@ -87,7 +87,7 @@ fi
 OBSERVER_PATH=$DB_PATH/bifrost/observer/
 SIGNER_PATH=$DB_PATH/bifrost/signer/
 
-mkdir -p $SIGNER_PATH $OBSERVER_PATH /etc/bifrost
+mkdir -p "$SIGNER_PATH" "$OBSERVER_PATH" /etc/bifrost
 
 # dynamically set external ip if mocknet and unset
 if [ "$NET" = "mocknet" ] && [ -z "$EXTERNAL_IP" ]; then
