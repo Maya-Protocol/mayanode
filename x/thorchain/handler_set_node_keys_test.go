@@ -54,11 +54,7 @@ func (k *TestSetNodeKeysKeeper) SendFromModuleToModule(ctx cosmos.Context, from,
 }
 
 func (k *TestSetNodeKeysKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
-	if k.ensure == fmt.Errorf("not enough balance") {
-		return false
-	}
-
-	return true
+	return k.ensure != errNotEnoughBalance
 }
 
 func (k *TestSetNodeKeysKeeper) GetBondProviders(ctx sdk.Context, add sdk.AccAddress) (types.BondProviders, error) {

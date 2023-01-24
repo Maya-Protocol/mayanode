@@ -367,13 +367,11 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 			c.Assert(err, IsNil)
 			lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, lp1)
 			c.Assert(err, IsNil)
-			break
 		case 2:
 			acc, err = lp2.AccAddress()
 			c.Assert(err, IsNil)
 			lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, lp2)
 			c.Assert(err, IsNil)
-			break
 		case 3:
 			acc, err = lp3.AccAddress()
 			c.Assert(err, IsNil)

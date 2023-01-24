@@ -24,7 +24,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_NotActiveNodeLeave(c *C) {
 	mgr.slasher = BlankSlasherManager{}
 	leaveHandler := NewLeaveHandler(mgr)
 	acc2 := GetRandomValidatorNode(NodeStandby)
-	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, common.Address(acc2.BondAddress), acc2, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, acc2.BondAddress, acc2, cosmos.NewUint(100*common.One))
 	FundModule(c, w.ctx, w.keeper, BondName, 100*common.One)
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
 	ygg := NewVault(common.BlockHeight(w.ctx), ActiveVault, YggdrasilVault, acc2.PubKeySet.Secp256k1, common.Chains{common.BaseAsset().Chain}.Strings(), []ChainContract{})
@@ -56,6 +56,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	FundModule(c, w.ctx, w.keeper, BondName, 100*common.One)
 	bp := NewBondProviders(acc2.NodeAddress)
 	acc, err := acc2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
 	bp.Providers = []BondProvider{NewBondProvider(acc)}
 	bp.Providers[0].Bonded = true
 	c.Assert(w.keeper.SetBondProviders(w.ctx, bp), IsNil)
@@ -76,6 +77,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_ActiveNodeLeave(c *C) {
 	acc2, err = w.keeper.GetNodeAccount(w.ctx, acc2.NodeAddress)
 	c.Assert(err, IsNil)
 	acc2Bond, err := w.keeper.CalcNodeLiquidityBond(w.ctx, acc2)
+	c.Assert(err, IsNil)
 	c.Check(acc2Bond.Equal(cosmos.NewUint(10000000000)), Equals, true, Commentf("Bond:%d\n", acc2Bond.Uint64()))
 }
 
@@ -85,7 +87,7 @@ func (HandlerLeaveSuite) TestLeaveJail(c *C) {
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 	leaveHandler := NewLeaveHandler(NewDummyMgrWithKeeper(w.keeper))
 	acc2 := GetRandomValidatorNode(NodeStandby)
-	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, common.Address(acc2.BondAddress), acc2, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, w.ctx, w.keeper, common.BTCAsset, acc2.BondAddress, acc2, cosmos.NewUint(100*common.One))
 	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
 
 	c.Assert(w.keeper.SetNodeAccountJail(w.ctx, acc2.NodeAddress, common.BlockHeight(w.ctx)+100, "test it"), IsNil)

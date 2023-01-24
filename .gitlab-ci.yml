@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/thornode:builder-v3@sha256:a79b8ac0ae71338b6fa16e3f3888e57cd7ed183b9b1a3d9473154f949899286d
+image: registry.gitlab.com/thorchain/thornode:builder-v3@sha256:cd8a5f569e8978e7fdedb85039ddac3cf19cb5831c4823e9635b69c2b1ff6957
 
 workflow:
   rules:
