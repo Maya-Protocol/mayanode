@@ -8,7 +8,9 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // SolvencyCheckProvider methods that a SolvencyChecker implementation should have
@@ -75,4 +77,31 @@ func SolvencyCheckRunner(chain common.Chain,
 			}
 		}
 	}
+}
+
+// IsVaultSolvent check whether the given vault is solvent or not , if it is not solvent , then it will need to report solvency to thornode
+func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
+	logger := log.Logger
+	for _, c := range account.Coins {
+		asgardCoin := vault.GetCoin(c.Asset)
+
+		// when wallet has more coins or equal exactly as asgard , then the vault is solvent
+		if c.Amount.GTE(asgardCoin.Amount) {
+			continue
+		}
+
+		gap := asgardCoin.Amount.Sub(c.Amount)
+		// thornode allow 10x of MaxGas as the gap
+		if c.Asset.IsGasAsset() && gap.LT(currentGasFee.MulUint64(10)) {
+			continue
+		}
+		logger.Info().
+			Str("asset", c.Asset.String()).
+			Str("asgard amount", asgardCoin.Amount.String()).
+			Str("wallet amount", c.Amount.String()).
+			Str("gap", gap.String()).
+			Msg("insolvency detected")
+		return false
+	}
+	return true
 }

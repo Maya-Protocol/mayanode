@@ -79,7 +79,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 	err := ms.LoadLatestVersion()
 	c.Assert(err, IsNil)
 
-	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "thorchain"}, false, log.NewNopLogger())
+	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
 	ctx = ctx.WithBlockHeight(18)
 	legacyCodec := makeTestCodec()
 	marshaler := simapp.MakeTestEncodingConfig().Marshaler
@@ -107,11 +107,18 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		TransactionFeeRate: 37500,
 	}), IsNil)
 
-	c.Assert(k.SaveNetworkFee(ctx, common.TERRAChain, NetworkFee{
-		Chain:              common.TERRAChain,
+	c.Assert(k.SaveNetworkFee(ctx, common.BASEChain, NetworkFee{
+		Chain:              common.BASEChain,
 		TransactionSize:    1,
 		TransactionFeeRate: 6423600,
 	}), IsNil)
+
+	c.Assert(k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
+		Chain:              common.THORChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 6423600,
+	}), IsNil)
+
 	os.Setenv("NET", "mocknet")
 	mgr := NewManagers(k, marshaler, bk, ak, keyThorchain)
 	constants.SWVersion = GetCurrentVersion()
@@ -164,10 +171,10 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionFeeRate: 37500,
 	})
 	c.Assert(err, IsNil)
-	err = k.SaveNetworkFee(ctx, common.TERRAChain, NetworkFee{
-		Chain:              common.TERRAChain,
+	err = k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
+		Chain:              common.THORChain,
 		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
+		TransactionFeeRate: 2_000000,
 	})
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")

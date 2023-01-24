@@ -34,7 +34,7 @@ func NewAddress(address string) (Address, error) {
 		return Address(address), nil
 	}
 
-	// Check bech32 addresses, would succeed any string bech32 encoded (e.g. BNB, TERRA, ATOM)
+	// Check bech32 addresses, would succeed any string bech32 encoded (e.g. MAYA, THOR, BNB, ATOM)
 	_, _, err := bech32.Decode(address)
 	if err == nil {
 		return Address(address), nil
@@ -225,12 +225,14 @@ func (addr Address) IsChain(chain Chain) bool {
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "bnb" || prefix == "tbnb"
 	case AZTECChain:
-		// Note: Terra does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "aztec"
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
 	case BTCChain:
 		prefix, _, err := bech32.Decode(addr.String())
 		if err == nil && (prefix == "bc" || prefix == "tb") {
@@ -303,7 +305,7 @@ func (addr Address) IsChain(chain Chain) bool {
 }
 
 func (addr Address) GetChain() Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, TERRAChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, THORChain} {
 		if addr.IsChain(chain) {
 			return chain
 		}
@@ -330,8 +332,6 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 		if strings.EqualFold(prefix, "tbnb") {
 			return TestNet
 		}
-	case TERRAChain:
-		return currentNetwork
 	case AZTECChain:
 		return currentNetwork
 	case BASEChain:
@@ -343,6 +343,17 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 			return TestNet
 		}
 		if strings.EqualFold(prefix, "smaya") {
+			return StageNet
+		}
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		if strings.EqualFold(prefix, "thor") {
+			return mainNetPredicate()
+		}
+		if strings.EqualFold(prefix, "tthor") {
+			return TestNet
+		}
+		if strings.EqualFold(prefix, "sthor") {
 			return StageNet
 		}
 	case BTCChain:

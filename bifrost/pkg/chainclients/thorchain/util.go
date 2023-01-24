@@ -1,20 +1,21 @@
-package terra
+package thorchain
 
 import (
 	"fmt"
-	"math/big"
 	"net"
 	"net/url"
 	"os"
 
 	"github.com/cosmos/cosmos-sdk/client"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/bech32"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+
 	"github.com/gogo/protobuf/jsonpb"
 	"github.com/gogo/protobuf/proto"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	grpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -23,7 +24,7 @@ import (
 // It can be used to simulateTx or as the input to signMsg before BraodcastTx
 func buildUnsigned(
 	txConfig client.TxConfig,
-	msg *btypes.MsgSend,
+	msg *tcTypes.MsgSend,
 	pubkey common.PubKey,
 	memo string,
 	fee ctypes.Coins,
@@ -68,27 +69,15 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 		return common.NoCoin, fmt.Errorf("asset does not exist / not whitelisted by client")
 	}
 
-	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.TERRAChain.String(), cosmosAsset.BASEChainSymbol))
+	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.THORChain.String(), cosmosAsset.THORChainSymbol))
 	if err != nil {
 		return common.NoCoin, fmt.Errorf("invalid thorchain asset: %w", err)
 	}
 
-	decimals := cosmosAsset.CosmosDecimals
-	amount := c.Amount.BigInt()
-	var exp big.Int
-	// Decimals are more than native THORChain, so divide...
-	if decimals > common.BASEChainDecimals {
-		decimalDiff := int64(decimals - common.BASEChainDecimals)
-		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.BASEChainDecimals {
-		// Decimals are less than native THORChain, so multiply...
-		decimalDiff := int64(common.BASEChainDecimals - decimals)
-		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	}
 	return common.Coin{
 		Asset:    thorAsset,
-		Amount:   ctypes.NewUintFromBigInt(amount),
-		Decimals: int64(decimals),
+		Amount:   cosmos.NewUint(c.Amount.Uint64()),
+		Decimals: int64(cosmosAsset.CosmosDecimals),
 	}, nil
 }
 
@@ -98,18 +87,7 @@ func fromThorchainToCosmos(coin common.Coin) (cosmos.Coin, error) {
 		return cosmos.Coin{}, fmt.Errorf("asset does not exist / not whitelisted by client")
 	}
 
-	decimals := asset.CosmosDecimals
 	amount := coin.Amount.BigInt()
-	var exp big.Int
-	if decimals > common.BASEChainDecimals {
-		// Decimals are more than native THORChain, so multiply...
-		decimalDiff := int64(decimals - common.BASEChainDecimals)
-		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.BASEChainDecimals {
-		// Decimals are less than native THORChain, so divide...
-		decimalDiff := int64(common.BASEChainDecimals - decimals)
-		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	}
 	return cosmos.NewCoin(asset.CosmosDenom, ctypes.NewIntFromBigInt(amount)), nil
 }
 
@@ -121,7 +99,7 @@ func getGRPCConn(host string) (*grpc.ClientConn, error) {
 		return &grpc.ClientConn{}, fmt.Errorf("unable to parse RPCHost,err: %w", err)
 	}
 	host, _, _ = net.SplitHostPort(url.Host)
-	// CHANGEME: all Cosmos GRPC should be on port 9090. Update this if your chain uses something use else.
+
 	grpcHost := fmt.Sprintf("%s:9090", host)
 
 	return grpc.Dial(grpcHost, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -137,4 +115,20 @@ func unmarshalJSONToPb(filePath string, msg proto.Message) error {
 	u := new(jsonpb.Unmarshaler)
 	u.AllowUnknownFields = true
 	return u.Unmarshal(jsonFile, msg)
+}
+
+// TODO Consider implement optimized solution
+// github.com/cosmos/cosmos-sdk/pull/8717
+// github.com/cosmos/cosmos-sdk/pull/8694
+func accAddressToString(acc ctypes.AccAddress, prefix string) (string, error) {
+	if acc.Empty() {
+		return "", fmt.Errorf("empty account address")
+	}
+
+	bech32Addr, err := bech32.ConvertAndEncode(prefix, acc)
+	if err != nil {
+		return "", fmt.Errorf("unable to encode AccAddress to bech32: %w", err)
+	}
+
+	return bech32Addr, nil
 }

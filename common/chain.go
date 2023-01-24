@@ -21,8 +21,8 @@ var (
 	BCHChain   = Chain("BCH")
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
-	TERRAChain = Chain("TERRA")
 	AZTECChain = Chain("AZTEC")
+	THORChain  = Chain("THOR")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -95,6 +95,8 @@ func (c Chain) GetSigningAlgo() SigningAlgo {
 // GetGasAsset chain's base asset
 func (c Chain) GetGasAsset() Asset {
 	switch c {
+	case AZTECChain:
+		return BaseNative
 	case BASEChain:
 		return BaseNative
 	case BNBChain:
@@ -109,20 +111,21 @@ func (c Chain) GetGasAsset() Asset {
 		return DOGEAsset
 	case ETHChain:
 		return ETHAsset
-	case TERRAChain:
-		return LUNAAsset
+	case THORChain:
+		return RUNEAsset
 	default:
 		return EmptyAsset
 	}
 }
 
 // GetGasAssetDecimal for the gas asset of given chain , what kind of precision it is using
-// TERRA is using 1E6, all other gas asset so far using 1E8
 // THORChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case TERRAChain:
-		return 6
+	case THORChain:
+		return 8
+	case BASEChain:
+		return 8
 	default:
 		return cosmos.DefaultCoinDecimals
 	}
@@ -141,10 +144,12 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 	switch cn {
 	case MockNet:
 		switch c {
+		case AZTECChain:
+			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
+		case THORChain:
+			return "tthor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -159,10 +164,12 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	case TestNet:
 		switch c {
+		case AZTECChain:
+			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
+		case THORChain:
+			return "tthor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -175,12 +182,33 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		case DOGEChain:
 			return dogchaincfg.TestNet3Params.Bech32HRPSegwit
 		}
-	case MainNet, StageNet:
+	case StageNet:
 		switch c {
+		case AZTECChain:
+			return "saztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case TERRAChain:
-			return "terra"
+		case THORChain:
+			return "sthor"
+		case ETHChain:
+			return "0x"
+		case BASEChain:
+			return types.GetConfig().GetBech32AccountAddrPrefix()
+		case BTCChain:
+			return chaincfg.MainNetParams.Bech32HRPSegwit
+		case LTCChain:
+			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
+		case DOGEChain:
+			return dogchaincfg.MainNetParams.Bech32HRPSegwit
+		}
+	case MainNet:
+		switch c {
+		case AZTECChain:
+			return "aztec"
+		case BNBChain:
+			return btypes.ProdNetwork.Bech32Prefixes()
+		case THORChain:
+			return "thor"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -194,6 +222,25 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		}
 	}
 	return ""
+}
+
+// DustThreshold returns the min dust threshold for each chain
+// The min dust threshold defines the lower end of the withdraw range of memoless savers txs
+// The native coin value provided in a memoless tx defines a basis points amount of Withdraw or Add to a savers position as follows:
+// Withdraw range: (dust_threshold + 1) -> (dust_threshold + 10_000)
+// Add range: dust_threshold -> Inf
+// NOTE: these should all be in 8 decimal places
+func (c Chain) DustThreshold() cosmos.Uint {
+	switch c {
+	case BTCChain, LTCChain, BCHChain:
+		return cosmos.NewUint(10_000)
+	case DOGEChain:
+		return cosmos.NewUint(100_000_000)
+	case ETHChain, BNBChain, THORChain, AZTECChain:
+		return cosmos.NewUint(0)
+	default:
+		return cosmos.NewUint(0)
+	}
 }
 
 // Has check whether chain c is in the list

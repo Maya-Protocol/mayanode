@@ -23,6 +23,7 @@ func init() {
 		MinTxOutVolumeThreshold:   2000000_00000000,
 		TxOutDelayRate:            2000000_00000000,
 		PoolDepthForYggFundingMin: 500_000_00000000,
+		MayaFundPerc:              10, // The percentage for the Maya Fund when the gas is distribute
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

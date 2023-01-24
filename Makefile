@@ -130,7 +130,7 @@ run-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
 
 stop-mocknet:
-	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down -v
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet  --profile midgard down -v
 
 build-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build
@@ -140,9 +140,9 @@ ps-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
 
 logs-mocknet:
-	@docker compose -f build/docker/docker-compose.yml --profile mocknet logs -f thornode bifrost
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard logs -f thornode bifrost
 
-reset-mocknet: stop-mocknet run-mocknet
+reset-mocknet: stop-mocknet build-mocknet run-mocknet
 
 # ------------------------------ Multi Node Mocknet ------------------------------
 

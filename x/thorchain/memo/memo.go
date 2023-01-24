@@ -345,5 +345,5 @@ func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain c
 		return thorname.GetAlias(chain), nil
 	}
 
-	return common.NoAddress, fmt.Errorf("%s is not recognizable", name)
+	return common.NoAddress, fmt.Errorf("%s is not recognizable: %s", name, err.Error())
 }

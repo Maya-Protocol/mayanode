@@ -4,11 +4,11 @@
 
 set -e
 
-echo "Waiting for THORChain API..."
+echo "Waiting for $2..."
 
 until curl -s "$1/thorchain/ping" >/dev/null; do
   # echo "Rest server is unavailable - sleeping"
   sleep 1
 done
 
-echo "THORChain API ready"
+echo "$2 ready"

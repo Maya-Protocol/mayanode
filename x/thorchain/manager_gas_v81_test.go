@@ -177,9 +177,9 @@ func (GasManagerTestSuiteV81) TestGetMaxGas(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(gasCoin.Amount.Uint64(), Equals, uint64(127*1000*3/2))
 
-	networkFee = NewNetworkFee(common.TERRAChain, 123, 127)
-	c.Assert(k.SaveNetworkFee(ctx, common.TERRAChain, networkFee), IsNil)
-	gasCoin, err = gasMgr.GetMaxGas(ctx, common.TERRAChain)
+	networkFee = NewNetworkFee(common.THORChain, 123, 127)
+	c.Assert(k.SaveNetworkFee(ctx, common.THORChain, networkFee), IsNil)
+	gasCoin, err = gasMgr.GetMaxGas(ctx, common.THORChain)
 	c.Assert(err, IsNil)
-	c.Assert(gasCoin.Amount.Uint64(), Equals, uint64(23400))
+	c.Assert(gasCoin.Amount.Uint64(), Equals, uint64(23431))
 }

@@ -1,4 +1,4 @@
-package terra
+package thorchain
 
 import (
 	"context"
@@ -39,6 +39,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0
@@ -115,20 +116,18 @@ func NewCosmosClient(
 	}
 
 	interfaceRegistry := codectypes.NewInterfaceRegistry()
-	interfaceRegistry.RegisterImplementations((*ctypes.Msg)(nil), &btypes.MsgSend{})
+	interfaceRegistry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
-	// CHANGEME: each THORNode network (e.g. mainnet, testnet, etc.) may connect to a Cosmos chain with a different chain ID
-	// Implement the logic here for determinine which chain ID to use.
 	chainID := ""
 	switch os.Getenv("NET") {
-	case "mainnet", "stagenet":
-		chainID = "columbus-5"
-	case "testnet":
-		chainID = "bombay-12"
+	case "mainnet":
+		chainID = "thorchain-mainnet-v1"
+	case "stagenet":
+		chainID = "thorchain-stagenet-v2"
 	case "mocknet":
-		chainID = "localterra"
+		chainID = "thorchain"
 	}
 
 	c := &CosmosClient{
@@ -278,7 +277,7 @@ func (c *CosmosClient) GetAccountByAddress(address string, _ *big.Int) (common.A
 	}, nil
 }
 
-func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight int64) (*btypes.MsgSend, error) {
+func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight int64) (*tcTypes.MsgSend, error) {
 	fromAddr, err := tx.VaultPubKey.GetAddress(c.GetChain())
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert address (%s) to bech32: %w", tx.VaultPubKey.String(), err)
@@ -289,13 +288,10 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		// Handle yggdrasil return. Leave enough coin to pay for gas
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			if coin.Asset == c.cfg.ChainID.GetGasAsset() {
-				// CHANGEME: you may need to set aside for coins for Yggdrasil return if Thorchain
-				// will support a large # of assets (all returned in a single MsgSend).
-				// This subtractFee takes into account two assets being sent back. Test this thoroughly.
 				subtractFee := c.cosmosScanner.averageFee().Mul(ctypes.NewUint(3)).Quo(ctypes.NewUint(2))
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
-					return &btypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
+					return &tcTypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
 				}
 				coin.Amount = coin.Amount.Sub(subtractFee)
 			}
@@ -310,11 +306,10 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
-	return &btypes.MsgSend{
-		FromAddress: fromAddr.String(),
-		ToAddress:   tx.ToAddress.String(),
-		Amount:      coins.Sort(),
-	}, nil
+	return tcTypes.NewMsgSend(
+		ctypes.AccAddress([]byte(fromAddr)),
+		ctypes.AccAddress([]byte(tx.ToAddress)),
+		coins.Sort()), nil
 }
 
 // SignTx sign the the given TxArrayItem
@@ -380,7 +375,6 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 
 	gasCoins := tx.MaxGas.ToCoins()
 	if len(gasCoins) != 1 {
-		// CHANGEME: same as above, you may need to tweak this depending on the chain / # of assets
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			gasCoins = append(gasCoins, common.NewCoin(
 				c.GetChain().GetGasAsset(),
@@ -498,7 +492,7 @@ func (c *CosmosClient) signMsg(
 
 // BroadcastTx is to broadcast the tx to cosmos chain
 func (c *CosmosClient) BroadcastTx(tx stypes.TxOutItem, txBytes []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
 
 	req := &txtypes.BroadcastTxRequest{
@@ -555,6 +549,9 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
+		if runners.IsVaultSolvent(acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
+			continue
+		}
 		select {
 		case c.globalSolvencyQueue <- stypes.Solvency{
 			Height: blockHeight,
@@ -570,13 +567,17 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 }
 
 func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
-	// Block time on Cosmos-based chains generally hovers around 6 seconds (10 blocks/min).
-	return height%10 == 0
+	// Block time on Cosmos-based chains generally hovers around 6 seconds (10
+	// blocks/min). Since the last fee is used as a buffer we also want to ensure that is
+	// non-zero (enough blocks have been seen) before checking insolvency to avoid false
+	// positives.
+	return height%10 == 0 && !c.cosmosScanner.lastFee.IsZero()
 }
 
 // OnObservedTxIn update the signer cache (in case we haven't already)
 func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	m, err := memo.ParseMemo(common.LatestVersion, txIn.Memo)
+	c.logger.Info().Str("memo", m.String())
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return

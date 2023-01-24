@@ -67,6 +67,8 @@ type TSSConfiguration struct {
 // BlockScannerConfiguration settings for BlockScanner
 type BlockScannerConfiguration struct {
 	RPCHost                    string        `json:"rpc_host" mapstructure:"rpc_host"`
+	CosmosGRPCHost             string        `json:"cosmos_grpc_host"`
+	CosmosGRPCTLS              bool          `json:"cosmos_grpc_tls"`
 	StartBlockHeight           int64         `json:"start_block_height" mapstructure:"start_block_height"`
 	BlockScanProcessors        int           `json:"block_scan_processors" mapstructure:"block_scan_processors"`
 	HTTPRequestTimeout         time.Duration `json:"http_request_timeout" mapstructure:"http_request_timeout"`
@@ -79,6 +81,8 @@ type BlockScannerConfiguration struct {
 	DBPath                     string        `json:"db_path" mapstructure:"db_path"`
 	ChainID                    common.Chain  `json:"chain_id" mapstructure:"chain_id"`
 	SuggestedFeeVersion        int           `json:"suggested_fee_version" mapstructure:"suggested_fee_version"`
+	GasCacheSize               int           `json:"gas_cache_size"`
+	Concurrency                int64         `json:"concurrency"`
 }
 
 // ClientConfiguration
@@ -149,7 +153,7 @@ func applyDefaultConfig() {
 	viper.SetDefault("metrics.listen_port", "9000")
 	viper.SetDefault("metrics.read_timeout", "30s")
 	viper.SetDefault("metrics.write_timeout", "30s")
-	viper.SetDefault("metrics.chains", common.Chains{common.BNBChain, common.BTCChain, common.LTCChain, common.BCHChain, common.ETHChain, common.DOGEChain, common.TERRAChain})
+	viper.SetDefault("metrics.chains", common.Chains{common.BNBChain, common.BTCChain, common.LTCChain, common.BCHChain, common.ETHChain, common.DOGEChain, common.THORChain})
 	viper.SetDefault("thorchain.chain_id", "thorchain")
 	viper.SetDefault("thorchain.chain_host", "localhost:1317")
 	viper.SetDefault("back_off.initial_interval", 500*time.Millisecond)

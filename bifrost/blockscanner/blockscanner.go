@@ -249,6 +249,7 @@ func (b *BlockScanner) scanBlocks() {
 
 			b.metrics.GetCounter(metrics.TotalBlockScanned).Inc()
 			if len(txIn.TxArray) > 0 {
+				b.logger.Debug().Msgf("sending txs to globalTxsQueue %s", txIn.TxArray[0].Coins.String())
 				select {
 				case <-b.stopChan:
 					return
