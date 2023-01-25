@@ -67,7 +67,7 @@ func NewConstantValue010() *ConstantVals {
 			PoolDepthForYggFundingMin:      500_000_00000000, // the minimum pool depth in RUNE required for ygg funding
 			MaxNodeToChurnOutForLowVersion: 1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                   10,               // The percentage for the Maya Fund when the gas is distribute
-			MinRuneForMayaFundDist:         100000000,        // The minimun amount of tokens need it to distribute on MayaFund
+			MinRuneForMayaFundDist:         100000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:             50,               // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:             150,              // Withdraw limit value for tier 2 (1.5%)
 			WithdrawLimitTier3:             450,              // Withdraw limit value for tier 3 (4.5%)
