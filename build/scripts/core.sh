@@ -237,10 +237,6 @@ enable_telemetry() {
   sed -i -e "s/prometheus-retention-time = 0/prometheus-retention-time = 600/g" ~/.thornode/config/app.toml
 }
 
-set_minimum_gas() {
-  sed -i -e 's/minimum-gas-prices = ""/minimum-gas-prices = 0/g' ~/.thornode/config/app.toml
-}
-
 gen_bnb_address() {
   if [ ! -f ~/.bond/private_key.txt ]; then
     echo "Generating BNB address"
@@ -266,8 +262,7 @@ gen_bnb_address() {
 deploy_eth_contract() {
   echo "Deploying eth contracts"
   until
-    curl -s "$1" >/dev/null &
-  do
+    curl -s "$1" >/dev/null 2>&1; do
     echo "Waiting for ETH node to be available ($1)"
     sleep 1
   done
@@ -287,8 +282,7 @@ set_eth_contract() {
 fetch_genesis() {
   echo "Fetching genesis from $1:$PORT_RPC"
   until
-    curl -s "$1:$PORT_RPC" >/dev/null &
-  do
+    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json
@@ -312,8 +306,7 @@ fetch_genesis_from_seeds() {
 
 fetch_node_id() {
   until
-    curl -s "$1:$PORT_RPC" >/dev/null &
-  do
+    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/status" | jq -r .result.node_info.id
@@ -349,7 +342,7 @@ create_thor_user() {
   SIGNER_SEED_PHRASE="$3"
 
   echo "Checking if THORNode Thor '$SIGNER_NAME' account exists"
-  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file >/dev/null &
+  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file >/dev/null 2>&1
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
     echo "Creating THORNode Thor '$SIGNER_NAME' account"

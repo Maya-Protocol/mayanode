@@ -348,7 +348,7 @@ services:
       - mocknet-cluster
     environment:
       NET: mocknet
-      CHAIN_ID: thorchain
+      CHAIN_ID: mayachain
       NODES: 1
       SEED: thorchain
       THOR_BLOCK_TIME: 5s

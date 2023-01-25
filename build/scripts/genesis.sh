@@ -11,7 +11,7 @@ NODES="${NODES:=1}"
 SEED="${SEED:=thornode}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
-CHAIN_ID=${CHAIN_ID:=thorchain}
+CHAIN_ID=${CHAIN_ID:=mayachain}
 
 # this is required as it need to run thornode init , otherwise tendermint related commant doesn't work
 if [ "$SEED" = "$(hostname)" ]; then
@@ -28,7 +28,7 @@ VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 NODE_ADDRESS=$(printf "%s\n" "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
 NODE_PUB_KEY=$(printf "%s\n" "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
-ADDRESS=$(pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
+ADDRESS=$(NET=$NET pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
 echo "Your BNB Address: $ADDRESS"
 
 mkdir -p /tmp/shared
@@ -148,9 +148,6 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     # enable telemetry through prometheus metrics endpoint
     enable_telemetry
-
-    # set the minimum gas to 0 rune
-    set_minimum_gas
 
     # enable internal traffic as well
     enable_internal_traffic
