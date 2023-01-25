@@ -326,14 +326,14 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	}
 
 	if err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune); err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to slash node account"))
+		return ErrInternal(err, "fail to slash node account")
 	}
 
 	provider := bp.Get(acc)
 
 	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+		return ErrInternal(err, "fail to get bond provider liquidity")
 	}
 
 	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
@@ -1282,6 +1282,7 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 	return gas, mayaGas
 }
 
+/*
 // getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
 func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
 	liquidityBond := cosmos.ZeroUint()
@@ -1308,7 +1309,9 @@ func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, a
 
 	return liquidityProvider, liquidityBond, nil
 }
+*/
 
+/*
 func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosmos.Uint, error) {
 	totalLiquidityBond := cosmos.ZeroUint()
 
@@ -1329,6 +1332,7 @@ func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosm
 	}
 	return totalLiquidityBond, nil
 }
+*/
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
 	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)

@@ -703,7 +703,7 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	pool := Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
-		Asset:        common.LUNAAsset,
+		Asset:        common.BNBAsset,
 		LPUnits:      cosmos.NewUint(200 * common.One),
 		Status:       PoolAvailable,
 		Decimals:     int64(6),
@@ -715,7 +715,7 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	// create a LP record that has pending asset
 	lpAddr := GetRandomBaseAddress()
 	c.Assert(addHandler.addLiquidity(ctx,
-		common.LUNAAsset,
+		common.BNBAsset,
 		cosmos.ZeroUint(),
 		cosmos.NewUint(339448125567),
 		lpAddr,
@@ -729,9 +729,9 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	msg2 := MsgWithdrawLiquidity{
 		WithdrawAddress: lpAddr,
 		BasisPoints:     cosmos.NewUint(10000),
-		Asset:           common.LUNAAsset,
+		Asset:           common.BNBAsset,
 		Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
-		WithdrawalAsset: common.LUNAAsset,
+		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
 	runeAmt, assetAmt, protectoinRuneAmt, unitsClaimed, _, err := withdrawV89(newctx, msg2, mgr)

@@ -26,14 +26,14 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
   init_chain "$NODE_ADDRESS"
 
   if [ "$PEER" != "none" ]; then
-    fetch_genesis $PEER
+    fetch_genesis "$PEER"
   fi
 
   if [ "$SEEDS" != "none" ]; then
-    fetch_genesis_from_seeds $SEEDS
+    fetch_genesis_from_seeds "$SEEDS"
 
     # add seeds tendermint config
-    seeds_list $SEEDS $CHAIN_ID
+    seeds_list "$SEEDS" "$CHAIN_ID"
   fi
 
   # enable telemetry through prometheus metrics endpoint
@@ -53,17 +53,20 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     gen_bnb_address
     ADDRESS=$(cat ~/.bond/address.txt)
 
-    # add liqudity for bond
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
+    # add liquidity for bond
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
-    sleep 30 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
 
-    "$(dirname "$0")/mock/add.sh" binance $PEER $ADDRESS $NODE_ADDRESS 1000000000000 BNB
-    sleep 20
+    sleep 40 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
+
+    until "$(dirname "$0")/mock/add.sh" binance "$PEER" "$ADDRESS" "$NODE_ADDRESS" 1000000000000 BNB; do
+      sleep 5
+    done
+    sleep 10 # wait for maya to process txin
 
     # bond our liquidity
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
@@ -71,7 +74,7 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 
     # set node keys
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block
@@ -86,7 +89,7 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
     EXTERNAL_IP=$NODE_IP_ADDRESS
     echo "This is your ip: $EXTERNAL_IP"
 
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-ip-address "$NODE_IP_ADDRESS" --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-ip-address "$NODE_IP_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
 
@@ -95,7 +98,7 @@ if [ ! -f ~/.thornode/config/genesis.json ]; then
 
     sleep 10 # wait for thorchain to commit a block
     # set node version
-    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-version --node tcp://$PEER:26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain set-version --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
 
@@ -112,7 +115,7 @@ else
 
   if [ "$SEEDS" != "none" ]; then
     # add seeds tendermint config
-    seeds_list $SEEDS $CHAIN_ID
+    seeds_list "$SEEDS" "$CHAIN_ID"
   fi
 fi
 

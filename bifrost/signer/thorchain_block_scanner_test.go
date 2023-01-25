@@ -120,7 +120,7 @@ func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
 		ChainID:         "thorchain",
 		ChainHost:       "localhost:" + s.rpcHost,
 		SignerName:      "bob",
-		SignerPasswd:    "password",
+		SignerPasswd:    "1passw0rd1",
 		ChainHomeFolder: s.thordir,
 	}
 
@@ -131,7 +131,7 @@ func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
-	s.storage, err = NewSignerStore("signer_data", "")
+	s.storage, err = NewSignerStore("signer_data", cfg.SignerPasswd)
 	c.Assert(err, IsNil)
 }
 

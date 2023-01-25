@@ -100,13 +100,6 @@ if [ "$VALIDATOR" = "true" ]; then
     DOGE_PROGRESS=$(calc_progress "$DOGE_SYNC_HEIGHT" "$DOGE_HEIGHT" "$DOGE_PROGRESS")
   fi
 
-  # calculate Terra chain sync progress
-  if [ -n "$TERRA_DAEMON_SERVICE_PORT_RPC" ]; then
-    TERRA_HEIGHT=$(curl -sL --fail -m 10 https://lcd.terra.dev/blocks/latest | jq -e -r ".block.header.height")
-    TERRA_SYNC_HEIGHT=$(curl -sL --fail -m 10 terra-daemon:"$TERRA_DAEMON_SERVICE_PORT_RPC"/status | jq -r ".result.sync_info.latest_block_height")
-    TERRA_PROGRESS=$(calc_progress "$TERRA_SYNC_HEIGHT" "$TERRA_HEIGHT")
-  fi
-
 fi
 
 # calculate THOR chain sync progress
@@ -165,8 +158,6 @@ BCH_HEIGHT=${BCH_HEIGHT:=0}
 BCH_SYNC_HEIGHT=${BCH_SYNC_HEIGHT:=0}
 DOGE_HEIGHT=${DOGE_HEIGHT:=0}
 DOGE_SYNC_HEIGHT=${DOGE_SYNC_HEIGHT:=0}
-TERRA_HEIGHT=${TERRA_HEIGHT:=0}
-TERRA_SYNC_HEIGHT=${TERRA_SYNC_HEIGHT:=0}
 
 echo
 printf "%-10s %-10s %-14s %-10s\n" CHAIN SYNC BEHIND TIP
@@ -178,8 +169,5 @@ printf "%-10s %-10s %-14s %-10s\n" THOR "$THOR_PROGRESS" "$(format_int $((THOR_S
 [ "$VALIDATOR" = "true" ] && printf "%-10s %-10s %-14s %-10s\n" BCH "$BCH_PROGRESS" "$(format_int $((BCH_SYNC_HEIGHT - BCH_HEIGHT)))" "$(format_int "$BCH_HEIGHT")"
 if [ "$VALIDATOR" = "true" ] && [ -n "$DOGECOIN_DAEMON_SERVICE_PORT_RPC" ]; then
   printf "%-10s %-10s %-14s %-10s\n" DOGE "$DOGE_PROGRESS" "$(format_int $((DOGE_SYNC_HEIGHT - DOGE_HEIGHT)))" "$(format_int "$DOGE_HEIGHT")"
-fi
-if [ "$VALIDATOR" = "true" ] && [ -n "$TERRA_DAEMON_SERVICE_PORT_RPC" ]; then
-  printf "%-10s %-10s %-14s %-10s\n" TERRA "$TERRA_PROGRESS" "$(format_int $((TERRA_SYNC_HEIGHT - TERRA_HEIGHT)))" "$(format_int "$TERRA_HEIGHT")"
 fi
 exit 0

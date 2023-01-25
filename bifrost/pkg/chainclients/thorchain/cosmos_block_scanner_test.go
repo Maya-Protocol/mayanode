@@ -1,26 +1,27 @@
-package terra
+package thorchain
 
 import (
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra/wasm"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
 
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
 	. "gopkg.in/check.v1"
 )
 
@@ -91,83 +92,71 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.TERRAChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	blockScanner := CosmosBlockScanner{cfg: cfg}
 
-	lunaToThorchain := int64(100)
-
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("uluna", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 1)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(20000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
 
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("uluna", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 2)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(20000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
 
 	// two blocks at half fee should average to 75% of last
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("uluna", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
 	})
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("uluna", ctypes.NewInt(10000))},
+		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(15000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 1500000))
 
 	// skip transactions with multiple coins
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("uluna", ctypes.NewInt(10000)),
-			ctypes.NewCoin("uusd", ctypes.NewInt(10000)),
+			ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
+			ctypes.NewCoin("deletethis", ctypes.NewInt(1000000)),
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(15000*lunaToThorchain))
-
-	// skip transactions with fees not in uluna
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit,
-		fee: ctypes.Coins{
-			ctypes.NewCoin("uusd", ctypes.NewInt(10000)),
-		},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(15000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
 
 	// skip transactions with zero fee
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("uusd", ctypes.NewInt(0)),
+			ctypes.NewCoin("rune", ctypes.NewInt(0)),
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(15000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
 
 	// ensure we only cache the transaction limit number of blocks
 	for i := 0; i < GasCacheTransactions; i++ {
 		blockScanner.updateGasCache(&MockFeeTx{
 			gas: GasLimit,
 			fee: ctypes.Coins{
-				ctypes.NewCoin("uluna", ctypes.NewInt(10000)),
+				ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
 			},
 		})
 	}
 	c.Check(len(blockScanner.feeCache), Equals, GasCacheTransactions)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(10000*lunaToThorchain))
+	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
 }
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.TERRAChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	mockRPC := NewMockTmServiceClient()
 
 	blockScanner := CosmosBlockScanner{
@@ -178,17 +167,18 @@ func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 	block, err := blockScanner.GetBlock(1)
 
 	c.Assert(err, IsNil)
-	c.Assert(len(block.Data.Txs), Equals, 3)
-	c.Assert(block.Header.Height, Equals, int64(6509672))
+	c.Assert(len(block.Data.Txs), Equals, 1)
+	c.Assert(block.Header.Height, Equals, int64(162))
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.TERRAChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	mockTmServiceClient := NewMockTmServiceClient()
+	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	registry := s.bridge.GetContext().InterfaceRegistry
-	registry.RegisterImplementations((*ctypes.Msg)(nil), &wasm.MsgExecuteContract{})
-	btypes.RegisterInterfaces(registry)
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
+
 	cdc := codec.NewProtoCodec(registry)
 
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -198,7 +188,7 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 		}
 		defer jsonFile.Close()
 
-		res, _ := ioutil.ReadAll(jsonFile)
+		res, _ := io.ReadAll(jsonFile)
 		if _, err := w.Write(res); err != nil {
 			c.Fatal("unable to write /block_result", err)
 		}
@@ -216,7 +206,7 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 		tmService: mockTmServiceClient,
 		txService: rpcClient,
 		cdc:       cdc,
-		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.TERRAChain.String()).Logger(),
+		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.THORChain.String()).Logger(),
 	}
 
 	block, err := blockScanner.GetBlock(1)
@@ -224,6 +214,10 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 
 	txInItems, err := blockScanner.processTxs(1, block.Data.Txs)
 	c.Assert(err, IsNil)
+
+	// Make sure AccAddress to String conversion is working
+	c.Assert(txInItems[0].Sender, Equals, "tthor18z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh")
+	c.Assert(txInItems[0].To, Equals, "tthor1xdmg4gfz8yvermj5yudn987nvs7f6zafq72m0q")
 
 	// proccessTxs should filter out everything besides the valid MsgSend
 	c.Assert(len(txInItems), Equals, 1)

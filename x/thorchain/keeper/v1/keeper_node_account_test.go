@@ -389,6 +389,7 @@ func (s *KeeperNodeAccountSuite) TestCalcNodeLiquidityBond(c *C) {
 	bp.Providers[1].Bonded = true
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
+	c.Assert(err, IsNil)
 	c.Assert(liquidityBond.Uint64(), Equals, uint64(4000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 
 	// should only take available pools into account

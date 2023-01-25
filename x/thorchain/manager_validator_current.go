@@ -169,6 +169,9 @@ func (vm *validatorMgrV87) splitNext(ctx cosmos.Context, nas NodeAccounts, asgar
 	// while still maintain that each asgard has the same number of members
 	sort.SliceStable(nas, func(i, j int) bool {
 		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[i])
+		if err != nil {
+			return false
+		}
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[j])
 		if err != nil {
 			return false
@@ -1339,6 +1342,9 @@ func (vm *validatorMgrV87) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 	// sort by bond size, descending
 	sort.SliceStable(ready, func(i, j int) bool {
 		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[i])
+		if err != nil {
+			return false
+		}
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
 		if err != nil {
 			return false

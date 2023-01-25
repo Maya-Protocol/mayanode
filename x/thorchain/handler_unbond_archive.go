@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 func (h UnBondHandler) validateV81(ctx cosmos.Context, msg MsgUnBond) error {
@@ -23,9 +24,8 @@ func (h UnBondHandler) validateV81(ctx cosmos.Context, msg MsgUnBond) error {
 		return cosmos.ErrUnknownRequest("cannot unbond while node is in active or ready status")
 	}
 
-	ygg := Vault{}
+	var ygg types.Vault
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -171,15 +171,17 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 					return ErrInternal(err, "fail to unbond")
 				}
-				removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String()))
+				if err = removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String())); err != nil {
+					return ErrInternal(err, "fail to remove bond address")
+				}
 			}
-
 		} else {
-
 			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
-			removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String()))
+			if err = removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String())); err != nil {
+				return ErrInternal(err, "fail to remove bond address")
+			}
 
 			// remove bond provider (if bond is now zero)
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
@@ -189,7 +191,7 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			provider := bp.Get(msg.BondProviderAddress)
 			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to get bond provider liquidity"))
+				return ErrInternal(err, "fail to get bond provider liquidity")
 			}
 			if !provider.IsEmpty() && providerBond.IsZero() {
 				if ok := bp.Remove(msg.BondProviderAddress); ok {
@@ -203,7 +205,9 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
-		removeBondAddress(ctx, h.mgr, common.Address(from.String()))
+		if err = removeBondAddress(ctx, h.mgr, common.Address(from.String())); err != nil {
+			return ErrInternal(err, "fail to remove bond address")
+		}
 	}
 
 	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())

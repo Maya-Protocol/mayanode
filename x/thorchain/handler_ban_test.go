@@ -20,7 +20,6 @@ type HandlerBanSuite struct{}
 type TestBanKeeper struct {
 	keeper.KVStoreDummy
 	bond      cosmos.Uint
-	bp        BondProviders
 	lp1       LiquidityProvider
 	lp2       LiquidityProvider
 	lp3       LiquidityProvider

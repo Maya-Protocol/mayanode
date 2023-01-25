@@ -19,8 +19,7 @@ func main() {
 	// Read in the configuration file for the sdk
 	nw := common.GetCurrentChainNetwork()
 	switch nw {
-	case common.TestNet:
-	case common.MockNet:
+	case common.MockNet, common.TestNet:
 		fmt.Println("THORChain testnet:")
 		config := cosmos.GetConfig()
 		config.SetBech32PrefixForAccount("tmaya", "tmayapub")
@@ -53,6 +52,7 @@ func main() {
 		common.BNBChain,
 		common.BTCChain,
 		common.ETHChain,
+		common.THORChain,
 	}
 
 	for _, chain := range chains {

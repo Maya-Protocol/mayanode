@@ -179,7 +179,7 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 		return ErrInternal(err, "fail to get total bond RUNE")
 	}
 
-	// Avoid overflow and substract the liquidity that is being used for bond to get Node Exclusive Liquidity (NEL)
+	// Avoid overflow and subtract the liquidity that is being used for bond to get Node Exclusive Liquidity (NEL)
 	totalNonNodeLiquidityRUNE, err := h.getTotalNonNodeLiquidityRUNE(ctx, msg.Asset)
 	if err != nil {
 		return ErrInternal(err, "fail to get total non node liquidity RUNE")

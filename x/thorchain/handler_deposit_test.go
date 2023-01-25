@@ -253,12 +253,12 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		validator       func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint)
 	}{
 		{
-			name:       "90 percent of thorname coins should go to reserve",
+			name:       "90 percent of gas coins should go to reserve",
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomBASEAssetAddress()
 				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
-				return NewMsgDeposit(common.Coins{coin}, "name:test:THOR:"+addr.String(), acctAddr)
+				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), acctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
 				c.Check(err, IsNil, Commentf(name))
@@ -266,16 +266,16 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			},
 		},
 		{
-			name:       "10 percent of thorname coins should go to maya fund",
+			name:       "10 percent of gas coins should go to maya fund",
 			moduleName: MayaFund,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomBASEAssetAddress()
 				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
-				return NewMsgDeposit(common.Coins{coin}, "name:test:THOR:"+addr.String(), mayaAcctAddr)
+				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), mayaAcctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
 				c.Check(err, IsNil, Commentf(name))
-				c.Assert(cosmos.NewUint(0).Add(mayaFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+				c.Assert(mayaFee.Amount.String(), Equals, balDelta.String(), Commentf(name))
 			},
 		},
 	}

@@ -223,6 +223,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	}
 	mgr.K = keeper
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
+	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
@@ -284,6 +285,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 
 	mgr.K = keeper
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
+	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	na.RequestedToLeave = true
 	tx := GetRandomTx()
@@ -859,7 +861,7 @@ func (s *HelperSuite) TestUpdateTxOutGas(c *C) {
 	mgr.Keeper().SetObservedTxInVoter(ctx, txVoter)
 
 	// Try to set new gas, should return error as TxOut InHash doesn't match
-	newGas := common.Gas{common.NewCoin(common.LUNAAsset, cosmos.NewUint(2000000))}
+	newGas := common.Gas{common.NewCoin(common.RUNEAsset, cosmos.NewUint(2000000))}
 	err := updateTxOutGas(ctx, mgr.K, txOut, newGas)
 	c.Assert(err.Error(), Equals, fmt.Sprintf("fail to find tx out in ObservedTxVoter %s", txOut.InHash))
 

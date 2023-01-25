@@ -11,7 +11,7 @@ NODES="${NODES:=1}"
 SEED="${SEED:=thornode}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
-CHAIN_ID=${CHAIN_ID:=thorchain}
+CHAIN_ID=${CHAIN_ID:=mayachain}
 
 # this is required as it need to run thornode init , otherwise tendermint related commant doesn't work
 if [ "$SEED" = "$(hostname)" ]; then
@@ -25,10 +25,10 @@ fi
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
 VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
-NODE_ADDRESS=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -a --keyring-backend file)
-NODE_PUB_KEY=$(printf "%s\n" $SIGNER_PASSWD | thornode keys show $SIGNER_NAME -p --keyring-backend file | thornode pubkey)
+NODE_ADDRESS=$(printf "%s\n" "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
+NODE_PUB_KEY=$(printf "%s\n" "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
-ADDRESS=$(pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
+ADDRESS=$(NET=$NET pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
 echo "Your BNB Address: $ADDRESS"
 
 mkdir -p /tmp/shared
@@ -90,7 +90,7 @@ if [ "$SEED" = "$(hostname)" ]; then
     if [ "$NET" = "mocknet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BNB.BNB" 8
-      add_lp "BNB.BNB" $NODE_ADDRESS $ADDRESS 100000000 $NODE_ADDRESS
+      add_lp "BNB.BNB" "$NODE_ADDRESS" "$ADDRESS" 100000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       # heimdall accounts
@@ -114,7 +114,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       reserve 22000000000000000
 
       # deploy eth contract
-      deploy_eth_contract $ETH_HOST
+      deploy_eth_contract "$ETH_HOST"
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
@@ -149,9 +149,6 @@ if [ "$SEED" = "$(hostname)" ]; then
     # enable telemetry through prometheus metrics endpoint
     enable_telemetry
 
-    # set the minimum gas to 0 rune
-    set_minimum_gas
-
     # enable internal traffic as well
     enable_internal_traffic
 
@@ -170,8 +167,8 @@ if [ "$SEED" != "$(hostname)" ]; then
     echo "Setting THORNode as peer not genesis"
 
     init_chain "$NODE_ADDRESS"
-    fetch_genesis $SEED
-    NODE_ID=$(fetch_node_id $SEED)
+    fetch_genesis "$SEED"
+    NODE_ID=$(fetch_node_id "$SEED")
     echo "NODE ID: $NODE_ID"
     peer_list "$NODE_ID" "$SEED"
 

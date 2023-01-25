@@ -70,7 +70,7 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		lp.AssetDepositValue = lp.AssetDepositValue.Add(common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceAsset))
 	}
 
-	// calculate any impermament loss protection or not
+	// calculate any impermanent loss protection or not
 	protectionRuneAmount := cosmos.ZeroUint()
 	extraUnits := cosmos.ZeroUint()
 	fullProtectionLine, err := mgr.Keeper().GetMimir(ctx, constants.FullImpLossProtectionBlocks.String())

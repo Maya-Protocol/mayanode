@@ -6,5 +6,3 @@ RUN apt-get update \
     curl git jq make protobuf-compiler xz-utils sudo python3-pip \
     && rm -rf /var/cache/apt/lists \
     && go install mvdan.cc/gofumpt@latest
-
-

@@ -83,6 +83,8 @@ services:
       THORNODE_API_ENABLE: "true"
       HARDFORK_BLOCK_HEIGHT: ${HARDFORK_BLOCK_HEIGHT:-}
       NEW_GENESIS_TIME: ${NEW_GENESIS_TIME:-}
+      SIGNER_NAME: thorchain
+      SIGNER_PASSWD: password
     ports:
       - 26657:26657
       - 26656:26656
@@ -128,7 +130,6 @@ services:
       BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
-      TERRA_HOST: ${TERRA_HOST:-http://terra:26657}
       THOR_BLOCK_TIME: ${THOR_BLOCK_TIME:-5s}
       BLOCK_SCANNER_BACKOFF: ${BLOCK_SCANNER_BACKOFF:-5s}
       PEER: ${PEER:-}
@@ -335,6 +336,40 @@ services:
     image: registry.gitlab.com/thorchain/bepswap/mock-binance
     ports:
       - 26660:26660
+
+  # ------------------------------ thorchain ------------------------------
+
+  thorchain:
+    image: registry.gitlab.com/thorchain/thornode:mocknet
+    restart: unless-stopped
+    hostname: thorchain # required for genesis.sh
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    environment:
+      NET: mocknet
+      CHAIN_ID: mayachain
+      NODES: 1
+      SEED: thorchain
+      THOR_BLOCK_TIME: 5s
+      THORNODE_API_ENABLE: "true"
+    ports:
+      - 26659:26659
+      - 26658:26658
+      - 1318:1318
+      - 6061:6061
+    entrypoint: /scripts/genesis.sh
+    command:
+      - thornode
+      - start
+      - --log_level
+      - info
+      - --log_format
+      - plain
+      - --rpc.laddr
+      - tcp://0.0.0.0:26659
+      - --p2p.laddr
+      - tcp://0.0.0.0:26658
 
   # ------------------------------ bitcoin ------------------------------
 

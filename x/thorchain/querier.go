@@ -618,6 +618,9 @@ func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, l
 	}
 
 	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAcc)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
 
 	if naBond.GT(bondHardCap) {
 		naBond = bondHardCap

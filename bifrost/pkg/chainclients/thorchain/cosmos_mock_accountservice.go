@@ -1,4 +1,4 @@
-package terra
+package thorchain
 
 import (
 	"context"

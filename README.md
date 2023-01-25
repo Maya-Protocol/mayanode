@@ -4,13 +4,13 @@
 [![coverage report](https://gitlab.com/mayachain/thornode/badges/develop/coverage.svg)](https://gitlab.com/mayachain/thornode/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/mayachain/thornode)](https://goreportcard.com/report/gitlab.com/mayachain/thornode)
 
-# THORChain
+# MAYAChain
 
 ---
 
 > **Mirror**
 >
-> This repo mirrors from THORChain Gitlab to Github.
+> This repo mirrors from MAYAChain Gitlab to Github.
 > To contribute, please contact the team and commit to the Gitlab repo:
 >
 > https://gitlab.com/mayachain/thornode
@@ -19,13 +19,13 @@
 
 ======================================
 
-THORChain is a decentralised liquidity network built with [CosmosSDK](cosmos.network).
+MAYAChain is a decentralised liquidity network built with [CosmosSDK](cosmos.network).
 
-## THORNodes
+## MAYANodes
 
-The THORNode software allows a node to join and service the network, which will run with a minimum of four nodes. The only limitation to the number of nodes that can participate is set by the `minimumBondAmount`, which is the minimum amount of capital required to join. Nodes are not permissioned; any node that can bond the required amount of capital can be scheduled to churn in.
+The MAYANode software allows a node to join and service the network, which will run with a minimum of four nodes. The only limitation to the number of nodes that can participate is set by the `minimumBondAmount`, which is the minimum amount of capital required to join. Nodes are not permissioned; any node that can bond the required amount of capital can be scheduled to churn in.
 
-THORChain comes to consensus about events observed on external networks via witness transactions from nodes. Swap and liquidity provision logic is then applied to these finalised events. Each event causes a state change in THORChain, and some events generate an output transaction which require assets to be moved (outgoing swaps or bond/liquidity withdrawals). These output transactions are then batched, signed by a threshold signature scheme protocol and broadcast back to the respective external network. The final gas fee on the network is then accounted for and the transaction complete.
+MAYAChain comes to consensus about events observed on external networks via witness transactions from nodes. Swap and liquidity provision logic is then applied to these finalised events. Each event causes a state change in MAYAChain, and some events generate an output transaction which require assets to be moved (outgoing swaps or bond/liquidity withdrawals). These output transactions are then batched, signed by a threshold signature scheme protocol and broadcast back to the respective external network. The final gas fee on the network is then accounted for and the transaction complete.
 
 This is described as a "1-way state peg", where only state enters the system, derived from external networks. There are no pegged tokens or 2-way pegs, because they are not necessary. On-chain Bitcoin can be swapped with on-chain Ethereum in the time it takes to finalise the confirmed event.
 
@@ -33,9 +33,9 @@ All funds in the system are fully accounted for and can be audited. All logic is
 
 ## Churn
 
-THORChain actively churns its validator set to prevent stagnation and capture, and ensure liveness in signing committees. Churning is also the mechanism by which the THORNode software can safely facilitate non-contentious upgrades.
+MAYAChain actively churns its validator set to prevent stagnation and capture, and ensure liveness in signing committees. Churning is also the mechanism by which the MAYANode software can safely facilitate non-contentious upgrades.
 
-Every 50000 blocks (3 days) THORChain will schedule the oldest and the most unreliable node to leave, and rotate in two new nodes. The next two nodes chosen are simply the nodes with the highest bond.
+Every 50000 blocks (3 days) MAYAChain will schedule the oldest and the most unreliable node to leave, and rotate in two new nodes. The next two nodes chosen are simply the nodes with the highest bond.
 
 During a churn event the following happens:
 
@@ -46,7 +46,7 @@ During a churn event the following happens:
 
 ## Bifröst
 
-The Bifröst faciliates connections with external networks, such as Binance Chain, Ethereum and Bitcoin. The Bifröst is generally well-abstracted, needing only minor changes between different chains. The Bifröst handles observations of incoming transactions, which are passed into THORChain via special witness transactions. The Bifröst also handles multi-party computation to sign outgoing transactions via a Genarro-Goldfeder TSS scheme. Only 2/3rds of nodes are required to be in each signing ceremony on a first-come-first-serve basis, and there is no log of who is present. In this way, each node maintains plausible deniabilty around involvement with every transaction.
+The Bifröst faciliates connections with external networks, such as Binance Chain, Ethereum and Bitcoin. The Bifröst is generally well-abstracted, needing only minor changes between different chains. The Bifröst handles observations of incoming transactions, which are passed into MAYAChain via special witness transactions. The Bifröst also handles multi-party computation to sign outgoing transactions via a Genarro-Goldfeder TSS scheme. Only 2/3rds of nodes are required to be in each signing ceremony on a first-come-first-serve basis, and there is no log of who is present. In this way, each node maintains plausible deniabilty around involvement with every transaction.
 
 ### Adding a New Chain
 
@@ -58,7 +58,7 @@ To remove a chain, nodes can stop witnessing it. If a super-majority of nodes do
 
 ## Transactions
 
-The THORChain facilitates the following transactions, which are made on external networks and replayed into the THORChain via witness transactions:
+The MAYAChain facilitates the following transactions, which are made on external networks and replayed into the MAYAChain via witness transactions:
 
 - **ADD LIQUIDITY**: Anyone can provide assets in pools. If the asset hasn't been seen before, a new pool is created.
 - **WITHDRAW LIQUIDITY**: Anyone who is providing liquidity can withdraw their claim on the pool.
@@ -100,11 +100,11 @@ The Total Reserve accumulates the `transactionFee`, which pays for outgoing gas 
 
 ## Governance
 
-There is strictly minimal goverance possible through THORNode software. Each THORNode can only generate valid blocks that is fully-compliant with the binary run by the super-majority.
+There is strictly minimal goverance possible through MAYANode software. Each MAYANode can only generate valid blocks that is fully-compliant with the binary run by the super-majority.
 
-The best way to apply changes to the system is to submit a THORChain Improvement Proposal (TIP) for testing, validation and discussion among the THORChain developer community. If the change is beneficial to the network, it can be merged into the binary. New nodes may opt to run this updated binary, signalling via a `semver` versioning scheme. Once the super-majority are on the same binary, the system will update automatically. Schema and logic changes can be applied via this approach.
+The best way to apply changes to the system is to submit a MAYAChain Improvement Proposal (TIP) for testing, validation and discussion among the MAYAChain developer community. If the change is beneficial to the network, it can be merged into the binary. New nodes may opt to run this updated binary, signalling via a `semver` versioning scheme. Once the super-majority are on the same binary, the system will update automatically. Schema and logic changes can be applied via this approach.
 
-Changes to the Bifröst may not need coordination, as long as the changes don't impact THORChain schema or logic, such as adding new chains.
+Changes to the Bifröst may not need coordination, as long as the changes don't impact MAYAChain schema or logic, such as adding new chains.
 
 Emergency changes to the protocol may be difficult to coordinate, since there is no ability to communicate with any of the nodes. The best way to handle an emergency is to invoke Ragnarök, simply by leaving the system. When the system falls below 4 nodes all funds are paid out and the system can be shut-down.
 
@@ -143,7 +143,7 @@ For development and running a full chain locally (your own separate network), us
 make run-mocknet
 ```
 
-See [build/docker/README.md](./build/docker/README.md) for more detailed documentation on the THORNode images and local mocknet environment.
+See [build/docker/README.md](./build/docker/README.md) for more detailed documentation on the MAYANode images and local mocknet environment.
 
 ### Simulate Local Churn
 
@@ -172,7 +172,7 @@ make cli-mocknet
 > thornode tx thorchain mimir CHURNINTERVAL 1000000 --from dog $TX_FLAGS
 ```
 
-See [build/docker/README.md](./build/docker/README.md) for more detailed documentation on the THORNode images and local mocknet environment.
+See [build/docker/README.md](./build/docker/README.md) for more detailed documentation on the MAYANode images and local mocknet environment.
 
 ### Format code
 
@@ -201,185 +201,7 @@ go get -u github.com/mitranim/gow
 make test-watch
 ```
 
-Ledger cli support:
-
-```bash
-cd cmd/thornode
-go build -tags cgo,ledger
-./thornode keys add ledger1 --ledger
-```
-
 ### How to contribute
 
-- Create an issue or find an existing issue on https://gitlab.com/mayachain/thornode/-/issues
-- About to work on an issue? Start a conversation at #Thornode channel on [discord](https://discord.gg/kvZhpEtHAw)
-- Assign the issue to yourself
-- Create a branch using the issue id, for example if the issue you are working on is 600, then create a branch call `600-issue` , this way , gitlab will link your PR with the issue
-- Raise a PR , Once your PR is ready for review , post a message in #Thornode channel in discord , tag `thornode-team` for review
-- Make sure the pipeline is green
-- Once PR get approved, you can merge it
+Check [contributing](./CONTRIBUTING.md)
 
-Current active branch is `develop` , so when you open PR , make sure your target branch is `develop`
-
-### Vulnerabilities and Bug Bounties
-
-If you find a vulnerability in THORNode, please submit it for a bounty according to these [guidelines](bugbounty.md).
-
-### the semantic version and release
-
-THORNode manage changelog entry the same way like gitlab, refer to (https://docs.gitlab.com/ee/development/changelog.html) for more detail. Once a merge request get merged into master branch,
-if the merge request upgrade the [version](https://gitlab.com/mayachain/thornode/-/blob/master/version), then a new release will be created automatically, and the repository will be tagged with
-the new version by the release tool.
-
-### How to generate a changelog entry
-
-A scripts/changelog is available to generate the changelog entry file automatically.
-
-Its simplest usage is to provide the value for title:
-
-```bash
-./scripts/changelog "my super amazing change"
-```
-
-At this point the script would ask you to select the category of the change (mapped to the type field in the entry):
-
-```bash
->> Please specify the category of your change:
-1. New feature
-2. Bug fix
-3. Feature change
-4. New deprecation
-5. Feature removal
-6. Security fix
-7. Performance improvement
-8. Other
-```
-
-The entry filename is based on the name of the current Git branch. If you run the command above on a branch called feature/hey-dz, it will generate a changelogs/unreleased/feature-hey-dz.yml file.
-
-The command will output the path of the generated file and its contents:
-
-```bash
-create changelogs/unreleased/my-feature.yml
----
-title: Hey DZ, I added a feature to GitLab!
-merge_request:
-author:
-type:
-```
-
-#### Arguments
-
-| Argument        | Shorthand | Purpose                                                                                                                 |
-| --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| --amend         |           | Amend the previous commit                                                                                               |
-| --force         | -f        | Overwrite an existing entry                                                                                             |
-| --merge-request | -m        | Set merge request ID                                                                                                    |
-| --dry-run       | -n        | Don’t actually write anything, just print                                                                               |
-| --git-username  | -u        | Use Git user.name configuration as the author                                                                           |
-| --type          | -t        | The category of the change, valid options are: added, fixed, changed, deprecated, removed, security, performance, other |
-| --help          | -h        | Print help message                                                                                                      |
-
-##### --amend
-
-You can pass the --amend argument to automatically stage the generated file and amend it to the previous commit.
-
-If you use --amend and don’t provide a title, it will automatically use the “subject” of the previous commit, which is the first line of the commit message:
-
-```bash
-$ git show --oneline
-ab88683 Added an awesome new feature to GitLab
-
-$ scripts/changelog --amend
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Added an awesome new feature to GitLab
-merge_request:
-author:
-type:
-```
-
-#### --force or -f
-
-Use --force or -f to overwrite an existing changelog entry if it already exists.
-
-```bash
-$ scripts/changelog 'Hey DZ, I added a feature to GitLab!'
-error changelogs/unreleased/feature-hey-dz.yml already exists! Use `--force` to overwrite.
-
-$ scripts/changelog 'Hey DZ, I added a feature to GitLab!' --force
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Hey DZ, I added a feature to GitLab!
-merge_request: 1983
-author:
-type:
-```
-
-####--merge-request or -m
-Use the --merge-request or -m argument to provide the merge_request value:
-
-```bash
-$ scripts/changelog 'Hey DZ, I added a feature to GitLab!' -m 1983
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Hey DZ, I added a feature to GitLab!
-merge_request: 1983
-author:
-type:
-```
-
-#### --dry-run or -n
-
-Use the --dry-run or -n argument to prevent actually writing or committing anything:
-
-```bash
-$ scripts/changelog --amend --dry-run
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Added an awesome new feature to GitLab
-merge_request:
-author:
-type:
-
-$ ls changelogs/unreleased/
-```
-
-#### --git-username or -u
-
-Use the --git-username or -u argument to automatically fill in the author value with your configured Git user.name value:
-
-```bash
-$ git config user.name
-Jane Doe
-
-$ scripts/changelog -u 'Hey DZ, I added a feature to GitLab!'
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Hey DZ, I added a feature to GitLab!
-merge_request:
-author: Jane Doe
-type:
-```
-
-#### --type or -t
-
-Use the --type or -t argument to provide the type value:
-
-```bash
-$ bin/changelog 'Hey DZ, I added a feature to GitLab!' -t added
-create changelogs/unreleased/feature-hey-dz.yml
----
-title: Hey DZ, I added a feature to GitLab!
-merge_request:
-author:
-type: added
-```
-
-## New Chain Integration
-
-The process to integrate a new chain into THORChain is multifaceted. As it requires changes to multiple repos in multiple languages (`golang`, `python`, and `javascript`).
-
-To learn more about how to add a new chain, follow [this doc](docs/newchain.md)
-To learn more about creating your own private chain as a testing and development environment, follow [this doc](docs/private_mock_chain.d)
-To learn more about creating your own private chain as a testing and development environment, follow [this doc](docs/private_mock_chain.d)

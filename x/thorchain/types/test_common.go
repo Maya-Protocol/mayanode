@@ -2,8 +2,8 @@
 package types
 
 import (
-	"io/ioutil"
 	"math/rand"
+	"os"
 	"path"
 	"runtime"
 	"strings"
@@ -79,12 +79,12 @@ func GetRandomObservedTx() ObservedTx {
 
 func GetRandomTxOutItem() TxOutItem {
 	return TxOutItem{
-		Chain:       common.TERRAChain,
-		ToAddress:   GetRandomTERRAAddress(),
+		Chain:       common.BNBChain,
+		ToAddress:   GetRandomBNBAddress(),
 		VaultPubKey: GetRandomPubKey(),
-		Coin:        common.NewCoin(common.LUNAAsset, cosmos.NewUint(100000)),
+		Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(100000)),
 		Memo:        "OUT:xyz",
-		MaxGas:      common.Gas{common.NewCoin(common.LUNAAsset, cosmos.NewUint(100))},
+		MaxGas:      common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
 		InHash:      GetRandomTxHash(),
 	}
 }
@@ -157,14 +157,6 @@ func GetRandomBNBAddress() common.Address {
 	str, _ := common.ConvertAndEncode("tbnb", crypto.AddressHash([]byte(name)))
 	bnb, _ := common.NewAddress(str)
 	return bnb
-}
-
-// GetRandomTERRAAddress will just create a random terra address used for test purpose
-func GetRandomTERRAAddress() common.Address {
-	name := common.RandStringBytesMask(10)
-	str, _ := common.ConvertAndEncode("terra", crypto.AddressHash([]byte(name)))
-	terra, _ := common.NewAddress(str)
-	return terra
 }
 
 func GetRandomBTCAddress() common.Address {
@@ -245,7 +237,7 @@ func MakeTestCodec() *codec.LegacyAmino {
 func GetCurrentVersion() semver.Version {
 	_, filename, _, _ := runtime.Caller(0)
 	dir := path.Join(path.Dir(filename), "../../..")
-	dat, err := ioutil.ReadFile(path.Join(dir, "version"))
+	dat, err := os.ReadFile(path.Join(dir, "version"))
 	if err != nil {
 		panic(err)
 	}

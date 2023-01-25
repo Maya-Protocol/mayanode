@@ -75,7 +75,9 @@ func (k KVStore) GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator {
 	return k.getIterator(ctx, prefixNetworkFee)
 }
 
-// Distribute the tokens that are in the MayaFund
+// Distribute the tokens that are in the MayaFund in MinRuneForMayaFundDist multiples, the rest
+// should stay on the MayaFund and should be distributed until it reaches another multiple.
+// Loss of precision in token.Amount is desired and expected.
 func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 	accounts := k.accountKeeper.GetAllAccounts(ctx)
 	mayaFundBalance := k.GetRuneBalanceOfModule(ctx, MayaFund)

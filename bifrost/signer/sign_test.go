@@ -140,7 +140,7 @@ func (s *SignSuite) SetUpSuite(c *C) {
 		ChainID:         "thorchain",
 		ChainHost:       "localhost:" + s.rpcHost,
 		SignerName:      "bob",
-		SignerPasswd:    "password",
+		SignerPasswd:    "1passw0rd1",
 		ChainHomeFolder: s.thordir,
 	}
 
@@ -151,7 +151,7 @@ func (s *SignSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
-	s.storage, err = NewSignerStore("", "")
+	s.storage, err = NewSignerStore("", cfg.SignerPasswd)
 	c.Assert(err, IsNil)
 }
 
@@ -322,7 +322,7 @@ func (s *SignSuite) TestProcess(c *C) {
 		SignerDbPath: filepath.Join(os.TempDir(), "/var/data/bifrost/signer"),
 		BlockScanner: config.BlockScannerConfiguration{
 			RPCHost:                    "127.0.0.1:" + s.rpcHost,
-			ChainID:                    "ThorChain",
+			ChainID:                    "thorchain",
 			StartBlockHeight:           1,
 			EnforceBlockHeight:         true,
 			BlockScanProcessors:        1,
