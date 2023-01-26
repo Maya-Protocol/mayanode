@@ -5,7 +5,7 @@
 #
 # Build
 
-FROM registry.gitlab.com/mayachain/thornode:builder-v2@sha256:eacd3f692888d6a25ebccdd58bc4538e121a9b139aa5854c6be362aea31df3da as build
+FROM registry.gitlab.com/mayachain/thornode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f as build
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
