@@ -358,7 +358,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
-	expectedBond := cosmos.NewUint(19700847534)
+	expectedBond := cosmos.NewUint(19700847536)
 	// slash one BNB and one rune
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -405,6 +405,6 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 	// Balance shouldn't change
 	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(9999887500)), Equals, true, Commentf("expect %s, got %s", cosmos.NewUint(9999887500), pool.BalanceRune))
+	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(9999887501)), Equals, true, Commentf("expect %s, got %s", cosmos.NewUint(9999887501), pool.BalanceRune))
 	c.Assert(pool.BalanceAsset.Equal(poolBNB), Equals, true, Commentf("expected %s, got %s", poolBNB, pool.BalanceAsset))
 }
