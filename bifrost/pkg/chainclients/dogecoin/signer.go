@@ -21,22 +21,21 @@ import (
 	"github.com/hashicorp/go-multierror"
 	txscript "gitlab.com/thorchain/bifrost/dogd-txscript"
 
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/bifrost/tss"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/bifrost/tss"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (
 	// SatsPervBytes it should be enough , this one will only be used if signer can't find any previous UTXO , and fee info from local storage.
 	SatsPervBytes = 25
 	// MinUTXOConfirmation UTXO that has less confirmation then this will not be spent , unless it is yggdrasil
-	MinUTXOConfirmation        = 1
-	defaultMaxDOGEFeeRate      = dogutil.SatoshiPerBitcoin * 10
-	maxUTXOsToSpend            = 10
-	minSpendableUTXOAmountSats = 100000000 // If UTXO is less than this , it will not observed , and will not spend it either
+	MinUTXOConfirmation   = 1
+	defaultMaxDOGEFeeRate = dogutil.SatoshiPerBitcoin * 10
+	maxUTXOsToSpend       = 10
 )
 
 func getDOGEPrivateKey(key cryptotypes.PrivKey) (*btcec.PrivateKey, error) {
@@ -124,7 +123,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, total float64) ([]btcjson.
 		return utxos[i].TxID < utxos[j].TxID
 	})
 	var toSpend float64
-	minUTXOAmt := dogutil.Amount(minSpendableUTXOAmountSats).ToBTC()
+	minUTXOAmt := dogutil.Amount(c.chain.DustThreshold().Uint64()).ToBTC()
 	for _, item := range utxos {
 		if !c.isValidUTXO(item.ScriptPubKey) {
 			c.logger.Info().Msgf("invalid UTXO , can't spent it")
@@ -486,6 +485,12 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	if err != nil {
 		if rpcErr, ok := err.(*btcjson.RPCError); ok && rpcErr.Code == btcjson.ErrRPCTxAlreadyInChain {
 			// this means the tx had been broadcast to chain, it must be another signer finished quicker then us
+			// save tx id to block meta in case we need to errata later
+			c.logger.Info().Str("hash", redeemTx.TxHash().String()).Msg("broadcast to DOGE chain by another node")
+			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), redeemTx.TxHash().String()); err != nil {
+				c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
+			}
+
 			return redeemTx.TxHash().String(), nil
 		}
 

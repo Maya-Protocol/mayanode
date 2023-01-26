@@ -3,10 +3,10 @@ package thorchain
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type NetworkManagerV76TestSuite struct{}
@@ -32,7 +32,7 @@ func (s *NetworkManagerV76TestSuite) TestRagnarokChain(c *C) {
 	yggVault.Type = YggdrasilVault
 	yggVault.Coins = common.Coins{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(3*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(300*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(300*common.One)),
 	}
 
 	btcPool := NewPool()
@@ -47,7 +47,7 @@ func (s *NetworkManagerV76TestSuite) TestRagnarokChain(c *C) {
 	bnbPool.BalanceAsset = cosmos.NewUint(10 * common.One)
 	bnbPool.LPUnits = cosmos.NewUint(1600)
 
-	addr := GetRandomRUNEAddress()
+	addr := GetRandomBASEAssetAddress()
 	lps := LiquidityProviders{
 		{
 			RuneAddress:       addr,
@@ -60,7 +60,7 @@ func (s *NetworkManagerV76TestSuite) TestRagnarokChain(c *C) {
 			RuneDepositValue:  cosmos.ZeroUint(),
 		},
 		{
-			RuneAddress:       GetRandomRUNEAddress(),
+			RuneAddress:       GetRandomBASEAssetAddress(),
 			AssetAddress:      GetRandomBTCAddress(),
 			LastAddHeight:     10,
 			Units:             btcPool.LPUnits.QuoUint64(2),
@@ -170,13 +170,31 @@ func (s *NetworkManagerV76TestSuite) TestUpdateNetwork(c *C) {
 
 	c.Assert(vaultMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 	// add bond
-	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
-	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
+	na1 := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(na1.NodeAddress)
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BNBAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
+	c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
+	c.Assert(helper.Keeper.SetNodeAccount(ctx, na1), IsNil)
+
+	na2 := GetRandomValidatorNode(NodeActive)
+	bp = NewBondProviders(na2.NodeAddress)
+	acc, err = na2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BNBAsset, na2.BondAddress, na2, cosmos.NewUint(100*common.One))
+	c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
+	c.Assert(helper.Keeper.SetNodeAccount(ctx, na2), IsNil)
+
 	c.Assert(vaultMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	// fail to get total liquidity fee should result an error
 	helper.failGetTotalLiquidityFee = true
-	if common.RuneAsset().Equals(common.RuneNative) {
+	if common.BaseAsset().Equals(common.BaseNative) {
 		FundModule(c, ctx, helper, ReserveName, 100)
 	}
 	c.Assert(vaultMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), NotNil)
@@ -307,7 +325,15 @@ func (*NetworkManagerV76TestSuite) TestGetTotalActiveBond(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(bond.Equal(cosmos.ZeroUint()), Equals, true)
 	helper.failToListActiveAccounts = false
-	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
+	na := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
+	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
 	bond, err = vaultMgr.getTotalActiveBond(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(bond.Uint64() > 0, Equals, true)

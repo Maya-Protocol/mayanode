@@ -9,9 +9,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // TssKeysignHandler is design to process MsgTssKeysignFail
@@ -171,6 +171,7 @@ func (h TssKeysignHandler) handleV1(ctx cosmos.Context, msg MsgTssKeysignFail) (
 	ctx.Logger().Info("has tss keysign consensus!!")
 
 	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
+	// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
 	voter.Signers = nil
 	h.mgr.Keeper().SetTssKeysignFailVoter(ctx, voter)
 

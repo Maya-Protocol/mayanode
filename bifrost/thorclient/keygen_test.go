@@ -8,9 +8,9 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type KeygenSuite struct {
@@ -49,8 +49,8 @@ func (s *KeygenSuite) TestGetKeygen(c *C) {
 	// GENERATE SIGNATURE
 	// block := types.NewKeygenBlock(1718)
 	// members := []string{
-	// 	"tthorpub1addwnpepq2kdyjkm6y9aa3kxl8wfaverka6pvkek2ygrmhx6sj3ec6h0fegws6fcmjl",
-	// 	"tthorpub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv",
+	// 	"tmayapub1addwnpepq2kdyjkm6y9aa3kxl8wfaverka6pvkek2ygrmhx6sj3ec6h0fegwsuewymv",
+	// 	"tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l",
 	// }
 	// keygen, err := types.NewKeygen(1718, members, types.KeygenType_AsgardKeygen)
 	// keygen.ID = common.TxID("FEDA8BEDB84117C3EF6BEDA1A2639C11D73724AD0E85268E86CADEA13089E400")
@@ -65,7 +65,7 @@ func (s *KeygenSuite) TestGetKeygen(c *C) {
 	// fmt.Printf("KEYGEN1: %+v\n", block)
 
 	pk := types.GetRandomPubKey()
-	expectedKey, err := common.NewPubKey("tthorpub1addwnpepq2kdyjkm6y9aa3kxl8wfaverka6pvkek2ygrmhx6sj3ec6h0fegws6fcmjl")
+	expectedKey, err := common.NewPubKey("tmayapub1addwnpepq2kdyjkm6y9aa3kxl8wfaverka6pvkek2ygrmhx6sj3ec6h0fegwsuewymv")
 	c.Assert(err, IsNil)
 	keygenBlock, err := s.bridge.GetKeygenBlock(1718, pk.String())
 	c.Assert(err, IsNil)

@@ -30,8 +30,8 @@ import (
 	"github.com/tendermint/tendermint/libs/log"
 	dbm "github.com/tendermint/tm-db"
 
-	"gitlab.com/thorchain/thornode/app"
-	"gitlab.com/thorchain/thornode/app/params"
+	"gitlab.com/mayachain/thornode/app"
+	"gitlab.com/mayachain/thornode/app/params"
 )
 
 // NewRootCmd creates a new root command for simd. It is called once in the
@@ -211,7 +211,7 @@ func createSimappAndExport(
 ) (servertypes.ExportedApp, error) {
 	encCfg := app.MakeEncodingConfig() // Ideally, we would reuse the one created by NewRootCmd.
 	encCfg.Marshaler = codec.NewProtoCodec(encCfg.InterfaceRegistry)
-	var a *app.THORChainApp
+	var a *app.BASEChainApp
 	if height != -1 {
 		a = app.New(appName, logger, db, traceStore, false, map[int64]bool{}, cast.ToString(appOpts.Get(flags.FlagHome)), uint(1), encCfg, false)
 

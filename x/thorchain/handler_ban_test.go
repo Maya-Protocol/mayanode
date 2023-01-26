@@ -7,10 +7,10 @@ import (
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 var _ = Suite(&HandlerBanSuite{})
@@ -19,13 +19,21 @@ type HandlerBanSuite struct{}
 
 type TestBanKeeper struct {
 	keeper.KVStoreDummy
-	ban     BanVoter
-	toBan   NodeAccount
-	banner1 NodeAccount
-	banner2 NodeAccount
-	network Network
-	err     error
-	modules map[string]int64
+	bond      cosmos.Uint
+	lp1       LiquidityProvider
+	lp2       LiquidityProvider
+	lp3       LiquidityProvider
+	pool      Pool
+	ban       BanVoter
+	toBan     NodeAccount
+	toBanBP   BondProviders
+	banner1   NodeAccount
+	banner1BP BondProviders
+	banner2   NodeAccount
+	banner2BP BondProviders
+	network   Network
+	err       error
+	modules   map[string]int64
 }
 
 func (k *TestBanKeeper) SendFromModuleToModule(_ cosmos.Context, from, to string, coins common.Coins) error {
@@ -84,10 +92,94 @@ func (k *TestBanKeeper) SetBanVoter(_ cosmos.Context, ban BanVoter) {
 	k.ban = ban
 }
 
+func (k *TestBanKeeper) CalcNodeLiquidityBond(_ cosmos.Context, _ NodeAccount) (cosmos.Uint, error) {
+	return k.bond, nil
+}
+
+func (k *TestBanKeeper) SetBondProviders(ctx cosmos.Context, bp BondProviders) error {
+	if k.toBan.NodeAddress.Equals(bp.NodeAddress) {
+		k.toBanBP = bp
+	}
+	if k.banner1.NodeAddress.Equals(bp.NodeAddress) {
+		k.banner1BP = bp
+	}
+	if k.banner2.NodeAddress.Equals(bp.NodeAddress) {
+		k.banner2BP = bp
+	}
+
+	return nil
+}
+
+func (k *TestBanKeeper) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error) {
+	if k.toBan.NodeAddress.Equals(add) {
+		return k.toBanBP, nil
+	}
+	if k.banner1.NodeAddress.Equals(add) {
+		return k.banner1BP, nil
+	}
+	if k.banner2.NodeAddress.Equals(add) {
+		return k.banner2BP, nil
+	}
+	return NewBondProviders(add), nil
+}
+
+func (k *TestBanKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
+	if lp.RuneAddress.Equals(k.lp1.RuneAddress) {
+		k.lp1 = lp
+	}
+	if lp.RuneAddress.Equals(k.lp2.RuneAddress) {
+		k.lp2 = lp
+	}
+	if lp.RuneAddress.Equals(k.lp3.RuneAddress) {
+		k.lp3 = lp
+	}
+}
+
+func (k *TestBanKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+	if k.lp1.RuneAddress.Equals(addr) {
+		return k.lp1, nil
+	}
+	if k.lp2.RuneAddress.Equals(addr) {
+		return k.lp2, nil
+	}
+	if k.lp3.RuneAddress.Equals(addr) {
+		return k.lp3, nil
+	}
+	return LiquidityProvider{}, nil
+}
+
+func (k *TestBanKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	if k.lp1.RuneAddress.Equals(addr) {
+		return LiquidityProviders{k.lp1}, nil
+	}
+	if k.lp2.RuneAddress.Equals(addr) {
+		return LiquidityProviders{k.lp2}, nil
+	}
+	if k.lp3.RuneAddress.Equals(addr) {
+		return LiquidityProviders{k.lp3}, nil
+	}
+	return LiquidityProviders{}, nil
+}
+
+func (k *TestBanKeeper) GetPool(_ cosmos.Context, _ common.Asset) (Pool, error) {
+	return k.pool, nil
+}
+
+func (k *TestBanKeeper) SetPool(_ cosmos.Context, pool Pool) error {
+	k.pool = pool
+	return nil
+}
+
 func (s *HandlerBanSuite) TestValidate(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	toBan := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(toBan.NodeAddress)
+	acc, err := toBan.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+
 	banner1 := GetRandomValidatorNode(NodeActive)
 	banner2 := GetRandomValidatorNode(NodeActive)
 
@@ -95,12 +187,13 @@ func (s *HandlerBanSuite) TestValidate(c *C) {
 		toBan:   toBan,
 		banner1: banner1,
 		banner2: banner2,
+		bond:    cosmos.NewUint(100 * common.One),
 	}
 
 	handler := NewBanHandler(NewDummyMgrWithKeeper(keeper))
 	// happy path
 	msg := NewMsgBan(toBan.NodeAddress, banner1.NodeAddress)
-	err := handler.validate(ctx, *msg)
+	err = handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
 	// invalid msg
@@ -114,37 +207,82 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	minBond := constAccessor.GetInt64Value(constants.MinimumBondInRune)
 
+	bond := cosmos.NewUint(uint64(minBond))
 	toBan := GetRandomValidatorNode(NodeActive)
-	toBan.Bond = cosmos.NewUint(uint64(minBond))
+	toBanBP := NewBondProviders(toBan.NodeAddress)
+	acc, err := toBan.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	toBanBP.Providers = append(toBanBP.Providers, NewBondProvider(acc))
+	toBanBP.Providers[0].Bonded = true
+
 	banner1 := GetRandomValidatorNode(NodeActive)
-	banner1.Bond = cosmos.NewUint(uint64(minBond))
+	banner1BP := NewBondProviders(banner1.NodeAddress)
+	acc, err = banner1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	banner1BP.Providers = append(banner1BP.Providers, NewBondProvider(acc))
+	banner1BP.Providers[0].Bonded = true
+
 	banner2 := GetRandomValidatorNode(NodeActive)
-	banner2.Bond = cosmos.NewUint(uint64(minBond))
+	banner2BP := NewBondProviders(banner2.NodeAddress)
+	acc, err = banner2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	banner2BP.Providers = append(banner2BP.Providers, NewBondProvider(acc))
+	banner2BP.Providers[0].Bonded = true
 
 	keeper := &TestBanKeeper{
-		ban:     NewBanVoter(toBan.NodeAddress),
-		toBan:   toBan,
-		banner1: banner1,
-		banner2: banner2,
+		ban:       NewBanVoter(toBan.NodeAddress),
+		toBan:     toBan,
+		toBanBP:   toBanBP,
+		banner1:   banner1,
+		banner1BP: banner1BP,
+		banner2:   banner2,
+		banner2BP: banner2BP,
+		lp1: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        bond,
+			RuneAddress:  common.Address(toBan.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
+		lp2: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        bond,
+			RuneAddress:  common.Address(banner1.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
+		lp3: LiquidityProvider{
+			Asset:        common.BNBAsset,
+			Units:        bond,
+			RuneAddress:  common.Address(banner2.BondAddress.String()),
+			AssetAddress: GetRandomBNBAddress(),
+		},
+		pool: Pool{
+			Asset:        common.BNBAsset,
+			LPUnits:      bond.MulUint64(3),
+			Status:       PoolAvailable,
+			BalanceRune:  bond.MulUint64(3),
+			BalanceAsset: bond.MulUint64(3),
+		},
+		bond:    bond,
 		network: NewNetwork(),
 		modules: make(map[string]int64),
 	}
 
-	handler := NewBanHandler(NewDummyMgrWithKeeper(keeper))
+	mgr := NewDummyMgrWithKeeper(keeper)
+	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
+	handler := NewBanHandler(mgr)
 
 	// ban with banner 1
 	msg := NewMsgBan(toBan.NodeAddress, banner1.NodeAddress)
-	_, err := handler.handle(ctx, *msg)
+	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	c.Check(int64(keeper.banner1.Bond.Uint64()), Equals, int64(99900000))
+	c.Check(int64(keeper.lp2.Units.Uint64()), Equals, int64(99900000))
 	c.Check(keeper.modules[ReserveName], Equals, int64(100000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, false)
 	c.Check(keeper.ban.Signers, HasLen, 1)
-
 	// ensure banner 1 can't ban twice
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	c.Check(int64(keeper.banner1.Bond.Uint64()), Equals, int64(99900000))
+	c.Check(int64(keeper.lp2.Units.Uint64()), Equals, int64(99900000))
 	c.Check(keeper.modules[ReserveName], Equals, int64(100000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, false)
 	c.Check(keeper.ban.Signers, HasLen, 1)
@@ -153,7 +291,7 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 	msg = NewMsgBan(toBan.NodeAddress, banner2.NodeAddress)
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	c.Check(int64(keeper.banner2.Bond.Uint64()), Equals, int64(99900000))
+	c.Check(int64(keeper.lp3.Units.Uint64()), Equals, int64(99900000))
 	c.Check(keeper.modules[ReserveName], Equals, int64(200000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, true)
 	c.Check(keeper.toBan.LeaveScore, Equals, uint64(1))

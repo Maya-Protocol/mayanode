@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 var mimirStopFundYggdrasil = `StopFundYggdrasil`
@@ -74,7 +74,11 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	for _, na := range nodeAccs {
-		totalBond = totalBond.Add(na.Bond)
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return err
+		}
+		totalBond = totalBond.Add(naBond)
 	}
 
 	// We don't want to check all Yggdrasil pools every time THORNode run this
@@ -88,7 +92,13 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	if minBond < 0 || err != nil {
 		minBond = mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 	}
-	if na.Bond.LT(cosmos.NewUint(uint64(minBond))) {
+
+	naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
+	if err != nil {
+		return err
+	}
+
+	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return nil
 	}
 
@@ -149,7 +159,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 		minRuneDepth = mgr.GetConstants().GetInt64Value(constants.PoolDepthForYggFundingMin)
 	}
 
-	targetCoins, err := ymgr.calcTargetYggCoins(pools, ygg, na.Bond, totalBond, cosmos.NewUint(uint64(yggFundLimit)), cosmos.NewUint(uint64(minRuneDepth)))
+	targetCoins, err := ymgr.calcTargetYggCoins(pools, ygg, naBond, totalBond, cosmos.NewUint(uint64(yggFundLimit)), cosmos.NewUint(uint64(minRuneDepth)))
 	if err != nil {
 		return err
 	}
@@ -403,7 +413,12 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 		if na.Status != NodeDisabled {
 			continue
 		}
-		if na.Bond.IsZero() {
+
+		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return err
+		}
+		if naBond.IsZero() {
 			continue
 		}
 
@@ -436,7 +451,7 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 
 func (ymgr YggMgrV79) slash(ctx cosmos.Context, slasher Slasher, mgr Manager, pk common.PubKey, ygg Vault) error {
 	ctx.Logger().Info(fmt.Sprintf("slash, node account %s churned out , but fail to return yggdrasil fund", pk.String()), "coins", ygg.Coins.String())
-	err := slasher.SlashVault(ctx, pk, ygg.Coins, mgr)
+	err := slasher.SlashVaultToLP(ctx, pk, ygg.Coins, mgr)
 	ygg.SubFunds(ygg.Coins)
 	if err := ymgr.keeper.SetVault(ctx, ygg); err != nil {
 		return fmt.Errorf("fail to save yggdrasil vault: %w", err)

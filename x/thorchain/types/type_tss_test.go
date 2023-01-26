@@ -5,7 +5,7 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type TypeTssSuite struct{}
@@ -64,7 +64,7 @@ func (s *TypeTssSuite) TestChainConsensus(c *C) {
 			common.BTCChain.String(),
 			common.ETHChain.String(), // 2 ETH chains
 			common.ETHChain.String(),
-			common.THORChain.String(), // 1 THOR chain and partridge in a pear tree
+			common.BASEChain.String(), // 1 THOR chain and partridge in a pear tree
 		},
 	}
 

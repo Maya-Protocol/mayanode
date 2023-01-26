@@ -26,20 +26,20 @@ import (
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
 
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/signercache"
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/bifrost/tss"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/bifrost/tss"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // BlockCacheSize the number of block meta that get store in storage.
@@ -864,7 +864,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 		if txInItem.Coins.IsEmpty() {
 			continue
 		}
-		if txInItem.Coins[0].Amount.LTE(cosmos.NewUint(minSpendableUTXOAmountSats)) {
+		if txInItem.Coins[0].Amount.LTE(c.chain.DustThreshold()) {
 			continue
 		}
 		exist, err := c.blockMetaAccessor.TryAddToObservedTxCache(txInItem.Tx)
@@ -897,7 +897,6 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 // Rules to ignore a tx are:
 // - count vouts > 4
 // - count vouts with coins (value) > 2
-//
 func (c *Client) ignoreTx(tx *btcjson.TxRawResult) bool {
 	if len(tx.Vin) == 0 || len(tx.Vout) == 0 || len(tx.Vout) > 4 {
 		return true

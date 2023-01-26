@@ -3,12 +3,13 @@ package thorchain
 import (
 	"errors"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerDonateSuite struct{}
@@ -19,6 +20,7 @@ type HandlerDonateTestHelper struct {
 	keeper.Keeper
 	failToGetPool  bool
 	failToSavePool bool
+	mimirChange    bool
 }
 
 func NewHandlerDonateTestHelper(k keeper.Keeper) *HandlerDonateTestHelper {
@@ -39,6 +41,25 @@ func (h *HandlerDonateTestHelper) SetPool(ctx cosmos.Context, p Pool) error {
 		return errKaboom
 	}
 	return h.Keeper.SetPool(ctx, p)
+}
+
+func (h *HandlerDonateTestHelper) GetMimir(_ sdk.Context, key string) (int64, error) {
+	if h.mimirChange {
+		return 1000, nil
+	}
+	return 0, nil
+}
+
+func getLPs(c *C, k keeper.Keeper, ctx cosmos.Context) LiquidityProviders {
+	var lps LiquidityProviders
+	iterator := k.GetLiquidityProviderIterator(ctx, common.BNBAsset)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var lp LiquidityProvider
+		k.Cdc().MustUnmarshal(iterator.Value(), &lp)
+		lps = append(lps, lp)
+	}
+	return lps
 }
 
 func (HandlerDonateSuite) TestDonate(c *C) {
@@ -112,5 +133,164 @@ func (HandlerDonateSuite) TestHandleMsgDonateValidation(c *C) {
 	for _, item := range testCases {
 		_, err := donateHandler.Run(w.ctx, item.msg)
 		c.Check(errors.Is(err, item.expectedErr), Equals, true, Commentf("name:%s", item.name))
+	}
+}
+
+func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
+	w := getHandlerTestWrapper(c, 10, false, false)
+	testKeeper := NewHandlerDonateTestHelper(w.keeper)
+	testKeeper.mimirChange = true
+
+	// Set pool
+	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	p.Asset = common.BNBAsset
+	p.Status = PoolStaged
+	p.BalanceRune = cosmos.NewUint(common.One)
+	p.BalanceAsset = cosmos.NewUint(common.One)
+	p.LPUnits = cosmos.NewUint(common.One)
+	p.PendingInboundAsset = cosmos.NewUint(40 * common.One)
+	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
+
+	// Set LP's
+	for i := 0; i < 4; i++ {
+		na := GetRandomValidatorNode(NodeActive)
+		c.Assert(testKeeper.SetNodeAccount(w.ctx, na), IsNil)
+
+		btcProvider := NewBondProvider(GetRandomBech32Addr())
+		btcProvider.Bonded = true
+		bnbProvider := NewBondProvider(GetRandomBech32Addr())
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = []BondProvider{
+			btcProvider,
+			bnbProvider,
+		}
+		c.Assert(testKeeper.SetBondProviders(w.ctx, bp), IsNil)
+
+		btcLP := LiquidityProvider{
+			Asset:        common.BNBAsset,
+			RuneAddress:  common.Address(btcProvider.BondAddress.String()),
+			AssetAddress: GetRandomBTCAddress(),
+			PendingAsset: cosmos.NewUint(10 * common.One),
+			PendingRune:  cosmos.ZeroUint(),
+			Units:        cosmos.ZeroUint(),
+		}
+		testKeeper.SetLiquidityProvider(w.ctx, btcLP)
+	}
+
+	lps := getLPs(c, testKeeper, w.ctx)
+
+	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
+	for _, lp := range lps {
+		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
+		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.Units.IsZero(), Equals, true)
+	}
+
+	mgr := NewDummyMgrWithKeeper(testKeeper)
+	donateHandler := NewDonateHandler(mgr)
+	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
+
+	// Pool != PoolAvailable should return an error
+	_, err = donateHandler.Run(w.ctx, msg)
+	c.Assert(err, Equals, errInvalidPoolStatus)
+
+	// Set pool as PoolAvailable
+	p.Status = PoolAvailable
+	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
+	_, err = donateHandler.Run(w.ctx, msg)
+	c.Assert(err, IsNil)
+
+	lps = getLPs(c, testKeeper, w.ctx)
+
+	// After we donate we should have something on RuneDepositValue, AssetDepositValue and Units. PendingRune and PendingAsset should now be zero.
+	for _, lp := range lps {
+		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingAsset.IsZero(), Equals, true)
+		c.Assert(lp.RuneDepositValue.IsZero(), Equals, false)
+		c.Assert(lp.AssetDepositValue.IsZero(), Equals, false)
+		c.Assert(lp.Units.IsZero(), Equals, false)
+	}
+
+	// Check that the pool is updated with the 10*common.One pending asset from lp
+	p, err = testKeeper.GetPool(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Assert(p.LPUnits.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.BalanceRune.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.BalanceAsset.GT(cosmos.NewUint(common.One)), Equals, true)
+	c.Assert(p.PendingInboundAsset.Equal(cosmos.NewUint(30*common.One)), Equals, true)
+}
+
+func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
+	w := getHandlerTestWrapper(c, 10, false, false)
+	testKeeper := NewHandlerDonateTestHelper(w.keeper)
+	testKeeper.mimirChange = true
+
+	// Set pool
+	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	p.Asset = common.BNBAsset
+	p.BalanceRune = cosmos.NewUint(common.One)
+	p.BalanceAsset = cosmos.NewUint(common.One)
+	p.LPUnits = cosmos.NewUint(common.One)
+	p.PendingInboundAsset = cosmos.NewUint(40 * common.One)
+	p.Status = PoolAvailable
+	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
+
+	// Set LP's
+	for i := 0; i < 4; i++ {
+		na := GetRandomValidatorNode(NodeActive)
+		c.Assert(testKeeper.SetNodeAccount(w.ctx, na), IsNil)
+
+		btcProvider := NewBondProvider(GetRandomBech32Addr())
+		btcProvider.Bonded = true
+		bnbProvider := NewBondProvider(GetRandomBech32Addr())
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = []BondProvider{
+			btcProvider,
+			bnbProvider,
+		}
+		c.Assert(testKeeper.SetBondProviders(w.ctx, bp), IsNil)
+
+		btcLP := LiquidityProvider{
+			Asset:           common.BNBAsset,
+			NodeBondAddress: na.NodeAddress,
+			RuneAddress:     common.Address(btcProvider.BondAddress.String()),
+			AssetAddress:    GetRandomBTCAddress(),
+			PendingAsset:    cosmos.NewUint(10 * common.One),
+			PendingRune:     cosmos.ZeroUint(),
+			Units:           cosmos.ZeroUint(),
+		}
+		testKeeper.SetLiquidityProvider(w.ctx, btcLP)
+	}
+
+	lps := getLPs(c, testKeeper, w.ctx)
+
+	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
+	for _, lp := range lps {
+		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
+		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.Units.IsZero(), Equals, true)
+	}
+
+	mgr := NewDummyMgrWithKeeper(testKeeper)
+	donateHandler := NewDonateHandler(mgr)
+	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
+	_, err = donateHandler.Run(w.ctx, msg)
+	c.Assert(err, IsNil)
+
+	lps = getLPs(c, testKeeper, w.ctx)
+
+	// After we donate we should have the same values as before due the LP's aleady been bonded.
+	for _, lp := range lps {
+		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
+		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.Units.IsZero(), Equals, true)
 	}
 }

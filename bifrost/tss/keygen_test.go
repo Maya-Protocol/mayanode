@@ -14,11 +14,11 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 func TestTSSKeyGen(t *testing.T) { TestingT(t) }
@@ -47,7 +47,7 @@ func (*KeyGenTestSuite) setupKeysForTest(c *C) string {
 	buf.WriteByte('\n')
 	kb, err := cKeys.New(cosmos.KeyringServiceName(), cKeys.BackendFile, thorcliDir, buf)
 	c.Assert(err, IsNil)
-	info, _, err := kb.NewMnemonic(signerNameForTest, cKeys.English, cmd.THORChainHDPath, signerPasswordForTest, hd.Secp256k1)
+	info, _, err := kb.NewMnemonic(signerNameForTest, cKeys.English, cmd.BASEChainHDPath, signerPasswordForTest, hd.Secp256k1)
 	c.Assert(err, IsNil)
 	c.Logf("name:%s", info.GetName())
 	return thorcliDir

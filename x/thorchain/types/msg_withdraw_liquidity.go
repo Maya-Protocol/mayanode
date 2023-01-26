@@ -1,8 +1,8 @@
 package types
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // MaxWithdrawBasisPoints basis points for withdrawals
@@ -39,7 +39,7 @@ func (m *MsgWithdrawLiquidity) ValidateBasic() error {
 	if m.Asset.IsEmpty() {
 		return cosmos.ErrUnknownRequest("pool asset cannot be empty")
 	}
-	if m.Asset.IsRune() {
+	if m.Asset.IsBase() {
 		return cosmos.ErrUnknownRequest("asset cannot be rune")
 	}
 	if m.WithdrawAddress.IsEmpty() {
@@ -51,7 +51,7 @@ func (m *MsgWithdrawLiquidity) ValidateBasic() error {
 	if m.BasisPoints.GT(cosmos.NewUint(MaxWithdrawBasisPoints)) {
 		return cosmos.ErrUnknownRequest("basis points is larger than maximum withdraw basis points")
 	}
-	if !m.WithdrawalAsset.IsEmpty() && !m.WithdrawalAsset.IsRune() && !m.WithdrawalAsset.Equals(m.Asset) {
+	if !m.WithdrawalAsset.IsEmpty() && !m.WithdrawalAsset.IsBase() && !m.WithdrawalAsset.Equals(m.Asset) {
 		return cosmos.ErrUnknownRequest("withdrawal asset must be empty, rune, or pool asset")
 	}
 	return nil

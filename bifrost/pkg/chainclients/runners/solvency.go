@@ -89,6 +89,7 @@ func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cos
 	logger := log.Logger
 	for _, c := range account.Coins {
 		asgardCoin := vault.GetCoin(c.Asset)
+
 		// when wallet has more coins or equal exactly as asgard , then the vault is solvent
 		if c.Amount.GTE(asgardCoin.Amount) {
 			continue

@@ -1,7 +1,7 @@
 package keeperv1
 
 import (
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (
@@ -10,6 +10,7 @@ const (
 	AsgardName  = types.AsgardName
 	BondName    = types.BondName
 	StoreKey    = types.StoreKey
+	MayaFund    = types.MayaFund
 
 	// Vaults
 	AsgardVault    = types.VaultType_AsgardVault
@@ -29,6 +30,12 @@ const (
 
 	// Bond type
 	AsgardKeygen = types.KeygenType_AsgardKeygen
+
+	// Pool Status
+	PoolAvailable = types.PoolStatus_Available
+	PoolStaged    = types.PoolStatus_Staged
+	PoolSuspended = types.PoolStatus_Suspended
+	AllPoolStatus = PoolAvailable & PoolStaged & PoolSuspended
 )
 
 var (
@@ -38,6 +45,7 @@ var (
 	NewObservedTx              = types.NewObservedTx
 	NewTssVoter                = types.NewTssVoter
 	NewBanVoter                = types.NewBanVoter
+	NewForgiveSlashVoter       = types.NewForgiveSlashVoter
 	NewErrataTxVoter           = types.NewErrataTxVoter
 	NewObservedTxVoter         = types.NewObservedTxVoter
 	NewKeygen                  = types.NewKeygen
@@ -57,8 +65,8 @@ var (
 	GetRandomBNBAddress        = types.GetRandomBNBAddress
 	GetRandomBTCAddress        = types.GetRandomBTCAddress
 	GetRandomBCHAddress        = types.GetRandomBCHAddress
-	GetRandomRUNEAddress       = types.GetRandomRUNEAddress
-	GetRandomTHORAddress       = types.GetRandomTHORAddress
+	GetRandomBASEAssetAddress  = types.GetRandomBASEAssetAddress
+	GetRandomBaseAddress       = types.GetRandomBaseAddress
 	GetRandomTxHash            = types.GetRandomTxHash
 	GetRandomBech32Addr        = types.GetRandomBech32Addr
 	GetRandomPubKey            = types.GetRandomPubKey
@@ -69,6 +77,7 @@ var (
 	NewTssKeysignFailVoter     = types.NewTssKeysignFailVoter
 	SetupConfigForTest         = types.SetupConfigForTest
 	NewChainContract           = types.NewChainContract
+	LiquidityPools             = types.LiquidityPools
 )
 
 type (
@@ -76,9 +85,11 @@ type (
 	Pool                     = types.Pool
 	Pools                    = types.Pools
 	LiquidityProvider        = types.LiquidityProvider
+	LiquidityProviders       = types.LiquidityProviders
 	ObservedTxs              = types.ObservedTxs
 	ObservedTxVoter          = types.ObservedTxVoter
 	BanVoter                 = types.BanVoter
+	ForgiveSlashVoter        = types.ForgiveSlashVoter
 	ErrataTxVoter            = types.ErrataTxVoter
 	TssVoter                 = types.TssVoter
 	TssKeysignFailVoter      = types.TssKeysignFailVoter

@@ -17,12 +17,29 @@ add_node_account() {
   NODE_PUB_KEY_ED25519=$6
   IP_ADDRESS=$7
   MEMBERSHIP=$8
-  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.thorchain.node_accounts += [{"node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active","bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY,"ed25519":$NODE_PUB_KEY_ED25519}}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+
+  # Add node
+  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.thorchain.node_accounts += [ { "node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active", "bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY, "ed25519":$NODE_PUB_KEY_ED25519 } }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
   if [ -n "$MEMBERSHIP" ]; then
     jq --arg MEMBERSHIP "$MEMBERSHIP" '.app_state.thorchain.node_accounts[-1].signer_membership += [$MEMBERSHIP]' ~/.thornode/config/genesis.json >/tmp/genesis.json
     mv /tmp/genesis.json ~/.thornode/config/genesis.json
   fi
+
+  # Add bond provider
+  jq --arg NODE_ADDRESS "$NODE_ADDRESS" --arg BOND_ADDRESS "$BOND_ADDRESS" '.app_state.thorchain.bond_providers += [
+   {
+     "node_address": $NODE_ADDRESS,
+     "node_operator_fee": "0",
+     "providers": [
+       {
+         "bond_address": $BOND_ADDRESS,
+         "bonded": true
+       }
+     ]
+   }
+ ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
 reserve() {
@@ -39,21 +56,44 @@ disable_bank_send() {
 }
 
 add_account() {
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
-        "@type": "/cosmos.auth.v1beta1.BaseAccount",
-        "address": $ADDRESS,
-        "pub_key": null,
-        "account_number": "0",
-        "sequence": "0"
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json)
 
-  jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
-        "address": $ADDRESS,
-        "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  if [ -z "$ADDRS" ]; then
+    #If account doesn't exist, create account with asset
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": $ADDRESS,
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
+          "address": $ADDRESS,
+          "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  else
+    #If account exist, add balance
+    PREV_AMOUNT=$(jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json)
+    if [ -z "$PREV_AMOUNT" ]; then
+      # Add new balance to address from non-exiting asset
+      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
+        .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
+        "denom": $ASSET,
+        "amount": $AMOUNT
+        }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    else
+      # Add balance to address from existing asset
+      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
+        .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
+        ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    fi
+  fi
 }
 
 add_vault() {
@@ -70,6 +110,58 @@ add_vault() {
     mv /tmp/genesis.json ~/.thornode/config/genesis.json
   done
   IFS=OLD_IFS
+}
+
+add_pool() {
+  ASSET=$1
+  DECIMALS=$2
+
+  jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.thorchain.pools += [{
+    "asset": $ASSET,
+    "balance_rune":  "0",
+    "balance_asset":  "0",
+    "LP_units": "0",
+    "status": "Available",
+    "status_since": "0",
+    "decimals": $DECIMALS,
+    "synth_units": "0",
+    "pending_inbound_rune": "0",
+    "pending_inbound_asset": "0"
+}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+}
+
+add_lp() {
+  ASSET=$1
+  RUNE_ADDRESS=$2
+  ASSET_ADDRESS=$3
+  UNITS=$4
+  NODE_ADDRESS=$5
+
+  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.thorchain.liquidity_providers += [
+    {
+      "asset": $ASSET,
+      "rune_address": $RUNE_ADDRESS,
+      "asset_address": $ASSET_ADDRESS,
+      "last_add_height": "1",
+      "last_withdraw_height": "0",
+      "units": $UNITS,
+      "pending_rune": "0",
+      "pending_asset": "0",
+      "pending_tx_Id": "",
+      "rune_deposit_value": "0",
+      "asset_deposit_value": "0",
+      "node_bond_address": $NODE_ADDRESS
+    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+
+  # Add balance to liquidity pool
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+
+  # Add balance to liquidity pool units
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
 # inits a thorchain with a comman separate list of usernames
@@ -145,10 +237,6 @@ enable_telemetry() {
   sed -i -e "s/prometheus-retention-time = 0/prometheus-retention-time = 600/g" ~/.thornode/config/app.toml
 }
 
-set_minimum_gas() {
-  sed -i -e 's/minimum-gas-prices = ""/minimum-gas-prices = "0rune"/g' ~/.thornode/config/app.toml
-}
-
 gen_bnb_address() {
   if [ ! -f ~/.bond/private_key.txt ]; then
     echo "Generating BNB address"
@@ -173,7 +261,8 @@ gen_bnb_address() {
 
 deploy_eth_contract() {
   echo "Deploying eth contracts"
-  until curl -s "$1" &>/dev/null; do
+  until
+    curl -s "$1" >/dev/null 2>&1; do
     echo "Waiting for ETH node to be available ($1)"
     sleep 1
   done
@@ -192,7 +281,8 @@ set_eth_contract() {
 
 fetch_genesis() {
   echo "Fetching genesis from $1:$PORT_RPC"
-  until curl -s "$1:$PORT_RPC" &>/dev/null; do
+  until
+    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json
@@ -215,7 +305,8 @@ fetch_genesis_from_seeds() {
 }
 
 fetch_node_id() {
-  until curl -s "$1:$PORT_RPC" &>/dev/null; do
+  until
+    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/status" | jq -r .result.node_info.id
@@ -251,7 +342,7 @@ create_thor_user() {
   SIGNER_SEED_PHRASE="$3"
 
   echo "Checking if THORNode Thor '$SIGNER_NAME' account exists"
-  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file &>/dev/null
+  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file >/dev/null 2>&1
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
     echo "Creating THORNode Thor '$SIGNER_NAME' account"
@@ -265,3 +356,5 @@ create_thor_user() {
   fi
   NODE_PUB_KEY_ED25519=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE" | thornode ed25519)
 }
+
+"$@"

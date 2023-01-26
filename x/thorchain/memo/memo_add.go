@@ -3,9 +3,9 @@ package thorchain
 import (
 	"strconv"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type AddLiquidityMemo struct {
@@ -46,7 +46,7 @@ func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset commo
 		if keeper == nil {
 			affAddr, err = common.NewAddress(parts[3])
 		} else {
-			affAddr, err = FetchAddress(ctx, keeper, parts[3], common.THORChain)
+			affAddr, err = FetchAddress(ctx, keeper, parts[3], common.BASEChain)
 		}
 		if err != nil {
 			return AddLiquidityMemo{}, err

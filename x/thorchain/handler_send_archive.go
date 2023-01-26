@@ -3,7 +3,7 @@ package thorchain
 import (
 	"errors"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func (h SendHandler) validateV1(ctx cosmos.Context, msg MsgSend) error {

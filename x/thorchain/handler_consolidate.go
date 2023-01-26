@@ -7,8 +7,8 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // ConsolidateHandler handles transactions the network sends to itself, to consolidate UTXOs
@@ -60,7 +60,7 @@ func (h ConsolidateHandler) slash(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
-	return h.mgr.Slasher().SlashVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr)
 }
 
 func (h ConsolidateHandler) handle(ctx cosmos.Context, msg MsgConsolidate) (*cosmos.Result, error) {

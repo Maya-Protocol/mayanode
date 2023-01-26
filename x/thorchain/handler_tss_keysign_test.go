@@ -7,10 +7,10 @@ import (
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerTssKeysignSuite struct{}
@@ -87,7 +87,12 @@ func newTssKeysignHandlerTestHelper(c *C) tssKeysignFailHandlerTestHelper {
 	keeperHelper := newTssKeysignFailKeeperHelper(k)
 	// active account
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.Bond = cosmos.NewUint(100 * common.One)
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeAccount), IsNil)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	mgr := NewDummyMgr()

@@ -12,6 +12,7 @@ type ConstantName int
 const (
 	EmissionCurve ConstantName = iota
 	IncentiveCurve
+	BlocksPerDay
 	BlocksPerYear
 	OutboundTransactionFee
 	NativeTransactionFee
@@ -51,6 +52,7 @@ const (
 	LiquidityLockUpBlocks
 	ObserveSlashPoints
 	ObservationDelayFlexibility
+	ForgiveSlashPeriod
 	YggFundLimit
 	YggFundRetry
 	JailTimeKeygen
@@ -58,6 +60,7 @@ const (
 	NodePauseChainBlocks
 	MinSwapsPerBlock
 	MaxSwapsPerBlock
+	MaxSlashRatio
 	MaxSynthPerAssetDepth
 	VirtualMultSynths
 	MinSlashPointsForBadValidator
@@ -77,11 +80,18 @@ const (
 	ValidatorMaxRewardRatio
 	PoolDepthForYggFundingMin
 	MaxNodeToChurnOutForLowVersion
+	MayaFundPerc
+	MinRuneForMayaFundDist
+	InflationPercentageThreshold
+	InflationPoolPercentage
+	InflationFormulaMulValue
+	InflationFormulaSumValue
 )
 
 var nameToString = map[ConstantName]string{
 	EmissionCurve:                  "EmissionCurve",
 	IncentiveCurve:                 "IncentiveCurve",
+	BlocksPerDay:                   "BlocksPerDay",
 	BlocksPerYear:                  "BlocksPerYear",
 	OutboundTransactionFee:         "OutboundTransactionFee",
 	NativeTransactionFee:           "NativeTransactionFee",
@@ -122,6 +132,7 @@ var nameToString = map[ConstantName]string{
 	LiquidityLockUpBlocks:          "LiquidityLockUpBlocks",
 	ObserveSlashPoints:             "ObserveSlashPoints",
 	ObservationDelayFlexibility:    "ObservationDelayFlexibility",
+	ForgiveSlashPeriod:             "ForgiveSlashPeriod",
 	YggFundLimit:                   "YggFundLimit",
 	YggFundRetry:                   "YggFundRetry",
 	JailTimeKeygen:                 "JailTimeKeygen",
@@ -132,6 +143,7 @@ var nameToString = map[ConstantName]string{
 	VirtualMultSynths:              "VirtualMultSynths",
 	MaxSynthPerAssetDepth:          "MaxSynthPerAssetDepth",
 	MinSlashPointsForBadValidator:  "MinSlashPointsForBadValidator",
+	MaxSlashRatio:                  "MaxSlashRatio",
 	FullImpLossProtectionBlocks:    "FullImpLossProtectionBlocks",
 	BondLockupPeriod:               "BondLockupPeriod",
 	NumberOfNewNodesPerChurn:       "NumberOfNewNodesPerChurn",
@@ -147,6 +159,12 @@ var nameToString = map[ConstantName]string{
 	NodeOperatorFee:                "NodeOperatorFee",
 	PoolDepthForYggFundingMin:      "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion: "MaxNodeToChurnOutForLowVersion",
+	MayaFundPerc:                   "MayaFundPerc",
+	MinRuneForMayaFundDist:         "MinRuneForMayaFundDist",
+	InflationPercentageThreshold:   "InflationPercentageThreshold",
+	InflationPoolPercentage:        "InflationPoolPercentage",
+	InflationFormulaMulValue:       "InflationFormulaMulValue",
+	InflationFormulaSumValue:       "InflationFormulaSumValue",
 }
 
 // String implement fmt.stringer

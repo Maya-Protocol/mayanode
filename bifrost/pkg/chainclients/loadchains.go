@@ -4,19 +4,18 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/dogecoin"
-
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/binance"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/bitcoin"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/bitcoincash"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/ethereum"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/litecoin"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/terra"
-	"gitlab.com/thorchain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoincash"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/litecoin"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // LoadChains returns chain clients from chain configuration
@@ -83,13 +82,14 @@ func LoadChains(thorKeys *thorclient.Keys,
 			}
 			pubKeyValidator.RegisterCallback(doge.RegisterPublicKey)
 			chains[common.DOGEChain] = doge
-		case common.TERRAChain:
-			terra, err := terra.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
+		case common.THORChain:
+			logger.Debug().Msg("Loading THORCHAIN")
+			thor, err := thorchain.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
-			chains[common.TERRAChain] = terra
+			chains[common.THORChain] = thor
 		}
 	}
 

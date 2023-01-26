@@ -9,9 +9,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // ObservedTxInHandler to handle MsgObservedTxIn
@@ -32,6 +32,7 @@ func (h ObservedTxInHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 	if !ok {
 		return nil, errInvalidMessage
 	}
+	ctx.Logger().Debug("got MsgObservedTxIn")
 	err := h.validate(ctx, *msg)
 	if err != nil {
 		ctx.Logger().Error("MsgObservedTxIn failed validation", "error", err)
@@ -291,7 +292,7 @@ func (h ObservedTxInHandler) addSwap(ctx cosmos.Context, msg MsgSwap) {
 
 func (h ObservedTxInHandler) addSwapV63(ctx cosmos.Context, msg MsgSwap) {
 	amt := cosmos.ZeroUint()
-	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.THORChain) {
+	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain) {
 		amt = common.GetSafeShare(
 			msg.AffiliateBasisPoints,
 			cosmos.NewUint(10000),
@@ -307,7 +308,7 @@ func (h ObservedTxInHandler) addSwapV63(ctx cosmos.Context, msg MsgSwap) {
 	if !amt.IsZero() {
 		affiliateSwap := NewMsgSwap(
 			msg.Tx,
-			common.RuneAsset(),
+			common.BaseAsset(),
 			msg.AffiliateAddress,
 			cosmos.ZeroUint(),
 			common.NoAddress,

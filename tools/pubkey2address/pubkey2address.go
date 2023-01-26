@@ -4,8 +4,8 @@ import (
 	"flag"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func main() {
@@ -19,19 +19,26 @@ func main() {
 	// Read in the configuration file for the sdk
 	nw := common.GetCurrentChainNetwork()
 	switch nw {
-	case common.TestNet:
+	case common.MockNet, common.TestNet:
 		fmt.Println("THORChain testnet:")
 		config := cosmos.GetConfig()
-		config.SetBech32PrefixForAccount("tthor", "tthorpub")
-		config.SetBech32PrefixForValidator("tthorv", "tthorvpub")
-		config.SetBech32PrefixForConsensusNode("tthorc", "tthorcpub")
+		config.SetBech32PrefixForAccount("tmaya", "tmayapub")
+		config.SetBech32PrefixForValidator("tmayav", "tmayavpub")
+		config.SetBech32PrefixForConsensusNode("tmayac", "tmayacpub")
+		config.Seal()
+	case common.StageNet:
+		fmt.Println("THORChain stagenet:")
+		config := cosmos.GetConfig()
+		config.SetBech32PrefixForAccount("smaya", "smayapub")
+		config.SetBech32PrefixForValidator("smayav", "smayavpub")
+		config.SetBech32PrefixForConsensusNode("smayac", "smayacpub")
 		config.Seal()
 	case common.MainNet:
 		fmt.Println("THORChain mainnet:")
 		config := cosmos.GetConfig()
-		config.SetBech32PrefixForAccount("thor", "thorpub")
-		config.SetBech32PrefixForValidator("thorv", "thorvpub")
-		config.SetBech32PrefixForConsensusNode("thorc", "thorcpub")
+		config.SetBech32PrefixForAccount("maya", "mayapub")
+		config.SetBech32PrefixForValidator("mayav", "mayavpub")
+		config.SetBech32PrefixForConsensusNode("mayac", "mayacpub")
 		config.Seal()
 	}
 
@@ -41,10 +48,11 @@ func main() {
 	}
 
 	chains := common.Chains{
-		common.THORChain,
+		common.BASEChain,
 		common.BNBChain,
 		common.BTCChain,
 		common.ETHChain,
+		common.THORChain,
 	}
 
 	for _, chain := range chains {

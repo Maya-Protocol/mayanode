@@ -3,7 +3,7 @@ package thorchain
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type DonateMemo struct{ MemoBase }

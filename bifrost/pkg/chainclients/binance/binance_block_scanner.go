@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -22,15 +22,15 @@ import (
 	bmsg "gitlab.com/thorchain/binance-sdk/types/msg"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	bltypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	btypes "gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/binance/types"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	bltypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	btypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -113,7 +113,7 @@ func (b *BinanceBlockScanner) GetHeight() (int64, error) {
 		}
 	}()
 
-	data, err := ioutil.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return 0, fmt.Errorf("fail to read resp body: %w", err)
 	}
@@ -148,7 +148,7 @@ func (b *BinanceBlockScanner) updateFees(height int64) error {
 		return fmt.Errorf("failed to get current gas fees: non 200 error (%d)", resp.StatusCode)
 	}
 
-	bz, err := ioutil.ReadAll(resp.Body)
+	bz, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return err
 	}
@@ -208,10 +208,10 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 		return txIn, fmt.Errorf("fail to set block scan status for block %d: %w", block.Height, err)
 	}
 
-	b.logger.Debug().Int64("block", block.Height).Int("txs", len(block.Txs)).Msg("txs")
+	// b.logger.Debug().Int64("block", block.Height).Int("txs", len(block.Txs)).Msg("txs")
 	if len(block.Txs) == 0 {
 		b.m.GetCounter(metrics.BlockWithoutTx("BNB")).Inc()
-		b.logger.Debug().Int64("block", block.Height).Msg("there are no txs in this block")
+		// b.logger.Debug().Int64("block", block.Height).Msg("there are no txs in this block")
 		return txIn, nil
 	}
 
@@ -238,12 +238,12 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 		if len(txItemIns) > 0 {
 			txIn.TxArray = append(txIn.TxArray, txItemIns...)
 			b.m.GetCounter(metrics.BlockWithTxIn("BNB")).Inc()
-			b.logger.Debug().Str("hash", hash).Msgf("%s got %d tx", b.cfg.ChainID, len(txItemIns))
+			// b.logger.Debug().Str("hash", hash).Msgf("%s got %d tx", b.cfg.ChainID, len(txItemIns))
 		}
 	}
 	if len(txIn.TxArray) == 0 {
 		b.m.GetCounter(metrics.BlockNoTxIn("BNB")).Inc()
-		b.logger.Debug().Int64("block", block.Height).Msg("no tx need to be processed in this block")
+		// b.logger.Debug().Int64("block", block.Height).Msg("no tx need to be processed in this block")
 		return txIn, nil
 	}
 
@@ -272,7 +272,7 @@ func (b *BinanceBlockScanner) getFromHTTP(url string) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code:%d from %s", resp.StatusCode, url)
 	}
-	buf, err := ioutil.ReadAll(resp.Body)
+	buf, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -358,7 +358,7 @@ func (b *BinanceBlockScanner) FetchTxs(height int64) (stypes.TxIn, error) {
 	}
 	b.currentScanningHeight = height
 	block := blockscanner.Block{Height: height, Txs: rawTxs}
-	b.logger.Debug().Int64("block", block.Height).Msg("processing block")
+	// b.logger.Debug().Int64("block", block.Height).Msg("processing block")
 	txIn, err := b.processBlock(block)
 	if err != nil {
 		if errStatus := b.db.SetBlockScanStatus(block, blockscanner.Failed); errStatus != nil {

@@ -1,9 +1,9 @@
 package blockscanner
 
 import (
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,13 +13,13 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -55,7 +55,7 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 		ChainHomeFolder: ".",
 	}
 	kb := ckeys.NewInMemory()
-	_, _, err = kb.NewMnemonic(cfg.SignerName, ckeys.English, cmd.THORChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
+	_, _, err = kb.NewMnemonic(cfg.SignerName, ckeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
 
 	s.cfg = cfg
@@ -99,7 +99,7 @@ func (s *BlockScannerTestSuite) TestBlockScanner(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint):
-			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
+			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
 			c.Assert(err, IsNil)
@@ -154,7 +154,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 		c.Logf("================>:%s", r.RequestURI)
 		switch {
 		case strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint):
-			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
+			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
 			c.Assert(err, IsNil)
@@ -198,7 +198,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 func (s *BlockScannerTestSuite) TestBadConnection(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint) {
-			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
+			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
 			c.Assert(err, IsNil)

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,14 +25,14 @@ import (
 	"github.com/rs/zerolog/log"
 	rpchttp "github.com/tendermint/tendermint/rpc/client/http"
 
-	"gitlab.com/thorchain/thornode/app"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	stypes "gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/app"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	stypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // Endpoint urls
@@ -163,7 +163,7 @@ func (b *ThorchainBridge) get(url string) ([]byte, int, error) {
 		}
 	}()
 
-	buf, err := ioutil.ReadAll(resp.Body)
+	buf, err := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return buf, resp.StatusCode, errors.New("Status code: " + resp.Status + " returned")
 	}
@@ -254,13 +254,16 @@ func (b *ThorchainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosm
 		if len(tx.Tx.Coins) > 0 {
 			chain = tx.Tx.Coins[0].Asset.Chain
 		}
+		b.logger.Debug().Msgf("Chain is %s", chain.String())
 
 		obAddr, err := tx.ObservedPubKey.GetAddress(chain)
+		b.logger.Debug().Msgf("obAddr is %s", obAddr.String())
 		if err != nil {
 			return nil, err
 		}
 		// for consolidate UTXO tx, both From & To address will be the asgard address
 		// thus here we need to make sure that one add to inbound , the other add to outbound
+		b.logger.Debug().Msgf("Comparing addresses: %s Equals %s", obAddr.String(), tx.Tx.ToAddress.String())
 		if tx.Tx.ToAddress.Equals(obAddr) && !inbound.Contains(tx) { // nolint
 			inbound = append(inbound, tx)
 		} else if tx.Tx.FromAddress.Equals(obAddr) && !outbound.Contains(tx) {

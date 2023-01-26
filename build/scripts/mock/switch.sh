@@ -21,11 +21,11 @@ if [ -z "$3" ]; then
 fi
 
 if [ -z "$4" ]; then
-  echo "Missing thor API address (IP/hostname)"
+  echo "Missing thor API address (address:port)"
   exit 1
 fi
 
-INBOUND_ADDRESS=$(curl -s "$4:1317/thorchain/inbound_addresses" | jq -r '.[]|select(.chain=="BNB") .address')
+INBOUND_ADDRESS=$(curl -s "$4/thorchain/inbound_addresses" | jq -r '.[]|select(.chain=="BNB") .address')
 
 curl -v -s -X POST -d "[{
   \"from\": \"$2\",

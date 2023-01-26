@@ -6,10 +6,11 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
-	kv1 "gitlab.com/thorchain/thornode/x/thorchain/keeper/v1"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
+	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
 )
 
 type Keeper interface {
@@ -60,6 +61,7 @@ type Keeper interface {
 	KeeperChainContract
 	KeeperSolvencyVoter
 	KeeperTHORName
+	KeeperForgiveSlashVoter
 }
 
 type KeeperPool interface {
@@ -84,9 +86,12 @@ type KeeperLastHeight interface {
 type KeeperLiquidityProvider interface {
 	GetLiquidityProviderIterator(ctx cosmos.Context, _ common.Asset) cosmos.Iterator
 	GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error)
+	GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error)
 	SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
+	SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders)
 	RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint
+	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)
 }
 
 type KeeperNodeAccount interface {
@@ -100,17 +105,21 @@ type KeeperNodeAccount interface {
 	GetNodeAccountByPubKey(ctx cosmos.Context, pk common.PubKey) (NodeAccount, error)
 	SetNodeAccount(ctx cosmos.Context, na NodeAccount) error
 	EnsureNodeKeysUnique(ctx cosmos.Context, consensusPubKey string, pubKeys common.PubKeySet) error
+	EnsureAztecAddressUnique(ctx cosmos.Context, aztecAddress common.Address) error
 	GetNodeAccountIterator(ctx cosmos.Context) cosmos.Iterator
 	GetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress) (int64, error)
 	SetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64)
 	IncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
 	DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
+	GetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, _ common.Asset) (int64, error)
+	SetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64)
 	ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress)
 	GetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress) (Jail, error)
 	SetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress, height int64, reason string) error
 	ReleaseNodeAccountFromJail(ctx cosmos.Context, addr cosmos.AccAddress) error
 	SetBondProviders(ctx cosmos.Context, _ BondProviders) error
 	GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error)
+	CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error)
 }
 
 type KeeperObserver interface {
@@ -199,6 +208,11 @@ type KeeperBanVoter interface {
 	GetBanVoterIterator(_ cosmos.Context) cosmos.Iterator
 }
 
+type KeeperForgiveSlashVoter interface {
+	SetForgiveSlashVoter(_ cosmos.Context, _ ForgiveSlashVoter)
+	GetForgiveSlashVoter(_ cosmos.Context, _ cosmos.AccAddress) (ForgiveSlashVoter, error)
+}
+
 type KeeperRagnarok interface {
 	RagnarokInProgress(_ cosmos.Context) bool
 	GetRagnarokBlockHeight(_ cosmos.Context) (int64, error)
@@ -239,6 +253,8 @@ type KeeperNetworkFee interface {
 	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
 	SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkFee NetworkFee) error
 	GetNetworkFeeIterator(ctx cosmos.Context) cosmos.Iterator
+	DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues)
+	DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error
 }
 
 type KeeperObservedNetworkFeeVoter interface {

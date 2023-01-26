@@ -1,6 +1,6 @@
 package types
 
-import "gitlab.com/thorchain/thornode/common"
+import "gitlab.com/mayachain/thornode/common"
 
 // TODO replace to thorNode's code once endpoint is build.
 type Vaults struct {

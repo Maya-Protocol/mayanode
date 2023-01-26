@@ -12,11 +12,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	types2 "github.com/cosmos/cosmos-sdk/types"
 	abci "github.com/tendermint/tendermint/abci/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	q "gitlab.com/thorchain/thornode/x/thorchain/query"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	q "gitlab.com/mayachain/thornode/x/thorchain/query"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // NewQuerier is the module level router for state queries
@@ -233,7 +233,7 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 
 func getVaultChainAddress(ctx cosmos.Context, vault Vault) []QueryChainAddress {
 	var result []QueryChainAddress
-	allChains := append(vault.GetChains(), common.THORChain)
+	allChains := append(vault.GetChains(), common.BASEChain)
 	for _, c := range allChains.Distinct() {
 		addr, err := vault.PubKey.GetAddress(c)
 		if err != nil {
@@ -275,9 +275,15 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			continue
 		}
 
+		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			ctx.Logger().Error("fail to calculate node liquidity", "error", err)
+			continue
+		}
+
 		// calculate the total value of this yggdrasil vault
 		for _, coin := range vault.Coins {
-			if coin.Asset.IsRune() {
+			if coin.Asset.IsBase() {
 				totalValue = totalValue.Add(coin.Amount)
 			} else {
 				pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
@@ -302,7 +308,7 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			PendingTxBlockHeights: vault.PendingTxBlockHeights,
 			Routers:               vault.Routers,
 			Status:                na.Status,
-			Bond:                  na.Bond,
+			Bond:                  naBond,
 			TotalValue:            totalValue,
 			Addresses:             getVaultChainAddress(ctx, vault),
 		}
@@ -336,7 +342,12 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 				ctx.Logger().Error("fail to unmarshal vault", "error", err)
 				return nil, fmt.Errorf("fail to unmarshal vault: %w", err)
 			}
-			if !na.Bond.IsZero() {
+
+			naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+			if err != nil {
+				return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+			}
+			if !naBond.IsZero() {
 				resp.Yggdrasil = append(resp.Yggdrasil, QueryVaultPubKeyContract{
 					PubKey:  vault.PubKey,
 					Routers: vault.Routers,
@@ -413,14 +424,14 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 	chains := vault.GetChains()
 
 	if len(chains) == 0 {
-		chains = common.Chains{common.RuneAsset().Chain}
+		chains = common.Chains{common.BaseAsset().Chain}
 	}
 	if err := mgr.BeginBlock(ctx); err != nil {
 		return nil, fmt.Errorf("fail to build manager: %w", err)
 	}
 	for _, chain := range chains {
 		// tx send to thorchain doesn't need an address , thus here skip it
-		if chain == common.THORChain {
+		if chain == common.BASEChain {
 			continue
 		}
 		vaultAddress, err := vault.PubKey.GetAddress(chain)
@@ -473,6 +484,11 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
 	}
 
+	nodeAccBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAcc)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get node accounts: %w", err)
+	}
+
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, addr)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node slash points: %w", err)
@@ -486,16 +502,15 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	if err != nil {
 		return nil, fmt.Errorf("fail to get bond providers: %w", err)
 	}
-	bp.Adjust(nodeAcc.Bond)
 
-	result := NewQueryNodeAccount(nodeAcc)
+	result := NewQueryNodeAccount(nodeAcc, nodeAccBond)
 	result.SlashPoints = slashPts
 	result.Jail = jail
 	result.BondProviders = bp
 
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
-	if nodeAcc.Status == NodeActive && !nodeAcc.Bond.IsZero() {
+	if nodeAcc.Status == NodeActive && !nodeAccBond.IsZero() {
 		network, err := mgr.Keeper().GetNetwork(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get network: %w", err)
@@ -602,9 +617,13 @@ func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, l
 		earnedBlocks = 0
 	}
 
-	naEffectiveBond := nodeAcc.Bond
-	if naEffectiveBond.GT(bondHardCap) {
-		naEffectiveBond = bondHardCap
+	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAcc)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	if naBond.GT(bondHardCap) {
+		naBond = bondHardCap
 	}
 
 	// reward = totalBondReward * (naEffectiveBond / totalEffectiveBond) * (unslashed blocks since last churn / blocks since last churn)
@@ -623,8 +642,11 @@ func getTotalEffectiveBond(ctx cosmos.Context, mgr *Mgrs, bondHardCap cosmos.Uin
 
 	totalEffectiveBond := cosmos.ZeroUint()
 	for _, item := range activeNodes {
-		b := item.Bond
-		if item.Bond.GT(bondHardCap) {
+		b, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to get node bond %s: %w", item.NodeAddress.String(), err)
+		}
+		if b.GT(bondHardCap) {
 			b = bondHardCap
 		}
 
@@ -677,7 +699,13 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	lastChurnHeight := vaults[0].BlockHeight
 	result := make([]QueryNodeAccount, len(nodeAccounts))
 	for i, na := range nodeAccounts {
-		if na.RequestedToLeave && na.Bond.LTE(cosmos.NewUint(common.One)) {
+
+		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+
+		if na.RequestedToLeave && naBond.LTE(cosmos.NewUint(common.One)) {
 			// ignore the node , it left and also has very little bond
 			continue
 		}
@@ -686,7 +714,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			return nil, fmt.Errorf("fail to get node slash points: %w", err)
 		}
 
-		result[i] = NewQueryNodeAccount(na)
+		result[i] = NewQueryNodeAccount(na, naBond)
 		result[i].SlashPoints = slashPts
 		if na.Status == NodeActive {
 			reward, err := getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune, totalEffectiveBond, bondHardCap)
@@ -725,7 +753,6 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		if err != nil {
 			ctx.Logger().Error("fail to get bond providers", "error", err)
 		}
-		result[i].BondProviders.Adjust(result[i].Bond)
 	}
 
 	res, err := json.MarshalIndent(result, "", "	")
@@ -1195,7 +1222,7 @@ func queryLastBlockHeights(ctx cosmos.Context, path []string, req abci.RequestQu
 	}
 	var result []QueryResLastBlockHeights
 	for _, c := range chains {
-		if c == common.THORChain {
+		if c == common.BASEChain {
 			continue
 		}
 		chainHeight, err := mgr.Keeper().GetLastChainHeight(ctx, c)

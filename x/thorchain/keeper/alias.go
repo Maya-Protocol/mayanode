@@ -1,7 +1,7 @@
 package keeper
 
 import (
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (
@@ -11,6 +11,7 @@ const (
 	BondName    = types.BondName
 	RouterKey   = types.RouterKey
 	StoreKey    = types.StoreKey
+	MayaFund    = types.MayaFund
 
 	ActiveVault = types.VaultStatus_ActiveVault
 
@@ -38,8 +39,10 @@ type (
 	Pool                     = types.Pool
 	Pools                    = types.Pools
 	LiquidityProvider        = types.LiquidityProvider
+	LiquidityProviders       = types.LiquidityProviders
 	ObservedTxVoter          = types.ObservedTxVoter
 	BanVoter                 = types.BanVoter
+	ForgiveSlashVoter        = types.ForgiveSlashVoter
 	ErrataTxVoter            = types.ErrataTxVoter
 	TssVoter                 = types.TssVoter
 	TssKeysignFailVoter      = types.TssKeysignFailVoter

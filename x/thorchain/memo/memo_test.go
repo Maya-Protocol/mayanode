@@ -6,10 +6,10 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	kv1 "gitlab.com/thorchain/thornode/x/thorchain/keeper/v1"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type MemoSuite struct{}
@@ -23,7 +23,7 @@ func (s *MemoSuite) SetUpSuite(c *C) {
 }
 
 func (s *MemoSuite) TestTxType(c *C) {
-	for _, trans := range []TxType{TxAdd, TxWithdraw, TxSwap, TxOutbound, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch} {
+	for _, trans := range []TxType{TxAdd, TxWithdraw, TxSwap, TxOutbound, TxDonate, TxBond, TxUnbond, TxLeave} {
 		tx, err := StringToTxType(trans.String())
 		c.Assert(err, IsNil)
 		c.Check(tx, Equals, trans)
@@ -36,17 +36,17 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	k := kv1.KVStore{}
 
 	// happy paths
-	memo, err := ParseMemoWithTHORNames(ctx, k, "d:"+common.RuneAsset().String())
+	memo, err := ParseMemoWithTHORNames(ctx, k, "d:"+common.BaseAsset().String())
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxDonate), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.IsInbound(), Equals, true)
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "+:"+common.RuneAsset().String())
+	memo, err = ParseMemoWithTHORNames(ctx, k, "+:"+common.BaseAsset().String())
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxAdd), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.IsInbound(), Equals, true)
 	c.Check(memo.IsInternal(), Equals, false)
@@ -55,18 +55,18 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	_, err = ParseMemoWithTHORNames(ctx, k, "add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx")
 	c.Assert(err, IsNil)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, fmt.Sprintf("-:%s:25", common.RuneAsset().String()))
+	memo, err = ParseMemoWithTHORNames(ctx, k, fmt.Sprintf("-:%s:25", common.BaseAsset().String()))
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetAmount().Uint64(), Equals, uint64(25), Commentf("%d", memo.GetAmount().Uint64()))
 	c.Check(memo.IsInbound(), Equals, true)
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Log(memo.GetSlipLimit().Uint64())
@@ -75,17 +75,17 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Uint64(), Equals, uint64(0))
 	c.Check(memo.IsInbound(), Equals, true)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Equal(cosmos.ZeroUint()), Equals, true)
@@ -130,12 +130,6 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxRagnarok), Equals, true)
 	c.Check(memo.IsOutbound(), Equals, true)
-
-	mem := fmt.Sprintf("switch:%s", types.GetRandomBech32Addr())
-	memo, err = ParseMemoWithTHORNames(ctx, k, mem)
-	c.Assert(err, IsNil)
-	c.Check(memo.IsType(TxSwitch), Equals, true)
-	c.Check(memo.IsInbound(), Equals, true)
 
 	memo, err = ParseMemoWithTHORNames(ctx, k, "reserve")
 	c.Check(err, IsNil)
@@ -195,15 +189,15 @@ func (s *MemoSuite) TestParse(c *C) {
 	k.SetVersion(types.GetCurrentVersion())
 
 	// happy paths
-	memo, err := ParseMemoWithTHORNames(ctx, k, "d:"+common.RuneAsset().String())
+	memo, err := ParseMemoWithTHORNames(ctx, k, "d:"+common.BaseAsset().String())
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxDonate), Equals, true, Commentf("MEMO: %+v", memo))
-	c.Check(memo.String(), Equals, "DONATE:"+common.RuneAsset().String())
+	c.Check(memo.String(), Equals, "DONATE:"+common.BaseAsset().String())
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "ADD:"+common.RuneAsset().String())
+	memo, err = ParseMemoWithTHORNames(ctx, k, "ADD:"+common.BaseAsset().String())
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxAdd), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.String(), Equals, "")
 
@@ -214,33 +208,33 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Check(memo.GetDestination().String(), Equals, "bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej")
 	c.Check(memo.IsType(TxAdd), Equals, true, Commentf("MEMO: %+v", memo))
 
-	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tthor176xrckly4p7efq7fshhcuc2kax3dyxu9hguzl7:1000")
+	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000")
 	c.Assert(err, IsNil)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "WITHDRAW:"+common.RuneAsset().String()+":25")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "WITHDRAW:"+common.BaseAsset().String()+":25")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(25)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Log(memo.GetSlipLimit().String())
 	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Uint64(), Equals, uint64(0))
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.RuneAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:")
 	c.Assert(err, IsNil)
-	c.Check(memo.GetAsset().String(), Equals, common.RuneAsset().String())
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Uint64(), Equals, uint64(0))
@@ -268,12 +262,11 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxLeave), Equals, true)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String()+":300")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String())
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxUnbond), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	c.Assert(memo.GetAmount().Equal(cosmos.NewUint(300)), Equals, true)
-	unbondMemo, err := ParseUnbondMemo(k.GetVersion(), []string{"UNBOND", whiteListAddr.String(), "400", bondProvider.String()})
+	unbondMemo, err := ParseUnbondMemo(k.Version(), []string{"UNBOND", whiteListAddr.String(), bondProvider.String()})
 	c.Assert(err, IsNil)
 	c.Assert(unbondMemo.BondProviderAddress.String(), Equals, bondProvider.String())
 

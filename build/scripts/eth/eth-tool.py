@@ -110,9 +110,7 @@ class TestEthereum:
         ).read()
         vault = self.web3.eth.contract(abi=abi, bytecode=bytecode)
         # hard code here , as this only used for mock net test
-        tx_hash = vault.constructor(
-            Web3.toChecksumAddress("0x3155ba85d5f96b2d030a4966af206230e46849cb")
-        ).transact()
+        tx_hash = vault.constructor().transact()
         receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
         logging.info(f"Vault Contract Address: {receipt.contractAddress}")
         return self.web3.eth.contract(address=receipt.contractAddress, abi=abi)

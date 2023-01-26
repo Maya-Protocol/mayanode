@@ -6,7 +6,8 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/codec"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 var _ codec.ProtoMarshaler = &LiquidityProvider{}
@@ -35,4 +36,15 @@ func (lp LiquidityProvider) GetAddress() common.Address {
 // Key return a string which can be used to identify lp
 func (lp LiquidityProvider) Key() string {
 	return fmt.Sprintf("%s/%s", lp.Asset.String(), lp.GetAddress().String())
+}
+
+func (lp LiquidityProvider) IsLiquidityBondProvider() bool {
+	return !lp.NodeBondAddress.Empty()
+}
+
+// SetNodeAccount sets the nodeAccount to which the LPs have provided liquidity bond
+func (lps LiquidityProviders) SetNodeAccount(na cosmos.AccAddress) {
+	for i := range lps {
+		lps[i].NodeBondAddress = na
+	}
 }

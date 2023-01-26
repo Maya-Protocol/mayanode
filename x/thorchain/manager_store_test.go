@@ -3,8 +3,8 @@ package thorchain
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 type StoreManagerTestSuite struct{}
@@ -29,7 +29,7 @@ func (s *StoreManagerTestSuite) TestRemoveTransactions(c *C) {
 		"0xf56cBa49337A624E94042e325Ad6Bc864436E370",
 		common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(200*common.One))),
 		common.Gas{
-			common.NewCoin(common.RuneNative, cosmos.NewUint(2000000)),
+			common.NewCoin(common.BaseNative, cosmos.NewUint(2000000)),
 		}, "SWAP:ETH.AAVE-0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9")
 	observedTx := NewObservedTx(tx, 1281323, vault.PubKey, 1281323)
 	voter := NewObservedTxVoter(inTxID, []ObservedTx{
@@ -64,7 +64,7 @@ func (s *StoreManagerTestSuite) TestRemoveTransactions(c *C) {
 		"0xf56cBa49337A624E94042e325Ad6Bc864436E370",
 		common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(200*common.One))),
 		common.Gas{
-			common.NewCoin(common.RuneNative, cosmos.NewUint(2000000)),
+			common.NewCoin(common.BaseNative, cosmos.NewUint(2000000)),
 		}, "SWAP:ETH.HEGIC-0x584bC13c7D411c00c01A62e8019472dE68768430")
 	observedTx1 := NewObservedTx(tx1, 1281323, vault.PubKey, 1281323)
 	voter1 := NewObservedTxVoter(inTxID1, []ObservedTx{
@@ -98,7 +98,7 @@ func (s *StoreManagerTestSuite) TestRemoveTransactions(c *C) {
 		"0xf56cBa49337A624E94042e325Ad6Bc864436E370",
 		common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(150005145000))),
 		common.Gas{
-			common.NewCoin(common.RuneNative, cosmos.NewUint(2000000)),
+			common.NewCoin(common.BaseNative, cosmos.NewUint(2000000)),
 		}, "SWAP:ETH.ETH")
 	observedTx2 := NewObservedTx(tx2, 1281323, vault.PubKey, 1281323)
 	voter2 := NewObservedTxVoter(inTxID2, []ObservedTx{

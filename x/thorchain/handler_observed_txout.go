@@ -9,9 +9,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // ObservedTxOutHandler process MsgObservedTxOut messages
@@ -68,10 +68,9 @@ func (h ObservedTxOutHandler) handle(ctx cosmos.Context, msg MsgObservedTxOut) (
 	switch {
 	case version.GTE(semver.MustParse("1.89.0")):
 		return h.handleV89(ctx, msg)
-	case version.GTE(semver.MustParse("0.58.0")):
-		return h.handleV58(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
 func (h ObservedTxOutHandler) preflight(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
@@ -186,7 +185,7 @@ func (h ObservedTxOutHandler) handleV89(ctx cosmos.Context, msg MsgObservedTxOut
 				telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 			}))
 
-			if err := h.mgr.Slasher().SlashVault(slashCtx, tx.ObservedPubKey, toSlash, h.mgr); err != nil {
+			if err := h.mgr.Slasher().SlashVaultToLP(slashCtx, tx.ObservedPubKey, toSlash, h.mgr); err != nil {
 				ctx.Logger().Error("fail to slash account for sending extra fund", "error", err)
 			}
 			vault.SubFunds(toSlash)

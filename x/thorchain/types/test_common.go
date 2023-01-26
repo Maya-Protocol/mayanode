@@ -2,8 +2,8 @@
 package types
 
 import (
-	"io/ioutil"
 	"math/rand"
+	"os"
 	"path"
 	"runtime"
 	"strings"
@@ -17,10 +17,10 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/tendermint/tendermint/crypto"
 
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // GetRandomValidatorNode creates a random validator node account, used for testing
@@ -36,11 +36,11 @@ func GetRandomValidatorNode(status NodeStatus) NodeAccount {
 	}
 	addr, _ := pubKeys.Secp256k1.GetThorAddress()
 	bondAddr := common.Address(addr.String())
-	na := NewNodeAccount(addr, status, pubKeys, k, cosmos.NewUint(100*common.One), bondAddr, 1)
+	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
-		na.Bond = cosmos.NewUint(1000 * common.One)
+		na.Reward = cosmos.ZeroUint()
 	}
 	na.IPAddress = "192.168.0.1"
 	na.Type = NodeType_TypeValidator
@@ -61,11 +61,11 @@ func GetRandomVaultNode(status NodeStatus) NodeAccount {
 	}
 	addr, _ := pubKeys.Secp256k1.GetThorAddress()
 	bondAddr := common.Address(addr.String())
-	na := NewNodeAccount(addr, status, pubKeys, k, cosmos.NewUint(100*common.One), bondAddr, 1)
+	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()
 	if na.Status == NodeStatus_Active {
 		na.ActiveBlockHeight = 10
-		na.Bond = cosmos.NewUint(1000 * common.One)
+		na.Reward = cosmos.ZeroUint()
 	}
 	na.IPAddress = "192.168.0.1"
 	na.Type = NodeType_TypeVault
@@ -79,12 +79,12 @@ func GetRandomObservedTx() ObservedTx {
 
 func GetRandomTxOutItem() TxOutItem {
 	return TxOutItem{
-		Chain:       common.TERRAChain,
-		ToAddress:   GetRandomTERRAAddress(),
+		Chain:       common.BNBChain,
+		ToAddress:   GetRandomBNBAddress(),
 		VaultPubKey: GetRandomPubKey(),
-		Coin:        common.NewCoin(common.LUNAAsset, cosmos.NewUint(100000)),
+		Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(100000)),
 		Memo:        "OUT:xyz",
-		MaxGas:      common.Gas{common.NewCoin(common.LUNAAsset, cosmos.NewUint(100))},
+		MaxGas:      common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
 		InHash:      GetRandomTxHash(),
 	}
 }
@@ -130,17 +130,25 @@ func GetRandomBech32ConsensusPubKey() string {
 	return result
 }
 
-// GetRandomRUNEAddress will just create a random rune address used for test purpose
-func GetRandomRUNEAddress() common.Address {
-	return GetRandomTHORAddress()
+// GetRandomBaseAddress will just create a random base address used for test purpose
+func GetRandomBASEAssetAddress() common.Address {
+	return GetRandomBaseAddress()
 }
 
-// GetRandomTHORAddress will just create a random thor address used for test purpose
-func GetRandomTHORAddress() common.Address {
+// GetRandomBaseAddress will just create a random base address used for test purpose
+func GetRandomBaseAddress() common.Address {
 	name := common.RandStringBytesMask(10)
 	str, _ := common.ConvertAndEncode(cmd.Bech32PrefixAccAddr, crypto.AddressHash([]byte(name)))
-	thor, _ := common.NewAddress(str)
-	return thor
+	base, _ := common.NewAddress(str)
+	return base
+}
+
+// GetRandomAZTECAddress will just create a random terra address used for test purpose
+func GetRandomAZTECAddress() common.Address {
+	name := common.RandStringBytesMask(10)
+	str, _ := common.ConvertAndEncode("aztec", crypto.AddressHash([]byte(name)))
+	aztec, _ := common.NewAddress(str)
+	return aztec
 }
 
 // GetRandomBNBAddress will just create a random bnb address used for test purpose
@@ -149,14 +157,6 @@ func GetRandomBNBAddress() common.Address {
 	str, _ := common.ConvertAndEncode("tbnb", crypto.AddressHash([]byte(name)))
 	bnb, _ := common.NewAddress(str)
 	return bnb
-}
-
-// GetRandomTERRAAddress will just create a random terra address used for test purpose
-func GetRandomTERRAAddress() common.Address {
-	name := common.RandStringBytesMask(10)
-	str, _ := common.ConvertAndEncode("terra", crypto.AddressHash([]byte(name)))
-	terra, _ := common.NewAddress(str)
-	return terra
 }
 
 func GetRandomBTCAddress() common.Address {
@@ -212,8 +212,8 @@ func SetupConfigForTest() {
 	config.SetBech32PrefixForAccount(cmd.Bech32PrefixAccAddr, cmd.Bech32PrefixAccPub)
 	config.SetBech32PrefixForValidator(cmd.Bech32PrefixValAddr, cmd.Bech32PrefixValPub)
 	config.SetBech32PrefixForConsensusNode(cmd.Bech32PrefixConsAddr, cmd.Bech32PrefixConsPub)
-	config.SetCoinType(cmd.THORChainCoinType)
-	config.SetPurpose(cmd.THORChainCoinPurpose)
+	config.SetCoinType(cmd.BASEChainCoinType)
+	config.SetPurpose(cmd.BASEChainCoinPurpose)
 	types.SetCoinDenomRegex(func() string {
 		return cmd.DenomRegex
 	})
@@ -237,7 +237,7 @@ func MakeTestCodec() *codec.LegacyAmino {
 func GetCurrentVersion() semver.Version {
 	_, filename, _, _ := runtime.Caller(0)
 	dir := path.Join(path.Dir(filename), "../../..")
-	dat, err := ioutil.ReadFile(path.Join(dir, "version"))
+	dat, err := os.ReadFile(path.Join(dir, "version"))
 	if err != nil {
 		panic(err)
 	}

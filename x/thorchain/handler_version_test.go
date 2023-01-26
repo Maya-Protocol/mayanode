@@ -6,9 +6,9 @@ import (
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerVersionSuite struct{}
@@ -22,6 +22,7 @@ type TestVersionlKeeper struct {
 	failSaveNodeAccount bool
 	failGetNetwork      bool
 	failSetNetwork      bool
+	failHasCoins        bool
 }
 
 func (k *TestVersionlKeeper) SendFromAccountToModule(ctx cosmos.Context, from cosmos.AccAddress, to string, coins common.Coins) error {
@@ -67,6 +68,10 @@ func (k *TestVersionlKeeper) SendFromModuleToModule(ctx cosmos.Context, from, to
 	return nil
 }
 
+func (k *TestVersionlKeeper) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool {
+	return !k.failHasCoins
+}
+
 var _ = Suite(&HandlerVersionSuite{})
 
 func (s *HandlerVersionSuite) TestValidate(c *C) {
@@ -78,6 +83,7 @@ func (s *HandlerVersionSuite) TestValidate(c *C) {
 		failNodeAccount:  GetRandomValidatorNode(NodeActive),
 		emptyNodeAccount: GetRandomValidatorNode(NodeStandby),
 		vaultNodeAccount: GetRandomVaultNode(NodeActive),
+		failHasCoins:     false,
 	}
 
 	handler := NewVersionHandler(NewDummyMgrWithKeeper(keeper))
@@ -112,6 +118,14 @@ func (s *HandlerVersionSuite) TestValidate(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 	c.Assert(errors.Is(err, se.ErrUnauthorized), Equals, true)
+
+	// not enough coins should fail
+	keeper.failHasCoins = true
+	msg4 := NewMsgSetVersion(ver.String(), keeper.na.NodeAddress)
+	result, err = handler.Run(ctx, msg4)
+	c.Assert(err, NotNil)
+	c.Assert(result, IsNil)
+	c.Assert(errors.Is(err, se.ErrUnauthorized), Equals, true)
 }
 
 func (s *HandlerVersionSuite) TestHandle(c *C) {
@@ -135,7 +149,7 @@ func (s *HandlerVersionSuite) TestHandle(c *C) {
 	c.Assert(result, IsNil)
 	keeper.failSaveNodeAccount = false
 
-	if !common.RuneAsset().Equals(common.RuneNative) {
+	if !common.BaseAsset().Equals(common.BaseNative) {
 		// BEP2 RUNE
 		keeper.failGetNetwork = true
 		result, err = handler.Run(ctx, msg)

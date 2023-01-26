@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type SwapMemo struct {
@@ -67,7 +67,7 @@ func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset,
 		if keeper == nil {
 			affAddr, err = common.NewAddress(parts[4])
 		} else {
-			affAddr, err = FetchAddress(ctx, keeper, parts[4], common.THORChain)
+			affAddr, err = FetchAddress(ctx, keeper, parts[4], common.BASEChain)
 		}
 		if err != nil {
 			return SwapMemo{}, err

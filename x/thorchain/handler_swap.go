@@ -6,9 +6,9 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // SwapHandler is the handler to process swap request
@@ -62,6 +62,7 @@ func (h SwapHandler) validateV88(ctx cosmos.Context, msg MsgSwap) error {
 	if isTradingHalt(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
+
 	if target.IsSyntheticAsset() {
 
 		// the following  only applicable for chaosnet
@@ -75,7 +76,7 @@ func (h SwapHandler) validateV88(ctx cosmos.Context, msg MsgSwap) error {
 			// calculate rune value on incoming swap, and add to total liquidity.
 			coin := msg.Tx.Coins[0]
 			runeVal := coin.Amount
-			if !coin.Asset.IsRune() {
+			if !coin.Asset.IsBase() {
 				pool, err := h.mgr.Keeper().GetPool(ctx, coin.Asset)
 				if err != nil {
 					return ErrInternal(err, "fail to get pool")
@@ -107,8 +108,8 @@ func (h SwapHandler) validateV88(ctx cosmos.Context, msg MsgSwap) error {
 		if pool.BalanceAsset.IsZero() {
 			return fmt.Errorf("pool(%s) has zero asset balance", pool.Asset.String())
 		}
-		coverage := int64(synthSupply.MulUint64(MaxWithdrawBasisPoints).Quo(pool.BalanceAsset).Uint64())
-		if coverage > maxSynths {
+		coverage := synthSupply.MulUint64(MaxWithdrawBasisPoints).Quo(pool.BalanceAsset).Uint64()
+		if coverage > uint64(maxSynths) {
 			return fmt.Errorf("synth quantity is too high relative to asset depth of related pool (%d/%d)", coverage, maxSynths)
 		}
 
@@ -146,7 +147,7 @@ func (h SwapHandler) handleV90(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 	if !common.GetCurrentChainNetwork().SoftEquals(msg.Destination.GetNetwork(msg.Destination.GetChain())) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
-	transactionFee := h.mgr.GasMgr().GetFee(ctx, msg.Destination.GetChain(), common.RuneAsset())
+	transactionFee := h.mgr.GasMgr().GetFee(ctx, msg.Destination.GetChain(), common.BaseAsset())
 	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynths.String())
 	if synthVirtualDepthMult < 1 || err != nil {
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynths)
@@ -184,7 +185,11 @@ func (h SwapHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint, error)
 		if na.Status != NodeActive {
 			continue
 		}
-		total = total.Add(na.Bond)
+		naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		total = total.Add(naBond)
 	}
 	return total, nil
 }

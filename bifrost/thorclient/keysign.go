@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 )
 
 var ErrNotFound = fmt.Errorf("not found")

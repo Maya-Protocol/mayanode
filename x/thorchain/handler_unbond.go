@@ -6,9 +6,10 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // UnBondHandler a handler to process unbond request
@@ -31,8 +32,7 @@ func (h UnBondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, er
 	}
 	ctx.Logger().Info("receive MsgUnBond",
 		"node address", msg.NodeAddress,
-		"request hash", msg.TxIn.ID,
-		"amount", msg.Amount)
+		"request hash", msg.TxIn.ID)
 	if err := h.validate(ctx, *msg); err != nil {
 		ctx.Logger().Error("msg unbond fail validation", "error", err)
 		return nil, err
@@ -77,9 +77,8 @@ func (h UnBondHandler) validateV88(ctx cosmos.Context, msg MsgUnBond) error {
 		}
 	}
 
-	ygg := Vault{}
+	var ygg types.Vault
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -116,13 +115,16 @@ func (h UnBondHandler) validateV88(ctx cosmos.Context, msg MsgUnBond) error {
 
 func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.81.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return h.handleV90(ctx, msg)
+	case version.GTE(semver.MustParse("0.81.0")):
 		return h.handleV81(ctx, msg)
 	}
 	return errBadVersion
 }
 
-func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
+func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
 	na, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -175,11 +177,16 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 			return nil
 		}
+		// Get the 1.5x only for verification for unbond.
 		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
-		totalAmountCanBeUnbond := common.SafeSub(na.Bond, totalRuneValue)
-		if msg.Amount.GT(totalAmountCanBeUnbond) {
-			return cosmos.ErrUnknownRequest(fmt.Sprintf("unbond amount %s is more than %s , not allowed", msg.Amount, totalAmountCanBeUnbond))
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return err
 		}
+		if totalRuneValue.GT(liquidityBond) {
+			return cosmos.ErrUnknownRequest(fmt.Sprintf("bond %s is less than %s , not allowed", liquidityBond, totalRuneValue))
+		}
+
 	}
 
 	bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
@@ -213,22 +220,47 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
-		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Amount, &na, h.mgr); err != nil {
-			return ErrInternal(err, "fail to unbond")
-		}
-
-		// remove bond provider (if bond is now zero)
 		bondAddr, err := na.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, "fail to refund bond")
 		}
-		if !bondAddr.Equals(msg.BondProviderAddress) {
+
+		if bondAddr.Equals(msg.BondProviderAddress) {
+			bp, err := h.mgr.Keeper().GetBondProviders(ctx, from)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
+			}
+
+			for _, provider := range bp.Providers {
+				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+					return ErrInternal(err, "fail to unbond")
+				}
+				if err = removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String())); err != nil {
+					return ErrInternal(err, "fail to remove bond address")
+				}
+
+			}
+
+		} else {
+
+			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+				return ErrInternal(err, "fail to unbond")
+			}
+			if err = removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String())); err != nil {
+				return ErrInternal(err, "fail to remove bond address")
+			}
+
+			// remove bond provider (if bond is now zero)
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
 			}
 			provider := bp.Get(msg.BondProviderAddress)
-			if !provider.IsEmpty() && provider.Bond.IsZero() {
+			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
+			if err != nil {
+				return ErrInternal(err, "fail to get bond provider liquidity")
+			}
+			if !provider.IsEmpty() && providerBond.IsZero() {
 				if ok := bp.Remove(msg.BondProviderAddress); ok {
 					if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 						return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
@@ -236,13 +268,18 @@ func (h UnBondHandler) handleV81(ctx cosmos.Context, msg MsgUnBond) error {
 				}
 			}
 		}
-	} else if err := refundBond(ctx, msg.TxIn, from, msg.Amount, &na, h.mgr); err != nil {
-		return ErrInternal(err, "fail to unbond")
+	} else {
+		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+			return ErrInternal(err, "fail to unbond")
+		}
+		if err = removeBondAddress(ctx, h.mgr, common.Address(from.String())); err != nil {
+			return ErrInternal(err, "fail to remove bond address")
+		}
 	}
 
-	coin := msg.TxIn.Coins.GetCoin(common.RuneAsset())
+	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())
 	if !coin.IsEmpty() {
-		na.Bond = na.Bond.Add(coin.Amount)
+		na.Reward = na.Reward.Add(coin.Amount)
 		if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
 			return ErrInternal(err, "fail to save node account to key value store")
 		}

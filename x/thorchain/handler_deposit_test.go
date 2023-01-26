@@ -9,11 +9,11 @@ import (
 	tmtypes "github.com/tendermint/tendermint/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type HandlerDepositSuite struct{}
@@ -26,9 +26,9 @@ func (s *HandlerDepositSuite) TestValidate(c *C) {
 	addr := GetRandomBech32Addr()
 
 	coins := common.Coins{
-		common.NewCoin(common.RuneNative, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseNative, cosmos.NewUint(200*common.One)),
 	}
-	msg := NewMsgDeposit(coins, fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomRUNEAddress()), addr)
+	msg := NewMsgDeposit(coins, fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBASEAssetAddress()), addr)
 
 	handler := NewDepositHandler(NewDummyMgrWithKeeper(k))
 	err := handler.validate(ctx, *msg)
@@ -54,10 +54,10 @@ func (s *HandlerDepositSuite) TestHandle(c *C) {
 	addr := GetRandomBech32Addr()
 
 	coins := common.Coins{
-		common.NewCoin(common.RuneNative, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseNative, cosmos.NewUint(200*common.One)),
 	}
 
-	funds, err := common.NewCoin(common.RuneNative, cosmos.NewUint(300*common.One)).Native()
+	funds, err := common.NewCoin(common.BaseNative, cosmos.NewUint(300*common.One)).Native()
 	c.Assert(err, IsNil)
 	err = k.AddCoins(ctx, addr, cosmos.NewCoins(funds))
 	c.Assert(err, IsNil)
@@ -125,7 +125,7 @@ func (s *HandlerDepositSuite) TestDifferentValidation(c *C) {
 			name: "Insufficient funds should result in an error",
 			messageProvider: func(c *C, ctx cosmos.Context, helper *HandlerDepositTestHelper) cosmos.Msg {
 				return NewMsgDeposit(common.Coins{
-					common.NewCoin(common.RuneNative, cosmos.NewUint(100)),
+					common.NewCoin(common.BaseNative, cosmos.NewUint(100)),
 				}, "hello", GetRandomBech32Addr())
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *HandlerDepositTestHelper, name string) {
@@ -138,16 +138,16 @@ func (s *HandlerDepositSuite) TestDifferentValidation(c *C) {
 			name: "invalid memo should refund",
 			messageProvider: func(c *C, ctx cosmos.Context, helper *HandlerDepositTestHelper) cosmos.Msg {
 				FundAccount(c, ctx, helper.Keeper, acctAddr, 100)
-				vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain, common.THORChain}.Strings(), []ChainContract{})
+				vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain, common.BASEChain}.Strings(), []ChainContract{})
 				c.Check(helper.Keeper.SetVault(ctx, vault), IsNil)
 				return NewMsgDeposit(common.Coins{
-					common.NewCoin(common.RuneNative, cosmos.NewUint(2*common.One)),
+					common.NewCoin(common.BaseNative, cosmos.NewUint(2*common.One)),
 				}, "hello", acctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *HandlerDepositTestHelper, name string) {
 				c.Check(err, IsNil, Commentf(name))
 				c.Check(result, NotNil, Commentf(name))
-				coins := common.NewCoin(common.RuneNative, cosmos.NewUint(98*common.One))
+				coins := common.NewCoin(common.BaseNative, cosmos.NewUint(98*common.One))
 				coin, err := coins.Native()
 				c.Check(err, IsNil)
 				hasCoin := helper.Keeper.HasCoins(ctx, acctAddr, cosmos.NewCoins().Add(coin))
@@ -172,9 +172,9 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	handler := NewDepositHandler(mgr)
 	tx := common.NewTx(
 		GetRandomTxHash(),
-		GetRandomTHORAddress(),
-		GetRandomTHORAddress(),
-		common.Coins{common.NewCoin(common.RuneNative, cosmos.NewUint(common.One))},
+		GetRandomBaseAddress(),
+		GetRandomBaseAddress(),
+		common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(common.One))},
 		common.Gas{
 			{Asset: common.BNBAsset, Amount: cosmos.NewUint(37500)},
 		},
@@ -188,7 +188,7 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	c.Assert(swap.String(), Equals, msg.String())
 
 	// affiliate fee, with more than 10K as basis points
-	msg1 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(20000), GetRandomBech32Addr())
+	msg1 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(20000), GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg1)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
@@ -196,11 +196,11 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	affiliateFeeAddr, err := msg1.GetAffiliateAddress().AccAddress()
 	c.Assert(err, IsNil)
 	acct := mgr.Keeper().GetBalance(ctx, affiliateFeeAddr)
-	c.Assert(acct.AmountOf(common.RuneNative.Native()).String(), Equals, strconv.FormatInt(common.One, 10))
+	c.Assert(acct.AmountOf(common.BaseNative.Native()).String(), Equals, strconv.FormatInt(common.One, 10))
 
 	// normal affiliate fee
 	tx.Coins[0].Amount = cosmos.NewUint(common.One)
-	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(1000), GetRandomBech32Addr())
+	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg2)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
@@ -209,7 +209,7 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	affiliateFeeAddr2, err := msg2.GetAffiliateAddress().AccAddress()
 	c.Assert(err, IsNil)
 	acct2 := mgr.Keeper().GetBalance(ctx, affiliateFeeAddr2)
-	c.Assert(acct2.AmountOf(common.RuneNative.Native()).String(), Equals, strconv.FormatInt(common.One/10, 10))
+	c.Assert(acct2.AmountOf(common.BaseNative.Native()).String(), Equals, strconv.FormatInt(common.One/10, 10))
 
 	// NONE RUNE , synth asset should be handled correctly
 
@@ -217,18 +217,18 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	c.Assert(err, IsNil)
 	tx1 := common.NewTx(
 		GetRandomTxHash(),
-		GetRandomTHORAddress(),
-		GetRandomTHORAddress(),
+		GetRandomBaseAddress(),
+		GetRandomBaseAddress(),
 		common.Coins{common.NewCoin(synthAsset, cosmos.NewUint(common.One))},
 		common.Gas{
-			{Asset: common.RuneNative, Amount: cosmos.NewUint(200000)},
+			{Asset: common.BaseNative, Amount: cosmos.NewUint(200000)},
 		},
 		"",
 	)
 
 	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, tx1.Coins[0]), IsNil)
 	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, tx1.Coins), IsNil)
-	msg3 := NewMsgSwap(tx1, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(1000), GetRandomBech32Addr())
+	msg3 := NewMsgSwap(tx1, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg3)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx1.ID, 0)
 	c.Assert(err, IsNil)
@@ -241,8 +241,11 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 }
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
-	fee := common.NewCoin(common.RuneAsset(), cosmos.NewUint(2000000))
+	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2000000))
+	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(1800000))
+	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(200000))
 	acctAddr := GetRandomBech32Addr()
+	mayaAcctAddr := GetRandomBech32Addr()
 	testCases := []struct {
 		name            string
 		moduleName      string
@@ -250,16 +253,29 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		validator       func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint)
 	}{
 		{
-			name:       "thorname coins should go to reserve",
+			name:       "90 percent of gas coins should go to reserve",
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
-				addr := GetRandomRUNEAddress()
-				coin := common.NewCoin(common.RuneAsset(), cosmos.NewUint(20_00000000))
-				return NewMsgDeposit(common.Coins{coin}, "name:test:THOR:"+addr.String(), acctAddr)
+				addr := GetRandomBASEAssetAddress()
+				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
+				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), acctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
 				c.Check(err, IsNil, Commentf(name))
-				c.Assert(cosmos.NewUint(20_00000000).Add(fee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+				c.Assert(cosmos.NewUint(20_00000000).Add(gasFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+			},
+		},
+		{
+			name:       "10 percent of gas coins should go to maya fund",
+			moduleName: MayaFund,
+			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
+				addr := GetRandomBASEAssetAddress()
+				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
+				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), mayaAcctAddr)
+			},
+			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
+				c.Check(err, IsNil, Commentf(name))
+				c.Assert(mayaFee.Amount.String(), Equals, balDelta.String(), Commentf(name))
 			},
 		},
 	}

@@ -1,6 +1,6 @@
 package types
 
-import "gitlab.com/thorchain/thornode/common"
+import "gitlab.com/mayachain/thornode/common"
 
 type ErrataBlock struct {
 	Height int64

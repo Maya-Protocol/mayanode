@@ -22,13 +22,13 @@ import (
 	eth "github.com/ethereum/go-ethereum/crypto"
 	"github.com/tendermint/tendermint/crypto"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // PubKey used in thorchain, it should be bech32 encoded string
 // thus it will be something like
-// tthorpub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv
-// tthorpub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70k6zq8qe
+// tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l
+// tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2
 type (
 	PubKey  string
 	PubKeys []PubKey
@@ -86,17 +86,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 	}
 	chainNetwork := GetCurrentChainNetwork()
 	switch chain {
-	case BNBChain, TERRAChain:
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
-		if err != nil {
-			return NoAddress, err
-		}
-		str, err := ConvertAndEncode(chain.AddressPrefix(chainNetwork), pk.Address().Bytes())
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
-		}
-		return NewAddress(str)
-	case THORChain:
+	case BNBChain, BASEChain, THORChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
 			return NoAddress, err
@@ -201,7 +191,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 }
 
 func (pubKey PubKey) GetThorAddress() (cosmos.AccAddress, error) {
-	addr, err := pubKey.GetAddress(THORChain)
+	addr, err := pubKey.GetAddress(BASEChain)
 	if err != nil {
 		return nil, err
 	}

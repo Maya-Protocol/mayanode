@@ -5,9 +5,9 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 type StorageSuite struct{}
@@ -19,7 +19,11 @@ func (s *StorageSuite) SetUpSuite(c *C) {
 }
 
 func (s *StorageSuite) TestStorage(c *C) {
-	store, err := NewSignerStore("", "my secret passphrase")
+	// Test weak signer passphrase
+	_, err := NewSignerStore("", "passphrase")
+	c.Assert(err, NotNil)
+
+	store, err := NewSignerStore("", "1passw0rd1")
 	c.Assert(err, IsNil)
 
 	item := NewTxOutStoreItem(12, types.TxOutItem{Memo: "foo"}, 1)
@@ -37,13 +41,13 @@ func (s *StorageSuite) TestStorage(c *C) {
 	c.Assert(store.Remove(item), IsNil)
 	c.Check(store.Has(item.Key()), Equals, false)
 
-	pk := common.PubKey("tthorpub1addwnpepqfup3y8p0egd7ml7vrnlxgl3wvnp89mpn0tjpj0p2nm2gh0n9hlrvrtylay")
+	pk := common.PubKey("tmayapub1addwnpepqfup3y8p0egd7ml7vrnlxgl3wvnp89mpn0tjpj0p2nm2gh0n9hlrv9mjq5h")
 
 	spent := NewTxOutStoreItem(10, types.TxOutItem{Chain: common.BNBChain, VaultPubKey: pk, Memo: "spent"}, 0)
 	spent.Status = TxSpent
 	items = []TxOutStoreItem{
-		NewTxOutStoreItem(12, types.TxOutItem{Chain: common.BTCChain, VaultPubKey: pk, Memo: "foo"}, 0),
-		NewTxOutStoreItem(12, types.TxOutItem{Chain: common.BNBChain, VaultPubKey: pk, Memo: "bar"}, 1),
+		NewTxOutStoreItem(12, types.TxOutItem{Chain: common.BTCChain, VaultPubKey: pk, Memo: "bar"}, 0),
+		NewTxOutStoreItem(12, types.TxOutItem{Chain: common.BNBChain, VaultPubKey: pk, Memo: "foo"}, 1),
 		NewTxOutStoreItem(13, types.TxOutItem{Chain: common.BNBChain, VaultPubKey: pk, Memo: "baz"}, 2),
 		NewTxOutStoreItem(10, types.TxOutItem{Chain: common.BTCChain, VaultPubKey: pk, Memo: "boo"}, 3),
 		spent,
@@ -60,8 +64,8 @@ func (s *StorageSuite) TestStorage(c *C) {
 	ordered := store.OrderedLists()
 	c.Assert(ordered, HasLen, 2, Commentf("%+v", ordered))
 	c.Check(ordered[fmt.Sprintf("BTC-%s", pk.String())][0].TxOutItem.Memo, Equals, "boo")
-	c.Check(ordered[fmt.Sprintf("BTC-%s", pk.String())][1].TxOutItem.Memo, Equals, "foo", Commentf("%s", items[1].TxOutItem.Memo))
-	c.Check(ordered[fmt.Sprintf("BNB-%s", pk.String())][0].TxOutItem.Memo, Equals, "bar", Commentf("%s", items[2].TxOutItem.Memo))
+	c.Check(ordered[fmt.Sprintf("BTC-%s", pk.String())][1].TxOutItem.Memo, Equals, "bar", Commentf("%s", items[1].TxOutItem.Memo))
+	c.Check(ordered[fmt.Sprintf("BNB-%s", pk.String())][0].TxOutItem.Memo, Equals, "foo", Commentf("%s", items[2].TxOutItem.Memo))
 	c.Check(ordered[fmt.Sprintf("BNB-%s", pk.String())][1].TxOutItem.Memo, Equals, "baz")
 
 	c.Check(store.Close(), IsNil)

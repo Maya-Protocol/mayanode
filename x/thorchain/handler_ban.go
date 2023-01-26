@@ -6,9 +6,9 @@ import (
 	"github.com/blang/semver"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // BanHandler is to handle Ban message
@@ -59,14 +59,17 @@ func (h BanHandler) validateV1(ctx cosmos.Context, msg MsgBan) error {
 func (h BanHandler) handle(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, error) {
 	ctx.Logger().Info("handleMsgBan request", "node address", msg.NodeAddress.String())
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return h.handleV90(ctx, msg)
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.handleV1(ctx, msg)
 	}
 	ctx.Logger().Error(errInvalidVersion.Error())
 	return nil, errBadVersion
 }
 
-func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, error) {
+func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, error) {
 	toBan, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		err = wrapError(ctx, err, "fail to get to ban node account")
@@ -95,6 +98,10 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 	if err := banner.Valid(); err != nil {
 		return nil, err
 	}
+	bannerBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, banner)
+	if err != nil {
+		return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+	}
 
 	active, err := h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
@@ -109,17 +116,20 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 
 	if !voter.HasSigned(msg.Signer) && voter.BlockHeight == 0 {
 		// take 0.1% of the minimum bond, and put it into the reserve
+		// TODO(@cizin): Instead of moving it to reserve, slash anti-lps.
 		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
 		if minBond < 0 || err != nil {
 			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 		}
 		slashAmount := cosmos.NewUint(uint64(minBond)).QuoUint64(1000)
-		if slashAmount.GT(banner.Bond) {
-			slashAmount = banner.Bond
+		if slashAmount.GT(bannerBond) {
+			slashAmount = bannerBond
 		}
-		banner.Bond = common.SafeSub(banner.Bond, slashAmount)
+		if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount); err != nil {
+			return nil, err
+		}
 
-		coin := common.NewCoin(common.RuneNative, slashAmount)
+		coin := common.NewCoin(common.BaseNative, slashAmount)
 		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
 			return nil, err

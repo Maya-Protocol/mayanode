@@ -7,9 +7,9 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type KeysignSuite struct {
@@ -43,6 +43,31 @@ func (s *KeysignSuite) TearDownSuite(c *C) {
 }
 
 func (s *KeysignSuite) TestGetKeysign(c *C) {
+	// GENERATE SIGNATURE
+	//	txOut := &types.TxOut{
+	//		Height: 1718,
+	//		TxArray: []types.TxOutItem{
+	//			{
+	//				Chain: "BNB",
+	//				Coin: common.Coin{
+	//					Amount: cosmos.NewUint(10000000000),
+	//					Asset:  common.BNBAsset,
+	//				},
+	//				InHash:      "ENULZOBGZHEKFOIBYRLLBELKFZVGXOBLTRQGTOWNDHMPZQMBLGJETOXJLHPVQIKY",
+	//				ToAddress:   "tbnb145wcuncewfkuc4v6an0r9laswejygcul43c3wu",
+	//				VaultPubKey: "tmayapub1addwnpepqfgpnhk4z80fglgp4cget35dsdzpfxdkudtzw09pm2t0wv6rvhds200t3jf",
+	//				GasRate:     1,
+	//			},
+	//		},
+	//	}
+	//	buf, err := json.Marshal(txOut)
+	//	if err != nil {
+	//		fmt.Print(err)
+	//		return
+	//	}
+	//	sig, _, err := kb.Sign("thorchain", buf)
+	//	b := base64.StdEncoding.EncodeToString(sig)
+	//	fmt.Println(b)
 	s.fixture = "../../test/fixtures/endpoints/keysign/template.json"
 	pk := types.GetRandomPubKey()
 	keysign, err := s.bridge.GetKeysign(1718, pk.String())

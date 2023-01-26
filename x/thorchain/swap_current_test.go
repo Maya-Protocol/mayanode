@@ -49,7 +49,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "empty-target",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.Asset{},
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     "tester",
@@ -60,7 +60,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "empty-requestTxHash",
 			requestTxHash: "",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     "tester",
@@ -71,7 +71,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "empty-amount",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.ZeroUint(),
 			requester:     "tester",
@@ -82,7 +82,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "empty-requester",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     "",
@@ -93,7 +93,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "empty-destination",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     GetRandomBNBAddress(),
@@ -105,7 +105,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 			name:          "pool-not-exist",
 			requestTxHash: "hash",
 			source:        common.Asset{Chain: common.BNBChain, Ticker: "NOTEXIST", Symbol: "NOTEXIST"},
-			target:        common.RuneAsset(),
+			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     GetRandomBNBAddress(),
 			destination:   GetRandomBNBAddress(),
@@ -116,7 +116,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "pool-not-exist-1",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.Asset{Chain: common.BNBChain, Ticker: "NOTEXIST", Symbol: "NOTEXIST"},
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     "tester",
@@ -128,7 +128,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "swap-cross-chain-different-address",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BTCAsset,
 			amount:        cosmos.NewUint(50 * common.One),
 			requester:     "tester",
@@ -141,7 +141,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "swap-no-global-sliplimit",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(50 * common.One),
 			requester:     "tester",
@@ -154,7 +154,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "swap-over-trade-sliplimit",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(9 * common.One),
 			requester:     "tester",
@@ -166,7 +166,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "swap-no-target-price-no-protection",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(8 * common.One),
 			requester:     "tester",
@@ -179,7 +179,7 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 		{
 			name:          "swap",
 			requestTxHash: "hash",
-			source:        common.RuneAsset(),
+			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(5 * common.One),
 			requester:     "tester",
@@ -206,10 +206,10 @@ func (s *SwapV90Suite) TestSwap(c *C) {
 			name:          "swap-synth-to-rune-when-pool-is-not-available",
 			requestTxHash: "hash",
 			source:        common.BCHAsset.GetSyntheticAsset(),
-			target:        common.RuneAsset(),
+			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(5 * common.One),
 			requester:     "tester",
-			destination:   GetRandomTHORAddress(),
+			destination:   GetRandomBaseAddress(),
 			returnAmount:  cosmos.NewUint(475907198),
 			tradeTarget:   cosmos.NewUint(453514738),
 			expectedErr:   nil,
@@ -263,13 +263,13 @@ func (s *SwapV90Suite) TestSynthSwap_RuneSynthRune(c *C) {
 
 	// swap rune --> synth
 	{
-		addr := GetRandomTHORAddress()
+		addr := GetRandomBaseAddress()
 		tx := common.NewTx(
 			GetRandomTxHash(),
 			addr,
 			addr,
 			common.NewCoins(
-				common.NewCoin(common.RuneAsset(), cosmos.NewUint(50*common.One)),
+				common.NewCoin(common.BaseAsset(), cosmos.NewUint(50*common.One)),
 			),
 			BNBGasFeeSingleton,
 			"",
@@ -343,7 +343,7 @@ func (s *SwapV90Suite) TestSynthSwap_RuneSynthRune(c *C) {
 
 	// swap synth --> rune
 	{
-		addr := GetRandomTHORAddress()
+		addr := GetRandomBaseAddress()
 		tx := common.NewTx(
 			GetRandomTxHash(),
 			addr,
@@ -416,7 +416,7 @@ func (s *SwapV90Suite) TestSynthSwap_AssetSynth(c *C) {
 	asgardVault := GetRandomVault()
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
-	addr := GetRandomTHORAddress()
+	addr := GetRandomBaseAddress()
 	// swap BNB.BNB -> BNB/BNB (external asset directly to synth)
 	tx := common.NewTx(
 		GetRandomTxHash(),

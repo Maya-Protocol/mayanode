@@ -3,9 +3,9 @@ package thorchain
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type YggdrasilManagerV79Suite struct{}
@@ -46,7 +46,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts(c *C) {
 
 func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts2(c *C) {
 	// Adding specific test per PR request
-	// https://gitlab.com/thorchain/thornode/merge_requests/246#note_241913460
+	// https://gitlab.com/mayachain/thornode/merge_requests/246#note_241913460
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
@@ -91,7 +91,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts3(c *C) {
 	ygg.Coins = common.Coins{
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(6.25*common.One)),
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(1.8125*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(30*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(30*common.One)),
 	}
 
 	minRuneDepth := cosmos.NewUint(1000 * common.One)
@@ -127,7 +127,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts4(c *C) {
 	ygg.Coins = common.Coins{
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(6.25*common.One)),
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(1.8125*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(30*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(30*common.One)),
 	}
 
 	minRuneDepth := cosmos.NewUint(1000 * common.One)
@@ -179,7 +179,7 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
@@ -188,7 +188,15 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
@@ -196,7 +204,15 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	err := ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -216,7 +232,7 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	asset, err := common.NewAsset("BNB.BUSD-BD1")
 	c.Assert(err, IsNil)
 	vault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 		common.NewCoin(asset, cosmos.NewUint(10000*common.One)),
 	}
@@ -226,7 +242,15 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
@@ -234,7 +258,15 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -262,7 +294,7 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	asset, err := common.NewAsset("BNB.BUSD-BD1")
 	c.Assert(err, IsNil)
 	vault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 		common.NewCoin(asset, cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.ETHAsset, cosmos.NewUint(10000*common.One)),
@@ -273,14 +305,30 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	// setup 6 active nodes
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
 	ymgr := newYggMgrV79(k)
-	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000_00000000)
+	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000*common.One)
 
 	na1 := GetRandomValidatorNode(NodeActive)
-	na1.Bond = cosmos.NewUint(1000000 * common.One)
+	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(common.One*1000000))
+	acc, err := na1.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(na1.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -314,7 +362,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	vault := GetRandomVault()
 	vault.Membership = []string{vault.PubKey.String()}
 	vault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 	}
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
@@ -325,37 +373,54 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	bnbPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
 	// setup 6 active nodes ,  so it will fund yggdrasil
+	bond := cosmos.NewUint(1000000 * common.One)
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
-		FundModule(c, ctx, mgr.Keeper(), BondName, na.Bond.Uint64())
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, bond)
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
+	lp, _ := SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, naDisabled.BondAddress, naDisabled, bond)
 	naDisabled.RequestedToLeave = true
-	naDisabled.Bond = cosmos.NewUint(common.One * 1000000)
-	FundModule(c, ctx, mgr.Keeper(), BondName, naDisabled.Bond.Uint64())
+	acc, err := lp.RuneAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp := NewBondProviders(naDisabled.NodeAddress)
+	bp.Providers = append(bp.Providers, BondProvider{
+		BondAddress: acc,
+		Bonded:      true,
+	})
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, naDisabled), IsNil)
 
 	yggdrasilVault := GetRandomVault()
 	yggdrasilVault.PubKey = naDisabled.PubKeySet.Secp256k1
 	yggdrasilVault.Membership = []string{yggdrasilVault.PubKey.String()}
 	yggdrasilVault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(250*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(250*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
 	yggdrasilVault.Type = YggdrasilVault
 	yggdrasilVault.Status = ActiveVault
 	c.Assert(mgr.Keeper().SetVault(ctx, yggdrasilVault), IsNil)
 	ymgr := newYggMgrV79(mgr.Keeper())
-	err := ymgr.Fund(ctx, mgr)
+	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	// make sure the yggdrasil vault had been removed
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, false)
 	// make sure the node account had been slashed with bond
 	naDisabled, err = mgr.Keeper().GetNodeAccount(ctx, naDisabled.NodeAddress)
 	c.Assert(err, IsNil)
-	c.Check(naDisabled.Bond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabled.Bond.Uint64(), 99932511250000))
+	naDisabledBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, naDisabled)
+	c.Assert(err, IsNil)
+	c.Check(naDisabledBond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabledBond.Uint64(), 99932511250000))
 }
 
 type abandonYggdrasilTestHelper struct {
@@ -382,7 +447,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	ctx, mgr := setupManagerForTest(c)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 	}
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
@@ -395,7 +460,15 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	// setup 6 active nodes ,  so it will fund yggdrasil
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
-		na.Bond = cosmos.NewUint(common.One * 1000000)
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
+		acc, err := na.BondAddress.AccAddress()
+		c.Assert(err, IsNil)
+		bp := NewBondProviders(na.NodeAddress)
+		bp.Providers = append(bp.Providers, BondProvider{
+			BondAddress: acc,
+			Bonded:      true,
+		})
+		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
@@ -405,7 +478,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	yggdrasilVault := GetRandomVault()
 	yggdrasilVault.PubKey = naDisabled.PubKeySet.Secp256k1
 	yggdrasilVault.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(250*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(250*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
 	yggdrasilVault.Type = YggdrasilVault
@@ -428,14 +501,19 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, true)
 
 	// when bond is zero , it shouldn't do anything
-	naDisabled.Bond = cosmos.ZeroUint()
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, naDisabled), IsNil)
 	ymgr = newYggMgrV79(mgr.Keeper())
 	c.Assert(ymgr.abandonYggdrasilVaults(ctx, mgr), IsNil)
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, true)
 
 	// when Node account belongs to one of the retiring vault should not slash yet
-	naDisabled.Bond = cosmos.NewUint(1000 * common.One)
+	bp := NewBondProviders(naDisabled.NodeAddress)
+	acc, err := naDisabled.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, naDisabled.BondAddress, naDisabled, cosmos.NewUint(100*common.One))
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, naDisabled), IsNil)
 	asgardVault := GetRandomVault()
 	asgardVault.Status = RetiringVault

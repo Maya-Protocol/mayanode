@@ -3,9 +3,9 @@ package thorchain
 import (
 	abci "github.com/tendermint/tendermint/abci/types"
 	"github.com/tendermint/tendermint/crypto"
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 type DummySlasher struct {
@@ -34,6 +34,14 @@ func (d DummySlasher) LackSigning(ctx cosmos.Context, mgr Manager) error {
 }
 
 func (d DummySlasher) SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+	return errKaboom
+}
+
+func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+	return errKaboom
+}
+
+func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error {
 	return errKaboom
 }
 

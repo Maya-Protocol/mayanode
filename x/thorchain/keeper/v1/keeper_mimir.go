@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 const KRAKEN string = "ReleaseTheKraken"
@@ -46,6 +46,7 @@ func (k KVStore) haveKraken(ctx cosmos.Context) bool {
 func (k KVStore) SetMimir(ctx cosmos.Context, key string, value int64) {
 	// if we have the kraken, mimir is no more, ignore him
 	if k.haveKraken(ctx) {
+		ctx.Logger().Error("Release the kraken is active, mimir setting ignored")
 		return
 	}
 	k.setInt64(ctx, k.GetKey(ctx, prefixMimir, key), value)

@@ -2,14 +2,13 @@ package thorchain
 
 import (
 	"errors"
-	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerSwapSuite struct{}
@@ -26,19 +25,19 @@ func (s *HandlerSwapSuite) TestValidate(c *C) {
 	handler := NewSwapHandler(NewDummyMgrWithKeeper(keeper))
 
 	txID := GetRandomTxHash()
-	signerBNBAddr := GetRandomBNBAddress()
+	signerBTCAddr := GetRandomBTCAddress()
 	observerAddr := keeper.activeNodeAccount.NodeAddress
 	tx := common.NewTx(
 		txID,
-		signerBNBAddr,
-		signerBNBAddr,
+		signerBTCAddr,
+		signerBTCAddr,
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.OneUint()),
+			common.NewCoin(common.BaseAsset(), cosmos.OneUint()),
 		},
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
+	msg := NewMsgSwap(tx, common.BTCAsset, signerBTCAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
@@ -135,12 +134,12 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 		signerBNBAddr,
 		signerBNBAddr,
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(common.One*100)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(common.One*100)),
 		},
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomTHORAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
+	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
@@ -168,24 +167,29 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Check(errors.Is(err, errInvalidMessage), Equals, true)
 
 	txID := GetRandomTxHash()
-	signerBNBAddr := GetRandomBNBAddress()
+	signerBTCAddr := GetRandomBTCAddress()
 	observerAddr := keeper.activeNodeAccount.NodeAddress
 	// no pool
 	tx := common.NewTx(
 		txID,
-		signerBNBAddr,
-		signerBNBAddr,
+		signerBTCAddr,
+		signerBTCAddr,
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.OneUint()),
+			common.NewCoin(common.BaseAsset(), cosmos.OneUint()),
 		},
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
+	msg := NewMsgSwap(tx, common.BTCAsset, signerBTCAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), observerAddr)
 	result, err = handler.Run(ctx, msg)
-	c.Assert(err.Error(), Equals, errors.New("BNB.BNB pool doesn't exist").Error())
+	c.Assert(err.Error(), Equals, errors.New("BTC.BTC pool doesn't exist").Error())
 	c.Assert(result, IsNil)
 	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	c.Assert(keeper.SetPool(ctx, pool), IsNil)
+	pool = NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	pool.BalanceRune = cosmos.NewUint(100 * common.One)
@@ -194,14 +198,14 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, NotNil)
 
-	tx = common.NewTx(txID, signerBNBAddr, signerBNBAddr,
+	tx = common.NewTx(txID, signerBTCAddr, signerBTCAddr,
 		common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(2*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(2*common.One)),
 		},
-		BNBGasFeeSingleton,
+		BTCGasFeeSingleton,
 		"",
 	)
-	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(2*common.One), common.NoAddress, cosmos.ZeroUint(), observerAddr)
+	msgSwapPriceProtection := NewMsgSwap(tx, common.BTCAsset, signerBTCAddr, cosmos.NewUint(2*common.One), common.NoAddress, cosmos.ZeroUint(), observerAddr)
 	result, err = handler.Run(ctx, msgSwapPriceProtection)
 	c.Assert(err.Error(), Equals, errors.New("emit asset 192233756 less than price limit 200000000").Error())
 	c.Assert(result, IsNil)
@@ -217,12 +221,12 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	m, err := ParseMemo(mgr.GetVersion(), "swap:BNB.BNB:"+bnbAddr.String()+":121893238")
 	c.Assert(err, IsNil)
 	txIn := NewObservedTx(
-		common.NewTx(GetRandomTxHash(), signerBNBAddr, GetRandomBNBAddress(),
+		common.NewTx(GetRandomTxHash(), signerBTCAddr, GetRandomBTCAddress(),
 			common.Coins{
 				common.NewCoin(tCanAsset, cosmos.NewUint(20000000)),
 			},
 			BNBGasFeeSingleton,
-			"swap:BNB.BNB:"+signerBNBAddr.String()+":121893238",
+			"swap:BTC.BTC:"+signerBTCAddr.String()+":121893238",
 		),
 		1,
 		GetRandomPubKey(), 1,
@@ -243,12 +247,6 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	msgSwap := NewMsgSwap(GetRandomTx(), common.EmptyAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), GetRandomBech32Addr())
 	result, err = handler.Run(ctx, msgSwap)
 	c.Assert(err, NotNil)
-	c.Assert(result, IsNil)
-
-	msgSwap2 := NewMsgSwap(GetRandomTx(), common.Rune67CAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), GetRandomBech32Addr())
-	result, err = handler.Run(ctx, msgSwap2)
-	c.Assert(err, NotNil)
-	c.Assert(err.Error(), Equals, fmt.Sprintf("target asset can't be %s", msgSwap2.TargetAsset.String()))
 	c.Assert(result, IsNil)
 
 	// When chain is halted , swap should respect it
@@ -288,7 +286,7 @@ func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
 		1,
 		GetRandomPubKey(), 1,
 	)
-	observerAddr, err := GetRandomTHORAddress().AccAddress()
+	observerAddr, err := GetRandomBaseAddress().AccAddress()
 	c.Assert(err, IsNil)
 	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
 	c.Assert(err, IsNil)

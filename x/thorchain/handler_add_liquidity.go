@@ -6,10 +6,10 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // AddLiquidityHandler is to handle add liquidity
@@ -76,13 +76,75 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 		return errAddLiquidityFailValidation
 	}
 
-	if !msg.RuneAddress.IsEmpty() && !msg.RuneAddress.IsChain(common.THORChain) {
+	if !msg.RuneAddress.IsEmpty() && !msg.RuneAddress.IsChain(common.BASEChain) {
 		ctx.Logger().Error("rune address must be THORChain")
 		return errAddLiquidityFailValidation
 	}
 
 	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
+	}
+
+	if LiquidityPools.Contains(msg.Asset) {
+		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.RuneAddress)
+		if err != nil {
+			return ErrInternal(err, "failed to get LP")
+		}
+
+		// Is a liquidity bond provider. If this is set it means the pool is already available
+		if !lp.NodeBondAddress.Empty() {
+			na, err := h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
+			if err != nil {
+				ctx.Logger().Error("failed to get node account for lbp")
+				return ErrInternal(err, "failed to get node account for lbp")
+			}
+
+			if na.Status == NodeReady {
+				ctx.Logger().Error("cannot add bond while node is ready status")
+				return ErrInternal(err, "cannot add bond while node is ready status")
+			}
+
+			if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
+				if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+					ctx.Logger().Error("bonding has been paused")
+					return ErrInternal(err, "bonding has been paused")
+				}
+			}
+
+			if na.Status == NodeActive {
+				validatorMaxRewardRatio, err := h.mgr.Keeper().GetMimir(ctx, constants.ValidatorMaxRewardRatio.String())
+				if validatorMaxRewardRatio < 0 || err != nil {
+					validatorMaxRewardRatio = h.mgr.GetConstants().GetInt64Value(constants.ValidatorMaxRewardRatio)
+				}
+
+				if validatorMaxRewardRatio > 1 {
+					retiring, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+					if err != nil {
+						return err
+					}
+
+					if len(retiring) == 0 {
+						return ErrInternal(err, "cannot add bond while the network is not churning")
+					}
+
+				}
+			}
+
+			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.RuneAddress))
+			}
+
+			bond := liquidityBond.Add(msg.RuneAmount)
+			maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+			if maxBond > 0 && err == nil {
+				maxValidatorBond := cosmos.NewUint(uint64(maxBond))
+				if bond.GT(maxValidatorBond) {
+					return cosmos.ErrUnknownRequest(fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", maxValidatorBond.String(), bond))
+				}
+			}
+
+		}
 	}
 
 	ensureLiquidityNoLargerThanBond := h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
@@ -116,8 +178,15 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 	if err != nil {
 		return ErrInternal(err, "fail to get total bond RUNE")
 	}
-	if totalLiquidityRUNE.GT(totalBondRune) {
-		ctx.Logger().Info("total liquidity RUNE is more than total Bond", "rune", totalLiquidityRUNE.String(), "bond", totalBondRune.String())
+
+	// Avoid overflow and subtract the liquidity that is being used for bond to get Node Exclusive Liquidity (NEL)
+	totalNonNodeLiquidityRUNE, err := h.getTotalNonNodeLiquidityRUNE(ctx, msg.Asset)
+	if err != nil {
+		return ErrInternal(err, "fail to get total non node liquidity RUNE")
+	}
+
+	if totalNonNodeLiquidityRUNE.GT(totalBondRune) {
+		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidityRUNE.String(), "bond", totalBondRune.String())
 		return errAddLiquidityRUNEMoreThanBond
 	}
 
@@ -185,7 +254,7 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 			msg.AssetAmount,
 			msg.RuneAddress,
 			msg.AssetAddress,
-			msg.Tx.ID,
+			msg.Tx,
 			stage,
 			h.mgr.GetConstants())
 	}
@@ -203,7 +272,7 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 		userAsset,
 		msg.RuneAddress,
 		msg.AssetAddress,
-		msg.Tx.ID,
+		msg.Tx,
 		stage,
 		h.mgr.GetConstants(),
 	)
@@ -218,7 +287,7 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 		affiliateAsset,
 		msg.AffiliateAddress,
 		common.NoAddress,
-		msg.Tx.ID,
+		msg.Tx,
 		stage,
 		h.mgr.GetConstants(),
 	)
@@ -234,11 +303,11 @@ func (h AddLiquidityHandler) handleV63(ctx cosmos.Context, msg MsgAddLiquidity) 
 }
 
 // validateAddLiquidityMessage is to do some validation, and make sure it is legit
-func (h AddLiquidityHandler) validateAddLiquidityMessage(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, requestTxHash common.TxID, runeAddr, assetAddr common.Address) error {
+func (h AddLiquidityHandler) validateAddLiquidityMessage(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, tx common.Tx, runeAddr, assetAddr common.Address) error {
 	if asset.IsEmpty() {
 		return errors.New("asset is empty")
 	}
-	if requestTxHash.IsEmpty() {
+	if tx.ID.IsEmpty() {
 		return errors.New("request tx hash is empty")
 	}
 	if runeAddr.IsEmpty() && assetAddr.IsEmpty() {
@@ -309,7 +378,7 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	asset common.Asset,
 	addRuneAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
-	requestTxHash common.TxID,
+	tx common.Tx,
 	stage bool,
 	constAccessor constants.ConstantValues,
 ) error {
@@ -326,12 +395,12 @@ func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,
 	asset common.Asset,
 	addRuneAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
-	requestTxHash common.TxID,
+	tx common.Tx,
 	stage bool,
 	constAccessor constants.ConstantValues,
 ) error {
 	ctx.Logger().Info("liquidity provision", "asset", asset, "rune amount", addRuneAmount, "asset amount", addAssetAmount)
-	if err := h.validateAddLiquidityMessage(ctx, h.mgr.Keeper(), asset, requestTxHash, runeAddr, assetAddr); err != nil {
+	if err := h.validateAddLiquidityMessage(ctx, h.mgr.Keeper(), asset, tx, runeAddr, assetAddr); err != nil {
 		return fmt.Errorf("add liquidity message fail validation: %w", err)
 	}
 
@@ -388,8 +457,8 @@ func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,
 	}
 
 	// get tx hashes
-	runeTxID := requestTxHash
-	assetTxID := requestTxHash
+	runeTxID := tx.ID
+	assetTxID := tx.ID
 	if addRuneAmount.IsZero() {
 		runeTxID = su.PendingTxID
 	} else {
@@ -403,14 +472,14 @@ func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,
 	if stage && pendingAssetAmt.IsZero() {
 		pool.PendingInboundRune = pool.PendingInboundRune.Add(addRuneAmount)
 		su.PendingRune = pendingRuneAmt
-		su.PendingTxID = requestTxHash
+		su.PendingTxID = tx.ID
 		h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			ctx.Logger().Error("fail to save pool pending inbound rune", "error", err)
 		}
 
 		// add pending liquidity event
-		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, addRuneAmount, su.AssetAddress, cosmos.ZeroUint(), requestTxHash, common.TxID(""))
+		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, addRuneAmount, su.AssetAddress, cosmos.ZeroUint(), tx.ID, common.TxID(""))
 		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
@@ -421,12 +490,12 @@ func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,
 	if stage && pendingRuneAmt.IsZero() {
 		pool.PendingInboundAsset = pool.PendingInboundAsset.Add(addAssetAmount)
 		su.PendingAsset = pendingAssetAmt
-		su.PendingTxID = requestTxHash
+		su.PendingTxID = tx.ID
 		h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			ctx.Logger().Error("fail to save pool pending inbound asset", "error", err)
 		}
-		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, cosmos.ZeroUint(), su.AssetAddress, addAssetAmount, common.TxID(""), requestTxHash)
+		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, cosmos.ZeroUint(), su.AssetAddress, addAssetAmount, common.TxID(""), tx.ID)
 		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
@@ -479,6 +548,43 @@ func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,
 			su.RuneDepositValue = su.RuneDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceRune))
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
 		}
+		// Recalculate bond provided to node if lp is bonder
+		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
+			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
+			if err != nil {
+				ctx.Logger().Error("fail to get bonded node account of LP %s", su.RuneAddress)
+			}
+
+			bp, err := h.mgr.Keeper().GetBondProviders(ctx, su.NodeBondAddress)
+			if err != nil {
+				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.RuneAddress)
+			}
+
+			addedUnits := su.Units.Sub(originalUnits)
+			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
+			bondEvent := NewEventBond(addedBond, BondPaid, tx)
+
+			from, err := su.RuneAddress.AccAddress()
+			if err != nil {
+				ctx.Logger().Error("fail to get lp account", "error", err)
+			}
+
+			if bp.Has(from) {
+				bp.BondLiquidity(from)
+			}
+
+			if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+				ctx.Logger().Error("fail to emit bond event", "error", err)
+			}
+
+			if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to save node account(%s)", na.String()))
+			}
+
+			if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
+			}
+		}
 	}
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 
@@ -500,7 +606,11 @@ func (h AddLiquidityHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint
 		if na.Status != NodeActive {
 			continue
 		}
-		total = total.Add(na.Bond)
+		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return cosmos.ZeroUint(), err
+		}
+		total = total.Add(liquidityBond)
 	}
 	return total, nil
 }
@@ -519,5 +629,26 @@ func (h AddLiquidityHandler) getTotalLiquidityRUNE(ctx cosmos.Context) (cosmos.U
 		}
 		total = total.Add(p.BalanceRune)
 	}
+	return total, nil
+}
+
+// Get total liquidity rune we have in all lp's with empty node_bond_address
+func (h AddLiquidityHandler) getTotalNonNodeLiquidityRUNE(ctx cosmos.Context, asset common.Asset) (cosmos.Uint, error) {
+	var lps LiquidityProviders
+	iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, asset)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var lp LiquidityProvider
+		h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+		if lp.NodeBondAddress.Empty() {
+			lps = append(lps, lp)
+		}
+	}
+
+	total := cosmos.ZeroUint()
+	for _, lp := range lps {
+		total = total.Add(lp.RuneDepositValue)
+	}
+
 	return total, nil
 }

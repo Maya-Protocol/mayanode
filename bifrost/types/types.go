@@ -3,7 +3,7 @@ package types
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 // Block is our simplified/generic block

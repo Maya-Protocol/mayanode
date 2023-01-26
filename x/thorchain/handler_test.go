@@ -20,12 +20,12 @@ import (
 	dbm "github.com/tendermint/tm-db"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 var errKaboom = errors.New("kaboom")
@@ -39,7 +39,7 @@ func (s *HandlerSuite) SetUpSuite(*C) {
 }
 
 func FundModule(c *C, ctx cosmos.Context, k keeper.Keeper, name string, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
@@ -47,7 +47,7 @@ func FundModule(c *C, ctx cosmos.Context, k keeper.Keeper, name string, amt uint
 }
 
 func FundAccount(c *C, ctx cosmos.Context, k keeper.Keeper, addr cosmos.AccAddress, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToAccount(ctx, ModuleName, addr, common.NewCoins(coin))
@@ -79,7 +79,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 	err := ms.LoadLatestVersion()
 	c.Assert(err, IsNil)
 
-	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "thorchain"}, false, log.NewNopLogger())
+	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
 	ctx = ctx.WithBlockHeight(18)
 	legacyCodec := makeTestCodec()
 	marshaler := simapp.MakeTestEncodingConfig().Marshaler
@@ -90,11 +90,12 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		AsgardName:  {},
 		BondName:    {},
 		ReserveName: {},
+		MayaFund:    {},
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
 	c.Assert(bk.MintCoins(ctx, ModuleName, cosmos.Coins{
-		cosmos.NewCoin(common.RuneAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
+		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
 	k := keeper.NewKeeper(marshaler, bk, ak, keyThorchain)
 	FundModule(c, ctx, k, ModuleName, 1000000*common.One)
@@ -106,11 +107,18 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		TransactionFeeRate: 37500,
 	}), IsNil)
 
-	c.Assert(k.SaveNetworkFee(ctx, common.TERRAChain, NetworkFee{
-		Chain:              common.TERRAChain,
+	c.Assert(k.SaveNetworkFee(ctx, common.BASEChain, NetworkFee{
+		Chain:              common.BASEChain,
 		TransactionSize:    1,
 		TransactionFeeRate: 6423600,
 	}), IsNil)
+
+	c.Assert(k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
+		Chain:              common.THORChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 6423600,
+	}), IsNil)
+
 	os.Setenv("NET", "mocknet")
 	mgr := NewManagers(k, marshaler, bk, ak, keyThorchain)
 	constants.SWVersion = GetCurrentVersion()
@@ -146,11 +154,12 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		AsgardName:  {},
 		BondName:    {},
 		ReserveName: {},
+		MayaFund:    {},
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
 	c.Assert(bk.MintCoins(ctx, ModuleName, cosmos.Coins{
-		cosmos.NewCoin(common.RuneAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
+		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
 	k := keeper.NewKeeper(marshaler, bk, ak, keyThorchain)
 	FundModule(c, ctx, k, ModuleName, 1000000*common.One)
@@ -162,14 +171,49 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionFeeRate: 37500,
 	})
 	c.Assert(err, IsNil)
-	err = k.SaveNetworkFee(ctx, common.TERRAChain, NetworkFee{
-		Chain:              common.TERRAChain,
+	err = k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
+		Chain:              common.THORChain,
 		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
+		TransactionFeeRate: 2_000000,
 	})
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")
 	return ctx, k
+}
+
+func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, na NodeAccount, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+	pk := GetRandomPubKey()
+	assetAddr, err := pk.GetAddress(asset.GetChain())
+	c.Assert(err, IsNil)
+	lp := LiquidityProvider{
+		Asset:           asset,
+		RuneAddress:     addr,
+		AssetAddress:    assetAddr,
+		Units:           bond,
+		NodeBondAddress: na.NodeAddress,
+	}
+	k.SetLiquidityProvider(ctx, lp)
+	pool, err := k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	if pool.IsEmpty() {
+		pool = Pool{
+			BalanceRune:  bond,
+			BalanceAsset: bond,
+			Asset:        asset,
+			LPUnits:      bond,
+			Status:       PoolAvailable,
+		}
+	} else {
+		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
+		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.LPUnits = pool.LPUnits.Add(bond)
+		pool.Status = PoolAvailable
+	}
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+	k.SetLiquidityProvider(ctx, lp)
+
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	return lp, calcBond
 }
 
 type handlerTestWrapper struct {
@@ -239,7 +283,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(100*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 	vaultAddr, err := vault.PubKey.GetAddress(common.BNBChain)
@@ -251,7 +295,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	pool.LPUnits = cosmos.NewUint(100)
 	c.Assert(w.keeper.SetPool(w.ctx, pool), IsNil)
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	lp := LiquidityProvider{
 		Asset:        common.BNBAsset,
 		RuneAddress:  runeAddr,
@@ -265,7 +309,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.RuneAsset(), cosmos.NewUint(1*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(1*common.One)),
 		},
 		Memo:        "withdraw:BNB.BNB",
 		FromAddress: lp.RuneAddress,
@@ -370,7 +414,7 @@ func (HandlerSuite) TestGetMsgSwapFromMemo(c *C) {
 			Chain: common.BNBChain,
 			Coins: common.Coins{
 				common.NewCoin(
-					common.RuneAsset(),
+					common.BaseAsset(),
 					cosmos.NewUint(100*common.One),
 				),
 			},
@@ -392,8 +436,8 @@ func (HandlerSuite) TestGetMsgWithdrawFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	tx := GetRandomTx()
 	tx.Memo = "withdraw:10000"
-	if common.RuneAsset().Equals(common.RuneNative) {
-		tx.FromAddress = GetRandomTHORAddress()
+	if common.BaseAsset().Equals(common.BaseNative) {
+		tx.FromAddress = GetRandomBaseAddress()
 	}
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
 	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
@@ -419,7 +463,7 @@ func (HandlerSuite) TestGetMsgBondFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	tx := GetRandomTx()
 	tx.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(100*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
 	tx.Memo = "bond:" + GetRandomBech32Addr().String()
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
@@ -434,9 +478,9 @@ func (HandlerSuite) TestGetMsgUnBondFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	tx := GetRandomTx()
 	tx.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(100*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
-	tx.Memo = "unbond:" + GetRandomTHORAddress().String() + ":1000"
+	tx.Memo = "unbond:" + GetRandomBaseAddress().String()
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
 	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
@@ -448,13 +492,13 @@ func (HandlerSuite) TestGetMsgUnBondFromMemo(c *C) {
 func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	// provide BNB, however THORNode send T-CAN as coin , which is incorrect, should result in an error
-	m, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.BNB:%s", GetRandomRUNEAddress()))
+	m, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.BNB:%s", GetRandomBASEAssetAddress()))
 	c.Assert(err, IsNil)
 	lpMemo, ok := m.(AddLiquidityMemo)
 	c.Assert(ok, Equals, true)
 	tcanAsset, err := common.NewAsset("BNB.TCAN-014")
 	c.Assert(err, IsNil)
-	runeAsset := common.RuneAsset()
+	baseAsset := common.BaseAsset()
 	c.Assert(err, IsNil)
 
 	txin := types.NewObservedTx(
@@ -464,7 +508,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 			Coins: common.Coins{
 				common.NewCoin(tcanAsset,
 					cosmos.NewUint(100*common.One)),
-				common.NewCoin(runeAsset,
+				common.NewCoin(baseAsset,
 					cosmos.NewUint(100*common.One)),
 			},
 			Memo:        m.String(),
@@ -482,7 +526,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 
 	// Asymentic liquidity provision should works fine, only RUNE
 	txin.Tx.Coins = common.Coins{
-		common.NewCoin(runeAsset,
+		common.NewCoin(baseAsset,
 			cosmos.NewUint(100*common.One)),
 	}
 
@@ -506,13 +550,13 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	lokiAsset, _ := common.NewAsset("BNB.LOKI")
 	// Make sure the RUNE Address and Asset Address set correctly
 	txin.Tx.Coins = common.Coins{
-		common.NewCoin(runeAsset,
+		common.NewCoin(baseAsset,
 			cosmos.NewUint(100*common.One)),
 		common.NewCoin(lokiAsset,
 			cosmos.NewUint(100*common.One)),
 	}
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	lokiAddLiquidityMemo, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.LOKI:%s", runeAddr))
 	c.Assert(err, IsNil)
 	msg4, err4 := getMsgAddLiquidityFromMemo(w.ctx, lokiAddLiquidityMemo.(AddLiquidityMemo), txin, GetRandomBech32Addr())
@@ -532,7 +576,7 @@ func (HandlerSuite) TestMsgLeaveFromMemo(c *C) {
 		common.Tx{
 			ID:          GetRandomTxHash(),
 			Chain:       common.BNBChain,
-			Coins:       common.Coins{common.NewCoin(common.RuneAsset(), cosmos.NewUint(1))},
+			Coins:       common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(1))},
 			Memo:        fmt.Sprintf("LEAVE:%s", addr.String()),
 			FromAddress: GetRandomBNBAddress(),
 			ToAddress:   GetRandomBNBAddress(),
@@ -554,7 +598,7 @@ func (HandlerSuite) TestYggdrasilMemo(c *C) {
 		common.Tx{
 			ID:          GetRandomTxHash(),
 			Chain:       common.BNBChain,
-			Coins:       common.Coins{common.NewCoin(common.RuneAsset(), cosmos.NewUint(1))},
+			Coins:       common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(1))},
 			Memo:        "yggdrasil+:1024",
 			FromAddress: GetRandomBNBAddress(),
 			ToAddress:   GetRandomBNBAddress(),
@@ -581,7 +625,7 @@ func (s *HandlerSuite) TestReserveContributor(c *C) {
 		common.Tx{
 			ID:          GetRandomTxHash(),
 			Chain:       common.BNBChain,
-			Coins:       common.Coins{common.NewCoin(common.RuneAsset(), cosmos.NewUint(1))},
+			Coins:       common.Coins{common.NewCoin(common.BaseAsset(), cosmos.NewUint(1))},
 			Memo:        "reserve",
 			FromAddress: GetRandomBNBAddress(),
 			ToAddress:   GetRandomBNBAddress(),
@@ -598,30 +642,6 @@ func (s *HandlerSuite) TestReserveContributor(c *C) {
 	c.Assert(isReserve, Equals, true)
 }
 
-func (s *HandlerSuite) TestSwitch(c *C) {
-	w := getHandlerTestWrapper(c, 1, true, false)
-	addr := types.GetRandomBech32Addr()
-	txin := types.NewObservedTx(
-		common.Tx{
-			ID:          GetRandomTxHash(),
-			Chain:       common.BNBChain,
-			Coins:       common.Coins{common.NewCoin(common.RuneAsset(), cosmos.NewUint(1))},
-			Memo:        "switch:" + GetRandomBech32Addr().String(),
-			FromAddress: GetRandomBNBAddress(),
-			ToAddress:   GetRandomBNBAddress(),
-			Gas:         BNBGasFeeSingleton,
-		},
-		1024,
-		GetRandomPubKey(), 1024,
-	)
-
-	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, txin, addr)
-	c.Assert(err, IsNil)
-	c.Check(msg.ValidateBasic(), IsNil)
-	_, isSwitch := msg.(*MsgSwitch)
-	c.Assert(isSwitch, Equals, true)
-}
-
 func (s *HandlerSuite) TestExternalHandler(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	handler := NewExternalHandler(mgr)
@@ -633,7 +653,7 @@ func (s *HandlerSuite) TestExternalHandler(c *C) {
 	c.Check(result, IsNil)
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
-	FundModule(c, ctx, mgr.Keeper(), BondName, 10*common.One)
+	FundAccount(c, ctx, mgr.Keeper(), na.NodeAddress, 10*common.One)
 	result, err = handler(ctx, NewMsgSetVersion("0.1.0", na.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
@@ -701,8 +721,8 @@ func (s *HandlerSuite) TestFuzzyMatching(c *C) {
 func (s *HandlerSuite) TestMemoFetchAddress(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
-	thorAddr := GetRandomTHORAddress()
-	name := NewTHORName("hello", 50, []THORNameAlias{{Chain: common.THORChain, Address: thorAddr}})
+	baseAddr := GetRandomBaseAddress()
+	name := NewTHORName("hello", 50, []THORNameAlias{{Chain: common.BASEChain, Address: baseAddr}})
 	k.SetTHORName(ctx, name)
 
 	bnbAddr := GetRandomBNBAddress()
@@ -710,11 +730,11 @@ func (s *HandlerSuite) TestMemoFetchAddress(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(addr.Equals(bnbAddr), Equals, true)
 
-	addr, err = FetchAddress(ctx, k, "hello", common.THORChain)
+	addr, err = FetchAddress(ctx, k, "hello", common.BASEChain)
 	c.Assert(err, IsNil)
-	c.Check(addr.Equals(thorAddr), Equals, true)
+	c.Check(addr.Equals(baseAddr), Equals, true)
 
-	addr, err = FetchAddress(ctx, k, "hello.thor", common.THORChain)
+	addr, err = FetchAddress(ctx, k, "hello.maya", common.BASEChain)
 	c.Assert(err, IsNil)
-	c.Check(addr.Equals(thorAddr), Equals, true)
+	c.Check(addr.Equals(baseAddr), Equals, true)
 }

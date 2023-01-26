@@ -6,9 +6,9 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
-	gitlab_com_thorchain_thornode_common "gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	gitlab_com_thorchain_thornode_common "gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // QueryResLastBlockHeights used to return the block height query
@@ -128,7 +128,9 @@ type QueryNodeAccount struct {
 	Status              NodeStatus                     `json:"status"`
 	PubKeySet           common.PubKeySet               `json:"pub_key_set"`
 	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
+	AztecAddress        common.Address                 `json:"aztec_address"`
 	Bond                cosmos.Uint                    `json:"bond"`
+	Reward              cosmos.Uint                    `json:"reward"`
 	ActiveBlockHeight   int64                          `json:"active_block_height"`
 	BondAddress         common.Address                 `json:"bond_address"`
 	StatusSince         int64                          `json:"status_since"`
@@ -147,13 +149,15 @@ type QueryNodeAccount struct {
 }
 
 // NewQueryNodeAccount create a new QueryNodeAccount based on the given node account parameter
-func NewQueryNodeAccount(na NodeAccount) QueryNodeAccount {
+func NewQueryNodeAccount(na NodeAccount, naBond cosmos.Uint) QueryNodeAccount {
 	return QueryNodeAccount{
 		NodeAddress:         na.NodeAddress,
 		Status:              na.Status,
 		PubKeySet:           na.PubKeySet,
 		ValidatorConsPubKey: na.ValidatorConsPubKey,
-		Bond:                na.Bond,
+		Bond:                naBond,
+		Reward:              na.Reward,
+		AztecAddress:        na.AztecAddress,
 		ActiveBlockHeight:   na.ActiveBlockHeight,
 		BondAddress:         na.BondAddress,
 		StatusSince:         na.StatusSince,

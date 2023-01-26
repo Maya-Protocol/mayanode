@@ -23,14 +23,22 @@ import (
 	tmproto "github.com/tendermint/tendermint/proto/tendermint/types"
 	dbm "github.com/tendermint/tm-db"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
 
 func FundModule(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
+	err := k.MintToModule(ctx, ModuleName, coin)
+	c.Assert(err, IsNil)
+	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
+	c.Assert(err, IsNil)
+}
+
+func FundModuleMayaToken(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
+	coin := common.NewCoin(common.MayaNative, cosmos.NewUint(amt))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
@@ -38,8 +46,64 @@ func FundModule(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
 }
 
 func FundAccount(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
-	coin := common.NewCoin(common.RuneNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
 	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
+}
+
+func FundAccountMayaToken(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
+	coin := common.NewCoin(common.MayaNative, cosmos.NewUint(amt))
+	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
+}
+
+func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common.Asset, addr common.Address, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+	// Coins sent to BondName are sent to NodeAccount
+	FundModule(c, ctx, k, BondName, 100*common.One)
+	pk := GetRandomPubKey()
+	assetAddr, err := pk.GetAddress(asset.GetChain())
+	c.Assert(err, IsNil)
+	lp := LiquidityProvider{
+		Asset:        asset,
+		RuneAddress:  addr,
+		AssetAddress: assetAddr,
+		Units:        bond,
+	}
+	k.SetLiquidityProvider(ctx, lp)
+	pool, err := k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	if pool.IsEmpty() {
+		pool = Pool{
+			BalanceRune:  bond,
+			BalanceAsset: bond,
+			Asset:        asset,
+			LPUnits:      bond,
+			Status:       PoolAvailable,
+		}
+	} else {
+		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
+		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.LPUnits = pool.LPUnits.Add(bond)
+	}
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+	k.SetLiquidityProvider(ctx, lp)
+
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	return lp, calcBond
+}
+
+func SetupForDynamicInflationTest(c *C, poolBalance uint64) (cosmos.Context, KVStore) {
+	ctx, k := setupKeeperForTest(c)
+
+	// Set pool
+	p, err := k.GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	p.Asset = common.BNBAsset
+	p.BalanceRune = cosmos.NewUint(common.One * poolBalance)
+	p.BalanceAsset = cosmos.NewUint(common.One * common.One)
+	p.LPUnits = cosmos.NewUint(common.One * common.One)
+	p.Status = PoolAvailable
+	c.Assert(k.SetPool(ctx, p), IsNil)
+
+	return ctx, k
 }
 
 // nolint: deadcode unused
@@ -90,6 +154,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, KVStore) {
 		ReserveName:                    {},
 		AsgardName:                     {},
 		BondName:                       {authtypes.Staking},
+		MayaFund:                       {},
 	}
 
 	pk := paramskeeper.NewKeeper(marshaler, legacyCodec, keys[paramstypes.StoreKey], tkeyParams)
@@ -115,7 +180,7 @@ func (KeeperTestSuit) TestKeeperVersion(c *C) {
 	c.Check(k.GetStoreVersion(ctx), Equals, int64(2))
 
 	c.Check(k.GetRuneBalanceOfModule(ctx, AsgardName).Equal(cosmos.NewUint(100000000*common.One)), Equals, true)
-	coinsToSend := common.NewCoins(common.NewCoin(common.RuneNative, cosmos.NewUint(1*common.One)))
+	coinsToSend := common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(1*common.One)))
 	c.Check(k.SendFromModuleToModule(ctx, AsgardName, BondName, coinsToSend), IsNil)
 
 	acct := GetRandomBech32Addr()

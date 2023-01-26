@@ -3,8 +3,8 @@ package types
 import (
 	"errors"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewMsgDonate is a constructor function for MsgDonate
@@ -32,7 +32,7 @@ func (m *MsgDonate) ValidateBasic() error {
 	if m.Asset.IsEmpty() {
 		return cosmos.ErrUnknownRequest("donate asset cannot be empty")
 	}
-	if m.Asset.IsRune() {
+	if m.Asset.IsBase() {
 		return cosmos.ErrUnknownRequest("asset cannot be rune")
 	}
 	if m.RuneAmount.IsZero() && m.AssetAmount.IsZero() {

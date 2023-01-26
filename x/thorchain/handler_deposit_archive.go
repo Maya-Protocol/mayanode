@@ -7,9 +7,9 @@ import (
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	tmtypes "github.com/tendermint/tendermint/types"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 func (h DepositHandler) handleV67(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
@@ -25,7 +25,7 @@ func (h DepositHandler) handleV67(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	if err != nil || nativeTxFee < 0 {
 		nativeTxFee = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	gas := common.NewCoin(common.RuneNative, cosmos.NewUint(uint64(nativeTxFee)))
+	gas := common.NewCoin(common.BaseNative, cosmos.NewUint(uint64(nativeTxFee)))
 	gasFee, err := gas.Native()
 	if err != nil {
 		return nil, fmt.Errorf("fail to get gas fee: %w", err)
@@ -88,7 +88,7 @@ func (h DepositHandler) handleV67(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	}
 
 	tx := common.NewTx(txID, from, to, coinsInMsg, common.Gas{gas}, msg.Memo)
-	tx.Chain = common.THORChain
+	tx.Chain = common.BASEChain
 
 	// construct msg from memo
 	txIn := ObservedTx{Tx: tx}

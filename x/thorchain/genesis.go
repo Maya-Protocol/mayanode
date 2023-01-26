@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	abci "github.com/tendermint/tendermint/abci/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // NewGenesisState create a new instance of GenesisState
@@ -46,6 +46,18 @@ func ValidateGenesis(data GenesisState) error {
 
 	for _, ta := range data.NodeAccounts {
 		if err := ta.Valid(); err != nil {
+			return err
+		}
+	}
+
+	for _, pool := range data.Pools {
+		if err := pool.Valid(); err != nil {
+			return err
+		}
+	}
+
+	for _, lp := range data.LiquidityProviders {
+		if err := lp.Valid(); err != nil {
 			return err
 		}
 	}
@@ -213,11 +225,22 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 
 	// Mint coins into the reserve
 	if data.Reserve > 0 {
-		coin := common.NewCoin(common.RuneNative, cosmos.NewUint(data.Reserve))
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.Reserve))
 		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
 			panic(err)
 		}
 		if err := keeper.SendFromModuleToModule(ctx, ModuleName, ReserveName, common.NewCoins(coin)); err != nil {
+			panic(err)
+		}
+	}
+
+	// Mint coins into the maya fund
+	if data.MayaFund > 0 {
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.MayaFund))
+		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
+			panic(err)
+		}
+		if err := keeper.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(coin)); err != nil {
 			panic(err)
 		}
 	}
@@ -227,7 +250,7 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		if err != nil {
 			panic(err)
 		}
-		mimir, _ := common.NewAsset("THOR.MIMIR")
+		mimir, _ := common.NewAsset("MAYA.MIMIR")
 		coin := common.NewCoin(mimir, cosmos.NewUint(1000*common.One))
 		// mint some gas asset
 		err = keeper.MintToModule(ctx, ModuleName, coin)
@@ -251,6 +274,8 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 	ctx.Logger().Info("Bond    Module", "address", bondAddr.String())
 	asgardAddr, _ := keeper.GetModuleAddress(AsgardName)
 	ctx.Logger().Info("Asgard  Module", "address", asgardAddr.String())
+	mayaAddr, _ := keeper.GetModuleAddress(MayaFund)
+	ctx.Logger().Info("Reserve Module", "address", mayaAddr.String())
 
 	return validators
 }
@@ -306,7 +331,13 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		if na.IsEmpty() {
 			continue
 		}
-		if na.Bond.IsZero() {
+
+		liquidityBond, err := k.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			ctx.Logger().Error("fail to get liquiditybond for node account:", na)
+		}
+
+		if liquidityBond.IsZero() {
 			continue
 		}
 		nodeAccounts = append(nodeAccounts, na)

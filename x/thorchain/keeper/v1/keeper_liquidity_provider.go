@@ -3,9 +3,9 @@ package keeperv1
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
@@ -52,8 +52,9 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 		PendingAsset:      cosmos.ZeroUint(),
 		RuneDepositValue:  cosmos.ZeroUint(),
 		AssetDepositValue: cosmos.ZeroUint(),
+		NodeBondAddress:   nil,
 	}
-	if !addr.IsChain(common.RuneAsset().Chain) {
+	if !addr.IsChain(common.BaseAsset().Chain) {
 		record.AssetAddress = addr
 		record.RuneAddress = common.NoAddress
 	}
@@ -66,9 +67,52 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 	return record, nil
 }
 
+// GetLiquidityProviderByAssets returns an LP in the provided assets
+func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
+	liquidityProviders := LiquidityProviders{}
+
+	for _, asset := range assets {
+		lp, err := k.GetLiquidityProvider(ctx, asset, addr)
+		if err != nil {
+			return liquidityProviders, err
+		}
+		if lp.Units.GT(cosmos.ZeroUint()) {
+			liquidityProviders = append(liquidityProviders, lp)
+		}
+	}
+
+	return liquidityProviders, nil
+}
+
+// CalcLPLiquidityBond returns the liquidity value of the LP in rune
+func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
+	liquidity := cosmos.ZeroUint()
+	lps, err := k.GetLiquidityProviderByAssets(ctx, LiquidityPools, addr)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	for _, lp := range lps {
+		pool, err := k.GetPool(ctx, lp.Asset)
+		if err != nil {
+			return cosmos.ZeroUint(), err
+		}
+
+		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
+	}
+	return liquidity, nil
+}
+
 // SetLiquidityProvider save the liquidity provider to kv store
 func (k KVStore) SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) {
 	k.setLiquidityProvider(ctx, k.GetKey(ctx, prefixLiquidityProvider, lp.Key()), lp)
+}
+
+// SetLiquidityProvider save the liquidity provider to kv store
+func (k KVStore) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
+	for _, liquidityProvider := range lps {
+		k.SetLiquidityProvider(ctx, liquidityProvider)
+	}
 }
 
 // RemoveLiquidityProvider remove the liquidity provider to kv store

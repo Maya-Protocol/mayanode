@@ -11,11 +11,11 @@ import (
 	abci "github.com/tendermint/tendermint/abci/types"
 	"github.com/tendermint/tendermint/crypto"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	kv1 "gitlab.com/thorchain/thornode/x/thorchain/keeper/v1"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
 )
 
 const (
@@ -110,7 +110,8 @@ type Slasher interface {
 	HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error
 	LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error
 	LackSigning(ctx cosmos.Context, mgr Manager) error
-	SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
+	SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error
+	SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error
 	IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 	DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress)
 }
@@ -314,14 +315,8 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 
 // GetValidatorManager create a new instance of Validator Manager
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
-	switch {
-	case version.GTE(semver.MustParse("1.87.0")):
+	if version.GTE(semver.MustParse("1.87.0")) {
 		return newValidatorMgrV87(keeper, networkMgr, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.84.0")):
-		return newValidatorMgrV84(keeper, networkMgr, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("0.80.0")):
-		return newValidatorMgrV80(keeper, networkMgr, txOutStore, eventMgr), nil
-
 	}
 	return nil, errInvalidVersion
 }
@@ -348,12 +343,6 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 	switch {
 	case version.GTE(semver.MustParse("1.89.0")):
 		return newSlasherV89(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("1.88.0")):
-		return newSlasherV88(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("1.86.0")):
-		return newSlasherV86(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("0.75.0")):
-		return newSlasherV75(keeper, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}

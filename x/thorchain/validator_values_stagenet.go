@@ -4,11 +4,11 @@
 package thorchain
 
 var VALIDATORS = []string{
-	"sthor1vzenszq5gh0rsnft55kwfgk3vzfme4pks8r0se",
-	"sthor1d45uzetakjvdy5ynjjyp4nlnj89am88e3a057v",
-	"sthor1jp4r884zldfaxxh0klkxfljtrmxrcrk5vcn9r0",
-	"sthor1wj4984lfgterwxcjxp7hule7smpkaqp6fn8hjd",
-	"sthor1xgyuc9ccs4fdchky3uay7jcdquamas0hucxthx",
-	"sthor1wuwf6pmkwn3mzrmmx5ysy98a90h3kxsf49muw6",
-	"sthor1jckghmm30ral7uhmty97vaulxnmjl7ycmf4gn8",
+	"smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx",
+	"smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w",
+	"smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k",
+	"smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+	"smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd",
+	"smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg",
+	"smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt",
 }

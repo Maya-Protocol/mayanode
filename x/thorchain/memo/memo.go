@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 
 	"github.com/blang/semver"
 )
@@ -31,10 +31,10 @@ const (
 	TxRefund
 	TxMigrate
 	TxRagnarok
-	TxSwitch
 	TxNoOp
 	TxConsolidate
 	TxTHORName
+	TxForgiveSlash
 )
 
 var stringToTxTypeMap = map[string]TxType{
@@ -58,7 +58,6 @@ var stringToTxTypeMap = map[string]TxType{
 	"refund":      TxRefund,
 	"migrate":     TxMigrate,
 	"ragnarok":    TxRagnarok,
-	"switch":      TxSwitch,
 	"noop":        TxNoOp,
 	"consolidate": TxConsolidate,
 	"name":        TxTHORName,
@@ -81,10 +80,10 @@ var txToStringMap = map[TxType]string{
 	TxReserve:         "reserve",
 	TxMigrate:         "migrate",
 	TxRagnarok:        "ragnarok",
-	TxSwitch:          "switch",
 	TxNoOp:            "noop",
 	TxConsolidate:     "consolidate",
 	TxTHORName:        "thorname",
+	TxForgiveSlash:    "forgive_slash",
 }
 
 // converts a string into a txType
@@ -99,7 +98,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch, TxReserve, TxNoOp, TxTHORName:
+	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxTHORName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -127,7 +126,7 @@ func (tx TxType) IsInternal() bool {
 // HasOutbound whether the txtype might trigger outbound tx
 func (tx TxType) HasOutbound() bool {
 	switch tx {
-	case TxAdd, TxBond, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok, TxSwitch:
+	case TxAdd, TxBond, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
 		return false
 	default:
 		return true
@@ -242,12 +241,12 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 		return ParseMigrateMemo(parts)
 	case TxRagnarok:
 		return ParseRagnarokMemo(parts)
-	case TxSwitch:
-		return ParseSwitchMemo(cosmos.Context{}, nil, parts)
 	case TxNoOp:
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
+	case TxForgiveSlash:
+		return ParseForgiveSlashMemo(parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}
@@ -271,7 +270,7 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 
 	var asset common.Asset
 	switch tx {
-	case TxDonate, TxAdd, TxSwap, TxWithdraw:
+	case TxDonate, TxAdd, TxSwap, TxWithdraw, TxForgiveSlash:
 		if len(parts) < 2 {
 			return mem, fmt.Errorf("cannot parse given memo: length %d", len(parts))
 		}
@@ -310,14 +309,14 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 		return ParseMigrateMemo(parts)
 	case TxRagnarok:
 		return ParseRagnarokMemo(parts)
-	case TxSwitch:
-		return ParseSwitchMemo(ctx, keeper, parts)
 	case TxNoOp:
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
 	case TxTHORName:
 		return ParseManageTHORNameMemo(parts)
+	case TxForgiveSlash:
+		return ParseForgiveSlashMemo(parts)
 	default:
 		return mem, fmt.Errorf("TxType not supported: %s", tx.String())
 	}
@@ -346,5 +345,5 @@ func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain c
 		return thorname.GetAlias(chain), nil
 	}
 
-	return common.NoAddress, fmt.Errorf("%s is not recognizable", name)
+	return common.NoAddress, fmt.Errorf("%s is not recognizable: %s", name, err.Error())
 }

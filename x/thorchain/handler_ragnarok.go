@@ -7,9 +7,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // RagnarokHandler process MsgRagnarok
@@ -70,12 +70,12 @@ func (h RagnarokHandler) slashV1(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
-	return h.mgr.Slasher().SlashVault(ctx, tx.ObservedPubKey, toSlash, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr)
 }
 
 func (h RagnarokHandler) handleV65(ctx cosmos.Context, msg MsgRagnarok) (*cosmos.Result, error) {
 	// for ragnarok on thorchain ,
-	if msg.Tx.Tx.Chain.Equals(common.THORChain) {
+	if msg.Tx.Tx.Chain.Equals(common.BASEChain) {
 		return &cosmos.Result{}, nil
 	}
 	shouldSlash := true

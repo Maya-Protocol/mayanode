@@ -5,10 +5,10 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerWithdrawSuite struct{}
@@ -110,7 +110,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 	// Happy path , this is a round trip , first we provide liquidity, then we withdraw
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
 	err := addHandler.addLiquidity(ctx,
 		common.BNBAsset,
@@ -118,7 +118,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 		cosmos.NewUint(common.One*100),
 		runeAddr,
 		GetRandomBNBAddress(),
-		GetRandomTxHash(),
+		GetRandomTx(),
 		false,
 		constAccessor)
 	c.Assert(err, IsNil)
@@ -148,7 +148,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	// Happy path , this is a round trip , first we provide liquidity, then we withdraw
 	// Let's stake some BTC first
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	btcAddress := GetRandomBTCAddress()
 	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(keeper))
 	// stake some RUNE first
@@ -158,7 +158,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 		cosmos.ZeroUint(),
 		runeAddr,
 		btcAddress,
-		GetRandomTxHash(),
+		GetRandomTx(),
 		true,
 		constAccessor)
 	c.Assert(err, IsNil)
@@ -167,7 +167,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.Valid(), IsNil)
 	c.Assert(lp.PendingRune.Equal(cosmos.NewUint(common.One*100)), Equals, true)
 	// Stake some BTC , make sure stake finished
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTxHash(), false, constAccessor)
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
@@ -176,8 +176,8 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	// symmetric stake, units is measured by liquidity tokens
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
-	runeAddr1 := GetRandomRUNEAddress()
-	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTxHash(), false, constAccessor)
+	runeAddr1 := GetRandomBASEAssetAddress()
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(50*common.One), cosmos.ZeroUint(), runeAddr1, common.NoAddress, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr1)
 	c.Assert(err, IsNil)
@@ -198,7 +198,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	// stake some BTC only
 	btcAddress1 := GetRandomBTCAddress()
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(50*common.One),
-		common.NoAddress, btcAddress1, GetRandomTxHash(), false, constAccessor)
+		common.NoAddress, btcAddress1, GetRandomTx(), false, constAccessor)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
 	c.Assert(err, IsNil)
@@ -229,12 +229,12 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_Validation(c *C) {
 	}{
 		{
 			name:           "empty signer should fail",
-			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, cosmos.AccAddress{}),
+			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, cosmos.AccAddress{}),
 			expectedResult: errWithdrawFailValidation,
 		},
 		{
 			name:           "empty asset should fail",
-			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.Asset{}, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
+			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.Asset{}, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
 			expectedResult: errWithdrawFailValidation,
 		},
 		{
@@ -244,17 +244,17 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_Validation(c *C) {
 		},
 		{
 			name:           "withdraw basis point is 0 should fail",
-			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.ZeroUint(), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
+			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.ZeroUint(), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
 			expectedResult: errWithdrawFailValidation,
 		},
 		{
 			name:           "withdraw basis point is larger than 10000 should fail",
-			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints+100)), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
+			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints+100)), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
 			expectedResult: errWithdrawFailValidation,
 		},
 		{
 			name:           "synth asset should fail",
-			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset.GetSyntheticAsset(), common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
+			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset.GetSyntheticAsset(), common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
 			expectedResult: errWithdrawFailValidation,
 		},
 	}
@@ -331,7 +331,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_mockFailScenarios(c *C) {
 
 	for _, tc := range testCases {
 		withdrawHandler := NewWithdrawLiquidityHandler(NewDummyMgrWithKeeper(tc.k))
-		msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomRUNEAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
+		msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBASEAssetAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
 		_, err := withdrawHandler.Run(ctx, msgWithdraw)
 		c.Assert(errors.Is(err, tc.expectedResult), Equals, true, Commentf(tc.name))
 	}
@@ -382,7 +382,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 	c.Assert(pool.Valid(), IsNil)
 	_ = keeper.SetPool(ctx, pool)
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBASEAssetAddress()
 	lp := LiquidityProvider{
 		Asset:              asset,
 		LastAddHeight:      common.BlockHeight(ctx),
@@ -399,7 +399,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 		lp.RuneAddress,
 		cosmos.NewUint(1000),
 		asset,
-		common.RuneAsset(),
+		common.BaseAsset(),
 		na.NodeAddress)
 
 	c.Assert(msg.ValidateBasic(), IsNil)
@@ -436,7 +436,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 		}
 	}
 
-	msg.WithdrawalAsset = common.RuneAsset()
+	msg.WithdrawalAsset = common.BaseAsset()
 	handleCase(msg, errInternal, nil, "asym rune fail", true)
 
 	msg.WithdrawalAsset = common.BTCAsset

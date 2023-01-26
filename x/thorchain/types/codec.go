@@ -4,7 +4,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 var (
@@ -33,12 +33,12 @@ func RegisterCodec(cdc *codec.LegacyAmino) {
 	cdc.RegisterConcrete(&MsgOutboundTx{}, "thorchain/MsgOutboundTx", nil)
 	cdc.RegisterConcrete(&MsgSetVersion{}, "thorchain/MsgSetVersion", nil)
 	cdc.RegisterConcrete(&MsgSetNodeKeys{}, "thorchain/MsgSetNodeKeys", nil)
+	cdc.RegisterConcrete(&MsgSetAztecAddress{}, "thorchain/MsgSetAztecAddress", nil)
 	cdc.RegisterConcrete(&MsgSetIPAddress{}, "thorchain/MsgSetIPAddress", nil)
 	cdc.RegisterConcrete(&MsgYggdrasil{}, "thorchain/MsgYggdrasil", nil)
 	cdc.RegisterConcrete(&MsgReserveContributor{}, "thorchain/MsgReserveContributor", nil)
 	cdc.RegisterConcrete(&MsgErrataTx{}, "thorchain/MsgErrataTx", nil)
 	cdc.RegisterConcrete(&MsgBan{}, "thorchain/MsgBan", nil)
-	cdc.RegisterConcrete(&MsgSwitch{}, "thorchain/MsgSwitch", nil)
 	cdc.RegisterConcrete(&MsgMimir{}, "thorchain/MsgMimir", nil)
 	cdc.RegisterConcrete(&MsgDeposit{}, "thorchain/MsgDeposit", nil)
 	cdc.RegisterConcrete(&MsgNetworkFee{}, "thorchain/MsgNetworkFee", nil)
@@ -68,12 +68,12 @@ func RegisterInterfaces(registry cdctypes.InterfaceRegistry) {
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgOutboundTx{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSetVersion{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSetNodeKeys{})
+	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSetAztecAddress{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSetIPAddress{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgYggdrasil{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgReserveContributor{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgErrataTx{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgBan{})
-	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSwitch{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgMimir{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgDeposit{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgNetworkFee{})

@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewMsgTssPool is a constructor function for MsgTssPool
@@ -116,7 +116,7 @@ func (m *MsgTssPool) ValidateBasic() error {
 	if len(chains) != len(m.Chains) {
 		return cosmos.ErrUnknownRequest("One or more chains were not valid")
 	}
-	if !chains.Has(common.RuneAsset().Chain) {
+	if !chains.Has(common.BaseAsset().Chain) {
 		return cosmos.ErrUnknownRequest("must support rune asset chain")
 	}
 	if len(chains) != len(chains.Distinct()) {

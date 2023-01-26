@@ -1,7 +1,7 @@
 syntax = "proto3";
 package types;
 
-option go_package = "gitlab.com/thorchain/thornode/x/thorchain/types";
+option go_package = "gitlab.com/mayachain/thornode/x/thorchain/types";
 option (gogoproto.goproto_stringer_all) = false;
 option (gogoproto.stringer_all)         = false;
 option (gogoproto.goproto_getters_all) = false;
@@ -15,10 +15,11 @@ import "gogoproto/gogo.proto";
 // | `available` | yes  | yes   | yes       | Refund Invalid Tx |
 // | `suspended` | no   | no    | no        | Refund all |
 enum PoolStatus {
+  option (gogoproto.goproto_enum_stringer) = true;
   UnknownPoolStatus = 0;
   Available = 1;
   Staged = 2;
-  Suspended = 3;
+  Suspended = 4;
 }
 
 message Pool {

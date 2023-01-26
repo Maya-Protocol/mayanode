@@ -2,7 +2,6 @@ package dogecoin
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,14 +17,14 @@ import (
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	ttypes "gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	ttypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (
@@ -69,7 +68,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 func (s *DogecoinSuite) SetUpSuite(c *C) {
 	ttypes.SetupConfigForTest()
 	kb := cKeys.NewInMemory()
-	_, _, err := kb.NewMnemonic(bob, cKeys.English, cmd.THORChainHDPath, password, hd.Secp256k1)
+	_, _, err := kb.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
 	c.Assert(err, IsNil)
 	s.keys = thorclient.NewKeysWithKeybase(kb, bob, password)
 }
@@ -168,7 +167,7 @@ func (s *DogecoinSuite) TearDownTest(_ *C) {
 }
 
 func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
-	content, err := ioutil.ReadFile(fixture)
+	content, err := os.ReadFile(fixture)
 	if err != nil {
 		c.Fatal(err)
 	}
@@ -635,7 +634,7 @@ func (s *DogecoinSuite) TestGetChain(c *C) {
 
 func (s *DogecoinSuite) TestGetAddress(c *C) {
 	c.Assert(os.Setenv("NET", "mainnet"), IsNil)
-	pubkey := common.PubKey("tthorpub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv")
+	pubkey := common.PubKey("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l")
 	addr := s.client.GetAddress(pubkey)
 	c.Assert(addr, Equals, "DCdSuatdjCqdWJFB6LEeFweabLiypVxLsz")
 }
@@ -647,7 +646,7 @@ func (s *DogecoinSuite) TestGetHeight(c *C) {
 }
 
 func (s *DogecoinSuite) TestGetAccount(c *C) {
-	acct, err := s.client.GetAccount("tthorpub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcycgtrnv", nil)
+	acct, err := s.client.GetAccount("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l", nil)
 	c.Assert(err, IsNil)
 	c.Assert(acct.AccountNumber, Equals, int64(0))
 	c.Assert(acct.Sequence, Equals, int64(0))
@@ -752,7 +751,7 @@ func (s *DogecoinSuite) TestOnObservedTxIn(c *C) {
 func (s *DogecoinSuite) TestProcessReOrg(c *C) {
 	// can't get previous block meta should not error
 	var result btcjson.GetBlockVerboseTxResult
-	blockContent, err := ioutil.ReadFile("../../../../test/fixtures/doge/block.json")
+	blockContent, err := os.ReadFile("../../../../test/fixtures/doge/block.json")
 	c.Assert(err, IsNil)
 	c.Assert(json.Unmarshal(blockContent, &result), IsNil)
 	// should not trigger re-org process

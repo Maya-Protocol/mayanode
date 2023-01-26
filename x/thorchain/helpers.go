@@ -9,13 +9,14 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/hashicorp/go-multierror"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 var WhitelistedArbs = []string{ // treasury addresses
@@ -47,7 +48,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 			newTx := common.NewTx(tx.Tx.ID, tx.Tx.FromAddress, tx.Tx.ToAddress, tx.Tx.Coins, tx.Tx.Gas, tx.Tx.Memo)
 
 			// all the coins in tx.Tx should belongs to the same chain
-			transactionFee := mgr.GasMgr().GetFee(ctx, tx.Tx.Chain, common.RuneAsset())
+			transactionFee := mgr.GasMgr().GetFee(ctx, tx.Tx.Chain, common.BaseAsset())
 			fee := getFee(tx.Tx.Coins, refundCoins, transactionFee)
 			eventRefund = NewEventRefund(refundCode, refundReason, newTx, fee)
 		}
@@ -64,14 +65,14 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 	// safe to send back. Where as for external coins, we cannot make this
 	// assumption (ie coins we don't have pools for and therefore, don't know
 	// the value of it relative to rune)
-	if tx.Tx.Chain.Equals(common.THORChain) {
+	if tx.Tx.Chain.Equals(common.BASEChain) {
 		if err := addEvent(tx.Tx.Coins); err != nil {
 			return err
 		}
 	}
 	refundCoins := make(common.Coins, 0)
 	for _, coin := range tx.Tx.Coins {
-		if coin.Asset.IsRune() && coin.Asset.GetChain().Equals(common.ETHChain) {
+		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
 			continue
 		}
 		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
@@ -79,7 +80,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 			return fmt.Errorf("fail to get pool: %w", err)
 		}
 
-		if coin.Asset.IsRune() || !pool.BalanceRune.IsZero() {
+		if coin.Asset.IsBase() || !pool.BalanceRune.IsZero() {
 			toi := TxOutItem{
 				Chain:       coin.Asset.GetChain(),
 				InHash:      tx.Tx.ID,
@@ -102,7 +103,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 		}
 		// Zombie coins are just dropped.
 	}
-	if !tx.Tx.Chain.Equals(common.THORChain) {
+	if !tx.Tx.Chain.Equals(common.BASEChain) {
 		if err := addEvent(refundCoins); err != nil {
 			return err
 		}
@@ -115,7 +116,7 @@ func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
 	var fee common.Fee
 	assetTxCount := 0
 	for _, out := range output {
-		if !out.Asset.IsRune() {
+		if !out.Asset.IsBase() {
 			assetTxCount++
 		}
 	}
@@ -143,12 +144,12 @@ func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
 
 func subsidizePoolWithSlashBond(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
 	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.88.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.88.0")):
 		return subsidizePoolWithSlashBondV88(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
-	} else if version.GTE(semver.MustParse("0.74.0")) {
-		return subsidizePoolWithSlashBondV74(ctx, ygg, yggTotalStolen, slashRuneAmt, mgr)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
 func subsidizePoolWithSlashBondV88(ctx cosmos.Context, ygg Vault, yggTotalStolen, slashRuneAmt cosmos.Uint, mgr Manager) error {
@@ -249,7 +250,7 @@ func subsidizePoolWithSlashBondV88(ctx cosmos.Context, ygg Vault, yggTotalStolen
 func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault) (cosmos.Uint, error) {
 	yggRune := cosmos.ZeroUint()
 	for _, coin := range ygg.Coins {
-		if coin.Asset.IsRune() {
+		if coin.Asset.IsBase() {
 			yggRune = yggRune.Add(coin.Amount)
 		} else {
 			pool, err := keeper.GetPool(ctx, coin.Asset)
@@ -265,16 +266,16 @@ func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault)
 func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return refundBondV90(ctx, tx, acc, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.88.0")):
 		return refundBondV88(ctx, tx, acc, amt, nodeAcc, mgr)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
 	default:
 		return errBadVersion
 	}
 }
 
-func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -285,10 +286,6 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 	if nodeAcc.Status == NodeReady {
 		ctx.Logger().Info("node ready, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
-	}
-
-	if amt.IsZero() || amt.GT(nodeAcc.Bond) {
-		amt = nodeAcc.Bond
 	}
 
 	ygg := Vault{}
@@ -308,72 +305,71 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", nodeAcc.NodeAddress))
 	}
 
-	// backfill bond provider information (passive migration code)
-	if len(bp.Providers) == 0 {
-		// no providers yet, add node operator bond address to the bond provider list
-		nodeOpBondAddr, err := nodeAcc.BondAddress.AccAddress()
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", nodeAcc.BondAddress))
-		}
-		p := NewBondProvider(nodeOpBondAddr)
-		p.Bond = nodeAcc.Bond
-		bp.Providers = append(bp.Providers, p)
-	}
-
 	// Calculate total value (in rune) the Yggdrasil pool has
 	yggRune, err := getTotalYggValueInRune(ctx, mgr.Keeper(), ygg)
 	if err != nil {
 		return fmt.Errorf("fail to get total ygg value in RUNE: %w", err)
 	}
 
-	if nodeAcc.Bond.LT(yggRune) {
-		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeAcc.Bond)
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
+	}
+
+	if nodeBond.LT(yggRune) {
+		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeBond)
 	}
 	// slashing 1.5 * yggdrasil remains
 	slashRune := yggRune.MulUint64(3).QuoUint64(2)
-	if slashRune.GT(nodeAcc.Bond) {
-		slashRune = nodeAcc.Bond
+	if slashRune.GT(nodeBond) {
+		slashRune = nodeBond
 	}
-	bondBeforeSlash := nodeAcc.Bond
-	nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, slashRune)
-	bp.Adjust(nodeAcc.Bond) // redistribute node bond amongst bond providers
+
+	if err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune); err != nil {
+		return ErrInternal(err, "fail to slash node account")
+	}
+
 	provider := bp.Get(acc)
 
-	if !provider.IsEmpty() && !provider.Bond.IsZero() {
-		if amt.GT(provider.Bond) {
-			amt = provider.Bond
-		}
+	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
+	if err != nil {
+		return ErrInternal(err, "fail to get bond provider liquidity")
+	}
 
-		bp.Unbond(amt, provider.BondAddress)
+	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
+
+		bp.Unbond(provider.BondAddress)
 
 		toAddress, err := common.NewAddress(provider.BondAddress.String())
 		if err != nil {
 			return fmt.Errorf("fail to parse bond address: %w", err)
 		}
 
-		// refund bond
-		txOutItem := TxOutItem{
-			Chain:      common.RuneAsset().Chain,
-			ToAddress:  toAddress,
-			InHash:     tx.ID,
-			Coin:       common.NewCoin(common.RuneAsset(), amt),
-			ModuleName: BondName,
-		}
-		_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem)
-		if err != nil {
-			return fmt.Errorf("fail to add outbound tx: %w", err)
+		// calculate rewards for bond provider
+		//  Rewards * (ProviderBond / NodeBond)
+		if !nodeAcc.Reward.IsZero() {
+			bondRewards := common.GetSafeShare(providerBond, nodeBond, nodeAcc.Reward)
+			nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
+
+			// refund bond
+			txOutItem := TxOutItem{
+				Chain:      common.BaseAsset().Chain,
+				ToAddress:  toAddress,
+				InHash:     tx.ID,
+				Coin:       common.NewCoin(common.BaseAsset(), bondRewards),
+				ModuleName: BondName,
+			}
+			_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem)
+			if err != nil {
+				return fmt.Errorf("fail to add outbound tx: %w", err)
+			}
+
+			bondEvent := NewEventBond(bondRewards, BondReturned, tx)
+			if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+				ctx.Logger().Error("fail to emit bond event", "error", err)
+			}
 		}
 
-		bondEvent := NewEventBond(amt, BondReturned, tx)
-		if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-			ctx.Logger().Error("fail to emit bond event", "error", err)
-		}
-
-		nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, amt)
-	} else {
-		// if it get into here that means the node account doesn't have any bond left after slash.
-		// which means the real slashed RUNE could be the bond they have before slash
-		slashRune = bondBeforeSlash
 	}
 
 	if nodeAcc.RequestedToLeave {
@@ -389,10 +385,10 @@ func refundBondV88(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
-	if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
-		ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
-		return err
-	}
+	// if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
+	// 	ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
+	// 	return err
+	// }
 
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed
 	ygg.SubFunds(ygg.Coins)
@@ -719,6 +715,25 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
+// checkLiquidityAuctionEnabled checks the given msg to decide it can be processed if the LiquidityAuction is enabled
+func checkLiquidityAuctionEnabled(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+	if isLiquidityAuction(ctx, mgr) {
+		if _, isSwap := msg.(*MsgSwap); isSwap {
+			return true
+		}
+	}
+	return false
+}
+
+// isLiquidityAuction checks for the LiquidityAuction mimir attribute
+func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
+	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, "LiquidityAuction")
+	if err == nil && (liquidityAuction > 0 && liquidityAuction >= common.BlockHeight(ctx)) {
+		return true
+	}
+	return false
+}
+
 // isTradingHalt is to check the given msg against the key value store to decide it can be processed
 // if trade is halt across all chain , then the message should be refund
 // if trade for the target chain is halt , then the message should be refund as well
@@ -737,7 +752,7 @@ func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 		for _, raw := range WhitelistedArbs {
 			address, err := common.NewAddress(strings.TrimSpace(raw))
 			if err != nil {
-				ctx.Logger().Error("failt to parse address for trading halt check", "address", raw, "error", err)
+				ctx.Logger().Error("fail to parse address for trading halt check", "address", raw, "error", err)
 				continue
 			}
 			if address.Equals(m.Tx.FromAddress) {
@@ -880,7 +895,7 @@ func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 	busd, _ := common.NewAsset("BNB.BUSD-BD1")
 	usdc, _ := common.NewAsset("ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48")
 	usdt, _ := common.NewAsset("ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	usdAssets := []common.Asset{busd, usdc, usdt}
+	usdAssets := common.Assets{busd, usdc, usdt}
 
 	usd := make([]cosmos.Uint, 0)
 	for _, asset := range usdAssets {
@@ -981,9 +996,13 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			}
 			yggs = append(yggs, ygg)
 		}
+		nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+		if err != nil {
+			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
 		telemetry.SetGaugeWithLabels(
 			[]string{"thornode", "node", "bond"},
-			telem(cosmos.NewUint(node.Bond.Uint64())),
+			telem(cosmos.NewUint(nodeBond.Uint64())),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String()), telemetry.NewLabel("status", node.Status.String())},
 		)
 		pts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, node.NodeAddress)
@@ -1050,7 +1069,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		// calculate the total value of this yggdrasil vault
 		totalValue := cosmos.ZeroUint()
 		for _, coin := range vault.Coins {
-			if coin.Asset.IsRune() {
+			if coin.Asset.IsBase() {
 				totalValue = totalValue.Add(coin.Amount)
 			} else {
 				pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
@@ -1182,5 +1201,85 @@ func updateTxOutGasV88(ctx cosmos.Context, keeper keeper.Keeper, txOut types.TxO
 
 // No-op
 func updateTxOutGasV1(ctx cosmos.Context, keeper keeper.Keeper, txOut types.TxOutItem, gas common.Gas) error {
+	return nil
+}
+
+func IsPeriodLastBlock(ctx cosmos.Context, blocksPerPeriod uint64) bool {
+	return (uint64)(ctx.BlockHeight())%blocksPerPeriod == 0
+}
+
+// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
+func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, common.Coin) {
+	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
+	reservePerc := 100 - mayaFundPerc
+
+	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(sdk.NewUint(100))
+	gas.Amount = gas.Amount.MulUint64(uint64(reservePerc)).Quo(sdk.NewUint(100))
+	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
+
+	return gas, mayaGas
+}
+
+/*
+// getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
+func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
+	liquidityBond := cosmos.ZeroUint()
+
+	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
+	if err != nil {
+		return nil, cosmos.ZeroUint(), ErrInternal(err, "fail to get lps in whitelisted pools")
+	}
+
+	// Add LP units value in rune for all pools
+	for _, assetLp := range liquidityProvider {
+		// Update liquidity provider status as bonder to disallow withdrawals.
+		bondAsset := assetLp.Asset
+		pool, err := mgr.Keeper().GetPool(ctx, bondAsset)
+		if err != nil {
+			return liquidityProvider, cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
+		}
+
+		if pool.IsAvailable() {
+			// Get rune value based on LP units.
+			liquidityBond = liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
+		}
+	}
+
+	return liquidityProvider, liquidityBond, nil
+}
+*/
+
+/*
+func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosmos.Uint, error) {
+	totalLiquidityBond := cosmos.ZeroUint()
+
+	bp, err := mgr.Keeper().GetBondProviders(ctx, ns.NodeAddress)
+	if err != nil {
+		return totalLiquidityBond, err
+	}
+
+	for _, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
+		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(b.BondAddress.String()))
+		if err != nil {
+			return totalLiquidityBond, err
+		}
+		totalLiquidityBond = totalLiquidityBond.Add(liquidityBond)
+	}
+	return totalLiquidityBond, nil
+}
+*/
+
+func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
+	if err != nil {
+		return ErrInternal(err, "fail to get lps in whitelisted pools")
+	}
+
+	liquidityProviders.SetNodeAccount(nil)
+	mgr.Keeper().SetLiquidityProviders(ctx, liquidityProviders)
+
 	return nil
 }

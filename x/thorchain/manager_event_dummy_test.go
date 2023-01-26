@@ -1,7 +1,7 @@
 package thorchain
 
 import (
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // DummyEventMgr used for test purpose , and it implement EventManager interface

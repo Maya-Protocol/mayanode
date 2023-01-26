@@ -3,7 +3,7 @@ package app
 import (
 	"github.com/cosmos/cosmos-sdk/std"
 
-	"gitlab.com/thorchain/thornode/app/params"
+	"gitlab.com/mayachain/thornode/app/params"
 )
 
 // MakeEncodingConfig creates an EncodingConfig for testing

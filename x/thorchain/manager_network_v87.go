@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // const values used to emit events
@@ -53,14 +53,13 @@ func (vm *NetworkMgrV87) processGenesisSetup(ctx cosmos.Context) error {
 	}
 	if len(active) == 1 {
 		supportChains := common.Chains{
-			common.THORChain,
+			common.BASEChain,
 			common.BTCChain,
 			common.LTCChain,
 			common.BCHChain,
 			common.BNBChain,
 			common.ETHChain,
 			common.DOGEChain,
-			common.TERRAChain,
 		}
 		vault := NewVault(0, ActiveVault, AsgardVault, active[0].PubKeySet.Secp256k1, supportChains.Strings(), vm.k.GetChainContracts(ctx, supportChains))
 		vault.Membership = common.PubKeys{active[0].PubKeySet.Secp256k1}.Strings()
@@ -138,7 +137,7 @@ func (vm *NetworkMgrV87) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					continue
 				}
 				// ERC20 RUNE will be burned when it reach router contract
-				if coin.Asset.IsRune() && coin.Asset.GetChain().Equals(common.ETHChain) {
+				if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
 					continue
 				}
 
@@ -223,7 +222,7 @@ func (vm *NetworkMgrV87) EndBlock(ctx cosmos.Context, mgr Manager) error {
 						}
 						runeAmt := p.RuneReimbursementForAssetWithdrawal(coin.Amount)
 						if !runeAmt.IsZero() {
-							if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.RuneAsset(), runeAmt))); err != nil {
+							if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), runeAmt))); err != nil {
 								return fmt.Errorf("fail to transfer RUNE from reserve to asgard,err:%w", err)
 							}
 						}
@@ -240,14 +239,6 @@ func (vm *NetworkMgrV87) EndBlock(ctx cosmos.Context, mgr Manager) error {
 							"burn dust",
 							mgr)
 						continue
-					}
-				}
-				if coin.Asset.Equals(common.BEP2RuneAsset()) {
-					bepRuneOwnerAddr, err := common.NewAddress(BEP2RuneOwnerAddress)
-					if err != nil {
-						ctx.Logger().Error("fail to parse BEP2 RUNE owner address", "address", BEP2RuneOwnerAddress)
-					} else {
-						addr = bepRuneOwnerAddr
 					}
 				}
 				toi := TxOutItem{
@@ -392,7 +383,7 @@ func (vm *NetworkMgrV87) manageChains(ctx cosmos.Context, mgr Manager) error {
 	if err != nil {
 		return err
 	}
-	vault := active.SelectByMinCoin(common.RuneAsset())
+	vault := active.SelectByMinCoin(common.BaseAsset())
 	if vault.IsEmpty() {
 		return fmt.Errorf("unable to determine asgard vault")
 	}
@@ -516,7 +507,7 @@ func (vm *NetworkMgrV87) RecallChainFunds(ctx cosmos.Context, chain common.Chain
 				ToAddress:   toAddr,
 				InHash:      common.BlankTxID,
 				VaultPubKey: ygg.PubKey,
-				Coin:        common.NewCoin(common.RuneAsset(), cosmos.ZeroUint()),
+				Coin:        common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()),
 				Memo:        NewYggdrasilReturn(common.BlockHeight(ctx)).String(),
 				GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, chain).Uint64()),
 			}
@@ -583,7 +574,7 @@ func (vm *NetworkMgrV87) withdrawLiquidity(ctx cosmos.Context, pool Pool, na Nod
 			withdrawAddr = lp.RuneAddress
 			// if liquidity provider only add RUNE , then asset address will be empty
 			if lp.AssetAddress.IsEmpty() {
-				withdrawAsset = common.RuneAsset()
+				withdrawAsset = common.BaseAsset()
 			}
 		} else {
 			// if liquidity provider only add Asset, then RUNE Address will be empty
@@ -663,7 +654,7 @@ func (vm *NetworkMgrV87) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 	// given bondReward and toolPoolRewards are both calculated base on totalReserve, thus it should always have enough to pay the bond reward
 
 	// Move Rune from the Reserve to the Bond and Pool Rewards
-	coin := common.NewCoin(common.RuneNative, bondReward)
+	coin := common.NewCoin(common.BaseNative, bondReward)
 	if !bondReward.IsZero() {
 		if err := vm.k.SendFromModuleToModule(ctx, ReserveName, BondName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from reserve to bond", "error", err)
@@ -682,7 +673,7 @@ func (vm *NetworkMgrV87) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 			if !pool.IsAvailable() {
 				continue
 			}
-			amt := cosmos.ZeroUint()
+			var amt cosmos.Uint
 			if totalLiquidityFees.IsZero() {
 				amt = common.GetSafeShare(pool.BalanceRune, totalProvidedLiquidity, totalPoolRewards)
 			} else {
@@ -733,7 +724,7 @@ func (vm *NetworkMgrV87) getTotalProvidedLiquidityRune(ctx cosmos.Context) (Pool
 	for ; iterator.Valid(); iterator.Next() {
 		var pool Pool
 		if err := vm.k.Cdc().Unmarshal(iterator.Value(), &pool); err != nil {
-			return nil, cosmos.ZeroUint(), fmt.Errorf("fail to unmarhsl pool: %w", err)
+			return nil, cosmos.ZeroUint(), fmt.Errorf("fail to unmarshal pool: %w", err)
 		}
 		if !pool.BalanceRune.IsZero() {
 			totalProvidedLiquidity = totalProvidedLiquidity.Add(pool.BalanceRune)
@@ -750,7 +741,11 @@ func (vm *NetworkMgrV87) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint, er
 		return cosmos.ZeroUint(), fmt.Errorf("fail to get all active accounts: %w", err)
 	}
 	for _, node := range nodes {
-		totalBonded = totalBonded.Add(node.Bond)
+		nodeBond, err := vm.k.CalcNodeLiquidityBond(ctx, node)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		totalBonded = totalBonded.Add(nodeBond)
 	}
 	return totalBonded, nil
 }
@@ -765,7 +760,7 @@ func (vm *NetworkMgrV87) payPoolRewards(ctx cosmos.Context, poolRewards []cosmos
 		if err := vm.k.SetPool(ctx, pools[i]); err != nil {
 			return fmt.Errorf("fail to set pool: %w", err)
 		}
-		coin := common.NewCoin(common.RuneNative, reward)
+		coin := common.NewCoin(common.BaseNative, reward)
 		if !reward.IsZero() {
 			if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
 				return fmt.Errorf("fail to transfer funds from reserve to asgard: %w", err)
@@ -816,7 +811,7 @@ func (vm *NetworkMgrV87) getPoolShare(incentiveCurve int64, totalProvidedLiquidi
 		0 : 100%
 		33% : 50% <- need to be 50% to match node rewards, when 33% is pooled
 		50% : 0%
-		https://gitlab.com/thorchain/thornode/-/issues/693
+		https://gitlab.com/mayachain/thornode/-/issues/693
 	*/
 	if incentiveCurve <= 0 {
 		incentiveCurve = 1
@@ -850,7 +845,11 @@ func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, err
 	}
 	var total int64
 	for _, item := range nas {
-		if !item.Bond.IsZero() {
+		itemBond, err := k.CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return 0, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+		if !itemBond.IsZero() {
 			total++
 		}
 	}
@@ -863,7 +862,6 @@ func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, err
 // pool is in proportion to the amount of fees it accrued:
 //
 // deduction = (poolFees / totalLiquidityFees) * lpDeficit
-//
 func (vm *NetworkMgrV87) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools, totalLiquidityFees, lpDeficit cosmos.Uint) ([]PoolAmt, error) {
 	poolAmts := make([]PoolAmt, 0)
 	for _, pool := range pools {
@@ -882,7 +880,7 @@ func (vm *NetworkMgrV87) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools
 		if poolDeficit.IsZero() {
 			continue
 		}
-		coin := common.NewCoin(common.RuneNative, poolDeficit)
+		coin := common.NewCoin(common.BaseNative, poolDeficit)
 		if !poolDeficit.IsZero() {
 			if err := vm.k.SendFromModuleToModule(ctx, AsgardName, ReserveName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from asgard to reserve", "error", err)

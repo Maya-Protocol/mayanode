@@ -1,4 +1,4 @@
-image: registry.gitlab.com/thorchain/thornode:builder-v1@sha256:6a7fb4e4ba636ca8ae6b7db93ae8838a8393ddbc8dfc2b99eb706fb18f50d635
+image: registry.gitlab.com/thorchain/thornode:builder-v3@sha256:cd8a5f569e8978e7fdedb85039ddac3cf19cb5831c4823e9635b69c2b1ff6957
 
 workflow:
   rules:
@@ -63,6 +63,7 @@ lint:
   before_script:
     - git fetch origin develop $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
     - ./scripts/trunk check download
+    - go install mvdan.cc/gofumpt@latest
   script:
     - make lint
 

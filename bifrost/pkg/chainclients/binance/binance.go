@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -26,20 +26,20 @@ import (
 	btx "gitlab.com/thorchain/binance-sdk/types/tx"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/thorchain/thornode/constants"
-	memo "gitlab.com/thorchain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/thornode/constants"
+	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/bifrost/tss"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/bifrost/tss"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 // Binance is a structure to sign and broadcast tx to binance chain used by signer mostly
@@ -189,7 +189,7 @@ func (b *Binance) checkIsTestNet() error {
 		}
 	}()
 
-	data, err := ioutil.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to read body") // nolint
 	}
@@ -473,7 +473,7 @@ func (b *Binance) GetAccountByAddress(address string, height *big.Int) (common.A
 	}
 
 	var result queryResult
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return common.Account{}, err
 	}
@@ -523,7 +523,7 @@ func (b *Binance) BroadcastTx(tx stypes.TxOutItem, hexTx []byte) (string, error)
 		return "", nil
 	}
 	defer resp.Body.Close()
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		// the same reason mentioned above
 		b.logger.Err(err).Msg("fail to read response body")

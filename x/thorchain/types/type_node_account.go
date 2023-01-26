@@ -9,14 +9,17 @@ import (
 	"strings"
 
 	"github.com/blang/semver"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // Valid check whether the node status is valid or not
 func (x NodeStatus) Valid() error {
-	if _, ok := NodeStatus_value[strings.Title(x.String())]; !ok {
+	caser := cases.Title(language.Und)
+	if _, ok := NodeStatus_value[caser.String(x.String())]; !ok {
 		return fmt.Errorf("invalid node status")
 	}
 	return nil
@@ -39,7 +42,8 @@ func (x *NodeStatus) UnmarshalJSON(b []byte) error {
 
 // getNodeStatus from string
 func getNodeStatus(ps string) NodeStatus {
-	if val, ok := NodeStatus_value[strings.Title(ps)]; ok {
+	caser := cases.Title(language.Und)
+	if val, ok := NodeStatus_value[caser.String(ps)]; ok {
 		return NodeStatus(val)
 	}
 	return NodeStatus_Unknown
@@ -56,18 +60,20 @@ func NewBondProviders(acc cosmos.AccAddress) BondProviders {
 func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{
 		BondAddress: acc,
-		Bond:        cosmos.ZeroUint(),
+		Bonded:      false,
 	}
 }
 
 // NewNodeAccount create new instance of NodeAccount
-func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKeySet common.PubKeySet, validatorConsPubKey string, bond cosmos.Uint, bondAddress common.Address, height int64) NodeAccount {
+func NewNodeAccount(nodeAddress cosmos.AccAddress, status NodeStatus, nodePubKeySet common.PubKeySet, validatorConsPubKey string, aztecAddress common.Address, bond cosmos.Uint, bondAddress common.Address, height int64) NodeAccount {
 	na := NodeAccount{
 		NodeAddress:         nodeAddress,
 		PubKeySet:           nodePubKeySet,
 		ValidatorConsPubKey: validatorConsPubKey,
+		AztecAddress:        aztecAddress,
 		Bond:                bond,
 		BondAddress:         bondAddress,
+		Reward:              cosmos.ZeroUint(),
 	}
 	na.UpdateStatus(status, height)
 	return na
@@ -130,7 +136,7 @@ func (m *NodeAccount) Equals(n1 NodeAccount) bool {
 		m.PubKeySet.Equals(n1.PubKeySet) &&
 		m.ValidatorConsPubKey == n1.ValidatorConsPubKey &&
 		m.BondAddress.Equals(n1.BondAddress) &&
-		m.Bond.Equal(n1.Bond) &&
+		m.Reward.Equal(n1.Reward) &&
 		m.GetVersion().Equals(n1.GetVersion()) {
 		return true
 	}
@@ -144,7 +150,7 @@ func (m *NodeAccount) String() string {
 	sb.WriteString("status:" + m.Status.String() + "\n")
 	sb.WriteString("node pubkeys:" + m.PubKeySet.String() + "\n")
 	sb.WriteString("validator consensus pub key:" + m.ValidatorConsPubKey + "\n")
-	sb.WriteString("bond:" + m.Bond.String() + "\n")
+	sb.WriteString("reward:" + m.Reward.String() + "\n")
 	sb.WriteString("version:" + m.Version + "\n")
 	sb.WriteString("bond address:" + m.BondAddress.String() + "\n")
 	sb.WriteString("requested to leave:" + strconv.FormatBool(m.RequestedToLeave) + "\n")
@@ -255,6 +261,10 @@ func (m *BondProvider) IsEmpty() bool {
 	return m.BondAddress.Empty()
 }
 
+func (m *BondProvider) HasBonded() bool {
+	return m.Bonded
+}
+
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
 	provider := bp.Get(acc)
 	return !provider.IsEmpty()
@@ -269,19 +279,19 @@ func (bp *BondProviders) Get(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{}
 }
 
-func (bp *BondProviders) Bond(bond cosmos.Uint, acc cosmos.AccAddress) {
+func (bp *BondProviders) BondLiquidity(acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(bond)
+			bp.Providers[i].Bonded = true
 			return
 		}
 	}
 }
 
-func (bp *BondProviders) Unbond(bond cosmos.Uint, acc cosmos.AccAddress) {
+func (bp *BondProviders) Unbond(acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].Bond = common.SafeSub(bp.Providers[i].Bond, bond)
+			bp.Providers[i].Bonded = false
 			return
 		}
 	}
@@ -294,7 +304,7 @@ func (bp *BondProviders) Remove(acc cosmos.AccAddress) bool {
 			// cannot remove the first bond provider
 			continue
 		}
-		if provider.BondAddress.Equals(acc) && provider.Bond.IsZero() {
+		if provider.BondAddress.Equals(acc) && !provider.Bonded {
 			bp.Providers = append(bp.Providers[:i], bp.Providers[i+1:]...)
 			return true
 		}
@@ -302,44 +312,10 @@ func (bp *BondProviders) Remove(acc cosmos.AccAddress) bool {
 	return false
 }
 
-// realigns the bond providers relative to the node bond
-func (bp *BondProviders) Adjust(nodeBond cosmos.Uint) {
-	totalBond := cosmos.ZeroUint()
-	if len(bp.Providers) == 0 {
-		// no adjustment needed
-		return
-	}
-
-	for _, provider := range bp.Providers {
-		totalBond = totalBond.Add(provider.Bond)
-	}
-
-	if totalBond.Equal(nodeBond) {
-		// no adjustment needed
-		return
-	}
-
-	// deduct node operator fee from income
-	fee := cosmos.ZeroUint()
-	if totalBond.LT(nodeBond) {
-		surplus := common.SafeSub(nodeBond, totalBond)
-		fee = common.GetSafeShare(bp.NodeOperatorFee, cosmos.NewUint(10000), surplus)
-	}
-	nodeBond = common.SafeSub(nodeBond, fee)
-
-	for i := range bp.Providers {
-		bond := bp.Providers[i].Bond
-		bp.Providers[i].Bond = common.GetSafeShare(bond, totalBond, nodeBond)
-		if i == 0 { // first bond provider is node operator
-			bp.Providers[i].Bond = bp.Providers[i].Bond.Add(fee)
-		}
-	}
-}
-
 // HasProviderBonded: Checks if a bond provider (not the operator) has bonded to the node
 func (bp *BondProviders) HasProviderBonded(opBondAddress cosmos.AccAddress) bool {
 	for i := range bp.Providers {
-		if !bp.Providers[i].BondAddress.Equals(opBondAddress) && bp.Providers[i].Bond.GT(cosmos.ZeroUint()) {
+		if !bp.Providers[i].BondAddress.Equals(opBondAddress) && bp.Providers[i].Bonded {
 			return true
 		}
 	}

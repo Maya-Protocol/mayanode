@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 const (
@@ -98,7 +98,8 @@ func (r *RouterUpgradeController) upgradeContract(ctx cosmos.Context) error {
 }
 
 // Process is the main entry of router upgrade controller , it will recall yggdrasil fund , and refund all USDT liquidity , and then upgrade contract
-//  all these steps are controlled by mimir
+//
+//	all these steps are controlled by mimir
 func (r *RouterUpgradeController) Process(ctx cosmos.Context) {
 	if err := r.recallYggdrasilFund(ctx); err != nil {
 		ctx.Logger().Error("fail to recall yggdrasil funds", "error", err)

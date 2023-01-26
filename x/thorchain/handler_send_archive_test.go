@@ -1,8 +1,8 @@
 package thorchain
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 
 	. "gopkg.in/check.v1"
 )
@@ -38,12 +38,12 @@ func (s *HandlerSendSuiteV1) TestHandle(c *C) {
 	addr1 := GetRandomBech32Addr()
 	addr2 := GetRandomBech32Addr()
 
-	funds, err := common.NewCoin(common.RuneNative, cosmos.NewUint(200*common.One)).Native()
+	funds, err := common.NewCoin(common.BaseNative, cosmos.NewUint(200*common.One)).Native()
 	c.Assert(err, IsNil)
 	err = k.AddCoins(ctx, addr1, cosmos.NewCoins(funds))
 	c.Assert(err, IsNil)
 
-	coin, err := common.NewCoin(common.RuneNative, cosmos.NewUint(12*common.One)).Native()
+	coin, err := common.NewCoin(common.BaseNative, cosmos.NewUint(12*common.One)).Native()
 	c.Assert(err, IsNil)
 	msg := MsgSend{
 		FromAddress: addr1,
@@ -60,7 +60,7 @@ func (s *HandlerSendSuiteV1) TestHandle(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 	// insufficient funds
-	coin, err = common.NewCoin(common.RuneNative, cosmos.NewUint(3000*common.One)).Native()
+	coin, err = common.NewCoin(common.BaseNative, cosmos.NewUint(3000*common.One)).Native()
 	c.Assert(err, IsNil)
 	msg = MsgSend{
 		FromAddress: addr1,

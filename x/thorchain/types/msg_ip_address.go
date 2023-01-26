@@ -3,7 +3,7 @@ package types
 import (
 	"net"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewMsgSetIPAddress is a constructor function for NewMsgSetIPAddress

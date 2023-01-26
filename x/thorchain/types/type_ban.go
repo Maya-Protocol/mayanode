@@ -3,7 +3,7 @@ package types
 import (
 	"errors"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // NewBanVoter create a new instance of BanVoter

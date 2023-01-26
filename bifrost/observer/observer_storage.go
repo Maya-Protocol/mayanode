@@ -9,7 +9,7 @@ import (
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/storage"
 
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 )
 
 // ObserverStorage save the ondeck tx in item to key value store , in case bifrost restart

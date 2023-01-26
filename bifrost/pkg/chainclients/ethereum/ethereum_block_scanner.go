@@ -20,19 +20,19 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/ethereum/types"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/thorchain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	memo "gitlab.com/thorchain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -795,7 +795,7 @@ func (e *ETHScanner) convertAmount(token string, amt *big.Int) cosmos.Uint {
 }
 
 // return value 0 means use the default value which is common.THORChainDecimals, use 1e8 as precision
-func (e *ETHScanner) getTokenDecimalsForTHORChain(token string) int64 {
+func (e *ETHScanner) getTokenDecimalsForBASEChain(token string) int64 {
 	if IsETH(token) {
 		return 0
 	}
@@ -807,7 +807,7 @@ func (e *ETHScanner) getTokenDecimalsForTHORChain(token string) int64 {
 		return 0
 	}
 	// when the token's precision is more than THORChain , that's fine , just use THORChainDecimals
-	if tokenMeta.Decimal >= common.THORChainDecimals {
+	if tokenMeta.Decimal >= common.BASEChainDecimals {
 		return 0
 	}
 	return int64(tokenMeta.Decimal)
@@ -845,7 +845,7 @@ func (e *ETHScanner) getTxInFromSmartContract(tx *etypes.Transaction, receipt *e
 	}
 	p := NewSmartContractLogParser(e.isToValidContractAddress,
 		e.getAssetFromTokenAddress,
-		e.getTokenDecimalsForTHORChain,
+		e.getTokenDecimalsForBASEChain,
 		e.convertAmount,
 		e.vaultABI)
 	// txInItem will be changed in p.getTxInItem function, so if the function return an error

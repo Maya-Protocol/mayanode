@@ -9,10 +9,11 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 // NOTE: Always end a dbPrefix with a slash ("/"). This is to ensure that there
@@ -49,8 +50,10 @@ const (
 	prefixRagnarokPending        kvTypes.DbPrefix = "ragnarokPending/"
 	prefixRagnarokPosition       kvTypes.DbPrefix = "ragnarokPosition/"
 	prefixErrataTx               kvTypes.DbPrefix = "errata/"
+	prefixForgiveSlashVoter      kvTypes.DbPrefix = "forgive_slash/"
 	prefixBanVoter               kvTypes.DbPrefix = "ban/"
 	prefixNodeSlashPoints        kvTypes.DbPrefix = "slash/"
+	prefixNodeSlashUnits         kvTypes.DbPrefix = "slash_units/"
 	prefixNodeJail               kvTypes.DbPrefix = "jail/"
 	prefixSwapQueueItem          kvTypes.DbPrefix = "swapitem/"
 	prefixMimir                  kvTypes.DbPrefix = "mimir/"
@@ -74,6 +77,8 @@ func dbError(ctx cosmos.Context, wrapper string, err error) error {
 
 // KVStore Keeper maintains the link to data storage and exposes getter/setter methods for the various parts of the state machine
 type KVStore struct {
+	constAccessor constants.ConstantValues
+
 	cdc           codec.BinaryCodec
 	coinKeeper    bankkeeper.Keeper
 	accountKeeper authkeeper.AccountKeeper
@@ -260,7 +265,7 @@ func (k KVStore) getStrings(ctx cosmos.Context, key string, record *[]string) (b
 // GetRuneBalanceOfModule get the RUNE balance
 func (k KVStore) GetRuneBalanceOfModule(ctx cosmos.Context, moduleName string) cosmos.Uint {
 	addr := k.accountKeeper.GetModuleAddress(moduleName)
-	coin := k.coinKeeper.GetBalance(ctx, addr, common.RuneNative.Native())
+	coin := k.coinKeeper.GetBalance(ctx, addr, common.BaseNative.Native())
 	return cosmos.NewUintFromBigInt(coin.Amount.BigInt())
 }
 
@@ -354,4 +359,8 @@ func (k KVStore) HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosm
 
 func (k KVStore) GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Account {
 	return k.accountKeeper.GetAccount(ctx, addr)
+}
+
+func (k KVStore) GetConstants() constants.ConstantValues {
+	return k.constAccessor
 }

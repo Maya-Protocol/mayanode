@@ -8,9 +8,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // ErrataTxHandler is to handle ErrataTx message
@@ -110,6 +110,8 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	h.mgr.Keeper().SetErrataTxVoter(ctx, voter)
 	// decrease the slash points
 	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
+
+	// Get voter and tx.
 	observedVoter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, msg.TxID)
 	if err != nil {
 		return nil, err
@@ -127,6 +129,24 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	}
 
 	tx := observedVoter.Tx.Tx
+	// Get tx coin details
+	runeCoin := common.NoCoin
+	assetCoin := common.NoCoin
+	for _, coin := range tx.Coins {
+		if coin.Asset.IsBase() {
+			runeCoin = coin
+		} else {
+			assetCoin = coin
+		}
+	}
+
+	// fetch pool from memo
+	pool, err := h.mgr.Keeper().GetPool(ctx, assetCoin.Asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool for errata tx", "error", err)
+		return nil, err
+	}
+
 	if !tx.Chain.Equals(msg.Chain) {
 		// does not match chain
 		return &cosmos.Result{}, nil
@@ -160,23 +180,6 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	if !memo.IsType(TxSwap) && !memo.IsType(TxAdd) {
 		// must be a swap or add transaction
 		return &cosmos.Result{}, nil
-	}
-
-	runeCoin := common.NoCoin
-	assetCoin := common.NoCoin
-	for _, coin := range tx.Coins {
-		if coin.Asset.IsRune() {
-			runeCoin = coin
-		} else {
-			assetCoin = coin
-		}
-	}
-
-	// fetch pool from memo
-	pool, err := h.mgr.Keeper().GetPool(ctx, assetCoin.Asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get pool for errata tx", "error", err)
-		return nil, err
 	}
 
 	// subtract amounts from pool balances
@@ -274,7 +277,13 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 			if err != nil {
 				return nil, fmt.Errorf("fail to get node account with pubkey: %s,err: %w", v.PubKey, err)
 			}
-			if !node.IsEmpty() && !node.Bond.IsZero() {
+
+			nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+			if err != nil {
+				return nil, fmt.Errorf("fail to calculate node liquidity with pubkey: %s,err: %w", v.PubKey, err)
+			}
+
+			if !node.IsEmpty() && !nodeBond.IsZero() {
 				// as long as the node still has bond , we can just credit it back to it's yggdrasil vault.
 				// if the node request to leave , but has not refund it's bond yet , then they will be slashed,
 				// if the node stay in the network , then they can still hold the fund until they leave
@@ -292,7 +301,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 		}
 		if compensate {
 			for _, coin := range tx.Coins {
-				if coin.Asset.IsRune() {
+				if coin.Asset.IsBase() {
 					// it is using native rune, so outbound can't be RUNE
 					continue
 				}
@@ -304,7 +313,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 				p.BalanceRune = p.BalanceRune.Add(runeValue)
 				p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
 				if err := h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
-					common.NewCoin(common.RuneAsset(), runeValue),
+					common.NewCoin(common.BaseAsset(), runeValue),
 				}); err != nil {
 					return nil, fmt.Errorf("fail to send fund from reserve to asgard: %w", err)
 				}

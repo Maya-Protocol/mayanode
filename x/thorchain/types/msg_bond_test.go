@@ -1,8 +1,8 @@
 package types
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 	. "gopkg.in/check.v1"
 )
 
@@ -21,10 +21,10 @@ func (MsgApplySuite) TestMsgApply(c *C) {
 	signerAddr := GetRandomBech32Addr()
 	bondAddr := GetRandomBNBAddress()
 	txin := GetRandomTx()
-	txin.Coins[0] = common.NewCoin(common.RuneAsset(), cosmos.NewUint(10*common.One))
+	txin.Coins[0] = common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One))
 	txinNoID := txin
 	txinNoID.ID = ""
-	msgApply := NewMsgBond(txin, nodeAddr, cosmos.NewUint(common.One), bondAddr, nil, signerAddr, 5000)
+	msgApply := NewMsgBond(txin, nodeAddr, cosmos.NewUint(10*common.One), bondAddr, nil, signerAddr, 5000)
 	c.Assert(msgApply.ValidateBasic(), IsNil)
 	c.Assert(msgApply.Route(), Equals, RouterKey)
 	c.Assert(msgApply.Type(), Equals, "bond")

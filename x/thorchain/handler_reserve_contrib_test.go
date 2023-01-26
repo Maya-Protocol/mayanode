@@ -7,10 +7,10 @@ import (
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	keeper "gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	keeper "gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type HandlerReserveContributorSuite struct{}
@@ -61,7 +61,13 @@ func newReserveContributorHandlerHelper(c *C) reserveContributorHandlerHelper {
 
 	// active account
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.Bond = cosmos.NewUint(100 * common.One)
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 	constAccessor := constants.GetConstantValues(version)
 
@@ -149,7 +155,7 @@ func (h HandlerReserveContributorSuite) TestReserveContributorHandler(c *C) {
 			name: "normal reserve contribute message should return success",
 			messageCreator: func(helper reserveContributorHandlerHelper) cosmos.Msg {
 				tx := GetRandomTx()
-				tx.Coins = common.NewCoins(common.NewCoin(common.RuneAsset(), cosmos.NewUint(10*common.One)))
+				tx.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One)))
 				return NewMsgReserveContributor(tx, helper.reserveContributor, helper.nodeAccount.NodeAddress)
 			},
 			runner: func(handler ReserveContributorHandler, helper reserveContributorHandlerHelper, msg cosmos.Msg) (*cosmos.Result, error) {

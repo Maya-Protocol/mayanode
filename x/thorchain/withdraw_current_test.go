@@ -8,11 +8,11 @@ import (
 	"github.com/magiconair/properties/assert"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type WithdrawSuiteV89 struct{}
@@ -317,7 +317,7 @@ func (s WithdrawSuiteV89) TestCalculateUnsake(c *C) {
 func (WithdrawSuiteV89) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomRUNEAddress()
+	runeAddress := GetRandomBASEAssetAddress()
 	ps := NewWithdrawTestKeeperV89(mgr.Keeper())
 	ps2 := getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), runeAddress)
 
@@ -481,7 +481,7 @@ func (WithdrawSuiteV89) TestWithdraw(c *C) {
 
 func (WithdrawSuiteV89) TestWithdrawAsym(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomRUNEAddress()
+	runeAddress := GetRandomBASEAssetAddress()
 
 	testCases := []struct {
 		name          string
@@ -497,7 +497,7 @@ func (WithdrawSuiteV89) TestWithdrawAsym(c *C) {
 				BasisPoints:     cosmos.NewUint(10000),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
-				WithdrawalAsset: common.RuneAsset(),
+				WithdrawalAsset: common.BaseAsset(),
 				Signer:          accountAddr,
 			},
 			runeAmount:    cosmos.NewUint(6250000000),
@@ -556,7 +556,7 @@ func (WithdrawSuiteV89) TestWithdrawPendingRuneOrAsset(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	lp := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomRUNEAddress(),
+		RuneAddress:        GetRandomBASEAssetAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -583,7 +583,7 @@ func (WithdrawSuiteV89) TestWithdrawPendingRuneOrAsset(c *C) {
 
 	lp1 := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomRUNEAddress(),
+		RuneAddress:        GetRandomBASEAssetAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -630,20 +630,20 @@ func (s *WithdrawSuiteV89) TestWithdrawWithImpermanentLossProtection(c *C) {
 			common.BTCAsset,
 			cosmos.NewUint(common.One),
 			cosmos.NewUint(common.One),
-			GetRandomTHORAddress(),
+			GetRandomBaseAddress(),
 			GetRandomBTCAddress(),
-			GetRandomTxHash(),
+			GetRandomTx(),
 			false,
 			constantAccessor), IsNil)
 	}
-	lpAddr := GetRandomTHORAddress()
+	lpAddr := GetRandomBaseAddress()
 	c.Assert(addHandler.addLiquidity(ctx,
 		common.BTCAsset,
 		cosmos.NewUint(common.One),
 		cosmos.NewUint(common.One),
 		lpAddr,
 		GetRandomBTCAddress(),
-		GetRandomTxHash(),
+		GetRandomTx(),
 		false,
 		constantAccessor), IsNil)
 	newctx := ctx.WithBlockHeight(ctx.BlockHeight() + 17280*2)
@@ -676,7 +676,7 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	pool := Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
-		Asset:        common.LUNAAsset,
+		Asset:        common.BNBAsset,
 		LPUnits:      cosmos.NewUint(200 * common.One),
 		Status:       PoolAvailable,
 		Decimals:     int64(6),
@@ -686,14 +686,14 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	constantAccessor := constants.GetConstantValues(v)
 	addHandler := NewAddLiquidityHandler(mgr)
 	// create a LP record that has pending asset
-	lpAddr := GetRandomTHORAddress()
+	lpAddr := GetRandomBaseAddress()
 	c.Assert(addHandler.addLiquidity(ctx,
-		common.LUNAAsset,
+		common.BNBAsset,
 		cosmos.ZeroUint(),
 		cosmos.NewUint(339448125567),
 		lpAddr,
 		GetRandomBTCAddress(),
-		GetRandomTxHash(),
+		GetRandomTx(),
 		true,
 		constantAccessor), IsNil)
 
@@ -701,9 +701,9 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	msg2 := MsgWithdrawLiquidity{
 		WithdrawAddress: lpAddr,
 		BasisPoints:     cosmos.NewUint(10000),
-		Asset:           common.LUNAAsset,
+		Asset:           common.BNBAsset,
 		Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
-		WithdrawalAsset: common.LUNAAsset,
+		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
 	runeAmt, assetAmt, protectoinRuneAmt, unitsClaimed, _, err := withdrawV89(newctx, msg2, mgr)
@@ -850,7 +850,7 @@ func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
 		WithdrawalAsset: common.BTCAsset,
 	}
 	lp := LiquidityProvider{
-		RuneAddress:  GetRandomTHORAddress(),
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 	}
 
@@ -861,7 +861,7 @@ func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
 
 	lp.AssetAddress = common.NoAddress
 	asset = assetToWithdrawV89(msg, lp, 0)
-	c.Assert(asset.Equals(common.RuneAsset()), Equals, true)
+	c.Assert(asset.Equals(common.BaseAsset()), Equals, true)
 
 	lp.AssetAddress = GetRandomBTCAddress()
 	lp.RuneAddress = common.NoAddress

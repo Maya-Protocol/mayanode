@@ -4,8 +4,8 @@
 
 #
 # Build
-#
-FROM registry.gitlab.com/thorchain/thornode:builder-v1@sha256:6a7fb4e4ba636ca8ae6b7db93ae8838a8393ddbc8dfc2b99eb706fb18f50d635 AS build
+
+FROM registry.gitlab.com/mayachain/thornode:builder-v2@sha256:eacd3f692888d6a25ebccdd58bc4538e121a9b139aa5854c6be362aea31df3da as build
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
@@ -19,15 +19,16 @@ RUN go mod download
 COPY . .
 
 ARG TAG=mainnet
+ARG NET=mainnet
 RUN make install
+RUN make tools
 
 #
 # Main
 #
-FROM registry.gitlab.com/thorchain/thornode:runner-base-v1@sha256:8fc433efa3e853b59cafe920654705e37c94228ae99cba6892933a61594c11f3
-
+FROM registry.gitlab.com/mayachain/thornode:runner-base-v1@sha256:c60d1289772ddac3658bb6ec2ff042cb146642d7b69924d4e5fe7a8b8f77701e
 # Copy the compiled binaries over.
-COPY --from=build /go/bin/generate /go/bin/thornode /go/bin/bifrost /usr/bin/
+COPY --from=build /go/bin/pubkey2address /go/bin/generate /go/bin/thornode /go/bin/bifrost /usr/bin/
 
 COPY build/scripts /scripts
 

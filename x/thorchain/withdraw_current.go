@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // withdrawV89 all the asset
@@ -68,7 +68,7 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		lp.AssetDepositValue = lp.AssetDepositValue.Add(common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceAsset))
 	}
 
-	// calculate any impermament loss protection or not
+	// calculate any impermanent loss protection or not
 	protectionRuneAmount := cosmos.ZeroUint()
 	extraUnits := cosmos.ZeroUint()
 	fullProtectionLine, err := mgr.Keeper().GetMimir(ctx, constants.FullImpLossProtectionBlocks.String())
@@ -123,7 +123,7 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		}
 		// minus gas costs for our transactions
 		// TODO: chain specific logic should be in a single location
-		if pool.Asset.IsBNB() && !common.RuneAsset().Chain.Equals(common.THORChain) {
+		if pool.Asset.IsBNB() && !common.BaseAsset().Chain.Equals(common.BASEChain) {
 			originalAsset := withDrawAsset
 			withDrawAsset = common.SafeSub(
 				withDrawAsset,
@@ -181,7 +181,7 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	}
 	// add rune from the reserve to the asgard module, to cover imp loss protection
 	if !protectionRuneAmount.IsZero() {
-		err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.RuneAsset(), protectionRuneAmount)))
+		err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), protectionRuneAmount)))
 		if err != nil {
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), ErrInternal(err, "fail to move imp loss protection rune from the reserve to asgard")
 		}
@@ -214,7 +214,7 @@ func calculateWithdrawV89(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, w
 		withdrawAsset := common.GetSafeShare(unitsToClaim, poolUnits, poolAsset)
 		return withdrawRune, withdrawAsset, unitAfter, nil
 	}
-	if withdrawalAsset.IsRune() {
+	if withdrawalAsset.IsBase() {
 		return calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolRune), cosmos.ZeroUint(), unitAfter, nil
 	}
 	return cosmos.ZeroUint(), calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolAsset), unitAfter, nil
@@ -254,7 +254,7 @@ func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsy
 		return msg.Asset
 	}
 	if lp.AssetAddress.IsEmpty() {
-		return common.RuneAsset()
+		return common.BaseAsset()
 	}
 	if pauseAsym > 0 {
 		return common.EmptyAsset

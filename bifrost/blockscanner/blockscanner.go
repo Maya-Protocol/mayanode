@@ -11,13 +11,13 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/constants"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // BlockScannerFetcher define the methods a block scanner need to implement
@@ -249,6 +249,7 @@ func (b *BlockScanner) scanBlocks() {
 
 			b.metrics.GetCounter(metrics.TotalBlockScanned).Inc()
 			if len(txIn.TxArray) > 0 {
+				b.logger.Debug().Msgf("sending txs to globalTxsQueue %s", txIn.TxArray[0].Coins.String())
 				select {
 				case <-b.stopChan:
 					return
@@ -265,11 +266,11 @@ func (b *BlockScanner) scanBlocks() {
 }
 
 // FetchLastHeight retrieves the last height to start scanning blocks from on startup
-// 1. Check if we have a height specified in config AND
-//    its higher than the block scanner storage one, use that
-// 2. Get the last observed height from THORChain if available
-// 3. Use block scanner storage if > 0
-// 4. Fetch last height from the chain itself
+//  1. Check if we have a height specified in config AND
+//     its higher than the block scanner storage one, use that
+//  2. Get the last observed height from THORChain if available
+//  3. Use block scanner storage if > 0
+//  4. Fetch last height from the chain itself
 func (b *BlockScanner) FetchLastHeight() (int64, error) {
 	// get scanner storage height
 	currentPos, _ := b.scannerStorage.GetScanPos() // ignore error
@@ -285,7 +286,7 @@ func (b *BlockScanner) FetchLastHeight() (int64, error) {
 	}
 	if b.thorchainBridge != nil {
 		var height int64
-		if b.cfg.ChainID.Equals(common.THORChain) {
+		if b.cfg.ChainID.Equals(common.BASEChain) {
 			height, _ = b.thorchainBridge.GetBlockHeight()
 		} else {
 			height, _ = b.thorchainBridge.GetLastObservedInHeight(b.cfg.ChainID)

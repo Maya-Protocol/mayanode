@@ -3,8 +3,8 @@ package keeperv1
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 type KeeperLiquidityProviderSuite struct{}
@@ -19,7 +19,7 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	asset := common.BNBAsset
 
-	lp, err := k.GetLiquidityProvider(ctx, asset, GetRandomRUNEAddress())
+	lp, err := k.GetLiquidityProvider(ctx, asset, GetRandomBASEAssetAddress())
 	c.Assert(err, IsNil)
 	c.Check(lp.PendingRune, NotNil)
 	c.Check(lp.Units, NotNil)
@@ -27,7 +27,7 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 	lp = LiquidityProvider{
 		Asset:        asset,
 		Units:        cosmos.NewUint(12),
-		RuneAddress:  GetRandomRUNEAddress(),
+		RuneAddress:  GetRandomBASEAssetAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 	}
 	k.SetLiquidityProvider(ctx, lp)

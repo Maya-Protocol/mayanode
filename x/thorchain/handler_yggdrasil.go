@@ -9,10 +9,10 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	kvTypes "gitlab.com/thorchain/thornode/x/thorchain/keeper/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
 // YggdrasilHandler is to process yggdrasil messages
@@ -95,7 +95,7 @@ func (h YggdrasilHandler) handleYggdrasilFundV1(ctx cosmos.Context, msg MsgYggdr
 }
 
 func (h YggdrasilHandler) slashV1(ctx cosmos.Context, pk common.PubKey, coins common.Coins) error {
-	return h.mgr.Slasher().SlashVault(ctx, pk, coins, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, pk, coins, h.mgr)
 }
 
 func (h YggdrasilHandler) handleV1(ctx cosmos.Context, msg MsgYggdrasil) (*cosmos.Result, error) {

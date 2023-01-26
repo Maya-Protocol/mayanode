@@ -14,15 +14,15 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients"
-	"gitlab.com/thorchain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/constants"
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
-	stypes "gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/constants"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	stypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const maxTxArrayLen = 100
@@ -126,15 +126,18 @@ func (o *Observer) sendDeck() {
 	o.lock.Lock()
 	defer o.lock.Unlock()
 	newDeck := make([]types.TxIn, 0)
+	o.logger.Debug().Msg("iterating over onDeck")
 	for _, deck := range o.onDeck {
 		// check if chain client has OnObservedTxIn method then call it
 		chainClient, err := o.getChain(deck.Chain)
+		o.logger.Debug().Msgf("Chain for deck is %s", deck.Chain.String())
 		if err != nil {
 			o.logger.Error().Err(err).Msg("fail to retrieve chain client")
 			continue
 		}
 		// retried txIn will be filtered already, doesn't need to filter it again
 		if !deck.Filtered {
+			o.logger.Debug().Msgf("Deck is not filtered %s", deck.Chain.String())
 			deck.TxArray = o.filterObservations(deck.Chain, deck.TxArray, deck.MemPool)
 			deck.TxArray = o.filterBinanceMemoFlag(deck.Chain, deck.TxArray)
 			deck.ConfirmationRequired = chainClient.GetConfirmationCount(deck)
@@ -160,7 +163,14 @@ func (o *Observer) sendDeck() {
 			}
 		} else {
 			// here all the tx either don't need confirmation counting or it already have enough
+			o.logger.Debug().Msgf("Chunkifying and sending to tc %s", deck.Chain.String())
+			for _, tx := range deck.TxArray {
+				o.logger.Debug().Msgf("TX is %s %s %s", tx.Sender, tx.To, tx.Memo)
+			}
 			result := o.chunkifyAndSendToThorchain(deck, chainClient, true)
+			for _, tx := range result.TxArray {
+				o.logger.Debug().Msgf("RESULT TX is %s %s %s", tx.Sender, tx.To, tx.Memo)
+			}
 			if len(result.TxArray) > 0 {
 				newTxIn.TxArray = append(newTxIn.TxArray, result.TxArray...)
 			}
@@ -173,6 +183,7 @@ func (o *Observer) sendDeck() {
 	// filtered , but didn't send to thorchain yet, save to key value store
 	// bifrost will trap exit signal , and when exit get triggered , it will call sendToDeck before it actually quit
 	// thus it is fine to save the deck txin from here
+	o.logger.Debug().Msg("Setting ondeck")
 	if err := o.storage.SetOnDeckTxs(newDeck); err != nil {
 		o.logger.Error().Err(err).Msg("fail to save ondeck tx to key value store")
 	}
@@ -188,6 +199,7 @@ func (o *Observer) chunkifyAndSendToThorchain(deck types.TxIn, chainClient chain
 		ConfirmationRequired: deck.ConfirmationRequired,
 	}
 	deck.Finalised = finalised
+	o.logger.Debug().Msg(fmt.Sprintf("Chunkifying and sending... %s", deck.Chain.String()))
 	for _, txIn := range o.chunkify(deck) {
 		if err := o.signAndSendToThorchain(txIn); err != nil {
 			o.logger.Error().Err(err).Msg("fail to send to THORChain")
@@ -215,15 +227,24 @@ func (o *Observer) processTxIns() {
 			return
 		case txIn := <-o.globalTxsQueue:
 			o.lock.Lock()
+			o.logger.Debug().Msg("processing txIn")
+			o.logger.Debug().Msg(fmt.Sprintf("%s %d", txIn.Chain.String(), len(txIn.TxArray)))
 			found := false
+			o.logger.Debug().Int("onDeck", len(o.onDeck))
 			for i, in := range o.onDeck {
+				if txIn.Chain.Equals(common.THORChain) {
+					o.logger.Debug().Msg("chain is TC")
+				}
 				if in.Chain != txIn.Chain {
+					o.logger.Debug().Msg("skipping due to chain")
 					continue
 				}
 				if in.MemPool != txIn.MemPool {
+					o.logger.Debug().Msg("skipping due to mempool")
 					continue
 				}
 				if in.Filtered != txIn.Filtered {
+					o.logger.Debug().Msg("skipping due to filtered")
 					continue
 				}
 				// at the moment BNB chain has very short block time , so allow multiple BNB block to bundle together , but not BTC
@@ -236,6 +257,7 @@ func (o *Observer) processTxIns() {
 				found = true
 				break
 			}
+			o.logger.Debug().Bool("found", found)
 			if !found {
 				o.onDeck = append(o.onDeck, txIn)
 			}
@@ -286,6 +308,7 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 		// check if the from address is a valid pool
 		if ok, cpi := o.pubkeyMgr.IsValidPoolAddress(txInItem.Sender, chain); ok {
 			txInItem.ObservedVaultPubKey = cpi.PubKey
+			o.logger.Debug().Msgf("appending tx for chain %s", chain.String())
 			txs = append(txs, txInItem)
 			isInternal = true
 		}
@@ -294,6 +317,7 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 		// internal tx means both from & to addresses belongs to the network. for example migrate/yggdrasil+
 		if ok, cpi := o.pubkeyMgr.IsValidPoolAddress(txInItem.To, chain); ok && (!memPool || isInternal) {
 			txInItem.ObservedVaultPubKey = cpi.PubKey
+			o.logger.Debug().Msgf("appending tx for chain %s", chain.String())
 			txs = append(txs, txInItem)
 		}
 	}
@@ -468,6 +492,12 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	if err != nil {
 		return fmt.Errorf("fail to convert txin to thorchain txin: %w", err)
 	}
+	if len(txs) > 0 {
+		o.logger.Debug().Msgf("Sending following txs %s from chain %s", txs[0].String(), txs[0].Tx.Chain.String())
+	} else {
+		o.logger.Debug().Msg("No txs to send")
+	}
+
 	msgs, err := o.thorchainBridge.GetObservationsStdTx(txs)
 	if err != nil {
 		return fmt.Errorf("fail to sign the tx: %w", err)
@@ -475,6 +505,7 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	if len(msgs) == 0 {
 		return nil
 	}
+	o.logger.Debug().Msgf("Sending following msgs %s", msgs[0].String())
 	bf := backoff.NewExponentialBackOff()
 	bf.MaxElapsedTime = constants.ThorchainBlockTime
 	return backoff.Retry(func() error {

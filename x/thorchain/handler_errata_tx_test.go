@@ -5,10 +5,10 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 var _ = Suite(&HandlerErrataTxSuite{})
@@ -98,9 +98,9 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerHappyPath(c *C) {
 			Chain:       common.BNBChain,
 			FromAddress: addr,
 			Coins: common.Coins{
-				common.NewCoin(common.RuneAsset(), cosmos.NewUint(30*common.One)),
+				common.NewCoin(common.BaseAsset(), cosmos.NewUint(30*common.One)),
 			},
-			Memo: fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomRUNEAddress()),
+			Memo: fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBASEAssetAddress()),
 		},
 	}
 	keeper := &TestErrataTxKeeper{

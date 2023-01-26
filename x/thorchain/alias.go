@@ -3,8 +3,8 @@ package thorchain
 import (
 	"github.com/cosmos/cosmos-sdk/codec"
 
-	mem "gitlab.com/thorchain/thornode/x/thorchain/memo"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 const (
@@ -15,6 +15,7 @@ const (
 	RouterKey        = types.RouterKey
 	StoreKey         = types.StoreKey
 	DefaultCodespace = types.DefaultCodespace
+	MayaFund         = types.MayaFund
 
 	// pool status
 	PoolAvailable = types.PoolStatus_Available
@@ -82,6 +83,7 @@ var (
 	NewBanVoter                    = types.NewBanVoter
 	NewErrataTxVoter               = types.NewErrataTxVoter
 	NewObservedTxVoter             = types.NewObservedTxVoter
+	NewMsgForgiveSlash             = types.NewMsgForgiveSlash
 	NewMsgMimir                    = types.NewMsgMimir
 	NewMsgNodePauseChain           = types.NewMsgNodePauseChain
 	NewMsgDeposit                  = types.NewMsgDeposit
@@ -98,6 +100,7 @@ var (
 	NewKeygen                      = types.NewKeygen
 	NewKeygenBlock                 = types.NewKeygenBlock
 	NewMsgSetNodeKeys              = types.NewMsgSetNodeKeys
+	NewMsgSetAztecAddress          = types.NewMsgSetAztecAddress
 	NewMsgManageTHORName           = types.NewMsgManageTHORName
 	NewTxOut                       = types.NewTxOut
 	NewEventRewards                = types.NewEventRewards
@@ -108,8 +111,6 @@ var (
 	NewEventWithdraw               = types.NewEventWithdraw
 	NewEventRefund                 = types.NewEventRefund
 	NewEventBond                   = types.NewEventBond
-	NewEventSwitch                 = types.NewEventSwitch
-	NewEventSwitchV87              = types.NewEventSwitchV87
 	NewEventGas                    = types.NewEventGas
 	NewEventScheduledOutbound      = types.NewEventScheduledOutbound
 	NewEventSecurity               = types.NewEventSecurity
@@ -147,7 +148,6 @@ var (
 	NewMsgUnBond                   = types.NewMsgUnBond
 	NewMsgErrataTx                 = types.NewMsgErrataTx
 	NewMsgBan                      = types.NewMsgBan
-	NewMsgSwitch                   = types.NewMsgSwitch
 	NewMsgLeave                    = types.NewMsgLeave
 	NewMsgSetVersion               = types.NewMsgSetVersion
 	NewMsgSetIPAddress             = types.NewMsgSetIPAddress
@@ -162,10 +162,10 @@ var (
 	GetRandomObservedTxVoter       = types.GetRandomObservedTxVoter
 	GetRandomValidatorNode         = types.GetRandomValidatorNode
 	GetRandomVaultNode             = types.GetRandomVaultNode
-	GetRandomTHORAddress           = types.GetRandomTHORAddress
-	GetRandomRUNEAddress           = types.GetRandomRUNEAddress
+	GetRandomBaseAddress           = types.GetRandomBaseAddress
+	GetRandomBASEAssetAddress      = types.GetRandomBASEAssetAddress
+	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
-	GetRandomTERRAAddress          = types.GetRandomTERRAAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
 	GetRandomLTCAddress            = types.GetRandomLTCAddress
 	GetRandomTxHash                = types.GetRandomTxHash
@@ -181,6 +181,7 @@ var (
 	DefaultGenesis                 = types.DefaultGenesis
 	NewSolvencyVoter               = types.NewSolvencyVoter
 	NewMsgSolvency                 = types.NewMsgSolvency
+	LiquidityPools                 = types.LiquidityPools
 
 	// Memo
 	ParseMemo              = mem.ParseMemo
@@ -192,12 +193,12 @@ var (
 	NewYggdrasilReturn     = mem.NewYggdrasilReturn
 	NewYggdrasilFund       = mem.NewYggdrasilFund
 	NewMigrateMemo         = mem.NewMigrateMemo
+	NewForgiveSlashMemo    = mem.NewForgiveSlashMemo
 )
 
 type (
 	MsgSend                        = types.MsgSend
 	MsgDeposit                     = types.MsgDeposit
-	MsgSwitch                      = types.MsgSwitch
 	MsgBond                        = types.MsgBond
 	MsgUnBond                      = types.MsgUnBond
 	MsgNoOp                        = types.MsgNoOp
@@ -213,10 +214,12 @@ type (
 	MsgRefundTx                    = types.MsgRefundTx
 	MsgErrataTx                    = types.MsgErrataTx
 	MsgBan                         = types.MsgBan
+	MsgForgiveSlash                = types.MsgForgiveSlash
 	MsgSwap                        = types.MsgSwap
 	MsgSetVersion                  = types.MsgSetVersion
 	MsgSetIPAddress                = types.MsgSetIPAddress
 	MsgSetNodeKeys                 = types.MsgSetNodeKeys
+	MsgSetAztecAddress             = types.MsgSetAztecAddress
 	MsgLeave                       = types.MsgLeave
 	MsgReserveContributor          = types.MsgReserveContributor
 	MsgYggdrasil                   = types.MsgYggdrasil
@@ -312,10 +315,10 @@ type (
 	YggdrasilFundMemo     = mem.YggdrasilFundMemo
 	YggdrasilReturnMemo   = mem.YggdrasilReturnMemo
 	ReserveMemo           = mem.ReserveMemo
-	SwitchMemo            = mem.SwitchMemo
 	NoOpMemo              = mem.NoOpMemo
 	ConsolidateMemo       = mem.ConsolidateMemo
 	ManageTHORNameMemo    = mem.ManageTHORNameMemo
+	ForgiveSlashMemo      = mem.ForgiveSlashMemo
 )
 
 var _ codec.ProtoMarshaler = &types.LiquidityProvider{}

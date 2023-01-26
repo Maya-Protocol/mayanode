@@ -9,10 +9,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	abci "github.com/tendermint/tendermint/abci/types"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 // validatorMgrV87 is to manage a list of validators , and rotate them
@@ -143,8 +143,8 @@ func (vm *validatorMgrV87) BeginBlock(ctx cosmos.Context, constAccessor constant
 			return err
 		}
 		if ok {
-			for _, nodeAccSet := range vm.splitNext(ctx, next, asgardSize) {
-				if err := vm.networkMgr.TriggerKeygen(ctx, nodeAccSet); err != nil {
+			for _, nodeaccSet := range vm.splitNext(ctx, next, asgardSize) {
+				if err := vm.vaultMgr.TriggerKeygen(ctx, nodeaccSet); err != nil {
 					return err
 				}
 			}
@@ -168,7 +168,15 @@ func (vm *validatorMgrV87) splitNext(ctx cosmos.Context, nas NodeAccounts, asgar
 	// distribution between asgard vaults is somewhat close to each other,
 	// while still maintain that each asgard has the same number of members
 	sort.SliceStable(nas, func(i, j int) bool {
-		return nas[i].Bond.GT(nas[j].Bond)
+		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[i])
+		if err != nil {
+			return false
+		}
+		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[j])
+		if err != nil {
+			return false
+		}
+		return iBond.GT(jBond)
 	})
 
 	groups := make([]NodeAccounts, groupNum)
@@ -453,8 +461,8 @@ func (vm *validatorMgrV87) getChangedNodes(ctx cosmos.Context, activeNodes NodeA
 }
 
 // payNodeAccountBondAward pay
-func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager) error {
-	if na.ActiveBlockHeight == 0 || na.Bond.IsZero() {
+func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager, liquidityBond sdk.Uint) error {
+	if na.ActiveBlockHeight == 0 && liquidityBond.IsZero() {
 		return nil
 	}
 
@@ -477,17 +485,15 @@ func (vm *validatorMgrV87) payNodeAccountBondAward(ctx cosmos.Context, lastChurn
 		earnedBlocks = 0
 	}
 
-	naEffectiveBond := na.Bond
-	if naEffectiveBond.GT(bondHardCap) {
-		naEffectiveBond = bondHardCap
+	if liquidityBond.GT(bondHardCap) {
+		liquidityBond = bondHardCap
 	}
 
-	// reward = totalBondReward * (naEffectiveBond / totalEffectiveBond) * (unslashed blocks since last churn / blocks since last churn)
-	reward := common.GetShare(naEffectiveBond, totalEffectiveBond, totalBondReward)
+	reward := common.GetShare(liquidityBond, totalEffectiveBond, totalBondReward)
 	reward = common.GetShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 
-	// Add to their bond the amount rewarded
-	na.Bond = na.Bond.Add(reward)
+	// Add to their rewards the amount rewarded
+	na.Reward = na.Reward.Add(reward)
 
 	// Minus the number of rune THORNode have awarded them
 	network.BondRewardRune = common.SafeSub(network.BondRewardRune, reward)
@@ -615,12 +621,7 @@ func (vm *validatorMgrV87) ragnarokProtocolStage2(ctx cosmos.Context, nth int64,
 	// 2) upon receiving the yggdrasil fund,  THORNode will refund the validator's bond
 	// 3) once all yggdrasil fund get returned, return all fund to liquidity providers
 
-	// refund bonders
-	if err := vm.ragnarokBond(ctx, nth, mgr); err != nil {
-		ctx.Logger().Error("fail to ragnarok bond", "error", err)
-	}
-
-	// refund liquidity providers. This is last to ensure there is likely gas for the
+	// refund bonders and liquidity providers. This is last to ensure there is likely gas for the
 	// returning bond and reserve
 	if err := vm.ragnarokPools(ctx, nth, mgr); err != nil {
 		ctx.Logger().Error("fail to ragnarok pools", "error", err)
@@ -665,104 +666,32 @@ func (vm *validatorMgrV87) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 	bondHardCap := cosmos.NewUint(uint64(validatorMaxRewardRatio)).MulUint64(uint64(minBondInRune))
 
 	totalEffectiveBond := cosmos.ZeroUint()
+	var liquidityBonds []sdk.Uint
 	for _, item := range active {
-		b := item.Bond
-		if item.Bond.GT(bondHardCap) {
-			b = bondHardCap
+		liquidityBond, err := vm.k.CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", item.BondAddress))
 		}
 
-		totalEffectiveBond = totalEffectiveBond.Add(b)
-	}
+		if liquidityBond.GT(bondHardCap) {
+			liquidityBond = bondHardCap
+		}
 
+		liquidityBonds = append(liquidityBonds, liquidityBond)
+		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
+	}
 	network, err := vm.k.GetNetwork(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get network: %w", err)
 	}
 
-	for _, item := range active {
-		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr); err != nil {
+	for num, item := range active {
+		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr, liquidityBonds[num]); err != nil {
 			resultErr = err
 			ctx.Logger().Error("fail to pay node account bond award", "node address", item.NodeAddress.String(), "error", err)
 		}
 	}
 	return resultErr
-}
-
-func (vm *validatorMgrV87) ragnarokBond(ctx cosmos.Context, nth int64, mgr Manager) error {
-	// bond should be returned on the back 10, not the first 10
-	nth -= 10
-	if nth < 1 {
-		return nil
-	}
-
-	nas, err := vm.k.ListValidatorsWithBond(ctx)
-	if err != nil {
-		ctx.Logger().Error("can't get nodes", "error", err)
-		return err
-	}
-	// nth * 10 == the amount of the bond we want to send
-	for _, na := range nas {
-		if na.Bond.IsZero() {
-			continue
-		}
-		if vm.k.VaultExists(ctx, na.PubKeySet.Secp256k1) {
-			ygg, err := vm.k.GetVault(ctx, na.PubKeySet.Secp256k1)
-			if err != nil {
-				return err
-			}
-			if ygg.HasFunds() {
-				ctx.Logger().Info("skip bond refund due to remaining funds", "node address", na.NodeAddress)
-				continue
-			}
-		}
-
-		if nth >= 9 { // cap at 10
-			nth = 10
-		}
-		amt := na.Bond.MulUint64(uint64(nth)).QuoUint64(10)
-
-		// refund bond
-		txOutItem := TxOutItem{
-			Chain:      common.RuneAsset().Chain,
-			ToAddress:  na.BondAddress,
-			InHash:     common.BlankTxID,
-			Coin:       common.NewCoin(common.RuneAsset(), amt),
-			Memo:       NewRagnarokMemo(common.BlockHeight(ctx)).String(),
-			ModuleName: BondName,
-		}
-		ok, err := vm.txOutStore.TryAddTxOutItem(ctx, mgr, txOutItem)
-		if err != nil {
-			if !errors.Is(err, ErrNotEnoughToPayFee) {
-				return err
-			}
-			ok = true
-		}
-		if !ok {
-			continue
-		}
-
-		// add a pending rangarok transaction
-		pending, err := vm.k.GetRagnarokPending(ctx)
-		if err != nil {
-			return fmt.Errorf("fail to get ragnarok pending: %w", err)
-		}
-		vm.k.SetRagnarokPending(ctx, pending+1)
-
-		na.Bond = common.SafeSub(na.Bond, amt)
-		if err := vm.k.SetNodeAccount(ctx, na); err != nil {
-			return err
-		}
-
-		tx := common.Tx{}
-		tx.ID = common.BlankTxID
-		tx.FromAddress = na.BondAddress
-		bondEvent := NewEventBond(amt, BondCost, tx)
-		if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-			return fmt.Errorf("fail to emit bond event: %w", err)
-		}
-	}
-
-	return nil
 }
 
 func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
@@ -823,6 +752,7 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 		position.Pool = pool.Asset
 
 		// withdraw gas asset pool on the back 10 nths
+		// TODO: Check for liquidity pools on back 10nths too
 		if nth <= 10 && pool.Asset.IsGasAsset() {
 			continue
 		}
@@ -848,7 +778,7 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 					withdrawAddr = lp.RuneAddress
 					// if liquidity provider only add RUNE , then asset address will be empty
 					if lp.AssetAddress.IsEmpty() {
-						withdrawAsset = common.RuneAsset()
+						withdrawAsset = common.BaseAsset()
 					}
 				} else {
 					// if liquidity provider only add Asset, then RUNE Address will be empty
@@ -868,7 +798,7 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 				_, err = handler(ctx, withdrawMsg)
 				if err != nil {
 					ctx.Logger().Error("fail to withdraw", "liquidity provider", lp.RuneAddress, "error", err)
-				} else if !withdrawAsset.Equals(common.RuneAsset()) {
+				} else if !withdrawAsset.Equals(common.BaseAsset()) {
 					// when withdraw asset is only RUNE , then it should process more , because RUNE asset doesn't leave THORChain
 					count++
 					pending, err := vm.k.GetRagnarokPending(ctx)
@@ -939,7 +869,7 @@ func (vm *validatorMgrV87) RequestYggReturn(ctx cosmos.Context, node NodeAccount
 		return fmt.Errorf("unable to determine asgard vault")
 	}
 	for _, chain := range chains {
-		if chain.Equals(common.THORChain) {
+		if chain.Equals(common.BASEChain) {
 			continue
 		}
 		if !ygg.HasFundsForChain(chain) {
@@ -956,7 +886,7 @@ func (vm *validatorMgrV87) RequestYggReturn(ctx cosmos.Context, node NodeAccount
 				ToAddress:   toAddr,
 				InHash:      common.BlankTxID,
 				VaultPubKey: ygg.PubKey,
-				Coin:        common.NewCoin(common.RuneAsset(), cosmos.ZeroUint()),
+				Coin:        common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()),
 				Memo:        NewYggdrasilReturn(common.BlockHeight(ctx)).String(),
 				GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, chain).Uint64()),
 				// DO NOT specify MaxGas , for yggdrasil return , should allow node to spend more on gas , for example ETH, return multiple
@@ -1188,11 +1118,18 @@ func (vm *validatorMgrV87) findLowBondActor(ctx cosmos.Context) (NodeAccount, er
 	}
 
 	if len(nas) > 0 {
-		bond := nas[0].Bond
+		bond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[0])
+		if err != nil {
+			return na, err
+		}
 		na = nas[0]
 		for _, n := range nas {
-			if n.Bond.LT(bond) {
-				bond = n.Bond
+			nBond, err := vm.k.CalcNodeLiquidityBond(ctx, n)
+			if err != nil {
+				return na, err
+			}
+			if nBond.LT(bond) {
+				bond = nBond
 				na = n
 			}
 		}
@@ -1342,6 +1279,11 @@ func (vm *validatorMgrV87) NodeAccountPreflightCheck(ctx cosmos.Context, na Node
 		return NodeWhiteListed, fmt.Errorf("node account has registered their pubkey set")
 	}
 
+	naBond, err := vm.k.CalcNodeLiquidityBond(ctx, na)
+	if err != nil {
+		return NodeStandby, fmt.Errorf("fail to calculate node liquidity bond")
+	}
+
 	// check if node account is whitelisted. This is used for testnet/stagenet environments
 	if len(VALIDATORS) > 0 {
 		found := false
@@ -1365,8 +1307,8 @@ func (vm *validatorMgrV87) NodeAccountPreflightCheck(ctx cosmos.Context, na Node
 	if minBond < 0 || err != nil {
 		minBond = constAccessor.GetInt64Value(constants.MinimumBondInRune)
 	}
-	if na.Bond.LT(cosmos.NewUint(uint64(minBond))) {
-		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", na.Bond.Uint64(), minBond)
+	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
+		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", naBond.Uint64(), minBond)
 	}
 
 	minVersion := vm.k.GetMinJoinVersion(ctx)
@@ -1407,7 +1349,15 @@ func (vm *validatorMgrV87) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 
 	// sort by bond size, descending
 	sort.SliceStable(ready, func(i, j int) bool {
-		return ready[i].Bond.GT(ready[j].Bond)
+		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[i])
+		if err != nil {
+			return false
+		}
+		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
+		if err != nil {
+			return false
+		}
+		return iBond.GT(jBond)
 	})
 
 	active, err := vm.k.ListActiveValidators(ctx)

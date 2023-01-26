@@ -10,9 +10,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // SolvencyHandler is to process MsgSolvency message from bifrost
@@ -82,11 +82,11 @@ func (h SolvencyHandler) handle(ctx cosmos.Context, msg MsgSolvency) (*cosmos.Re
 }
 
 // handleCurrent is the logic to process MsgSolvency, the feature works like this
-// 1. Bifrost report MsgSolvency to thornode , which is the balance of asgard wallet on each individual chain
-// 2. once MsgSolvency reach consensus , then the network compare the wallet balance against wallet
-//    if wallet has less fund than asgard vault , and the gap is more than 1% , then the chain
-//    that is insolvent will be halt
-// 3. When chain is halt , bifrost will not observe inbound , and will not sign outbound txs until the issue has been investigated , and enabled it again using mimir
+//  1. Bifrost report MsgSolvency to thornode , which is the balance of asgard wallet on each individual chain
+//  2. once MsgSolvency reach consensus , then the network compare the wallet balance against wallet
+//     if wallet has less fund than asgard vault , and the gap is more than 1% , then the chain
+//     that is insolvent will be halt
+//  3. When chain is halt , bifrost will not observe inbound , and will not sign outbound txs until the issue has been investigated , and enabled it again using mimir
 func (h SolvencyHandler) handleV87(ctx cosmos.Context, msg MsgSolvency) (*cosmos.Result, error) {
 	voter, err := h.mgr.Keeper().GetSolvencyVoter(ctx, msg.Id, msg.Chain)
 	if err != nil {
@@ -204,7 +204,7 @@ func (h SolvencyHandler) insolvencyCheckV79(ctx cosmos.Context, vault Vault, coi
 			continue
 		}
 		// ETH.RUNE will be burned on the way in , so the wallet will not have any, thus exclude it from solvency check
-		if c.Asset.IsRune() {
+		if c.Asset.IsBase() {
 			continue
 		}
 		if c.IsEmpty() {

@@ -2,7 +2,7 @@ package types
 
 import (
 	legacytypes "github.com/cosmos/cosmos-sdk/x/auth/legacy/legacytx"
-	cosmos "gitlab.com/thorchain/thornode/common/cosmos"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 type SetTx struct {

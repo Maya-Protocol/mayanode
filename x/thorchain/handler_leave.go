@@ -5,9 +5,9 @@ import (
 
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // LeaveHandler a handler to process leave request
@@ -91,10 +91,12 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 		return cosmos.ErrUnauthorized(fmt.Sprintf("%s are not authorized to manage %s", msg.Tx.FromAddress, msg.NodeAddress))
 	}
 	// THORNode add the node to leave queue
-
-	coin := msg.Tx.Coins.GetCoin(common.RuneAsset())
+	coin := msg.Tx.Coins.GetCoin(common.BaseAsset())
 	if !coin.IsEmpty() {
-		nodeAcc.Bond = nodeAcc.Bond.Add(coin.Amount)
+		err = h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, nodeAcc.NodeAddress, common.NewCoins(coin))
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to send coins to node account %s", nodeAcc.NodeAddress.String()))
+		}
 	}
 	bondAddr, err := nodeAcc.BondAddress.AccAddress()
 	if err != nil {
@@ -185,7 +187,9 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 }
 
 // canAbandonVault do some sanity check & validation to make sure the vault can be abandoned
-//  the vault will be abandoned only when it meet the following conditions
+//
+//	the vault will be abandoned only when it meet the following conditions
+//
 // 1. Only Gas asset left in vault. for Binance chain , it should not have any BEP2 left , for ETH it should not have any ERC20 left
 // 2. The Gas asset is less than 10x MaxGas
 // 3. The total value in RUNE left in the yggdrasil vault should be less than 100 RUNE

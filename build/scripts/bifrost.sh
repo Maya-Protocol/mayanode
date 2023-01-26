@@ -2,7 +2,7 @@
 
 set -o pipefail
 
-CHAIN_ID="${CHAIN_ID:=thorchain}"
+CHAIN_ID="${CHAIN_ID:=mayachain}"
 # Binance chain config
 BINANCE_HOST="${BINANCE_HOST:=http://binance:26660}"
 BINANCE_START_BLOCK_HEIGHT="${BINANCE_START_BLOCK_HEIGHT:=0}"
@@ -29,10 +29,13 @@ DOGE_START_BLOCK_HEIGHT="${DOGE_START_BLOCK_HEIGHT:=0}"
 DOGE_DISABLED="${DOGE_DISABLED:=false}"
 DOGE_PARALLEL_MEMPOOL_SCAN="${DOGE_PARALLEL_MEMPOOL_SCAN:=5}"
 
-# Terra chain config
-TERRA_HOST="${TERRA_HOST:=cosmos-terra-daemon:9090}"
-TERRA_START_BLOCK_HEIGHT="${TERRA_START_BLOCK_HEIGHT:=0}"
-TERRA_DISABLED="${TERRA_DISABLED:=false}"
+# Thorchain chain config
+THOR_HOST="${THOR_HOST:=thorchain:26657}"
+THOR_API="${THOR_HOST:=thorchain:1317}"
+THOR_START_BLOCK_HEIGHT="${THOR_START_BLOCK_HEIGHT:=0}"
+THOR_GRPC_HOST="${THOR_GRPC_HOST:=thorchain:9090}"
+THOR_GRPC_TLS="${THOR_GRPC_TLS:=true}"
+THOR_DISABLED="${THOR_DISABLED:=false}"
 
 # Bitcoin Cash chain config
 BCH_HOST="${BCH_HOST:=bitcoin-cash:18443}"
@@ -55,7 +58,8 @@ PPROF_ENABLED="${PPROF_ENABLED:=false}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 BLOCK_SCANNER_BACKOFF="${BLOCK_SCANNER_BACKOFF:=5s}"
 . "$(dirname "$0")/core.sh"
-"$(dirname "$0")/wait-for-thorchain-api.sh" $CHAIN_API
+"$(dirname "$0")/wait-for-thorchain-api.sh" "$CHAIN_API" "MAYAChain"
+"$(dirname "$0")/wait-for-thorchain-api.sh" "$THOR_API" "THORChain"
 
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
@@ -83,7 +87,7 @@ fi
 OBSERVER_PATH=$DB_PATH/bifrost/observer/
 SIGNER_PATH=$DB_PATH/bifrost/signer/
 
-mkdir -p $SIGNER_PATH $OBSERVER_PATH /etc/bifrost
+mkdir -p "$SIGNER_PATH" "$OBSERVER_PATH" /etc/bifrost
 
 # dynamically set external ip if mocknet and unset
 if [ "$NET" = "mocknet" ] && [ -z "$EXTERNAL_IP" ]; then
@@ -169,25 +173,27 @@ echo "{
         }
       },
       {
-        \"chain_id\": \"TERRA\",
-        \"rpc_host\": \"$TERRA_HOST\",
+        \"chain_id\": \"THOR\",
+        \"rpc_host\": \"$THOR_HOST\",
         \"username\": \"$RPC_USER\",
         \"password\": \"$RPC_PASSWD\",
         \"http_post_mode\": 1,
         \"disable_tls\": 1,
-        \"disabled\":$TERRA_DISABLED,
+        \"disabled\":$THOR_DISABLED,
         \"block_scanner\": {
-          \"rpc_host\": \"$TERRA_HOST\",
+          \"rpc_host\": \"$THOR_HOST\",
+          \"cosmos_grpc_host\": \"$THOR_GRPC_HOST\",
+          \"cosmos_grpc_tls\": \"$THOR_GRPC_TLS\",
           \"enforce_block_height\": false,
           \"block_scan_processors\": 1,
           \"block_height_discover_back_off\": \"$BLOCK_SCANNER_BACKOFF\",
           \"block_retry_interval\": \"10s\",
-          \"chain_id\": \"TERRA\",
+          \"chain_id\": \"THOR\",
           \"http_request_timeout\": \"30s\",
           \"http_request_read_timeout\": \"30s\",
           \"http_request_write_timeout\": \"30s\",
           \"max_http_request_retry\": 10,
-          \"start_block_height\": $TERRA_START_BLOCK_HEIGHT,
+          \"start_block_height\": $THOR_START_BLOCK_HEIGHT,
           \"db_path\": \"$OBSERVER_PATH\"
         }
       },

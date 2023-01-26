@@ -1,20 +1,20 @@
 include Makefile.cicd
 .PHONY: build test tools export healthcheck run-mocknet build-mocknet stop-mocknet ps-mocknet reset-mocknet logs-mocknet
 
-module = gitlab.com/thorchain/thornode
+module = gitlab.com/mayachain/thornode
 GOBIN?=${GOPATH}/bin
 NOW=$(shell date +'%Y-%m-%d_%T')
 COMMIT:=$(shell git log -1 --format='%H')
 VERSION:=$(shell cat version)
 TAG?=testnet
-IMAGE?=registry.gitlab.com/thorchain/thornode
+IMAGE?=registry.gitlab.com/mayachain/thornode
 TEST_DIR?="./..."
 # native coin denom string
 
-ldflags = -X gitlab.com/thorchain/thornode/constants.Version=$(VERSION) \
-		  -X gitlab.com/thorchain/thornode/constants.GitCommit=$(COMMIT) \
-		  -X gitlab.com/thorchain/thornode/constants.BuildTime=${NOW} \
-		  -X github.com/cosmos/cosmos-sdk/version.Name=THORChain \
+ldflags = -X gitlab.com/mayachain/thornode/constants.Version=$(VERSION) \
+		  -X gitlab.com/mayachain/thornode/constants.GitCommit=$(COMMIT) \
+		  -X gitlab.com/mayachain/thornode/constants.BuildTime=${NOW} \
+		  -X github.com/cosmos/cosmos-sdk/version.Name=MAYAChain \
 		  -X github.com/cosmos/cosmos-sdk/version.AppName=thornode \
 		  -X github.com/cosmos/cosmos-sdk/version.Version=$(VERSION) \
 		  -X github.com/cosmos/cosmos-sdk/version.Commit=$(COMMIT) \
@@ -93,7 +93,7 @@ ifdef CI_MERGE_REQUEST_TARGET_BRANCH_NAME
 	./scripts/trunk check --no-progress --monitor=false --upstream origin/$(CI_MERGE_REQUEST_TARGET_BRANCH_NAME)
 else
 ifdef CI_PROJECT_ID
-	trunk check --no-progress --monitor=false --upstream origin/chaosnet-multichain
+	./scripts/trunk check --no-progress --monitor=false --upstream origin/develop
 else
 	./scripts/trunk check --no-fix --upstream origin/develop
 endif
@@ -124,39 +124,42 @@ pull:
 # ------------------------------ Single Node Mocknet ------------------------------
 
 cli-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml run --rm cli
+	@docker compose -f build/docker/docker-compose.yml run --rm cli
 
 run-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
 
 stop-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down -v
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet  --profile midgard down -v
 
 build-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build
 
 ps-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard images
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard images
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
 
 logs-mocknet:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet logs -f thornode bifrost
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard logs -f thornode bifrost
 
-reset-mocknet: stop-mocknet run-mocknet
+reset-mocknet: stop-mocknet build-mocknet run-mocknet
 
 # ------------------------------ Multi Node Mocknet ------------------------------
 
 run-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard up -d
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard up -d
 
 stop-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard down -v
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard down -v
 
 build-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build
 
 ps-mocknet-cluster:
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard images
-	@docker-compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard images
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
 
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
+
+update-thornode:
+	@./scripts/update-thornode.bash

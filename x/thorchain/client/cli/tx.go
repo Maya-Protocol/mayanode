@@ -10,11 +10,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/client/tx"
 	"github.com/spf13/cobra"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 func GetTxCmd() *cobra.Command {
@@ -26,9 +26,11 @@ func GetTxCmd() *cobra.Command {
 	}
 
 	cmd.AddCommand(GetCmdSetNodeKeys())
+	cmd.AddCommand(GetCmdSetAztecAddress())
 	cmd.AddCommand(GetCmdSetVersion())
 	cmd.AddCommand(GetCmdSetIPAddress())
 	cmd.AddCommand(GetCmdBan())
+	cmd.AddCommand(GetCmdForgiveSlash())
 	cmd.AddCommand(GetCmdMimir())
 	cmd.AddCommand(GetCmdNodePauseChain())
 	cmd.AddCommand(GetCmdNodeResumeChain())
@@ -198,6 +200,40 @@ func GetCmdBan() *cobra.Command {
 	}
 }
 
+// GetCmdForgiveSlash command to ban a node accounts
+func GetCmdForgiveSlash() *cobra.Command {
+	return &cobra.Command{
+		Use:   "forgive_slash [block_amount] [node address (optional)]",
+		Short: "votes to forgive slash of node address or to all node addresses",
+		Args:  cobra.RangeArgs(1, 2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+
+			amount, err := cosmos.ParseUint(args[0])
+			if err != nil {
+				return err
+			}
+
+			addr := cosmos.AccAddress{}
+			if len(args) > 2 {
+				addr, err = cosmos.AccAddressFromBech32(args[2])
+				if err != nil {
+					return fmt.Errorf("invalid node address: %w", err)
+				}
+			}
+
+			msg := types.NewMsgForgiveSlash(amount, addr, clientCtx.GetFromAddress())
+			if err := msg.ValidateBasic(); err != nil {
+				return err
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+}
+
 // GetCmdSetIPAddress command to set a node accounts IP Address
 func GetCmdSetIPAddress() *cobra.Command {
 	return &cobra.Command{
@@ -270,6 +306,34 @@ func GetCmdSetNodeKeys() *cobra.Command {
 				return fmt.Errorf("fail to convert public key to string: %w", err)
 			}
 			msg := types.NewMsgSetNodeKeys(pk, validatorConsPubKeyStr, clientCtx.GetFromAddress())
+			err = msg.ValidateBasic()
+			if err != nil {
+				return err
+			}
+			return tx.GenerateOrBroadcastTxCLI(clientCtx, cmd.Flags(), msg)
+		},
+	}
+}
+
+// GetCmdSetAztecAddress command to add aztec address
+func GetCmdSetAztecAddress() *cobra.Command {
+	return &cobra.Command{
+		Use:   "set-aztec-address [bech32_aztec_chain_address]",
+		Short: "set aztec address, the account use to sign this tx has to be whitelist first",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			clientCtx, err := client.GetClientTxContext(cmd)
+			if err != nil {
+				return err
+			}
+
+			fmt.Println(args[0])
+			aztecAddress, err := common.NewAddress(args[0])
+			if err != nil {
+				return fmt.Errorf("fail to parse bech32 address ,err:%w", err)
+			}
+
+			msg := types.NewMsgSetAztecAddress(aztecAddress, clientCtx.GetFromAddress())
 			err = msg.ValidateBasic()
 			if err != nil {
 				return err

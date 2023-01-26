@@ -4,10 +4,11 @@ import (
 	"fmt"
 
 	"github.com/blang/semver"
+	"github.com/cosmos/cosmos-sdk/types"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // SetNodeKeysHandler process MsgSetNodeKeys
@@ -65,8 +66,10 @@ func (h SetNodeKeysHandler) validateV64(ctx cosmos.Context, msg MsgSetNodeKeys) 
 	if err != nil || cost < 0 {
 		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	if nodeAccount.Bond.LT(cosmos.NewUint(uint64(cost))) {
-		return cosmos.ErrUnauthorized("not enough bond")
+
+	coins := types.NewCoins(types.NewCoin(common.BaseNative.Native(), types.NewInt(cost)))
+	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, coins) {
+		return cosmos.ErrUnauthorized("not enough balance")
 	}
 
 	// You should not able to update node address when the node is in active mode
@@ -110,20 +113,21 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	if cost.GT(nodeAccount.Bond) {
-		cost = nodeAccount.Bond
-	}
+
 	// Here make sure THORNode don't change the node account's bond
 	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
 	nodeAccount.PubKeySet = msg.PubKeySetSet
-	nodeAccount.Bond = common.SafeSub(nodeAccount.Bond, cost)
+	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
+	if err != nil {
+		return nil, fmt.Errorf("fail to send from signer to Reserve: %w", err)
+	}
 	nodeAccount.ValidatorConsPubKey = msg.ValidatorConsPubKey
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return nil, fmt.Errorf("fail to save node account: %w", err)
 	}
 
 	// add 10 bond to reserve
-	coin := common.NewCoin(common.RuneNative, cost)
+	coin := common.NewCoin(common.BaseNative, cost)
 	if !cost.IsZero() {
 		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)

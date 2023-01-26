@@ -11,12 +11,12 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	types2 "github.com/cosmos/cosmos-sdk/types"
 
-	"gitlab.com/thorchain/thornode/cmd"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/x/thorchain/keeper"
-	"gitlab.com/thorchain/thornode/x/thorchain/query"
-	"gitlab.com/thorchain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/query"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type QuerierSuite struct {
@@ -43,7 +43,7 @@ func (s *QuerierSuite) SetUpTest(c *C) {
 	username := "thorchain"
 	password := "password"
 
-	_, _, err := kb.NewMnemonic(username, ckeys.English, cmd.THORChainHDPath, password, hd.Secp256k1)
+	_, _, err := kb.NewMnemonic(username, ckeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
 	c.Assert(err, IsNil)
 	s.kb = cosmos.KeybaseStore{
 		SignerName:   username,
@@ -191,6 +191,13 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	path := []string{"nodes"}
 
 	nodeAccount := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(nodeAccount.NodeAddress)
+	acc, err := nodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(1000*common.One))
+	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 	vault := GetRandomVault()
 	vault.Status = ActiveVault
@@ -205,7 +212,13 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(len(out), Equals, 1)
 
 	nodeAccount2 := GetRandomValidatorNode(NodeActive)
-	nodeAccount2.Bond = cosmos.NewUint(common.One * 3000)
+	bp = NewBondProviders(nodeAccount2.NodeAddress)
+	acc, err = nodeAccount2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, keeper, common.BNBAsset, nodeAccount2.BondAddress, nodeAccount2, cosmos.NewUint(3000*common.One))
+	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount2), IsNil)
 
 	/* Check Bond-weighted rewards estimation works*/
@@ -227,11 +240,11 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	for _, node := range nodeAccountResp {
 		if node.NodeAddress.Equals(nodeAccount.NodeAddress) {
 			// First node has 25% of total bond, gets 25% of rewards
-			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64())
+			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One), node.CurrentAward))
 			continue
 		} else if node.NodeAddress.Equals(nodeAccount2.NodeAddress) {
 			// Second node has 75% of total bond, gets 75% of rewards
-			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64())
+			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One), node.CurrentAward))
 			continue
 		}
 
@@ -239,7 +252,6 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	}
 
 	/* Check querier only returns nodes with bond */
-	nodeAccount2.Bond = cosmos.NewUint(0)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount2), IsNil)
 
 	res, err = querier(ctx, path, abci.RequestQuery{})
@@ -247,7 +259,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 
 	err1 = json.Unmarshal(res, &out)
 	c.Assert(err1, IsNil)
-	c.Assert(len(out), Equals, 1)
+	c.Assert(len(out), Equals, 2)
 }
 
 func (s *QuerierSuite) TestQuerierRagnarokInProgress(c *C) {
@@ -482,6 +494,13 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(err, NotNil)
 
 	na := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, s.ctx, s.k, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(1000*common.One))
+	c.Assert(s.k.SetBondProviders(s.ctx, bp), IsNil)
 	c.Assert(s.k.SetNodeAccount(s.ctx, na), IsNil)
 	vault := GetRandomVault()
 	vault.Status = ActiveVault
@@ -500,7 +519,13 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 
 	// Add another node with 75% of the bond
 	nodeAccount2 := GetRandomValidatorNode(NodeActive)
-	nodeAccount2.Bond = cosmos.NewUint(common.One * 3000)
+	bp = NewBondProviders(nodeAccount2.NodeAddress)
+	acc, err = nodeAccount2.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, s.ctx, s.k, common.BNBAsset, nodeAccount2.BondAddress, nodeAccount2, cosmos.NewUint(3000*common.One))
+	c.Assert(s.k.SetBondProviders(s.ctx, bp), IsNil)
 	c.Assert(s.k.SetNodeAccount(s.ctx, nodeAccount2), IsNil)
 
 	// Add bond rewards + set min bond for bond-weighted system
@@ -520,7 +545,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r2), IsNil)
 
 	// First node has 25% of bond, should have 25% of the rewards
-	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*1000).Uint64())
+	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*1000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One), r2.Bond))
 	c.Assert(r2.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64())
 
 	// Get second node
@@ -534,6 +559,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r3), IsNil)
 
 	// Second node has 75% of bond, should have 75% of the rewards
+
 	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*3000).Uint64())
 	c.Assert(r3.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64())
 }

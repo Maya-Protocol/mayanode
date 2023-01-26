@@ -10,9 +10,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 func (k KVStore) setNodeAccount(ctx cosmos.Context, key string, record NodeAccount) {
@@ -55,7 +55,11 @@ func (k KVStore) ListValidatorsWithBond(ctx cosmos.Context) (NodeAccounts, error
 		if err := k.cdc.Unmarshal(naIterator.Value(), &na); err != nil {
 			return nodeAccounts, dbError(ctx, "Unmarshal: node account", err)
 		}
-		if na.Type == NodeTypeValidator && !na.Bond.IsZero() {
+		naBond, err := k.CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return nodeAccounts, err
+		}
+		if na.Type == NodeTypeValidator && !naBond.IsZero() {
 			nodeAccounts = append(nodeAccounts, na)
 		}
 	}
@@ -171,7 +175,7 @@ func (k KVStore) GetNodeAccount(ctx cosmos.Context, addr cosmos.AccAddress) (Nod
 		Secp256k1: common.EmptyPubKey,
 		Ed25519:   common.EmptyPubKey,
 	}
-	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", cosmos.ZeroUint(), "", common.BlockHeight(ctx))
+	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", "", cosmos.ZeroUint(), "", common.BlockHeight(ctx))
 	_, err := k.getNodeAccount(ctx, k.GetKey(ctx, prefixNodeAccount, addr.String()), &record)
 	return record, err
 }
@@ -231,6 +235,27 @@ func (k KVStore) EnsureNodeKeysUnique(ctx cosmos.Context, consensusPubKey string
 	return nil
 }
 
+// EnsureAztecAddressUnique check the given aztec bech32 address set against all the the node account
+// return an error when it is overlap with any existing one
+func (k KVStore) EnsureAztecAddressUnique(ctx cosmos.Context, aztecAddress common.Address) error {
+	iter := k.GetNodeAccountIterator(ctx)
+	defer iter.Close()
+	for ; iter.Valid(); iter.Next() {
+		var na NodeAccount
+		if err := k.cdc.Unmarshal(iter.Value(), &na); err != nil {
+			return dbError(ctx, "Unmarshal: node account", err)
+		}
+		if strings.EqualFold("", aztecAddress.String()) {
+			return dbError(ctx, "", errors.New("Aztec Address cannot be empty"))
+		}
+		if na.AztecAddress == aztecAddress {
+			return dbError(ctx, "", fmt.Errorf("%s already exist", na.AztecAddress))
+		}
+	}
+
+	return nil
+}
+
 // GetNodeAccountIterator iterate node account
 func (k KVStore) GetNodeAccountIterator(ctx cosmos.Context) cosmos.Iterator {
 	return k.getIterator(ctx, prefixNodeAccount)
@@ -244,6 +269,15 @@ func (k KVStore) GetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 	return record, err
 }
 
+// ShadowGetNodeAccountSlashPoints - get the slash points associated with the given
+// node address
+func (k KVStore) ShadowGetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), &record)
+	return record, err
+}
+
 // SetNodeAccountSlashPoints - set the slash points associated with the given
 // node address and uint
 func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, pts int64) {
@@ -252,6 +286,26 @@ func (k KVStore) SetNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 		pts = 0
 	}
 	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, addr.String()), pts)
+}
+
+// GetNodeAccountSlashUnitsByAsset - get the slash points associated with the given
+// node address and asset
+func (k KVStore) GetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (int64, error) {
+	record := int64(0)
+	appendedKey := addr.String() + asset.String()
+	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixNodeSlashUnits, appendedKey), &record)
+	return record, err
+}
+
+// SetNodeAccountSlashUnits - set the slash points associated with the given
+// node address, uint and asset
+func (k KVStore) SetNodeAccountSlashUnitsByAsset(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64) {
+	// make sure slash point doesn't go to negative
+	if units < 0 {
+		units = 0
+	}
+	appendedKey := addr.String() + asset.String()
+	k.setInt64(ctx, k.GetKey(ctx, prefixNodeSlashPoints, appendedKey), units)
 }
 
 // ResetNodeAccountSlashPoints - reset the slash points to zero for associated
@@ -308,6 +362,36 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 
 	return nil
 }
+
+/*
+// ShadowDecNodeAccountSlashPoints - decrements the slash points associated with the
+// given node address and uint
+func (k KVStore) ShadowDecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset, pts int64) error {
+	current, err := k.ShadowGetNodeAccountSlashPoints(ctx, addr, asset)
+	if err != nil {
+		return err
+	}
+	k.ShadowSetNodeAccountSlashPoints(ctx, addr, asset, current-pts)
+
+	dec := pts
+	if dec > current {
+		dec = current
+	}
+
+	// TODO(kevinwkt): update telematics.
+	// metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+	// telemetry.IncrCounterWithLabels(
+	// 	[]string{"thornode", "point_slash_refund"},
+	// 	float32(dec),
+	// 	append(
+	// 		metricLabels,
+	// 		telemetry.NewLabel("address", addr.String()),
+	// 	),
+	// )
+
+	return nil
+}
+*/
 
 func (k KVStore) setJail(ctx cosmos.Context, key string, record Jail) {
 	store := ctx.KVStore(k.storeKey)
@@ -402,4 +486,25 @@ func (k KVStore) GetBondProviders(ctx cosmos.Context, addr cosmos.AccAddress) (B
 func (k KVStore) SetBondProviders(ctx cosmos.Context, record BondProviders) error {
 	k.setBondProviders(ctx, k.GetKey(ctx, prefixBondProviders, record.NodeAddress.String()), record)
 	return nil
+}
+
+// CalcNodeLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its rune side value based on LP Units
+func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
+	nodeBond := cosmos.ZeroUint()
+	bp, err := k.GetBondProviders(ctx, na.NodeAddress)
+	if err != nil {
+		return nodeBond, err
+	}
+	for _, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
+
+		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()))
+		if err != nil {
+			return nodeBond, err
+		}
+		nodeBond = nodeBond.Add(bond)
+	}
+	return nodeBond, nil
 }

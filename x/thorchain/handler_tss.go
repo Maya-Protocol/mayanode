@@ -9,9 +9,9 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
-	"gitlab.com/thorchain/thornode/constants"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 )
 
 // TssHandler handle MsgTssPool
@@ -106,12 +106,16 @@ func (h TssHandler) validateSigner(ctx cosmos.Context, signer cosmos.AccAddress)
 	if nodeSigner.Status != NodeActive && nodeSigner.Status != NodeReady {
 		return fmt.Errorf("invalid signer status(%s)", nodeSigner.Status)
 	}
+	nodeSignerBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeSigner)
+	if err != nil {
+		return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+	}
 	// ensure we have enough rune
 	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
 	if minBond < 0 || err != nil {
 		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
 	}
-	if nodeSigner.Bond.LT(cosmos.NewUint(uint64(minBond))) {
+	if nodeSignerBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return fmt.Errorf("signer doesn't have enough rune")
 	}
 	return nil
@@ -191,6 +195,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 		voter.BlockHeight = common.BlockHeight(ctx)
 		h.mgr.Keeper().SetTssVoter(ctx, voter)
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
+		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
 		if msg.IsSuccess() {
 			vaultType := YggdrasilVault
 			if msg.KeygenType == AsgardKeygen {
@@ -253,6 +258,12 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 				if err != nil {
 					return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
 				}
+
+				naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+				if err != nil {
+					return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+				}
+
 				if na.Status == NodeActive {
 					failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 						telemetry.NewLabel("reason", "failed_keygen"),
@@ -280,14 +291,15 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 						return nil, fmt.Errorf("fail to get reserve vault: %w", err)
 					}
 
+					// TODO(@bitol): Subtract bond from lp assets also.
 					slashBond := reserveVault.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
-					if slashBond.GT(na.Bond) {
-						slashBond = na.Bond
+					if slashBond.GT(naBond) {
+						slashBond = naBond
 					}
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-					na.Bond = common.SafeSub(na.Bond, slashBond)
+					// naBond = common.SafeSub(naBond, slashBond)
 					totalSlash = totalSlash.Add(slashBond)
-					coin := common.NewCoin(common.RuneNative, slashBond)
+					coin := common.NewCoin(common.BaseNative, slashBond)
 					if !coin.Amount.IsZero() {
 						if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
 							return nil, fmt.Errorf("fail to transfer funds from bond to reserve: %w", err)
@@ -324,6 +336,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 
 	if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
+		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, msg.Signer)
 	}
 
 	return &cosmos.Result{}, nil
