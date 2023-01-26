@@ -203,7 +203,7 @@ func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
 	// Inflation = 80% -> Should mint: TotalCACAOonChain - CACAOonReserve * Inflation / BlockPerYear
 	// Minted = (10,010,000,000,000,000 - 10,000,000,000,000) * 0.09 / 5,256,000 = 171,232,876
 	ctx, k = SetupForDynamicInflationTest(c, 80_000_000)
-	k.SendFromModuleToModule(ctx, ModuleName, ReserveName, common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(10_000_000_000_000))))
+	FundModule(c, ctx, k, ReserveName, 10_000_000_000_000)
 	amtCacaoBefore = k.GetTotalSupply(ctx, common.BaseNative)
 	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
 	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)
