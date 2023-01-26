@@ -118,7 +118,8 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 // This function will mint some percentage of the inflation and distribute it to the pools and system income
 // in case a threshold is not reach.
 func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
-	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative)
+	reserveBalance := k.GetRuneBalanceOfModule(ctx, ReserveName)
+	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative).Sub(reserveBalance)
 	amtCacaoOnPools, err := k.GetCACAOOnPools(ctx, AllPoolStatus)
 	if err != nil {
 		return err
@@ -141,9 +142,9 @@ func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.Co
 		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
 	}
 
-	// y = CACAO in Pools divided by CACAO total supply			[multiplied by 10000 to get decimals]
+	// y = CACAO in Pools divided by CACAO total supply minus CACAO on Reserve			[multiplied by 10000 to get decimals]
 	y := amtCacaoOnPools.Mul(sdk.NewUint(10000)).Quo(amtCacaoOnChain)
-	// inflation = ((1-y) * 40%) + 1%							[multiplied by 10000 to get decimals]
+	// inflation = ((1-y) * 40%) + 1%							                                  [multiplied by 10000 to get decimals]
 	inflation := ((sdk.NewUint(10000).Sub(y)).Mul(sdk.NewUint(uint64(mulValue)))).Add(sdk.NewUint(uint64(10000 * sumValue)))
 
 	// If 'y' is over a threshold or equal to zero it should not mint anything,
