@@ -31,7 +31,7 @@ DOGE_PARALLEL_MEMPOOL_SCAN="${DOGE_PARALLEL_MEMPOOL_SCAN:=5}"
 
 # Thorchain chain config
 THOR_HOST="${THOR_HOST:=thorchain:26657}"
-THOR_API="${THOR_HOST:=thorchain:1317}"
+THOR_API="${THOR_API:=thorchain:1317}"
 THOR_START_BLOCK_HEIGHT="${THOR_START_BLOCK_HEIGHT:=0}"
 THOR_GRPC_HOST="${THOR_GRPC_HOST:=thorchain:9090}"
 THOR_GRPC_TLS="${THOR_GRPC_TLS:=true}"
@@ -46,7 +46,7 @@ DB_PATH="${DB_PATH:=/var/data}"
 CHAIN_API="${CHAIN_API:=127.0.0.1:1317}"
 CHAIN_RPC="${CHAIN_RPC:=127.0.0.1:26657}"
 SIGNER_NAME="${SIGNER_NAME:=thorchain}"
-SIGNER_PASSWD="${SIGNER_PASSWD:=password}"
+SIGNER_PASSWD="${SIGNER_PASSWD:=1passw0rd1}"
 START_BLOCK_HEIGHT="${START_BLOCK_HEIGHT:=0}"
 CONTRACT="${CONTRACT:=0x8c2A90D36Ec9F745C9B28B588Cba5e2A978A1656}"
 
@@ -174,6 +174,8 @@ echo "{
       },
       {
         \"chain_id\": \"THOR\",
+        \"cosmos_grpc_host\": \"$THOR_GRPC_HOST\",
+        \"cosmos_grpc_tls\": \"$THOR_GRPC_TLS\",
         \"rpc_host\": \"$THOR_HOST\",
         \"username\": \"$RPC_USER\",
         \"password\": \"$RPC_PASSWD\",

@@ -43,6 +43,8 @@ type ChainConfiguration struct {
 	ChainID             common.Chain              `json:"chain_id" mapstructure:"chain_id"`
 	ChainHost           string                    `json:"chain_host" mapstructure:"chain_host"`
 	ChainNetwork        string                    `json:"chain_network" mapstructure:"chain_network"`
+	CosmosGRPCHost      string                    `json:"cosmos_grpc_host" mapstructure:"cosmos_grpc_host"`
+	CosmosGRPCTLS       bool                      `json:"cosmos_grpc_tls" mapstructure:"cosmos_grpc_tls"`
 	UserName            string                    `json:"username" mapstructure:"username"`
 	Password            string                    `json:"password" mapstructure:"password"`
 	RPCHost             string                    `json:"rpc_host" mapstructure:"rpc_host"`
@@ -67,8 +69,8 @@ type TSSConfiguration struct {
 // BlockScannerConfiguration settings for BlockScanner
 type BlockScannerConfiguration struct {
 	RPCHost                    string        `json:"rpc_host" mapstructure:"rpc_host"`
-	CosmosGRPCHost             string        `json:"cosmos_grpc_host"`
-	CosmosGRPCTLS              bool          `json:"cosmos_grpc_tls"`
+	CosmosGRPCHost             string        `json:"cosmos_grpc_host" mapstructure:"cosmos_grpc_host"`
+	CosmosGRPCTLS              bool          `json:"cosmos_grpc_tls" mapstructure:"cosmos_grpc_tls"`
 	StartBlockHeight           int64         `json:"start_block_height" mapstructure:"start_block_height"`
 	BlockScanProcessors        int           `json:"block_scan_processors" mapstructure:"block_scan_processors"`
 	HTTPRequestTimeout         time.Duration `json:"http_request_timeout" mapstructure:"http_request_timeout"`

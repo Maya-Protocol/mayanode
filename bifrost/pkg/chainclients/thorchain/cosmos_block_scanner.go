@@ -22,6 +22,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/tmhash"
 	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 
 	"google.golang.org/grpc"
@@ -117,7 +118,7 @@ func NewCosmosBlockScanner(cfg config.BlockScannerConfiguration,
 
 	cdc := codec.NewProtoCodec(registry)
 
-	grpcConn, err := getGRPCConn(cfg.RPCHost)
+	grpcConn, err := getGRPCConn(cfg.CosmosGRPCHost, cfg.CosmosGRPCTLS)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("fail to create grpc connection")
 	}
@@ -343,6 +344,10 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 						continue
 					}
 					gasFees = append(gasFees, cCoin)
+				}
+
+				if gasFees.IsEmpty() {
+					gasFees = append(gasFees, common.NewCoin(c.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1)))
 				}
 
 				// Change AccAddress to strings
