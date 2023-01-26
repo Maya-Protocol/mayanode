@@ -10,6 +10,12 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
+// const values used to emit events
+const (
+	EventTypeActiveVault   = "ActiveVault"
+	EventTypeInactiveVault = "InactiveVault"
+)
+
 // NetworkMgrV90 is going to manage the vaults
 type NetworkMgrV90 struct {
 	k          keeper.Keeper
@@ -759,7 +765,7 @@ func (vm *NetworkMgrV90) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.U
 }
 
 // Calculate the block rewards that bonders and liquidity providers should receive
-func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+func (vm *NetworkMgrV90) calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	// Block emission amount will not change from Thorchain.
 	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
 	bpyD := cosmos.NewDec(blocksPerYear)
@@ -786,7 +792,7 @@ func (vm *NetworkMgrV89) calcMayaBlockRewards(totalProvidedLiquidity, totalBonde
 	return bonderSplit, poolReward, lpDeficit, lpShare
 }
 
-func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
+func (vm *NetworkMgrV90) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
 	// Calculate x where x is (Bonded LP)/(Total LP)
 	precisionFactor := uint64(10_000)
 
@@ -809,6 +815,25 @@ func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded,
 	*/
 	part := cosmos.NewUint(3).Mul(common.SafeSub(totalBonded, totalProvidedLiquidity))
 	return common.GetSafeShare(part, totalProvidedLiquidity, totalRewards)
+}
+
+func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, error) {
+	nas, err := k.ListActiveValidators(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("fail to get active node accounts: %w", err)
+	}
+	var total int64
+	for _, item := range nas {
+		itemBond, err := k.CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return 0, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+		}
+
+		if !itemBond.IsZero() {
+			total++
+		}
+	}
+	return total, nil
 }
 
 // deductPoolRewardDeficit - When swap fees accrued by the pools surpass what

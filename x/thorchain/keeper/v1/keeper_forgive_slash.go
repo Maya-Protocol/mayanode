@@ -3,7 +3,7 @@ package keeperv1
 import (
 	"fmt"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 func (k KVStore) setForgiveSlashVoter(ctx cosmos.Context, key string, record ForgiveSlashVoter) {

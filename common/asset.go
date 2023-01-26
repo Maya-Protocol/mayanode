@@ -195,7 +195,7 @@ func (as *Assets) Contains(a Asset) bool {
 	return false
 }
 
-// RuneAsset return RUNE Asset depends on different environment
+// BaseAsset return RUNE Asset depends on different environment
 func BaseAsset() Asset {
 	return BaseNative
 }

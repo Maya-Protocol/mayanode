@@ -144,7 +144,7 @@ func (vm *validatorMgrV87) BeginBlock(ctx cosmos.Context, constAccessor constant
 		}
 		if ok {
 			for _, nodeaccSet := range vm.splitNext(ctx, next, asgardSize) {
-				if err := vm.vaultMgr.TriggerKeygen(ctx, nodeaccSet); err != nil {
+				if err := vm.networkMgr.TriggerKeygen(ctx, nodeaccSet); err != nil {
 					return err
 				}
 			}

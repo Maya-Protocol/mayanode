@@ -1,11 +1,11 @@
 #!/bin/bash
 
 rename_imports() {
-  rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/thorchain/thornode@gitlab.com/mayachain/thornode@g'
+  rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/mayachain/thornode@gitlab.com/mayachain/thornode@g'
 }
 rename_definitions() {
   rg THORChain -l | xargs sed -i 's@THORChain@BASEChain@g'
-  rg RuneNative -l | xargs sed -i 's@RuneNative@BaseNative@g'
+  rg BaseNative -l | xargs sed -i 's@BaseNative@BaseNative@g'
 }
 
 # Check if ripgrep and git are installed

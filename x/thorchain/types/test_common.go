@@ -143,7 +143,7 @@ func GetRandomBaseAddress() common.Address {
 	return base
 }
 
-// GetRandomAZTECAddress will just create a random terra address used for test purpose
+// GetRandomAZTECAddress will just create a random aztec address used for test purpose
 func GetRandomAZTECAddress() common.Address {
 	name := common.RandStringBytesMask(10)
 	str, _ := common.ConvertAndEncode("aztec", crypto.AddressHash([]byte(name)))

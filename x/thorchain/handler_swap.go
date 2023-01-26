@@ -46,8 +46,6 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	switch {
 	case version.GTE(semver.MustParse("1.88.1")):
 		return h.validateV88(ctx, msg)
-	case version.GTE(semver.MustParse("0.65.0")):
-		return h.validateV65(ctx, msg)
 	default:
 		return errInvalidVersion
 	}
@@ -135,8 +133,6 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	switch {
 	case version.GTE(semver.MustParse("1.90.0")):
 		return h.handleV90(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.handleV81(ctx, msg)
 	default:
 		return nil, errBadVersion
 	}
@@ -153,7 +149,7 @@ func (h SwapHandler) handleV90(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynths)
 	}
 
-	if msg.TargetAsset.IsRune() && !msg.TargetAsset.IsNativeRune() {
+	if msg.TargetAsset.IsBase() && !msg.TargetAsset.IsNativeRune() {
 		return nil, fmt.Errorf("target asset can't be %s", msg.TargetAsset.String())
 	}
 

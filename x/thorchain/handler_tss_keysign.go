@@ -171,7 +171,7 @@ func (h TssKeysignHandler) handleV1(ctx cosmos.Context, msg MsgTssKeysignFail) (
 	ctx.Logger().Info("has tss keysign consensus!!")
 
 	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
-	// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
+	// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.BaseNative, observeSlashPoints, voter.GetSigners()...)
 	voter.Signers = nil
 	h.mgr.Keeper().SetTssKeysignFailVoter(ctx, voter)
 

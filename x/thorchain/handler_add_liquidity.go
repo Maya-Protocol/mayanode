@@ -383,12 +383,12 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	constAccessor constants.ConstantValues,
 ) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.90.0")) {
-		return h.addLiquidityV90(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, requestTxHash, stage, constAccessor)
-	} else if version.GTE(semver.MustParse("0.79.0")) {
-		return h.addLiquidityV79(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, requestTxHash, stage, constAccessor)
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return h.addLiquidityV90(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
 func (h AddLiquidityHandler) addLiquidityV90(ctx cosmos.Context,

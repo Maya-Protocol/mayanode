@@ -632,7 +632,7 @@ func (s *SlasherV89) adjustPoolForSlashedAsset(ctx cosmos.Context, coin common.C
 		},
 	}
 	// 	{
-	// 		Asset:  common.RuneAsset(),
+	// 		Asset:  common.BaseAsset(),
 	// 		Amount: int64(runeValue.Uint64()),
 	// 	},
 	// }

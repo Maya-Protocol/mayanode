@@ -340,7 +340,7 @@ services:
   # ------------------------------ thorchain ------------------------------
 
   thorchain:
-    image: registry.gitlab.com/thorchain/thornode:mocknet
+    image: registry.gitlab.com/mayachain/thornode:mocknet
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:

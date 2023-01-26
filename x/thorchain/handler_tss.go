@@ -195,7 +195,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 		voter.BlockHeight = common.BlockHeight(ctx)
 		h.mgr.Keeper().SetTssVoter(ctx, voter)
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
-		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, voter.GetSigners()...)
+		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.BaseNative, observeSlashPoints, voter.GetSigners()...)
 		if msg.IsSuccess() {
 			vaultType := YggdrasilVault
 			if msg.KeygenType == AsgardKeygen {
@@ -336,7 +336,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 
 	if (voter.BlockHeight + observeFlex) >= common.BlockHeight(ctx) {
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, msg.Signer)
-		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.RuneNative, observeSlashPoints, msg.Signer)
+		// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.BaseNative, observeSlashPoints, msg.Signer)
 	}
 
 	return &cosmos.Result{}, nil
