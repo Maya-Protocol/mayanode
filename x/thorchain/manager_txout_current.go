@@ -225,7 +225,7 @@ func (tos *TxOutStorageV88) discoverOutbounds(ctx cosmos.Context, transactionFee
 // return list of outbound transactions
 func (tos *TxOutStorageV88) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) ([]TxOutItem, error) {
 	var outputs []TxOutItem
-  var remaining cosmos.Uint
+	var remaining cosmos.Uint
 
 	// Default the memo to the standard outbound memo
 	if toi.Memo == "" {
@@ -347,7 +347,6 @@ func (tos *TxOutStorageV88) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 
 			// pick the output plan that has less outbound transactions to reduce on gas fees to the user
 			if len(outputs) > len(outputsB) && remaining.GTE(remainingB) {
-				// trunk-ignore(golangci-lint/ineffassign)
 				outputs = outputsB
 				remaining = remainingB
 			}
