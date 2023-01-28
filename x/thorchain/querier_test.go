@@ -228,7 +228,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	network, _ := keeper.GetNetwork(ctx)
 	network.BondRewardRune = cosmos.NewUint(common.One * 1000)
 	c.Assert(keeper.SetNetwork(ctx, network), IsNil)
-	keeper.SetMimir(ctx, "MinimumBondInRune", common.One*1000)
+	keeper.SetMimir(ctx, "MinimumBondInRune", common.One*100000)
 
 	res, err = querier(ctx, path, abci.RequestQuery{})
 	c.Assert(err, IsNil)
@@ -516,7 +516,6 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 
 	/* Check bond-weighted rewards estimation works */
-
 	// Add another node with 75% of the bond
 	nodeAccount2 := GetRandomValidatorNode(NodeActive)
 	bp = NewBondProviders(nodeAccount2.NodeAddress)
@@ -532,7 +531,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	network, _ := s.k.GetNetwork(s.ctx)
 	network.BondRewardRune = cosmos.NewUint(common.One * 1000)
 	c.Assert(s.k.SetNetwork(s.ctx, network), IsNil)
-	s.k.SetMimir(s.ctx, "MinimumBondInRune", common.One*1000)
+	s.k.SetMimir(s.ctx, "MinimumBondInRune", common.One*100000)
 
 	// Get first node
 	result, err = s.querier(s.ctx, []string{
@@ -545,8 +544,8 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r2), IsNil)
 
 	// First node has 25% of bond, should have 25% of the rewards
-	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*1000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One), r2.Bond))
-	c.Assert(r2.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64())
+	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.Bond.String()))
+	c.Assert(r2.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.CurrentAward.String()))
 
 	// Get second node
 	result, err = s.querier(s.ctx, []string{
@@ -559,9 +558,8 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r3), IsNil)
 
 	// Second node has 75% of bond, should have 75% of the rewards
-
-	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*3000).Uint64())
-	c.Assert(r3.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64())
+	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*6000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond.String()))
+	c.Assert(r3.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One).String(), r3.CurrentAward.String()))
 }
 
 func (s *QuerierSuite) TestQueryPoolAddresses(c *C) {

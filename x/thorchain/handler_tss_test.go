@@ -657,7 +657,9 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 
 	for _, tc := range testCases {
 		helper := newTssHandlerTestHelper(c)
-		handler := NewTssHandler(NewDummyMgrWithKeeper(helper.keeper))
+		mgr := NewDummyMgrWithKeeper(helper.keeper)
+		mgr.slasher = newSlasherV89(mgr.K, mgr.eventMgr)
+		handler := NewTssHandler(mgr)
 		msg := tc.messageCreator(helper)
 		result, err := tc.runner(handler, msg, helper)
 		if tc.expectedResult == nil {

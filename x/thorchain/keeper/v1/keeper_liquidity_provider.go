@@ -124,6 +124,7 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (c
 		}
 
 		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
+		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
 	}
 	return liquidity, nil
 }

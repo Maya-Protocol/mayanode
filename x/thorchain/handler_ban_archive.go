@@ -65,8 +65,9 @@ func (h BanHandler) handleV1(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, er
 		if slashAmount.GT(bannerBond) {
 			slashAmount = bannerBond
 		}
+
 		if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("fail to slash node account: %w", err)
 		}
 
 		coin := common.NewCoin(common.BaseNative, slashAmount)

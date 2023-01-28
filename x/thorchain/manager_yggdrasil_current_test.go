@@ -420,7 +420,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	c.Assert(err, IsNil)
 	naDisabledBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, naDisabled)
 	c.Assert(err, IsNil)
-	c.Check(naDisabledBond.Equal(cosmos.NewUint(99932511250000)), Equals, true, Commentf("%d != %d", naDisabledBond.Uint64(), 99932511250000))
+	c.Check(naDisabledBond.Equal(cosmos.NewUint(199932505625000)), Equals, true, Commentf("expected %d, got %d", 199932511250000, naDisabledBond.Uint64()))
 }
 
 type abandonYggdrasilTestHelper struct {

@@ -359,7 +359,7 @@ func (s *KeeperNodeAccountSuite) TestCalcNodeLiquidityBond(c *C) {
 
 	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(4000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
@@ -381,7 +381,7 @@ func (s *KeeperNodeAccountSuite) TestCalcNodeLiquidityBond(c *C) {
 	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	// Check it doesn't take into account if bond provider hasn't bonded
 	c.Assert(err, IsNil)
-	c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(4000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 
 	// should increase bond after bp has bonded
 	bnbLP.NodeBondAddress = standByNodeAccount.NodeAddress
@@ -390,11 +390,5 @@ func (s *KeeperNodeAccountSuite) TestCalcNodeLiquidityBond(c *C) {
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(liquidityBond.Uint64(), Equals, uint64(4000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
-
-	// should only take available pools into account
-	// bnbPool.Status = PoolStaged
-	// c.Assert(k.SetPool(ctx, bnbPool), IsNil)
-	// liquidityBond, err = k.CalcNodeLiquidityBond(ctx, standByNodeAccount)
-	// c.Assert(liquidityBond.Uint64(), Equals, uint64(2000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
+	c.Assert(liquidityBond.Uint64(), Equals, uint64(8000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 }
