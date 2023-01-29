@@ -88,8 +88,33 @@ func (k *WithdrawTestKeeperV89) SetLiquidityProvider(ctx cosmos.Context, lp Liqu
 	k.keeper.SetLiquidityProvider(ctx, lp)
 }
 
+func (k *WithdrawTestKeeperV89) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error {
+	return k.keeper.SetLiquidityAuctionTier(ctx, addr, tier)
+}
+
+func (k *WithdrawTestKeeperV89) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
+	return k.keeper.GetLiquidityAuctionTier(ctx, addr)
+}
+
 func (s *WithdrawSuiteV89) SetUpSuite(c *C) {
 	SetupConfigForTest()
+}
+
+func areLpsEqualAssert(c *C, lp1 types.LiquidityProvider, lp2 types.LiquidityProvider) {
+	c.Assert(lp1.Asset, Equals, lp2.Asset)
+	c.Assert(lp1.AssetAddress, Equals, lp2.AssetAddress)
+	c.Assert(lp1.AssetDepositValue, Equals, lp2.AssetDepositValue)
+	c.Assert(lp1.LastAddHeight, Equals, lp2.LastAddHeight)
+	c.Assert(lp1.LastWithdrawCounterHeight, Equals, lp2.LastWithdrawCounterHeight)
+	c.Assert(lp1.LastWithdrawHeight, Equals, lp2.LastWithdrawHeight)
+	c.Assert(lp1.NodeBondAddress.Equals(lp2.NodeBondAddress), Equals, true)
+	c.Assert(lp1.PendingAsset, Equals, lp2.PendingAsset)
+	c.Assert(lp1.PendingRune, Equals, lp2.PendingRune)
+	c.Assert(lp1.PendingTxID, Equals, lp2.PendingTxID)
+	c.Assert(lp1.RuneAddress, Equals, lp2.RuneAddress)
+	c.Assert(lp1.RuneDepositValue, Equals, lp2.RuneDepositValue)
+	c.Assert(lp1.Units, Equals, lp2.Units)
+	c.Assert(lp1.WithdrawCounter, Equals, lp2.WithdrawCounter)
 }
 
 // TestValidateWithdraw is to test validateWithdraw function
@@ -319,7 +344,7 @@ func (WithdrawSuiteV89) TestWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBASEAssetAddress()
 	ps := NewWithdrawTestKeeperV89(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), runeAddress)
+	ps2 := getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -634,7 +659,8 @@ func (s *WithdrawSuiteV89) TestWithdrawWithImpermanentLossProtection(c *C) {
 			GetRandomBTCAddress(),
 			GetRandomTx(),
 			false,
-			constantAccessor), IsNil)
+			constantAccessor,
+			0), IsNil)
 	}
 	lpAddr := GetRandomBaseAddress()
 	c.Assert(addHandler.addLiquidity(ctx,
@@ -645,7 +671,8 @@ func (s *WithdrawSuiteV89) TestWithdrawWithImpermanentLossProtection(c *C) {
 		GetRandomBTCAddress(),
 		GetRandomTx(),
 		false,
-		constantAccessor), IsNil)
+		constantAccessor,
+		0), IsNil)
 	newctx := ctx.WithBlockHeight(ctx.BlockHeight() + 17280*2)
 	msg2 := MsgWithdrawLiquidity{
 		WithdrawAddress: lpAddr,
@@ -695,7 +722,8 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 		GetRandomBTCAddress(),
 		GetRandomTx(),
 		true,
-		constantAccessor), IsNil)
+		constantAccessor,
+		0), IsNil)
 
 	newctx := ctx.WithBlockHeight(ctx.BlockHeight() + 17280*2)
 	msg2 := MsgWithdrawLiquidity{
@@ -714,7 +742,7 @@ func (s *WithdrawSuiteV89) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 	c.Assert(unitsClaimed.IsZero(), Equals, true)
 }
 
-func getWithdrawTestKeeperV89(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address) keeper.Keeper {
+func getWithdrawTestKeeperV89(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) keeper.Keeper {
 	store := NewWithdrawTestKeeperV89(k)
 	pool := Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
@@ -737,8 +765,13 @@ func getWithdrawTestKeeperV89(c *C, ctx cosmos.Context, k keeper.Keeper, runeAdd
 		PendingTxID:        "",
 		RuneDepositValue:   cosmos.NewUint(100 * common.One),
 		AssetDepositValue:  cosmos.NewUint(100 * common.One),
+		WithdrawCounter:    withdrawCounter,
 	}
 	store.SetLiquidityProvider(ctx, lp)
+	c.Assert(k.SetLiquidityAuctionTier(ctx, runeAddress, tier), IsNil)
+	getTier, err := k.GetLiquidityAuctionTier(ctx, runeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(tier, Equals, getTier)
 	return store
 }
 
@@ -868,4 +901,162 @@ func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
 	msg.WithdrawalAsset = common.EmptyAsset
 	asset = assetToWithdrawV89(msg, lp, 0)
 	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
+}
+
+func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
+	testCases := []struct {
+		name                string
+		msg                 MsgWithdrawLiquidity
+		withdrawCounterIn   cosmos.Uint
+		withdrawCounterOut  cosmos.Uint
+		expectedToBeLimited bool
+		expectedError       error
+		lpTier              int64
+		heightAfterDay      int64
+	}{
+		{
+			name: "no-withdraw-limit-because-of-tier",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			expectedToBeLimited: false,
+			expectedError:       nil,
+			lpTier:              0,
+		},
+		{
+			name: "no-withdraw-limit-because-of-ragnarok",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE", Memo: "Ragnarok"},
+				Signer:          accountAddr,
+			},
+			expectedToBeLimited: false,
+			expectedError:       nil,
+			lpTier:              1,
+		},
+		{
+			name: "max-withdraw-already-reach",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(50),
+			expectedToBeLimited: true,
+			expectedError:       errMaxWithdrawReach,
+			lpTier:              1,
+		},
+		{
+			name: "max-withdraw-will-be-reach",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(40),
+			expectedToBeLimited: true,
+			expectedError:       errMaxWithdrawWillBeReach,
+			lpTier:              1,
+		},
+		{
+			name: "withdraw-tier-1",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(10),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(40),
+			withdrawCounterOut:  cosmos.NewUint(50),
+			expectedToBeLimited: true,
+			expectedError:       nil,
+			lpTier:              1,
+		},
+		{
+			name: "withdraw-tier-2",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(10),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(140),
+			withdrawCounterOut:  cosmos.NewUint(150),
+			expectedToBeLimited: true,
+			expectedError:       nil,
+			lpTier:              2,
+		},
+		{
+			name: "withdraw-tier-3",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(10),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(440),
+			withdrawCounterOut:  cosmos.NewUint(450),
+			expectedToBeLimited: true,
+			expectedError:       nil,
+			lpTier:              3,
+		},
+		{
+			name: "reset-counter-after-24-hrs",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(40),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			withdrawCounterIn:   cosmos.NewUint(50),
+			withdrawCounterOut:  cosmos.NewUint(40),
+			expectedToBeLimited: true,
+			expectedError:       nil,
+			lpTier:              3,
+			heightAfterDay:      14400,
+		},
+	}
+	for _, tc := range testCases {
+		c.Logf("name:%s", tc.name)
+		mgr.K = getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
+
+		if tc.heightAfterDay == 14400 {
+			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
+		}
+
+		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
+		c.Assert(err, IsNil)
+		lpAfter, err := checkWithdrawLimit(ctx, mgr, tc.msg, mgr.constAccessor, lpBefore)
+
+		if tc.expectedError != nil {
+			c.Assert(err, NotNil)
+			c.Check(err.Error(), Equals, tc.expectedError.Error())
+			areLpsEqualAssert(c, lpBefore, lpAfter)
+			continue
+		}
+		if !tc.expectedToBeLimited {
+			c.Assert(err, IsNil)
+			areLpsEqualAssert(c, lpBefore, lpAfter)
+			continue
+		}
+		// Normal withdraw limit for tier 1, 2 and 3
+		c.Assert(err, IsNil)
+		c.Assert(lpAfter.WithdrawCounter.Equal(tc.withdrawCounterOut), Equals, true)
+	}
 }

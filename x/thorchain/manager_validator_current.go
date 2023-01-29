@@ -172,10 +172,12 @@ func (vm *validatorMgrV87) splitNext(ctx cosmos.Context, nas NodeAccounts, asgar
 		if err != nil {
 			return false
 		}
+
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, nas[j])
 		if err != nil {
 			return false
 		}
+
 		return iBond.GT(jBond)
 	})
 
@@ -737,9 +739,9 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 	maxWithdrawsPerBlock := 20
 	count := 0
 
+Pool:
 	for i := len(pools) - 1; i >= 0; i-- { // iterate backwards
 		pool := pools[i]
-
 		if nextPool { // we've iterated to the next pool after our position pool
 			position.Pool = pool.Asset
 		}
@@ -752,9 +754,14 @@ func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Mana
 		position.Pool = pool.Asset
 
 		// withdraw gas asset pool on the back 10 nths
-		// TODO: Check for liquidity pools on back 10nths too
 		if nth <= 10 && pool.Asset.IsGasAsset() {
 			continue
+		}
+
+		for _, liquidityPool := range LiquidityPools {
+			if nth <= 10 && pool.Asset.Equals(liquidityPool) {
+				continue Pool
+			}
 		}
 
 		j := int64(-1)
@@ -1353,6 +1360,7 @@ func (vm *validatorMgrV87) nextVaultNodeAccounts(ctx cosmos.Context, targetCount
 		if err != nil {
 			return false
 		}
+
 		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
 		if err != nil {
 			return false

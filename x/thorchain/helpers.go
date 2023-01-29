@@ -30,10 +30,12 @@ var WhitelistedArbs = []string{ // treasury addresses
 
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.47.0")) {
+	switch {
+	case version.GTE(semver.MustParse("0.47.0")):
 		return refundTxV47(ctx, tx, mgr, refundCode, refundReason, nativeRuneModuleName)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
 func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
@@ -624,6 +626,71 @@ func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 	return false
 }
 
+// isWithDrawDaysLimit checks for the WithdrawDaysTierX mimir attribute or constant depending on tier
+func isWithDrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
+	var withdrawDays int64
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return false
+	}
+
+	switch tier {
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier1.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier1)
+		}
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier2.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier2)
+		}
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
+		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier3.String())
+		if err != nil || withdrawDays < 0 {
+			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier3)
+		}
+	default:
+		return false
+	}
+
+	return (withdrawDays * cv.GetInt64Value(constants.BlocksPerDay)) >= common.BlockHeight(ctx)
+}
+
+// getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
+func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) (int64, error) {
+	var withdrawLimit int64
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return 0, err
+	}
+
+	switch tier {
+	case cv.GetInt64Value(constants.WithdrawTier1):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
+		}
+	case cv.GetInt64Value(constants.WithdrawTier2):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier2.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier2)
+		}
+	case cv.GetInt64Value(constants.WithdrawTier3):
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier3.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier3)
+		}
+	default:
+		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
+		if err != nil || withdrawLimit < 0 {
+			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
+		}
+		return withdrawLimit, errInvalidTier
+	}
+	return withdrawLimit, nil
+}
+
 // isTradingHalt is to check the given msg against the key value store to decide it can be processed
 // if trade is halt across all chain , then the message should be refund
 // if trade for the target chain is halt , then the message should be refund as well
@@ -1109,58 +1176,6 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 
 	return gas, mayaGas
 }
-
-/*
-// getRuneValueInEnabledLiquidityBondAssets returns the LP unit value in rune for an LP
-func getRuneValueInEnabledLiquidityBondAssets(ctx cosmos.Context, mgr Manager, address common.Address) (LiquidityProviders, cosmos.Uint, error) {
-	liquidityBond := cosmos.ZeroUint()
-
-	liquidityProvider, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
-	if err != nil {
-		return nil, cosmos.ZeroUint(), ErrInternal(err, "fail to get lps in whitelisted pools")
-	}
-
-	// Add LP units value in rune for all pools
-	for _, assetLp := range liquidityProvider {
-		// Update liquidity provider status as bonder to disallow withdrawals.
-		bondAsset := assetLp.Asset
-		pool, err := mgr.Keeper().GetPool(ctx, bondAsset)
-		if err != nil {
-			return liquidityProvider, cosmos.ZeroUint(), ErrInternal(err, "fail to get pool")
-		}
-
-		if pool.IsAvailable() {
-			// Get rune value based on LP units.
-			liquidityBond = liquidityBond.Add(common.GetSafeShare(assetLp.Units, pool.LPUnits, pool.BalanceRune))
-		}
-	}
-
-	return liquidityProvider, liquidityBond, nil
-}
-*/
-
-/*
-func getNodeLiquidityBond(ctx cosmos.Context, mgr Manager, ns NodeAccount) (cosmos.Uint, error) {
-	totalLiquidityBond := cosmos.ZeroUint()
-
-	bp, err := mgr.Keeper().GetBondProviders(ctx, ns.NodeAddress)
-	if err != nil {
-		return totalLiquidityBond, err
-	}
-
-	for _, b := range bp.Providers {
-		if !b.HasBonded() {
-			continue
-		}
-		_, liquidityBond, err := getRuneValueInEnabledLiquidityBondAssets(ctx, mgr, common.Address(b.BondAddress.String()))
-		if err != nil {
-			return totalLiquidityBond, err
-		}
-		totalLiquidityBond = totalLiquidityBond.Add(liquidityBond)
-	}
-	return totalLiquidityBond, nil
-}
-*/
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
 	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)

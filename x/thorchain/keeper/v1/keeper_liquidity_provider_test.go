@@ -40,3 +40,47 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 	iter.Close()
 	k.RemoveLiquidityProvider(ctx, lp)
 }
+
+func (s *KeeperLiquidityProviderSuite) TestLiquidityAuctionTier(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	newLATier := LiquidityAuctionTier{
+		Address: GetRandomBASEAssetAddress(),
+	}
+
+	// Tier not previously set
+	laTierValue, err := k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, LATier_Dont_Exist)
+
+	// It should set the tier if it's equals or lower
+	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 3)
+	c.Assert(err, IsNil)
+	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, int64(3))
+
+	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 2)
+	c.Assert(err, IsNil)
+	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, int64(2))
+
+	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 1)
+	c.Assert(err, IsNil)
+	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, int64(1))
+
+	// It should NOT set the tier if it's higher
+	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 3)
+	c.Assert(err.Error(), Equals, "you could not set a higher tier, only equal or lower: unknown request")
+	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, int64(1))
+
+	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 2)
+	c.Assert(err.Error(), Equals, "you could not set a higher tier, only equal or lower: unknown request")
+	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	c.Assert(err, IsNil)
+	c.Assert(laTierValue, Equals, int64(1))
+}

@@ -9,6 +9,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/simapp"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	ibctransfertypes "github.com/cosmos/ibc-go/v2/modules/apps/transfer/types"
 	"github.com/tendermint/tendermint/libs/log"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -155,13 +156,21 @@ func (k KVStoreDummy) GetLiquidityProvider(_ cosmos.Context, _ common.Asset, _ c
 	return LiquidityProvider{}, kaboom
 }
 
+func (k KVStoreDummy) GetLiquidityAuctionTier(_ cosmos.Context, _ common.Address) (int64, error) {
+	return 0, nil
+}
+
 func (k KVStoreDummy) GetLiquidityProviderByAssets(_ cosmos.Context, _ common.Assets, _ common.Address) (LiquidityProviders, error) {
 	return []LiquidityProvider{
 		{},
 	}, kaboom
 }
 
-func (k KVStoreDummy) SetLiquidityProvider(_ cosmos.Context, _ LiquidityProvider)    {}
+func (k KVStoreDummy) SetLiquidityProvider(_ cosmos.Context, _ LiquidityProvider) {}
+func (k KVStoreDummy) SetLiquidityAuctionTier(_ cosmos.Context, _ common.Address, _ int64) error {
+	return nil
+}
+
 func (k KVStoreDummy) SetLiquidityProviders(_ cosmos.Context, _ LiquidityProviders)  {}
 func (k KVStoreDummy) RemoveLiquidityProvider(_ cosmos.Context, _ LiquidityProvider) {}
 func (k KVStoreDummy) GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint {
@@ -216,6 +225,11 @@ func (k KVStoreDummy) ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.Acc
 func (k KVStoreDummy) IncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error {
 	return kaboom
 }
+
+func (k KVStoreDummy) GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Params {
+	return ibctransfertypes.Params{}
+}
+func (k KVStoreDummy) SetIBCTransferParams(ctx cosmos.Context, params ibctransfertypes.Params) {}
 
 func (k KVStoreDummy) DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error {
 	return kaboom

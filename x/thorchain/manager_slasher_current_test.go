@@ -495,7 +495,7 @@ func (s *SlashingV89Suite) TestDoubleSign(c *C) {
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	prevNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 	c.Assert(err, IsNil)
-	c.Assert(prevNodeBond.Equal(naBond), Equals, true, Commentf("%d", prevNodeBond))
+	c.Assert(prevNodeBond.Equal(naBond.MulUint64(2)), Equals, true, Commentf("%d", prevNodeBond))
 
 	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
 
@@ -568,7 +568,7 @@ func (s *SlashingV89Suite) TestSlashVault(c *C) {
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Equal(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(calcNodeBond.Equal(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	vault := GetRandomVault()
 	vault.Type = YggdrasilVault
@@ -582,36 +582,13 @@ func (s *SlashingV89Suite) TestSlashVault(c *C) {
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
-	// Commenting since no module movement changes after slash. TODO(@itzamna): verify this.
-	// asgardBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	// bondBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	// reserveBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-	// poolBeforeSlash := pool.BalanceRune
-
 	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
 	c.Assert(err, IsNil)
 	nodeTemp, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 	c.Assert(err, IsNil)
 	calcNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
-
-	// Commenting since no module movement changes after slash. TODO(@itzamna): verify this.
-	// asgardAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	// bondAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	// reserveAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-
-	// pool, err = mgr.Keeper().GetPool(ctx, pool.Asset)
-	// c.Assert(err, IsNil)
-	// poolAfterSlash := pool.BalanceRune
-
-	// // ensure pool's change is in sync with asgard's change
-	// c.Assert(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, poolAfterSlash.Sub(poolBeforeSlash).Uint64(), Commentf("%d", "pool/asgard rune mismatch"))
-
-	// c.Check(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, uint64(100000000), Commentf("%d", asgardAfterSlash.Sub(asgardBeforeSlash).Uint64()))
-	// c.Check(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, uint64(100000000), Commentf("%d", asgardAfterSlash.Sub(asgardBeforeSlash).Uint64()))
-	// c.Check(bondBeforeSlash.Sub(bondAfterSlash).Uint64(), Equals, uint64(150000000), Commentf("%d", bondBeforeSlash.Sub(bondAfterSlash).Uint64()))
-	// c.Check(reserveAfterSlash.Sub(reserveBeforeSlash).Uint64(), Equals, uint64(50000000), Commentf("%d", reserveAfterSlash.Sub(reserveBeforeSlash).Uint64()))
+	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)
@@ -737,7 +714,7 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Equal(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(calcNodeBond.Equal(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	vault := GetRandomVault()
 	vault.Type = YggdrasilVault
@@ -763,7 +740,7 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	calcNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)

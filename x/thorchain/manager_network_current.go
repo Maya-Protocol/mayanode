@@ -802,18 +802,18 @@ func (vm *NetworkMgrV90) getBonderPoolShare(totalProvidedLiquidity, totalBonded,
 
 	var x cosmos.Uint = totalProvidedLiquidity.MulUint64(precisionFactor).Quo(totalBonded)
 
-	// If x <= 0.6667, ner = 1
-	if x.LTE(cosmos.NewUint(6667)) {
+	// If x <= 0.75, ner = 1
+	if x.LTE(cosmos.NewUint(7500)) {
 		return totalRewards
 	}
 
 	/*
-		If x > 0.6667, ner = 3(1-x)
-		ner = 3(1-((Bonded LP)/(Total LP))), where (Bonded LP) == BP and (Total LP) == TP.
-		since TP/TP == 1, ner = 3((TP/TP) - (BP/TP)).
-		simplifying above to ner = 3((TP-BP)/TP), ner = 3(TP-BP) / TP.
+		If x > 0.75, ner = 4(1-x)
+		ner = 4(1-((Bonded LP)/(Total LP))), where (Bonded LP) == BP and (Total LP) == TP.
+		since TP/TP == 1, ner = 4((TP/TP) - (BP/TP)).
+		simplifying above to ner = 4((TP-BP)/TP), ner = 4(TP-BP) / TP.
 	*/
-	part := cosmos.NewUint(3).Mul(common.SafeSub(totalBonded, totalProvidedLiquidity))
+	part := cosmos.NewUint(4).Mul(common.SafeSub(totalBonded, totalProvidedLiquidity))
 	return common.GetSafeShare(part, totalProvidedLiquidity, totalRewards)
 }
 

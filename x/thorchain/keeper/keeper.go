@@ -5,6 +5,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	ibctransferkeeper "github.com/cosmos/ibc-go/v2/modules/apps/transfer/keeper"
+	ibctransfertypes "github.com/cosmos/ibc-go/v2/modules/apps/transfer/types"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
@@ -31,6 +33,8 @@ type Keeper interface {
 	GetBalance(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Coins
 	HasCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) bool
 	GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Account
+	GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Params
+	SetIBCTransferParams(ctx cosmos.Context, params ibctransfertypes.Params)
 
 	// passthrough funcs
 	SendCoins(ctx cosmos.Context, from, to cosmos.AccAddress, coins cosmos.Coins) error
@@ -87,8 +91,10 @@ type KeeperLiquidityProvider interface {
 	GetLiquidityProviderIterator(ctx cosmos.Context, _ common.Asset) cosmos.Iterator
 	GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error)
 	GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error)
+	GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error)
 	SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders)
+	SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error
 	RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint
 	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)
@@ -285,7 +291,7 @@ type KeeperTHORName interface {
 }
 
 // NewKVStore creates new instances of the thorchain Keeper
-func NewKeeper(cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, storeKey cosmos.StoreKey) Keeper {
+func NewKeeper(cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey) Keeper {
 	version := semver.MustParse("0.0.0")
-	return kv1.NewKVStore(cdc, coinKeeper, accountKeeper, storeKey, version)
+	return kv1.NewKVStore(cdc, coinKeeper, accountKeeper, ibcTransferkeeper, storeKey, version)
 }

@@ -68,6 +68,15 @@ func NewConstantValue010() *ConstantVals {
 			MaxNodeToChurnOutForLowVersion: 1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                   10,               // The percentage for the Maya Fund when the gas is distribute
 			MinRuneForMayaFundDist:         100000000,        // The minimum amount of tokens needed to distribute on MayaFund
+			WithdrawLimitTier1:             50,               // Withdraw limit value for tier 1 (0.5%)
+			WithdrawLimitTier2:             150,              // Withdraw limit value for tier 2 (1.5%)
+			WithdrawLimitTier3:             450,              // Withdraw limit value for tier 3 (4.5%)
+			WithdrawDaysTier1:              189,              // Days in which the withdraw limit is active for tier 1
+			WithdrawDaysTier2:              63,               // Days in which the withdraw limit is active for tier 2
+			WithdrawDaysTier3:              21,               // Days in which the withdraw limit is active for tier 3
+			WithdrawTier1:                  1,                // Value of withdraw tier 1
+			WithdrawTier2:                  2,                // Value of withdraw tier 2
+			WithdrawTier3:                  3,                // Value of withdraw tier 3
 			InflationPercentageThreshold:   9000,             // Percentage threshold in which inflation should be 0 (90.00%)
 			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted (50%)
 			InflationFormulaMulValue:       4000,             // Value for multiplying the dynamic inflation formula (40.00%)

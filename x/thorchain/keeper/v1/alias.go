@@ -119,6 +119,7 @@ type (
 	SolvencyVoter            = types.SolvencyVoter
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs
+	LiquidityAuctionTier     = types.LiquidityAuctionTier
 
 	ProtoInt64        = types.ProtoInt64
 	ProtoUint64       = types.ProtoUint64

@@ -28,7 +28,7 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	m := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100000000), cosmos.NewUint(100000000), runeAddress, assetAddress, common.NoAddress, cosmos.ZeroUint(), addr)
+	m := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100000000), cosmos.NewUint(100000000), runeAddress, assetAddress, common.NoAddress, cosmos.ZeroUint(), addr, 0)
 	EnsureMsgBasicCorrect(m, c)
 	c.Check(m.Type(), Equals, "add_liquidity")
 
@@ -89,10 +89,10 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 			BNBGasFeeSingleton,
 			"",
 		)
-		m := NewMsgAddLiquidity(tx, item.asset, item.r, item.amt, item.runeAddr, item.assetAddr, common.NoAddress, cosmos.ZeroUint(), item.signer)
+		m := NewMsgAddLiquidity(tx, item.asset, item.r, item.amt, item.runeAddr, item.assetAddr, common.NoAddress, cosmos.ZeroUint(), item.signer, 0)
 		c.Assert(m.ValidateBasicV63(), NotNil, Commentf("%d) %s\n", i, m))
 	}
 	// If affiliate fee basis point is more than 1000 , the message should be rejected
-	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr())
+	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr(), 0)
 	c.Assert(m1.ValidateBasicV63(), NotNil)
 }

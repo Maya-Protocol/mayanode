@@ -2,6 +2,7 @@ package thorchain
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	. "gopkg.in/check.v1"
@@ -210,6 +211,14 @@ func (s *MemoSuite) TestParse(c *C) {
 
 	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000")
 	c.Assert(err, IsNil)
+	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000:TIER1")
+	c.Assert(err, IsNil)
+	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER1")
+	c.Assert(err, IsNil)
+	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER2")
+	c.Assert(err, IsNil)
+	_, err = ParseMemoWithTHORNames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER3")
+	c.Assert(err, IsNil)
 
 	memo, err = ParseMemoWithTHORNames(ctx, k, "WITHDRAW:"+common.BaseAsset().String()+":25")
 	c.Assert(err, IsNil)
@@ -376,4 +385,55 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithTHORNames(ctx, k, "whatever") // not support
 	c.Assert(err, NotNil)
+}
+
+func (s *MemoSuite) TestParseAddLiquidityMemoTier(c *C) {
+	ctx := cosmos.Context{}
+	k := kv1.KVStore{}
+	k.SetVersion(types.GetCurrentVersion())
+
+	asset, err := common.NewAsset("BNB.BNB")
+	c.Assert(err, IsNil)
+
+	// happy paths
+	parts := strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000:TIER1", ":")
+	addMemo, err := ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(1))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER1", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(1))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER2", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(2))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER3", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(3))
+
+	// if tear is not between 1 and 3 or is not set, tier by default is set to 3
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000:TIER4", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(3))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER4", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(3))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(3))
+
+	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll", ":")
+	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
+	c.Assert(err, IsNil)
+	c.Assert(addMemo.Tier, Equals, int64(3))
 }

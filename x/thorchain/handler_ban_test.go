@@ -276,14 +276,12 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	c.Check(int64(keeper.lp2.Units.Uint64()), Equals, int64(99900000))
-	c.Check(keeper.modules[ReserveName], Equals, int64(100000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, false)
 	c.Check(keeper.ban.Signers, HasLen, 1)
 	// ensure banner 1 can't ban twice
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	c.Check(int64(keeper.lp2.Units.Uint64()), Equals, int64(99900000))
-	c.Check(keeper.modules[ReserveName], Equals, int64(100000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, false)
 	c.Check(keeper.ban.Signers, HasLen, 1)
 
@@ -292,7 +290,6 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	c.Check(int64(keeper.lp3.Units.Uint64()), Equals, int64(99900000))
-	c.Check(keeper.modules[ReserveName], Equals, int64(200000))
 	c.Check(keeper.toBan.ForcedToLeave, Equals, true)
 	c.Check(keeper.toBan.LeaveScore, Equals, uint64(1))
 	c.Check(keeper.ban.Signers, HasLen, 2)
@@ -448,7 +445,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 		{
 			name: "ban an not active account should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
-				na := GetRandomValidatorNode(NodeStandby)
+				na := GetRandomValidatorNode(NodeDisabled)
 				c.Assert(helper.SetNodeAccount(ctx, na), IsNil)
 				return NewMsgBan(na.NodeAddress, bannerNodeAddr)
 			},

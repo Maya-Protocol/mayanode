@@ -122,7 +122,7 @@ func (HandlerBondSuite) TestBondHandler_Run(c *C) {
 	c.Assert(na.Status.String(), Equals, NodeWhiteListed.String())
 	nodeBond, err := k1.CalcNodeLiquidityBond(ctx, na)
 	c.Assert(err, IsNil)
-	c.Assert(nodeBond.Uint64(), Equals, amt.Uint64(), Commentf("%d\n", nodeBond.Uint64()))
+	c.Assert(nodeBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d\n", nodeBond.Uint64()))
 
 	// simulate fail to get node account
 	handler = NewBondHandler(NewDummyMgrWithKeeper(k))
@@ -271,7 +271,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), common.Address(additionalBondAddress.String()), nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
-	errCheck(c, err, fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", cosmos.NewUint(uint64(maxBond)).String(), amt.String()))
+	errCheck(c, err, fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", cosmos.NewUint(uint64(maxBond)).String(), amt.MulUint64(2).String()))
 }
 
 func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
@@ -377,7 +377,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	na, _ := handler.mgr.Keeper().GetNodeAccount(ctx, standbyNA)
 	naBond, err := handler.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 	c.Assert(err, IsNil)
-	c.Check(naBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", naBond.Uint64()))
+	c.Check(naBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", naBond.Uint64()))
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
@@ -391,20 +391,21 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	standbyNABond, err := handler.mgr.Keeper().CalcLPLiquidityBond(ctx, standbyNALP.RuneAddress)
 	c.Assert(err, IsNil)
 	c.Assert(bp.Get(standbyNA).Bonded, Equals, true)
-	c.Assert(standbyNABond.Uint64(), Equals, amt.Uint64(), Commentf("%d", standbyNABond.Uint64()))
+	c.Assert(standbyNABond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", standbyNABond.Uint64()))
 
 	// bond with additional bonder
 	additionalLP, _ := SetupLiquidityBondForTest(c, ctx, handler.mgr.Keeper(), common.BTCAsset, common.Address(additionalBondAddress.String()), standbyNodeAccount, amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), additionalLP.RuneAddress, nil, standbyNA, -1)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	bp, _ = k.GetBondProviders(ctx, standbyNA)
+	bp, err = k.GetBondProviders(ctx, standbyNA)
+	c.Assert(err, IsNil)
 	c.Assert(bp.Providers, HasLen, 2)
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
 	lpBond, err := k.CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()))
 	c.Assert(err, IsNil)
 	c.Assert(bp.Get(additionalBondAddress).Bonded, Equals, true)
-	c.Assert(lpBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", lpBond.Uint64()))
+	c.Assert(lpBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", lpBond.Uint64()))
 
 	// Random bonder
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), GetRandomBaseAddress(), nil, activeNA, -1)
@@ -414,7 +415,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(bp.Providers, HasLen, 2)
 	naBond, err = handler.mgr.Keeper().CalcNodeLiquidityBond(ctx, standbyNodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(naBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d\n", naBond.Uint64()))
+	c.Assert(naBond.Uint64(), Equals, amt.MulUint64(4).Uint64(), Commentf("expected %d, got %d", amt.MulUint64(4).Uint64(), naBond.Uint64()))
 
 	// Set the node operator fee to 5%
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
@@ -425,8 +426,8 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	bp, _ = k.GetBondProviders(ctx, standbyNA)
 	lpBond, err = k.CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()))
 	c.Assert(err, IsNil)
-	c.Assert(lpBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", lpBond.Uint64()))
+	c.Assert(lpBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", lpBond.Uint64()))
 	naBond, err = k.CalcLPLiquidityBond(ctx, standbyNALP.RuneAddress)
 	c.Assert(err, IsNil)
-	c.Assert(naBond.Uint64(), Equals, amt.Uint64(), Commentf("%d", naBond.Uint64()))
+	c.Assert(naBond.Uint64(), Equals, amt.MulUint64(2).Uint64(), Commentf("%d", naBond.Uint64()))
 }

@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // withdrawV89 all the asset
@@ -112,6 +114,13 @@ func withdrawV89(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		ctx.Logger().Error("fail to withdraw: cannot withdraw 100% of only one side of the pool")
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail
 	}
+
+	lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
+	if err != nil {
+		ctx.Logger().Error("fail to withdraw", "error", err)
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
+	}
+
 	withDrawAsset = cosmos.RoundToDecimal(withDrawAsset, pool.Decimals)
 	gasAsset := cosmos.ZeroUint()
 	// If the pool is empty, and there is a gas asset, subtract required gas
@@ -205,7 +214,6 @@ func calculateWithdrawV89(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, w
 	if withdrawBasisPoints.GT(cosmos.NewUint(MaxWithdrawBasisPoints)) {
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("withdraw basis point %s is not valid", withdrawBasisPoints.String())
 	}
-
 	unitsToClaim := common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(10000), lpUnits)
 	unitAfter := common.SafeSub(lpUnits, unitsToClaim)
 	unitsToClaim = unitsToClaim.Add(extraUnits)
@@ -261,4 +269,43 @@ func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsy
 	}
 
 	return msg.WithdrawalAsset
+}
+
+func checkWithdrawLimit(ctx sdk.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
+	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
+	if !isWithDrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
+		return lp, nil
+	}
+
+	// You can only withdraw certain percentage of your total every 24 hours
+	blockThreshold := sdk.NewUint((uint64)(lp.LastWithdrawCounterHeight + cv.GetInt64Value(constants.BlocksPerDay)))
+	currentBlock := sdk.NewUint((uint64)(common.BlockHeight(ctx)))
+	addRune := lp.WithdrawCounter.Add(msg.BasisPoints)
+
+	// Set LastWithdrawCounterHeight/WithdrawCounter
+	if lp.WithdrawCounter.IsZero() {
+		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
+	} else if !currentBlock.LT(blockThreshold) {
+		lp.WithdrawCounter = sdk.ZeroUint()
+		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
+		addRune = msg.BasisPoints
+	}
+
+	// Get withdraw limit depending on the lp tier
+	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, lp.RuneAddress)
+	if err != nil {
+		return lp, err
+	}
+
+	// Check limit
+	if !lp.WithdrawCounter.LT(sdk.NewUint((uint64)(withdrawLimit))) {
+		return lp, errMaxWithdrawReach
+	}
+	if addRune.GT(sdk.NewUint((uint64)(withdrawLimit))) {
+		return lp, errMaxWithdrawWillBeReach
+	} else {
+		lp.WithdrawCounter = addRune
+	}
+
+	return lp, nil
 }

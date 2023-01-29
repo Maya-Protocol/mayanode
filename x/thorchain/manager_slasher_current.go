@@ -537,7 +537,7 @@ func (s *SlasherV89) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 	return nil
 }
 
-// SlashNodeAccount slash a node account via its LP units
+// SlashNodeAccountLP slashes a node account based its LP units.
 func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
 	if err != nil {
@@ -682,9 +682,3 @@ func (s *SlasherV89) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, sig
 
 	return true
 }
-
-/*
-func (s *SlasherV89) slashOverThreshold(ctx cosmos.Context, slashedUnits, totalUnits cosmos.Uint, threshold int64) bool {
-	return slashedUnits.Quo(totalUnits).MulUint64(100).GT(cosmos.NewUint(uint64(threshold)))
-}
-*/

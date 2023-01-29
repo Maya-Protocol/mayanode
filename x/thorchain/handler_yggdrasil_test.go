@@ -110,7 +110,7 @@ func newYggdrasilHandlerTestHelper(c *C) yggdrasilHandlerTestHelper {
 	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
 	calcNodeBond, err := keeper.CalcNodeLiquidityBond(ctx, nodeAccount)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Equal(nodeBond), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(calcNodeBond.Equal(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	constAccessor := constants.GetConstantValues(version)
 
@@ -256,7 +256,7 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 			},
 			expectedResult: nil,
 			validator: func(helper yggdrasilHandlerTestHelper, msg cosmos.Msg, result *cosmos.Result, c *C) {
-				expectedBond := cosmos.NewUint(100 * common.One)
+				expectedBond := cosmos.NewUint(200 * common.One)
 				na, err := helper.keeper.GetNodeAccountByPubKey(helper.ctx, helper.yggVault.PubKey)
 				c.Assert(err, IsNil)
 				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)

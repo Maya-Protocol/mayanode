@@ -79,11 +79,13 @@ func (h MimirHandler) validateV78(ctx cosmos.Context, msg MsgMimir) error {
 func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	ctx.Logger().Info("handleMsgMimir request", "node", msg.Signer, "key", msg.Key, "value", msg.Value)
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.87.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.87.0")):
 		return h.handleV87(ctx, msg)
+	default:
+		ctx.Logger().Error(errInvalidVersion.Error())
+		return errBadVersion
 	}
-	ctx.Logger().Error(errInvalidVersion.Error())
-	return errBadVersion
 }
 
 func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
@@ -92,6 +94,7 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 			_ = h.mgr.Keeper().DeleteMimir(ctx, msg.Key)
 		} else {
 			h.mgr.Keeper().SetMimir(ctx, msg.Key, msg.Value)
+			h.SetIBCTransfer(ctx, msg.Key, msg.Value)
 		}
 
 		mimirEvent := NewEventSetMimir(strings.ToUpper(msg.Key), strconv.FormatInt(msg.Value, 10))
@@ -139,4 +142,23 @@ func (h MimirHandler) handleV87(ctx cosmos.Context, msg MsgMimir) error {
 	}
 
 	return nil
+}
+
+func (h MimirHandler) SetIBCTransfer(ctx cosmos.Context, key string, value int64) {
+	params := h.mgr.Keeper().GetIBCTransferParams(ctx)
+	if key == strings.ToUpper("IBCReceiveEnabled") {
+		if value == 1 {
+			params.ReceiveEnabled = true
+		} else if value == 0 {
+			params.ReceiveEnabled = false
+		}
+		h.mgr.Keeper().SetIBCTransferParams(ctx, params)
+	} else if key == strings.ToUpper("IBCSendEnabled") {
+		if value == 1 {
+			params.SendEnabled = true
+		} else if value == 0 {
+			params.SendEnabled = false
+		}
+		h.mgr.Keeper().SetIBCTransferParams(ctx, params)
+	}
 }

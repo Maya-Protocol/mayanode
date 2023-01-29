@@ -8,6 +8,8 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
+const LATier_Dont_Exist = int64(123456789)
+
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
 	store := ctx.KVStore(k.storeKey)
 	buf := k.cdc.MustMarshal(&record)
@@ -19,6 +21,29 @@ func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record Liq
 }
 
 func (k KVStore) getLiquidityProvider(ctx cosmos.Context, key string, record *LiquidityProvider) (bool, error) {
+	store := ctx.KVStore(k.storeKey)
+	if !store.Has([]byte(key)) {
+		return false, nil
+	}
+
+	bz := store.Get([]byte(key))
+	if err := k.cdc.Unmarshal(bz, record); err != nil {
+		return true, dbError(ctx, fmt.Sprintf("Unmarshal kvstore: (%T) %s", record, key), err)
+	}
+	return true, nil
+}
+
+func (k KVStore) setLiquidityAuctionTier(ctx cosmos.Context, key string, record LiquidityAuctionTier) {
+	store := ctx.KVStore(k.storeKey)
+	buf := k.cdc.MustMarshal(&record)
+	if buf == nil {
+		store.Delete([]byte(key))
+	} else {
+		store.Set([]byte(key), buf)
+	}
+}
+
+func (k KVStore) getLiquidityAuctionTier(ctx cosmos.Context, key string, record *LiquidityAuctionTier) (bool, error) {
 	store := ctx.KVStore(k.storeKey)
 	if !store.Has([]byte(key)) {
 		return false, nil
@@ -99,6 +124,7 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (c
 		}
 
 		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
+		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
 	}
 	return liquidity, nil
 }
@@ -118,4 +144,45 @@ func (k KVStore) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProvider
 // RemoveLiquidityProvider remove the liquidity provider to kv store
 func (k KVStore) RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) {
 	k.del(ctx, k.GetKey(ctx, prefixLiquidityProvider, lp.Key()))
+}
+
+// SetLiquidityAuctionTier save the liquidity auction tier to kv store
+// if tier already set, it will only be updated if new tier it's equal or greater
+func (k KVStore) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, newTier int64) error {
+	newLATier := LiquidityAuctionTier{
+		Address: addr,
+		Tier:    newTier,
+	}
+
+	oldTier, err := k.GetLiquidityAuctionTier(ctx, newLATier.Address)
+	if err != nil {
+		return err
+	}
+	if oldTier != LATier_Dont_Exist && newLATier.Tier > oldTier {
+		return cosmos.ErrUnknownRequest("you could not set a higher tier, only equal or lower")
+	}
+
+	k.setLiquidityAuctionTier(ctx, k.GetKey(ctx, prefixLiquidityAuctionTier, newLATier.Key()), newLATier)
+	return nil
+}
+
+// GetLiquidityAuctionTier retrieve liquidity auction tier from the data store
+// if liquidity auction tier doesn't exist, return const LATier_Dont_Exist
+func (k KVStore) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
+	record := LiquidityAuctionTier{
+		Address: addr,
+	}
+	if !addr.IsChain(common.BaseAsset().Chain) {
+		record.Address = common.NoAddress
+	}
+
+	has, err := k.getLiquidityAuctionTier(ctx, k.GetKey(ctx, prefixLiquidityAuctionTier, record.Key()), &record)
+	if err != nil {
+		return 0, err
+	}
+	if !has {
+		return LATier_Dont_Exist, nil
+	}
+
+	return record.Tier, nil
 }

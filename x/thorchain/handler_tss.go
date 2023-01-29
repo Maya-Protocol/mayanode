@@ -291,30 +291,26 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 						return nil, fmt.Errorf("fail to get reserve vault: %w", err)
 					}
 
-					// TODO(@bitol): Subtract bond from lp assets also.
 					slashBond := reserveVault.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
 					if slashBond.GT(naBond) {
 						slashBond = naBond
 					}
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-					// naBond = common.SafeSub(naBond, slashBond)
 					totalSlash = totalSlash.Add(slashBond)
-					coin := common.NewCoin(common.BaseNative, slashBond)
-					if !coin.Amount.IsZero() {
-						if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-							return nil, fmt.Errorf("fail to transfer funds from bond to reserve: %w", err)
-						}
-						slashFloat, _ := new(big.Float).SetInt(slashBond.BigInt()).Float32()
-						telemetry.IncrCounterWithLabels(
-							[]string{"thornode", "bond_slash"},
-							slashFloat,
-							[]metrics.Label{
-								telemetry.NewLabel("address", na.NodeAddress.String()),
-								telemetry.NewLabel("reason", "failed_keygen"),
-							},
-						)
 
+					if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond); err != nil {
+						return nil, fmt.Errorf("fail to slash node account: %w", err)
 					}
+
+					slashFloat, _ := new(big.Float).SetInt(slashBond.BigInt()).Float32()
+					telemetry.IncrCounterWithLabels(
+						[]string{"thornode", "bond_slash"},
+						slashFloat,
+						[]metrics.Label{
+							telemetry.NewLabel("address", na.NodeAddress.String()),
+							telemetry.NewLabel("reason", "failed_keygen"),
+						},
+					)
 				}
 				if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
 					return nil, fmt.Errorf("fail to save node account: %w", err)

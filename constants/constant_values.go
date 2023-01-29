@@ -82,10 +82,21 @@ const (
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
 	MinRuneForMayaFundDist
+	WithdrawLimitTier1
+	WithdrawLimitTier2
+	WithdrawLimitTier3
+	WithdrawDaysTier1
+	WithdrawDaysTier2
+	WithdrawDaysTier3
+	WithdrawTier1
+	WithdrawTier2
+	WithdrawTier3
 	InflationPercentageThreshold
 	InflationPoolPercentage
 	InflationFormulaMulValue
 	InflationFormulaSumValue
+	IBCReceiveEnabled
+	IBCSendEnabled
 )
 
 var nameToString = map[ConstantName]string{
@@ -161,10 +172,21 @@ var nameToString = map[ConstantName]string{
 	MaxNodeToChurnOutForLowVersion: "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                   "MayaFundPerc",
 	MinRuneForMayaFundDist:         "MinRuneForMayaFundDist",
+	WithdrawLimitTier1:             "WithdrawLimitTier1",
+	WithdrawLimitTier2:             "WithdrawLimitTier2",
+	WithdrawLimitTier3:             "WithdrawLimitTier3",
+	WithdrawDaysTier1:              "WithdrawDaysTier1",
+	WithdrawDaysTier2:              "WithdrawDaysTier2",
+	WithdrawDaysTier3:              "WithdrawDaysTier3",
+	WithdrawTier1:                  "WithdrawTier1",
+	WithdrawTier2:                  "WithdrawTier2",
+	WithdrawTier3:                  "WithdrawTier3",
 	InflationPercentageThreshold:   "InflationPercentageThreshold",
 	InflationPoolPercentage:        "InflationPoolPercentage",
 	InflationFormulaMulValue:       "InflationFormulaMulValue",
 	InflationFormulaSumValue:       "InflationFormulaSumValue",
+	IBCReceiveEnabled:              "IBCReceiveEnabled",
+	IBCSendEnabled:                 "IBCSendEnabled",
 }
 
 // String implement fmt.stringer

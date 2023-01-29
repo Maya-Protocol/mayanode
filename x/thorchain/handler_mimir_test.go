@@ -1,6 +1,8 @@
 package thorchain
 
 import (
+	"strings"
+
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -72,4 +74,44 @@ func (s *HandlerMimirSuite) TestHandle(c *C) {
 	val, err = keeper.GetMimir(ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(val, Equals, int64(-1))
+
+	// Test IBC mimir params
+	IBCReceiveEnabled := strings.ToUpper("IBCReceiveEnabled")
+	IBCSendEnabled := strings.ToUpper("IBCSendEnabled")
+
+	msg = NewMsgMimir(IBCReceiveEnabled, 1, addr)
+	sdkErr = handler.handle(ctx, *msg)
+	val, err = keeper.GetMimir(ctx, IBCReceiveEnabled)
+	c.Assert(sdkErr, IsNil)
+	c.Assert(err, IsNil)
+	c.Check(val, Equals, int64(1))
+
+	msg = NewMsgMimir(IBCSendEnabled, 1, addr)
+	sdkErr = handler.handle(ctx, *msg)
+	val, err = keeper.GetMimir(ctx, IBCSendEnabled)
+	c.Assert(sdkErr, IsNil)
+	c.Assert(err, IsNil)
+	c.Check(val, Equals, int64(1))
+
+	params := keeper.GetIBCTransferParams(ctx)
+	c.Check(params.ReceiveEnabled, Equals, true)
+	c.Check(params.SendEnabled, Equals, true)
+
+	msg = NewMsgMimir(IBCReceiveEnabled, 0, addr)
+	sdkErr = handler.handle(ctx, *msg)
+	val, err = keeper.GetMimir(ctx, IBCReceiveEnabled)
+	c.Assert(sdkErr, IsNil)
+	c.Assert(err, IsNil)
+	c.Check(val, Equals, int64(0))
+
+	msg = NewMsgMimir(IBCSendEnabled, 0, addr)
+	sdkErr = handler.handle(ctx, *msg)
+	val, err = keeper.GetMimir(ctx, IBCSendEnabled)
+	c.Assert(sdkErr, IsNil)
+	c.Assert(err, IsNil)
+	c.Check(val, Equals, int64(0))
+
+	params = keeper.GetIBCTransferParams(ctx)
+	c.Check(params.ReceiveEnabled, Equals, false)
+	c.Check(params.SendEnabled, Equals, false)
 }

@@ -444,17 +444,10 @@
                   "status": "incomplete",
                   "out_hashes": null,
                   "block_height": "162",
-<<<<<<< HEAD
                   "signers": [
                     "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
                   ],
                   "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
-=======
-                  "signers": [
-                    "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
-                  ],
-                  "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76yhxg82"
->>>>>>> 595300cb80aaec4c092b043e4a8c630d2b6acd52
                 },
                 "height": "15",
                 "in_tx": [
@@ -481,17 +474,10 @@
                     "status": "incomplete",
                     "out_hashes": null,
                     "block_height": "162",
-<<<<<<< HEAD
                     "signers": [
                       "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
                     ],
                     "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
-=======
-                    "signers": [
-                      "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
-                    ],
-                    "observed_pub_key": "tmayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76yhxg82"
->>>>>>> 595300cb80aaec4c092b043e4a8c630d2b6acd52
                   }
                 ],
                 "actions": null,
@@ -1638,15 +1624,9 @@
             "examples": {
               "application/json": [
                 {
-<<<<<<< HEAD
-                  "chain": "TERRA",
-                  "to_address": "terra1ljvh535tjk95hscf66yqx2gnzrczlmzehmvt27",
-                  "vault_pub_key": "thorpub1addwnpepq2a8acdlryjfex4c32np3j2xynhqugr73ecwnrdkr4lphl0gfj5nc2h6c7g",
-=======
                   "chain": "ETH",
                   "to_address": "0xf42d7db7fde6060349d61ad29636df23cf03e4b1",
                   "vault_pub_key": "tmayapub1addwnpepqtg7cdttvvy5wvchvwaytsklst483gmrf7cv42qkq392aa29h6cyvn33w4m",
->>>>>>> 595300cb80aaec4c092b043e4a8c630d2b6acd52
                   "coin": {
                     "asset": "TERRA.UST",
                     "amount": "1801677465300"

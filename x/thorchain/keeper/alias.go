@@ -68,4 +68,5 @@ type (
 	ChainContract            = types.ChainContract
 	SolvencyVoter            = types.SolvencyVoter
 	THORName                 = types.THORName
+	LiquidityAuctionTier     = types.LiquidityAuctionTier
 )
