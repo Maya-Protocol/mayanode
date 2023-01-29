@@ -162,4 +162,4 @@ ps-mocknet-cluster:
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
 
 update-thornode:
-	@./scripts/update-thornode.bash
+	@./scripts/update-thornode.bash ${THORCHAIN_VERSION} ${THORCHAIN_BRANCH}
