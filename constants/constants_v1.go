@@ -81,6 +81,7 @@ func NewConstantValue010() *ConstantVals {
 			InflationPoolPercentage:        50,               // Percentage that goes to the pools for the 100% minted (50%)
 			InflationFormulaMulValue:       4000,             // Value for multiplying the dynamic inflation formula (40.00%)
 			InflationFormulaSumValue:       100,              // Value for adding the dynamic inflation formula (1.00%)
+			RagnarokProcessNumOfLPPerIteration: 200,                // the number of LP to be processed per iteration during ragnarok pool
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,

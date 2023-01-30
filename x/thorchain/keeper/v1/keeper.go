@@ -51,6 +51,7 @@ const (
 	prefixRagnarokNth            kvTypes.DbPrefix = "ragnarokNth/"
 	prefixRagnarokPending        kvTypes.DbPrefix = "ragnarokPending/"
 	prefixRagnarokPosition       kvTypes.DbPrefix = "ragnarokPosition/"
+	prefixRagnarokPoolHeight     kvTypes.DbPrefix = "ragnarokPool/"
 	prefixErrataTx               kvTypes.DbPrefix = "errata/"
 	prefixForgiveSlashVoter      kvTypes.DbPrefix = "forgive_slash/"
 	prefixBanVoter               kvTypes.DbPrefix = "ban/"

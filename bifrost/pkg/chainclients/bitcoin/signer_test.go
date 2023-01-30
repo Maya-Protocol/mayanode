@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"io"
+	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -41,6 +41,7 @@ type BitcoinSignerSuite struct {
 	bridge *thorclient.ThorchainBridge
 	cfg    config.ChainConfiguration
 	m      *metrics.Metrics
+	db     *leveldb.DB
 	keys   *thorclient.Keys
 }
 
@@ -91,7 +92,7 @@ func (s *BitcoinSignerSuite) SetUpTest(c *C) {
 			r := struct {
 				Method string `json:"method"`
 			}{}
-			buf, err := io.ReadAll(req.Body)
+			buf, err := ioutil.ReadAll(req.Body)
 			c.Assert(err, IsNil)
 			if len(buf) == 0 {
 				return
@@ -138,18 +139,15 @@ func (s *BitcoinSignerSuite) SetUpTest(c *C) {
 	storage := storage.NewMemStorage()
 	db, err := leveldb.Open(storage, nil)
 	c.Assert(err, IsNil)
-	accessor, err := NewLevelDBBlockMetaAccessor(db)
-	c.Assert(err, IsNil)
-	s.client.blockMetaAccessor = accessor
+	s.db = db
+	s.client.temporalStorage, err = utxo.NewTemporalStorage(db)
 	c.Assert(err, IsNil)
 	c.Assert(s.client, NotNil)
 }
 
 func (s *BitcoinSignerSuite) TearDownTest(c *C) {
 	s.server.Close()
-	acc, ok := s.client.blockMetaAccessor.(*LevelDBBlockMetaAccessor)
-	c.Assert(ok, Equals, true)
-	c.Assert(acc.db.Close(), IsNil)
+	c.Assert(s.db.Close(), IsNil)
 }
 
 func (s *BitcoinSignerSuite) TestGetBTCPrivateKey(c *C) {
@@ -234,11 +232,11 @@ func (s *BitcoinSignerSuite) TestSignTxHappyPathWithPrivateKey(c *C) {
 	}
 	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
 	c.Assert(err, IsNil)
-	blockMeta := NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
 		100,
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
 	priKeyBuf, err := hex.DecodeString("b404c5ec58116b5f0fe13464a92e46626fc5db130e418cbce98df86ffe9317c5")
 	c.Assert(err, IsNil)
 	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), priKeyBuf)
@@ -272,11 +270,11 @@ func (s *BitcoinSignerSuite) TestSignTxWithoutPredefinedMaxGas(c *C) {
 	}
 	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
 	c.Assert(err, IsNil)
-	blockMeta := NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
 		100,
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
 	priKeyBuf, err := hex.DecodeString("b404c5ec58116b5f0fe13464a92e46626fc5db130e418cbce98df86ffe9317c5")
 	c.Assert(err, IsNil)
 	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), priKeyBuf)
@@ -292,7 +290,7 @@ func (s *BitcoinSignerSuite) TestSignTxWithoutPredefinedMaxGas(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 
-	c.Assert(s.client.blockMetaAccessor.UpsertTransactionFee(0.001, 10), IsNil)
+	c.Assert(s.client.temporalStorage.UpsertTransactionFee(0.001, 10), IsNil)
 	buf, err = s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
@@ -321,11 +319,11 @@ func (s *BitcoinSignerSuite) TestSignTxWithTSS(c *C) {
 	txHash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
 	c.Assert(err, IsNil)
 	// utxo := NewUnspentTransactionOutput(*txHash, 0, 0.00018, 100, txOutItem.VaultPubKey)
-	blockMeta := NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
 		100,
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
 	buf, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
@@ -356,10 +354,10 @@ func (s *BitcoinSignerSuite) TestBroadcastTx(c *C) {
 
 func (s *BitcoinSignerSuite) TestIsSelfTransaction(c *C) {
 	c.Check(s.client.isSelfTransaction("66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"), Equals, false)
-	bm := NewBlockMeta("", 1024, "")
+	bm := utxo.NewBlockMeta("", 1024, "")
 	hash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
 	bm.AddSelfTransaction(hash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(1024, bm), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(1024, bm), IsNil)
 	c.Check(s.client.isSelfTransaction("66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"), Equals, true)
 }
 
@@ -394,11 +392,11 @@ func (s *BitcoinSignerSuite) TestSignTxWithAddressPubkey(c *C) {
 		OutHash: "",
 	}
 	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
-	blockMeta := NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
 		100,
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
 	priKeyBuf, err := hex.DecodeString("b404c5ec58116b5f0fe13464a92e46626fc5db130e418cbce98df86ffe9317c5")
 	c.Assert(err, IsNil)
 	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), priKeyBuf)
@@ -431,11 +429,11 @@ func (s *BitcoinSignerSuite) TestToAddressCanNotRoundTripShouldBlock(c *C) {
 		OutHash: "",
 	}
 	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
-	blockMeta := NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
+	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
 		100,
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.blockMetaAccessor.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
 	priKeyBuf, err := hex.DecodeString("b404c5ec58116b5f0fe13464a92e46626fc5db130e418cbce98df86ffe9317c5")
 	c.Assert(err, IsNil)
 	pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), priKeyBuf)

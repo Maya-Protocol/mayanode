@@ -97,6 +97,7 @@ const (
 	InflationFormulaSumValue
 	IBCReceiveEnabled
 	IBCSendEnabled
+	RagnarokProcessNumOfLPPerIteration
 )
 
 var nameToString = map[ConstantName]string{
@@ -187,6 +188,7 @@ var nameToString = map[ConstantName]string{
 	InflationFormulaSumValue:       "InflationFormulaSumValue",
 	IBCReceiveEnabled:              "IBCReceiveEnabled",
 	IBCSendEnabled:                 "IBCSendEnabled",
+	RagnarokProcessNumOfLPPerIteration: "RagnarokProcessNumOfLPPerIteration",
 }
 
 // String implement fmt.stringer

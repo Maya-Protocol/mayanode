@@ -87,7 +87,8 @@ TRUNK_TMPDIR="${TMPDIR}/trunk-$(set -e; id -u)/launcher_logs"
 readonly TRUNK_TMPDIR
 mkdir -p "${TRUNK_TMPDIR}"
 
-# For the `mv $TOOL_TMPDIR/trunk $TOOL_DIR` to be atomic (i.e. just inode renames), the source and destination filesystems need to be the same
+# For the `mv $TOOL_TMPDIR/trunk $TOOL_DIR` to be atomic (i.e. just inode renames),
+# the source and destination filesystems need to be the same
 TOOL_TMPDIR=$(mktemp -d "${CLI_DIR}/tmp.XXXXXXXXXX")
 readonly TOOL_TMPDIR
 
@@ -335,12 +336,7 @@ download_cli() {
 
   rm -f "${DOWNLOAD_TAR_GZ}"
   mkdir -p "${TOOL_DIR}"
-  readonly OLD_TOOL_DIR="${CLI_DIR}/${version}"
-  # Create a backwards compatability link for old versions of trunk that want to write their
-  # crashpad_handlers to that dir.
-  if [[ ! -e ${OLD_TOOL_DIR} ]]; then
-    ln -sf "${TOOL_PART}" "${OLD_TOOL_DIR}"
-  fi
+
   mv -n "${TMP_INSTALL_DIR}/trunk" "${TOOL_DIR}/"
   rm -rf "${TMP_INSTALL_DIR}"
 }
@@ -367,12 +363,27 @@ else
   version_sha256=$(set -e; lawk "/${PLATFORM_UNDERSCORE}:/"'{print $2}' "${LATEST_FILE}")
 fi
 
+readonly OLD_TOOL_DIR="${CLI_DIR}/${version}"
 readonly TOOL_PART="${version}-${PLATFORM}"
 readonly TOOL_DIR="${CLI_DIR}/${TOOL_PART}"
 
 if [[ ! -e ${TOOL_DIR}/trunk ]]; then
   download_cli "${version}" "${version_sha256:-}"
   echo # add newline between launcher and CLI output
+fi
+
+# Create a backwards compatability link for old versions of trunk that want to write their
+# crashpad_handlers to that dir.
+if [[ ! -L ${OLD_TOOL_DIR} ]]; then
+  rm -rf "${OLD_TOOL_DIR}"
+  ln -s "${TOOL_PART}" "${OLD_TOOL_DIR}"
+fi
+
+# blow away and download TOOL if the binary doesn't exist
+
+if [[ -n ${LATEST_FILE:-} ]]; then
+  # If we downloaded the latest trunk version, i.e. because there was no trunk.yaml
+  mv -n "${LATEST_FILE}" "${TOOL_DIR}/version"
 fi
 
 if [[ ${TRUNK_LAUNCHER_QUIET} != false ]]; then
@@ -384,10 +395,6 @@ fi
 #   CLI invocation                                                            #
 #                                                                             #
 ###############################################################################
-
-if [[ -n ${LATEST_FILE:-} ]]; then
-  mv -n "${LATEST_FILE}" "${TOOL_DIR}/version"
-fi
 
 # NOTE: exec will overwrite the process image, so trap will not catch the exit signal.
 # Therefore, run cleanup manually here.

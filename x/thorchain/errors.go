@@ -10,14 +10,13 @@ import (
 // THORChain error code start at 99
 const (
 	// CodeBadVersion error code for bad version
-	CodeInternalError         uint32 = 99
-	CodeTxFail                uint32 = 100
-	CodeBadVersion            uint32 = 101
-	CodeInvalidMessage        uint32 = 102
-	CodeConstantsNotAvailable uint32 = 103
-	CodeInvalidVault          uint32 = 104
-	CodeInvalidMemo           uint32 = 105
-	CodeInvalidPoolStatus     uint32 = 107
+	CodeInternalError     uint32 = 99
+	CodeTxFail            uint32 = 100
+	CodeBadVersion        uint32 = 101
+	CodeInvalidMessage    uint32 = 102
+	CodeInvalidVault      uint32 = 104
+	CodeInvalidMemo       uint32 = 105
+	CodeInvalidPoolStatus uint32 = 107
 
 	CodeSwapFail                 uint32 = 108
 	CodeSwapFailNotEnoughFee     uint32 = 110
@@ -46,8 +45,6 @@ const (
 )
 
 var (
-	// trunk-ignore(golangci-lint/deadcode)
-	errConstNotAvailable              = se.Register(DefaultCodespace, CodeConstantsNotAvailable, "constant values not available")
 	errNotAuthorized                  = fmt.Errorf("not authorized")
 	errInvalidVersion                 = fmt.Errorf("bad version")
 	errBadVersion                     = se.Register(DefaultCodespace, CodeBadVersion, errInvalidVersion.Error())

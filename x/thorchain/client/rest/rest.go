@@ -9,7 +9,6 @@ import (
 	"github.com/didip/tollbooth"
 	"github.com/didip/tollbooth/limiter"
 	"github.com/gorilla/mux"
-	"github.com/rakyll/statik/fs"
 
 	_ "gitlab.com/mayachain/thornode/docs/statik"
 	"gitlab.com/mayachain/thornode/x/thorchain/query"
@@ -72,20 +71,13 @@ func RegisterRoutes(cliCtx client.Context, r *mux.Router, storeName string) {
 		newDepositHandler(cliCtx),
 	).Methods(http.MethodPost)
 
+	// api doc handlers
+	r.HandleFunc(fmt.Sprintf("/%s/doc/openapi.yaml", storeName), openapi.HandleSpec)
+	r.HandleFunc(fmt.Sprintf("/%s/doc", storeName), openapi.HandleSwaggerUI)
+	r.HandleFunc(fmt.Sprintf("/%s/doc/", storeName), openapi.HandleSwaggerUI)
+
 	r.Use(mux.CORSMethodMiddleware(r))
 	r.Use(customCORSHeader())
-	registerSwaggerAPI(storeName, r)
-}
-
-// RegisterSwaggerAPI registers swagger route with API Server
-func registerSwaggerAPI(storeName string, rtr *mux.Router) {
-	statikFS, err := fs.New()
-	if err != nil {
-		panic(err)
-	}
-	pathPrefix := fmt.Sprintf("/%s/doc/", storeName)
-	staticServer := http.FileServer(statikFS)
-	rtr.PathPrefix(pathPrefix).Handler(http.StripPrefix(pathPrefix, staticServer))
 }
 
 func customCORSHeader() mux.MiddlewareFunc {
