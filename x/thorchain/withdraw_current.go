@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // withdrawV91 all the asset
@@ -258,22 +259,22 @@ func calcImpLossV91(lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, prote
 	return result, depositValue, redeemValue
 }
 
-func checkWithdrawLimit(ctx sdk.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
+func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
 	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
 	if !isWithDrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
 		return lp, nil
 	}
 
 	// You can only withdraw certain percentage of your total every 24 hours
-	blockThreshold := sdk.NewUint((uint64)(lp.LastWithdrawCounterHeight + cv.GetInt64Value(constants.BlocksPerDay)))
-	currentBlock := sdk.NewUint((uint64)(common.BlockHeight(ctx)))
+	blockThreshold := cosmos.NewUint((uint64)(lp.LastWithdrawCounterHeight + cv.GetInt64Value(constants.BlocksPerDay)))
+	currentBlock := cosmos.NewUint((uint64)(common.BlockHeight(ctx)))
 	addRune := lp.WithdrawCounter.Add(msg.BasisPoints)
 
 	// Set LastWithdrawCounterHeight/WithdrawCounter
 	if lp.WithdrawCounter.IsZero() {
 		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
 	} else if !currentBlock.LT(blockThreshold) {
-		lp.WithdrawCounter = sdk.ZeroUint()
+		lp.WithdrawCounter = cosmos.ZeroUint()
 		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
 		addRune = msg.BasisPoints
 	}
@@ -285,14 +286,33 @@ func checkWithdrawLimit(ctx sdk.Context, mgr Manager, msg MsgWithdrawLiquidity, 
 	}
 
 	// Check limit
-	if !lp.WithdrawCounter.LT(sdk.NewUint((uint64)(withdrawLimit))) {
+	if !lp.WithdrawCounter.LT(cosmos.NewUint((uint64)(withdrawLimit))) {
 		return lp, errMaxWithdrawReach
 	}
-	if addRune.GT(sdk.NewUint((uint64)(withdrawLimit))) {
+	if addRune.GT(cosmos.NewUint((uint64)(withdrawLimit))) {
 		return lp, errMaxWithdrawWillBeReach
 	} else {
 		lp.WithdrawCounter = addRune
 	}
 
 	return lp, nil
+}
+
+func getUintFromString(input string) cosmos.Uint {
+	result, _ := cosmos.ParseUint(input)
+	return result
+}
+
+func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsym int64) common.Asset {
+	if lp.RuneAddress.IsEmpty() {
+		return msg.Asset
+	}
+	if lp.AssetAddress.IsEmpty() {
+		return common.BaseAsset()
+	}
+	if pauseAsym > 0 {
+		return common.EmptyAsset
+	}
+
+	return msg.WithdrawalAsset
 }

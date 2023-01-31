@@ -669,7 +669,7 @@ func (vm *NetworkMgrV91) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 		return fmt.Errorf("fail to get total active bond: %w", err)
 	}
 	blocksPerYear := constAccessor.GetInt64Value(constants.BlocksPerYear)
-	bondReward, totalPoolRewards, lpDeficit, lpShare := vm.calcMayaBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees, blocksPerYear)
+	bondReward, totalPoolRewards, lpDeficit, lpShare := vm.calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees, blocksPerYear)
 
 	network.LPIncomeSplit = int64(lpShare.Uint64())
 	network.NodeIncomeSplit = int64(10_000) - network.LPIncomeSplit
@@ -696,7 +696,7 @@ func (vm *NetworkMgrV91) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 			if !pool.IsAvailable() {
 				continue
 			}
-			amt := cosmos.ZeroUint()
+			var amt cosmos.Uint
 			if totalLiquidityFees.IsZero() {
 				amt = common.GetSafeShare(pool.BalanceRune, totalProvidedLiquidity, totalPoolRewards)
 			} else {
@@ -799,7 +799,7 @@ func (vm *NetworkMgrV91) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.U
 }
 
 // Calculate the block rewards that bonders and liquidity providers should receive
-func (vm *NetworkMgrV91) calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, emissionCurve, incentiveCurve, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+func (vm *NetworkMgrV91) calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	// Block Rewards will take the latest reserve, divide it by the emission
 	// curve factor, then divide by blocks per year
 	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
@@ -827,7 +827,7 @@ func (vm *NetworkMgrV91) calcBlockRewards(totalProvidedLiquidity, totalBonded, t
 	return bonderSplit, poolReward, lpDeficit, lpShare
 }
 
-func (vm *NetworkMgrV89) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
+func (vm *NetworkMgrV91) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
 	// Calculate x where x is (Bonded LP)/(Total LP)
 	precisionFactor := uint64(10_000)
 
@@ -877,7 +877,6 @@ func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, err
 // pool is in proportion to the amount of fees it accrued:
 //
 // deduction = (poolFees / totalLiquidityFees) * lpDeficit
-//
 func (vm *NetworkMgrV91) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools, totalLiquidityFees, lpDeficit cosmos.Uint) ([]PoolAmt, error) {
 	poolAmts := make([]PoolAmt, 0)
 	for _, pool := range pools {
@@ -981,7 +980,7 @@ func (vm *NetworkMgrV91) redeemSynthAssetToReserve(ctx cosmos.Context, p Pool) e
 		return fmt.Errorf("fail to save pool,err: %w", err)
 	}
 	if err := vm.k.SendFromModuleToModule(ctx, AsgardName, ReserveName,
-		common.NewCoins(common.NewCoin(common.RuneNative, runeValue))); err != nil {
+		common.NewCoins(common.NewCoin(common.BaseNative, runeValue))); err != nil {
 		ctx.Logger().Error("fail to send redeemed synth RUNE to reserve", "error", err)
 	}
 	ctx.Logger().

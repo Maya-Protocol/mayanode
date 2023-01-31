@@ -1,6 +1,9 @@
 package thorchain
 
 import (
+	"errors"
+
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -165,7 +168,7 @@ func (k *TestRagnarokChainKeeper) IsActiveObserver(_ cosmos.Context, _ cosmos.Ac
 	return true
 }
 
-func (s *NetworkManagerV90TestSuite) TestRagnarokChain(c *C) {
+func (s *NetworkManagerV91TestSuite) TestRagnarokChain(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 
@@ -346,37 +349,37 @@ func (s *NetworkManagerV91TestSuite) TestCalcBlockRewards(c *C) {
 	constAccessor := constants.GetConstantValues(ver)
 	blocksPerYear := constAccessor.GetInt64Value(constants.BlocksPerYear)
 
-	bondR, poolR, lpD, lpShare := networkMgr.calcMayaBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
+	bondR, poolR, lpD, lpShare := networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(19026), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
 	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcMayaBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(3000), blocksPerYear)
+	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(3000), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(22026), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(3000), Commentf("%d", lpD.Uint64()))
 	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcMayaBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.ZeroUint(), cosmos.ZeroUint(), blocksPerYear)
+	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.ZeroUint(), cosmos.ZeroUint(), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
 	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcMayaBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
+	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(19026), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
 	c.Check(lpShare.Uint64(), Equals, uint64(10_000), Commentf("%d", lpShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcMayaBlockRewards(cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
+	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(19026), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
 	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcMayaBlockRewards(cosmos.NewUint(2001*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
+	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(2001*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
 	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
 	c.Check(poolR.Uint64(), Equals, uint64(19026), Commentf("%d", poolR.Uint64()))
 	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
@@ -666,7 +669,13 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 	na := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(na.NodeAddress)
+	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
 	c.Assert(k.SetNodeAccount(ctx, na), IsNil)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	activeVault := GetRandomVault()
 	activeVault.StatusSince = common.BlockHeight(ctx) - 10
 	activeVault.Coins = common.Coins{
@@ -689,6 +698,10 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 	btcPool.LPUnits = cosmos.NewUint(1600)
 	btcPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, btcPool), IsNil)
+
+	// Add liquidity for the node
+	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
+
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
 	bnbPool.BalanceRune = cosmos.NewUint(1000 * common.One)
@@ -696,7 +709,7 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 	bnbPool.LPUnits = cosmos.NewUint(1600)
 	bnbPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
-	addr := GetRandomRUNEAddress()
+	addr := GetRandomBaseAddress()
 	lps := LiquidityProviders{
 		{
 			Asset:             common.BTCAsset,
@@ -711,7 +724,7 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 		},
 		{
 			Asset:             common.BTCAsset,
-			RuneAddress:       GetRandomRUNEAddress(),
+			RuneAddress:       GetRandomBaseAddress(),
 			AssetAddress:      GetRandomBTCAddress(),
 			LastAddHeight:     10,
 			Units:             btcPool.LPUnits.QuoUint64(2),
@@ -728,7 +741,7 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 
 	ctx = ctx.WithBlockHeight(1)
 	// block height not correct , doesn't take any actions
-	err := networkMgr.checkPoolRagnarok(ctx, mgr)
+	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	for _, a := range []common.Asset{common.BTCAsset, common.BNBAsset} {
 		tempPool, err := k.GetPool(ctx, a)
@@ -755,7 +768,7 @@ func (s *NetworkManagerV91TestSuite) TestRagnarokPool(c *C) {
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	items, _ = mgr.txOutStore.GetOutboundItems(ctx)
-	c.Assert(items, HasLen, 3)
+	c.Assert(items, HasLen, 4, Commentf("expected %d, got %d", 4, len(items)))
 
 	tempPool, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)

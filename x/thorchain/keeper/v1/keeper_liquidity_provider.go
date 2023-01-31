@@ -3,12 +3,11 @@ package keeperv1
 import (
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
-
-const LATier_Dont_Exist = int64(123456789)
 
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
 	store := ctx.KVStore(k.storeKey)
@@ -166,8 +165,8 @@ func (k KVStore) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 	if err != nil {
 		return err
 	}
-	if oldTier != LATier_Dont_Exist && newLATier.Tier > oldTier {
-		return cosmos.ErrUnknownRequest("you could not set a higher tier, only equal or lower")
+	if oldTier != 0 && newLATier.Tier > oldTier {
+		return fmt.Errorf("new tier (%d) is higher than old tier (%d)", newLATier.Tier, oldTier)
 	}
 
 	k.setLiquidityAuctionTier(ctx, k.GetKey(ctx, prefixLiquidityAuctionTier, newLATier.Key()), newLATier)
@@ -188,8 +187,9 @@ func (k KVStore) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 	if err != nil {
 		return 0, err
 	}
+
 	if !has {
-		return LATier_Dont_Exist, nil
+		return 0, nil
 	}
 
 	return record.Tier, nil

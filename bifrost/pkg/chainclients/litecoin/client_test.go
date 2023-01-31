@@ -20,6 +20,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/cmd"

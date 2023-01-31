@@ -32,17 +32,14 @@ func GetSwapper(version semver.Version) (Swapper, error) {
 		return newSwapperV91(), nil
 	case version.GTE(semver.MustParse("1.90.0")):
 		return newSwapperV90(), nil
-	case version.GTE(semver.MustParse("0.81.0")):
-		return newSwapperV81(), nil
 	default:
 		return nil, errInvalidVersion
 	}
 }
 
 type SwapperV91 struct {
-	pools       Pools // caches pool state changes
-	poolsOrig   Pools // retains original pool state
-	coinsToBurn common.Coins
+	pools     Pools // caches pool state changes
+	poolsOrig Pools // retains original pool state
 }
 
 func newSwapperV91() *SwapperV90 {

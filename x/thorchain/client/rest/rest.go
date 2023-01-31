@@ -10,7 +10,7 @@ import (
 	"github.com/didip/tollbooth/limiter"
 	"github.com/gorilla/mux"
 
-	_ "gitlab.com/mayachain/thornode/docs/statik"
+	"gitlab.com/mayachain/thornode/openapi"
 	"gitlab.com/mayachain/thornode/x/thorchain/query"
 )
 

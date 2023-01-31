@@ -154,7 +154,7 @@ func (h SwapHandler) handleV90(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 	}
 
 	swapper := newSwapperV90()
-	_, _, swapErr := swapper.swap(
+	_, _, swapErr := swapper.Swap(
 		ctx,
 		h.mgr.Keeper(),
 		msg.Tx,

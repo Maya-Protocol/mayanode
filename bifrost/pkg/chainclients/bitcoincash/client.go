@@ -27,6 +27,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
 	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 
@@ -896,7 +897,6 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 // Rules to ignore a tx are:
 // - count vouts > 4
 // - count vouts with coins (value) > 2
-//
 func (c *Client) ignoreTx(tx *btcjson.TxRawResult) bool {
 	if len(tx.Vin) == 0 || len(tx.Vout) == 0 || len(tx.Vout) > 4 {
 		return true

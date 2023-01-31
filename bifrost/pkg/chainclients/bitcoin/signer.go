@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/go-multierror"
 	"gitlab.com/thorchain/bifrost/txscript"
 
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"

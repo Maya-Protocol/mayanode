@@ -88,11 +88,11 @@ func (k *WithdrawTestKeeperV91) SetLiquidityProvider(ctx cosmos.Context, lp Liqu
 	k.keeper.SetLiquidityProvider(ctx, lp)
 }
 
-func (k *WithdrawTestKeeperV89) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error {
+func (k *WithdrawTestKeeperV91) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error {
 	return k.keeper.SetLiquidityAuctionTier(ctx, addr, tier)
 }
 
-func (k *WithdrawTestKeeperV89) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
+func (k *WithdrawTestKeeperV91) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
 	return k.keeper.GetLiquidityAuctionTier(ctx, addr)
 }
 
@@ -343,8 +343,8 @@ func (WithdrawSuiteV91) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBASEAssetAddress()
-	ps := NewWithdrawTestKeeperV89(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
+	ps := NewWithdrawTestKeeperV91(mgr.Keeper())
+	ps2 := getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -599,7 +599,7 @@ func (WithdrawSuiteV91) TestWithdrawPendingRuneOrAsset(c *C) {
 		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV89(ctx, msg, mgr)
+	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV91(ctx, msg, mgr)
 	c.Assert(err, IsNil)
 	c.Assert(runeAmt.Equal(cosmos.NewUint(1024)), Equals, true)
 	c.Assert(assetAmt.IsZero(), Equals, true)
@@ -743,7 +743,7 @@ func (s *WithdrawSuiteV91) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals
 }
 
 func getWithdrawTestKeeperV91(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) keeper.Keeper {
-	store := NewWithdrawTestKeeperV89(k)
+	store := NewWithdrawTestKeeperV91(k)
 	pool := Pool{
 		BalanceRune:  cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -897,7 +897,7 @@ func TestCalcImpLossV91(t *testing.T) {
 	}
 }
 
-func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
+func (s WithdrawSuiteV91) TestAssetToWithdrawV91(c *C) {
 	msg := MsgWithdrawLiquidity{
 		Asset:           common.BTCAsset,
 		WithdrawalAsset: common.BTCAsset,
@@ -923,7 +923,7 @@ func (s WithdrawSuiteV89) TestAssetToWithdrawV89(c *C) {
 	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
 }
 
-func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
+func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	testCases := []struct {
@@ -1054,7 +1054,7 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 	}
 	for _, tc := range testCases {
 		c.Logf("name:%s", tc.name)
-		mgr.K = getWithdrawTestKeeperV89(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
+		mgr.K = getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
 
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
@@ -1079,4 +1079,30 @@ func (WithdrawSuiteV89) TestcheckWithdrawLimit(c *C) {
 		c.Assert(err, IsNil)
 		c.Assert(lpAfter.WithdrawCounter.Equal(tc.withdrawCounterOut), Equals, true)
 	}
+}
+
+func (s WithdrawSuiteV91) TestAssetToWithdrawV89(c *C) {
+	msg := MsgWithdrawLiquidity{
+		Asset:           common.BTCAsset,
+		WithdrawalAsset: common.BTCAsset,
+	}
+	lp := LiquidityProvider{
+		RuneAddress:  GetRandomBaseAddress(),
+		AssetAddress: GetRandomBTCAddress(),
+	}
+
+	asset := assetToWithdrawV89(msg, lp, 0)
+	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
+	asset = assetToWithdrawV89(msg, lp, 1)
+	c.Assert(asset.Equals(common.EmptyAsset), Equals, true)
+
+	lp.AssetAddress = common.NoAddress
+	asset = assetToWithdrawV89(msg, lp, 0)
+	c.Assert(asset.Equals(common.BaseAsset()), Equals, true)
+
+	lp.AssetAddress = GetRandomBTCAddress()
+	lp.RuneAddress = common.NoAddress
+	msg.WithdrawalAsset = common.EmptyAsset
+	asset = assetToWithdrawV89(msg, lp, 0)
+	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
 }
