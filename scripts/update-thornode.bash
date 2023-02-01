@@ -19,6 +19,5 @@ fi
 
 git remote add thorchain git@gitlab.com:thorchain/thornode.git
 git fetch thorchain "$VERSION"
-git branch update-"$VERSION" "$VERSION"
 git remote rm thorchain
-git-imerge start --name="$VERSION" --first-parent "$VERSION"
+git-imerge start --name="update-$VERSION" --first-parent "$VERSION"
