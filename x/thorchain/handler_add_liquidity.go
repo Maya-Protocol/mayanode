@@ -77,7 +77,7 @@ func (h AddLiquidityHandler) validateV76(ctx cosmos.Context, msg MsgAddLiquidity
 	}
 
 	if !msg.RuneAddress.IsEmpty() && !msg.RuneAddress.IsChain(common.BASEChain) {
-		ctx.Logger().Error("rune address must be THORChain")
+		ctx.Logger().Error("rune address must be BASEChain")
 		return errAddLiquidityFailValidation
 	}
 

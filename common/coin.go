@@ -9,7 +9,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
-// THORChainDecimals indicate the number of decimal points used in THORChain
+// BASEChainDecimals indicate the number of decimal points used in BASEChain
 const BASEChainDecimals = 8
 
 // NoCoin is empty Coin
@@ -70,7 +70,7 @@ func (c Coin) Valid() error {
 	return nil
 }
 
-// IsNative check whether the coin is native on THORChain
+// IsNative check whether the coin is native on BASEChain
 func (c Coin) IsNative() bool {
 	return c.Asset.GetChain().Equals(BASEChain)
 }

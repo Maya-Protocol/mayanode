@@ -235,7 +235,7 @@ func (addr Address) IsChain(chain Chain) bool {
 		// Note: Gaia does not use a special prefix for testnet
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "cosmos"
-	case THORChain:
+	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
 	case BTCChain:
@@ -310,7 +310,7 @@ func (addr Address) IsChain(chain Chain) bool {
 }
 
 func (addr Address) GetChain() Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, THORChain, GAIAChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, BASEChain, GAIAChain} {
 		if addr.IsChain(chain) {
 			return chain
 		}
@@ -350,7 +350,7 @@ func (addr Address) GetNetwork(chain Chain) ChainNetwork {
 		if strings.EqualFold(prefix, "smaya") {
 			return StageNet
 		}
-	case THORChain:
+	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		if strings.EqualFold(prefix, "thor") {
 			return mainNetPredicate()

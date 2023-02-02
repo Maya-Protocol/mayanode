@@ -72,7 +72,7 @@ func (gm *GasMgrV81) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 	}
 
 	// if the asset is synthetic asset , it need to get the layer 1 asset pool and convert it
-	// synthetic asset live on THORChain , thus it doesn't need to get the layer1 network fee
+	// synthetic asset live on BASEChain , thus it doesn't need to get the layer1 network fee
 	if asset.IsSyntheticAsset() {
 		return gm.getRuneInAssetValue(ctx, transactionFee, asset)
 	}

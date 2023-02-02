@@ -59,7 +59,7 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("%s is invalid", msg.Version))
 	}
 	if len(v.Build) > 0 || len(v.Pre) > 0 {
-		return cosmos.ErrUnknownRequest("THORChain doesn't use Pre/Build version")
+		return cosmos.ErrUnknownRequest("BASEChain doesn't use Pre/Build version")
 	}
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {

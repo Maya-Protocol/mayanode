@@ -135,7 +135,7 @@ func (h ManageTHORNameHandler) handleV1(ctx cosmos.Context, msg MsgManageTHORNam
 			return nil, err
 		}
 		var addBlocks int64
-		// registration fee is for THORChain addresses only
+		// registration fee is for BASEChain addresses only
 		if !exists {
 			// minus registration fee
 			registrationFee := fetchConfigInt64(ctx, h.mgr, constants.TNSRegisterFee)

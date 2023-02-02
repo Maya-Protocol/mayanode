@@ -155,7 +155,7 @@ func (h CommonOutboundTxHandler) handleV92(ctx cosmos.Context, tx ObservedTx, in
 								common.NewCoin(asset, diffGas),
 							}, false)
 						} else if maxGasAmt.LT(realGasAmt) {
-							// signer spend more than the maximum gas prescribed by THORChain , slash it
+							// signer spend more than the maximum gas prescribed by BASEChain , slash it
 							ctx.Logger().Info("slash node", "max gas", maxGasAmt, "real gas spend", realGasAmt, "gap", common.SafeSub(realGasAmt, maxGasAmt).String())
 							matchCoin = false
 						}

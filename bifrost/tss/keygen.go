@@ -72,7 +72,7 @@ func (kg *KeyGen) GenerateNewKey(pKeys common.PubKeys) (common.PubKeySet, types.
 		Keys: keys,
 	}
 	currentVersion := kg.getVersion()
-	// get current THORChain block height
+	// get current BASEChain block height
 	blockHeight, err := kg.bridge.GetBlockHeight()
 	if err != nil {
 		return common.EmptyPubKeySet, types.Blame{}, fmt.Errorf("fail to get current thorchain block height: %w", err)

@@ -266,7 +266,7 @@ func (c *CosmosBlockScanner) updateGasFees(height int64) error {
 			Str("tx", feeTx.String()).
 			Uint64("fee", gasFee.Uint64()).
 			Int64("height", height).
-			Msg("sent network fee to THORChain")
+			Msg("sent network fee to BASEChain")
 	}
 
 	return nil
@@ -412,7 +412,7 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	}
 
 	if err := c.solvencyReporter(height); err != nil {
-		c.logger.Err(err).Msg("fail to send solvency to THORChain")
+		c.logger.Err(err).Msg("fail to send solvency to BASEChain")
 	}
 
 	return txIn, nil

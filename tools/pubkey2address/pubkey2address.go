@@ -20,21 +20,21 @@ func main() {
 	nw := common.GetCurrentChainNetwork()
 	switch nw {
 	case common.MockNet, common.TestNet:
-		fmt.Println("THORChain testnet:")
+		fmt.Println("BASEChain testnet:")
 		config := cosmos.GetConfig()
 		config.SetBech32PrefixForAccount("tmaya", "tmayapub")
 		config.SetBech32PrefixForValidator("tmayav", "tmayavpub")
 		config.SetBech32PrefixForConsensusNode("tmayac", "tmayacpub")
 		config.Seal()
 	case common.StageNet:
-		fmt.Println("THORChain stagenet:")
+		fmt.Println("BASEChain stagenet:")
 		config := cosmos.GetConfig()
 		config.SetBech32PrefixForAccount("smaya", "smayapub")
 		config.SetBech32PrefixForValidator("smayav", "smayavpub")
 		config.SetBech32PrefixForConsensusNode("smayac", "smayacpub")
 		config.Seal()
 	case common.MainNet:
-		fmt.Println("THORChain mainnet:")
+		fmt.Println("BASEChain mainnet:")
 		config := cosmos.GetConfig()
 		config.SetBech32PrefixForAccount("maya", "mayapub")
 		config.SetBech32PrefixForValidator("mayav", "mayavpub")
@@ -52,7 +52,7 @@ func main() {
 		common.BNBChain,
 		common.BTCChain,
 		common.ETHChain,
-		common.THORChain,
+		common.BASEChain,
 	}
 
 	for _, chain := range chains {

@@ -53,7 +53,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 			ListenPort:   9000,
 			ReadTimeout:  time.Second,
 			WriteTimeout: time.Second,
-			Chains:       common.Chains{common.THORChain},
+			Chains:       common.Chains{common.BASEChain},
 		})
 		c.Assert(m, NotNil)
 		c.Assert(err, IsNil)
@@ -100,7 +100,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	mockAccountServiceClient := NewMockAccountServiceClient()
 
 	cc := CosmosClient{
-		cfg:           config.ChainConfiguration{ChainID: common.THORChain},
+		cfg:           config.ChainConfiguration{ChainID: common.BASEChain},
 		bankClient:    mockBankServiceClient,
 		accountClient: mockAccountServiceClient,
 	}
@@ -133,7 +133,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	}))
 
 	client, err := NewCosmosClient(s.thorKeys, config.ChainConfiguration{
-		ChainID: common.THORChain,
+		ChainID: common.BASEChain,
 		RPCHost: server.URL,
 		BlockScanner: config.BlockScannerConfiguration{
 			RPCHost:          server.URL,
@@ -149,7 +149,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
-		Chain:       common.THORChain,
+		Chain:       common.BASEChain,
 		ToAddress:   toAddress,
 		VaultPubKey: vaultPubKey,
 		Coins:       common.Coins{common.NewCoin(outAsset, cosmos.NewUint(24528352))},
@@ -190,8 +190,8 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	interfaceRegistry.RegisterImplementations((*types.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 
-	clientConfig := config.ChainConfiguration{ChainID: common.THORChain}
-	scannerConfig := config.BlockScannerConfiguration{ChainID: common.THORChain}
+	clientConfig := config.ChainConfiguration{ChainID: common.BASEChain}
+	scannerConfig := config.BlockScannerConfiguration{ChainID: common.BASEChain}
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
 	mockTmServiceClient := NewMockTmServiceClient()
@@ -216,7 +216,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
-		Chain:       common.THORChain,
+		Chain:       common.BASEChain,
 		ToAddress:   toAddress,
 		VaultPubKey: vaultPubKey,
 		Coins:       common.Coins{common.NewCoin(outAsset, cosmos.NewUint(24528352))},

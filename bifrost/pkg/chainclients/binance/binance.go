@@ -143,7 +143,7 @@ func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan 
 	b.tssKeyManager.Start()
 	b.blockScanner.Start(globalTxsQueue)
 	b.wg.Add(1)
-	// Binance has 300ms block time , which is way faster than THORChain block time , thus , discover block height in solvency runner should be more aggressive
+	// Binance has 300ms block time , which is way faster than BASEChain block time , thus , discover block height in solvency runner should be more aggressive
 	go runners.SolvencyCheckRunner(b.GetChain(), b, b.thorchainBridge, b.stopchan, b.wg, b.GetConfig().BlockScanner.BlockHeightDiscoverBackoff)
 }
 
@@ -409,7 +409,7 @@ func (b *Binance) signMsg(signMsg btx.StdSignMsg, from string, poolPubKey common
 		if len(keysignError.Blame.BlameNodes) == 0 {
 			return nil, err
 		}
-		// fail to sign a message , forward keysign failure to THORChain , so the relevant party can be blamed
+		// fail to sign a message , forward keysign failure to BASEChain , so the relevant party can be blamed
 		txID, errPostKeysignFail := b.thorchainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, txOutItem.Memo, txOutItem.Coins, poolPubKey)
 		if errPostKeysignFail != nil {
 			b.logger.Error().Err(errPostKeysignFail).Msg("fail to post keysign failure to thorchain")
@@ -614,7 +614,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.ThorchainBlockTime):
-			b.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			b.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
 	b.lastSolvencyCheckHeight = bnbBlockHeight

@@ -434,7 +434,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			ctx.Logger().Error("fail to get pool for slash", "asset", coin.Asset, "error", err)
 			continue
 		}
-		// THORChain doesn't even have a pool for the asset
+		// BASEChain doesn't even have a pool for the asset
 		if pool.IsEmpty() {
 			ctx.Logger().Error("cannot slash for an empty pool", "asset", coin.Asset)
 			continue
@@ -569,7 +569,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 }
 
 // SlashNodeAccountLP slashes a node account based its LP units.
-func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
+func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
 	if err != nil {
 		return ErrInternal(err, "fail to get node account bond")
@@ -611,16 +611,6 @@ func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 					activeMembers++
 				}
 			}
-			if !HasSuperMajority(activeMembers, len(vault.GetMembership())) {
-				toBan = false
-				break
-			}
-		}
-		if toBan {
-			na.ForcedToLeave = true
-			na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
-		}
-	}
 
 			if pool.IsAvailable() {
 				// Calculate corresponding lp units to take away.
@@ -632,9 +622,17 @@ func (s *SlasherV89) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				lp.Units = lp.Units.Sub(slashLPUnits)
 				s.keeper.SetLiquidityProvider(ctx, lp)
 			}
+
+			if !HasSuperMajority(activeMembers, len(vault.GetMembership())) {
+				toBan = false
+				break
+			}
+		}
+		if toBan {
+			na.ForcedToLeave = true
+			na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
 		}
 	}
-}
 
 	// Check if we should ban the Node Account.
 	naBond, err = s.keeper.CalcNodeLiquidityBond(ctx, na)

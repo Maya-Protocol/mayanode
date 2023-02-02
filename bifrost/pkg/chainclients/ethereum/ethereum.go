@@ -100,7 +100,7 @@ func NewClient(thorKeys *thorclient.Keys,
 	}
 
 	if bridge == nil {
-		return nil, errors.New("THORChain bridge is nil")
+		return nil, errors.New("BASEChain bridge is nil")
 	}
 	if pubkeyMgr == nil {
 		return nil, errors.New("pubkey manager is nil")
@@ -502,7 +502,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, error) {
 	}
 	c.logger.Info().Uint64("nonce", nonce).Msg("account info")
 
-	// compare the gas rate prescribed by THORChain against the price it can get from the chain
+	// compare the gas rate prescribed by BASEChain against the price it can get from the chain
 	// ensure signer always pay enough higher gas price
 	// GasRate from thorchain is in 1e8, need to convert to Wei
 	gasRate := c.convertThorchainAmountToWei(big.NewInt(tx.GasRate))
@@ -725,7 +725,7 @@ func (c *Client) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) (string, 
 
 	blockHeight, err := c.bridge.GetBlockHeight()
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to get current THORChain block height")
+		c.logger.Err(err).Msgf("fail to get current BASEChain block height")
 		// at this point , the tx already broadcast successfully , don't return an error
 		// otherwise will cause the same tx to retry
 	} else if err := c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String()); err != nil {
@@ -734,7 +734,7 @@ func (c *Client) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) (string, 
 	return txID, nil
 }
 
-// ConfirmationCountReady check whether the given txIn is ready to be send to THORChain
+// ConfirmationCountReady check whether the given txIn is ready to be send to BASEChain
 func (c *Client) ConfirmationCountReady(txIn stypes.TxIn) bool {
 	if len(txIn.TxArray) == 0 {
 		return true
@@ -795,7 +795,7 @@ func (c *Client) getTotalTransactionValue(txIn stypes.TxIn, excludeFrom []common
 	return total
 }
 
-// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to THORChain
+// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn stypes.TxIn, height int64) (int64, error) {
 	asgards, err := c.getAsgardAddress()
 	if err != nil {
@@ -919,7 +919,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.ThorchainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
 	c.lastSolvencyCheckHeight = ethBlockHeight

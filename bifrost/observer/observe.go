@@ -153,11 +153,11 @@ func (o *Observer) sendDeck() {
 		if !chainClient.ConfirmationCountReady(deck) {
 			// TxIn doesn't have enough confirmation , add it back to queue, and try it later
 			newTxIn.TxArray = append(newTxIn.TxArray, deck.TxArray...)
-			// send not finalised tx to THORChain, so THORChain can aware this inbound tx
+			// send not finalised tx to BASEChain, so BASEChain can aware this inbound tx
 			if !deck.SentUnFinalised {
 				result := o.chunkifyAndSendToThorchain(deck, chainClient, false)
 				if len(result.TxArray) == 0 {
-					// all had been sent to THORChain , no left
+					// all had been sent to BASEChain , no left
 					newTxIn.SentUnFinalised = true
 				}
 			}
@@ -202,8 +202,8 @@ func (o *Observer) chunkifyAndSendToThorchain(deck types.TxIn, chainClient chain
 	o.logger.Debug().Msg(fmt.Sprintf("Chunkifying and sending... %s", deck.Chain.String()))
 	for _, txIn := range o.chunkify(deck) {
 		if err := o.signAndSendToThorchain(txIn); err != nil {
-			o.logger.Error().Err(err).Msg("fail to send to THORChain")
-			// tx failed to be forward to THORChain will be added back to queue , and retry later
+			o.logger.Error().Err(err).Msg("fail to send to BASEChain")
+			// tx failed to be forward to BASEChain will be added back to queue , and retry later
 			newTxIn.TxArray = append(newTxIn.TxArray, txIn.TxArray...)
 			continue
 		}
@@ -232,7 +232,7 @@ func (o *Observer) processTxIns() {
 			found := false
 			o.logger.Debug().Int("onDeck", len(o.onDeck))
 			for i, in := range o.onDeck {
-				if txIn.Chain.Equals(common.THORChain) {
+				if txIn.Chain.Equals(common.BASEChain) {
 					o.logger.Debug().Msg("chain is TC")
 				}
 				if in.Chain != txIn.Chain {
@@ -326,9 +326,9 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 
 // filterBinanceMemoFlag - on Binance chain , BEP12(https://github.com/binance-chain/BEPs/blob/master/BEP12.md#memo-check-script-for-transfer)
 // it allow account to enable memo check flag, with the flag enabled , if a tx doesn't have memo, or doesn't have correct memo will be rejected by the chain ,
-// unfortunately THORChain won't be able to deal with these accounts , as THORChain will not know what kind of memo it required to send the tx through
+// unfortunately BASEChain won't be able to deal with these accounts , as BASEChain will not know what kind of memo it required to send the tx through
 // given that Bifrost have to filter out those txes
-// the logic has to be here as THORChain is chain agnostic , customer can swap from BTC/ETH to BNB
+// the logic has to be here as BASEChain is chain agnostic , customer can swap from BTC/ETH to BNB
 func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInItem) (txs []types.TxInItem) {
 	// finds the destination address, and supports THORNames
 	fetchAddr := func(memo string, bridge *thorclient.ThorchainBridge) common.Address {
@@ -418,9 +418,9 @@ func (o *Observer) processErrataTx() {
 }
 
 // filterErrataTx with confirmation counting logic in place, all inbound tx to asgard will be parked and waiting for confirmation count to reach
-// the target threshold before it get forward to THORChain,  it is possible that when a re-org happened on BTC / ETH
+// the target threshold before it get forward to BASEChain,  it is possible that when a re-org happened on BTC / ETH
 // the transaction that has been re-org out ,still in bifrost memory waiting for confirmation, as such, it should be
-// removed from ondeck tx queue, and not forward it to THORChain
+// removed from ondeck tx queue, and not forward it to BASEChain
 func (o *Observer) filterErrataTx(block types.ErrataBlock) {
 	o.lock.Lock()
 	defer o.lock.Unlock()

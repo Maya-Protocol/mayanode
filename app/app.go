@@ -106,7 +106,7 @@ var (
 	_ servertypes.Application = (*BASEChainApp)(nil)
 )
 
-// THORChainApp extends an ABCI application
+// BASEChainApp extends an ABCI application
 type BASEChainApp struct {
 	*baseapp.BaseApp
 	appName           string

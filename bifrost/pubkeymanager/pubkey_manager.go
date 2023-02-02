@@ -232,7 +232,7 @@ func (pkm *PubKeyManager) removePubKeyInternal(pk common.PubKey) {
 func (pkm *PubKeyManager) fetchPubKeys() {
 	addressPairs, err := pkm.getPubkeys()
 	if err != nil {
-		pkm.logger.Error().Err(err).Msg("fail to get pubkeys from THORChain")
+		pkm.logger.Error().Err(err).Msg("fail to get pubkeys from BASEChain")
 		return
 	}
 	var pubkeys common.PubKeys
@@ -306,7 +306,7 @@ func (pkm *PubKeyManager) IsValidPoolAddress(addr string, chain common.Chain) (b
 	return false, common.EmptyChainPoolInfo
 }
 
-// getPubkeys from THORChain
+// getPubkeys from BASEChain
 func (pkm *PubKeyManager) getPubkeys() ([]thorclient.PubKeyContractAddressPair, error) {
 	return pkm.bridge.GetPubKeys()
 }

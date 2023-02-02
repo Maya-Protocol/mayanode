@@ -15,7 +15,7 @@ var (
 	// EmptyAsset empty asset, not valid
 	EmptyAsset = Asset{Chain: EmptyChain, Symbol: "", Ticker: "", Synth: false}
 	// RUNEAsset RUNE
-	RUNEAsset = Asset{Chain: THORChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
+	RUNEAsset = Asset{Chain: BASEChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
 	// ATOMAsset ATOM
 	ATOMAsset = Asset{Chain: GAIAChain, Symbol: "ATOM", Ticker: "ATOM", Synth: false}
 	// BNBAsset BNB
@@ -116,7 +116,7 @@ func (a Asset) IsSyntheticAsset() bool {
 	return a.Synth
 }
 
-// Native return native asset, only relevant on THORChain
+// Native return native asset, only relevant on BASEChain
 func (a Asset) Native() string {
 	if a.IsBase() {
 		return "cacao"

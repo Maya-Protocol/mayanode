@@ -48,7 +48,7 @@ func (vm *NetworkMgrV90) processGenesisSetup(ctx cosmos.Context) error {
 	if len(active) == 1 {
 		supportChains := common.Chains{
 			common.BASEChain,
-			common.THORChain,
+			common.BASEChain,
 			common.BTCChain,
 			common.LTCChain,
 			common.BNBChain,

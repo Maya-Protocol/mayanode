@@ -46,7 +46,7 @@ func (c *Client) unstuck() {
 func (c *Client) unstuckAction() {
 	height, err := c.bridge.GetBlockHeight()
 	if err != nil {
-		c.logger.Err(err).Msg("fail to get THORChain block height")
+		c.logger.Err(err).Msg("fail to get BASEChain block height")
 		return
 	}
 	signedTxItems, err := c.ethScanner.blockMetaAccessor.GetSignedTxItems()

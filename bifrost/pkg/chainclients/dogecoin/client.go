@@ -47,7 +47,7 @@ const (
 	BlockCacheSize      = 1440
 	MaximumConfirmation = 99999999
 	MaxAsgardAddresses  = 100
-	// EstimateAverageTxSize for THORChain the estimate tx size is hard code to 1000 here , as most of time it will spend 1 input, have 3 output
+	// EstimateAverageTxSize for BASEChain the estimate tx size is hard code to 1000 here , as most of time it will spend 1 input, have 3 output
 	// which is average at 250 vbytes , however asgard will consolidate UTXOs , which will take up to 1000 vbytes
 	EstimateAverageTxSize = 1000
 	// DefaultFeePerKB is guidance set by dogecoin core team and adopted by miners: https://github.com/dogecoin/dogecoin/blob/master/doc/fee-recommendation.md
@@ -104,7 +104,7 @@ func NewClient(thorKeys *thorclient.Keys, cfg config.ChainConfiguration, server 
 	}
 	thorPrivateKey, err := thorKeys.GetPrivateKey()
 	if err != nil {
-		return nil, fmt.Errorf("fail to get THORChain private key: %w", err)
+		return nil, fmt.Errorf("fail to get BASEChain private key: %w", err)
 	}
 
 	dogPrivateKey, err := getDOGEPrivateKey(thorPrivateKey)
@@ -976,7 +976,7 @@ func (c *Client) ignoreTx(tx *btcjson.TxRawResult) bool {
 	if countWithOutput == 0 {
 		return true
 	}
-	// there are more than two output with value in it, not THORChain format
+	// there are more than two output with value in it, not BASEChain format
 	if countWithOutput > 2 {
 		return true
 	}
@@ -1131,7 +1131,7 @@ func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
 	return 0, fmt.Errorf("fail to get coinbase value")
 }
 
-// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to THORChain
+// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
 	totalTxValue := txIn.GetTotalTransactionValue(common.DOGEAsset, c.asgardAddresses)
 	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
@@ -1150,7 +1150,7 @@ func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (in
 	return int64(confirm), nil
 }
 
-// GetConfirmationCount return the number of blocks the tx need to wait before processing in THORChain
+// GetConfirmationCount return the number of blocks the tx need to wait before processing in BASEChain
 func (c *Client) GetConfirmationCount(txIn types.TxIn) int64 {
 	if len(txIn.TxArray) == 0 {
 		return 0
@@ -1234,7 +1234,7 @@ func (c *Client) ReportSolvency(dogeBlockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.ThorchainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
 	c.lastSolvencyCheckHeight = dogeBlockHeight

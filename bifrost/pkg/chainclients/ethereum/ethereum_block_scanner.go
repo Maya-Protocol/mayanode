@@ -688,7 +688,7 @@ func (e *ETHScanner) getDecimals(token string) (uint64, error) {
 }
 
 // replace the . in symbol to *, and replace the - in symbol to #
-// because . and - had been reserved to use in THORChain symbol
+// because . and - had been reserved to use in BASEChain symbol
 var symbolReplacer = strings.NewReplacer(".", "*", "-", "#", `\u0000`, "", "\u0000", "")
 
 func sanitiseSymbol(symbol string) string {
@@ -725,7 +725,7 @@ func (e *ETHScanner) getSymbol(token string) (string, error) {
 	return sanitiseSymbol(symbol), nil
 }
 
-// isToValidContractAddress this method make sure the transaction to address is to THORChain router or a whitelist address
+// isToValidContractAddress this method make sure the transaction to address is to BASEChain router or a whitelist address
 func (e *ETHScanner) isToValidContractAddress(addr *ecommon.Address, includeWhiteList bool) bool {
 	// get the smart contract used by thornode
 	contractAddresses := e.pubkeyMgr.GetContracts(common.ETHChain)
@@ -774,7 +774,7 @@ func (e *ETHScanner) getTokenMeta(token string) (types.TokenMeta, error) {
 	return tokenMeta, nil
 }
 
-// convertAmount will convert the amount to 1e8 , the decimals used by THORChain
+// convertAmount will convert the amount to 1e8 , the decimals used by BASEChain
 func (e *ETHScanner) convertAmount(token string, amt *big.Int) cosmos.Uint {
 	if IsETH(token) {
 		return cosmos.NewUintFromBigInt(amt).QuoUint64(common.One * 100)
@@ -795,7 +795,7 @@ func (e *ETHScanner) convertAmount(token string, amt *big.Int) cosmos.Uint {
 	return cosmos.NewUintFromBigInt(amt).QuoUint64(common.One * 100)
 }
 
-// return value 0 means use the default value which is common.THORChainDecimals, use 1e8 as precision
+// return value 0 means use the default value which is common.BASEChainDecimals, use 1e8 as precision
 func (e *ETHScanner) getTokenDecimalsForBASEChain(token string) int64 {
 	if IsETH(token) {
 		return 0
@@ -807,7 +807,7 @@ func (e *ETHScanner) getTokenDecimalsForBASEChain(token string) int64 {
 	if tokenMeta.IsEmpty() {
 		return 0
 	}
-	// when the token's precision is more than THORChain , that's fine , just use THORChainDecimals
+	// when the token's precision is more than BASEChain , that's fine , just use BASEChainDecimals
 	if tokenMeta.Decimal >= common.BASEChainDecimals {
 		return 0
 	}

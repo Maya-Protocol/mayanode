@@ -10,7 +10,7 @@ import (
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 var (
@@ -23,7 +23,7 @@ var (
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
-	THORChain  = Chain("THOR")
+	BASEChain  = Chain("THOR")
 	GAIAChain  = Chain("GAIA")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
@@ -113,7 +113,7 @@ func (c Chain) GetGasAsset() Asset {
 		return DOGEAsset
 	case ETHChain:
 		return ETHAsset
-	case THORChain:
+	case BASEChain:
 		return RUNEAsset
 	case GAIAChain:
 		return ATOMAsset
@@ -123,10 +123,10 @@ func (c Chain) GetGasAsset() Asset {
 }
 
 // GetGasAssetDecimal for the gas asset of given chain , what kind of precision it is using
-// THORChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
+// BASEChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case BASEChain, THORChain:
+	case BASEChain, BASEChain:
 		return 8
 	case GAIAChain:
 		return 6
@@ -152,7 +152,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case THORChain:
+		case BASEChain:
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
@@ -174,7 +174,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case THORChain:
+		case BASEChain:
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
@@ -196,7 +196,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "saztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case THORChain:
+		case BASEChain:
 			return "sthor"
 		case ETHChain:
 			return "0x"
@@ -215,7 +215,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "aztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case THORChain:
+		case BASEChain:
 			return "thor"
 		case GAIAChain:
 			return "cosmos"
@@ -246,7 +246,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 		return cosmos.NewUint(10_000)
 	case DOGEChain:
 		return cosmos.NewUint(100_000_000)
-	case ETHChain, BNBChain, THORChain, AZTECChain:
+	case ETHChain, BNBChain, BASEChain, AZTECChain:
 		return cosmos.NewUint(0)
 	default:
 		return cosmos.NewUint(0)

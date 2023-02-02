@@ -21,7 +21,7 @@ type QueryResLastBlockHeights struct {
 
 // String implement fmt.Stringer return a string representation of QueryResLastBlockHeights
 func (h QueryResLastBlockHeights) String() string {
-	return fmt.Sprintf("Chain: %d, Signed: %d, THORChain: %d", h.LastChainHeight, h.LastSignedHeight, h.Thorchain)
+	return fmt.Sprintf("Chain: %d, Signed: %d, BASEChain: %d", h.LastChainHeight, h.LastSignedHeight, h.Thorchain)
 }
 
 // QueryQueue a struct store the total outstanding out items

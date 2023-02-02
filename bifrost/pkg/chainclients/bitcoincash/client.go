@@ -48,7 +48,7 @@ const (
 	BlockCacheSize      = 144
 	MaximumConfirmation = 99999999
 	MaxAsgardAddresses  = 100
-	// EstimateAverageTxSize for THORChain the estimate tx size is hard code to 250 here , as most of time it will spend 1 input, have 3 output
+	// EstimateAverageTxSize for BASEChain the estimate tx size is hard code to 250 here , as most of time it will spend 1 input, have 3 output
 	EstimateAverageTxSize = 1500
 	DefaultCoinbaseValue  = 6.25
 	MaxMempoolScanPerTry  = 500
@@ -102,7 +102,7 @@ func NewClient(thorKeys *thorclient.Keys, cfg config.ChainConfiguration, server 
 	}
 	thorPrivateKey, err := thorKeys.GetPrivateKey()
 	if err != nil {
-		return nil, fmt.Errorf("fail to get THORChain private key: %w", err)
+		return nil, fmt.Errorf("fail to get BASEChain private key: %w", err)
 	}
 
 	bchPrivateKey, err := getBCHPrivateKey(thorPrivateKey)
@@ -641,7 +641,7 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 	}
 	if c.IsBlockScannerHealthy() {
 		if err := c.ReportSolvency(height); err != nil {
-			c.logger.Err(err).Msg("fail to send solvency to THORChain")
+			c.logger.Err(err).Msg("fail to send solvency to BASEChain")
 		}
 	}
 	txIn.Count = strconv.Itoa(len(txIn.TxArray))
@@ -923,7 +923,7 @@ func (c *Client) ignoreTx(tx *btcjson.TxRawResult) bool {
 	if countWithOutput == 0 {
 		return true
 	}
-	// there are more than two output with value in it, not THORChain format
+	// there are more than two output with value in it, not BASEChain format
 	if countWithOutput > 2 {
 		return true
 	}
@@ -1082,7 +1082,7 @@ func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
 	return 0, fmt.Errorf("fail to get coinbase value")
 }
 
-// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to THORChain
+// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
 	totalTxValue := txIn.GetTotalTransactionValue(common.BCHAsset, c.asgardAddresses)
 	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
@@ -1181,7 +1181,7 @@ func (c *Client) ReportSolvency(bchBlockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.ThorchainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
 	c.lastSolvencyCheckHeight = bchBlockHeight

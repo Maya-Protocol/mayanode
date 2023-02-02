@@ -11,7 +11,7 @@ import (
 )
 
 // LeaveHandler a handler to process leave request
-// if an operator of THORChain node would like to leave and get their bond back , they have to
+// if an operator of BASEChain node would like to leave and get their bond back , they have to
 // send a Leave request through Binance Chain
 type LeaveHandler struct {
 	mgr Manager

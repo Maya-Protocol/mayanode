@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // Sign an array of bytes.

@@ -92,7 +92,7 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
 	blockScanner := CosmosBlockScanner{cfg: cfg}
 
 	blockScanner.updateGasCache(&MockFeeTx{
@@ -156,7 +156,7 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
 	mockRPC := NewMockTmServiceClient()
 
 	blockScanner := CosmosBlockScanner{
@@ -172,7 +172,7 @@ func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
 	mockTmServiceClient := NewMockTmServiceClient()
 	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
@@ -206,7 +206,7 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 		tmService: mockTmServiceClient,
 		txService: rpcClient,
 		cdc:       cdc,
-		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.THORChain.String()).Logger(),
+		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.BASEChain.String()).Logger(),
 	}
 
 	block, err := blockScanner.GetBlock(1)

@@ -80,9 +80,9 @@ func (tx TxOutItem) Equals(tx2 TxOutItem) bool {
 	return true
 }
 
-// TxArrayItem used to represent the tx out item coming from THORChain, there is little difference between TxArrayItem
+// TxArrayItem used to represent the tx out item coming from BASEChain, there is little difference between TxArrayItem
 // and TxOutItem defined above , only Coin <-> Coins field are different.
-// TxArrayItem from THORChain has Coin , which only have a single coin
+// TxArrayItem from BASEChain has Coin , which only have a single coin
 // TxOutItem used in bifrost need to support Coins , because when Yggdrasil return , it send all the coins back to asgard
 // using multisend
 type TxArrayItem struct {

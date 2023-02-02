@@ -374,7 +374,7 @@ func (b *BinanceBlockScanner) FetchTxs(height int64) (stypes.TxIn, error) {
 	}
 	if b.solvencyReporter != nil {
 		if err := b.solvencyReporter(height); err != nil {
-			b.logger.Err(err).Msg("fail to report solvency to THORChain")
+			b.logger.Err(err).Msg("fail to report solvency to BASEChain")
 		}
 	}
 	return txIn, nil

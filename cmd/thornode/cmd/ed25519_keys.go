@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	DefaultEd25519KeyName           = `THORChain-ED25519`
+	DefaultEd25519KeyName           = `BASEChain-ED25519`
 	ThorchainDefaultBIP39PassPhrase = "thorchain"
 	BIP44Prefix                     = "44'/931'/"
 	PartialPath                     = "0'/0/0"

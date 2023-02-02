@@ -24,14 +24,14 @@ import (
 	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
 	"google.golang.org/grpc"
 
-	"gitlab.com/thorchain/thornode/bifrost/blockscanner"
-	"gitlab.com/thorchain/thornode/bifrost/config"
-	"gitlab.com/thorchain/thornode/bifrost/metrics"
-	"gitlab.com/thorchain/thornode/bifrost/pkg/chainclients/gaia/wasm"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient"
-	"gitlab.com/thorchain/thornode/bifrost/thorclient/types"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia/wasm"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -265,7 +265,7 @@ func (c *CosmosBlockScanner) updateGasFees(height int64) error {
 			Str("tx", feeTx.String()).
 			Uint64("fee", gasFee.Uint64()).
 			Int64("height", height).
-			Msg("sent network fee to THORChain")
+			Msg("sent network fee to BASEChain")
 	}
 
 	return nil
@@ -342,7 +342,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 					}
 					gasFees = append(gasFees, cCoin)
 				}
-				// THORChain only supports gas paid in ATOM, if gas is paid in another asset
+				// BASEChain only supports gas paid in ATOM, if gas is paid in another asset
 				// then fake gas as `0.000001 ATOM`, the fee is not used but cannot be empty
 				if gasFees.IsEmpty() {
 					gasFees = append(gasFees, common.NewCoin(c.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1)))
@@ -394,7 +394,7 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	}
 
 	if err := c.solvencyReporter(height); err != nil {
-		c.logger.Err(err).Msg("fail to send solvency to THORChain")
+		c.logger.Err(err).Msg("fail to send solvency to BASEChain")
 	}
 
 	return txIn, nil

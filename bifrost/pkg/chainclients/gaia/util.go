@@ -12,8 +12,8 @@ import (
 	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/gogo/protobuf/jsonpb"
 	"github.com/gogo/protobuf/proto"
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 	grpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
@@ -68,7 +68,7 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 		return common.NoCoin, fmt.Errorf("asset does not exist / not whitelisted by client")
 	}
 
-	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.GAIAChain.String(), cosmosAsset.THORChainSymbol))
+	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.GAIAChain.String(), cosmosAsset.BASEChainSymbol))
 	if err != nil {
 		return common.NoCoin, fmt.Errorf("invalid thorchain asset: %w", err)
 	}
@@ -76,13 +76,13 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 	decimals := cosmosAsset.CosmosDecimals
 	amount := c.Amount.BigInt()
 	var exp big.Int
-	// Decimals are more than native THORChain, so divide...
-	if decimals > common.THORChainDecimals {
-		decimalDiff := int64(decimals - common.THORChainDecimals)
+	// Decimals are more than native BASEChain, so divide...
+	if decimals > common.BASEChainDecimals {
+		decimalDiff := int64(decimals - common.BASEChainDecimals)
 		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.THORChainDecimals {
-		// Decimals are less than native THORChain, so multiply...
-		decimalDiff := int64(common.THORChainDecimals - decimals)
+	} else if decimals < common.BASEChainDecimals {
+		// Decimals are less than native BASEChain, so multiply...
+		decimalDiff := int64(common.BASEChainDecimals - decimals)
 		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
 	}
 	return common.Coin{
@@ -101,13 +101,13 @@ func fromThorchainToCosmos(coin common.Coin) (cosmos.Coin, error) {
 	decimals := asset.CosmosDecimals
 	amount := coin.Amount.BigInt()
 	var exp big.Int
-	if decimals > common.THORChainDecimals {
-		// Decimals are more than native THORChain, so multiply...
-		decimalDiff := int64(decimals - common.THORChainDecimals)
+	if decimals > common.BASEChainDecimals {
+		// Decimals are more than native BASEChain, so multiply...
+		decimalDiff := int64(decimals - common.BASEChainDecimals)
 		amount.Mul(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
-	} else if decimals < common.THORChainDecimals {
-		// Decimals are less than native THORChain, so divide...
-		decimalDiff := int64(common.THORChainDecimals - decimals)
+	} else if decimals < common.BASEChainDecimals {
+		// Decimals are less than native BASEChain, so divide...
+		decimalDiff := int64(common.BASEChainDecimals - decimals)
 		amount.Quo(amount, exp.Exp(big.NewInt(10), big.NewInt(decimalDiff), nil))
 	}
 	return cosmos.NewCoin(asset.CosmosDenom, ctypes.NewIntFromBigInt(amount)), nil

@@ -66,7 +66,7 @@ THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 BLOCK_SCANNER_BACKOFF="${BLOCK_SCANNER_BACKOFF:=5s}"
 . "$(dirname "$0")/core.sh"
 "$(dirname "$0")/wait-for-thorchain-api.sh" "$CHAIN_API" "MAYAChain"
-"$(dirname "$0")/wait-for-thorchain-api.sh" "$THOR_API" "THORChain"
+"$(dirname "$0")/wait-for-thorchain-api.sh" "$THOR_API" "BASEChain"
 
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 

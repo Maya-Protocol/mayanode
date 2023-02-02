@@ -3,7 +3,7 @@ package gaia
 import (
 	"sync"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type CosmosMetadata struct {

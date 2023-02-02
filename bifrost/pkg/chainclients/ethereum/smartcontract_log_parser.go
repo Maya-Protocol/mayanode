@@ -143,8 +143,8 @@ func (scp *SmartContractLogParser) parseTransferAllowanceEvent(log etypes.Log) (
 	return event, nil
 }
 
-// THORChainRouterTransferOutAndCall represents a TransferOutAndCall event raised by the THORChainRouter contract.
-type THORChainRouterTransferOutAndCall struct {
+// BASEChainRouterTransferOutAndCall represents a TransferOutAndCall event raised by the BASEChainRouter contract.
+type BASEChainRouterTransferOutAndCall struct {
 	Vault        ecommon.Address
 	Target       ecommon.Address
 	Amount       *big.Int
@@ -155,9 +155,9 @@ type THORChainRouterTransferOutAndCall struct {
 }
 
 // ParseTransferOutAndCall is a log parse operation binding the contract event 0xbda904e26adea40cc083dc36e80fde1641dfdd8b9a035c44022a43e713f73d36.
-func (scp *SmartContractLogParser) ParseTransferOutAndCall(log etypes.Log) (*THORChainRouterTransferOutAndCall, error) {
+func (scp *SmartContractLogParser) ParseTransferOutAndCall(log etypes.Log) (*BASEChainRouterTransferOutAndCall, error) {
 	const TransferOutAndCallEventName = "TransferOutAndCall"
-	event := new(THORChainRouterTransferOutAndCall)
+	event := new(BASEChainRouterTransferOutAndCall)
 	if err := scp.unpackVaultLog(event, TransferOutAndCallEventName, log); err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (scp *SmartContractLogParser) getTxInItem(logs []*etypes.Log, txInItem *typ
 	}
 	isVaultTransfer := false
 	for _, item := range logs {
-		// only events produced by THORChain router is processed
+		// only events produced by BASEChain router is processed
 		if !scp.addressValidator(&item.Address, false) {
 			continue
 		}

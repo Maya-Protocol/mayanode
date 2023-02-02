@@ -1,7 +1,7 @@
 package types
 
 const (
-	// ModuleName name of THORChain module
+	// ModuleName name of BASEChain module
 	ModuleName = "thorchain"
 	// DefaultCodespace is the same as ModuleName
 	DefaultCodespace = ModuleName

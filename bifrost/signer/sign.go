@@ -163,7 +163,7 @@ func (s *Signer) signTransactions() {
 		case <-s.stopChan:
 			return
 		default:
-			// When THORChain is catching up , bifrost might get stale data from thornode , thus it shall pause signing
+			// When BASEChain is catching up , bifrost might get stale data from thornode , thus it shall pause signing
 			catchingUp, err := s.thorchainBridge.IsCatchingUp()
 			if err != nil {
 				s.logger.Error().Err(err).Msg("fail to get thorchain sync status")

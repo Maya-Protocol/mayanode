@@ -75,7 +75,7 @@ func (b *ThorchainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
 	}
 
 	b.m.GetCounter(metrics.TxToThorchainSigned).Inc()
-	// b.logger.Debug().Str("body", string(body)).Msg("broadcast response from THORChain")
+	// b.logger.Debug().Str("body", string(body)).Msg("broadcast response from BASEChain")
 	txHash, err := common.NewTxID(commit.TxHash)
 	if err != nil {
 		return common.BlankTxID, fmt.Errorf("fail to convert txhash: %w", err)
@@ -93,7 +93,7 @@ func (b *ThorchainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
 		// commit code 6 means `unknown request` , which means the tx can't be accepted by thorchain
 		// if that's the case, let's just ignore it and move on
 		if commit.Code != 6 {
-			return txHash, fmt.Errorf("fail to broadcast to THORChain,code:%d, log:%s", commit.Code, commit.RawLog)
+			return txHash, fmt.Errorf("fail to broadcast to BASEChain,code:%d, log:%s", commit.Code, commit.RawLog)
 		}
 	}
 	b.m.GetCounter(metrics.TxToThorchain).Inc()

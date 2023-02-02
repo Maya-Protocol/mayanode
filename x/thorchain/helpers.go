@@ -59,10 +59,10 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 		return nil
 	}
 
-	// for THORChain transactions, create the event before we txout. For other
+	// for BASEChain transactions, create the event before we txout. For other
 	// chains, do it after. The reason for this is we need to make sure the
 	// first event (refund) is created, before we create the outbound events
-	// (second). Because its THORChain, its safe to assume all the coins are
+	// (second). Because its BASEChain, its safe to assume all the coins are
 	// safe to send back. Where as for external coins, we cannot make this
 	// assumption (ie coins we don't have pools for and therefore, don't know
 	// the value of it relative to rune)

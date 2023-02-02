@@ -69,7 +69,7 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 		return common.NoCoin, fmt.Errorf("asset does not exist / not whitelisted by client")
 	}
 
-	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.THORChain.String(), cosmosAsset.THORChainSymbol))
+	thorAsset, err := common.NewAsset(fmt.Sprintf("%s.%s", common.BASEChain.String(), cosmosAsset.BASEChainSymbol))
 	if err != nil {
 		return common.NoCoin, fmt.Errorf("invalid thorchain asset: %w", err)
 	}

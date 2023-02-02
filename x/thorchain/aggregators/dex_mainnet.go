@@ -6,7 +6,7 @@ package aggregators
 import (
 	"github.com/blang/semver"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 func DexAggregators(version semver.Version) []Aggregator {

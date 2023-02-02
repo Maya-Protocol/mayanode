@@ -240,7 +240,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomBaseAddress(), standbyNodeAccount, amt)
 	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), lp.AssetAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
-	errCheck(c, err, "bonding address is NOT a THORChain address")
+	errCheck(c, err, "bonding address is NOT a BASEChain address")
 
 	// try to bond with a valid additional bond provider
 	bp := NewBondProviders(standbyNA)

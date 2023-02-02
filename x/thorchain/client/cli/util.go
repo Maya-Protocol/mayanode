@@ -8,7 +8,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/spf13/cobra"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type SignedMsg struct {
@@ -20,7 +20,7 @@ type SignedMsg struct {
 func GetUtilCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:                        "util",
-		Short:                      "Utility commands for the THORChain module",
+		Short:                      "Utility commands for the BASEChain module",
 		DisableFlagParsing:         true,
 		SuggestionsMinimumDistance: 2,
 		RunE:                       client.ValidateCmd,

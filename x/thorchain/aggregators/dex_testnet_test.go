@@ -4,7 +4,7 @@ import (
 	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/thorchain/thornode/common"
+	"gitlab.com/mayachain/thornode/common"
 )
 
 type DexAggregatorTestnetSuite struct{}

@@ -301,7 +301,7 @@ func (ymgr YggMgrV79) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coin
 
 // shoudFundYggdrasil  make sure asgard and the yggdrasil is using the same contract for the given chain.
 // in a scenario that when contract get updated , all yggdrasil vaults will have to return their fund from old contract to
-// new contract , once that happen and detected by THORChain, yggdrasil vault's smart contract will be updated to the new address
+// new contract , once that happen and detected by BASEChain, yggdrasil vault's smart contract will be updated to the new address
 // if there are different , means yggdrasil didn't transfer their fund from old control to new one
 // thus asgard should not send yggdrasil fund for the chain
 func (ymgr YggMgrV79) shouldFundYggdrasil(ctx cosmos.Context, asgard, ygg Vault, chain common.Chain) bool {

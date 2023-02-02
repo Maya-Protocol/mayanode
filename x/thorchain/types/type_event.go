@@ -9,7 +9,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
-// all event types support by THORChain
+// all event types support by BASEChain
 const (
 	AddLiquidityEventType      = "add_liquidity"
 	BondEventType              = "bond"

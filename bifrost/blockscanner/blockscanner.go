@@ -171,7 +171,7 @@ func (b *BlockScanner) isChainPaused() bool {
 	}
 	thorHeight, err = b.thorchainBridge.GetBlockHeight()
 	if err != nil {
-		b.logger.Error().Err(err).Msg("fail to get THORChain block height")
+		b.logger.Error().Err(err).Msg("fail to get BASEChain block height")
 	}
 
 	if nodeHaltHeight > 0 && thorHeight < nodeHaltHeight {
@@ -268,7 +268,7 @@ func (b *BlockScanner) scanBlocks() {
 // FetchLastHeight retrieves the last height to start scanning blocks from on startup
 //  1. Check if we have a height specified in config AND
 //     its higher than the block scanner storage one, use that
-//  2. Get the last observed height from THORChain if available
+//  2. Get the last observed height from BASEChain if available
 //  3. Use block scanner storage if > 0
 //  4. Fetch last height from the chain itself
 func (b *BlockScanner) FetchLastHeight() (int64, error) {

@@ -56,7 +56,7 @@ const (
 	THORNameEndpoint         = "/thorchain/thorname/%s"
 )
 
-// ThorchainBridge will be used to send tx to THORChain
+// ThorchainBridge will be used to send tx to BASEChain
 type ThorchainBridge struct {
 	logger        zerolog.Logger
 	cfg           config.ClientConfiguration
@@ -490,14 +490,14 @@ func (b *ThorchainBridge) RagnarokInProgress() (bool, error) {
 func (b *ThorchainBridge) GetThorchainVersion() (semver.Version, error) {
 	buf, s, err := b.getWithPath(ChainVersionEndpoint)
 	if err != nil {
-		return semver.Version{}, fmt.Errorf("fail to get THORChain version: %w", err)
+		return semver.Version{}, fmt.Errorf("fail to get BASEChain version: %w", err)
 	}
 	if s != http.StatusOK {
 		return semver.Version{}, fmt.Errorf("unexpected status code: %d", s)
 	}
 	var version stypes.QueryVersion
 	if err := json.Unmarshal(buf, &version); err != nil {
-		return semver.Version{}, fmt.Errorf("fail to unmarshal THORChain version : %w", err)
+		return semver.Version{}, fmt.Errorf("fail to unmarshal BASEChain version : %w", err)
 	}
 	return version.Current, nil
 }
@@ -566,7 +566,7 @@ func (b *ThorchainBridge) GetContractAddress() ([]PubKeyContractAddressPair, err
 	return result, nil
 }
 
-// GetPools get pools from THORChain
+// GetPools get pools from BASEChain
 func (b *ThorchainBridge) GetPools() (stypes.Pools, error) {
 	buf, s, err := b.getWithPath(PoolsEndpoint)
 	if err != nil {
@@ -582,7 +582,7 @@ func (b *ThorchainBridge) GetPools() (stypes.Pools, error) {
 	return pools, nil
 }
 
-// GetTHORName get THORName from THORChain
+// GetTHORName get THORName from BASEChain
 func (b *ThorchainBridge) GetTHORName(name string) (stypes.THORName, error) {
 	p := fmt.Sprintf(THORNameEndpoint, name)
 	buf, s, err := b.getWithPath(p)

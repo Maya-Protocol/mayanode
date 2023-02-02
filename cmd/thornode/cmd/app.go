@@ -1,3 +1,3 @@
 package cmd
 
-const appName = "THORChain"
+const appName = "BASEChain"

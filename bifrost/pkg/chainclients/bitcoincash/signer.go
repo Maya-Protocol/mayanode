@@ -303,7 +303,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, err
 	totalSize := c.estimateTxSize(tx.Memo, txes)
 
 	// bitcoind has a default rule max fee rate should less than 0.1 BCH / kb
-	// the MaxGas coming from THORChain doesn't follow this rule , thus the MaxGas might be over the limit
+	// the MaxGas coming from BASEChain doesn't follow this rule , thus the MaxGas might be over the limit
 	// as such , signer need to double check, if the MaxGas is over the limit , just pay the limit
 	// the rest paid to customer to make sure the total doesn't change
 
@@ -425,7 +425,7 @@ func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int6
 			txID, err := c.bridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 			if err != nil {
 				c.logger.Error().Err(err).Msg("fail to post keysign failure to thorchain")
-				return fmt.Errorf("fail to post keysign failure to THORChain: %w", err)
+				return fmt.Errorf("fail to post keysign failure to BASEChain: %w", err)
 			}
 			c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to thorchain")
 		}
@@ -546,7 +546,7 @@ func (c *Client) consolidateUTXOs() {
 			c.logger.Err(err).Msgf("fail to get BCH address for pubkey:%s", vault.PubKey)
 			continue
 		}
-		// THORChain usually pay 1.5 of the last observed fee rate
+		// BASEChain usually pay 1.5 of the last observed fee rate
 		feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
 		amt, err := bchutil.NewAmount(total)
 		if err != nil {
@@ -567,7 +567,7 @@ func (c *Client) consolidateUTXOs() {
 		}
 		height, err := c.bridge.GetBlockHeight()
 		if err != nil {
-			c.logger.Err(err).Msg("fail to get THORChain block height")
+			c.logger.Err(err).Msg("fail to get BASEChain block height")
 			continue
 		}
 		rawTx, err := c.SignTx(txOutItem, height)

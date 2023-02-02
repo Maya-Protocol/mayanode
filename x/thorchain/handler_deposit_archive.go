@@ -13,12 +13,12 @@ import (
 )
 
 func (h DepositHandler) handleV67(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
-	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltTHORChain")
+	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltBASEChain")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
 	}
 	if haltHeight > 0 && common.BlockHeight(ctx) > haltHeight {
-		return nil, fmt.Errorf("mimir has halted THORChain transactions")
+		return nil, fmt.Errorf("mimir has halted BASEChain transactions")
 	}
 
 	nativeTxFee, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
@@ -33,7 +33,7 @@ func (h DepositHandler) handleV67(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 
 	coins, err := msg.Coins.Native()
 	if err != nil {
-		return nil, ErrInternal(err, "coins are native to THORChain")
+		return nil, ErrInternal(err, "coins are native to BASEChain")
 	}
 
 	totalCoins := cosmos.NewCoins(gasFee).Add(coins...)

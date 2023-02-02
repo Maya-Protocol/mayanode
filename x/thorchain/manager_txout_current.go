@@ -120,7 +120,7 @@ func (tos *TxOutStorageV88) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi
 	}
 
 	// blacklist binance exchange as an outbound destination. This is because
-	// the format of THORChain memos are NOT compatible with the memo
+	// the format of BASEChain memos are NOT compatible with the memo
 	// requirements of binance inbound transactions.
 	blacklist := []string{
 		"bnb136ns6lfw4zs5hg4n85vdthaad7hq5m4gtkgf23", // binance CEX address
@@ -297,7 +297,7 @@ func (tos *TxOutStorageV88) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 				tx := voter.GetTx(activeNodeAccounts)
 
 				// collect yggdrasil pools is going to get a list of yggdrasil
-				// vault that THORChain can used to send out fund
+				// vault that BASEChain can used to send out fund
 				yggs, err = tos.collectYggdrasilPools(ctx, tx, toi.Chain.GetGasAsset())
 				if err != nil {
 					return nil, fmt.Errorf("fail to collect yggdrasil pool: %w", err)
@@ -654,7 +654,7 @@ func (tos *TxOutStorageV88) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxO
 		toi.ModuleName = AsgardName
 	}
 
-	// mint if we're sending from THORChain module
+	// mint if we're sending from BASEChain module
 	if toi.ModuleName == ModuleName {
 		if err := tos.keeper.MintToModule(ctx, toi.ModuleName, toi.Coin); err != nil {
 			return fmt.Errorf("fail to mint coins during txout: %w", err)
@@ -719,7 +719,7 @@ func (tos *TxOutStorageV88) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxO
 	return nil
 }
 
-// collectYggdrasilPools is to get all the yggdrasil vaults , that THORChain can used to send out fund
+// collectYggdrasilPools is to get all the yggdrasil vaults , that BASEChain can used to send out fund
 func (tos *TxOutStorageV88) collectYggdrasilPools(ctx cosmos.Context, tx ObservedTx, gasAsset common.Asset) (Vaults, error) {
 	// collect yggdrasil pools
 	var vaults Vaults
