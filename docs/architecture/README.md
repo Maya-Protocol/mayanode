@@ -37,8 +37,6 @@ None
 
 ### Accepted
 
-Example:
-
 None
 
 ### Deprecated
@@ -51,5 +49,8 @@ None
 
 ### Proposed
 
-- [001 - ThorChat](./adr-001-thorchat.md)
-- [002 - Remove Yggdrasil Vaults](./adr-002-removeyggvaults.md)
+None
+
+### On Pause
+
+None

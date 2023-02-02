@@ -9,7 +9,6 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/hashicorp/go-multierror"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -165,14 +164,18 @@ func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault)
 func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.90.0")):
-		return refundBondV90(ctx, tx, acc, nodeAcc, mgr)
+	case version.GTE(semver.MustParse("1.92.0")):
+		return refundBondV92(ctx, tx, acc, amt, nodeAcc, mgr)
+	case version.GTE(semver.MustParse("1.88.0")):
+		return refundBondV88(ctx, tx, acc, amt, nodeAcc, mgr)
+	case version.GTE(semver.MustParse("0.81.0")):
+		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
 	default:
 		return errBadVersion
 	}
 }
 
-func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -183,6 +186,15 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	if nodeAcc.Status == NodeReady {
 		ctx.Logger().Info("node ready, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
+	}
+
+	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
+	}
+
+	if amt.IsZero() || amt.GT(nodeBond) {
+		amt = nodeAccBond
 	}
 
 	ygg := Vault{}
@@ -208,16 +220,12 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return fmt.Errorf("fail to get total ygg value in RUNE: %w", err)
 	}
 
-	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
-	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
-	}
-
 	if nodeBond.LT(yggRune) {
 		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeBond)
 	}
-	// slashing 1.5 * yggdrasil remains
-	slashRune := yggRune.MulUint64(3).QuoUint64(2)
+	// slash yggdrasil remains
+	penaltyPts := fetchConfigInt64(ctx, mgr, constants.SlashPenalty)
+	slashRune := common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), yggRune)
 	if slashRune.GT(nodeBond) {
 		slashRune = nodeBond
 	}
@@ -267,6 +275,11 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 			}
 		}
 
+		nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, amt)
+	} else {
+		// if it get into here that means the node account doesn't have any bond left after slash.
+		// which means the real slashed RUNE could be the bond they have before slash
+		slashRune = bondBeforeSlash
 	}
 
 	if nodeAcc.RequestedToLeave {
@@ -280,6 +293,11 @@ func refundBondV90(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 	}
 	if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
+	}
+
+	if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
+		ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
+		return err
 	}
 
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed

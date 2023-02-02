@@ -10,6 +10,7 @@ import (
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
+	"gitlab.com/thorchain/thornode/common/cosmos"
 )
 
 var (
@@ -23,6 +24,7 @@ var (
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
 	THORChain  = Chain("THOR")
+	GAIAChain  = Chain("GAIA")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -113,6 +115,8 @@ func (c Chain) GetGasAsset() Asset {
 		return ETHAsset
 	case THORChain:
 		return RUNEAsset
+	case GAIAChain:
+		return ATOMAsset
 	default:
 		return EmptyAsset
 	}
@@ -122,10 +126,10 @@ func (c Chain) GetGasAsset() Asset {
 // THORChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case THORChain:
+	case BASEChain, THORChain:
 		return 8
-	case BASEChain:
-		return 8
+	case GAIAChain:
+		return 6
 	default:
 		return cosmos.DefaultCoinDecimals
 	}
@@ -150,6 +154,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return btypes.TestNetwork.Bech32Prefixes()
 		case THORChain:
 			return "tthor"
+		case GAIAChain:
+			return "cosmos"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -170,6 +176,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return btypes.TestNetwork.Bech32Prefixes()
 		case THORChain:
 			return "tthor"
+		case GAIAChain:
+			return "cosmos"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -209,6 +217,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
 			return "thor"
+		case GAIAChain:
+			return "cosmos"
 		case ETHChain:
 			return "0x"
 		case BASEChain:

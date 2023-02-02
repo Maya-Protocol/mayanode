@@ -128,10 +128,6 @@
         {
           "address": "cosmos17xpfvakm2amg962yls6f84z3kell8c5lserqta",
           "coins": [{ "amount": "205", "denom": "stake" }]
-        },
-        {
-          "address": "cosmos1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjslkaex",
-          "coins": [{ "amount": "150000000000000", "denom": "uatom" }]
         }
       ],
       "denom_metadata": [],

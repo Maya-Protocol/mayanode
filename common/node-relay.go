@@ -7,7 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	io "io"
+	"io/ioutil"
 	"net/http"
 	"os"
 	"strings"
@@ -44,7 +44,7 @@ func (n *NodeRelay) fetchUUID() error {
 		return err
 	}
 	// We Read the response body on the line below.
-	body, err := io.ReadAll(resp.Body)
+	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		return err
 	}
@@ -60,23 +60,14 @@ func (n *NodeRelay) fetchUUID() error {
 }
 
 func (n *NodeRelay) sign() error {
-	kbs, err := cosmos.GetKeybase(os.Getenv("CHAIN_HOME_FOLDER"))
+
+	sig, pubkey, err := SignBase64([]byte(msg))
 	if err != nil {
 		return err
 	}
 
-	buf := []byte(fmt.Sprintf("%s|%s|%s", n.Msg.UUID, n.Msg.Channel, n.Msg.Text))
-	sig, _, err := kbs.Keybase.Sign(kbs.SignerName, buf)
-	if err != nil {
-		return err
-	}
-
-	info, err := kbs.Keybase.Key(kbs.SignerName)
-	if err != nil {
-		return err
-	}
-	n.PubKey = base64.StdEncoding.EncodeToString(info.GetPubKey().Bytes())
-	n.Signature = base64.StdEncoding.EncodeToString(sig)
+	n.PubKey = pubkey
+	n.Signature = sig
 
 	return nil
 }
@@ -104,7 +95,7 @@ func (n *NodeRelay) Broadcast() (string, error) {
 	}
 	defer resp.Body.Close()
 	// Read the response body
-	body, err := io.ReadAll(resp.Body)
+	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
 	}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/common"
@@ -225,6 +224,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
 	c.Assert(err, IsNil)
 	na.Status = NodeStandby
+	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
@@ -288,6 +288,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	na.RequestedToLeave = true
+	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)

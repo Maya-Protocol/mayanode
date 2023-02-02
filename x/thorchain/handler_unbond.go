@@ -79,6 +79,7 @@ func (h UnBondHandler) validateV88(ctx cosmos.Context, msg MsgUnBond) error {
 
 	var ygg types.Vault
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
+		var err error
 		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -116,15 +117,16 @@ func (h UnBondHandler) validateV88(ctx cosmos.Context, msg MsgUnBond) error {
 func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.90.0")):
-		return h.handleV90(ctx, msg)
+	case version.GTE(semver.MustParse("1.92.0")):
+		return h.handleV92(ctx, msg)
 	case version.GTE(semver.MustParse("0.81.0")):
 		return h.handleV81(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
+func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 	na, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -177,16 +179,17 @@ func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 			return nil
 		}
-		// Get the 1.5x only for verification for unbond.
-		totalRuneValue = totalRuneValue.MulUint64(3).QuoUint64(2)
-		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
-			return err
-		}
-		if totalRuneValue.GT(liquidityBond) {
-			return cosmos.ErrUnknownRequest(fmt.Sprintf("bond %s is less than %s , not allowed", liquidityBond, totalRuneValue))
+		  return ErrInternal(err, "fail to calculate node bond")
 		}
 
+		penaltyPts := fetchConfigInt64(ctx, h.mgr, constants.SlashPenalty)
+		totalRuneValue = common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), totalRuneValue)
+		totalAmountCanBeUnbond := common.SafeSub(naBond, totalRuneValue)
+		if msg.Amount.GT(totalAmountCanBeUnbond) {
+			return cosmos.ErrUnknownRequest(fmt.Sprintf("unbond amount %s is more than %s , not allowed", msg.Amount, totalAmountCanBeUnbond))
+		}
 	}
 
 	bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
@@ -220,6 +223,11 @@ func (h UnBondHandler) handleV90(ctx cosmos.Context, msg MsgUnBond) error {
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
+		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Amount, &na, h.mgr); err != nil {
+			return ErrInternal(err, "fail to unbond")
+		}
+
+		// remove bond provider (if bond is now zero)
 		bondAddr, err := na.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, "fail to refund bond")

@@ -46,6 +46,7 @@ const (
 	StrictBondLiquidityRatio
 	DefaultPoolStatus
 	MaxOutboundAttempts
+	SlashPenalty
 	PauseOnSlashThreshold
 	FailKeygenSlashPoints
 	FailKeysignSlashPoints
@@ -98,11 +99,10 @@ const (
 	IBCReceiveEnabled
 	IBCSendEnabled
 	RagnarokProcessNumOfLPPerIteration
+	SwapOutDexAggregationDisabled
 )
 
 var nameToString = map[ConstantName]string{
-	EmissionCurve:                      "EmissionCurve",
-	IncentiveCurve:                     "IncentiveCurve",
 	BlocksPerDay:                       "BlocksPerDay",
 	BlocksPerYear:                      "BlocksPerYear",
 	OutboundTransactionFee:             "OutboundTransactionFee",
@@ -138,6 +138,7 @@ var nameToString = map[ConstantName]string{
 	StrictBondLiquidityRatio:           "StrictBondLiquidityRatio",
 	DefaultPoolStatus:                  "DefaultPoolStatus",
 	MaxOutboundAttempts:                "MaxOutboundAttempts",
+	SlashPenalty:			"SlashPenalty",
 	PauseOnSlashThreshold:              "PauseOnSlashThreshold",
 	FailKeygenSlashPoints:              "FailKeygenSlashPoints",
 	FailKeysignSlashPoints:             "FailKeysignSlashPoints",

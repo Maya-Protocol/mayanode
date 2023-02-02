@@ -37,6 +37,13 @@ THOR_GRPC_HOST="${THOR_GRPC_HOST:=thorchain:9090}"
 THOR_GRPC_TLS="${THOR_GRPC_TLS:=true}"
 THOR_DISABLED="${THOR_DISABLED:=false}"
 
+# Gaia chain config
+GAIA_HOST="${GAIA_HOST:=gaia-daemon:26657}"
+GAIA_GRPC_HOST="${GAIA_GRPC_HOST:=gaia-daemon:9090}"
+GAIA_GRPC_TLS="${GAIA_GRPC_TLS:=false}"
+GAIA_START_BLOCK_HEIGHT="${GAIA_START_BLOCK_HEIGHT:=0}"
+GAIA_DISABLED="${GAIA_DISABLED:=false}"
+
 # Bitcoin Cash chain config
 BCH_HOST="${BCH_HOST:=bitcoin-cash:18443}"
 BCH_START_BLOCK_HEIGHT="${BCH_START_BLOCK_HEIGHT:=0}"
@@ -196,6 +203,33 @@ echo "{
           \"http_request_write_timeout\": \"30s\",
           \"max_http_request_retry\": 10,
           \"start_block_height\": $THOR_START_BLOCK_HEIGHT,
+          \"db_path\": \"$OBSERVER_PATH\"
+        }
+      },
+     {
+        \"chain_id\": \"GAIA\",
+        \"rpc_host\": \"$GAIA_HOST\",
+        \"cosmos_grpc_host\": \"$GAIA_GRPC_HOST\",
+        \"cosmos_grpc_tls\": $GAIA_GRPC_TLS,
+        \"username\": \"$RPC_USER\",
+        \"password\": \"$RPC_PASSWD\",
+        \"http_post_mode\": 1,
+        \"disable_tls\": 1,
+        \"disabled\":$GAIA_DISABLED,
+        \"block_scanner\": {
+          \"rpc_host\": \"$GAIA_HOST\",
+          \"cosmos_grpc_host\": \"$GAIA_GRPC_HOST\",
+          \"cosmos_grpc_tls\": $GAIA_GRPC_TLS,
+          \"enforce_block_height\": false,
+          \"block_scan_processors\": 1,
+          \"block_height_discover_back_off\": \"$BLOCK_SCANNER_BACKOFF\",
+          \"block_retry_interval\": \"10s\",
+          \"chain_id\": \"GAIA\",
+          \"http_request_timeout\": \"30s\",
+          \"http_request_read_timeout\": \"30s\",
+          \"http_request_write_timeout\": \"30s\",
+          \"max_http_request_retry\": 10,
+          \"start_block_height\": $GAIA_START_BLOCK_HEIGHT,
           \"db_path\": \"$OBSERVER_PATH\"
         }
       },

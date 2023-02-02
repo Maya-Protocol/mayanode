@@ -32,6 +32,8 @@ import (
 
 	"gitlab.com/mayachain/thornode/app"
 	"gitlab.com/mayachain/thornode/app/params"
+
+	"gitlab.com/mayachain/thornode/x/thorchain/client/cli"
 )
 
 // NewRootCmd creates a new root command for simd. It is called once in the
@@ -86,6 +88,7 @@ func initRootCmd(rootCmd *cobra.Command, encodingConfig params.EncodingConfig) {
 		rpc.StatusCommand(),
 		queryCommand(),
 		txCommand(),
+		cli.GetUtilCmd(),
 		keys.Commands(app.DefaultNodeHome(appName)),
 	)
 }

@@ -14,9 +14,9 @@ import (
 	"gitlab.com/mayachain/thornode/constants"
 )
 
-type SlashingV89Suite struct{}
+type SlashingV92Suite struct{}
 
-var _ = Suite(&SlashingV89Suite{})
+var _ = Suite(&SlashingV92Suite{})
 
 type TestSlashingLackKeeper struct {
 	keeper.KVStoreDummy
@@ -195,11 +195,11 @@ func (k *TestDoubleSlashKeeper) DecNodeAccountSlashPoints(ctx cosmos.Context, ad
 	return nil
 }
 
-func (s *SlashingV89Suite) SetUpSuite(_ *C) {
+func (s *SlashingV92Suite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
 
-func (s *SlashingV89Suite) TestObservingSlashing(c *C) {
+func (s *SlashingV92Suite) TestObservingSlashing(c *C) {
 	var err error
 	ctx, k := setupKeeperForTest(c)
 	naActiveAfterTx := GetRandomValidatorNode(NodeActive)
@@ -240,7 +240,7 @@ func (s *SlashingV89Suite) TestObservingSlashing(c *C) {
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 
-	slasher := newSlasherV89(k, NewDummyEventMgr())
+	slasher := newSlasherV92(k, NewDummyEventMgr())
 	// should slash na2 only
 	lackOfObservationPenalty := constAccessor.GetInt64Value(constants.LackOfObservationPenalty)
 	err = slasher.LackObserving(ctx, constAccessor)
@@ -276,7 +276,7 @@ func (s *SlashingV89Suite) TestObservingSlashing(c *C) {
 	c.Assert(slashPoint, Equals, lackOfObservationPenalty)
 }
 
-func (s *SlashingV89Suite) TestLackObservingErrors(c *C) {
+func (s *SlashingV92Suite) TestLackObservingErrors(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	nas := NodeAccounts{
@@ -290,12 +290,12 @@ func (s *SlashingV89Suite) TestLackObservingErrors(c *C) {
 	}
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
-	slasher := newSlasherV89(keeper, NewDummyEventMgr())
+	slasher := newSlasherV92(keeper, NewDummyEventMgr())
 	err := slasher.LackObserving(ctx, constAccessor)
 	c.Assert(err, IsNil)
 }
 
-func (s *SlashingV89Suite) TestNodeSignSlashErrors(c *C) {
+func (s *SlashingV92Suite) TestNodeSignSlashErrors(c *C) {
 	testCases := []struct {
 		name        string
 		condition   func(keeper *TestSlashingLackKeeper)
@@ -388,7 +388,7 @@ func (s *SlashingV89Suite) TestNodeSignSlashErrors(c *C) {
 		}
 		signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 		ctx = ctx.WithBlockHeight(3 + signingTransactionPeriod)
-		slasher := newSlasherV89(keeper, NewDummyEventMgr())
+		slasher := newSlasherV92(keeper, NewDummyEventMgr())
 		item.condition(keeper)
 		if item.shouldError {
 			c.Assert(slasher.LackSigning(ctx, NewDummyMgr()), NotNil)
@@ -398,7 +398,7 @@ func (s *SlashingV89Suite) TestNodeSignSlashErrors(c *C) {
 	}
 }
 
-func (s *SlashingV89Suite) TestNotSigningSlash(c *C) {
+func (s *SlashingV92Suite) TestNotSigningSlash(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(201) // set blockheight
 	txOutStore := NewTxStoreDummy()
@@ -447,7 +447,7 @@ func (s *SlashingV89Suite) TestNotSigningSlash(c *C) {
 	ctx = ctx.WithBlockHeight(3 + signingTransactionPeriod)
 	mgr := NewDummyMgr()
 	mgr.txOutStore = txOutStore
-	slasher := newSlasherV89(keeper, NewDummyEventMgr())
+	slasher := newSlasherV92(keeper, NewDummyEventMgr())
 	c.Assert(slasher.LackSigning(ctx, mgr), IsNil)
 
 	c.Check(keeper.slashPts[na.NodeAddress.String()], Equals, int64(600), Commentf("%+v\n", na))
@@ -463,7 +463,7 @@ func (s *SlashingV89Suite) TestNotSigningSlash(c *C) {
 	c.Assert(keeper.txOut.TxArray[0].OutHash.IsEmpty(), Equals, false)
 }
 
-func (s *SlashingV89Suite) TestNewSlasher(c *C) {
+func (s *SlashingV92Suite) TestNewSlasher(c *C) {
 	nas := NodeAccounts{
 		GetRandomValidatorNode(NodeActive),
 		GetRandomValidatorNode(NodeActive),
@@ -473,11 +473,11 @@ func (s *SlashingV89Suite) TestNewSlasher(c *C) {
 		addrs:    []cosmos.AccAddress{nas[0].NodeAddress},
 		slashPts: make(map[string]int64),
 	}
-	slasher := newSlasherV89(keeper, NewDummyEventMgr())
+	slasher := newSlasherV92(keeper, NewDummyEventMgr())
 	c.Assert(slasher, NotNil)
 }
 
-func (s *SlashingV89Suite) TestDoubleSign(c *C) {
+func (s *SlashingV92Suite) TestDoubleSign(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 
@@ -511,7 +511,7 @@ func (s *SlashingV89Suite) TestDoubleSign(c *C) {
 	c.Assert(calcNodeBond.LT(prevNodeBond), Equals, true, Commentf("%d", calcNodeBond))
 }
 
-func (s *SlashingV89Suite) TestIncreaseDecreaseSlashPoints(c *C) {
+func (s *SlashingV92Suite) TestIncreaseDecreaseSlashPoints(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	na := GetRandomValidatorNode(NodeActive)
@@ -535,16 +535,16 @@ func (s *SlashingV89Suite) TestIncreaseDecreaseSlashPoints(c *C) {
 		network:     NewNetwork(),
 		slashPoints: make(map[string]int64),
 	}
-	slasher := newSlasherV89(keeper, NewDummyEventMgr())
+	slasher := newSlasherV92(keeper, NewDummyEventMgr())
 	addr := GetRandomBech32Addr()
 	slasher.IncSlashPoints(ctx, 1, addr)
 	slasher.DecSlashPoints(ctx, 1, addr)
 	c.Assert(keeper.slashPoints[addr.String()], Equals, int64(0))
 }
 
-func (s *SlashingV89Suite) TestSlashVault(c *C) {
+func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV92(mgr.Keeper(), mgr.EventMgr())
 	// when coins are empty , it should return nil
 	c.Assert(slasher.SlashVaultToLP(ctx, GetRandomPubKey(), common.NewCoins(), mgr), IsNil)
 
@@ -651,53 +651,10 @@ func (s *SlashingV89Suite) TestSlashVault(c *C) {
 	c.Assert(val, Equals, int64(18), Commentf("%d", val))
 }
 
-func (s *SlashingV89Suite) TestAdjustPoolForSlashedAsset(c *C) {
+
+func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
-
-	pool := NewPool()
-	pool.Asset = common.BTCAsset
-	pool.BalanceRune = cosmos.NewUint(1000 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(1000 * common.One)
-	pool.Status = PoolAvailable
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-
-	// runeValue should be value of full coin amount in rune
-	coin := common.NewCoin(common.BTCAsset, cosmos.NewUint(100*common.One))
-	expRuneValue := pool.AssetValueInRune(coin.Amount)
-	runeValue := slasher.adjustPoolForSlashedAsset(ctx, coin, mgr)
-	poolAfter, err := mgr.Keeper().GetPool(ctx, pool.Asset)
-	c.Assert(err, IsNil)
-	c.Assert(runeValue.Uint64(), Equals, expRuneValue.Uint64(), Commentf("%d", runeValue.Uint64()))
-	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Uint64())
-	c.Assert(poolAfter.BalanceAsset.Uint64(), Equals, pool.BalanceAsset.Sub(coin.Amount).Uint64())
-
-	// when coin is more than pool balance, full pool balance should be used
-	pool.BalanceAsset = cosmos.NewUint(50 * common.One)
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-	expRuneValue = pool.AssetValueInRune(pool.BalanceAsset)
-	runeValue = slasher.adjustPoolForSlashedAsset(ctx, coin, mgr)
-	poolAfter, err = mgr.Keeper().GetPool(ctx, pool.Asset)
-	c.Assert(err, IsNil)
-	c.Assert(runeValue.Uint64(), Equals, expRuneValue.Uint64())
-	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Uint64())
-	c.Assert(poolAfter.BalanceAsset.Uint64(), Equals, uint64(0))
-
-	// empty pool should return 0
-	pool.BalanceAsset = cosmos.ZeroUint()
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-	expRuneValue = cosmos.ZeroUint()
-	runeValue = slasher.adjustPoolForSlashedAsset(ctx, coin, mgr)
-	poolAfter, err = mgr.Keeper().GetPool(ctx, pool.Asset)
-	c.Assert(err, IsNil)
-	c.Assert(runeValue.Uint64(), Equals, expRuneValue.Uint64())
-	c.Assert(poolAfter.BalanceRune.Uint64(), Equals, pool.BalanceRune.Uint64())
-	c.Assert(poolAfter.BalanceAsset.Uint64(), Equals, pool.BalanceAsset.Uint64())
-}
-
-func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
-	ctx, mgr := setupManagerForTest(c)
-	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV92(mgr.Keeper(), mgr.EventMgr())
 
 	// create a node
 	node := GetRandomValidatorNode(NodeActive)
@@ -756,7 +713,6 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	})
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 
-	// Setup vault.
 	vault1 := GetRandomVault()
 	vault1.Type = AsgardVault
 	vault1.Status = types2.VaultStatus_ActiveVault
@@ -801,9 +757,34 @@ func (s *SlashingV89Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	val, err = mgr.Keeper().GetMimir(ctx, "HaltBTCChain")
 	c.Assert(err, IsNil)
 	c.Assert(val, Equals, int64(18), Commentf("%d", val))
+
+	// Attempt to slash more than node has, pool should only be deducted what was successfully slashed
+	pool.BalanceRune = cosmos.NewUint(4000 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(4000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	node2 := GetRandomValidatorNode(NodeActive)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node2), IsNil)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, node, cosmos.NewUint(1000*common.One))
+
+	vault = GetRandomYggVault()
+	vault.Status = types2.VaultStatus_ActiveVault
+	vault.PubKey = node.PubKeySet.Secp256k1
+	vault.Membership = []string{
+		node2.PubKeySet.Secp256k1.String(),
+	}
+	vault.Coins = common.NewCoins(
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(4000*common.One)),
+	)
+	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+
+	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(2000*common.One))), mgr)
+	c.Assert(err, IsNil)
+	updatedPool, err := mgr.Keeper().GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
 }
 
-func (s *SlashingV89Suite) TestNeedsNewVault(c *C) {
+func (s *SlashingV92Suite) TestNeedsNewVault(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	inhash := GetRandomTxHash()
@@ -822,7 +803,7 @@ func (s *SlashingV89Suite) TestNeedsNewVault(c *C) {
 	mgr.Keeper().SetObservedTxOutVoter(ctx, voter)
 
 	mgr.Keeper().SetObservedLink(ctx, inhash, outhash)
-	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV92(mgr.Keeper(), mgr.EventMgr())
 
 	c.Check(slasher.needsNewVault(ctx, mgr, 10, 300, 1, inhash, pk), Equals, false)
 	ctx = ctx.WithBlockHeight(600)

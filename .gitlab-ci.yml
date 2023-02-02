@@ -1,4 +1,4 @@
-image: registry.gitlab.com/thorchain/thornode:builder-v3@sha256:cd8a5f569e8978e7fdedb85039ddac3cf19cb5831c4823e9635b69c2b1ff6957
+image: registry.gitlab.com/mayachain/thornode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f
 
 workflow:
   rules:
@@ -119,6 +119,7 @@ smoke-test:
     THOR_BLOCK_TIME: 0.8s
     BLOCK_TIME: 0.8s
     TERRA_BLOCK_TIME: 0.8s
+    GAIA_BLOCK_TIME: 0.8s
     BLOCK_SCANNER_BACKOFF: 0.8s
     ETH_BLOCK_TIME: "0"
   before_script:

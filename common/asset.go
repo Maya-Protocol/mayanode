@@ -3,6 +3,7 @@ package common
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/gogo/protobuf/jsonpb"
@@ -15,6 +16,8 @@ var (
 	EmptyAsset = Asset{Chain: EmptyChain, Symbol: "", Ticker: "", Synth: false}
 	// RUNEAsset RUNE
 	RUNEAsset = Asset{Chain: THORChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
+	// ATOMAsset ATOM
+	ATOMAsset = Asset{Chain: GAIAChain, Symbol: "ATOM", Ticker: "ATOM", Synth: false}
 	// BNBAsset BNB
 	BNBAsset = Asset{Chain: BNBChain, Symbol: "BNB", Ticker: "BNB", Synth: false}
 	// BTCAsset BTC
@@ -170,6 +173,10 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	var assetStr string
 	if err := json.Unmarshal(data, &assetStr); err != nil {
 		return err
+	}
+	if assetStr == "." {
+		*a = EmptyAsset
+		return nil
 	}
 	*a, err = NewAsset(assetStr)
 	return err
