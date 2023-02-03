@@ -12,9 +12,14 @@ rename_imports() {
 }
 
 rename_definitions() {
-  rg BASEChain -l | xargs sed -i 's@BASEChain@BASEChain@g'
-  rg BaseNative -l | xargs sed -i 's@BaseNative@BaseNative@g'
-  rg BaseAsset -l | xargs sed -i 's@BaseAsset@BaseAsset@g'
+  rg THORChain -g '!scripts/*' -g '!*loadchains.go' -g '!common/chain.go' -l | xargs sed -i 's@THORChain@BASEChain@g'
+  rg RuneNative -g '!scripts/*' -l | xargs sed -i 's@RuneNative@BaseNative@g'
+  rg RuneAsset -g '!scripts/*' -l | xargs sed -i 's@RuneAsset@BaseAsset@g'
+  rg GetRandomTHORAddress -l | xargs sed -i 's@GetRandomTHORAddress@GetRandomBaseAddress@g'
+}
+
+rename_tokens() {
+  rg Rune67CAsset -l | xargs sed -i 's@Rune67CAsset@BNBAsset@g'
 }
 
 rename_imports

@@ -32,7 +32,7 @@ func (s EventSuite) TestAddLiqudityEvent(c *C) {
 	evt := NewEventAddLiquidity(
 		common.BNBAsset,
 		cosmos.NewUint(5),
-		GetRandomBASEAssetAddress(),
+		GetRandomBaseAddress(),
 		cosmos.NewUint(5),
 		cosmos.NewUint(5),
 		GetRandomTxHash(),

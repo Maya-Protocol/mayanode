@@ -149,7 +149,7 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomTHORAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, observerAddr)
+	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, observerAddr)
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
@@ -260,7 +260,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
-	msgSwap2 := NewMsgSwap(GetRandomTx(), common.Rune67CAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, GetRandomBech32Addr())
+	msgSwap2 := NewMsgSwap(GetRandomTx(), common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, GetRandomBech32Addr())
 	result, err = handler.Run(ctx, msgSwap2)
 	c.Assert(err, NotNil)
 	c.Assert(err.Error(), Equals, fmt.Sprintf("target asset can't be %s", msgSwap2.TargetAsset.String()))
@@ -411,12 +411,12 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	c.Assert(err, IsNil)
 
 	txIn := NewObservedTx(
-		common.NewTx(GetRandomTxHash(), GetRandomTHORAddress(), GetRandomTHORAddress(),
+		common.NewTx(GetRandomTxHash(), GetRandomBaseAddress(), GetRandomBaseAddress(),
 			common.Coins{
-				common.NewCoin(common.RuneNative, cosmos.NewUint(2000000000)),
+				common.NewCoin(common.BaseNative, cosmos.NewUint(2000000000)),
 			},
 			common.Gas{
-				common.NewCoin(common.RuneNative, cosmos.NewUint(20000000)),
+				common.NewCoin(common.BaseNative, cosmos.NewUint(20000000)),
 			},
 			swapMemo,
 		),
@@ -424,7 +424,7 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 		GetRandomPubKey(), 1,
 	)
 
-	observerAddr, err := GetRandomTHORAddress().AccAddress()
+	observerAddr, err := GetRandomBaseAddress().AccAddress()
 	c.Assert(err, IsNil)
 	msgSwapFromTxIn, err := getMsgSwapFromMemo(m.(SwapMemo), txIn, observerAddr)
 	c.Assert(err, IsNil)

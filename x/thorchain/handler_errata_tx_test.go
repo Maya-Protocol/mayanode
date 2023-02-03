@@ -100,7 +100,7 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerHappyPath(c *C) {
 			Coins: common.Coins{
 				common.NewCoin(common.BaseAsset(), cosmos.NewUint(30*common.One)),
 			},
-			Memo: fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBASEAssetAddress()),
+			Memo: fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBaseAddress()),
 		},
 	}
 	keeper := &TestErrataTxKeeper{

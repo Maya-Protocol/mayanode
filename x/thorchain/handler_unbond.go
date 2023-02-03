@@ -50,8 +50,6 @@ func (h UnBondHandler) validate(ctx cosmos.Context, msg MsgUnBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return h.validateV88(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.validateV81(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -119,8 +117,6 @@ func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
 		return h.handleV92(ctx, msg)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return h.handleV81(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -179,17 +175,6 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 			return nil
 		}
-		naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-		if err != nil {
-		  return ErrInternal(err, "fail to calculate node bond")
-		}
-
-		penaltyPts := fetchConfigInt64(ctx, h.mgr, constants.SlashPenalty)
-		totalRuneValue = common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), totalRuneValue)
-		totalAmountCanBeUnbond := common.SafeSub(naBond, totalRuneValue)
-		if msg.Amount.GT(totalAmountCanBeUnbond) {
-			return cosmos.ErrUnknownRequest(fmt.Sprintf("unbond amount %s is more than %s , not allowed", msg.Amount, totalAmountCanBeUnbond))
-		}
 	}
 
 	bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
@@ -223,7 +208,7 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
-		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Amount, &na, h.mgr); err != nil {
+		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
 
@@ -240,7 +225,7 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 
 			for _, provider := range bp.Providers {
-				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, &na, h.mgr); err != nil {
 					return ErrInternal(err, "fail to unbond")
 				}
 				if err = removeBondAddress(ctx, h.mgr, common.Address(provider.BondAddress.String())); err != nil {
@@ -251,7 +236,7 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 
 		} else {
 
-			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
 			if err = removeBondAddress(ctx, h.mgr, common.Address(msg.BondProviderAddress.String())); err != nil {
@@ -277,7 +262,7 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 		}
 	} else {
-		if err := refundBond(ctx, msg.TxIn, from, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+		if err := refundBond(ctx, msg.TxIn, from, &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
 		if err = removeBondAddress(ctx, h.mgr, common.Address(from.String())); err != nil {

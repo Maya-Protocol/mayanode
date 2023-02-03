@@ -319,7 +319,7 @@ func (s WithdrawSuiteV76) TestCalculateUnsake(c *C) {
 func (WithdrawSuiteV76) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
+	runeAddress := GetRandomBaseAddress()
 	ps := NewWithdrawTestKeeperV76(mgr.Keeper())
 	ps2 := getWithdrawTestKeeperV76(c, ctx, mgr.Keeper(), runeAddress)
 
@@ -483,7 +483,7 @@ func (WithdrawSuiteV76) TestWithdraw(c *C) {
 
 func (WithdrawSuiteV76) TestWithdrawAsym(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
+	runeAddress := GetRandomBaseAddress()
 
 	testCases := []struct {
 		name          string
@@ -558,7 +558,7 @@ func (WithdrawSuiteV76) TestWithdrawPendingRuneOrAsset(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	lp := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomBASEAssetAddress(),
+		RuneAddress:        GetRandomBaseAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -585,7 +585,7 @@ func (WithdrawSuiteV76) TestWithdrawPendingRuneOrAsset(c *C) {
 
 	lp1 := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomBASEAssetAddress(),
+		RuneAddress:        GetRandomBaseAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,

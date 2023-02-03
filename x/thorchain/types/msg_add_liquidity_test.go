@@ -14,14 +14,14 @@ var _ = Suite(&MsgAddLiquiditySuite{})
 func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 	addr := GetRandomBech32Addr()
 	c.Check(addr.Empty(), Equals, false)
-	runeAddress := GetRandomBASEAssetAddress()
+	runeAddress := GetRandomBaseAddress()
 	assetAddress := GetRandomBNBAddress()
 	txID := GetRandomTxHash()
 	c.Check(txID.IsEmpty(), Equals, false)
 	tx := common.NewTx(
 		txID,
 		runeAddress,
-		GetRandomBASEAssetAddress(),
+		GetRandomBaseAddress(),
 		common.Coins{
 			common.NewCoin(common.BTCAsset, cosmos.NewUint(100000000)),
 		},
@@ -81,7 +81,7 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 	for i, item := range inputs {
 		tx := common.NewTx(
 			item.txHash,
-			GetRandomBASEAssetAddress(),
+			GetRandomBaseAddress(),
 			GetRandomBNBAddress(),
 			common.Coins{
 				common.NewCoin(item.asset, item.r),

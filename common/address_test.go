@@ -71,7 +71,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 
 	addr, err = NewAddress("thor1kljxxccrheghavaw97u78le6yy3sdj7h696nl4")
 	c.Assert(err, IsNil)
-	c.Check(addr.IsChain(BASEChain), Equals, true)
+	c.Check(addr.IsChain(THORChain), Equals, true)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BNBChain), Equals, false)
 	c.Check(addr.IsChain(ETHChain), Equals, false)
@@ -83,7 +83,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 
 	addr, err = NewAddress("tthor1x6m27lezv00ugcahqv5w2eagrm9396j2gf6zjpd4au0mq5w9")
 	c.Assert(err, IsNil)
-	c.Check(addr.IsChain(BASEChain), Equals, true)
+	c.Check(addr.IsChain(THORChain), Equals, true)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BNBChain), Equals, false)
 	c.Check(addr.IsChain(ETHChain), Equals, false)

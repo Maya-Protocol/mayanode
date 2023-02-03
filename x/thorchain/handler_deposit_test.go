@@ -28,7 +28,7 @@ func (s *HandlerDepositSuite) TestValidate(c *C) {
 	coins := common.Coins{
 		common.NewCoin(common.BaseNative, cosmos.NewUint(200*common.One)),
 	}
-	msg := NewMsgDeposit(coins, fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBASEAssetAddress()), addr)
+	msg := NewMsgDeposit(coins, fmt.Sprintf("ADD:BNB.BNB:%s", GetRandomBaseAddress()), addr)
 
 	handler := NewDepositHandler(NewDummyMgrWithKeeper(k))
 	err := handler.validate(ctx, *msg)
@@ -188,7 +188,7 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 	c.Assert(swap.String(), Equals, msg.String())
 
 	// affiliate fee, with more than 10K as basis points
-	msg1 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(20000), "", "", nil, GetRandomBech32Addr())
+	msg1 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(20000), "", "", nil, GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg1)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
@@ -200,7 +200,7 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 
 	// normal affiliate fee
 	tx.Coins[0].Amount = cosmos.NewUint(common.One)
-	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(1000), "", "", nil, GetRandomBech32Addr())
+	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), "", "", nil, GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg2)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
@@ -228,7 +228,7 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 
 	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, tx1.Coins[0]), IsNil)
 	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, tx1.Coins), IsNil)
-	msg3 := NewMsgSwap(tx1, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomTHORAddress(), cosmos.NewUint(1000), "", "", nil, GetRandomBech32Addr())
+	msg3 := NewMsgSwap(tx1, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), "", "", nil, GetRandomBech32Addr())
 	handler.addSwapV65(ctx, *msg3)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx1.ID, 0)
 	c.Assert(err, IsNil)
@@ -256,7 +256,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			name:       "90 percent of gas coins should go to reserve",
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
-				addr := GetRandomBASEAssetAddress()
+				addr := GetRandomBaseAddress()
 				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
 				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), acctAddr)
 			},
@@ -269,7 +269,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			name:       "10 percent of gas coins should go to maya fund",
 			moduleName: MayaFund,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
-				addr := GetRandomBASEAssetAddress()
+				addr := GetRandomBaseAddress()
 				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
 				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), mayaAcctAddr)
 			},

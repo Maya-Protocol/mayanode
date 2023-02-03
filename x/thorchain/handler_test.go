@@ -342,7 +342,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	pool.LPUnits = cosmos.NewUint(100)
 	c.Assert(w.keeper.SetPool(w.ctx, pool), IsNil)
 
-	runeAddr := GetRandomBASEAssetAddress()
+	runeAddr := GetRandomBaseAddress()
 	lp := LiquidityProvider{
 		Asset:        common.BNBAsset,
 		RuneAddress:  runeAddr,
@@ -539,7 +539,7 @@ func (HandlerSuite) TestGetMsgUnBondFromMemo(c *C) {
 func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	// provide BNB, however THORNode send T-CAN as coin , which is incorrect, should result in an error
-	m, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.BNB:%s", GetRandomBASEAssetAddress()))
+	m, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.BNB:%s", GetRandomBaseAddress()))
 	c.Assert(err, IsNil)
 	lpMemo, ok := m.(AddLiquidityMemo)
 	c.Assert(ok, Equals, true)
@@ -603,7 +603,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 			cosmos.NewUint(100*common.One)),
 	}
 
-	runeAddr := GetRandomBASEAssetAddress()
+	runeAddr := GetRandomBaseAddress()
 	lokiAddLiquidityMemo, err := ParseMemo(GetCurrentVersion(), fmt.Sprintf("add:BNB.LOKI:%s", runeAddr))
 	c.Assert(err, IsNil)
 	msg4, err4 := getMsgAddLiquidityFromMemo(w.ctx, lokiAddLiquidityMemo.(AddLiquidityMemo), txin, GetRandomBech32Addr(), 0)

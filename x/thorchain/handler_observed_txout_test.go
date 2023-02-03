@@ -308,7 +308,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFunds(c *C) {
 	keeper.txOutStore = txOutStore
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
 	handler := NewObservedTxOutHandler(mgr)
 
 	c.Assert(err, IsNil)

@@ -6,6 +6,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain"
 
 	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
@@ -14,7 +15,6 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoincash"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/litecoin"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra"
 	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/common"
@@ -84,7 +84,7 @@ func LoadChains(thorKeys *thorclient.Keys,
 			}
 			pubKeyValidator.RegisterCallback(doge.RegisterPublicKey)
 			chains[common.DOGEChain] = doge
-		case common.BASEChain:
+		case common.THORChain:
 			logger.Debug().Msg("Loading THORCHAIN")
 			thor, err := thorchain.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
 			if err != nil {

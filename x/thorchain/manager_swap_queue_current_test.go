@@ -1,11 +1,11 @@
-package MAYAchain
+package thorchain
 
 import (
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/MAYAnode/common"
-	"gitlab.com/mayachain/MAYAnode/common/cosmos"
-	"gitlab.com/mayachain/MAYAnode/x/MAYAchain/keeper"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type SwapQueueV58Suite struct{}

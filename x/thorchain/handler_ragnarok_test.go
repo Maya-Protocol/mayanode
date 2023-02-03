@@ -244,7 +244,7 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	c.Assert(err, IsNil)
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
 	handler := NewRagnarokHandler(mgr)
 
 	tx := NewObservedTx(common.Tx{

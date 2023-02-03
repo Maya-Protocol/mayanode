@@ -342,7 +342,7 @@ func (s WithdrawSuiteV91) TestCalculateUnsake(c *C) {
 func (WithdrawSuiteV91) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
+	runeAddress := GetRandomBaseAddress()
 	ps := NewWithdrawTestKeeperV91(mgr.Keeper())
 	ps2 := getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
 
@@ -506,7 +506,7 @@ func (WithdrawSuiteV91) TestWithdraw(c *C) {
 
 func (WithdrawSuiteV91) TestWithdrawAsym(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
+	runeAddress := GetRandomBaseAddress()
 
 	testCases := []struct {
 		name          string
@@ -581,7 +581,7 @@ func (WithdrawSuiteV91) TestWithdrawPendingRuneOrAsset(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	lp := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomBASEAssetAddress(),
+		RuneAddress:        GetRandomBaseAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -608,7 +608,7 @@ func (WithdrawSuiteV91) TestWithdrawPendingRuneOrAsset(c *C) {
 
 	lp1 := LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomBASEAssetAddress(),
+		RuneAddress:        GetRandomBaseAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -939,7 +939,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "no-withdraw-limit-because-of-tier",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -952,7 +952,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "no-withdraw-limit-because-of-ragnarok",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE", Memo: "Ragnarok"},
@@ -965,7 +965,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "max-withdraw-already-reach",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -979,7 +979,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "max-withdraw-will-be-reach",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -993,7 +993,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-1",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1008,7 +1008,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-2",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1023,7 +1023,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "withdraw-tier-3",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(10),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
@@ -1038,7 +1038,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "reset-counter-after-24-hrs",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(40),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},

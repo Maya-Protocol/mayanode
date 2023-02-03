@@ -19,7 +19,7 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	asset := common.BNBAsset
 
-	lp, err := k.GetLiquidityProvider(ctx, asset, GetRandomBASEAssetAddress())
+	lp, err := k.GetLiquidityProvider(ctx, asset, GetRandomBaseAddress())
 	c.Assert(err, IsNil)
 	c.Check(lp.PendingRune, NotNil)
 	c.Check(lp.Units, NotNil)
@@ -27,7 +27,7 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 	lp = LiquidityProvider{
 		Asset:        asset,
 		Units:        cosmos.NewUint(12),
-		RuneAddress:  GetRandomBASEAssetAddress(),
+		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 	}
 	k.SetLiquidityProvider(ctx, lp)
@@ -44,7 +44,7 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 func (s *KeeperLiquidityProviderSuite) TestLiquidityAuctionTier(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	newLATier := LiquidityAuctionTier{
-		Address: GetRandomBASEAssetAddress(),
+		Address: GetRandomBaseAddress(),
 	}
 
 	// Tier not previously set

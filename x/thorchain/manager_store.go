@@ -59,7 +59,7 @@ func (smgr *StoreMgr) migrate(ctx cosmos.Context, i uint64) error {
 
 	switch i {
 	default:
-	  return nil
+		return nil
 	}
 
 	smgr.mgr.Keeper().SetStoreVersion(ctx, int64(i))

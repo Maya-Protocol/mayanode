@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gitlab.com/mayachain/thornode/common"
+	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 // TxOutItem represent the information of a tx bifrost need to process

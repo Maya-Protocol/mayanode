@@ -140,20 +140,20 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 		naBond:  cosmos.NewUint(100 * common.One),
 	}
 	mgr := NewDummyMgrWithKeeper(keeper1)
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), IsNil)
 
 	// fail to get vault should return an error
 	na.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
 	keeper1.na = na
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
 
 	// if the vault is not a yggdrasil pool , it should return an error
 	ygg := NewVault(common.BlockHeight(ctx), ActiveVault, AsgardVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	ygg.Coins = common.Coins{}
 	keeper1.ygg = ygg
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
 
 	// fail to get pool should fail
 	ygg = NewVault(common.BlockHeight(ctx), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
@@ -164,7 +164,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	keeper1.ygg = ygg
 	mgr.K = keeper1
 	mgr.slasher = BlankSlasherManager{}
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
 
 	// when ygg asset in RUNE is more then bond , thorchain should slash the node account with all their bond
 	keeper1.pool = Pool{
@@ -173,7 +173,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 		BalanceAsset: cosmos.NewUint(167 * common.One),
 	}
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), IsNil)
 	// make sure no tx has been generated for refund
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
@@ -224,12 +224,11 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	mgr.slasher, err = GetSlasher(mgr.currentVersion, keeper, mgr.eventMgr)
 	c.Assert(err, IsNil)
 	na.Status = NodeStandby
-	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
 	c.Assert(err, IsNil)
-	err = refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr)
+  err = refundBond(ctx, tx, na.NodeAddress, &na, mgr)
 	c.Assert(err, IsNil)
 	slashAmt := yggAssetInRune.MulUint64(3).QuoUint64(2)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
@@ -288,12 +287,11 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	c.Assert(err, IsNil)
 	na.Status = NodeStandby
 	na.RequestedToLeave = true
-	mgr := NewDummyMgrWithKeeper(keeper)
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
 	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
 	c.Assert(err, IsNil)
-	err = refundBond(ctx, tx, na.NodeAddress, cosmos.ZeroUint(), &na, mgr)
+	err = refundBond(ctx, tx, na.NodeAddress, &na, mgr)
 	c.Assert(err, IsNil)
 	slashAmt := yggAssetInRune.MulUint64(3).QuoUint64(2)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
@@ -393,7 +391,7 @@ func (s *HelperSuite) TestAbandonPool(c *C) {
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
 
-	runeAddr := GetRandomBASEAssetAddress()
+	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
@@ -917,11 +915,11 @@ func (s *HelperSuite) TestIsPeriodLastBlock(c *C) {
 
 func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
 	_, mgr := setupManagerForTest(c)
-	inGas := common.NewCoin(common.BaseNative, sdk.NewUint(100))
+	inGas := common.NewCoin(common.BaseNative, cosmos.NewUint(100))
 
 	outGas, mayaGas := CalculateMayaFundPercentage(inGas, mgr)
-	c.Assert(outGas.Amount.Equal(sdk.NewUint(90)), Equals, true)
-	c.Assert(mayaGas.Amount.Equal(sdk.NewUint(10)), Equals, true)
+	c.Assert(outGas.Amount.Equal(cosmos.NewUint(90)), Equals, true)
+	c.Assert(mayaGas.Amount.Equal(cosmos.NewUint(10)), Equals, true)
 }
 
 func (s *HelperSuite) TestRemoveBondAddress(c *C) {

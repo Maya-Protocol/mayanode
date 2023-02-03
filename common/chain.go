@@ -8,8 +8,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/types"
 	dogchaincfg "github.com/eager7/dogd/chaincfg"
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
-	"gitlab.com/mayachain/thornode/common/cosmos"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
+
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
@@ -23,7 +23,7 @@ var (
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
-	BASEChain  = Chain("THOR")
+	THORChain  = Chain("THOR")
 	GAIAChain  = Chain("GAIA")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
@@ -113,7 +113,7 @@ func (c Chain) GetGasAsset() Asset {
 		return DOGEAsset
 	case ETHChain:
 		return ETHAsset
-	case BASEChain:
+	case THORChain:
 		return RUNEAsset
 	case GAIAChain:
 		return ATOMAsset
@@ -126,7 +126,7 @@ func (c Chain) GetGasAsset() Asset {
 // BASEChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case BASEChain, BASEChain:
+	case BASEChain, THORChain:
 		return 8
 	case GAIAChain:
 		return 6
@@ -152,7 +152,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case BASEChain:
+		case THORChain:
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
@@ -174,7 +174,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "taztec"
 		case BNBChain:
 			return btypes.TestNetwork.Bech32Prefixes()
-		case BASEChain:
+		case THORChain:
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
@@ -196,7 +196,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "saztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case BASEChain:
+		case THORChain:
 			return "sthor"
 		case ETHChain:
 			return "0x"
@@ -215,7 +215,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "aztec"
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
-		case BASEChain:
+		case THORChain:
 			return "thor"
 		case GAIAChain:
 			return "cosmos"
@@ -246,7 +246,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 		return cosmos.NewUint(10_000)
 	case DOGEChain:
 		return cosmos.NewUint(100_000_000)
-	case ETHChain, BNBChain, BASEChain, AZTECChain:
+	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain:
 		return cosmos.NewUint(0)
 	default:
 		return cosmos.NewUint(0)

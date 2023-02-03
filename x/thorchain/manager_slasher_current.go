@@ -16,7 +16,6 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // SlasherV92 is v88 implementation of slasher
@@ -411,18 +410,18 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 	membership := vault.GetMembership()
 
 	// Get total bond of membership of the vault.
-	totalBondInVault := cosmos.ZeroUint()
+	totalBond := cosmos.ZeroUint()
 	for _, member := range membership {
 		na, err := s.keeper.GetNodeAccountByPubKey(ctx, member)
 		if err != nil {
 			ctx.Logger().Error("fail to get node account bond", "pk", member, "error", err)
 			continue
 		}
-		totalBondedRune, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
+		naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return err
 		}
-		totalBondInVault = totalBondInVault.Add(totalBondedRune)
+		totalBond = totalBond.Add(naBond)
 	}
 
 	for _, coin := range coins {
@@ -441,28 +440,29 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		}
 
 		// Rune value is the value in RUNE of the missing funds.
-		var runeValue cosmos.Uint
-		coinAmount := coin.Amount
+		stolenAssetValue := coin.Amount
 		vaultAmount := vault.GetCoin(coin.Asset).Amount
-		if coinAmount.GT(vaultAmount) {
-			coinAmount = vaultAmount
+		if stolenAssetValue.GT(vaultAmount) {
+			stolenAssetValue = vaultAmount
 		}
-		if coin.Asset.IsBase() {
-			runeValue = coinAmount
-		} else {
-			runeValue = s.adjustPoolForSlashedAsset(ctx, common.NewCoin(coin.Asset, coinAmount), mgr)
+		if stolenAssetValue.GT(pool.BalanceAsset) {
+			stolenAssetValue = pool.BalanceAsset
 		}
+
+		// stolenRuneValue is the value in RUNE of the missing funds
+		stolenRuneValue := pool.AssetValueInRune(stolenAssetValue)
+
 		// If rune value is 0, no slashing to be done.
-		if runeValue.IsZero() {
+		if stolenRuneValue.IsZero() {
 			continue
 		}
 
 		penaltyPts := fetchConfigInt64(ctx, mgr, constants.SlashPenalty)
 		// total slash amount is penaltyPts the RUNE value of the missing funds
-		totalSlashAmountInRune := common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), runeValue)
-		totalSlashBondAmount := cosmos.ZeroUint()
+		totalRuneToSlash := common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), stolenRuneValue)
+		totalRuneSlashed := cosmos.ZeroUint()
 		pauseOnSlashThreshold := fetchConfigInt64(ctx, mgr, constants.PauseOnSlashThreshold)
-		if pauseOnSlashThreshold > 0 && totalSlashAmountInRune.GTE(cosmos.NewUint(uint64(pauseOnSlashThreshold))) {
+		if pauseOnSlashThreshold > 0 && totalRuneToSlash.GTE(cosmos.NewUint(uint64(pauseOnSlashThreshold))) {
 			// set mimirs to pause the chain and ygg funding
 			s.keeper.SetMimir(ctx, mimirStopFundYggdrasil, common.BlockHeight(ctx))
 			mimirEvent := NewEventSetMimir(strings.ToUpper(mimirStopFundYggdrasil), strconv.FormatInt(common.BlockHeight(ctx), 10))
@@ -492,44 +492,40 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 				ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
 				continue
 			}
-			slashAmountRune := common.GetSafeShare(naBond, totalBondInVault, totalSlashAmountInRune)
+			slashAmountRune := common.GetSafeShare(naBond, totalBond, totalRuneToSlash)
 			if slashAmountRune.GT(naBond) {
 				ctx.Logger().Info("slash amount is larger than bond", "slash amount", slashAmountRune, "bond", naBond)
 				slashAmountRune = naBond
 			}
 			// need to count total slashed bond again , because the node might not have enough bond left
-			totalSlashBondAmount = totalSlashBondAmount.Add(slashAmountRune)
-			ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalSlashAmountInRune)
+			totalRuneSlashed = totalRuneSlashed.Add(slashAmountRune)
+			ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalRuneToSlash)
 			naBond = common.SafeSub(naBond, slashAmountRune)
 
-			// Slash correspoding lpunits proportionally to LP.
-			bp, err := mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
+			// slash the node account
+			err = s.SlashNodeAccountLP(ctx, na, slashAmountRune)
 			if err != nil {
-				ctx.Logger().Error("fail to get node bond providers", "error", err)
-				continue
+				ctx.Logger().Error("fail to slash node account", "error", err)
 			}
-			for _, b := range bp.Providers {
-				lps, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, common.Address(b.BondAddress.String()))
-				if err != nil {
-					ctx.Logger().Error("fail to get lps for bond providers", "bp", b.BondAddress, "error", err)
-					continue
+
+			// Ban the node account. Ensure we don't ban more than 1/3rd of any
+			// given active or retiring vault
+			if vault.IsYggdrasil() {
+				// TODO: temporally disabling banning for the theft of funds. This
+				// is to give the code time to prove itself reliable before the it
+				// starts booting nodes out of the system
+				toBan := false // TODO flip this to true
+				if na.Bond.IsZero() {
+					toBan = true
 				}
-				for _, lp := range lps {
-					pool, err := mgr.Keeper().GetPool(ctx, lp.Asset)
+				for _, vaultPk := range na.GetSignerMembership() {
+					vault, err := s.keeper.GetVault(ctx, vaultPk)
 					if err != nil {
-						ctx.Logger().Error("fail to get pool", "error", err)
+						ctx.Logger().Error("fail to get vault", "error", err)
 						continue
 					}
-
-					if pool.IsAvailable() {
-						// Calculate corresponding lp units to take away.
-						lpBondedRune := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
-						slashRuneForLP := common.GetSafeShare(lpBondedRune, naBond, slashAmountRune)
-						slashLPUnits := common.GetSafeShare(slashRuneForLP, pool.BalanceRune, pool.LPUnits)
-
-						// Take away corresponding lp units due to slash.
-						lp.Units = lp.Units.Sub(slashLPUnits)
-						mgr.Keeper().SetLiquidityProvider(ctx, lp)
+					if !(vault.Status == ActiveVault || vault.Status == RetiringVault) {
+						continue
 					}
 					activeMembers := 0
 					for _, pk := range vault.GetMembership() {
@@ -546,20 +542,6 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 				if toBan {
 					na.ForcedToLeave = true
 					na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
-				}
-			}
-
-			// Check if we should ban the Node Account.
-			naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-			if err != nil {
-				ctx.Logger().Error("fail to get node account bond", "error", err)
-				continue
-			}
-			if naBond.IsZero() {
-				na.ForcedToLeave = true
-				na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
-				if err := mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-					ctx.Logger().Error("fail to save node account for slash", "error", err)
 				}
 			}
 		}
@@ -601,17 +583,6 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 			if err != nil {
 				return ErrInternal(err, "fail to get pool")
 			}
-			if !(vault.Status == ActiveVault || vault.Status == RetiringVault) {
-				continue
-			}
-			activeMembers := 0
-			for _, pk := range vault.GetMembership() {
-				member, _ := s.keeper.GetNodeAccountByPubKey(ctx, pk)
-				if member.Status == NodeActive {
-					activeMembers++
-				}
-			}
-
 			if pool.IsAvailable() {
 				// Calculate corresponding lp units to take away.
 				lpBondedRune := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
@@ -622,30 +593,9 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				lp.Units = lp.Units.Sub(slashLPUnits)
 				s.keeper.SetLiquidityProvider(ctx, lp)
 			}
-
-			if !HasSuperMajority(activeMembers, len(vault.GetMembership())) {
-				toBan = false
-				break
-			}
-		}
-		if toBan {
-			na.ForcedToLeave = true
-			na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
 		}
 	}
 
-	// Check if we should ban the Node Account.
-	naBond, err = s.keeper.CalcNodeLiquidityBond(ctx, na)
-	if err != nil {
-		return ErrInternal(err, "fail to get node account bond")
-	}
-	if naBond.IsZero() {
-		na.ForcedToLeave = true
-		na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
-		if err := s.keeper.SetNodeAccount(ctx, na); err != nil {
-			ctx.Logger().Error("fail to save node account for slash", "error", err)
-		}
-	}
 	return nil
 }
 

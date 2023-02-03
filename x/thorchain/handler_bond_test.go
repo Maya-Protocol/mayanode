@@ -279,9 +279,9 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	handler := NewBondHandler(NewDummyMgrWithKeeper(k))
 
 	standbyNodeAccount := GetRandomValidatorNode(NodeStandby)
-	operatorBondAddress := GetRandomBASEAssetAddress()
+	operatorBondAddress := GetRandomBaseAddress()
 	operatorAccAddress, _ := operatorBondAddress.AccAddress()
-	providerBondAddress := GetRandomBASEAssetAddress()
+	providerBondAddress := GetRandomBaseAddress()
 	providerAccAddr, _ := providerBondAddress.AccAddress()
 	standbyNodeAccount.BondAddress = operatorBondAddress
 

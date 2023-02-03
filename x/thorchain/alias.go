@@ -3,6 +3,7 @@ package thorchain
 import (
 	"github.com/cosmos/cosmos-sdk/codec"
 
+	"gitlab.com/mayachain/thornode/x/thorchain/aggregators"
 	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
@@ -150,7 +151,6 @@ var (
 	NewMsgUnBond                   = types.NewMsgUnBond
 	NewMsgErrataTx                 = types.NewMsgErrataTx
 	NewMsgBan                      = types.NewMsgBan
-	NewMsgSwitch                   = types.NewMsgSwitch
 	NewMsgLeave                    = types.NewMsgLeave
 	NewMsgSetVersion               = types.NewMsgSetVersion
 	NewMsgSetIPAddress             = types.NewMsgSetIPAddress
@@ -167,7 +167,6 @@ var (
 	GetRandomValidatorNode         = types.GetRandomValidatorNode
 	GetRandomVaultNode             = types.GetRandomVaultNode
 	GetRandomBaseAddress           = types.GetRandomBaseAddress
-	GetRandomBASEAssetAddress      = types.GetRandomBASEAssetAddress
 	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
 	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
@@ -199,13 +198,12 @@ var (
 	NewYggdrasilFund       = mem.NewYggdrasilFund
 	NewMigrateMemo         = mem.NewMigrateMemo
 	NewForgiveSlashMemo    = mem.NewForgiveSlashMemo
-	FetchDexAggregator = aggregators.FetchDexAggregator
+	FetchDexAggregator     = aggregators.FetchDexAggregator
 )
 
 type (
 	MsgSend                        = types.MsgSend
 	MsgDeposit                     = types.MsgDeposit
-	MsgSwitch                      = types.MsgSwitch
 	MsgBond                        = types.MsgBond
 	MsgUnBond                      = types.MsgUnBond
 	MsgNoOp                        = types.MsgNoOp
@@ -322,7 +320,6 @@ type (
 	YggdrasilFundMemo     = mem.YggdrasilFundMemo
 	YggdrasilReturnMemo   = mem.YggdrasilReturnMemo
 	ReserveMemo           = mem.ReserveMemo
-	SwitchMemo            = mem.SwitchMemo
 	NoOpMemo              = mem.NoOpMemo
 	ConsolidateMemo       = mem.ConsolidateMemo
 	ManageTHORNameMemo    = mem.ManageTHORNameMemo

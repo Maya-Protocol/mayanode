@@ -161,21 +161,17 @@ func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault)
 	return yggRune, nil
 }
 
-func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
 	version := mgr.GetVersion()
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
-		return refundBondV92(ctx, tx, acc, amt, nodeAcc, mgr)
-	case version.GTE(semver.MustParse("1.88.0")):
-		return refundBondV88(ctx, tx, acc, amt, nodeAcc, mgr)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return refundBondV81(ctx, tx, acc, amt, nodeAcc, mgr)
+		return refundBondV92(ctx, tx, acc, nodeAcc, mgr)
 	default:
 		return errBadVersion
 	}
 }
 
-func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt cosmos.Uint, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -191,10 +187,6 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 	nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
-	}
-
-	if amt.IsZero() || amt.GT(nodeBond) {
-		amt = nodeAccBond
 	}
 
 	ygg := Vault{}
@@ -236,6 +228,11 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 
 	provider := bp.Get(acc)
 
+  nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
+  if err != nil {
+    return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
+  }
+
 	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
 		return ErrInternal(err, "fail to get bond provider liquidity")
@@ -274,12 +271,6 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 				ctx.Logger().Error("fail to emit bond event", "error", err)
 			}
 		}
-
-		nodeAcc.Bond = common.SafeSub(nodeAcc.Bond, amt)
-	} else {
-		// if it get into here that means the node account doesn't have any bond left after slash.
-		// which means the real slashed RUNE could be the bond they have before slash
-		slashRune = bondBeforeSlash
 	}
 
 	if nodeAcc.RequestedToLeave {
@@ -293,11 +284,6 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, amt 
 	}
 	if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
-	}
-
-	if err := subsidizePoolWithSlashBond(ctx, ygg, yggRune, slashRune, mgr); err != nil {
-		ctx.Logger().Error("fail to subsidize pool with slashed bond", "error", err)
-		return err
 	}
 
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed
@@ -1188,8 +1174,8 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
 	reservePerc := 100 - mayaFundPerc
 
-	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(sdk.NewUint(100))
-	gas.Amount = gas.Amount.MulUint64(uint64(reservePerc)).Quo(sdk.NewUint(100))
+	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(cosmos.NewUint(100))
+	gas.Amount = gas.Amount.MulUint64(uint64(reservePerc)).Quo(cosmos.NewUint(100))
 	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
 
 	return gas, mayaGas

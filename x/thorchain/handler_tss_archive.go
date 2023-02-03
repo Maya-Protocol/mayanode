@@ -174,7 +174,7 @@ func (h TssHandler) handleV73(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
 					na.Bond = common.SafeSub(na.Bond, slashBond)
 					totalSlash = totalSlash.Add(slashBond)
-					coin := common.NewCoin(common.RuneNative, slashBond)
+					coin := common.NewCoin(common.BaseNative, slashBond)
 					if !coin.Amount.IsZero() {
 						if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
 							return nil, fmt.Errorf("fail to transfer funds from bond to reserve: %w", err)

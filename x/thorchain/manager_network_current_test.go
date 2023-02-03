@@ -198,7 +198,7 @@ func (s *NetworkManagerV92TestSuite) TestRagnarokChain(c *C) {
 	bnbPool.BalanceAsset = cosmos.NewUint(10 * common.One)
 	bnbPool.LPUnits = cosmos.NewUint(1600)
 
-	addr := GetRandomBASEAssetAddress()
+	addr := GetRandomBaseAddress()
 	lps := LiquidityProviders{
 		{
 			RuneAddress:               addr,

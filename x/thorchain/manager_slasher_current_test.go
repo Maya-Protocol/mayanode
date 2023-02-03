@@ -497,7 +497,7 @@ func (s *SlashingV92Suite) TestDoubleSign(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(prevNodeBond.Equal(naBond.MulUint64(2)), Equals, true, Commentf("%d", prevNodeBond))
 
-	slasher := newSlasherV89(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV92(mgr.Keeper(), mgr.EventMgr())
 
 	pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
 	c.Assert(err, IsNil)
@@ -651,7 +651,6 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	c.Assert(val, Equals, int64(18), Commentf("%d", val))
 }
 
-
 func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	slasher := newSlasherV92(mgr.Keeper(), mgr.EventMgr())
@@ -758,11 +757,6 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(val, Equals, int64(18), Commentf("%d", val))
 
-	// Attempt to slash more than node has, pool should only be deducted what was successfully slashed
-	pool.BalanceRune = cosmos.NewUint(4000 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(4000 * common.One)
-	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-
 	node2 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node2), IsNil)
 	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, node, cosmos.NewUint(1000*common.One))
@@ -779,8 +773,6 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
 	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(2000*common.One))), mgr)
-	c.Assert(err, IsNil)
-	updatedPool, err := mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
 }
 

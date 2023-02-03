@@ -91,13 +91,6 @@ func (s *SwapperV92) Swap(ctx cosmos.Context,
 		}
 	}
 
-	if err := s.validatePools(ctx, keeper, source, target); err != nil {
-		if err == errInvalidPoolStatus && source.IsSyntheticAsset() {
-			// the pool is not available, but we can allow synthetic assets to still swap back to rune/asset ok
-		} else {
-			return cosmos.ZeroUint(), swapEvents, err
-		}
-	}
 	if !destination.IsChain(target.GetChain()) {
 		return cosmos.ZeroUint(), swapEvents, fmt.Errorf("destination address is not a valid %s address", target.GetChain())
 	}
@@ -138,15 +131,6 @@ func (s *SwapperV92) Swap(ctx cosmos.Context,
 		return cosmos.ZeroUint(), swapEvents, errors.New("zero emit asset")
 	}
 
-	// persistent pools to the key value store as the next step will be trying to add TxOutItem
-	// during AddTxOutItem , it will try to take some asset from the emitted asset, and add it back to pool
-	// thus it put some asset back to compensate gas
-	for _, pool := range s.pools {
-		if err := keeper.SetPool(ctx, pool); err != nil {
-			return cosmos.ZeroUint(), swapEvents, errSwapFail
-		}
-	}
-
 	toi := TxOutItem{
 		Chain:                 target.GetChain(),
 		InHash:                tx.ID,
@@ -163,14 +147,6 @@ func (s *SwapperV92) Swap(ctx cosmos.Context,
 
 	ok, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi)
 	if err != nil {
-		// when it fail to send out the txout item , thus let's restore the pool balance here , thus nothing happen to the pool
-		// given the previous pool status is already in memory, so here just apply it again
-		for _, pool := range s.poolsOrig {
-			if err := keeper.SetPool(ctx, pool); err != nil {
-				return cosmos.ZeroUint(), swapEvents, errSwapFail
-			}
-		}
-
 		return assetAmount, swapEvents, ErrInternal(err, "fail to add outbound tx")
 	}
 	if !ok {

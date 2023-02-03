@@ -7,9 +7,6 @@ import (
 	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
-	"github.com/blang/semver"
-	"github.com/cosmos/cosmos-sdk/types"
-
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
@@ -244,7 +241,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(100 * common.One),
 			requester:     GetRandomBNBAddress(),
-			destination:   GetRandomBNBAddress(),
+			destination:   GetRandomBaseAddress(),
 			tradeTarget:   cosmos.NewUint(110000000),
 			returnAmount:  cosmos.ZeroUint(),
 			expectedErr:   errors.New("pool BNB.NOTEXIST doesn't exist"),
@@ -255,7 +252,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.Asset{Chain: common.BNBChain, Ticker: "NOTEXIST", Symbol: "NOTEXIST"},
 			amount:        cosmos.NewUint(100 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			tradeTarget:   cosmos.NewUint(120000000),
 			returnAmount:  cosmos.ZeroUint(),
@@ -267,7 +264,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.BTCAsset,
 			amount:        cosmos.NewUint(50 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.ZeroUint(),
 			tradeTarget:   cosmos.ZeroUint(),
@@ -280,7 +277,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(50 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.NewUint(2222222222),
 			tradeTarget:   cosmos.ZeroUint(),
@@ -293,7 +290,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(9 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.ZeroUint(),
 			tradeTarget:   cosmos.NewUint(9 * common.One),
@@ -305,7 +302,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(8 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.NewUint(685871056),
 			tradeTarget:   cosmos.ZeroUint(),
@@ -318,7 +315,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BaseAsset(),
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(5 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.NewUint(453514739),
 			tradeTarget:   cosmos.NewUint(453514738),
@@ -331,7 +328,7 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.Asset{Chain: common.BTCChain, Ticker: "BTC", Symbol: "BTC"},
 			target:        common.BNBAsset,
 			amount:        cosmos.NewUint(5 * common.One),
-			requester:     GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
 			returnAmount:  cosmos.NewUint(415017809),
 			tradeTarget:   cosmos.NewUint(415017809),
@@ -344,8 +341,8 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 			source:        common.BCHAsset.GetSyntheticAsset(),
 			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(5 * common.One),
-			requester:     GetRandomBASEAddress(),
-			destination:   GetRandomBASEAddress(),
+			requester:     GetRandomBaseAddress(),
+			destination:   GetRandomBaseAddress(),
 			returnAmount:  cosmos.NewUint(475907198),
 			tradeTarget:   cosmos.NewUint(453514738),
 			expectedErr:   nil,
@@ -383,6 +380,11 @@ func (s *SwapV92Suite) TestSwap(c *C) {
 		c.Check(item.returnAmount.Uint64(), Equals, amount.Uint64())
 
 	}
+}
+
+func QuoUint(num cosmos.Uint, denom cosmos.Uint) cosmos.Dec {
+	res := cosmos.NewDecFromBigInt(num.BigInt()).Quo(cosmos.NewDecFromBigInt(denom.BigInt()))
+	return res
 }
 
 func (s *SwapV92Suite) TestSynthSwap_RuneSynthRune(c *C) {
@@ -451,7 +453,7 @@ func (s *SwapV92Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		expectedRuneBalance := initialBalanceRune.Add(swapAmt).Sub(runeDisbursement)
 		expectedSynthSupply := swapResult.Sub(assetFee)
 
-		amount, _, err := newSwapperV91().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), cosmos.NewUint(1000_000), 2, mgr)
+		amount, _, err := newSwapperV92().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 2, mgr)
 		c.Assert(err, IsNil)
 		c.Check(amount.Uint64(), Equals, swapResult.Uint64(),
 			Commentf("Actual: %d Exp: %d", amount.Uint64(), swapResult.Uint64()))

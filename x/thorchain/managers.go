@@ -288,14 +288,6 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return newTxOutStorageV88(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.85.0")):
-		return newTxOutStorageV85(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.84.0")):
-		return newTxOutStorageV84(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.83.0")):
-		return newTxOutStorageV83(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("0.78.0")):
-		return newTxOutStorageV78(keeper, constAccessor, eventMgr, gasManager), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -307,8 +299,6 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 	case version.GTE(semver.MustParse("1.92.0")):
 		return newNetworkMgrV92(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.91.0")):
-		return newNetworkMgrV91(keeper, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.90.0")):
 		return newNetworkMgrV90(keeper, txOutStore, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
@@ -320,10 +310,9 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
 		return newValidatorMgrV92(keeper, networkMgr, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.87.0")):
-		return newValidatorMgrV87(keeper, networkMgr, txOutStore, eventMgr), nil
+  default:
+    return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetObserverManager return an instance that implements ObserverManager interface
@@ -348,8 +337,6 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
 		return newSlasherV92(keeper, eventMgr), nil
-	case version.GTE(semver.MustParse("1.89.0")):
-		return newSlasherV89(keeper, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}

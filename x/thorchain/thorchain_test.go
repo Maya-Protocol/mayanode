@@ -35,9 +35,9 @@ var _ = Suite(&ThorchainSuite{})
 func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	var err error
 	ctx, keeper := setupKeeperForTest(c)
-	user1rune := GetRandomBASEAssetAddress()
+	user1rune := GetRandomBaseAddress()
 	user1asset := GetRandomBNBAddress()
-	user2rune := GetRandomBASEAssetAddress()
+	user2rune := GetRandomBaseAddress()
 	user2asset := GetRandomBNBAddress()
 	tx := GetRandomTx()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -171,7 +171,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	// trigger marking bad actors as well as a keygen
 	rotateHeight := consts.GetInt64Value(constants.ChurnInterval) + vault.BlockHeight
 	ctx = ctx.WithBlockHeight(rotateHeight)
-	valMgr := newValidatorMgrV87(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	valMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(valMgr.BeginBlock(ctx, consts, existingValidators), IsNil)
 
 	// check we've created a keygen, with the correct members
@@ -303,21 +303,21 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	addHandler := NewAddLiquidityHandler(mgr)
 	// add liquidity providers
-	lp1 := GetRandomBASEAssetAddress() // LiquidityProvider1
+	lp1 := GetRandomBaseAddress() // LiquidityProvider1
 	lp1asset := GetRandomBNBAddress()
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(10*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(50*common.One), cosmos.NewUint(11*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 
-	lp2 := GetRandomBASEAssetAddress() // liquidity provider 2
+	lp2 := GetRandomBaseAddress() // liquidity provider 2
 	lp2asset := GetRandomBNBAddress()
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(20*common.One), cosmos.NewUint(4*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 
-	lp3 := GetRandomBASEAssetAddress() // liquidity provider 3
+	lp3 := GetRandomBaseAddress() // liquidity provider 3
 	lp3asset := GetRandomBNBAddress()
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp3, lp3asset, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
@@ -496,17 +496,17 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(mgr.Keeper()))
 	// add liquidity providers
-	lp1 := GetRandomBASEAssetAddress() // LiquidityProvider1
+	lp1 := GetRandomBaseAddress() // LiquidityProvider1
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(10*common.One), lp1, lp1, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(50*common.One), cosmos.NewUint(11*common.One), lp1, lp1, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
-	lp2 := GetRandomBASEAssetAddress() // liquidity provider 2
+	lp2 := GetRandomBaseAddress() // liquidity provider 2
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp2, lp2, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(20*common.One), cosmos.NewUint(4*common.One), lp2, lp2, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
-	lp3 := GetRandomBASEAssetAddress() // liquidity provider 3
+	lp3 := GetRandomBaseAddress() // liquidity provider 3
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp3, lp3, GetRandomTx(), false, consts, 0)
 	c.Assert(err, IsNil)
 	lps := []common.Address{

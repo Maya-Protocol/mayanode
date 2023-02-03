@@ -246,7 +246,7 @@ func (vm *SwapQv58) getLiquidityFeeAndSlip(pool Pool, sourceCoin common.Coin, it
 		X = pool.BalanceAsset
 	}
 
-	swapper := newSwapperV90()
+	swapper := newSwapperV92()
 	fee := swapper.calcLiquidityFee(X, x, Y)
 	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)

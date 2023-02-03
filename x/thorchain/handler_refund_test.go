@@ -158,7 +158,7 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	keeperTestHelper.vault = yggVault
 
 	mgr := NewDummyMgrWithKeeper(keeperTestHelper)
-	mgr.slasher = newSlasherV89(keeperTestHelper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV92(keeperTestHelper, NewDummyEventMgr())
 	c.Assert(keeperTestHelper.SetPool(ctx, pool), IsNil)
 
 	nodeAccount := GetRandomValidatorNode(NodeActive)

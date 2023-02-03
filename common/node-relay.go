@@ -4,16 +4,13 @@ package common
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/google/uuid"
-	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
 type NodeRelayMsg struct {
@@ -60,6 +57,7 @@ func (n *NodeRelay) fetchUUID() error {
 }
 
 func (n *NodeRelay) sign() error {
+	msg := fmt.Sprintf("%s|%s|%s", n.Msg.UUID, n.Msg.Channel, n.Msg.Text)
 
 	sig, pubkey, err := SignBase64([]byte(msg))
 	if err != nil {

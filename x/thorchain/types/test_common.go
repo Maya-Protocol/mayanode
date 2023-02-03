@@ -130,8 +130,6 @@ func GetRandomBech32ConsensusPubKey() string {
 	return result
 }
 
-}
-
 // GetRandomBaseAddress will just create a random base address used for test purpose
 func GetRandomBaseAddress() common.Address {
 	name := common.RandStringBytesMask(10)

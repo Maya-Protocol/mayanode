@@ -268,7 +268,7 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 	}
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV89(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
 	handler := NewBanHandler(mgr)
 
 	// ban with banner 1

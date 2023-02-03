@@ -179,7 +179,7 @@ func (s TxOutStoreV88Suite) TestAddOutTxItem(c *C) {
 		func() {
 			item = TxOutItem{
 				Chain:     common.BASEChain,
-				ToAddress: GetRandomBASEAssetAddress(),
+				ToAddress: GetRandomBaseAddress(),
 				InHash:    inTxID,
 				Coin:      common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
 			}
@@ -204,7 +204,7 @@ func (s TxOutStoreV88Suite) TestAddOutTxItem(c *C) {
 			item = TxOutItem{
 				ModuleName: BondName,
 				Chain:      common.BASEChain,
-				ToAddress:  GetRandomBASEAssetAddress(),
+				ToAddress:  GetRandomBaseAddress(),
 				InHash:     inTxID,
 				Coin:       common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
 			}

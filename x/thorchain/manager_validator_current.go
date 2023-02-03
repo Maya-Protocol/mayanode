@@ -693,7 +693,12 @@ func (vm *validatorMgrV92) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 	}
 
 	for _, item := range active {
-		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr); err != nil {
+		naBond, err := vm.k.CalcNodeLiquidityBond(ctx, item)
+		if err != nil {
+			return fmt.Errorf("fail to get node bond: %w", err)
+		}
+
+		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr, naBond); err != nil {
 			resultErr = err
 			ctx.Logger().Error("fail to pay node account bond award", "node address", item.NodeAddress.String(), "error", err)
 		}
@@ -701,7 +706,7 @@ func (vm *validatorMgrV92) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 	return resultErr
 }
 
-func (vm *validatorMgrV87) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
+func (vm *validatorMgrV92) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get active nodes: %w", err)

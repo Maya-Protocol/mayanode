@@ -24,7 +24,7 @@ func (s *MemoSuite) SetUpSuite(c *C) {
 }
 
 func (s *MemoSuite) TestTxType(c *C) {
-	for _, trans := range []TxType{TxAdd, TxWithdraw, TxSwap, TxOutbound, TxDonate, TxBond, TxUnbond, TxLeave, TxSwitch} {
+	for _, trans := range []TxType{TxAdd, TxWithdraw, TxSwap, TxOutbound, TxDonate, TxBond, TxUnbond, TxLeave} {
 		tx, err := StringToTxType(trans.String())
 		c.Assert(err, IsNil)
 		c.Check(tx, Equals, trans)
@@ -131,12 +131,6 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxRagnarok), Equals, true)
 	c.Check(memo.IsOutbound(), Equals, true)
-
-	mem := fmt.Sprintf("switch:%s", types.GetRandomBech32Addr())
-	memo, err = ParseMemoWithTHORNames(ctx, k, mem)
-	c.Assert(err, IsNil)
-	c.Check(memo.IsType(TxSwitch), Equals, true)
-	c.Check(memo.IsInbound(), Equals, true)
 
 	memo, err = ParseMemoWithTHORNames(ctx, k, "reserve")
 	c.Check(err, IsNil)
@@ -269,12 +263,11 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxLeave), Equals, true)
 
-	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String()+":300")
+	memo, err = ParseMemoWithTHORNames(ctx, k, "unbond:"+whiteListAddr.String())
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxUnbond), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	c.Assert(memo.GetAmount().Equal(cosmos.NewUint(300)), Equals, true)
-	unbondMemo, err := ParseUnbondMemo(k.GetVersion(), []string{"UNBOND", whiteListAddr.String(), "400", bondProvider.String()})
+	unbondMemo, err := ParseUnbondMemo(k.GetVersion(), []string{"UNBOND", whiteListAddr.String(), bondProvider.String()})
 	c.Assert(err, IsNil)
 	c.Assert(unbondMemo.BondProviderAddress.String(), Equals, bondProvider.String())
 

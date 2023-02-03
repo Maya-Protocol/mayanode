@@ -471,7 +471,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	vaultStandby.PubKey = standbyNodeAccount.PubKeySet.Secp256k1
 	txIn := GetRandomTx()
 	txIn.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.NewUint(0)))
-	runeAddr := GetRandomBASEAssetAddress()
+	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
