@@ -198,6 +198,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
 			return "sthor"
+		case GAIAChain:
+			return "cosmos"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
