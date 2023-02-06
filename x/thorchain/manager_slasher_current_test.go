@@ -684,11 +684,6 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
-	// asgardBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
-	// bondBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, BondName)
-	// reserveBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-	// poolBeforeSlash := pool.BalanceRune
-
 	// vault only has 0.5 BTC , however the outbound is 1 BTC , make sure we don't over slash the vault
 	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
 	c.Assert(err, IsNil)
@@ -696,7 +691,7 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	calcNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("expected %d to be less than %d", calcNodeBond, nodeBond.MulUint64(2)))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)

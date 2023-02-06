@@ -369,11 +369,11 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	// add a queue , if we don't have pool , we don't know how to slash
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
-	bnbPool.BalanceRune = cosmos.NewUint(1000 * common.One)
-	bnbPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	bnbPool.BalanceRune = cosmos.NewUint(50_000 * common.One)
+	bnbPool.BalanceAsset = cosmos.NewUint(50_000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
 	// setup 6 active nodes ,  so it will fund yggdrasil
-	bond := cosmos.NewUint(1000000 * common.One)
+	bond := cosmos.NewUint(100000 * common.One)
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, bond)
@@ -404,8 +404,8 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	yggdrasilVault.PubKey = naDisabled.PubKeySet.Secp256k1
 	yggdrasilVault.Membership = []string{yggdrasilVault.PubKey.String()}
 	yggdrasilVault.Coins = common.Coins{
-		common.NewCoin(common.BaseAsset(), cosmos.NewUint(250*common.One)),
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(15000*common.One)),
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000*common.One)),
 	}
 	yggdrasilVault.Type = YggdrasilVault
 	yggdrasilVault.Status = ActiveVault
@@ -420,7 +420,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	c.Assert(err, IsNil)
 	naDisabledBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, naDisabled)
 	c.Assert(err, IsNil)
-	c.Check(naDisabledBond.Equal(cosmos.NewUint(199932505625000)), Equals, true, Commentf("expected %d, got %d", 199932511250000, naDisabledBond.Uint64()))
+	c.Check(naDisabledBond.Equal(cosmos.NewUint(162500*common.One)), Equals, true, Commentf("expected %d, got %d", 162500*common.One, naDisabledBond.Uint64()))
 }
 
 type abandonYggdrasilTestHelper struct {

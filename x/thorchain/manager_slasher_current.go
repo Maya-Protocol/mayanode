@@ -424,6 +424,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		totalBond = totalBond.Add(naBond)
 	}
 
+	totalRuneToSlash := cosmos.ZeroUint()
 	for _, coin := range coins {
 		if coin.IsEmpty() {
 			continue
@@ -459,8 +460,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 
 		penaltyPts := fetchConfigInt64(ctx, mgr, constants.SlashPenalty)
 		// total slash amount is penaltyPts the RUNE value of the missing funds
-		totalRuneToSlash := common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), stolenRuneValue)
-		totalRuneSlashed := cosmos.ZeroUint()
+		totalRuneToSlash = totalRuneToSlash.Add(common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(100_00), stolenRuneValue))
 		pauseOnSlashThreshold := fetchConfigInt64(ctx, mgr, constants.PauseOnSlashThreshold)
 		if pauseOnSlashThreshold > 0 && totalRuneToSlash.GTE(cosmos.NewUint(uint64(pauseOnSlashThreshold))) {
 			// set mimirs to pause the chain and ygg funding
@@ -477,72 +477,75 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 				ctx.Logger().Error("fail to emit set_mimir event", "error", err)
 			}
 		}
-		for _, member := range membership {
-			na, err := s.keeper.GetNodeAccountByPubKey(ctx, member)
-			if err != nil {
-				ctx.Logger().Error("fail to get node account for slash", "pk", member, "error", err)
-				continue
-			}
-			naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-			if err != nil {
-				ctx.Logger().Error("fail to get node account bond", "error", err)
-				continue
-			}
-			if naBond.IsZero() {
-				ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
-				continue
-			}
-			slashAmountRune := common.GetSafeShare(naBond, totalBond, totalRuneToSlash)
-			if slashAmountRune.GT(naBond) {
-				ctx.Logger().Info("slash amount is larger than bond", "slash amount", slashAmountRune, "bond", naBond)
-				slashAmountRune = naBond
-			}
-			// need to count total slashed bond again , because the node might not have enough bond left
-			totalRuneSlashed = totalRuneSlashed.Add(slashAmountRune)
-			ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalRuneToSlash)
-			naBond = common.SafeSub(naBond, slashAmountRune)
+	}
 
-			// slash the node account
-			err = s.SlashNodeAccountLP(ctx, na, slashAmountRune)
-			if err != nil {
-				ctx.Logger().Error("fail to slash node account", "error", err)
-			}
+	totalRuneSlashed := cosmos.ZeroUint()
+	for _, member := range membership {
+		na, err := s.keeper.GetNodeAccountByPubKey(ctx, member)
+		if err != nil {
+			ctx.Logger().Error("fail to get node account for slash", "pk", member, "error", err)
+			continue
+		}
+		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			ctx.Logger().Error("fail to get node account bond", "error", err)
+			continue
+		}
+		if naBond.IsZero() {
+			ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
+			continue
+		}
+		slashAmountRune := common.GetSafeShare(naBond, totalBond, totalRuneToSlash)
+		if slashAmountRune.GT(naBond) {
+			ctx.Logger().Info("slash amount is larger than bond", "slash amount", slashAmountRune, "bond", naBond)
+			slashAmountRune = naBond
+		}
+		// need to count total slashed bond again , because the node might not have enough bond left
+		totalRuneSlashed = totalRuneSlashed.Add(slashAmountRune)
+		totalBond = totalBond.Sub(slashAmountRune)
+		ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalRuneToSlash)
+		naBond = common.SafeSub(naBond, slashAmountRune)
 
-			// Ban the node account. Ensure we don't ban more than 1/3rd of any
-			// given active or retiring vault
-			if vault.IsYggdrasil() {
-				// TODO: temporally disabling banning for the theft of funds. This
-				// is to give the code time to prove itself reliable before the it
-				// starts booting nodes out of the system
-				toBan := false // TODO flip this to true
-				if na.Bond.IsZero() {
-					toBan = true
+		// slash the node account
+		err = s.SlashNodeAccountLP(ctx, na, slashAmountRune)
+		if err != nil {
+			ctx.Logger().Error("fail to slash node account", "error", err)
+		}
+
+		// Ban the node account. Ensure we don't ban more than 1/3rd of any
+		// given active or retiring vault
+		if vault.IsYggdrasil() {
+			// TODO: temporally disabling banning for the theft of funds. This
+			// is to give the code time to prove itself reliable before the it
+			// starts booting nodes out of the system
+			toBan := false // TODO flip this to true
+			if na.Bond.IsZero() {
+				toBan = true
+			}
+			for _, vaultPk := range na.GetSignerMembership() {
+				vault, err := s.keeper.GetVault(ctx, vaultPk)
+				if err != nil {
+					ctx.Logger().Error("fail to get vault", "error", err)
+					continue
 				}
-				for _, vaultPk := range na.GetSignerMembership() {
-					vault, err := s.keeper.GetVault(ctx, vaultPk)
-					if err != nil {
-						ctx.Logger().Error("fail to get vault", "error", err)
-						continue
-					}
-					if !(vault.Status == ActiveVault || vault.Status == RetiringVault) {
-						continue
-					}
-					activeMembers := 0
-					for _, pk := range vault.GetMembership() {
-						member, _ := s.keeper.GetNodeAccountByPubKey(ctx, pk)
-						if member.Status == NodeActive {
-							activeMembers++
-						}
-					}
-					if !HasSuperMajority(activeMembers, len(vault.GetMembership())) {
-						toBan = false
-						break
+				if !(vault.Status == ActiveVault || vault.Status == RetiringVault) {
+					continue
+				}
+				activeMembers := 0
+				for _, pk := range vault.GetMembership() {
+					member, _ := s.keeper.GetNodeAccountByPubKey(ctx, pk)
+					if member.Status == NodeActive {
+						activeMembers++
 					}
 				}
-				if toBan {
-					na.ForcedToLeave = true
-					na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
+				if !HasSuperMajority(activeMembers, len(vault.GetMembership())) {
+					toBan = false
+					break
 				}
+			}
+			if toBan {
+				na.ForcedToLeave = true
+				na.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
 			}
 		}
 	}
@@ -552,6 +555,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 
 // SlashNodeAccountLP slashes a node account based its LP units.
 func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
+	precision := cosmos.NewUint(100_00)
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
 	if err != nil {
 		return ErrInternal(err, "fail to get node account bond")
@@ -562,9 +566,14 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 		return nil
 	}
 
+	var slashPerc cosmos.Uint
 	if slash.GT(naBond) {
 		ctx.Logger().Info("slash amount is larger than bond", "slash amount", slash, "bond", naBond)
 		slash = naBond
+		slashPerc = precision
+	} else {
+		// Get the percentage of the slash amount with repect to the node account bond
+		slashPerc = precision.Mul(slash).Quo(naBond)
 	}
 
 	bp, err := s.keeper.GetBondProviders(ctx, na.NodeAddress)
@@ -584,9 +593,12 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				return ErrInternal(err, "fail to get pool")
 			}
 			if pool.IsAvailable() {
-				// Calculate corresponding lp units to take away.
+				// Calculate LP bond
 				lpBondedRune := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
-				slashRuneForLP := common.GetSafeShare(lpBondedRune, naBond, slash)
+				//lpBondedRune = lpBondedRune.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
+				// Calculate the percentage amount of rune to slash from the LP bond
+				slashRuneForLP := slashPerc.Mul(lpBondedRune).Quo(precision)
+				// Translate to LP units
 				slashLPUnits := common.GetSafeShare(slashRuneForLP, pool.BalanceRune, pool.LPUnits)
 
 				// Take away corresponding lp units due to slash.
