@@ -10,9 +10,7 @@ import (
 type ConstantName int
 
 const (
-	EmissionCurve ConstantName = iota
-	IncentiveCurve
-	BlocksPerDay
+	BlocksPerDay ConstantName = iota
 	BlocksPerYear
 	OutboundTransactionFee
 	NativeTransactionFee
@@ -190,6 +188,7 @@ var nameToString = map[ConstantName]string{
 	IBCReceiveEnabled:                  "IBCReceiveEnabled",
 	IBCSendEnabled:                     "IBCSendEnabled",
 	RagnarokProcessNumOfLPPerIteration: "RagnarokProcessNumOfLPPerIteration",
+	SwapOutDexAggregationDisabled:      "SwapOutDexAggregationDisabled",
 }
 
 // String implement fmt.stringer

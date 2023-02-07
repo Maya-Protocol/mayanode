@@ -298,8 +298,6 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
 		return newNetworkMgrV92(keeper, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.91.0")):
-		return newNetworkMgrV90(keeper, txOutStore, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -310,8 +308,8 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 	switch {
 	case version.GTE(semver.MustParse("1.92.0")):
 		return newValidatorMgrV92(keeper, networkMgr, txOutStore, eventMgr), nil
-  default:
-    return nil, errInvalidVersion
+	default:
+		return nil, errInvalidVersion
 	}
 }
 

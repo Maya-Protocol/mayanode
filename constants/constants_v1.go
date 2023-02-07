@@ -6,7 +6,6 @@ func NewConstantValue010() *ConstantVals {
 		int64values: map[ConstantName]int64{
 			BlocksPerDay:                       14400,
 			BlocksPerYear:                      5256000,
-			IncentiveCurve:                     100,              // configures incentive pendulum
 			OutboundTransactionFee:             2_000000,         // A 0.02 Rune fee on all swaps and withdrawals
 			NativeTransactionFee:               2_000000,         // A 0.02 Rune fee on all on chain txs
 			PoolCycle:                          43200,            // Make a pool available every 3 days
