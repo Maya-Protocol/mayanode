@@ -126,6 +126,10 @@ func (s *HandlerMimirSuite) TestMimirHandle(c *C) {
 	c.Assert(keeper.SetNodeAccount(ctx, na2), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, na3), IsNil)
 
+	FundAccount(c, ctx, keeper, na1.NodeAddress, 5*common.One)
+	FundAccount(c, ctx, keeper, na2.NodeAddress, 5*common.One)
+	FundAccount(c, ctx, keeper, na3.NodeAddress, 5*common.One)
+
 	// first node set mimir , no consensus
 	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 1, na1.NodeAddress))
 	c.Assert(err, IsNil)
