@@ -79,7 +79,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(BASEChain), Equals, MainNet)
+	c.Check(addr.GetNetwork(THORChain), Equals, MainNet)
 
 	addr, err = NewAddress("tthor1x6m27lezv00ugcahqv5w2eagrm9396j2gf6zjpd4au0mq5w9")
 	c.Assert(err, IsNil)
@@ -91,7 +91,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(BASEChain), Equals, TestNet)
+	c.Check(addr.GetNetwork(THORChain), Equals, TestNet)
 	// eth tests
 	addr, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635a")
 	c.Check(err, IsNil)
