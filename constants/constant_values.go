@@ -138,7 +138,7 @@ var nameToString = map[ConstantName]string{
 	StrictBondLiquidityRatio:           "StrictBondLiquidityRatio",
 	DefaultPoolStatus:                  "DefaultPoolStatus",
 	MaxOutboundAttempts:                "MaxOutboundAttempts",
-	SlashPenalty:			"SlashPenalty",
+	SlashPenalty:                       "SlashPenalty",
 	PauseOnSlashThreshold:              "PauseOnSlashThreshold",
 	FailKeygenSlashPoints:              "FailKeygenSlashPoints",
 	FailKeysignSlashPoints:             "FailKeysignSlashPoints",
