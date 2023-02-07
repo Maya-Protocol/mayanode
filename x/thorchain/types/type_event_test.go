@@ -90,26 +90,26 @@ func (s EventSuite) TestReward(c *C) {
 }
 
 func (s EventSuite) TestSlash(c *C) {
-  node := GetRandomValidatorNode(NodeStatus_Active)
+	node := GetRandomValidatorNode(NodeStatus_Active)
 	evt := NewEventSlash(node.NodeAddress, []Slash{
-    {
-      Asset: common.BNBAsset,
-      LpUnits: cosmos.NewUint(20),
-      Address: GetRandomBaseAddress(),
-    },
-    {
-      Asset: common.BTCAsset,
-      LpUnits: cosmos.NewUint(30),
-      Address: GetRandomBaseAddress(),
-    },
-  })
+		{
+			Asset:   common.BNBAsset,
+			LpUnits: cosmos.NewUint(20),
+			Address: GetRandomBaseAddress(),
+		},
+		{
+			Asset:   common.BaseNative,
+			LpUnits: cosmos.NewUint(30),
+			Address: GetRandomBaseAddress(),
+		},
+	})
 	c.Check(evt.Type(), Equals, "slash")
-	c.Check(evt.NodeAddress, Equals, node.NodeAddress)
+	c.Check(evt.NodeAddress.Equals(node.NodeAddress), Equals, true)
 	c.Assert(evt.Slash, HasLen, 2)
 	c.Check(evt.Slash[0].Asset, Equals, common.BNBAsset)
-	c.Check(evt.Slash[0].LpUnits, Equals, int64(20))
+	c.Check(evt.Slash[0].LpUnits.Equal(cosmos.NewUint(20)), Equals, true)
 	c.Check(evt.Slash[1].Asset, Equals, common.BaseAsset())
-	c.Check(evt.Slash[1].LpUnits, Equals, int64(30))
+	c.Check(evt.Slash[1].LpUnits.Equal(cosmos.NewUint(30)), Equals, true)
 	events, err := evt.Events()
 	c.Check(err, IsNil)
 	c.Check(events, NotNil)
