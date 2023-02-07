@@ -1,0 +1,450 @@
+?   	gitlab.com/mayachain/thornode/app	[no test files]
+?   	gitlab.com/mayachain/thornode/app/params	[no test files]
+ok  	gitlab.com/mayachain/thornode/bifrost/blockscanner	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/blockscanner/types	[no test files]
+?   	gitlab.com/mayachain/thornode/bifrost/config	[no test files]
+?   	gitlab.com/mayachain/thornode/bifrost/metrics	[no test files]
+ok  	gitlab.com/mayachain/thornode/bifrost/observer	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients	[no test files]
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types	[no test files]
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoin	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoincash	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia/wasm	[no test files]
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/litecoin	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache	[no test files]
+{"level":"debug","module":"blockscanner","chain":"MAYA","error":"asset does not exist / not whitelisted by client","coins":{},"time":"2023-02-07T15:25:20Z","message":"unable to convert coin, not whitelisted. skipping..."}
+
+----------------------------------------------------------------------
+PANIC: cosmos_block_scanner_test.go:174: BlockScannerTestSuite.TestProcessTxs
+
+... Panic: runtime error: index out of range [0] with length 0 (PC=0x439ED1)
+
+/usr/local/go/src/runtime/panic.go:884
+  in gopanic
+/usr/local/go/src/runtime/panic.go:113
+  in goPanicIndex
+cosmos_block_scanner_test.go:219
+  in BlockScannerTestSuite.TestProcessTxs
+/usr/local/go/src/reflect/value.go:368
+  in Value.Call
+/usr/local/go/src/runtime/asm_amd64.s:1594
+  in goexit
+---- START
+---- FUNC
+OOPS: 7 passed, 1 PANICKED
+--- FAIL: TestPackage (1.56s)
+FAIL
+FAIL	gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain	1.645s
+ok  	gitlab.com/mayachain/thornode/bifrost/pubkeymanager	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/signer	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/thorclient	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/thorclient/types	(cached)
+ok  	gitlab.com/mayachain/thornode/bifrost/tss	(cached)
+?   	gitlab.com/mayachain/thornode/bifrost/types	[no test files]
+?   	gitlab.com/mayachain/thornode/cmd	[no test files]
+ok  	gitlab.com/mayachain/thornode/cmd/bifrost	(cached)
+?   	gitlab.com/mayachain/thornode/cmd/thornode	[no test files]
+ok  	gitlab.com/mayachain/thornode/cmd/thornode/cmd	(cached)
+----ERR 3, one: 0 len(bech): 39 bech: 1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 3, one: 61 len(bech): 66 bech: 03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65
+----ERR 3, one: 61 len(bech): 66 bech: 03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65
+----ERR 3, one: 61 len(bech): 66 bech: 03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65
+----ERR 3, one: 61 len(bech): 66 bech: 03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65
+----ERR 3, one: 61 len(bech): 66 bech: 03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65
+----ERR 3, one: -1 len(bech): 42 bech: qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8
+----ERR 3, one: -1 len(bech): 42 bech: qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8
+----ERR 3, one: -1 len(bech): 42 bech: qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8
+----ERR 3, one: -1 len(bech): 42 bech: qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8
+----ERR 3, one: -1 len(bech): 42 bech: qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+----ERR 2	
+
+----------------------------------------------------------------------
+FAIL: address_test.go:11: AddressSuite.TestAddress
+
+address_test.go:82:
+    c.Check(addr.GetNetwork(BASEChain), Equals, MainNet)
+... obtained common.ChainNetwork = 0x2
+... expected common.ChainNetwork = 0x1
+
+address_test.go:94:
+    c.Check(addr.GetNetwork(BASEChain), Equals, TestNet)
+... obtained common.ChainNetwork = 0x2
+... expected common.ChainNetwork = 0x0
+
+----ERR 3, one: -1 len(bech): 42 bech: qzg5mkh7rkw3y8kw47l3rrnvhmenvctmd56xg38a70
+----ERR 3, one: -1 len(bech): 42 bech: qzg5mkh7rkw3y8kw47l3rrnvhmenvctmd56xg38a70
+----ERR 3, one: -1 len(bech): 42 bech: qpg09septgjye6rw6lp3wep6s7j73je2tg5sea68x9
+----ERR 3, one: -1 len(bech): 42 bech: prkhwf3etusv88eu7fekcxgce7pj0vuf4sys9u2mns
+----ERR 3, one: -1 len(bech): 42 bech: qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cswjhml4x
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04c5uksegj6
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cwqq36m3u
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyzgwf5228
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyx62wkadm
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyuxu04wwa
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze522f8panm
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze5wcdqr258
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze55ympqehp
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuqvhx5vs3
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuy7npkmhd
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qp7zhdp230nf0y0vwcl9radyn0x5r6pzxu7z9q4g5t
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qzfc77h794v2scmrmsj7sjreuzmy2q9p8sxs8lu34e
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qzfc77h794v2scmrmsj7sjreuzmy2q9p8szzrc7xj9
+----ERR 2	
+----ERR 3, one: -1 len(bech): 42 bech: qzfc77h794v2scmrmsj7sjreuzmy2q9p8sc74ea43r
+----ERR 2	
+OOPS: 30 passed, 1 FAILED
+--- FAIL: TestPackage (0.08s)
+FAIL
+FAIL	gitlab.com/mayachain/thornode/common	0.136s
+?   	gitlab.com/mayachain/thornode/common/cosmos	[no test files]
+
+----------------------------------------------------------------------
+FAIL: <autogenerated>:1: ConstantsTestSuite.TestConstantName_String
+
+constant_values_test.go:33:
+    c.Assert(item.String(), Not(Equals), "NA")
+... obtained string = "NA"
+... expected string = "NA"
+
+OOPS: 2 passed, 1 FAILED
+--- FAIL: TestPackage (0.00s)
+FAIL
+FAIL	gitlab.com/mayachain/thornode/constants	0.007s
+?   	gitlab.com/mayachain/thornode/openapi	[no test files]
+?   	gitlab.com/mayachain/thornode/tools/generate	[no test files]
+?   	gitlab.com/mayachain/thornode/tools/pubkey2address	[no test files]
+
+----------------------------------------------------------------------
+FAIL: <autogenerated>:1: HandlerMigrateSuite.TestSlash
+
+handler_migrate_test.go:250:
+    c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999998464)), Equals, true, Commentf("%s", keeper.lp.Units.String()))
+... obtained bool = false
+... expected bool = true
+... 10000000000
+
+
+----------------------------------------------------------------------
+FAIL: handler_mimir_test.go:36: HandlerMimirSuite.TestMimirHandle
+
+handler_mimir_test.go:131:
+    c.Assert(err, IsNil)
+... value *errors.wrappedError = 0cacao is smaller than 2000000cacao: insufficient funds [cosmos/cosmos-sdk@v0.45.9/x/bank/keeper/send.go:186] (0cacao is smaller than 2000000cacao: insufficient funds)
+
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+
+----------------------------------------------------------------------
+FAIL: handler_outbound_tx_test.go:390: HandlerOutboundTxSuite.TestOuboundTxHandlerSendExtraFundShouldBeSlashed
+
+handler_outbound_tx_test.go:415:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19699944594, got 20000000000
+
+
+----------------------------------------------------------------------
+FAIL: handler_outbound_tx_test.go:445: HandlerOutboundTxSuite.TestOutboundTxHandlerInvalidObservedTxVoterShouldSlash
+
+handler_outbound_tx_test.go:477:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19701069172, got 19850000000
+
+
+----------------------------------------------------------------------
+FAIL: handler_outbound_tx_test.go:418: HandlerOutboundTxSuite.TestOutboundTxHandlerSendAdditionalCoinsShouldBeSlashed
+
+handler_outbound_tx_test.go:442:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19701069172, got 19850000000
+
+
+----------------------------------------------------------------------
+FAIL: <autogenerated>:1: HandlerRagnarokSuite.TestSlash
+
+handler_ragnarok_test.go:265:
+    c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999942214)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(9999942214), keeper.lp.Units))
+... obtained bool = false
+... expected bool = true
+... expected 9999942214, got 10000000000
+
+
+----------------------------------------------------------------------
+FAIL: handler_refund_test.go:371: HandlerRefundSuite.TestOutboundTxHandlerInvalidObservedTxVoterShouldSlash
+
+handler_refund_test.go:403:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19700847536, got 19849776689
+
+
+----------------------------------------------------------------------
+FAIL: handler_refund_test.go:344: HandlerRefundSuite.TestOutboundTxHandlerSendAdditionalCoinsShouldBeSlashed
+
+handler_refund_test.go:368:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19700847536, got 19849776689
+
+
+----------------------------------------------------------------------
+FAIL: handler_refund_test.go:316: HandlerRefundSuite.TestRefundTxHandlerSendExtraFundShouldBeSlashed
+
+handler_refund_test.go:341:
+    c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
+... obtained bool = false
+... expected bool = true
+... expect 19699719598, got 19999775002
+
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+
+----------------------------------------------------------------------
+FAIL: handler_swap_test.go:163: HandlerSwapSuite.TestHandle
+
+handler_swap_test.go:266:
+    c.Assert(err.Error(), Equals, fmt.Sprintf("target asset can't be %s", msgSwap2.TargetAsset.String()))
+... obtained string = "swap Source and Target cannot be the same.: unknown request"
+... expected string = "target asset can't be BNB.BNB"
+
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 10 bech: hello.maya
+
+----------------------------------------------------------------------
+FAIL: <autogenerated>:1: HandlerUnBondSuite.TestBondProviders_Handler
+
+handler_unbond_test.go:534:
+    c.Check(na.Reward.Uint64(), Equals, cosmos.NewUint(50*common.One).Uint64(), Commentf("%d", na.Reward.Uint64()))
+... obtained uint64 = 0x9502f900
+... expected uint64 = 0x12a05f200
+... 2500000000
+
+----ERR 3, one: -1 len(bech): 8 bech: testtest
+----ERR 3, one: -1 len(bech): 8 bech: testtest
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+----ERR 3, one: -1 len(bech): 42 bech: qz7262r7uufxk89ematxrf6yquk7zfwrjqm97vskzw
+
+----------------------------------------------------------------------
+FAIL: helpers_test.go:245: HelperSuite.TestRefundBondDisableRequestToLeaveNode
+
+helpers_test.go:303:
+    c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
+... obtained bool = false
+... expected bool = true
+... expect 1168781137725, got 1168800000000
+
+
+----------------------------------------------------------------------
+FAIL: helpers_test.go:183: HelperSuite.TestRefundBondHappyPath
+
+helpers_test.go:240:
+    c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
+... obtained bool = false
+... expected bool = true
+... expect 1168781137725, got 1168800000000
+
+
+----------------------------------------------------------------------
+FAIL: manager_network_current_test.go:668: NetworkManagerV92TestSuite.TestRagnarokPool
+
+manager_network_current_test.go:771:
+    c.Assert(items, HasLen, 4, Commentf("expected %d, got %d", 4, len(items)))
+... obtained []types.TxOutItem = []types.TxOutItem{types.TxOutItem{Chain:"BTC", ToAddress:"bcrt1q2jmer5nd9y97fqg57m8l0vkmv36p3hqyy8k0nz", VaultPubKey:"tmayapub1addwnpepqgle8lxal8tuy0w6e752753gv6spendszvcj7wvs6ehe5hwcy3d9s2xmfe4", Coin:common.Coin{Asset:common.Asset{Chain:"MAYA", Symbol:"CACAO", Ticker:"CACAO", Synth:false}, Amount:types.Uint{i:(*big.Int)(0xc0014f5060)}, Decimals:0}, Memo:"YGGDRASIL-:200", MaxGas:common.Gas(nil), GasRate:1, InHash:"0000000000000000000000000000000000000000000000000000000000000000", OutHash:"", ModuleName:"", Aggregator:"", AggregatorTargetAsset:"", AggregatorTargetLimit:(*types.Uint)(nil)}, types.TxOutItem{Chain:"BTC", ToAddress:"bcrt1qk33vghwv9t5avjs3eppan5v7rt0lcwjmruz9ek", VaultPubKey:"", Coin:common.Coin{Asset:common.Asset{Chain:"BTC", Symbol:"BTC", Ticker:"BTC", Synth:false}, Amount:types.Uint{i:(*big.Int)(0xc000c92ea0)}, Decimals:0}, Memo:"RAGNAROK:240", MaxGas:common.Gas(nil), GasRate:0, InHash:"0000000000000000000000000000000000000000000000000000000000000000", OutHash:"", ModuleName:"", Aggregator:"", AggregatorTargetAsset:"", AggregatorTargetLimit:(*types.Uint)(nil)}, types.TxOutItem{Chain:"BTC", ToAddress:"bcrt1quvww94dzqklczz07hs9xcwwu7qfmg8cvwx2evm", VaultPubKey:"", Coin:common.Coin{Asset:common.Asset{Chain:"BTC", Symbol:"BTC", Ticker:"BTC", Synth:false}, Amount:types.Uint{i:(*big.Int)(0xc001684e00)}, Decimals:0}, Memo:"RAGNAROK:240", MaxGas:common.Gas(nil), GasRate:0, InHash:"0000000000000000000000000000000000000000000000000000000000000000", OutHash:"", ModuleName:"", Aggregator:"", AggregatorTargetAsset:"", AggregatorTargetLimit:(*types.Uint)(nil)}}
+... n int = 4
+... expected 4, got 3
+
+
+----------------------------------------------------------------------
+PANIC: manager_network_v90_test.go:189: NetworkManagerV90TestSuite.TestCalcBlockRewards
+
+... Panic: division by zero (PC=0x439ED1)
+
+/usr/local/go/src/runtime/panic.go:884
+  in gopanic
+/usr/local/go/src/math/big/natdiv.go:507
+  in nat.div
+/usr/local/go/src/math/big/int.go:211
+  in Int.Quo
+/home/ubuntu/go/pkg/mod/github.com/cosmos/cosmos-sdk@v0.45.9/types/decimal.go:299
+  in Dec.Quo
+manager_network_v90.go:782
+  in NetworkMgrV90.calcBlockRewards
+manager_network_v90_test.go:199
+  in NetworkManagerV90TestSuite.TestCalcBlockRewards
+/usr/local/go/src/reflect/value.go:368
+  in Value.Call
+/usr/local/go/src/runtime/asm_amd64.s:1594
+  in goexit
+
+----------------------------------------------------------------------
+PANIC: manager_network_v90_test.go:138: NetworkManagerV90TestSuite.TestUpdateNetwork
+
+... Panic: division by zero (PC=0x439ED1)
+
+/usr/local/go/src/runtime/panic.go:884
+  in gopanic
+/usr/local/go/src/math/big/natdiv.go:507
+  in nat.div
+/usr/local/go/src/math/big/int.go:211
+  in Int.Quo
+/home/ubuntu/go/pkg/mod/github.com/cosmos/cosmos-sdk@v0.45.9/types/decimal.go:299
+  in Dec.Quo
+manager_network_v90.go:782
+  in NetworkMgrV90.calcBlockRewards
+manager_network_v90.go:650
+  in NetworkMgrV90.UpdateNetwork
+manager_network_v90_test.go:166
+  in NetworkManagerV90TestSuite.TestUpdateNetwork
+/usr/local/go/src/reflect/value.go:368
+  in Value.Call
+/usr/local/go/src/runtime/asm_amd64.s:1594
+  in goexit
+
+----------------------------------------------------------------------
+FAIL: manager_slasher_current_test.go:480: SlashingV92Suite.TestDoubleSign
+
+manager_slasher_current_test.go:511:
+    c.Assert(calcNodeBond.LT(prevNodeBond), Equals, true, Commentf("%d", calcNodeBond))
+... obtained bool = false
+... expected bool = true
+... {824652880480}
+
+
+----------------------------------------------------------------------
+FAIL: manager_slasher_current_test.go:654: SlashingV92Suite.TestNetworkShouldNotSlashMorethanVaultAmount
+
+manager_slasher_current_test.go:694:
+    c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("expected %d to be less than %d", calcNodeBond, nodeBond.MulUint64(2)))
+... obtained bool = false
+... expected bool = true
+... expected {824651951232} to be less than {824651951360}
+
+
+----------------------------------------------------------------------
+FAIL: manager_slasher_current_test.go:545: SlashingV92Suite.TestSlashVault
+
+manager_slasher_current_test.go:591:
+    c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
+... obtained bool = false
+... expected bool = true
+... {824660603680}
+
+----ERR 3, one: -1 len(bech): 42 bech: qzg5mkh7rkw3y8kw47l3rrnvhmenvctmd5yg6hxe64
+----ERR 3, one: -1 len(bech): 42 bech: qrykrxfkfp9z5lrus9j644llsceaq7hrcq83pkjdxv
+----ERR 3, one: -1 len(bech): 42 bech: qruqd9tq7rzcsxsvqgg8h7krqkawxl4ygqpf9rvxzt
+----ERR 3, one: -1 len(bech): 42 bech: qrykrxfkfp9z5lrus9j644llsceaq7hrcq83pkjdxv
+OOPS: 269 passed, 17 FAILED, 2 PANICKED
+--- FAIL: TestPackage (2.73s)
+FAIL
+FAIL	gitlab.com/mayachain/thornode/x/thorchain	2.801s
+ok  	gitlab.com/mayachain/thornode/x/thorchain/aggregators	(cached)
+?   	gitlab.com/mayachain/thornode/x/thorchain/client/cli	[no test files]
+?   	gitlab.com/mayachain/thornode/x/thorchain/client/rest	[no test files]
+ok  	gitlab.com/mayachain/thornode/x/thorchain/keeper	(cached) [no tests to run]
+?   	gitlab.com/mayachain/thornode/x/thorchain/keeper/types	[no test files]
+ok  	gitlab.com/mayachain/thornode/x/thorchain/keeper/v1	(cached)
+ok  	gitlab.com/mayachain/thornode/x/thorchain/memo	(cached)
+ok  	gitlab.com/mayachain/thornode/x/thorchain/query	(cached)
+ok  	gitlab.com/mayachain/thornode/x/thorchain/types	(cached)
+FAIL

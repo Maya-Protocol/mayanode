@@ -63,7 +63,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 
 func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
-	cosmosSDKConfg.SetBech32PrefixForAccount("sthor", "sthorpub")
+	cosmosSDKConfg.SetBech32PrefixForAccount("smaya", "smayapub")
 
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
@@ -105,11 +105,11 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 		accountClient: mockAccountServiceClient,
 	}
 
-	addr := "sthor10tjz4ave7znpctgd2rfu6v2r6zkeup2dd99xlr"
+	addr := "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"
 
-	rune, _ := common.NewAsset("THOR.RUNE")
+	cacao, _ := common.NewAsset("CACAO")
 	expectedCoins := common.NewCoins(
-		common.NewCoin(rune, cosmos.NewUint(496694100)))
+		common.NewCoin(cacao, cosmos.NewUint(496694100)))
 
 	acc, err := cc.GetAccountByAddress(addr, big.NewInt(0))
 	c.Assert(err, IsNil)
@@ -117,7 +117,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Check(acc.Sequence, Equals, int64(3))
 	c.Check(acc.Coins.Equals(expectedCoins), Equals, true, Commentf("expected %v, got %v", expectedCoins, acc.Coins))
 
-	pk := common.PubKey("sthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswf4es66")
+	pk := common.PubKey("smayapub1addwnpepqtwrfkp5xh77vy8jluajk0lcral3hr7ugfd83kfhu9kzhd2pdq5z6gtdymh")
 	acc, err = cc.GetAccount(pk, big.NewInt(0))
 	c.Assert(err, IsNil)
 	c.Check(acc.AccountNumber, Equals, int64(3530305))
@@ -142,9 +142,9 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
 
-	vaultPubKey, err := common.NewPubKey("sthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kz0zaecw")
+	vaultPubKey, err := common.NewPubKey("smayapub1addwnpepqtwrfkp5xh77vy8jluajk0lcral3hr7ugfd83kfhu9kzhd2pdq5z6gtdymh")
 	c.Assert(err, IsNil)
-	outAsset, err := common.NewAsset("THOR.RUNE")
+	outAsset, err := common.NewAsset("CACAO")
 	c.Assert(err, IsNil)
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
@@ -163,10 +163,10 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	c.Assert(err, IsNil)
 
 	expectedAmount := int64(24528352)
-	expectedDenom := "rune"
+	expectedDenom := "cacao"
 	c.Check(msg.Amount[0].Amount.Int64(), Equals, expectedAmount)
 	c.Check(msg.Amount[0].Denom, Equals, expectedDenom)
-	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj")), Equals, true, Commentf("expected %v, got %v", []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj"), msg.FromAddress.Bytes()))
+	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w")), Equals, true, Commentf("expected %v, got %v", []byte("smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"), msg.FromAddress.Bytes()))
 	c.Check(bytes.Equal(msg.ToAddress.Bytes(), []byte(toAddress)), Equals, true, Commentf("expected %s, got %s", []byte(toAddress), msg.ToAddress.Bytes()))
 }
 

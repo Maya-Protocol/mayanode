@@ -1,6 +1,8 @@
 package thorchain
 
-import "strings"
+import (
+	"strings"
+)
 
 type CosmosAssetMapping struct {
 	CosmosDenom     string
@@ -11,9 +13,9 @@ type CosmosAssetMapping struct {
 // CosmosAssetMappings maps a Cosmos denom to a BASEChain symbol and provides the asset decimals
 var CosmosAssetMappings = []CosmosAssetMapping{
 	{
-		CosmosDenom:     "rune",
+		CosmosDenom:     "cacao",
 		CosmosDecimals:  8,
-		BASEChainSymbol: "RUNE",
+		BASEChainSymbol: "CACAO",
 	},
 }
 

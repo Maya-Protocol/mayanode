@@ -15,12 +15,12 @@ func (s *UtilTestSuite) SetUpSuite(c *C) {}
 
 func (s *UtilTestSuite) TestFromCosmosToThorchain(c *C) {
 	// 5 RUNE, 8 decimals
-	cosmosCoin := cosmos.NewCoin("rune", ctypes.NewInt(500000000))
+	cosmosCoin := cosmos.NewCoin("cacao", ctypes.NewInt(500000000))
 	thorchainCoin, err := fromCosmosToThorchain(cosmosCoin)
 	c.Assert(err, IsNil)
 
 	// 5 RUNE, 8 decimals
-	expectedThorchainAsset, err := common.NewAsset("THOR.RUNE")
+	expectedThorchainAsset, err := common.NewAsset("CACAO")
 	c.Assert(err, IsNil)
 	expectedThorchainAmount := ctypes.NewUint(500000000)
 	c.Check(thorchainCoin.Asset.Equals(expectedThorchainAsset), Equals, true)
@@ -30,7 +30,7 @@ func (s *UtilTestSuite) TestFromCosmosToThorchain(c *C) {
 
 func (s *UtilTestSuite) TestFromThorchainToCosmos(c *C) {
 	// 6 RUNE.RUNE, 8 decimals
-	thorchainAsset, err := common.NewAsset("THOR.RUNE")
+	thorchainAsset, err := common.NewAsset("CACAO")
 	c.Assert(err, IsNil)
 	thorchainCoin := common.Coin{
 		Asset:    thorchainAsset,
@@ -41,7 +41,7 @@ func (s *UtilTestSuite) TestFromThorchainToCosmos(c *C) {
 	c.Assert(err, IsNil)
 
 	// 6 rune, 8 decimals
-	expectedCosmosDenom := "rune"
+	expectedCosmosDenom := "cacao"
 	expectedCosmosAmount := int64(600000000)
 	c.Check(cosmosCoin.Denom, Equals, expectedCosmosDenom)
 	c.Check(cosmosCoin.Amount.Int64(), Equals, expectedCosmosAmount)
