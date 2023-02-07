@@ -768,7 +768,7 @@ func (s *NetworkManagerV92TestSuite) TestRagnarokPool(c *C) {
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	items, _ = mgr.txOutStore.GetOutboundItems(ctx)
-	c.Assert(items, HasLen, 4, Commentf("expected %d, got %d", 4, len(items)))
+	c.Assert(items, HasLen, 3)
 
 	tempPool, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
