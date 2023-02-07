@@ -556,7 +556,7 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	// create a node
 	node := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
-	nodeBond := cosmos.NewUint(1000000 * common.One)
+	nodeBond := cosmos.NewUint(100_000 * common.One)
 	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, node, nodeBond)
 	acc, err := node.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
@@ -566,9 +566,6 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 		Bonded:      true,
 	})
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
-	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
-	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Equal(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	vault := GetRandomVault()
 	vault.Type = YggdrasilVault
@@ -578,22 +575,26 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 		node.PubKeySet.Secp256k1.String(),
 	}
 	vault.Coins = common.NewCoins(
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(2*common.One)),
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(2000*common.One)),
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
-	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
+	stolen := cosmos.NewUint(1000 * common.One)
+	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, stolen)), mgr)
 	c.Assert(err, IsNil)
 	nodeTemp, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 	c.Assert(err, IsNil)
-	calcNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
+	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
+
+	slash := stolen.MulUint64(3).QuoUint64(2)
+	expectedBond := nodeBond.MulUint64(2).Sub(slash)
+	c.Assert(calcNodeBond.Uint64(), Equals, expectedBond.Uint64(), Commentf("expected %d, got %d", calcNodeBond.Uint64(), expectedBond.Uint64()))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node1), IsNil)
-	node1Bond := cosmos.NewUint(1_000_000 * common.One)
+	node1Bond := cosmos.NewUint(100_000 * common.One)
 	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node1.BondAddress, node1, node1Bond)
 	acc, err = node1.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
@@ -614,20 +615,14 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 		node1.PubKeySet.Secp256k1.String(),
 	}
 	vault1.Coins = common.NewCoins(
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(2*common.One)),
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(2000*common.One)),
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault1), IsNil)
 
-	nodeBeforeSlash, err := mgr.Keeper().GetNodeAccount(ctx, node.NodeAddress)
-	c.Assert(err, IsNil)
-	nodeBondBeforeSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeBeforeSlash)
-	c.Assert(err, IsNil)
-	node1BondBeforeSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1)
-	c.Assert(err, IsNil)
 	mgr.Keeper().SetMimir(ctx, "PauseOnSlashThreshold", 1)
 
 	// Slash action.
-	err = slasher.SlashVaultToLP(ctx, vault1.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
+	err = slasher.SlashVaultToLP(ctx, vault1.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, stolen)), mgr)
 	c.Assert(err, IsNil)
 
 	nodeAfterSlash, err := mgr.Keeper().GetNodeAccount(ctx, node.NodeAddress)
@@ -639,8 +634,8 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	node1BondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1AfterSlash)
 	c.Assert(err, IsNil)
 
-	c.Check(nodeBondBeforeSlash.GT(nodeBondAfterSlash), Equals, true, Commentf("Difference of %d", nodeBondBeforeSlash.Sub(nodeBondAfterSlash).Uint64()))
-	c.Check(node1BondBeforeSlash.GT(node1BondAfterSlash), Equals, true, Commentf("Difference of %d", node1BondBeforeSlash.Sub(node1BondAfterSlash).Uint64()))
+	c.Assert(nodeBondAfterSlash.Uint64(), Equals, uint64(19775282218000), Commentf("expected %d, got %d", 19775284600000, nodeBondAfterSlash.Uint64()))
+	c.Assert(node1BondAfterSlash.Uint64(), Equals, uint64(19924717600000), Commentf("expected %d, got %d", 19924720000000, node1BondAfterSlash.Uint64()))
 
 	val, err := mgr.Keeper().GetMimir(ctx, mimirStopFundYggdrasil)
 	c.Assert(err, IsNil)
@@ -668,9 +663,6 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 		Bonded:      true,
 	})
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
-	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
-	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Equal(nodeBond.MulUint64(2)), Equals, true, Commentf("%d", calcNodeBond))
 
 	vault := GetRandomVault()
 	vault.Type = YggdrasilVault
@@ -689,9 +681,9 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	nodeTemp, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 	c.Assert(err, IsNil)
-	calcNodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
+	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(nodeBond.MulUint64(2)), Equals, true, Commentf("expected %d to be less than %d", calcNodeBond, nodeBond.MulUint64(2)))
+	c.Assert(calcNodeBond.Uint64(), Equals, uint64(199999924000000), Commentf("expected %d, got %d", 0, calcNodeBond.Uint64()))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)

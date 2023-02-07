@@ -193,7 +193,7 @@ func (m *ObservedTxVoter) String() string {
 	return m.TxID.String()
 }
 
-// matchActionItem is to check the given outboundTx again the list of actions , return true of the outboundTx matched any of the actions
+// matchActionItem is to check the given outboundTx against the list of actions, return true if the outboundTx matched any of the actions
 func (m *ObservedTxVoter) matchActionItem(outboundTx common.Tx) bool {
 	for _, toi := range m.Actions {
 		// note: Coins.Contains will match amount as well

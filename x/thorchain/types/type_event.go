@@ -407,10 +407,10 @@ func (m *EventSecurity) Events() (cosmos.Events, error) {
 }
 
 // NewEventSlash create a new slash event
-func NewEventSlash(pool common.Asset, slashAmount []PoolAmt) *EventSlash {
+func NewEventSlash(nodeAddress cosmos.AccAddress, slash []Slash) *EventSlash {
 	return &EventSlash{
-		Pool:        pool,
-		SlashAmount: slashAmount,
+		NodeAddress: nodeAddress,
+		Slash:       slash,
 	}
 }
 
@@ -422,9 +422,14 @@ func (m *EventSlash) Type() string {
 // Events return a standard cosmos events
 func (m *EventSlash) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
-		cosmos.NewAttribute("pool", m.Pool.String()))
-	for _, item := range m.SlashAmount {
-		evt = evt.AppendAttributes(cosmos.NewAttribute(item.Asset.String(), strconv.FormatInt(item.Amount, 10)))
+		cosmos.NewAttribute("node_address", m.NodeAddress.String()),
+	)
+	for _, item := range m.Slash {
+		evt = evt.AppendAttributes(
+			cosmos.NewAttribute("lp_address", item.Address.String()),
+			cosmos.NewAttribute("asset", item.Asset.String()),
+			cosmos.NewAttribute("lp_units", item.LpUnits.String()),
+		)
 	}
 	return cosmos.Events{evt}, nil
 }

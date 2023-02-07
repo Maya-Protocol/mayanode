@@ -16,6 +16,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // SlasherV92 is v88 implementation of slasher
@@ -434,7 +435,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			ctx.Logger().Error("fail to get pool for slash", "asset", coin.Asset, "error", err)
 			continue
 		}
-		// BASEChain doesn't even have a pool for the asset
+		// BASEChain doesn't have a pool for the asset
 		if pool.IsEmpty() {
 			ctx.Logger().Error("cannot slash for an empty pool", "asset", coin.Asset)
 			continue
@@ -502,7 +503,6 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		}
 		// need to count total slashed bond again , because the node might not have enough bond left
 		totalRuneSlashed = totalRuneSlashed.Add(slashAmountRune)
-		totalBond = totalBond.Sub(slashAmountRune)
 		ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalRuneToSlash)
 		naBond = common.SafeSub(naBond, slashAmountRune)
 
@@ -510,6 +510,24 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		err = s.SlashNodeAccountLP(ctx, na, slashAmountRune)
 		if err != nil {
 			ctx.Logger().Error("fail to slash node account", "error", err)
+			continue
+		}
+
+		for _, coin := range coins {
+			metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
+			slashAmountRuneFloat, _ := new(big.Float).SetInt(slashAmountRune.BigInt()).Float32()
+			telemetry.IncrCounterWithLabels(
+				[]string{"mayanode", "bond_slash"},
+				slashAmountRuneFloat,
+				append(
+					metricLabels,
+					telemetry.NewLabel("address", na.NodeAddress.String()),
+					telemetry.NewLabel("coin_symbol", coin.Asset.Symbol.String()),
+					telemetry.NewLabel("coin_chain", string(coin.Asset.Chain)),
+					telemetry.NewLabel("vault_type", vault.Type.String()),
+					telemetry.NewLabel("vault_status", vault.Status.String()),
+				),
+			)
 		}
 
 		// Ban the node account. Ensure we don't ban more than 1/3rd of any
@@ -519,7 +537,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			// is to give the code time to prove itself reliable before the it
 			// starts booting nodes out of the system
 			toBan := false // TODO flip this to true
-			if na.Bond.IsZero() {
+			if naBond.IsZero() {
 				toBan = true
 			}
 			for _, vaultPk := range na.GetSignerMembership() {
@@ -555,7 +573,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 
 // SlashNodeAccountLP slashes a node account based its LP units.
 func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) error {
-	precision := cosmos.NewUint(100_00)
+	precision := cosmos.NewUint(100_000000)
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
 	if err != nil {
 		return ErrInternal(err, "fail to get node account bond")
@@ -571,16 +589,17 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 		ctx.Logger().Info("slash amount is larger than bond", "slash amount", slash, "bond", naBond)
 		slash = naBond
 		slashPerc = precision
-	} else {
-		// Get the percentage of the slash amount with repect to the node account bond
-		slashPerc = precision.Mul(slash).Quo(naBond)
 	}
+	// Get the percentage of the slash amount with repect to the node account bond
+	slashPerc = common.GetShare(slash, naBond, precision)
 
 	bp, err := s.keeper.GetBondProviders(ctx, na.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, "fail to get node bond providers")
 	}
 
+	// It will be at most the length of providers * length of liquidity pools
+	slashAmounts := make([]types.Slash, len(bp.Providers)*len(LiquidityPools))
 	for _, b := range bp.Providers {
 		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, LiquidityPools, common.Address(b.BondAddress.String()))
 		if err != nil {
@@ -593,19 +612,24 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				return ErrInternal(err, "fail to get pool")
 			}
 			if pool.IsAvailable() {
-				// Calculate LP bond
-				lpBondedRune := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
-				//lpBondedRune = lpBondedRune.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
-				// Calculate the percentage amount of rune to slash from the LP bond
-				slashRuneForLP := slashPerc.Mul(lpBondedRune).Quo(precision)
-				// Translate to LP units
-				slashLPUnits := common.GetSafeShare(slashRuneForLP, pool.BalanceRune, pool.LPUnits)
+				// Remove the slash percentage from the LP units
+				slashLPUnits := common.GetShare(slashPerc, precision, lp.Units)
 
 				// Take away corresponding lp units due to slash.
 				lp.Units = lp.Units.Sub(slashLPUnits)
+
+				slashAmounts = append(slashAmounts, types.Slash{
+					Asset:   pool.Asset,
+					Address: lp.RuneAddress,
+					LpUnits: slashLPUnits,
+				})
 				s.keeper.SetLiquidityProvider(ctx, lp)
 			}
 		}
+	}
+
+	if err := s.eventMgr.EmitEvent(ctx, NewEventSlash(na.NodeAddress, slashAmounts)); err != nil {
+		ctx.Logger().Error("fail to emit slash event", "error", err)
 	}
 
 	return nil

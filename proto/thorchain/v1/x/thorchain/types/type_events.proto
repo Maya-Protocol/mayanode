@@ -82,6 +82,12 @@ message PoolAmt {
   int64 amount = 2;
 }
 
+message Slash {
+  common.Asset asset = 1 [(gogoproto.nullable) = false];
+  string address = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/thornode/common.Address"];
+  string lp_units = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+}
+
 message EventRewards {
   string bond_reward = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   repeated PoolAmt pool_rewards = 2 [(gogoproto.nullable) = false];
@@ -133,8 +139,8 @@ message EventSecurity {
 }
 
 message EventSlash {
-  common.Asset pool = 1 [(gogoproto.nullable) = false];
-  repeated PoolAmt slash_amount = 2 [(gogoproto.nullable) = false];
+  bytes node_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  repeated Slash slash = 2 [(gogoproto.nullable) = false];;
 }
 
 message EventErrata {
