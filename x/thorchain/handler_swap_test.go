@@ -2,7 +2,6 @@ package thorchain
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 
 	se "github.com/cosmos/cosmos-sdk/types/errors"
@@ -260,11 +259,12 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
-	msgSwap2 := NewMsgSwap(GetRandomTx(), common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, GetRandomBech32Addr())
+	// Test commented due MAYA not having a native asset with same ticker on Binance as THOR (Rune67CAsset)
+	/*msgSwap2 := NewMsgSwap(GetRandomTx(), common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, GetRandomBech32Addr())
 	result, err = handler.Run(ctx, msgSwap2)
 	c.Assert(err, NotNil)
 	c.Assert(err.Error(), Equals, fmt.Sprintf("target asset can't be %s", msgSwap2.TargetAsset.String()))
-	c.Assert(result, IsNil)
+	c.Assert(result, IsNil)*/
 
 	// When chain is halted , swap should respect it
 	keeper.haltChain = 1
