@@ -228,10 +228,10 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 	provider := bp.Get(acc)
 
-  nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
-  if err != nil {
-    return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
-  }
+	nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
+	}
 
 	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
 	if err != nil {
