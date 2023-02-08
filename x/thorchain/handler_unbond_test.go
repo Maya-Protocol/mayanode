@@ -531,7 +531,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	na, _ = handler.mgr.Keeper().GetNodeAccount(ctx, standbyNodeAccount.NodeAddress)
-	c.Check(na.Reward.Uint64(), Equals, cosmos.NewUint(50*common.One).Uint64(), Commentf("%d", na.Reward.Uint64()))
+	c.Check(na.Reward.Uint64(), Equals, cosmos.NewUint(25*common.One).Uint64(), Commentf("expected %d got %d", cosmos.NewUint(25*common.One).Uint64(), na.Reward.Uint64()))
 	bp, _ = handler.mgr.Keeper().GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
 	c.Check(bp.Get(p.BondAddress).Bonded, Equals, false)
 

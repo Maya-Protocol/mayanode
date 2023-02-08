@@ -447,6 +447,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		if stolenAssetValue.GT(vaultAmount) {
 			stolenAssetValue = vaultAmount
 		}
+
 		if stolenAssetValue.GT(pool.BalanceAsset) {
 			stolenAssetValue = pool.BalanceAsset
 		}

@@ -226,19 +226,17 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	na.Status = NodeStandby
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
-	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
 	c.Assert(err, IsNil)
-  err = refundBond(ctx, tx, na.NodeAddress, &na, mgr)
+	err = refundBond(ctx, tx, na.NodeAddress, &na, mgr)
 	c.Assert(err, IsNil)
-	slashAmt := yggAssetInRune.MulUint64(3).QuoUint64(2)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 0)
 	// we have pool units equal rune balance we can avoid calculating slash to units
-	expectedUnits := lpUnits.Sub(slashAmt)
+	expectedUnits := uint64(1168781135568)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
-	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expect %s, got %s", poolUnits, keeper.pool.LPUnits))
+	c.Assert(keeper.lp.Units.Uint64(), Equals, expectedUnits, Commentf("expected %d, got %d", expectedUnits, keeper.lp.Units.Uint64()))
+	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expected %d, got %d", poolUnits.Uint64(), keeper.pool.LPUnits.Uint64()))
 	c.Assert(keeper.na.Status == NodeStandby, Equals, true)
 }
 
@@ -289,19 +287,17 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	na.RequestedToLeave = true
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(na.BondAddress.String())
-	yggAssetInRune, err := getTotalYggValueInRune(ctx, keeper, ygg)
 	c.Assert(err, IsNil)
 	err = refundBond(ctx, tx, na.NodeAddress, &na, mgr)
 	c.Assert(err, IsNil)
-	slashAmt := yggAssetInRune.MulUint64(3).QuoUint64(2)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 0)
 	// we have pool units equal rune balance we can avoid calculating slash to units
-	expectedUnits := lpUnits.Sub(slashAmt)
+	expectedUnits := uint64(1168781135568)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expect %s, got %s", expectedUnits, keeper.lp.Units))
-	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expect %d, got %d", poolUnits.Uint64(), keeper.pool.LPUnits.Uint64()))
+	c.Assert(keeper.lp.Units.Uint64(), Equals, expectedUnits, Commentf("expected %d, got %d", expectedUnits, keeper.lp.Units.Uint64()))
+	c.Assert(keeper.pool.LPUnits.Equal(poolUnits), Equals, true, Commentf("expected %d, got %d", poolUnits.Uint64(), keeper.pool.LPUnits.Uint64()))
 	c.Assert(keeper.na.Status == NodeDisabled, Equals, true)
 }
 

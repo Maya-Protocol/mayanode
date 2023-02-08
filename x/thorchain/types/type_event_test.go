@@ -98,7 +98,7 @@ func (s EventSuite) TestSlash(c *C) {
 			Address: GetRandomBaseAddress(),
 		},
 		{
-			Asset:   common.BaseNative,
+			Asset:   common.BTCAsset,
 			LpUnits: cosmos.NewUint(30),
 			Address: GetRandomBaseAddress(),
 		},
@@ -107,9 +107,9 @@ func (s EventSuite) TestSlash(c *C) {
 	c.Check(evt.NodeAddress.Equals(node.NodeAddress), Equals, true)
 	c.Assert(evt.Slash, HasLen, 2)
 	c.Check(evt.Slash[0].Asset, Equals, common.BNBAsset)
-	c.Check(evt.Slash[0].LpUnits.Equal(cosmos.NewUint(20)), Equals, true)
-	c.Check(evt.Slash[1].Asset, Equals, common.BaseAsset())
-	c.Check(evt.Slash[1].LpUnits.Equal(cosmos.NewUint(30)), Equals, true)
+	c.Check(evt.Slash[0].LpUnits.Uint64(), Equals, uint64(20))
+	c.Check(evt.Slash[1].Asset, Equals, common.BTCAsset)
+	c.Check(evt.Slash[1].LpUnits.Uint64(), Equals, uint64(30))
 	events, err := evt.Events()
 	c.Check(err, IsNil)
 	c.Check(events, NotNil)

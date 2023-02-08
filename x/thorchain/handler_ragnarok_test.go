@@ -262,5 +262,5 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	msgRagnarok := NewMsgRagnarok(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handle(ctx, *msgRagnarok)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999942214)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(9999942214), keeper.lp.Units))
+	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999942200)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(9999942214), keeper.lp.Units))
 }

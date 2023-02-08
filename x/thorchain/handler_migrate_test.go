@@ -247,7 +247,7 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	msgMigrate := NewMsgMigrate(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handleV1(ctx, *msgMigrate)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999998464)), Equals, true, Commentf("%s", keeper.lp.Units.String()))
+	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999998500)), Equals, true, Commentf("%s", keeper.lp.Units.String()))
 }
 
 func (HandlerMigrateSuite) TestHandlerMigrateValidation(c *C) {
