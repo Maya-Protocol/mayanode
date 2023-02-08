@@ -92,19 +92,19 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	blockScanner := CosmosBlockScanner{cfg: cfg}
 
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("CACAO", ctypes.NewInt(1000000))},
+		fee: ctypes.Coins{ctypes.NewCoin("RUNE", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 1)
 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
 
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("CACAO", ctypes.NewInt(1000000))},
+		fee: ctypes.Coins{ctypes.NewCoin("RUNE", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 2)
 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
@@ -112,11 +112,11 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 	// two blocks at half fee should average to 75% of last
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("CACAO", ctypes.NewInt(1000000))},
+		fee: ctypes.Coins{ctypes.NewCoin("RUNE", ctypes.NewInt(1000000))},
 	})
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("CACAO", ctypes.NewInt(1000000))},
+		fee: ctypes.Coins{ctypes.NewCoin("RUNE", ctypes.NewInt(1000000))},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 1500000))
@@ -125,7 +125,7 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("CACAO", ctypes.NewInt(1000000)),
+			ctypes.NewCoin("RUNE", ctypes.NewInt(1000000)),
 			ctypes.NewCoin("deletethis", ctypes.NewInt(1000000)),
 		},
 	})
@@ -136,7 +136,7 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 	blockScanner.updateGasCache(&MockFeeTx{
 		gas: GasLimit,
 		fee: ctypes.Coins{
-			ctypes.NewCoin("CACAO", ctypes.NewInt(0)),
+			ctypes.NewCoin("RUNE", ctypes.NewInt(0)),
 		},
 	})
 	c.Check(len(blockScanner.feeCache), Equals, 4)
@@ -147,7 +147,7 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 		blockScanner.updateGasCache(&MockFeeTx{
 			gas: GasLimit,
 			fee: ctypes.Coins{
-				ctypes.NewCoin("CACAO", ctypes.NewInt(1000000)),
+				ctypes.NewCoin("RUNE", ctypes.NewInt(1000000)),
 			},
 		})
 	}
@@ -156,7 +156,7 @@ func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	mockRPC := NewMockTmServiceClient()
 
 	blockScanner := CosmosBlockScanner{
@@ -172,7 +172,7 @@ func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
-	cfg := config.BlockScannerConfiguration{ChainID: common.BASEChain}
+	cfg := config.BlockScannerConfiguration{ChainID: common.THORChain}
 	mockTmServiceClient := NewMockTmServiceClient()
 	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
@@ -206,7 +206,7 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 		tmService: mockTmServiceClient,
 		txService: rpcClient,
 		cdc:       cdc,
-		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.BASEChain.String()).Logger(),
+		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.THORChain.String()).Logger(),
 	}
 
 	block, err := blockScanner.GetBlock(1)

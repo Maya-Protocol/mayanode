@@ -13,9 +13,9 @@ type CosmosAssetMapping struct {
 // CosmosAssetMappings maps a Cosmos denom to a BASEChain symbol and provides the asset decimals
 var CosmosAssetMappings = []CosmosAssetMapping{
 	{
-		CosmosDenom:     "cacao",
+		CosmosDenom:     "rune",
 		CosmosDecimals:  8,
-		BASEChainSymbol: "CACAO",
+		BASEChainSymbol: "RUNE",
 	},
 }
 
