@@ -121,7 +121,7 @@ apt-get install -y git make golang-go protobuf-compiler
 
 Install [Docker and Docker Compose V2](https://docs.docker.com/engine/install/).
 
-Ensure you have a recent version of go ([scripts/check-build-env.sh](https://gitlab.com/thorchain/thornode/-/blob/develop/scripts/check-build-env.sh#L7-9)) and enabled go modules.<br/>
+Ensure you have a recent version of go ([scripts/check-build-env.sh](https://gitlab.com/mayachain/thornode/-/blob/develop/scripts/check-build-env.sh#L7-9)) and enabled go modules.<br/>
 Add `GOBIN` to your `PATH`.
 
 ```bash
@@ -133,7 +133,7 @@ export GOBIN=$GOPATH/bin
 Clone repo
 
 ```bash
-git clone https://gitlab.com/thorchain/thornode.git
+git clone https://gitlab.com/mayachain/thornode.git
 cd thornode
 ```
 

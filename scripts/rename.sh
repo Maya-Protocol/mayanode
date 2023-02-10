@@ -23,4 +23,4 @@ rename_tokens() {
 }
 
 rename_imports
-rename_definitions
+# rename_definitions

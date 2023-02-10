@@ -12,7 +12,7 @@ import (
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	btypes "gitlab.com/thorchain/thornode/bifrost/blockscanner/types"
+	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
 )
 
 // EthRPC is a struct that interacts with an ETH RPC compatible blockchain

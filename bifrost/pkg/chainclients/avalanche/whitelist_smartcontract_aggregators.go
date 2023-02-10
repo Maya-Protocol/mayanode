@@ -1,8 +1,8 @@
 package avalanche
 
 import (
-	"gitlab.com/thorchain/thornode/common"
-	"gitlab.com/thorchain/thornode/x/thorchain/aggregators"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/x/thorchain/aggregators"
 )
 
 func LatestAggregatorContracts() []common.Address {

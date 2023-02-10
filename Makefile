@@ -198,7 +198,7 @@ bootstrap-mocknet: $(SMOKE_PROTO_DIR)
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
 		-v ${PWD}/test/smoke:/app \
-		registry.gitlab.com/thorchain/thornode:smoke \
+		registry.gitlab.com/mayachain/thornode:smoke \
 		python scripts/smoke.py --bootstrap-only=True
 
 ps-mocknet:

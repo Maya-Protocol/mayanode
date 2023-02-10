@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/blang/semver"
-	"gitlab.com/thorchain/thornode/common/tokenlist/ethtokens"
+	"gitlab.com/mayachain/thornode/common/tokenlist/ethtokens"
 )
 
 var (
