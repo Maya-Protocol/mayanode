@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"io/ioutil"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -32,20 +32,20 @@ import (
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
 // Binance is a structure to sign and broadcast tx to binance chain used by signer mostly
 type Binance struct {
 	logger                  zerolog.Logger
-	cfg                     config.ChainConfiguration
+	cfg                     config.BifrostChainConfiguration
 	cdc                     *codec.LegacyAmino
 	chainID                 string
 	isTestNet               bool
@@ -65,7 +65,7 @@ type Binance struct {
 }
 
 // NewBinance create new instance of binance client
-func NewBinance(thorKeys *thorclient.Keys, cfg config.ChainConfiguration, server *tssp.TssServer, thorchainBridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Binance, error) {
+func NewBinance(thorKeys *thorclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, thorchainBridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Binance, error) {
 	tssKm, err := tss.NewKeySign(server, thorchainBridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create tss signer: %w", err)
@@ -156,7 +156,7 @@ func (b *Binance) Stop() {
 }
 
 // GetConfig return the configuration used by Binance chain client
-func (b *Binance) GetConfig() config.ChainConfiguration {
+func (b *Binance) GetConfig() config.BifrostChainConfiguration {
 	return b.cfg
 }
 
@@ -189,7 +189,7 @@ func (b *Binance) checkIsTestNet() error {
 		}
 	}()
 
-	data, err := io.ReadAll(resp.Body)
+	data, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to read body") // nolint
 	}
@@ -473,7 +473,7 @@ func (b *Binance) GetAccountByAddress(address string, height *big.Int) (common.A
 	}
 
 	var result queryResult
-	body, err := io.ReadAll(resp.Body)
+	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		return common.Account{}, err
 	}
@@ -523,7 +523,7 @@ func (b *Binance) BroadcastTx(tx stypes.TxOutItem, hexTx []byte) (string, error)
 		return "", nil
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		// the same reason mentioned above
 		b.logger.Err(err).Msg("fail to read response body")

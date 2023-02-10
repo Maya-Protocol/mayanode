@@ -1,6 +1,7 @@
 package keeperv1
 
 import (
+	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
@@ -44,6 +45,7 @@ var (
 	NewPool                    = types.NewPool
 	NewJail                    = types.NewJail
 	NewNetwork                 = types.NewNetwork
+	NewProtocolOwnedLiquidity  = types.NewProtocolOwnedLiquidity
 	NewObservedTx              = types.NewObservedTx
 	NewTssVoter                = types.NewTssVoter
 	NewBanVoter                = types.NewBanVoter
@@ -121,9 +123,12 @@ type (
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
+	ProtocolOwnedLiquidity   = types.ProtocolOwnedLiquidity
 
 	ProtoInt64        = types.ProtoInt64
 	ProtoUint64       = types.ProtoUint64
 	ProtoAccAddresses = types.ProtoAccAddresses
 	ProtoStrings      = types.ProtoStrings
+	ProtoUint         = common.ProtoUint
+	ProtoBools        = types.ProtoBools
 )

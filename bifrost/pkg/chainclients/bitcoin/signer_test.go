@@ -24,7 +24,6 @@ import (
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
@@ -33,6 +32,7 @@ import (
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	types2 "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
@@ -40,7 +40,7 @@ type BitcoinSignerSuite struct {
 	client *Client
 	server *httptest.Server
 	bridge *thorclient.ThorchainBridge
-	cfg    config.ChainConfiguration
+	cfg    config.BifrostChainConfiguration
 	m      *metrics.Metrics
 	db     *leveldb.DB
 	keys   *thorclient.Keys
@@ -58,13 +58,13 @@ func (s *BitcoinSignerSuite) SetUpSuite(c *C) {
 
 func (s *BitcoinSignerSuite) SetUpTest(c *C) {
 	s.m = GetMetricForTest(c)
-	s.cfg = config.ChainConfiguration{
+	s.cfg = config.BifrostChainConfiguration{
 		ChainID:     "BTC",
 		UserName:    bob,
 		Password:    password,
 		DisableTLS:  true,
 		HTTPostMode: true,
-		BlockScanner: config.BlockScannerConfiguration{
+		BlockScanner: config.BifrostBlockScannerConfiguration{
 			StartBlockHeight: 1, // avoids querying thorchain for block height
 		},
 	}
@@ -73,7 +73,7 @@ func (s *BitcoinSignerSuite) SetUpTest(c *C) {
 
 	ns := strconv.Itoa(time.Now().Nanosecond())
 	thordir := filepath.Join(os.TempDir(), ns, ".thorcli")
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       "localhost",
 		SignerName:      bob,

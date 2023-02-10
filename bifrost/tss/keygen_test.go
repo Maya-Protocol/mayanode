@@ -14,10 +14,10 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
@@ -71,7 +71,7 @@ func (kts *KeyGenTestSuite) TestNewTssKenGen(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		c.Logf("requestUri:%s", req.RequestURI)
 	}))
-	b, err := thorclient.NewThorchainBridge(config.ClientConfiguration{
+	b, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
 		ChainID:      "thorchain",
 		ChainHost:    server.Listener.Addr().String(),
 		SignerName:   "bob",

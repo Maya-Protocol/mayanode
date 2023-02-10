@@ -82,8 +82,8 @@ func (h SendHandler) handleV1(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
 	}
-	if haltHeight > 0 && common.BlockHeight(ctx) > haltHeight {
-		return nil, fmt.Errorf("mimir has halted BASEChain transactions")
+	if haltHeight > 0 && ctx.BlockHeight() > haltHeight {
+		return nil, fmt.Errorf("mimir has halted MAYAChain transactions")
 	}
 
 	nativeTxFee, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())

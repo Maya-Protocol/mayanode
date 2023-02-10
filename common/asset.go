@@ -29,6 +29,9 @@ var (
 	DOGEAsset = Asset{Chain: DOGEChain, Symbol: "DOGE", Ticker: "DOGE", Synth: false}
 	// ETHAsset ETH
 	ETHAsset = Asset{Chain: ETHChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
+	// AVAXAsset AVAX
+	AVAXAsset = Asset{Chain: AVAXChain, Symbol: "AVAX", Ticker: "AVAX", Synth: false}
+	// Rune67CAsset RUNE on Binance test net
 	// BaseNative CACAO on mayachain
 	BaseNative = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
 	MayaNative = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
@@ -115,7 +118,11 @@ func (a Asset) IsSyntheticAsset() bool {
 	return a.Synth
 }
 
-// Native return native asset, only relevant on BASEChain
+func (a Asset) IsVaultAsset() bool {
+	return a.IsSyntheticAsset()
+}
+
+// Native return native asset, only relevant on THORChain
 func (a Asset) Native() string {
 	if a.IsBase() {
 		return "cacao"
@@ -152,8 +159,14 @@ func (a Asset) IsBase() bool {
 }
 
 // IsNativeRune is a helper function, return true only when the asset represent NATIVE RUNE
-func (a Asset) IsNativeRune() bool {
+func (a Asset) IsNativeBase() bool {
 	return a.IsBase() && a.Chain.IsBASEChain()
+}
+
+// IsNative is a helper function, returns true when the asset is a native
+// asset to THORChain (ie rune, a synth, etc)
+func (a Asset) IsNative() bool {
+	return a.GetChain().IsTHORChain()
 }
 
 // IsBNB is a helper function, return true only when the asset represent BNB
@@ -204,4 +217,9 @@ func (as *Assets) Contains(a Asset) bool {
 // BaseAsset return RUNE Asset depends on different environment
 func BaseAsset() Asset {
 	return BaseNative
+}
+
+// Replace pool name "." with a "-" for Mimir key checking.
+func (a Asset) MimirString() string {
+	return a.Chain.String() + "-" + a.Symbol.String()
 }

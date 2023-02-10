@@ -49,6 +49,10 @@ func (h BondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.96.0")):
+		return h.validateV96(ctx, msg)
+	case version.GTE(semver.MustParse("1.95.0")):
+		return h.validateV95(ctx, msg)
 	case version.GTE(semver.MustParse("1.88.0")):
 		return h.validateV88(ctx, msg)
 	default:
@@ -56,7 +60,7 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) validateV96(ctx cosmos.Context, msg MsgBond) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -78,24 +82,6 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	if nodeAccount.Status == NodeActive {
-		validatorMaxRewardRatio, err := h.mgr.Keeper().GetMimir(ctx, constants.ValidatorMaxRewardRatio.String())
-		if validatorMaxRewardRatio < 0 || err != nil {
-			validatorMaxRewardRatio = h.mgr.GetConstants().GetInt64Value(constants.ValidatorMaxRewardRatio)
-		}
-
-		if validatorMaxRewardRatio > 1 {
-			retiring, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
-			if err != nil {
-				return err
-			}
-
-			if len(retiring) == 0 {
-				return ErrInternal(err, "cannot add bond while the network is not churning")
-			}
-
-		}
-	}
 
 	if !msg.BondAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a BASEChain address: %s", msg.BondAddress.String()))
@@ -116,7 +102,7 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
 	}
 
-	// Attemping to set Operator Fee. If the Node has no bond address yet it will have no fee set, continue
+	// Attempting to set Operator Fee. If the Node has no bond address yet, it will have no fee set, continue
 	if msg.OperatorFee > -1 && !nodeAccount.BondAddress.IsEmpty() {
 		// Only Node Operator can set fee
 		if !msg.BondAddress.Equals(nodeAccount.BondAddress) {
@@ -180,13 +166,15 @@ func (h BondHandler) validateV88(ctx cosmos.Context, msg MsgBond) error {
 
 func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.88.0")) {
-		return h.handleV88(ctx, msg)
+	switch {
+	case version.GTE(semver.MustParse("1.95.0")):
+		return h.handleV95(ctx, msg)
+  case default:
+    return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -201,16 +189,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 			Ed25519:   common.EmptyPubKey,
 		}
 		// white list the given bep address
-		nodeAccount = NewNodeAccount(
-			msg.NodeAddress,
-			NodeWhiteListed,
-			emptyPubKeySet,
-			"",
-			"",
-			cosmos.ZeroUint(),
-			msg.BondAddress,
-			common.BlockHeight(ctx),
-		)
+		nodeAccount = NewNodeAccount(msg.NodeAddress, NodeWhiteListed, emptyPubKeySet, "", cosmos.ZeroUint(), msg.BondAddress, ctx.BlockHeight())
 		ctx.EventManager().EmitEvent(
 			cosmos.NewEvent("new_node",
 				cosmos.NewAttribute("address", msg.NodeAddress.String()),
@@ -255,6 +234,8 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 		}
 		p := NewBondProvider(nodeOpBondAddr)
 		bp.Providers = append(bp.Providers, p)
+		defaultNodeOperationFee := fetchConfigInt64(ctx, h.mgr, constants.NodeOperatorFee)
+		bp.NodeOperatorFee = cosmos.NewUint(uint64(defaultNodeOperationFee))
 	}
 
 	// Only add bond if it's the first time this bp is providing liquidity
@@ -286,7 +267,7 @@ func (h BondHandler) handleV88(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	// Update operator fee (-1 means operator fee is not being set)
-	if msg.OperatorFee > -1 {
+	if msg.OperatorFee > -1 && msg.OperatorFee < 10000 {
 		bp.NodeOperatorFee = cosmos.NewUint(uint64(msg.OperatorFee))
 	}
 

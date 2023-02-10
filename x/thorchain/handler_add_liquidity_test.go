@@ -18,11 +18,12 @@ var _ = Suite(&HandlerAddLiquiditySuite{})
 
 type MockAddLiquidityKeeper struct {
 	keeper.KVStoreDummy
-	currentPool           Pool
-	activeNodeAccount     NodeAccount
-	activeNodeAccountBond cosmos.Uint
-	failGetPool           bool
-	lp                    LiquidityProvider
+	currentPool       Pool
+	activeNodeAccount NodeAccount
+	failGetPool       bool
+	lp                LiquidityProvider
+	pol               ProtocolOwnedLiquidity
+	polAddress        common.Address
 }
 
 func (m *MockAddLiquidityKeeper) PoolExist(_ cosmos.Context, asset common.Asset) bool {
@@ -45,7 +46,24 @@ func (m *MockAddLiquidityKeeper) SetPool(_ cosmos.Context, pool Pool) error {
 	return nil
 }
 
+func (m *MockAddLiquidityKeeper) GetModuleAddress(mod string) (common.Address, error) {
+	return m.polAddress, nil
+}
+
+func (m *MockAddLiquidityKeeper) GetPOL(_ cosmos.Context) (ProtocolOwnedLiquidity, error) {
+	return m.pol, nil
+}
+
+func (m *MockAddLiquidityKeeper) SetPOL(_ cosmos.Context, pol ProtocolOwnedLiquidity) error {
+	m.pol = pol
+	return nil
+}
+
 func (m *MockAddLiquidityKeeper) ListValidatorsWithBond(_ cosmos.Context) (NodeAccounts, error) {
+	return NodeAccounts{m.activeNodeAccount}, nil
+}
+
+func (m *MockAddLiquidityKeeper) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
 	return NodeAccounts{m.activeNodeAccount}, nil
 }
 
@@ -114,6 +132,8 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 			RuneDepositValue:  cosmos.ZeroUint(),
 			AssetDepositValue: cosmos.ZeroUint(),
 		},
+		pol:        NewProtocolOwnedLiquidity(),
+		polAddress: runeAddr,
 	}
 	mgr.K = k
 	// happy path
@@ -154,6 +174,10 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	c.Assert(postLiquidityPool.BalanceRune.String(), Equals, "10000000000")
 	c.Assert(postLiquidityPool.PendingInboundAsset.String(), Equals, "0")
 	c.Assert(postLiquidityPool.PendingInboundRune.String(), Equals, "0")
+
+	pol, err := mgr.Keeper().GetPOL(ctx)
+	c.Assert(err, IsNil)
+	c.Check(pol.RuneDeposited.Uint64(), Equals, uint64(100*common.One))
 }
 
 func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNewPool(c *C) {
@@ -271,11 +295,6 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			expectedResult: errAddLiquidityFailValidation,
 		},
 		{
-			name:           "synth asset from memo should fail",
-			msg:            NewMsgAddLiquidity(GetRandomTx(), bnbSynthAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBNBAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), GetRandomValidatorNode(NodeActive).NodeAddress, 1),
-			expectedResult: errAddLiquidityFailValidation,
-		},
-		{
 			name:           "synth asset from coins should fail",
 			msg:            NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBNBAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), GetRandomValidatorNode(NodeActive).NodeAddress, 1),
 			expectedResult: errAddLiquidityFailValidation,
@@ -387,6 +406,66 @@ func (s *HandlerAddLiquiditySuite) TestHandlerAddLiquidityFailScenario(c *C) {
 	}
 }
 
+func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerWithSwap(c *C) {
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+	activeNodeAccount := GetRandomValidatorNode(NodeActive)
+	runeAddr := GetRandomRUNEAddress()
+	bnbAddr := GetRandomBNBAddress()
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceRune = cosmos.NewUint(219911755050746)
+	pool.BalanceAsset = cosmos.NewUint(2189430478930)
+	pool.LPUnits = cosmos.NewUint(104756821848147)
+	pool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	pool.Asset = common.BTCAsset
+	pool.BalanceRune = cosmos.NewUint(929514035216049)
+	pool.BalanceAsset = cosmos.NewUint(89025872745)
+	pool.LPUnits = cosmos.NewUint(530237037742827)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	// happy path
+	addHandler := NewAddLiquidityHandler(mgr)
+	btcAddr := GetRandomBTCAddress()
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		btcAddr,
+		runeAddr,
+		common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One*5))},
+		BNBGasFeeSingleton,
+		"add:BNB.BNB",
+	)
+	msg := NewMsgAddLiquidity(
+		tx,
+		common.BNBAsset,
+		cosmos.NewUint(100*common.One),
+		cosmos.ZeroUint(),
+		runeAddr,
+		bnbAddr,
+		common.NoAddress, cosmos.ZeroUint(),
+		activeNodeAccount.NodeAddress)
+	err = addHandler.handle(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	c.Assert(mgr.SwapQ().EndBlock(ctx, mgr), IsNil)
+
+	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(89525872745), Commentf("%d", pool.BalanceAsset.Uint64()))
+
+	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(2189430478930), Commentf("%d", pool.BalanceAsset.Uint64()))
+
+	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, btcAddr)
+	c.Assert(err, IsNil)
+	c.Check(lp.Units.IsZero(), Equals, false)
+	c.Check(lp.Units.Uint64(), Equals, uint64(1173802086792), Commentf("%d", lp.Units.Uint64()))
+}
+
 type AddLiquidityTestKeeper struct {
 	keeper.KVStoreDummy
 	store          map[string]interface{}
@@ -421,6 +500,18 @@ func (p *AddLiquidityTestKeeper) GetPool(ctx cosmos.Context, asset common.Asset)
 
 func (p *AddLiquidityTestKeeper) SetPool(ctx cosmos.Context, ps Pool) error {
 	p.store[ps.Asset.String()] = ps
+	return nil
+}
+
+func (p *AddLiquidityTestKeeper) GetModuleAddress(_ string) (common.Address, error) {
+	return common.NoAddress, nil
+}
+
+func (p *AddLiquidityTestKeeper) GetPOL(_ cosmos.Context) (ProtocolOwnedLiquidity, error) {
+	return NewProtocolOwnedLiquidity(), nil
+}
+
+func (p *AddLiquidityTestKeeper) SetPOL(_ cosmos.Context, pol ProtocolOwnedLiquidity) error {
 	return nil
 }
 
@@ -714,4 +805,142 @@ func (HandlerAddLiquiditySuite) TestAssetOnlyProvidedLiquidity(c *C) {
 	pool, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
 	c.Assert(pool.LPUnits.Uint64(), Equals, uint64(12500000000), Commentf("%d", pool.LPUnits.Uint64()))
+}
+
+func (HandlerAddLiquiditySuite) TestSynthValidate(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	asset := common.BTCAsset.GetSyntheticAsset()
+
+	c.Assert(mgr.Keeper().SetPool(ctx, Pool{
+		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceAsset: cosmos.NewUint(10 * common.One),
+		Asset:        asset,
+		LPUnits:      cosmos.ZeroUint(),
+		SynthUnits:   cosmos.ZeroUint(),
+		Status:       PoolAvailable,
+	}), IsNil)
+
+	handler := NewAddLiquidityHandler(mgr)
+
+	addr := GetRandomTHORAddress()
+	signer := GetRandomBech32Addr()
+	addTxHash := GetRandomTxHash()
+
+	tx := common.NewTx(
+		addTxHash,
+		addr,
+		addr,
+		common.Coins{common.NewCoin(asset, cosmos.NewUint(1000*common.One))},
+		BNBGasFeeSingleton,
+		fmt.Sprintf("add:%s", asset.String()),
+	)
+
+	// happy path
+	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), addr, addr, common.NoAddress, cosmos.ZeroUint(), signer)
+	err := handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// don't allow non-gas assets
+	busd, err := common.NewAsset("BNB.BUSD-BD1")
+	c.Assert(err, IsNil)
+	msg = NewMsgAddLiquidity(tx, busd.GetSyntheticAsset(), cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), addr, common.NoAddress, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// address mismatch
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), addr, common.NoAddress, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, common.NoAddress, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// don't allow rune
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+}
+
+func (HandlerAddLiquiditySuite) TestAddSynthNoLPs(c *C) {
+	// there is an odd case where its possible in a synth vault to have a
+	// balance asset of non-zero BUT have no LPs yet. Testing this edge case.
+	ctx, k := setupKeeperForTest(c)
+	txID := GetRandomTxHash()
+
+	asset := common.BTCAsset.GetSyntheticAsset()
+
+	pool := NewPool()
+	pool.Asset = asset
+	pool.Status = PoolAvailable
+	pool.BalanceRune = cosmos.NewUint(0)
+	pool.BalanceAsset = cosmos.NewUint(10 * common.One)
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+
+	coin := common.NewCoin(asset, pool.BalanceAsset)
+	c.Assert(k.MintToModule(ctx, ModuleName, coin), IsNil)
+	c.Assert(k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)), IsNil)
+
+	addr := GetRandomTHORAddress()
+	constAccessor := constants.GetConstantValues(GetCurrentVersion())
+	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
+	addCoin := common.NewCoin(asset, cosmos.NewUint(10*common.One))
+	c.Assert(k.MintToModule(ctx, ModuleName, addCoin), IsNil)
+	c.Assert(k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(addCoin)), IsNil)
+	err := h.addLiquidity(ctx, asset, cosmos.ZeroUint(), addCoin.Amount, common.NoAddress, addr, txID, false, constAccessor)
+	c.Assert(err, IsNil)
+
+	su, err := k.GetLiquidityProvider(ctx, asset, addr)
+	c.Assert(err, IsNil)
+	c.Check(su.Units.Uint64(), Equals, uint64(10*common.One), Commentf("%d", su.Units.Uint64()))
+
+	pool, err = k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(20*common.One), Commentf("%d", pool.BalanceAsset.Uint64()))
+	c.Check(pool.LPUnits.Uint64(), Equals, uint64(10*common.One), Commentf("%d", pool.LPUnits.Uint64()))
+}
+
+func (HandlerAddLiquiditySuite) TestAddSynth(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	txID := GetRandomTxHash()
+
+	asset := common.BTCAsset.GetSyntheticAsset()
+
+	pool := NewPool()
+	pool.Asset = asset
+	pool.Status = PoolAvailable
+	pool.BalanceRune = cosmos.NewUint(0)
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = cosmos.NewUint(100)
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+
+	coin := common.NewCoin(asset, pool.BalanceAsset)
+	c.Assert(k.MintToModule(ctx, ModuleName, coin), IsNil)
+	c.Assert(k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)), IsNil)
+
+	addr := GetRandomTHORAddress()
+	constAccessor := constants.GetConstantValues(GetCurrentVersion())
+	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
+	addCoin := common.NewCoin(asset, cosmos.NewUint(100*common.One))
+	c.Assert(k.MintToModule(ctx, ModuleName, addCoin), IsNil)
+	c.Assert(k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(addCoin)), IsNil)
+	err := h.addLiquidity(ctx, asset, cosmos.ZeroUint(), addCoin.Amount, common.NoAddress, addr, txID, false, constAccessor)
+	c.Assert(err, IsNil)
+
+	su, err := k.GetLiquidityProvider(ctx, asset, addr)
+	c.Assert(err, IsNil)
+	c.Check(su.Units.Uint64(), Equals, uint64(100), Commentf("%d", su.Units.Uint64()))
+
+	pool, err = k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(200*common.One), Commentf("%d", pool.BalanceAsset.Uint64()))
+	c.Check(pool.LPUnits.Uint64(), Equals, uint64(200), Commentf("%d", pool.LPUnits.Uint64()))
 }

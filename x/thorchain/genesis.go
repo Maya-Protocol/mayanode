@@ -120,6 +120,7 @@ func DefaultGenesisState() GenesisState {
 		LastSignedHeight:    0,
 		LastChainHeights:    make([]LastChainHeight, 0),
 		Network:             NewNetwork(),
+		POL:                 NewProtocolOwnedLiquidity(),
 		MsgSwaps:            make([]MsgSwap, 0),
 		NetworkFees:         make([]NetworkFee, 0),
 		ChainContracts:      make([]ChainContract, 0),
@@ -204,8 +205,13 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		panic(err)
 	}
 
-	for i, item := range data.MsgSwaps {
-		if err := keeper.SetSwapQueueItem(ctx, item, i); err != nil {
+	// FORK TODO: uncomment this on next fork
+	// if err := keeper.SetPOL(ctx, data.POL); err != nil {
+	// panic(err)
+	// }
+
+	for _, item := range data.MsgSwaps {
+		if err := keeper.SetOrderBookItem(ctx, item); err != nil {
 			panic(err)
 		}
 	}
@@ -354,8 +360,8 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 
 	var observedTxInVoters ObservedTxVoters
 	var outs []TxOut
-	startBlockHeight := common.BlockHeight(ctx)
-	endBlockHeight := common.BlockHeight(ctx) + 17200
+	startBlockHeight := ctx.BlockHeight()
+	endBlockHeight := ctx.BlockHeight() + 17200
 
 	for height := startBlockHeight; height < endBlockHeight; height++ {
 		txOut, err := k.GetTxOut(ctx, height)
@@ -412,6 +418,11 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		panic(err)
 	}
 
+	pol, err := k.GetPOL(ctx)
+	if err != nil {
+		panic(err)
+	}
+
 	vaults := make(Vaults, 0)
 	iterVault := k.GetVaultIterator(ctx)
 	defer iterVault.Close()
@@ -425,7 +436,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 	}
 
 	swapMsgs := make([]MsgSwap, 0)
-	iterMsgSwap := k.GetSwapQueueIterator(ctx)
+	iterMsgSwap := k.GetOrderBookItemIterator(ctx)
 	defer iterMsgSwap.Close()
 	for ; iterMsgSwap.Valid(); iterMsgSwap.Next() {
 		var m MsgSwap
@@ -485,6 +496,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		LastSignedHeight:   lastSignedHeight,
 		LastChainHeights:   lastChainHeights,
 		Network:            network,
+		POL:                pol,
 		MsgSwaps:           swapMsgs,
 		NetworkFees:        networkFees,
 		ChainContracts:     chainContracts,

@@ -6,6 +6,7 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/aggregators"
 	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/thorchain/thornode/x/thorchain/aggregators"
 )
 
 const (
@@ -59,6 +60,10 @@ const (
 	AddPendingLiquidity      = types.PendingLiquidityType_add
 	WithdrawPendingLiquidity = types.PendingLiquidityType_withdraw
 
+	// Order Type
+	MarketOrder = types.OrderType_market
+	LimitOrder  = types.OrderType_limit
+
 	// Memos
 	TxSwap            = mem.TxSwap
 	TxAdd             = mem.TxAdd
@@ -79,6 +84,7 @@ const (
 var (
 	NewPool                        = types.NewPool
 	NewNetwork                     = types.NewNetwork
+	NewProtocolOwnedLiquidity      = types.NewProtocolOwnedLiquidity
 	NewObservedTx                  = types.NewObservedTx
 	NewTssVoter                    = types.NewTssVoter
 	NewBanVoter                    = types.NewBanVoter
@@ -284,6 +290,7 @@ type (
 	BondProviders                  = types.BondProviders
 	BondProvider                   = types.BondProvider
 	Network                        = types.Network
+	ProtocolOwnedLiquidity         = types.ProtocolOwnedLiquidity
 	VaultStatus                    = types.VaultStatus
 	GasPool                        = types.GasPool
 	EventGas                       = types.EventGas
@@ -324,6 +331,9 @@ type (
 	ConsolidateMemo       = mem.ConsolidateMemo
 	ManageTHORNameMemo    = mem.ManageTHORNameMemo
 	ForgiveSlashMemo      = mem.ForgiveSlashMemo
+
+	// Proto
+	ProtoStrings = types.ProtoStrings
 )
 
 var _ codec.ProtoMarshaler = &types.LiquidityProvider{}

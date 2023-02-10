@@ -28,11 +28,13 @@ import (
 	"google.golang.org/grpc"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra/wasm"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -69,7 +71,7 @@ var (
 
 // CosmosBlockScanner is to scan the blocks
 type CosmosBlockScanner struct {
-	cfg              config.BlockScannerConfiguration
+	cfg              config.BifrostBlockScannerConfiguration
 	logger           zerolog.Logger
 	db               blockscanner.ScannerStorage
 	cdc              *codec.ProtoCodec
@@ -89,7 +91,7 @@ type CosmosBlockScanner struct {
 }
 
 // NewCosmosBlockScanner create a new instance of BlockScan
-func NewCosmosBlockScanner(cfg config.BlockScannerConfiguration,
+func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
 	bridge *thorclient.ThorchainBridge,
 	m *metrics.Metrics,
@@ -389,12 +391,11 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	block, err := c.GetBlock(height)
 	if err != nil {
-		c.logger.Debug().AnErr("could not get block", err)
 		return types.TxIn{}, err
 	}
+
 	txs, err := c.processTxs(height, block.Data.Txs)
 	if err != nil {
-		c.logger.Debug().Err(err).Msg("error processing txs")
 		return types.TxIn{}, err
 	}
 

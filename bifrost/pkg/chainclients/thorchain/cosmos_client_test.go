@@ -1,7 +1,6 @@
 package thorchain
 
 import (
-	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"bytes"
 	"math/big"
 	"net/http"
@@ -12,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptocodec "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -21,14 +19,14 @@ import (
 	"github.com/cosmos/cosmos-sdk/types"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
-	"gitlab.com/mayachain/thornode/bifrost/config"
+	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/thornode/config"
 	. "gopkg.in/check.v1"
 )
 
@@ -48,7 +46,7 @@ var m *metrics.Metrics
 func GetMetricForTest(c *C) *metrics.Metrics {
 	if m == nil {
 		var err error
-		m, err = metrics.NewMetrics(config.MetricsConfiguration{
+		m, err = metrics.NewMetrics(config.BifrostMetricsConfiguration{
 			Enabled:      false,
 			ListenPort:   9000,
 			ReadTimeout:  time.Second,
@@ -71,7 +69,7 @@ func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	c.Assert(os.Setenv("NET", "stagenet"), IsNil)
 
 	s.thordir = filepath.Join(os.TempDir(), ns, ".thorcli")
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
@@ -135,7 +133,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	client, err := NewCosmosClient(s.thorKeys, config.ChainConfiguration{
 		ChainID: common.BASEChain,
 		RPCHost: server.URL,
-		BlockScanner: config.BlockScannerConfiguration{
+		BlockScanner: config.BifrostBlockScannerConfiguration{
 			RPCHost:          server.URL,
 			StartBlockHeight: 1, // avoids querying thorchain for block height
 		},
@@ -190,8 +188,8 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	interfaceRegistry.RegisterImplementations((*types.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 
-	clientConfig := config.ChainConfiguration{ChainID: common.BASEChain}
-	scannerConfig := config.BlockScannerConfiguration{ChainID: common.BASEChain}
+	clientConfig := config.BifrostChainConfiguration{ChainID: common.BASEChain}
+	scannerConfig := config.BifrostBlockScannerConfiguration{ChainID: common.BASEChain}
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
 	mockTmServiceClient := NewMockTmServiceClient()

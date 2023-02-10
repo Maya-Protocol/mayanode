@@ -8,19 +8,19 @@ import (
 	"gitlab.com/mayachain/thornode/constants"
 )
 
-type ValidatorMgrV92TestSuite struct{}
+type ValidatorMgrV95TestSuite struct{}
 
-var _ = Suite(&ValidatorMgrV92TestSuite{})
+var _ = Suite(&ValidatorMgrV95TestSuite{})
 
-func (vts *ValidatorMgrV92TestSuite) SetUpSuite(_ *C) {
+func (vts *ValidatorMgrV95TestSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestSetupValidatorNodes(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestSetupValidatorNodes(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1)
 	mgr := NewDummyMgr()
-	networkMgr := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
@@ -42,7 +42,7 @@ func (vts *ValidatorMgrV92TestSuite) TestSetupValidatorNodes(c *C) {
 
 	// one active node and one ready node on start up
 	// it should take both of the node as active
-	networkMgr1 := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr1 := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 
 	c.Assert(networkMgr1.BeginBlock(ctx, constAccessor, nil), IsNil)
 	activeNodes, err := k.ListActiveValidators(ctx)
@@ -55,7 +55,7 @@ func (vts *ValidatorMgrV92TestSuite) TestSetupValidatorNodes(c *C) {
 	c.Assert(k.SetNodeAccount(ctx, activeNode2), IsNil)
 
 	// three active nodes and 1 ready nodes, it should take them all
-	networkMgr2 := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr2 := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr2.BeginBlock(ctx, constAccessor, nil), IsNil)
 
 	activeNodes1, err := k.ListActiveValidators(ctx)
@@ -63,9 +63,9 @@ func (vts *ValidatorMgrV92TestSuite) TestSetupValidatorNodes(c *C) {
 	c.Assert(len(activeNodes1) == 4, Equals, true)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestRagnarokForChaosnet(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestRagnarokForChaosnet(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 
 	mgr.constAccessor = constants.NewDummyConstants(map[constants.ConstantName]int64{
 		constants.DesiredValidatorSet:           12,
@@ -96,7 +96,7 @@ func (vts *ValidatorMgrV92TestSuite) TestRagnarokForChaosnet(c *C) {
 	// trigger ragnarok
 	ctx = ctx.WithBlockHeight(1024)
 	c.Assert(networkMgr.BeginBlock(ctx, mgr.GetConstants(), nil), IsNil)
-	vault := NewVault(common.BlockHeight(ctx), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	for _, item := range nodeAccounts {
 		vault.Membership = append(vault.Membership, item.PubKeySet.Secp256k1.String())
 	}
@@ -109,7 +109,7 @@ func (vts *ValidatorMgrV92TestSuite) TestRagnarokForChaosnet(c *C) {
 	c.Assert(ragnarokHeight == 1024, Equals, true, Commentf("%d == %d", ragnarokHeight, 1024))
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestLowerVersion(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestLowerVersion(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1440)
 
@@ -125,7 +125,7 @@ func (vts *ValidatorMgrV92TestSuite) TestLowerVersion(c *C) {
 		constants.StrictBondLiquidityRatio: false,
 	}, map[constants.ConstantName]string{})
 
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 	c.Assert(networkMgr.markLowVersionValidators(ctx, constAccessor), IsNil)
 
@@ -177,11 +177,11 @@ func (vts *ValidatorMgrV92TestSuite) TestLowerVersion(c *C) {
 	c.Assert(markedCount, Equals, 3)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestBadActors(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestBadActors(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	// no bad actors with active node accounts
@@ -232,11 +232,11 @@ func (vts *ValidatorMgrV92TestSuite) TestBadActors(c *C) {
 	c.Check(count, Equals, 2)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindBadActors(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindBadActors(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	activeNode := GetRandomValidatorNode(NodeActive)
@@ -276,11 +276,11 @@ func (vts *ValidatorMgrV92TestSuite) TestFindBadActors(c *C) {
 	c.Assert(nodeAccounts.Contains(activeNode3), Equals, true)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindLowBondActor(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindLowBondActor(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	na := GetRandomValidatorNode(NodeActive)
@@ -337,13 +337,13 @@ func (vts *ValidatorMgrV92TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(naBond.IsZero(), Equals, true)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestGetChangedNodes(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestGetChangedNodes(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1)
 	ver := GetCurrentVersion()
 
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	constAccessor := constants.GetConstantValues(ver)
@@ -366,7 +366,7 @@ func (vts *ValidatorMgrV92TestSuite) TestGetChangedNodes(c *C) {
 	disabledNode := GetRandomValidatorNode(NodeDisabled)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, disabledNode), IsNil)
 
-	vault := NewVault(common.BlockHeight(ctx), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	vault.Membership = append(vault.Membership, activeNode.PubKeySet.Secp256k1.String())
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
@@ -376,10 +376,10 @@ func (vts *ValidatorMgrV92TestSuite) TestGetChangedNodes(c *C) {
 	c.Assert(removedNodes, HasLen, 1)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestSplitNext(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestSplitNext(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgr()
-	networkMgr := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 
 	nas := make(NodeAccounts, 0)
@@ -442,7 +442,7 @@ func (vts *ValidatorMgrV92TestSuite) TestSplitNext(c *C) {
 	c.Assert(sets[0], HasLen, 3)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindCounToRemove(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindCounToRemove(c *C) {
 	// remove one
 	c.Check(findCountToRemove(0, NodeAccounts{
 		NodeAccount{LeaveScore: 12},
@@ -493,7 +493,7 @@ func (vts *ValidatorMgrV92TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 3)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindMaxAbleToLeave(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindMaxAbleToLeave(c *C) {
 	c.Check(findMaxAbleToLeave(-1), Equals, 0)
 	c.Check(findMaxAbleToLeave(0), Equals, 0)
 	c.Check(findMaxAbleToLeave(1), Equals, 0)
@@ -511,10 +511,10 @@ func (vts *ValidatorMgrV92TestSuite) TestFindMaxAbleToLeave(c *C) {
 	c.Check(findMaxAbleToLeave(12), Equals, 3)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindNextVaultNodeAccounts(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindNextVaultNodeAccounts(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
@@ -538,10 +538,10 @@ func (vts *ValidatorMgrV92TestSuite) TestFindNextVaultNodeAccounts(c *C) {
 	c.Assert(nasAfter, HasLen, 10)
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 	// test that we don't exceed the targetCount
 	ctx, mgr := setupManagerForTest(c)
-	networkMgr := newValidatorMgrV92(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 	// create active nodes
 	for i := 0; i < 12; i++ {
@@ -576,12 +576,12 @@ func (vts *ValidatorMgrV92TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 	c.Assert(nasAfter, HasLen, 12, Commentf("%d", len(nasAfter)))
 }
 
-func (vts *ValidatorMgrV92TestSuite) TestWeightedBondReward(c *C) {
+func (vts *ValidatorMgrV95TestSuite) TestWeightedBondReward(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(20)
 
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newValidatorMgrV92(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
 	mgr.Keeper().SetMimir(ctx, "MinimumBondInRune", 100_000_00000000)
 
@@ -624,4 +624,51 @@ func (vts *ValidatorMgrV92TestSuite) TestWeightedBondReward(c *C) {
 
 	// na3.Reward is below the hard cap, it should have a smaller reward accordingly
 	c.Check(na3.Reward.Uint64(), Equals, uint64(1*common.One), Commentf("expected %d, got %d", 1*common.One, na3.Reward.Uint64()))
+}
+
+func (vts *ValidatorMgrV95TestSuite) TestActiveNodeRequestToLeaveShouldBeStandby(c *C) {
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+	ctx = ctx.WithBlockHeight(10)
+
+	// create active asgard vault
+	asgard := GetRandomVault()
+	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
+
+	// Add bonders/validators
+	bonderCount := 4
+	for i := 1; i <= bonderCount; i++ {
+		na := GetRandomValidatorNode(NodeActive)
+		na.ActiveBlockHeight = 5
+    naBond := cosmos.NewUint(100 * uint64(i) * common.One)
+    SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+
+		// Add bond to asgard
+		asgard.AddFunds(common.Coins{
+			common.NewCoin(common.BaseAsset(), naBond),
+		})
+		asgard.Membership = append(asgard.Membership, na.PubKeySet.Secp256k1.String())
+		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
+	}
+	// set one node request to leave
+	nodeKey := asgard.Membership[0]
+	nodePubKey, err := common.NewPubKey(nodeKey)
+	c.Assert(err, IsNil)
+	na, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
+	c.Assert(err, IsNil)
+	na.RequestedToLeave = true
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+	newAsgard := GetRandomVault()
+	newAsgard.Type = AsgardVault
+	newAsgard.Membership = asgard.Membership[1:]
+	c.Assert(mgr.Keeper().SetVault(ctx, newAsgard), IsNil)
+	c.Assert(mgr.NetworkMgr().RotateVault(ctx, newAsgard), IsNil)
+
+	updates := mgr.ValidatorMgr().EndBlock(ctx, mgr)
+	c.Assert(updates, NotNil)
+
+	naAfter, err := mgr.Keeper().GetNodeAccount(ctx, na.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(naAfter.RequestedToLeave, Equals, false)
 }

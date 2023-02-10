@@ -28,7 +28,6 @@ import (
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
@@ -37,9 +36,9 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0
@@ -53,7 +52,7 @@ var CosmosSuccessCodes = map[uint32]bool{
 // CosmosClient is a structure to sign and broadcast tx to Cosmos chain used by signer mostly
 type CosmosClient struct {
 	logger              zerolog.Logger
-	cfg                 config.ChainConfiguration
+	cfg                 config.BifrostChainConfiguration
 	chainID             string
 	txConfig            client.TxConfig
 	txClient            txtypes.ServiceClient
@@ -75,7 +74,7 @@ type CosmosClient struct {
 // NewCosmosClient creates a new instance of a Cosmos-based chain client
 func NewCosmosClient(
 	thorKeys *thorclient.Keys,
-	cfg config.ChainConfiguration,
+	cfg config.BifrostChainConfiguration,
 	server *tssp.TssServer,
 	thorchainBridge *thorclient.ThorchainBridge,
 	m *metrics.Metrics,
@@ -199,7 +198,7 @@ func (c *CosmosClient) Stop() {
 }
 
 // GetConfig return the configuration used by Cosmos chain client
-func (c *CosmosClient) GetConfig() config.ChainConfiguration {
+func (c *CosmosClient) GetConfig() config.BifrostChainConfiguration {
 	return c.cfg
 }
 
@@ -306,10 +305,11 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
-	return tcTypes.NewMsgSend(
-		ctypes.AccAddress([]byte(fromAddr)),
-		ctypes.AccAddress([]byte(tx.ToAddress)),
-		coins.Sort()), nil
+	return &btypes.MsgSend{
+		FromAddress: fromAddr.String(),
+		ToAddress:   tx.ToAddress.String(),
+		Amount:      coins.Sort(),
+	}, nil
 }
 
 // SignTx sign the the given TxArrayItem
@@ -577,7 +577,6 @@ func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
 // OnObservedTxIn update the signer cache (in case we haven't already)
 func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	m, err := memo.ParseMemo(common.LatestVersion, txIn.Memo)
-	c.logger.Info().Str("memo", m.String())
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return

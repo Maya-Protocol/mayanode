@@ -3,7 +3,6 @@ package thorclient
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -13,10 +12,10 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	stypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
@@ -24,7 +23,7 @@ func TestPackage(t *testing.T) { TestingT(t) }
 
 type ThorchainSuite struct {
 	server             *httptest.Server
-	cfg                config.ClientConfiguration
+	cfg                config.BifrostClientConfiguration
 	bridge             *ThorchainBridge
 	authAccountFixture string
 	nodeAccountFixture string
@@ -98,7 +97,7 @@ func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
 	case "500":
 		rw.WriteHeader(http.StatusInternalServerError)
 	default:
-		content, err = os.ReadFile(fixture)
+		content, err = ioutil.ReadFile(fixture)
 		if err != nil {
 			c.Fatal(err)
 		}
@@ -168,7 +167,7 @@ func (s *ThorchainSuite) TestSign(c *C) {
 }
 
 func (ThorchainSuite) TestNewThorchainBridge(c *C) {
-	testFunc := func(cfg config.ClientConfiguration, errChecker, sbChecker Checker) {
+	testFunc := func(cfg config.BifrostClientConfiguration, errChecker, sbChecker Checker) {
 		kb := ckeys.NewInMemory()
 		_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 		c.Assert(err, IsNil)
@@ -176,14 +175,14 @@ func (ThorchainSuite) TestNewThorchainBridge(c *C) {
 		c.Assert(err, errChecker)
 		c.Assert(sb, sbChecker)
 	}
-	testFunc(config.ClientConfiguration{
+	testFunc(config.BifrostClientConfiguration{
 		ChainID:         "",
 		ChainHost:       "localhost",
 		ChainHomeFolder: "~/.thorcli",
 		SignerName:      "signer",
 		SignerPasswd:    "signerpassword",
 	}, NotNil, IsNil)
-	testFunc(config.ClientConfiguration{
+	testFunc(config.BifrostClientConfiguration{
 		ChainID:         "chainid",
 		ChainHost:       "",
 		ChainHomeFolder: "~/.thorcli",

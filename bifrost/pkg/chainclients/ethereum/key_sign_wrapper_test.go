@@ -10,11 +10,11 @@ import (
 	etypes "github.com/ethereum/go-ethereum/core/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
@@ -29,7 +29,7 @@ var _ = Suite(
 
 // SetUpSuite setup the test conditions
 func (s *ETHKeysignWrapperTestSuite) SetUpSuite(c *C) {
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:      "thorchain",
 		SignerName:   "bob",
 		SignerPasswd: "password",

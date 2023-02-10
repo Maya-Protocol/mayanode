@@ -54,9 +54,6 @@ func (k KVStore) GetPools(ctx cosmos.Context) (Pools, error) {
 
 // GetPool get the entire Pool metadata struct based on given asset
 func (k KVStore) GetPool(ctx cosmos.Context, asset common.Asset) (Pool, error) {
-	if asset.IsSyntheticAsset() {
-		asset = asset.GetLayer1Asset()
-	}
 	record := NewPool()
 	_, err := k.getPool(ctx, k.GetKey(ctx, prefixPool, asset.String()), &record)
 
@@ -74,12 +71,21 @@ func (k KVStore) SetPool(ctx cosmos.Context, pool Pool) error {
 
 // PoolExist check whether the given pool exist in the data store
 func (k KVStore) PoolExist(ctx cosmos.Context, asset common.Asset) bool {
-	if asset.IsSyntheticAsset() {
-		asset = asset.GetLayer1Asset()
-	}
 	return k.has(ctx, k.GetKey(ctx, prefixPool, asset.String()))
 }
 
 func (k KVStore) RemovePool(ctx cosmos.Context, asset common.Asset) {
 	k.del(ctx, k.GetKey(ctx, prefixPool, asset.String()))
+}
+
+func (k KVStore) SetPoolLUVI(ctx cosmos.Context, asset common.Asset, luvi cosmos.Uint) {
+	key := k.GetKey(ctx, prefixPoolLUVI, asset.String())
+	k.setUint(ctx, key, luvi)
+}
+
+func (k KVStore) GetPoolLUVI(ctx cosmos.Context, asset common.Asset) (cosmos.Uint, error) {
+	key := k.GetKey(ctx, prefixPoolLUVI, asset.String())
+	record := cosmos.ZeroUint()
+	_, err := k.getUint(ctx, key, &record)
+	return record, err
 }

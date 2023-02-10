@@ -1,16 +1,12 @@
 package thorchain
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
-
-//go:embed preregister_thornames.json
-var preregisterTHORNames []byte
 
 type PreRegisterTHORName struct {
 	Name    string

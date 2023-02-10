@@ -12,11 +12,11 @@ import (
 	"github.com/rs/zerolog/log"
 
 	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 )
 
@@ -37,7 +37,7 @@ type Block struct {
 
 // BlockScanner is used to discover block height
 type BlockScanner struct {
-	cfg             config.BlockScannerConfiguration
+	cfg             config.BifrostBlockScannerConfiguration
 	logger          zerolog.Logger
 	wg              *sync.WaitGroup
 	scanChan        chan int64
@@ -53,7 +53,7 @@ type BlockScanner struct {
 }
 
 // NewBlockScanner create a new instance of BlockScanner
-func NewBlockScanner(cfg config.BlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, thorchainBridge *thorclient.ThorchainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
+func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, thorchainBridge *thorclient.ThorchainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
 	var err error
 	if scannerStorage == nil {
 		return nil, errors.New("scannerStorage is nil")
@@ -221,7 +221,6 @@ func (b *BlockScanner) scanBlocks() {
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
 			}
-			// b.logger.Debug().Int64("block height", currentBlock).Msg("fetch txs")
 			txIn, err := b.chainScanner.FetchTxs(currentBlock)
 			if err != nil {
 				// don't log an error if its because the block doesn't exist yet

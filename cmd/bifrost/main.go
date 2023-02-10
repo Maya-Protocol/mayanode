@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/ioutil"
 	"os"
 	"os/signal"
 	"strings"
@@ -22,7 +23,6 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/thornode/app"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/observer"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
@@ -32,6 +32,7 @@ import (
 	"gitlab.com/mayachain/thornode/cmd"
 	tcommon "gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 // THORNode define version / revision here , so THORNode could inject the version from CI pipeline if THORNode want to
@@ -52,7 +53,6 @@ func main() {
 	showVersion := flag.Bool("version", false, "Shows version")
 	logLevel := flag.StringP("log-level", "l", "info", "Log Level")
 	pretty := flag.BoolP("pretty-log", "p", false, "Enables unstructured prettified logging. This is useful for local debugging")
-	cfgFile := flag.StringP("cfg", "c", "config", "configuration file with extension")
 	tssPreParam := flag.StringP("preparm", "t", "", "pre-generated PreParam file used for tss")
 	flag.Parse()
 
@@ -63,13 +63,9 @@ func main() {
 
 	initPrefix()
 	initLog(*logLevel, *pretty)
-
-	// load configuration file
-	cfg, err := config.LoadBiFrostConfig(*cfgFile)
-	if err != nil {
-		log.Fatal().Err(err).Msg("fail to load config ")
-	}
-	cfg.Thorchain.SignerPasswd = os.Getenv("SIGNER_PASSWD")
+	config.Init()
+	config.InitBifrost()
+	cfg := config.GetBifrost()
 
 	// metrics
 	m, err := metrics.NewMetrics(cfg.Metrics)
@@ -157,8 +153,11 @@ func main() {
 
 	// ensure we have a protocol for chain RPC Hosts
 	for _, chainCfg := range cfg.Chains {
+		if chainCfg.Disabled {
+			continue
+		}
 		if len(chainCfg.RPCHost) == 0 {
-			log.Fatal().Err(err).Msg("missing chain RPC host")
+			log.Fatal().Err(err).Stringer("chain", chainCfg.ChainID).Msg("missing chain RPC host")
 			return
 		}
 		if !strings.HasPrefix(chainCfg.RPCHost, "http") {
@@ -189,7 +188,7 @@ func main() {
 	}
 
 	// start observer
-	obs, err := observer.NewObserver(pubkeyMgr, chains, thorchainBridge, m, cfg.Chains[0].BlockScanner.DBPath, tssKeysignMetricMgr)
+	obs, err := observer.NewObserver(pubkeyMgr, chains, thorchainBridge, m, cfg.Chains[tcommon.BTCChain].BlockScanner.DBPath, tssKeysignMetricMgr)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create observer")
 	}
@@ -260,7 +259,7 @@ func getLocalPreParam(file string) *btsskeygen.LocalPreParams {
 		return nil
 	}
 	// #nosec G304 this is to read a file provided by a start up parameter , it will not be any random user input
-	buf, err := os.ReadFile(file)
+	buf, err := ioutil.ReadFile(file)
 	if err != nil {
 		log.Fatal().Msgf("fail to read file:%s", file)
 		return nil

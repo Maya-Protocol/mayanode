@@ -3,14 +3,15 @@ package ethereum
 import (
 	"context"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/blang/semver"
 	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	ecommon "github.com/ethereum/go-ethereum/common"
@@ -19,10 +20,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"golang.org/x/sync/semaphore"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
 	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
@@ -31,6 +32,8 @@ import (
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	tokenlist "gitlab.com/mayachain/thornode/common/tokenlist"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
 )
@@ -55,7 +58,7 @@ const (
 
 // ETHScanner is a scanner that understand how to interact with ETH chain ,and scan block , parse smart contract etc
 type ETHScanner struct {
-	cfg                  config.BlockScannerConfiguration
+	cfg                  config.BifrostBlockScannerConfiguration
 	logger               zerolog.Logger
 	db                   blockscanner.ScannerStorage
 	m                    *metrics.Metrics
@@ -75,7 +78,7 @@ type ETHScanner struct {
 	currentBlockHeight   int64
 	gasCache             []*big.Int
 	solvencyReporter     SolvencyReporter
-	whitelistTokens      []ERC20Token
+	whitelistTokens      []tokenlist.ERC20Token
 	signerCacheManager   *signercache.CacheManager
 
 	// set at creation based on the SuggestedFeeVersion in config
@@ -84,7 +87,7 @@ type ETHScanner struct {
 }
 
 // NewETHScanner create a new instance of ETHScanner
-func NewETHScanner(cfg config.BlockScannerConfiguration,
+func NewETHScanner(cfg config.BifrostBlockScannerConfiguration,
 	storage blockscanner.ScannerStorage,
 	chainID *big.Int,
 	client *ethclient.Client,
@@ -122,11 +125,6 @@ func NewETHScanner(cfg config.BlockScannerConfiguration,
 	if err != nil {
 		return nil, fmt.Errorf("fail to create contract abi: %w", err)
 	}
-	// load token list
-	var whitelistTokens TokenList
-	if err := json.Unmarshal(tokenList, &whitelistTokens); err != nil {
-		return nil, fmt.Errorf("fail to load token list,err: %w", err)
-	}
 
 	// suggested gas fee configuration
 	var gasCacheBlocks, blockLag uint64
@@ -149,7 +147,7 @@ func NewETHScanner(cfg config.BlockScannerConfiguration,
 		client:               client,
 		db:                   storage,
 		m:                    m,
-		gasPrice:             big.NewInt(0),
+		gasPrice:             big.NewInt(initialGasPrice),
 		lastReportedGasPrice: 0,
 		gasPriceChanged:      false,
 		blockMetaAccessor:    blockMetaAccessor,
@@ -161,7 +159,7 @@ func NewETHScanner(cfg config.BlockScannerConfiguration,
 		pubkeyMgr:            pubkeyMgr,
 		gasCache:             make([]*big.Int, 0),
 		solvencyReporter:     solvencyReporter,
-		whitelistTokens:      whitelistTokens.Tokens,
+		whitelistTokens:      tokenlist.GetETHTokenList(semver.MustParse("9999.0.0")).Tokens,
 		signerCacheManager:   signerCacheManager,
 		gasCacheBlocks:       gasCacheBlocks,
 		blockLag:             blockLag,
@@ -259,6 +257,9 @@ func (e *ETHScanner) FetchTxs(height int64) (stypes.TxIn, error) {
 
 		// gas price to 1e8
 		tcGasPrice := new(big.Int).Div(gasPrice, big.NewInt(common.One*100)).Uint64()
+		if tcGasPrice == 0 {
+			tcGasPrice = 1
+		}
 
 		// skip posting if the fee has not changed
 		if tcGasPrice == e.lastReportedGasPrice {
@@ -444,36 +445,58 @@ func (e *ETHScanner) extractTxs(block *etypes.Block) (stypes.TxIn, error) {
 		MemPool:  false,
 	}
 
-	for _, tx := range block.Transactions() {
-		if tx.To() == nil {
-			continue
+	sem := semaphore.NewWeighted(e.cfg.Concurrency)
+	mu := sync.Mutex{}
+	wg := sync.WaitGroup{}
+
+	processTx := func(tx *etypes.Transaction) {
+		defer wg.Done()
+		if err := sem.Acquire(context.Background(), 1); err != nil {
+			e.logger.Err(err).Msg("fail to acquire semaphore")
+			return
 		}
+		defer sem.Release(1)
+
+		if tx.To() == nil {
+			return
+		}
+
 		// just try to remove the transaction hash from key value store
 		// it doesn't matter whether the transaction is ours or not , success or failure
 		// as long as the transaction id matches
 		if err := e.blockMetaAccessor.RemoveSignedTxItem(tx.Hash().String()); err != nil {
 			e.logger.Err(err).Msgf("fail to remove signed tx item, hash:%s", tx.Hash().String())
 		}
+
 		txInItem, err := e.fromTxToTxIn(tx)
 		if err != nil {
 			e.logger.Error().Err(err).Str("hash", tx.Hash().Hex()).Msg("fail to get one tx from server")
-			continue
+			return
 		}
 		if txInItem == nil {
-			continue
+			return
 		}
 		// sometimes if a transaction failed due to gas problem , it will have no `to` address
 		if len(txInItem.To) == 0 {
-			continue
+			return
 		}
 		if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
-			continue
+			return
 		}
 		txInItem.BlockHeight = block.Number().Int64()
+		mu.Lock()
 		txInbound.TxArray = append(txInbound.TxArray, *txInItem)
+		mu.Unlock()
 		e.logger.Debug().Str("hash", tx.Hash().Hex()).Msgf("%s got %d tx", e.cfg.ChainID, 1)
-
 	}
+
+	// process txs in parallel
+	for _, tx := range block.Transactions() {
+		wg.Add(1)
+		go processTx(tx)
+	}
+	wg.Wait()
+
 	if len(txInbound.TxArray) == 0 {
 		e.logger.Info().Int64("block", int64(block.NumberU64())).Msg("no tx need to be processed in this block")
 		return stypes.TxIn{}, nil

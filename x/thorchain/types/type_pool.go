@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"strconv"
 	"strings"
 
@@ -83,7 +84,7 @@ func (m *Pool) CalcUnitsV80(s cosmos.Uint) cosmos.Uint {
 	// Calculate synth units
 	// (L*S)/(2*A-S)
 	// S := k.GetTotalSupply(ctx, p.Asset.GetSyntheticAsset())
-	if m.BalanceAsset.IsZero() {
+	if m.BalanceAsset.IsZero() || m.Asset.IsVaultAsset() {
 		m.SynthUnits = cosmos.ZeroUint()
 	} else {
 		numerator := m.LPUnits.Mul(s)
@@ -144,7 +145,7 @@ func (m Pool) AssetValueInRune(amt cosmos.Uint) cosmos.Uint {
 	if m.BalanceRune.IsZero() || m.BalanceAsset.IsZero() {
 		return cosmos.ZeroUint()
 	}
-	return common.GetShare(m.BalanceRune, m.BalanceAsset, amt)
+	return common.GetUncappedShare(m.BalanceRune, m.BalanceAsset, amt)
 }
 
 // RuneReimbursementForAssetWithdrawal returns the equivalent amount of rune for a
@@ -162,7 +163,7 @@ func (m Pool) RuneReimbursementForAssetWithdrawal(amt cosmos.Uint) cosmos.Uint {
 		// case.
 		return cosmos.ZeroUint()
 	}
-	return common.GetShare(m.BalanceRune, denom, amt)
+	return common.GetUncappedShare(m.BalanceRune, denom, amt)
 }
 
 // RuneValueInAsset convert a specific amount of rune amt into its asset value
@@ -170,7 +171,7 @@ func (m Pool) RuneValueInAsset(amt cosmos.Uint) cosmos.Uint {
 	if m.BalanceRune.IsZero() || m.BalanceAsset.IsZero() {
 		return cosmos.ZeroUint()
 	}
-	assetAmt := common.GetShare(m.BalanceAsset, m.BalanceRune, amt)
+	assetAmt := common.GetUncappedShare(m.BalanceAsset, m.BalanceRune, amt)
 	return cosmos.RoundToDecimal(assetAmt, m.Decimals)
 }
 
@@ -202,7 +203,7 @@ func (m Pool) RuneDisbursementForAssetAdd(amt cosmos.Uint) cosmos.Uint {
 		return cosmos.ZeroUint()
 	}
 	denom := m.BalanceAsset.Add(amt)
-	return common.GetShare(m.BalanceRune, denom, amt)
+	return common.GetUncappedShare(m.BalanceRune, denom, amt)
 }
 
 // AssetDisbursementForRuneAdd returns the equivalent amount of asset for a
@@ -214,6 +215,20 @@ func (m Pool) AssetDisbursementForRuneAdd(amt cosmos.Uint) cosmos.Uint {
 		return cosmos.ZeroUint()
 	}
 	denom := m.BalanceRune.Add(amt)
-	outAmt := common.GetShare(m.BalanceAsset, denom, amt)
+	outAmt := common.GetUncappedShare(m.BalanceAsset, denom, amt)
 	return cosmos.RoundToDecimal(outAmt, m.Decimals)
+}
+
+func (m Pool) GetLUVI() cosmos.Uint {
+	bigInt := &big.Int{}
+	balRune := m.BalanceRune.MulUint64(1e12).BigInt()
+	balAsset := m.BalanceAsset.MulUint64(1e12).BigInt()
+	num := bigInt.Mul(balRune, balAsset)
+	num = bigInt.Sqrt(num)
+	denom := m.GetPoolUnits().BigInt()
+	if len(denom.Bits()) == 0 {
+		return cosmos.ZeroUint()
+	}
+	result := bigInt.Quo(num, denom)
+	return cosmos.NewUintFromBigInt(result)
 }

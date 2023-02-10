@@ -8,7 +8,6 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoin"
@@ -18,11 +17,12 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 // LoadChains returns chain clients from chain configuration
 func LoadChains(thorKeys *thorclient.Keys,
-	cfg []config.ChainConfiguration,
+	cfg map[common.Chain]config.BifrostChainConfiguration,
 	server *tss.TssServer,
 	thorchainBridge *thorclient.ThorchainBridge,
 	m *metrics.Metrics,
@@ -92,6 +92,13 @@ func LoadChains(thorKeys *thorclient.Keys,
 				continue
 			}
 			chains[common.BASEChain] = thor
+		case common.AVAXChain:
+			avax, err := avalanche.NewAvalancheClient(thorKeys, chain, server, thorchainBridge, m, pubKeyValidator, poolMgr)
+			if err != nil {
+				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
+				continue
+			}
+			chains[common.AVAXChain] = avax
 		case common.GAIAChain:
 			gaia, err := gaia.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
 			if err != nil {

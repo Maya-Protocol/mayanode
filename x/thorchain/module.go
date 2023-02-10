@@ -20,7 +20,6 @@ import (
 	"github.com/spf13/cobra"
 	abci "github.com/tendermint/tendermint/abci/types"
 
-	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 
@@ -165,29 +164,47 @@ func (am AppModule) BeginBlock(ctx sdk.Context, req abci.RequestBeginBlock) {
 
 	ctx.Logger().Debug("Begin Block", "height", req.Header.Height)
 	version := am.mgr.GetVersion()
-	if version.LT(semver.MustParse("1.90.0")) {
-		_ = am.mgr.Keeper().GetLowestActiveVersion(ctx) // TODO: remove me on fork
-	}
+	if version.LT(semver.MustParse("1.96.0")) { // TODO: leave only the else path after hard fork
+		if version.LT(semver.MustParse("1.90.0")) {
+			_ = am.mgr.Keeper().GetLowestActiveVersion(ctx)
+		}
 
-	localVer := semver.MustParse(constants.SWVersion.String())
-	if version.Major > localVer.Major || version.Minor > localVer.Minor {
-		panic(fmt.Sprintf("Unsupported Version: update your binary (your version: %s, network consensus version: %s)", constants.SWVersion.String(), version.String()))
-	}
+		localVer := semver.MustParse(constants.SWVersion.String())
+		if version.Major > localVer.Major || version.Minor > localVer.Minor {
+			panic(fmt.Sprintf("Unsupported Version: update your binary (your version: %s, network consensus version: %s)", constants.SWVersion.String(), version.String()))
+		}
 
-	// Does a kvstore migration
-	smgr := newStoreMgr(am.mgr)
-	if err := smgr.Iterator(ctx); err != nil {
-		os.Exit(10) // halt the chain if unsuccessful
-	}
+		// Does a kvstore migration
+		smgr := newStoreMgr(am.mgr)
+		if err := smgr.Iterator(ctx); err != nil {
+			os.Exit(10) // halt the chain if unsuccessful
+		}
 
-	am.mgr.Keeper().ClearObservingAddresses(ctx)
-	if err := am.mgr.BeginBlock(ctx); err != nil {
-		ctx.Logger().Error("fail to get managers", "error", err)
-	}
-	am.mgr.GasMgr().BeginBlock()
+		am.mgr.Keeper().ClearObservingAddresses(ctx)
+		if err := am.mgr.BeginBlock(ctx); err != nil {
+			ctx.Logger().Error("fail to get managers", "error", err)
+		}
+	} else {
+		// Check/Update the network version before checking the local version or checking whether to do a new-version store migration
+		if err := am.mgr.BeginBlock(ctx); err != nil {
+			ctx.Logger().Error("fail to get managers", "error", err)
+		}
 
+		localVer := semver.MustParse(constants.SWVersion.String())
+		if version.Major > localVer.Major || version.Minor > localVer.Minor {
+			panic(fmt.Sprintf("Unsupported Version: update your binary (your version: %s, network consensus version: %s)", constants.SWVersion.String(), version.String()))
+		}
+
+		// Does a kvstore migration
+		smgr := newStoreMgr(am.mgr)
+		if err := smgr.Iterator(ctx); err != nil {
+			os.Exit(10) // halt the chain if unsuccessful
+		}
+
+		am.mgr.Keeper().ClearObservingAddresses(ctx)
+	}
+	am.mgr.GasMgr().BeginBlock(am.mgr)
 	am.mgr.Slasher().BeginBlock(ctx, req, am.mgr.GetConstants())
-
 	if err := am.mgr.ValidatorMgr().BeginBlock(ctx, am.mgr.GetConstants(), existingValidators); err != nil {
 		ctx.Logger().Error("Fail to begin block on validator", "error", err)
 	}
@@ -197,7 +214,7 @@ func (am AppModule) BeginBlock(ctx sdk.Context, req abci.RequestBeginBlock) {
 func (am AppModule) EndBlock(ctx sdk.Context, req abci.RequestEndBlock) []abci.ValidatorUpdate {
 	ctx.Logger().Debug("End Block", "height", req.Height)
 	if am.mgr.GetVersion().LT(semver.MustParse("1.90.0")) {
-		_ = am.mgr.Keeper().GetLowestActiveVersion(ctx) // TODO: remove me on fork
+		_ = am.mgr.Keeper().GetLowestActiveVersion(ctx) // TODO: remove me on hard fork
 	}
 	if err := am.mgr.SwapQ().EndBlock(ctx, am.mgr); err != nil {
 		ctx.Logger().Error("fail to process swap queue", "error", err)
@@ -211,27 +228,8 @@ func (am AppModule) EndBlock(ctx sdk.Context, req abci.RequestEndBlock) []abci.V
 		ctx.Logger().Error("Unable to slash for lack of signing:", "error", err)
 	}
 
-	poolCycle, err := am.mgr.Keeper().GetMimir(ctx, constants.PoolCycle.String())
-	if poolCycle < 0 || err != nil {
-		poolCycle = am.mgr.GetConstants().GetInt64Value(constants.PoolCycle)
-	}
-	// Enable a pool every poolCycle
-	if common.BlockHeight(ctx)%poolCycle == 0 && !am.mgr.Keeper().RagnarokInProgress(ctx) {
-		maxAvailablePools, err := am.mgr.Keeper().GetMimir(ctx, constants.MaxAvailablePools.String())
-		if maxAvailablePools < 0 || err != nil {
-			maxAvailablePools = am.mgr.GetConstants().GetInt64Value(constants.MaxAvailablePools)
-		}
-		minRunePoolDepth, err := am.mgr.Keeper().GetMimir(ctx, constants.MinRunePoolDepth.String())
-		if minRunePoolDepth < 0 || err != nil {
-			minRunePoolDepth = am.mgr.GetConstants().GetInt64Value(constants.MinRunePoolDepth)
-		}
-		stagedPoolCost, err := am.mgr.Keeper().GetMimir(ctx, constants.StagedPoolCost.String())
-		if stagedPoolCost < 0 || err != nil {
-			stagedPoolCost = am.mgr.GetConstants().GetInt64Value(constants.StagedPoolCost)
-		}
-		if err := cyclePools(ctx, maxAvailablePools, minRunePoolDepth, stagedPoolCost, am.mgr); err != nil {
-			ctx.Logger().Error("Unable to enable a pool", "error", err)
-		}
+	if err := am.mgr.PoolMgr().EndBlock(ctx, am.mgr); err != nil {
+		ctx.Logger().Error("fail to process pools", "error", err)
 	}
 
 	am.mgr.ObMgr().EndBlock(ctx, am.mgr.Keeper())

@@ -37,14 +37,16 @@ type Manager interface {
 	NetworkMgr() NetworkManager
 	ValidatorMgr() ValidatorManager
 	ObMgr() ObserverManager
+	PoolMgr() PoolManager
 	SwapQ() SwapQueue
+	OrderBookMgr() OrderBook
 	Slasher() Slasher
 	YggManager() YggManager
 }
 
 // GasManager define all the methods required to manage gas
 type GasManager interface {
-	BeginBlock()
+	BeginBlock(mgr Manager)
 	EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager)
 	AddGasAsset(gas common.Gas, increaseTxCount bool)
 	ProcessGas(ctx cosmos.Context, keeper keeper.Keeper)
@@ -69,7 +71,7 @@ type TxOutStore interface {
 	GetBlockOut(ctx cosmos.Context) (*TxOut, error)
 	ClearOutboundItems(ctx cosmos.Context)
 	GetOutboundItems(ctx cosmos.Context) ([]TxOutItem, error)
-	TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem) (bool, error)
+	TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error)
 	UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem) error
 	GetOutboundItemByToAddress(_ cosmos.Context, _ common.Address) []TxOutItem
 }
@@ -100,8 +102,18 @@ type NetworkManager interface {
 	RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNode common.PubKeys) error
 }
 
+// PoolManager interface define the contract of PoolManager
+type PoolManager interface {
+	EndBlock(ctx cosmos.Context, mgr Manager) error
+}
+
 // SwapQueue interface define the contract of Swap Queue
 type SwapQueue interface {
+	EndBlock(ctx cosmos.Context, mgr Manager) error
+}
+
+// OrderBook interface define the contract of Order Book
+type OrderBook interface {
 	EndBlock(ctx cosmos.Context, mgr Manager) error
 }
 
@@ -132,7 +144,9 @@ type Mgrs struct {
 	networkMgr     NetworkManager
 	validatorMgr   ValidatorManager
 	obMgr          ObserverManager
+	poolMgr        PoolManager
 	swapQ          SwapQueue
+	orderBook      OrderBook
 	slasher        Slasher
 	yggManager     YggManager
 
@@ -179,6 +193,15 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 	if err != nil {
 		return fmt.Errorf("fail to create keeper: %w", err)
 	}
+
+	if v.GTE(semver.MustParse("1.96.0")) { // TODO remove version checks after fork
+		storedVer, hasStoredVer := mgr.Keeper().GetVersionWithCtx(ctx)
+		if !hasStoredVer || v.GT(storedVer) {
+			// store the version for contextual lookups if it has been upgraded
+			mgr.Keeper().SetVersionWithCtx(ctx, v)
+		}
+	}
+
 	mgr.gasMgr, err = GetGasManager(v, mgr.K)
 	if err != nil {
 		return fmt.Errorf("fail to create gas manager: %w", err)
@@ -197,6 +220,11 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 		return fmt.Errorf("fail to get vault manager: %w", err)
 	}
 
+	mgr.poolMgr, err = GetPoolManager(v, mgr.K)
+	if err != nil {
+		return fmt.Errorf("fail to get pool manager: %w", err)
+	}
+
 	mgr.validatorMgr, err = GetValidatorManager(v, mgr.K, mgr.networkMgr, mgr.txOutStore, mgr.eventMgr)
 	if err != nil {
 		return fmt.Errorf("fail to get validator manager: %w", err)
@@ -210,6 +238,11 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 	mgr.swapQ, err = GetSwapQueue(v, mgr.K)
 	if err != nil {
 		return fmt.Errorf("fail to create swap queue: %w", err)
+	}
+
+	mgr.orderBook, err = GetOrderBook(v, mgr.K)
+	if err != nil {
+		return fmt.Errorf("fail to create order book: %w", err)
 	}
 
 	mgr.slasher, err = GetSlasher(v, mgr.K, mgr.eventMgr)
@@ -239,6 +272,9 @@ func (mgr *Mgrs) TxOutStore() TxOutStore { return mgr.txOutStore }
 // VaultMgr return a valid NetworkManager
 func (mgr *Mgrs) NetworkMgr() NetworkManager { return mgr.networkMgr }
 
+// PoolMgr return a valid PoolManager
+func (mgr *Mgrs) PoolMgr() PoolManager { return mgr.poolMgr }
+
 // ValidatorMgr return an implementation of ValidatorManager
 func (mgr *Mgrs) ValidatorMgr() ValidatorManager { return mgr.validatorMgr }
 
@@ -247,6 +283,9 @@ func (mgr *Mgrs) ObMgr() ObserverManager { return mgr.obMgr }
 
 // SwapQ return an implementation of SwapQueue
 func (mgr *Mgrs) SwapQ() SwapQueue { return mgr.swapQ }
+
+// OrderBookMgr
+func (mgr *Mgrs) OrderBookMgr() OrderBook { return mgr.orderBook }
 
 // Slasher return an implementation of Slasher
 func (mgr *Mgrs) Slasher() Slasher { return mgr.slasher }
@@ -266,6 +305,8 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
+	case version.GTE(semver.MustParse("1.94.0")):
+		return newGasMgrV94(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.89.0")):
 		return newGasMgrV89(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("0.81.0")):
@@ -286,8 +327,12 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.88.0")):
-		return newTxOutStorageV88(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newTxOutStorageV95(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.94.0")):
+		return newTxOutStorageV94(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.93.0")):
+		return newTxOutStorageV93(keeper, constAccessor, eventMgr, gasManager), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -296,8 +341,12 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.92.0")):
-		return newNetworkMgrV92(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.96.0")):
+		return newNetworkMgrV96(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newNetworkMgrV95(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.94.0")):
+		return newNetworkMgrV94(keeper, txOutStore, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -306,10 +355,8 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 // GetValidatorManager create a new instance of Validator Manager
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.92.0")):
-		return newValidatorMgrV92(keeper, networkMgr, txOutStore, eventMgr), nil
-	default:
-		return nil, errInvalidVersion
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newValidatorMgrV95(keeper, networkMgr, txOutStore, eventMgr), nil
 	}
 }
 
@@ -322,12 +369,39 @@ func GetObserverManager(version semver.Version) (ObserverManager, error) {
 	return nil, errInvalidVersion
 }
 
-// GetSwapQueue retrieve a SwapQueue that is compatible with the given version
-func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
-	if version.GTE(semver.MustParse("0.58.0")) {
-		return newSwapQv58(keeper), nil
+// GetPoolManager return an implementation of PoolManager
+func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, error) {
+	switch {
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newPoolMgrV95(keeper), nil
+	case version.GTE(semver.MustParse("0.73.0")):
+		return newPoolMgrV73(keeper), nil
 	}
 	return nil, errInvalidVersion
+}
+
+// GetSwapQueue retrieve a SwapQueue that is compatible with the given version
+func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
+	switch {
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newSwapQv95(keeper), nil
+	case version.GTE(semver.MustParse("1.94.0")):
+		return newSwapQv94(keeper), nil
+	case version.GTE(semver.MustParse("0.58.0")):
+		return newSwapQv58(keeper), nil
+	default:
+		return nil, errInvalidVersion
+	}
+}
+
+// GetOrderBook retrieve a OrderBook that is compatible with the given version
+func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, error) {
+	switch {
+	case version.GTE(semver.MustParse("0.1.0")):
+		return newOrderBookV1(keeper), nil
+	default:
+		return nil, errInvalidVersion
+	}
 }
 
 // GetSlasher return an implementation of Slasher

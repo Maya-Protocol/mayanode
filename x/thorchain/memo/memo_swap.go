@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/thornode/common"
-	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type SwapMemo struct {
@@ -18,6 +21,7 @@ type SwapMemo struct {
 	DexAggregator        string
 	DexTargetAddress     string
 	DexTargetLimit       *cosmos.Uint
+	OrderType            types.OrderType
 }
 
 func (m SwapMemo) GetDestination() common.Address       { return m.Destination }
@@ -27,8 +31,9 @@ func (m SwapMemo) GetAffiliateBasisPoints() cosmos.Uint { return m.AffiliateBasi
 func (m SwapMemo) GetDexAggregator() string             { return m.DexAggregator }
 func (m SwapMemo) GetDexTargetAddress() string          { return m.DexTargetAddress }
 func (m SwapMemo) GetDexTargetLimit() *cosmos.Uint      { return m.DexTargetLimit }
+func (m SwapMemo) GetOrderType() types.OrderType        { return m.OrderType }
 
-func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affAddr common.Address, affPts cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint) SwapMemo {
+func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affAddr common.Address, affPts cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint, orderType types.OrderType) SwapMemo {
 	swapMemo := SwapMemo{
 		MemoBase:             MemoBase{TxType: TxSwap, Asset: asset},
 		Destination:          dest,
@@ -37,6 +42,7 @@ func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affA
 		AffiliateBasisPoints: affPts,
 		DexAggregator:        dexAgg,
 		DexTargetAddress:     dexTargetAddress,
+		OrderType:            orderType,
 	}
 	if !dexTargetLimit.IsZero() {
 		swapMemo.DexTargetLimit = &dexTargetLimit
@@ -45,7 +51,20 @@ func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affA
 }
 
 func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (SwapMemo, error) {
+	if keeper == nil {
+		return ParseSwapMemoV1(ctx, keeper, asset, parts)
+	}
+	switch {
+	case keeper.GetVersion().GTE(semver.MustParse("1.92.0")):
+		return ParseSwapMemoV92(ctx, keeper, asset, parts)
+	default:
+		return ParseSwapMemoV1(ctx, keeper, asset, parts)
+	}
+}
+
+func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (SwapMemo, error) {
 	var err error
+	var order types.OrderType
 	dexAgg := ""
 	dexTargetAddress := ""
 	dexTargetLimit := cosmos.ZeroUint()
@@ -110,5 +129,5 @@ func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset,
 		}
 	}
 
-	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit), nil
+	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit, order), nil
 }

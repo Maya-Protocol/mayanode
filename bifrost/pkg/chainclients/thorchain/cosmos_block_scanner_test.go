@@ -1,13 +1,10 @@
 package thorchain
 
 import (
-	"io"
+	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
-
-	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -16,8 +13,11 @@ import (
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra/wasm"
+	"gitlab.com/mayachain/thornode/bifrost/thorclient"
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/cmd"
@@ -73,7 +73,7 @@ var _ = Suite(&BlockScannerTestSuite{})
 func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
@@ -188,7 +188,7 @@ func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 		}
 		defer jsonFile.Close()
 
-		res, _ := io.ReadAll(jsonFile)
+		res, _ := ioutil.ReadAll(jsonFile)
 		if _, err := w.Write(res); err != nil {
 			c.Fatal("unable to write /block_result", err)
 		}

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"io/ioutil"
 	"net/http"
 	"net/url"
 	"strings"
@@ -26,11 +26,11 @@ import (
 	rpchttp "github.com/tendermint/tendermint/rpc/client/http"
 
 	"gitlab.com/mayachain/thornode/app"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	stypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
@@ -59,7 +59,7 @@ const (
 // ThorchainBridge will be used to send tx to BASEChain
 type ThorchainBridge struct {
 	logger        zerolog.Logger
-	cfg           config.ClientConfiguration
+	cfg           config.BifrostClientConfiguration
 	keys          *Keys
 	errCounter    *prometheus.CounterVec
 	m             *metrics.Metrics
@@ -74,7 +74,7 @@ type ThorchainBridge struct {
 }
 
 // NewThorchainBridge create a new instance of ThorchainBridge
-func NewThorchainBridge(cfg config.ClientConfiguration, m *metrics.Metrics, k *Keys) (*ThorchainBridge, error) {
+func NewThorchainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metrics, k *Keys) (*ThorchainBridge, error) {
 	// main module logger
 	logger := log.With().Str("module", "thorchain_client").Logger()
 
@@ -163,7 +163,7 @@ func (b *ThorchainBridge) get(url string) ([]byte, int, error) {
 		}
 	}()
 
-	buf, err := io.ReadAll(resp.Body)
+	buf, err := ioutil.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return buf, resp.StatusCode, errors.New("Status code: " + resp.Status + " returned")
 	}
@@ -203,7 +203,7 @@ func (b *ThorchainBridge) getAccountNumberAndSequenceNumber() (uint64, uint64, e
 }
 
 // GetConfig return the configuration
-func (b *ThorchainBridge) GetConfig() config.ClientConfiguration {
+func (b *ThorchainBridge) GetConfig() config.BifrostClientConfiguration {
 	return b.cfg
 }
 

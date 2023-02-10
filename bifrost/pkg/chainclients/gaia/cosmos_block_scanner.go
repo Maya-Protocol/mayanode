@@ -25,13 +25,13 @@ import (
 	"google.golang.org/grpc"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia/wasm"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -46,6 +46,9 @@ const (
 	// this avoid the integer division going to zero, and can be thought of as the
 	// reciprocal of the gas price precision.
 	GasPriceFactor = uint64(1e9)
+
+	// GasPriceResolution is the resolution at which the gas price will be rounded up to.
+	GasPriceResolution = uint64(100000) // uatom per gas unit
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
 	GasLimit = 200000
@@ -65,7 +68,7 @@ var (
 
 // CosmosBlockScanner is to scan the blocks
 type CosmosBlockScanner struct {
-	cfg              config.BlockScannerConfiguration
+	cfg              config.BifrostBlockScannerConfiguration
 	logger           zerolog.Logger
 	db               blockscanner.ScannerStorage
 	cdc              *codec.ProtoCodec
@@ -85,7 +88,7 @@ type CosmosBlockScanner struct {
 }
 
 // NewCosmosBlockScanner create a new instance of BlockScan
-func NewCosmosBlockScanner(cfg config.BlockScannerConfiguration,
+func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
 	bridge *thorclient.ThorchainBridge,
 	m *metrics.Metrics,
@@ -226,14 +229,29 @@ func (c *CosmosBlockScanner) updateGasCache(tx ctypes.FeeTx) {
 }
 
 func (c *CosmosBlockScanner) averageFee() ctypes.Uint {
+	// avoid divide by zero
 	if len(c.feeCache) == 0 {
 		return ctypes.NewUint(0)
 	}
+
+	// compute mean
 	sum := ctypes.NewUint(0)
 	for _, val := range c.feeCache {
 		sum = sum.Add(val)
 	}
-	return sum.Quo(ctypes.NewUint(uint64(len(c.feeCache))))
+	mean := sum.Quo(ctypes.NewUint(uint64(len(c.feeCache))))
+
+	// round the price up to avoid fee noise
+	resolution := ctypes.NewUint(GasPriceResolution)
+	if mean.LTE(resolution) {
+		return resolution
+	}
+	mean = mean.Sub(ctypes.NewUint(1))
+	mean = mean.Quo(resolution)
+	mean = mean.Add(ctypes.NewUint(1))
+	mean = mean.Mul(resolution)
+
+	return mean
 }
 
 func (c *CosmosBlockScanner) updateGasFees(height int64) error {
@@ -246,8 +264,9 @@ func (c *CosmosBlockScanner) updateGasFees(height int64) error {
 			return errors.New("suggested gas fee was zero")
 		}
 
-		// don't update gas fee equal to the last one we sent
-		if gasFee.Equal(c.lastFee) {
+		// skip fee if less than 1 resolution away from the last
+		feeDelta := ctypes.MaxUint(c.lastFee, gasFee).Sub(ctypes.MinUint(c.lastFee, gasFee))
+		if feeDelta.LTE(ctypes.NewUint(GasPriceResolution)) {
 			return nil
 		}
 

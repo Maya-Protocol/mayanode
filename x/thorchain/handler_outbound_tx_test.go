@@ -189,14 +189,11 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
-	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
-	c.Assert(err, IsNil)
 	asgardVault := GetRandomVault()
 	asgardVault.Membership = []string{asgardVault.PubKey.String()}
 	asgardVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(usdtAsset, cosmos.NewUint(200*common.One)),
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
@@ -207,7 +204,6 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	yggVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(usdtAsset, cosmos.NewUint(200*common.One)),
 	)
 	yggVault.Membership = []string{yggVault.PubKey.String()}
 
@@ -224,8 +220,6 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	keeperHelper := newOutboundTxHandlerKeeperHelper(mgr.Keeper())
 	keeperHelper.vault = yggVault
 
-	c.Assert(keeperHelper.SetPool(ctx, pool), IsNil)
-
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
@@ -236,12 +230,11 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
 	nodeAccount.PubKeySet = common.NewPubKeySet(yggVault.PubKey, yggVault.PubKey)
-	c.Assert(keeperHelper.Keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeAccount), IsNil)
 
 	voter := NewObservedTxVoter(tx.Tx.ID, make(ObservedTxs, 0))
 	voter.Add(tx, nodeAccount.NodeAddress)
-	voter.FinalisedHeight = common.BlockHeight(ctx)
+	voter.FinalisedHeight = ctx.BlockHeight()
 	voter.Tx = voter.GetTx(NodeAccounts{nodeAccount})
 	keeperHelper.SetObservedTxOutVoter(ctx, voter)
 
@@ -257,7 +250,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	}
 	mgr.K = keeperHelper
 	mgr.slasher = newSlasherV92(keeperHelper, NewDummyEventMgr())
-	result, err := txOutStorage.TryAddTxOutItem(ctx, mgr, toi)
+	result, err := txOutStorage.TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
 	c.Assert(err, IsNil)
 	c.Check(result, Equals, true)
 
@@ -349,7 +342,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerShouldUpdateTxOut(c *C) {
 			FromAddress: fromAddr,
 			ToAddress:   helper.inboundTx.Tx.FromAddress,
 			Gas:         BNBGasFeeSingleton,
-		}, common.BlockHeight(helper.ctx), helper.yggVault.PubKey, common.BlockHeight(helper.ctx))
+		}, helper.ctx.BlockHeight(), helper.yggVault.PubKey, helper.ctx.BlockHeight())
 		msg := tc.messageCreator(helper, tx)
 		_, err = tc.runner(handler, helper, msg)
 		if tc.expectedResult == nil {
@@ -376,14 +369,14 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxNormalCase(c *C) {
 		FromAddress: fromAddr,
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
-	}, common.BlockHeight(helper.ctx), helper.yggVault.PubKey, common.BlockHeight(helper.ctx))
+	}, helper.ctx.BlockHeight(), helper.yggVault.PubKey, helper.ctx.BlockHeight())
 	// valid outbound message, with event, with txout
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
 	c.Assert(err, IsNil)
 	// txout should had been complete
 
-	txOut, err := helper.keeper.GetTxOut(helper.ctx, common.BlockHeight(helper.ctx))
+	txOut, err := helper.keeper.GetTxOut(helper.ctx, helper.ctx.BlockHeight())
 	c.Assert(err, IsNil)
 	c.Assert(txOut.TxArray[0].OutHash.IsEmpty(), Equals, false)
 }
@@ -458,7 +451,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 		FromAddress: fromAddr,
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
-	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
+	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
 	expectedBond := cosmos.NewUint(19699943800)
 
@@ -486,14 +479,6 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	handler := NewOutboundTxHandler(helper.mgr)
 	pool := NewPool()
 	pool.Asset = common.ETHAsset
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
-	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
-	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
-	c.Assert(err, IsNil)
-	pool = NewPool()
-	pool.Asset = usdtAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	pool.BalanceRune = cosmos.NewUint(100 * common.One)
 	pool.LPUnits = pool.BalanceRune
@@ -631,7 +616,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 		Gas: common.Gas{
 			common.NewCoin(common.ETHAsset, cosmos.NewUint(1*common.One/100)),
 		},
-	}, common.BlockHeight(helper.ctx), helper.nodeAccount.PubKeySet.Secp256k1, common.BlockHeight(helper.ctx))
+	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 	// no bond should be slashed
 	expectedBond := cosmos.NewUint(200 * common.One)
 

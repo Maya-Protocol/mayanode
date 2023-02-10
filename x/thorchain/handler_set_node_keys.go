@@ -115,7 +115,7 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 	cost := cosmos.NewUint(uint64(c))
 
 	// Here make sure THORNode don't change the node account's bond
-	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
+	nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
 	nodeAccount.PubKeySet = msg.PubKeySetSet
 	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
 	if err != nil {

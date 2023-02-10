@@ -37,7 +37,7 @@ func (PoolTestSuite) TestPool(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	m := NewMsgSwap(tx, common.BNBAsset, bnbAddress, cosmos.NewUint(2), common.NoAddress, cosmos.ZeroUint(), "", "", nil, signer)
+	m := NewMsgSwap(tx, common.BNBAsset, bnbAddress, cosmos.NewUint(2), common.NoAddress, cosmos.ZeroUint(), "", "", nil, 0, signer)
 
 	c.Check(p.EnsureValidPoolStatus(m), IsNil)
 	msgNoop := NewMsgNoOp(GetRandomObservedTx(), signer, "")
@@ -63,7 +63,7 @@ func (PoolTestSuite) TestPool(c *C) {
 	// When Pool is in staged status, it can't swap
 	p2 := NewPool()
 	p2.Status = PoolStatus_Staged
-	msgSwap := NewMsgSwap(GetRandomTx(), common.BNBAsset, GetRandomBNBAddress(), cosmos.NewUint(1000), common.NoAddress, cosmos.ZeroUint(), "", "", nil, GetRandomBech32Addr())
+	msgSwap := NewMsgSwap(GetRandomTx(), common.BNBAsset, GetRandomBNBAddress(), cosmos.NewUint(1000), common.NoAddress, cosmos.ZeroUint(), "", "", nil, 0, GetRandomBech32Addr())
 	c.Check(p2.EnsureValidPoolStatus(msgSwap), NotNil)
 	c.Check(p2.EnsureValidPoolStatus(msgNoop), IsNil)
 }
@@ -168,4 +168,13 @@ func (PoolTestSuite) TestReimbursementAndDisbursement(c *C) {
 	p.BalanceAsset = cosmos.NewUint(0)
 	c.Check(p.RuneDisbursementForAssetAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 	c.Check(p.AssetDisbursementForRuneAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
+}
+
+func (PoolTestSuite) TestLUVI(c *C) {
+	p := NewPool()
+	p.BalanceRune = cosmos.NewUint(100)
+	p.BalanceAsset = cosmos.NewUint(50)
+	p.LPUnits = cosmos.NewUint(75)
+	p.SynthUnits = cosmos.NewUint(12)
+	c.Check(p.GetLUVI().String(), Equals, "812766415156")
 }

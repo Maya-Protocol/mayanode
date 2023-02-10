@@ -33,13 +33,13 @@ import (
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
 	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 )
 
@@ -58,7 +58,7 @@ const (
 // Client observes bitcoin chain and allows to sign and broadcast tx
 type Client struct {
 	logger                  zerolog.Logger
-	cfg                     config.ChainConfiguration
+	cfg                     config.BifrostChainConfiguration
 	m                       *metrics.Metrics
 	client                  *rpcclient.Client
 	chain                   common.Chain
@@ -86,7 +86,7 @@ type Client struct {
 }
 
 // NewClient generates a new Client
-func NewClient(thorKeys *thorclient.Keys, cfg config.ChainConfiguration, server *tssp.TssServer, bridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Client, error) {
+func NewClient(thorKeys *thorclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, bridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Client, error) {
 	client, err := rpcclient.New(&rpcclient.ConnConfig{
 		Host:         cfg.RPCHost,
 		User:         cfg.UserName,
@@ -195,7 +195,7 @@ func (c *Client) Stop() {
 }
 
 // GetConfig - get the chain configuration
-func (c *Client) GetConfig() config.ChainConfiguration {
+func (c *Client) GetConfig() config.BifrostChainConfiguration {
 	return c.cfg
 }
 
@@ -913,6 +913,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 // Rules to ignore a tx are:
 // - count vouts > 4
 // - count vouts with coins (value) > 2
+//
 func (c *Client) ignoreTx(tx *btcjson.TxRawResult) bool {
 	if len(tx.Vin) == 0 || len(tx.Vout) == 0 || len(tx.Vout) > 4 {
 		return true

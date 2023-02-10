@@ -80,7 +80,15 @@ func NewConstantValue010() *ConstantVals {
 			InflationPoolPercentage:            50,               // Percentage that goes to the pools for the 100% minted (50%)
 			InflationFormulaMulValue:           4000,             // Value for multiplying the dynamic inflation formula (40.00%)
 			InflationFormulaSumValue:           100,              // Value for adding the dynamic inflation formula (1.00%)
-			RagnarokProcessNumOfLPPerIteration: 200,              // the number of LP to be processed per iteration during ragnarok pool
+			POLMaxNetworkDeposit:               0,                  // Maximum amount of rune deposited into the pools
+			POLMaxPoolMovement:                 100,                // Maximum amount of rune to enter/exit a pool per iteration. This is in basis points of the pool rune depth
+			POLSynthUtilization:                0,                  // target synth utilization for POL (basis points)
+			POLBuffer:                          0,                  // buffer around the POL synth utilization (basis points added to/subtracted from POLSynthUtilization basis points)
+			RagnarokProcessNumOfLPPerIteration: 200,                // the number of LP to be processed per iteration during ragnarok pool
+			SynthYieldBasisPoints:              5000,               // amount of the yield the capital earns the synth holder receives
+			SynthYieldCycle:                    0,                  // number of blocks when the network pays out rewards to yield bearing synths
+			MinimumL1OutboundFeeUSD:            1000000,            // Minimum fee in USD to charge for LP swap, default to $0.01 , nodes need to vote it to a larger value
+			MinimumPoolLiquidityFee:            0,                  // Minimum liquidity fee made by the pool,active pool fail to meet this within a PoolCycle will be demoted
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: true,

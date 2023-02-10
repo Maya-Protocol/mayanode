@@ -22,7 +22,6 @@ import (
 	txType "gitlab.com/thorchain/binance-sdk/types/tx"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
@@ -32,6 +31,7 @@ import (
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/x/thorchain"
 	types2 "gitlab.com/mayachain/thornode/x/thorchain/types"
 )
@@ -103,7 +103,7 @@ func (s *ObserverSuite) NewMockBinanceInstance(c *C, jsonData string) {
 	blockHeightDiscoverBackoff, _ := time.ParseDuration("1s")
 	blockRetryInterval, _ := time.ParseDuration("10s")
 	httpRequestTimeout, _ := time.ParseDuration("30s")
-	s.b, err = binance.NewBinance(s.thorKeys, config.ChainConfiguration{RPCHost: server.URL, BlockScanner: config.BlockScannerConfiguration{
+	s.b, err = binance.NewBinance(s.thorKeys, config.BifrostChainConfiguration{RPCHost: server.URL, BlockScanner: config.BifrostBlockScannerConfiguration{
 		RPCHost:                    server.URL,
 		BlockScanProcessors:        1,
 		BlockHeightDiscoverBackoff: blockHeightDiscoverBackoff,
@@ -122,7 +122,7 @@ func (s *ObserverSuite) NewMockBinanceInstance(c *C, jsonData string) {
 
 func (s *ObserverSuite) SetUpSuite(c *C) {
 	var err error
-	s.m, err = metrics.NewMetrics(config.MetricsConfiguration{
+	s.m, err = metrics.NewMetrics(config.BifrostMetricsConfiguration{
 		Enabled:      false,
 		ListenPort:   9000,
 		ReadTimeout:  time.Second,
@@ -142,7 +142,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "result": { "height": "1", "txhash": "AAAA000000000000000000000000000000000000000000000000000000000000", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, thorclient.MimirEndpoint) {
-			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
+			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
 			c.Assert(err, IsNil)
@@ -202,7 +202,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 	}))
 
 	s.thordir = filepath.Join(os.TempDir(), ns, ".thorcli")
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),

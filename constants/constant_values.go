@@ -62,6 +62,7 @@ const (
 	MaxSlashRatio
 	MaxSynthPerAssetDepth
 	VirtualMultSynths
+	VirtualMultSynthsBasisPoints
 	MinSlashPointsForBadValidator
 	FullImpLossProtectionBlocks
 	BondLockupPeriod
@@ -98,6 +99,10 @@ const (
 	IBCSendEnabled
 	RagnarokProcessNumOfLPPerIteration
 	SwapOutDexAggregationDisabled
+	SynthYieldBasisPoints
+	SynthYieldCycle
+	MinimumL1OutboundFeeUSD
+	MinimumPoolLiquidityFee
 )
 
 var nameToString = map[ConstantName]string{
@@ -152,6 +157,7 @@ var nameToString = map[ConstantName]string{
 	MinSwapsPerBlock:                   "MinSwapsPerBlock",
 	MaxSwapsPerBlock:                   "MaxSwapsPerBlock",
 	VirtualMultSynths:                  "VirtualMultSynths",
+	VirtualMultSynthsBasisPoints:       "VirtualMultSynthsBasisPoints",
 	MaxSynthPerAssetDepth:              "MaxSynthPerAssetDepth",
 	MinSlashPointsForBadValidator:      "MinSlashPointsForBadValidator",
 	MaxSlashRatio:                      "MaxSlashRatio",
@@ -187,8 +193,16 @@ var nameToString = map[ConstantName]string{
 	InflationFormulaSumValue:           "InflationFormulaSumValue",
 	IBCReceiveEnabled:                  "IBCReceiveEnabled",
 	IBCSendEnabled:                     "IBCSendEnabled",
-	RagnarokProcessNumOfLPPerIteration: "RagnarokProcessNumOfLPPerIteration",
 	SwapOutDexAggregationDisabled:      "SwapOutDexAggregationDisabled",
+	POLMaxNetworkDeposit:               "POLMaxNetworkDeposit",
+	POLMaxPoolMovement:                 "POLMaxPoolMovement",
+	POLSynthUtilization:                "POLSynthUtilization",
+	POLBuffer:                          "POLBuffer",
+	RagnarokProcessNumOfLPPerIteration: "RagnarokProcessNumOfLPPerIteration",
+	SynthYieldBasisPoints:              "SynthYieldBasisPoints",
+	SynthYieldCycle:                    "SynthYieldCycle",
+	MinimumL1OutboundFeeUSD:            "MinimumL1OutboundFeeUSD",
+	MinimumPoolLiquidityFee:            "MinimumPoolLiquidityFee",
 }
 
 // String implement fmt.stringer

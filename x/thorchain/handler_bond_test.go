@@ -56,7 +56,6 @@ func (HandlerBondSuite) TestBondHandler_ValidateActive(c *C) {
 		common.Coins{
 			common.NewCoin(common.BaseAsset(), cosmos.NewUint(10*common.One)),
 		},
-		// FIXME Use btc
 		BNBGasFeeSingleton,
 		"bond",
 	)
@@ -69,8 +68,8 @@ func (HandlerBondSuite) TestBondHandler_ValidateActive(c *C) {
 	vault.Status = ActiveVault
 	c.Assert(k.SetVault(ctx, vault), IsNil)
 
-	// unhappy path
-	c.Assert(handler.validate(ctx, *msg), NotNil)
+	// node should be able to bond even it is active
+	c.Assert(handler.validate(ctx, *msg), IsNil)
 }
 
 func (HandlerBondSuite) TestBondHandler_Run(c *C) {
@@ -234,7 +233,7 @@ func (HandlerBondSuite) TestBondProvider_Validate(c *C) {
 	lp, _ := SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, activeNAAddress, activeNodeAccount, amt)
 	msg = NewMsgBond(txIn, activeNA, cosmos.NewUint(common.One), lp.RuneAddress, nil, activeNA, -1)
 	err = handler.validate(ctx, *msg)
-	errCheck(c, err, "cannot add bond while the network is not churning")
+	c.Assert(err, IsNil)
 
 	// try to bond with a bnb address
 	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, GetRandomBaseAddress(), standbyNodeAccount, amt)
@@ -313,13 +312,13 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	// Check that a bond provider for the operator + new provider was added
 	c.Assert(len(bp.Providers), Equals, 2)
 
-	// try to increase operator fee after provider has bonded, should fail
+	// try to increase operator fee after provider has bonded, should success , because bond providers should trust each other
 	bp.Providers[1].Bonded = true
 	bp.NodeOperatorFee = cosmos.NewUint(5000)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 6000)
 	err = handler.validate(ctx, *msg)
-	c.Assert(err.Error(), Equals, "can't increase operator fee after a provider has bonded: unknown request")
+	c.Assert(err, IsNil)
 
 	// Should be able to decrease operator fee after provider has bonded
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 4000)
@@ -331,7 +330,12 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	bp, _ = k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
 	c.Assert(bp.NodeOperatorFee.Uint64(), Equals, uint64(4000))
 
-	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), providerBondAddress, providerAccAddr, providerAccAddr, 4000)
+	// Only operator can set operator fee
+	msg = NewMsgBond(txIn, standbyNodeAddr, amt, providerBondAddress, providerAccAddr, providerAccAddr, 0)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err.Error(), Equals, "only node operator can set fee: unknown request")
+
+	msg = NewMsgBond(txIn, standbyNodeAddr, amt, providerBondAddress, providerAccAddr, providerAccAddr, 4000)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err.Error(), Equals, "only node operator can set fee: unknown request")
 

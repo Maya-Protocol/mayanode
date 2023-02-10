@@ -2,10 +2,25 @@
 
 set -o pipefail
 
+# default ulimit is set too low for thornode in some environments
+# trunk-ignore(shellcheck/SC3045): alpine sh ulimit supports -n
+ulimit -n 65535
+
 PORT_P2P=26656
 PORT_RPC=26657
 [ "$NET" = "mainnet" ] && PORT_P2P=27146 && PORT_RPC=27147
 [ "$NET" = "stagenet" ] && PORT_P2P=27146 && PORT_RPC=27147
+export PORT_P2P PORT_RPC
+
+# validate required environment
+if [ -z "$SIGNER_NAME" ]; then
+  echo "SIGNER_NAME must be set"
+  exit 1
+fi
+if [ -z "$SIGNER_PASSWD" ]; then
+  echo "SIGNER_PASSWD must be set"
+  exit 1
+fi
 
 # adds an account node into the genesis file
 add_node_account() {
@@ -55,115 +70,6 @@ disable_bank_send() {
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
-add_account() {
-  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json)
-
-  if [ -z "$ADDRS" ]; then
-    #If account doesn't exist, create account with asset
-    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
-          "@type": "/cosmos.auth.v1beta1.BaseAccount",
-          "address": $ADDRESS,
-          "pub_key": null,
-          "account_number": "0",
-          "sequence": "0"
-      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-    # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
-
-    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
-          "address": $ADDRESS,
-          "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
-  else
-    #If account exist, add balance
-    PREV_AMOUNT=$(jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json)
-    if [ -z "$PREV_AMOUNT" ]; then
-      # Add new balance to address from non-exiting asset
-      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
-        .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
-        "denom": $ASSET,
-        "amount": $AMOUNT
-        }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-      mv /tmp/genesis.json ~/.thornode/config/genesis.json
-    else
-      # Add balance to address from existing asset
-      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
-        .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
-        ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-      mv /tmp/genesis.json ~/.thornode/config/genesis.json
-    fi
-  fi
-}
-
-add_vault() {
-  POOL_PUBKEY=$1
-  shift
-
-  jq --arg POOL_PUBKEY "$POOL_PUBKEY" '.app_state.thorchain.vaults += [{"block_height": "0", "pub_key": $POOL_PUBKEY, "coins":[], "type": "asgard", "status":"active", "status_since": "0", "membership":[]}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-
-  OLD_IFS=IFS
-  IFS=","
-  for pubkey in "$@"; do # iterate over our list of comma separated pubkeys
-    jq --arg PUBKEY "$pubkey" '.app_state.thorchain.vaults[0].membership += [$PUBKEY]' ~/.thornode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
-  done
-  IFS=OLD_IFS
-}
-
-add_pool() {
-  ASSET=$1
-  DECIMALS=$2
-
-  jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.thorchain.pools += [{
-    "asset": $ASSET,
-    "balance_rune":  "0",
-    "balance_asset":  "0",
-    "LP_units": "0",
-    "status": "Available",
-    "status_since": "0",
-    "decimals": $DECIMALS,
-    "synth_units": "0",
-    "pending_inbound_rune": "0",
-    "pending_inbound_asset": "0"
-}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-}
-
-add_lp() {
-  ASSET=$1
-  RUNE_ADDRESS=$2
-  ASSET_ADDRESS=$3
-  UNITS=$4
-  NODE_ADDRESS=$5
-
-  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.thorchain.liquidity_providers += [
-    {
-      "asset": $ASSET,
-      "rune_address": $RUNE_ADDRESS,
-      "asset_address": $ASSET_ADDRESS,
-      "last_add_height": "1",
-      "last_withdraw_height": "0",
-      "units": $UNITS,
-      "pending_rune": "0",
-      "pending_asset": "0",
-      "pending_tx_Id": "",
-      "rune_deposit_value": "0",
-      "asset_deposit_value": "0",
-      "node_bond_address": $NODE_ADDRESS
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-
-  # Add balance to liquidity pool
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-
-  # Add balance to liquidity pool units
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
-}
-
 # inits a thorchain with a comman separate list of usernames
 init_chain() {
   OLD_IFS=IFS
@@ -178,100 +84,6 @@ init_chain() {
   done
 
   IFS=OLD_IFS
-
-  # thornode config chain-id thorchain
-  # thornode config output json
-  # thornode config indent true
-  # thornode config trust-node true
-}
-
-peer_list() {
-  PEERUSER="$1@$2:$PORT_P2P"
-  PEERSISTENT_PEER_TARGET='persistent_peers = ""'
-  sed -i -e "s/$PEERSISTENT_PEER_TARGET/persistent_peers = \"$PEERUSER\"/g" ~/.thornode/config/config.toml
-}
-
-block_time() {
-  sed -i -e "s/timeout_commit = \"5s\"/timeout_commit = \"$1\"/g" ~/.thornode/config/config.toml
-}
-
-seeds_list() {
-  EXPECTED_NETWORK=$(echo "$@" | awk '{print $NF}')
-  OLD_IFS=$IFS
-  IFS=","
-  SEED_LIST=""
-  for SEED in $1; do
-    RESULT=$(curl -sL --fail -m 2 "$SEED:$PORT_RPC/status") || continue
-    NODE_ID=$(echo "$RESULT" | jq -r .result.node_info.id)
-    NETWORK=$(echo "$RESULT" | jq -r .result.node_info.network)
-    # make sure the seeds are on the same network
-    if [ "$NETWORK" = "$EXPECTED_NETWORK" ]; then
-      SEED="$NODE_ID@$SEED:$PORT_P2P"
-      if [ -z "$SEED_LIST" ]; then
-        SEED_LIST=$SEED
-      else
-        SEED_LIST="$SEED_LIST,$SEED"
-      fi
-    fi
-  done
-  IFS=$OLD_IFS
-  sed -i -e "s/seeds =.*/seeds = \"$SEED_LIST\"/g" ~/.thornode/config/config.toml
-}
-
-enable_internal_traffic() {
-  ADDR='addr_book_strict = true'
-  ADDR_STRICT_FALSE='addr_book_strict = false'
-  sed -i -e "s/$ADDR/$ADDR_STRICT_FALSE/g" ~/.thornode/config/config.toml
-}
-
-external_address() {
-  IP=$1
-  NET=$2
-  ADDR="$IP:$PORT_P2P"
-  sed -i -e "s/external_address =.*/external_address = \"$ADDR\"/g" ~/.thornode/config/config.toml
-}
-
-enable_telemetry() {
-  sed -i -e "s/prometheus = false/prometheus = true/g" ~/.thornode/config/config.toml
-  sed -i -e "s/enabled = false/enabled = true/g" ~/.thornode/config/app.toml
-  sed -i -e "s/prometheus-retention-time = 0/prometheus-retention-time = 600/g" ~/.thornode/config/app.toml
-}
-
-gen_bnb_address() {
-  if [ ! -f ~/.bond/private_key.txt ]; then
-    echo "Generating BNB address"
-    mkdir -p ~/.bond
-    # because the generate command can get API rate limited, THORNode may need to retry
-    n=0
-    until [ $n -ge 60 ]; do
-      generate >/tmp/bnb && break
-      n=$((n + 1))
-      sleep 1
-    done
-    ADDRESS=$(grep </tmp/bnb MASTER= | awk -F= '{print $NF}')
-    echo "$ADDRESS" >~/.bond/address.txt
-    BINANCE_PRIVATE_KEY=$(grep </tmp/bnb MASTER_KEY= | awk -F= '{print $NF}')
-    echo "$BINANCE_PRIVATE_KEY" >/root/.bond/private_key.txt
-    PUBKEY=$(grep </tmp/bnb MASTER_PUBKEY= | awk -F= '{print $NF}')
-    echo "$PUBKEY" >/root/.bond/pubkey.txt
-    MNEMONIC=$(grep </tmp/bnb MASTER_MNEMONIC= | awk -F= '{print $NF}')
-    echo "$MNEMONIC" >/root/.bond/mnemonic.txt
-  fi
-}
-
-deploy_eth_contract() {
-  echo "Deploying eth contracts"
-  until
-    curl -s "$1" >/dev/null 2>&1; do
-    echo "Waiting for ETH node to be available ($1)"
-    sleep 1
-  done
-  python3 scripts/eth/eth-tool.py --ethereum "$1" deploy --from_address 0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473 >/tmp/contract.log 2>&1
-  cat /tmp/contract.log
-  CONTRACT=$(grep </tmp/contract.log "Vault Contract Address" | awk '{print $NF}')
-  echo "Contract Address: $CONTRACT"
-
-  set_eth_contract "$CONTRACT"
 }
 
 set_eth_contract() {
@@ -279,34 +91,32 @@ set_eth_contract() {
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
+set_avax_contract() {
+  jq --arg AVAX_CONTRACT "$1" '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+}
+
 fetch_genesis() {
   echo "Fetching genesis from $1:$PORT_RPC"
-  until
-    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
+  until curl -s "$1:$PORT_RPC" &>/dev/null; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json
-  thornode validate-genesis --trace
-  cat ~/.thornode/config/genesis.json
 }
 
 fetch_genesis_from_seeds() {
   OLD_IFS=$IFS
   IFS=","
-  SEED_LIST=""
   for SEED in $1; do
     echo "Fetching genesis from seed $SEED"
-    curl -sL --fail -m 10 "$SEED:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json || continue
-    thornode validate-genesis
-    cat ~/.thornode/config/genesis.json
+    curl -sL --fail -m 30 "$SEED:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json || continue
     break
   done
   IFS=$OLD_IFS
 }
 
 fetch_node_id() {
-  until
-    curl -s "$1:$PORT_RPC" >/dev/null 2>&1; do
+  until curl -s "$1:$PORT_RPC" &>/dev/null; do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/status" | jq -r .result.node_info.id
@@ -342,7 +152,7 @@ create_thor_user() {
   SIGNER_SEED_PHRASE="$3"
 
   echo "Checking if THORNode Thor '$SIGNER_NAME' account exists"
-  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file >/dev/null 2>&1
+  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file &>/dev/null
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
     echo "Creating THORNode Thor '$SIGNER_NAME' account"
@@ -356,5 +166,3 @@ create_thor_user() {
   fi
   NODE_PUB_KEY_ED25519=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE" | thornode ed25519)
 }
-
-"$@"

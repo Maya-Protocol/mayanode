@@ -2,12 +2,11 @@ package ethereum
 
 import (
 	"encoding/json"
-	"io"
+	"io/ioutil"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -19,7 +18,6 @@ import (
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
 	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
@@ -27,6 +25,7 @@ import (
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/x/thorchain"
 )
 
@@ -42,7 +41,7 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	thorchain.SetupConfigForTest()
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
@@ -60,8 +59,8 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 }
 
-func getConfigForTest(rpcHost string) config.BlockScannerConfiguration {
-	return config.BlockScannerConfiguration{
+func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {
+	return config.BifrostBlockScannerConfiguration{
 		RPCHost:                    rpcHost,
 		StartBlockHeight:           1, // avoids querying thorchain for block height
 		BlockScanProcessors:        1,
@@ -71,7 +70,8 @@ func getConfigForTest(rpcHost string) config.BlockScannerConfiguration {
 		MaxHTTPRequestRetry:        3,
 		BlockHeightDiscoverBackoff: time.Second,
 		BlockRetryInterval:         time.Second,
-		SuggestedFeeVersion:        1,
+		SuggestedFeeVersion:        2,
+		Concurrency:                1,
 	}
 }
 
@@ -79,7 +79,7 @@ func (s *BlockScannerTestSuite) TestNewBlockScanner(c *C) {
 	storage, err := blockscanner.NewBlockScannerStorage("")
 	c.Assert(err, IsNil)
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		body, err := io.ReadAll(req.Body)
+		body, err := ioutil.ReadAll(req.Body)
 		c.Assert(err, IsNil)
 		type RPCRequest struct {
 			JSONRPC string          `json:"jsonrpc"`
@@ -143,7 +143,7 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 		case strings.HasPrefix(req.RequestURI, thorclient.AuthAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/auth/accounts/template.json")
 		default:
-			body, err := io.ReadAll(req.Body)
+			body, err := ioutil.ReadAll(req.Body)
 			c.Assert(err, IsNil)
 			defer func() {
 				c.Assert(req.Body.Close(), IsNil)
@@ -188,7 +188,7 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	c.Assert(err, IsNil)
 	u, err := url.Parse(server.URL)
 	c.Assert(err, IsNil)
-	bridge, err := thorclient.NewThorchainBridge(config.ClientConfiguration{
+	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
@@ -222,7 +222,7 @@ func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
 	case "500":
 		rw.WriteHeader(http.StatusInternalServerError)
 	default:
-		content, err = os.ReadFile(fixture)
+		content, err = ioutil.ReadFile(fixture)
 		if err != nil {
 			c.Fatal(err)
 		}
@@ -246,7 +246,7 @@ func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 		case strings.HasPrefix(req.RequestURI, thorclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		default:
-			body, err := io.ReadAll(req.Body)
+			body, err := ioutil.ReadAll(req.Body)
 			c.Assert(err, IsNil)
 			type RPCRequest struct {
 				JSONRPC string          `json:"jsonrpc"`
@@ -328,7 +328,7 @@ func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 	u, err := url.Parse(server.URL)
 	c.Assert(err, IsNil)
 
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
@@ -488,7 +488,7 @@ func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 		case strings.HasPrefix(req.RequestURI, thorclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		default:
-			body, err := io.ReadAll(req.Body)
+			body, err := ioutil.ReadAll(req.Body)
 			c.Assert(err, IsNil)
 			type RPCRequest struct {
 				JSONRPC string          `json:"jsonrpc"`
@@ -561,7 +561,7 @@ func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 	c.Assert(ethClient, NotNil)
 	storage, err := blockscanner.NewBlockScannerStorage("")
 	c.Assert(err, IsNil)
-	bridge, err := thorclient.NewThorchainBridge(config.ClientConfiguration{
+	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
@@ -613,7 +613,7 @@ func (s *BlockScannerTestSuite) TestGasPriceV2(c *C) {
 	storage, err := blockscanner.NewBlockScannerStorage("")
 	c.Assert(err, IsNil)
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		body, err := io.ReadAll(req.Body)
+		body, err := ioutil.ReadAll(req.Body)
 		c.Assert(err, IsNil)
 		type RPCRequest struct {
 			JSONRPC string          `json:"jsonrpc"`
@@ -654,7 +654,7 @@ func (s *BlockScannerTestSuite) TestGasPriceV2(c *C) {
 	// empty blocks should not count
 	bs.updateGasPriceV2([]*big.Int{})
 	c.Assert(len(bs.gasCache), Equals, 39)
-	c.Assert(bs.gasPrice.Cmp(big.NewInt(0)), Equals, 0)
+	c.Assert(bs.gasPrice.Cmp(big.NewInt(initialGasPrice)), Equals, 0)
 
 	// now we should get the average of the 25th percentile gas (2)
 	bs.updateGasPriceV2([]*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4)})

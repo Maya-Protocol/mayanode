@@ -14,7 +14,6 @@ import (
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
@@ -22,6 +21,7 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain"
 	ttypes "gitlab.com/mayachain/thornode/x/thorchain/types"
@@ -30,7 +30,7 @@ import (
 // Signer will pull the tx out from thorchain and then forward it to chain
 type Signer struct {
 	logger                zerolog.Logger
-	cfg                   config.SignerConfiguration
+	cfg                   config.BifrostSignerConfiguration
 	wg                    *sync.WaitGroup
 	thorchainBridge       *thorclient.ThorchainBridge
 	stopChan              chan struct{}
@@ -48,7 +48,7 @@ type Signer struct {
 }
 
 // NewSigner create a new instance of signer
-func NewSigner(cfg config.SignerConfiguration,
+func NewSigner(cfg config.BifrostSignerConfiguration,
 	thorchainBridge *thorclient.ThorchainBridge,
 	thorKeys *thorclient.Keys,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
@@ -222,6 +222,12 @@ func (s *Signer) processTransactions() {
 						}
 						cancel()
 						return
+						// The 'item' for loop should not be items[0],
+						// because problems which return 'nil, nil' should be skipped over instead of blocking others.
+						// When signAndBroadcast returns an error (such as from a keysign timeout),
+						// a 'return' and not a 'continue' should be used so that nodes can all restart the list,
+						// for when the keysign failure was from a loss of list synchrony.
+						// Otherwise, out-of-sync lists would cycle one timeout at a time, maybe never resynchronising.
 					}
 					cancel()
 
@@ -282,7 +288,7 @@ func (s *Signer) processKeygen(ch <-chan ttypes.KeygenBlock) {
 					s.pubkeyMgr.AddPubKey(pk, false)
 				}
 				keygenStart := time.Now()
-				pubKey, blame, err := s.tssKeygen.GenerateNewKey(keygenReq.GetMembers())
+				pubKey, blame, err := s.tssKeygen.GenerateNewKey(keygenBlock.Height, keygenReq.GetMembers())
 				if !blame.IsEmpty() {
 					err := fmt.Errorf("reason: %s, nodes %+v", blame.FailReason, blame.BlameNodes)
 					s.logger.Error().Err(err).Msg("Blame")

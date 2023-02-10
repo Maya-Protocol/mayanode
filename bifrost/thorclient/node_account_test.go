@@ -7,13 +7,13 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/config"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 type NodeAccountSuite struct {
 	server  *httptest.Server
 	bridge  *ThorchainBridge
-	cfg     config.ClientConfiguration
+	cfg     config.BifrostClientConfiguration
 	fixture string
 }
 

@@ -25,6 +25,7 @@ var (
 	AZTECChain = Chain("AZTEC")
 	THORChain  = Chain("THOR")
 	GAIAChain  = Chain("GAIA")
+	AVAXChain  = Chain("AVAX")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -72,6 +73,27 @@ func (c Chain) IsBASEChain() bool {
 	return c.Equals(BASEChain)
 }
 
+// GetEVMChains returns all "EVM" chains connected to THORChain
+// "EVM" is defined, in thornode's context, as a chain that:
+// - uses 0x as an address prefix
+// - has a "Router" Smart Contract
+func GetEVMChains() []Chain {
+	return []Chain{ETHChain, AVAXChain}
+}
+
+// IsEVM returns true if given chain is an EVM chain.
+// See working definition of an "EVM" chain in the
+// `GetEVMChains` function description
+func (c Chain) IsEVM() bool {
+	evmChains := GetEVMChains()
+	for _, evm := range evmChains {
+		if c.Equals(evm) {
+			return true
+		}
+	}
+	return false
+}
+
 // IsEmpty is to determinate whether the chain is empty
 func (c Chain) IsEmpty() bool {
 	return strings.TrimSpace(c.String()) == ""
@@ -115,6 +137,8 @@ func (c Chain) GetGasAsset() Asset {
 		return ETHAsset
 	case THORChain:
 		return RUNEAsset
+	case AVAXChain:
+		return AVAXAsset
 	case GAIAChain:
 		return ATOMAsset
 	default:
@@ -145,6 +169,9 @@ func (c Chain) IsValidAddress(addr Address) bool {
 
 // AddressPrefix return the address prefix used by the given network (testnet/mainnet)
 func (c Chain) AddressPrefix(cn ChainNetwork) string {
+	if c.IsEVM() {
+		return "0x"
+	}
 	switch cn {
 	case MockNet:
 		switch c {

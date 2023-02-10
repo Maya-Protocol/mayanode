@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"time"
 
@@ -21,10 +20,10 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	btypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 type BlockScannerTestSuite struct {
@@ -38,7 +37,7 @@ var _ = Suite(&BlockScannerTestSuite{})
 func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
-	cfg := config.ClientConfiguration{
+	cfg := config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
@@ -56,8 +55,8 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	s.keys = thorKeys
 }
 
-func getConfigForTest(rpcHost string) config.BlockScannerConfiguration {
-	return config.BlockScannerConfiguration{
+func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {
+	return config.BifrostBlockScannerConfiguration{
 		RPCHost:                    rpcHost,
 		StartBlockHeight:           1, // avoids querying thorchain for block height
 		BlockScanProcessors:        1,
@@ -406,7 +405,7 @@ func (s *BlockScannerTestSuite) TestFromStdTx(c *C) {
 }
 
 func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
-	content, err := os.ReadFile(fixture)
+	content, err := ioutil.ReadFile(fixture)
 	if err != nil {
 		c.Fatal(err)
 	}
@@ -437,7 +436,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasFees(c *C) {
 	}))
 	// Close the server when test finishes
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.ClientConfiguration{
+	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
@@ -447,7 +446,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasFees(c *C) {
 	c.Assert(err, IsNil)
 	// test against mock server
 	b := BinanceBlockScanner{
-		cfg: config.BlockScannerConfiguration{
+		cfg: config.BifrostBlockScannerConfiguration{
 			RPCHost: "http://" + server.Listener.Addr().String(),
 		},
 		http: &http.Client{
