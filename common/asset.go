@@ -14,7 +14,7 @@ var (
 	// EmptyAsset empty asset, not valid
 	EmptyAsset = Asset{Chain: EmptyChain, Symbol: "", Ticker: "", Synth: false}
 	// RUNEAsset RUNE
-	RUNEAsset = Asset{Chain: BASEChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
+	RUNEAsset = Asset{Chain: THORChain, Symbol: "RUNE", Ticker: "RUNE", Synth: false}
 	// ATOMAsset ATOM
 	ATOMAsset = Asset{Chain: GAIAChain, Symbol: "ATOM", Ticker: "ATOM", Synth: false}
 	// BNBAsset BNB
