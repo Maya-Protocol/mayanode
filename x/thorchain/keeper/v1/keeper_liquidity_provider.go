@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"

@@ -130,7 +130,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 	// Happy path , this is a round trip , first we provide liquidity, then we withdraw
-	runeAddr := GetRandomBaseAddress()
+	runeAddr = GetRandomBaseAddress()
 	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(k))
 	err := addHandler.addLiquidity(ctx,
 		common.BNBAsset,
@@ -365,10 +365,10 @@ type MockWithdrawTxOutStore struct {
 }
 
 func (store *MockWithdrawTxOutStore) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, _ cosmos.Uint) (bool, error) {
-	if toi.Coin.Asset.IsNativeRune() && store.errRune != nil {
+	if toi.Coin.Asset.IsNativeBase() && store.errRune != nil {
 		return false, store.errRune
 	}
-	if !toi.Coin.Asset.IsNativeRune() && store.errAsset != nil {
+	if !toi.Coin.Asset.IsNativeBase() && store.errAsset != nil {
 		return false, store.errAsset
 	}
 	return true, nil
@@ -475,7 +475,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	mgr.txOutStore = NewTxStoreDummy()
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
@@ -509,7 +509,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 		runeAddr,
 		bnbAddr,
 		common.NoAddress, cosmos.ZeroUint(),
-		activeNodeAccount.NodeAddress)
+		activeNodeAccount.NodeAddress, 1)
 	err = addHandler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 

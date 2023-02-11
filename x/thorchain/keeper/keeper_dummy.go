@@ -14,6 +14,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )

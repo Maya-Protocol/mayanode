@@ -29,6 +29,8 @@ var (
 	DOGEAsset = Asset{Chain: DOGEChain, Symbol: "DOGE", Ticker: "DOGE", Synth: false}
 	// ETHAsset ETH
 	ETHAsset = Asset{Chain: ETHChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
+	// USDTAsset ETH
+	USDTAsset = Asset{Chain: ETHChain, Symbol: "USDT-0xdAC17F958D2ee523a2206206994597C13D831ec7", Ticker: "ETH", Synth: false}
 	// AVAXAsset AVAX
 	AVAXAsset = Asset{Chain: AVAXChain, Symbol: "AVAX", Ticker: "AVAX", Synth: false}
 	// Rune67CAsset RUNE on Binance test net
@@ -166,7 +168,7 @@ func (a Asset) IsNativeBase() bool {
 // IsNative is a helper function, returns true when the asset is a native
 // asset to THORChain (ie rune, a synth, etc)
 func (a Asset) IsNative() bool {
-	return a.GetChain().IsTHORChain()
+	return a.GetChain().IsBASEChain()
 }
 
 // IsBNB is a helper function, return true only when the asset represent BNB

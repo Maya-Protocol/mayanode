@@ -53,8 +53,6 @@ func (h MimirHandler) validate(ctx cosmos.Context, msg MsgMimir) error {
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.validateV95(ctx, msg)
-	case version.GTE(semver.MustParse("0.78.0")):
-		return h.validateV78(ctx, msg)
 	default:
 		return errBadVersion
 	}

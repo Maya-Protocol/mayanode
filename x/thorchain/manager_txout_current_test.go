@@ -20,7 +20,7 @@ func (s TxOutStoreV95Suite) TestAddGasFees(c *C) {
 
 	version := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(version)
-	mgr.gasMgr = newGasMgrV81(constAccessor, mgr.Keeper())
+	mgr.gasMgr = newGasMgrV94(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)
 	c.Assert(err, IsNil)
 	c.Assert(mgr.GasMgr().GetGas(), HasLen, 1)
@@ -399,6 +399,34 @@ func (s TxOutStoreV95Suite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	c.Assert(msgs, HasLen, 0)
 }
 
+// using int64 so this can also represent deltas
+type ModuleBalances struct {
+	Asgard  int64
+	Bond    int64
+	Reserve int64
+	Module  int64
+}
+
+func getModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBalances {
+	return ModuleBalances{
+		Asgard:  int64(k.GetRuneBalanceOfModule(ctx, AsgardName).Uint64()),
+		Bond:    int64(k.GetRuneBalanceOfModule(ctx, BondName).Uint64()),
+		Reserve: int64(k.GetRuneBalanceOfModule(ctx, ReserveName).Uint64()),
+		Module:  int64(k.GetRuneBalanceOfModule(ctx, ModuleName).Uint64()),
+	}
+}
+
+func testAndCheckModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper, runTest func(), expDeltas ModuleBalances) {
+	before := getModuleBalances(c, ctx, k)
+	runTest()
+	after := getModuleBalances(c, ctx, k)
+
+	c.Assert(expDeltas.Asgard, Equals, after.Asgard-before.Asgard)
+	c.Assert(expDeltas.Bond, Equals, after.Bond-before.Bond)
+	c.Assert(expDeltas.Reserve, Equals, after.Reserve-before.Reserve)
+	c.Assert(expDeltas.Module, Equals, after.Module-before.Module)
+}
+
 func (s TxOutStoreV95Suite) TestAddOutTxItemWithoutBFT(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
@@ -514,6 +542,32 @@ func (s TxOutStoreV95Suite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
 	c.Assert(msgs[1].VaultPubKey.Equals(acc1.PubKeySet.Secp256k1), Equals, true)
 }
 
+type TestCalcKeeper struct {
+	keeper.KVStoreDummy
+	value map[int64]cosmos.Uint
+	mimir map[string]int64
+}
+
+func (k *TestCalcKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
+	pool := NewPool()
+	pool.Asset = asset
+	pool.BalanceRune = cosmos.NewUint(90527581399649)
+	pool.BalanceAsset = cosmos.NewUint(1402011488988)
+	return pool, nil
+}
+
+func (k *TestCalcKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+	return k.mimir[key], nil
+}
+
+func (k *TestCalcKeeper) GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, error) {
+	val, ok := k.value[height]
+	if !ok {
+		return cosmos.ZeroUint(), nil
+	}
+	return val, nil
+}
+
 func (s TxOutStoreV95Suite) TestcalcTxOutHeight(c *C) {
 	keeper := &TestCalcKeeper{
 		value: make(map[int64]cosmos.Uint),
@@ -534,7 +588,7 @@ func (s TxOutStoreV95Suite) TestcalcTxOutHeight(c *C) {
 
 	ctx, _ := setupManagerForTest(c)
 
-	txout := TxOutStorageV88{keeper: keeper}
+	txout := TxOutStorageV95{keeper: keeper}
 
 	toi := TxOutItem{
 		Coin: common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
@@ -724,7 +778,7 @@ func (s TxOutStoreV95Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	activeVault1.Type = AsgardVault
 	activeVault1.Status = ActiveVault
 	activeVault1.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, activeVault1), IsNil)
@@ -733,7 +787,7 @@ func (s TxOutStoreV95Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	activeVault2.Type = AsgardVault
 	activeVault2.Status = ActiveVault
 	activeVault2.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, activeVault2), IsNil)
@@ -742,7 +796,7 @@ func (s TxOutStoreV95Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	retiringVault1.Type = AsgardVault
 	retiringVault1.Status = RetiringVault
 	retiringVault1.Coins = common.Coins{
-		common.NewCoin(common.RuneAsset(), cosmos.NewUint(10000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(1000*common.One)),
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, retiringVault1), IsNil)

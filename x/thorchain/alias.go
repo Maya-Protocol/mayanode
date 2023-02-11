@@ -6,7 +6,6 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/aggregators"
 	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
-	"gitlab.com/mayachain/thornode/x/thorchain/aggregators"
 )
 
 const (

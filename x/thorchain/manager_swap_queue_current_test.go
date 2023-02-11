@@ -104,7 +104,7 @@ func (s SwapQueueV95Suite) TestScoreMsgs(c *C) {
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
 			Coins: common.Coins{common.NewCoin(common.ETHAsset.GetSyntheticAsset(), cosmos.NewUint(3*common.One))},
-		}, common.RuneAsset(), GetRandomTHORAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
+		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
 			GetRandomBech32Addr()),

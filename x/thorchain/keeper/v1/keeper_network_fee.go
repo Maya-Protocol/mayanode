@@ -34,7 +34,7 @@ func (k KVStore) getNetworkFee(ctx cosmos.Context, key string, record *NetworkFe
 	return true, nil
 }
 
-func (k KVStore) GetCACAOOnPools(ctx cosmos.Context, poolStatus types.PoolStatus) (sdk.Uint, error) {
+func (k KVStore) GetCacaoOnPools(ctx cosmos.Context, poolStatus types.PoolStatus) (sdk.Uint, error) {
 	cacao := sdk.ZeroUint()
 	pools, err := k.GetPools(ctx)
 	if err != nil {
@@ -120,7 +120,7 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 func (k KVStore) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	reserveBalance := k.GetRuneBalanceOfModule(ctx, ReserveName)
 	amtCacaoOnChain := k.GetTotalSupply(ctx, common.BaseNative).Sub(reserveBalance)
-	amtCacaoOnPools, err := k.GetCACAOOnPools(ctx, AllPoolStatus)
+	amtCacaoOnPools, err := k.GetCacaoOnPools(ctx, AllPoolStatus)
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 	// Distribute the cacao minted into the pools
 	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
 	if !cacaoForPools.IsZero() {
-		amtCacaoOnPools, err := k.GetCACAOOnPools(ctx, PoolAvailable)
+		amtCacaoOnPools, err := k.GetCacaoOnPools(ctx, PoolAvailable)
 		if err != nil {
 			return err
 		}

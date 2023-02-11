@@ -17,8 +17,8 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	openapi "gitlab.com/mayachain/thornode/openapi/gen"
-	q "gitlab.com/mayachain/thornode/x/mayachain/query"
-	"gitlab.com/mayachain/thornode/x/mayachain/types"
+	q "gitlab.com/mayachain/thornode/x/thorchain/query"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // NewQuerier is the module level router for state queries

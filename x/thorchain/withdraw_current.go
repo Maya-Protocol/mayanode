@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
@@ -204,6 +205,29 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	return withdrawRune, withDrawAsset, protectionRuneAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
 }
 
+func validateWithdrawV1(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdrawLiquidity) error {
+	if msg.WithdrawAddress.IsEmpty() {
+		return errors.New("empty withdraw address")
+	}
+	if msg.Tx.ID.IsEmpty() {
+		return errors.New("request tx hash is empty")
+	}
+	if msg.Asset.IsEmpty() {
+		return errors.New("empty asset")
+	}
+	withdrawBasisPoints := msg.BasisPoints
+	// when BasisPoints is zero, it will be override in parse memo, so if a message can get here
+	// the witdrawBasisPoints must between 1~MaxWithdrawBasisPoints
+	if !withdrawBasisPoints.GT(cosmos.ZeroUint()) || withdrawBasisPoints.GT(cosmos.NewUint(MaxWithdrawBasisPoints)) {
+		return fmt.Errorf("withdraw basis points %s is invalid", msg.BasisPoints)
+	}
+	if !keeper.PoolExist(ctx, msg.Asset) {
+		// pool doesn't exist
+		return fmt.Errorf("pool-%s doesn't exist", msg.Asset)
+	}
+	return nil
+}
+
 func calculateVaultWithdrawV1(vaultUnits, assetAmt, lpUnits, withdrawBasisPoints cosmos.Uint) (cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	if vaultUnits.IsZero() || lpUnits.IsZero() || assetAmt.IsZero() || withdrawBasisPoints.IsZero() {
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint()
@@ -277,6 +301,18 @@ func calcImpLossV91(lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, prote
 	return result, depositValue, redeemValue
 }
 
+// calculate percentage (in basis points) of the amount of impermanent loss protection
+func calcImpLossProtectionAmtV1(ctx cosmos.Context, lastDepositHeight, target int64) int64 {
+	age := ctx.BlockHeight() - lastDepositHeight
+	if age < 17280 { // set minimum age to 1 day (17280 blocks)
+		return 0
+	}
+	if age >= target {
+		return 10000
+	}
+	return (age * 10000) / target
+}
+
 func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
 	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
 	if !isWithDrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
@@ -285,15 +321,15 @@ func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidit
 
 	// You can only withdraw certain percentage of your total every 24 hours
 	blockThreshold := cosmos.NewUint((uint64)(lp.LastWithdrawCounterHeight + cv.GetInt64Value(constants.BlocksPerDay)))
-	currentBlock := cosmos.NewUint((uint64)(common.BlockHeight(ctx)))
+	currentBlock := cosmos.NewUint((uint64)(ctx.BlockHeight()))
 	addRune := lp.WithdrawCounter.Add(msg.BasisPoints)
 
 	// Set LastWithdrawCounterHeight/WithdrawCounter
 	if lp.WithdrawCounter.IsZero() {
-		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
+		lp.LastWithdrawCounterHeight = ctx.BlockHeight()
 	} else if !currentBlock.LT(blockThreshold) {
 		lp.WithdrawCounter = cosmos.ZeroUint()
-		lp.LastWithdrawCounterHeight = common.BlockHeight(ctx)
+		lp.LastWithdrawCounterHeight = ctx.BlockHeight()
 		addRune = msg.BasisPoints
 	}
 
@@ -333,4 +369,19 @@ func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsy
 	}
 
 	return msg.WithdrawalAsset
+}
+
+func calcAsymWithdrawalV1(s, t, a cosmos.Uint) cosmos.Uint {
+	// share = (s * A * (2 * T^2 - 2 * T * s + s^2))/T^3
+	// s = liquidity provider units for member (after factoring in withdrawBasisPoints)
+	// T = totalPoolUnits for pool
+	// A = assetDepth to be withdrawn
+	// (part1 * (part2 - part3 + part4)) / part5
+	part1 := s.Mul(a)
+	part2 := t.Mul(t).MulUint64(2)
+	part3 := t.Mul(s).MulUint64(2)
+	part4 := s.Mul(s)
+	numerator := part1.Mul(common.SafeSub(part2, part3).Add(part4))
+	part5 := t.Mul(t).Mul(t)
+	return numerator.Quo(part5)
 }

@@ -175,7 +175,7 @@ func (k KVStore) GetNodeAccount(ctx cosmos.Context, addr cosmos.AccAddress) (Nod
 		Secp256k1: common.EmptyPubKey,
 		Ed25519:   common.EmptyPubKey,
 	}
-	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", cosmos.ZeroUint(), "", ctx.BlockHeight())
+	record := NewNodeAccount(addr, NodeUnknown, emptyPubKeySet, "", "", cosmos.ZeroUint(), "", ctx.BlockHeight())
 	_, err := k.getNodeAccount(ctx, k.GetKey(ctx, prefixNodeAccount, addr.String()), &record)
 	return record, err
 }

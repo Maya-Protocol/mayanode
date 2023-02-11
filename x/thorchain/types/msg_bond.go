@@ -44,7 +44,7 @@ func (m *MsgBond) ValidateBasic() error {
 	if len(m.TxIn.Coins) == 0 {
 		return cosmos.ErrUnknownRequest("must send bond msg with at least one rune")
 	}
-	if !m.TxIn.Coins[0].Asset.IsNativeRune() {
+	if !m.TxIn.Coins[0].Asset.IsNativeBase() {
 		return cosmos.ErrUnknownRequest("cannot bond non-native rune asset")
 	}
 	if m.Signer.Empty() {

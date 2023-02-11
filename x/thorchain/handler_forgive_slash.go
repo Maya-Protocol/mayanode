@@ -4,7 +4,6 @@ import (
 	"github.com/blang/semver"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 
-	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 
@@ -46,7 +45,7 @@ func (h ForgiveSlash) validateV1(ctx cosmos.Context, msg MsgForgiveSlash) error 
 		return err
 	}
 
-	if !isSignedByActiveNodeAccounts(ctx, h.mgr, msg.GetSigners()) {
+	if !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
 		return cosmos.ErrUnauthorized(errNotAuthorized.Error())
 	}
 
@@ -105,7 +104,7 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 
 	// If first time proposed set request proposed block height.
 	if !forgiveSlashVoter.HasSigned(msg.Signer) && forgiveSlashVoter.ProposedBlockHeight == 0 {
-		forgiveSlashVoter.ProposedBlockHeight = common.BlockHeight(ctx)
+		forgiveSlashVoter.ProposedBlockHeight = ctx.BlockHeight()
 	}
 
 	// Verify if forgive slash is still even relevant (within 24 hours of proposal).
@@ -130,7 +129,7 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 	}
 
 	// Set forgive slash.
-	forgiveSlashVoter.BlockHeight = common.BlockHeight(ctx)
+	forgiveSlashVoter.BlockHeight = ctx.BlockHeight()
 	h.mgr.Keeper().SetForgiveSlashVoter(ctx, forgiveSlashVoter)
 
 	// Logic to DecSlash.

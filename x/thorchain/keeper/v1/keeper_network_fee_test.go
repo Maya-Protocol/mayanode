@@ -292,7 +292,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnPools
 	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune).Add(pDOGE.BalanceRune)
-	cacao, err := k.GetCACAOOnPools(ctx, AllPoolStatus)
+	cacao, err := k.GetCacaoOnPools(ctx, AllPoolStatus)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)
 }
@@ -332,7 +332,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnAvailablePools only for the Available pools
 	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune)
-	cacao, err := k.GetCACAOOnPools(ctx, PoolAvailable)
+	cacao, err := k.GetCacaoOnPools(ctx, PoolAvailable)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)
 }

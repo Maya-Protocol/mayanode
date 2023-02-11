@@ -1,6 +1,7 @@
 package thorclient
 
 import (
+	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"strings"

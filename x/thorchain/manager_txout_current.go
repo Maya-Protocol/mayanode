@@ -145,7 +145,7 @@ func (tos *TxOutStorageV95) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi
 	// calculate the single block height to send all of these txout items,
 	// using the summed amount
 	outboundHeight := ctx.BlockHeight()
-	if !toi.Chain.IsMAYAChain() && !toi.InHash.IsEmpty() && !toi.InHash.Equals(common.BlankTxID) {
+	if !toi.Chain.IsBASEChain() && !toi.InHash.IsEmpty() && !toi.InHash.Equals(common.BlankTxID) {
 		toi.Memo = outputs[0].Memo
 		targetHeight, err := tos.calcTxOutHeight(ctx, mgr.GetVersion(), toi)
 		if err != nil {

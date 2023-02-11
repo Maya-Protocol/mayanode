@@ -26,6 +26,34 @@ type WithdrawTestKeeperV91 struct {
 	keeper      keeper.Keeper
 }
 
+// this one has an extra liquidity provider already set
+func getWithdrawTestKeeper2(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) *WithdrawTestKeeperV91 {
+	store := NewWithdrawTestKeeperV91(k)
+	pool := Pool{
+		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceAsset: cosmos.NewUint(100 * common.One),
+		Asset:        common.BNBAsset,
+		LPUnits:      cosmos.NewUint(200 * common.One),
+		SynthUnits:   cosmos.ZeroUint(),
+		Status:       PoolAvailable,
+	}
+	c.Assert(store.SetPool(ctx, pool), IsNil)
+	lp := LiquidityProvider{
+		Asset:        pool.Asset,
+		RuneAddress:  runeAddress,
+		AssetAddress: runeAddress,
+		Units:        cosmos.NewUint(100 * common.One),
+		PendingRune:  cosmos.ZeroUint(),
+		WithdrawCounter:    withdrawCounter,
+	}
+	store.SetLiquidityProvider(ctx, lp)
+	c.Assert(k.SetLiquidityAuctionTier(ctx, runeAddress, tier), IsNil)
+	getTier, err := k.GetLiquidityAuctionTier(ctx, runeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(tier, Equals, getTier)
+	return store
+}
+
 func NewWithdrawTestKeeperV91(keeper keeper.Keeper) *WithdrawTestKeeperV91 {
 	return &WithdrawTestKeeperV91{
 		keeper:      keeper,
@@ -547,7 +575,7 @@ func (WithdrawSuiteV91) TestWithdrawAsym(c *C) {
 	for _, tc := range testCases {
 		c.Logf("name:%s", tc.name)
 		ctx, mgr := setupManagerForTest(c)
-		ps := getWithdrawTestKeeper2(c, ctx, mgr.Keeper(), runeAddress)
+		ps := getWithdrawTestKeeper2(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
 		mgr.K = ps
 		c.Assert(ps.SaveNetworkFee(ctx, common.BNBChain, NetworkFee{
 			Chain:              common.BNBChain,
@@ -1127,7 +1155,7 @@ func (WithdrawSuiteV91) TestWithdrawSynth(c *C) {
 	lp := LiquidityProvider{
 		Asset:              asset,
 		RuneAddress:        common.NoAddress,
-		AssetAddress:       GetRandomRUNEAddress(),
+		AssetAddress:       GetRandomBaseAddress(),
 		LastAddHeight:      0,
 		LastWithdrawHeight: 0,
 		Units:              cosmos.NewUint(100 * common.One),
@@ -1178,7 +1206,7 @@ func (WithdrawSuiteV91) TestWithdrawSynthSingleLP(c *C) {
 	lp := LiquidityProvider{
 		Asset:              asset,
 		RuneAddress:        common.NoAddress,
-		AssetAddress:       GetRandomRUNEAddress(),
+		AssetAddress:       GetRandomBaseAddress(),
 		LastAddHeight:      0,
 		LastWithdrawHeight: 0,
 		Units:              cosmos.NewUint(200 * common.One),
@@ -1208,3 +1236,4 @@ func (WithdrawSuiteV91) TestWithdrawSynthSingleLP(c *C) {
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceAsset.Uint64()))
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(0), Commentf("%d", pool.LPUnits.Uint64())) // LP units did decreased
 }
+

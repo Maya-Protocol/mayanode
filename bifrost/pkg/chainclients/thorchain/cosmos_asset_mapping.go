@@ -1,21 +1,19 @@
 package thorchain
 
-import (
-	"strings"
-)
+import "strings"
 
 type CosmosAssetMapping struct {
 	CosmosDenom     string
 	CosmosDecimals  int
-	BASEChainSymbol string
+	THORChainSymbol string
 }
 
-// CosmosAssetMappings maps a Cosmos denom to a BASEChain symbol and provides the asset decimals
+// CosmosAssetMappings maps a Cosmos denom to a THORChain symbol and provides the asset decimals
 var CosmosAssetMappings = []CosmosAssetMapping{
 	{
 		CosmosDenom:     "rune",
 		CosmosDecimals:  8,
-		BASEChainSymbol: "RUNE",
+		THORChainSymbol: "RUNE",
 	},
 }
 
@@ -30,7 +28,7 @@ func GetAssetByCosmosDenom(denom string) (CosmosAssetMapping, bool) {
 
 func GetAssetByThorchainSymbol(symbol string) (CosmosAssetMapping, bool) {
 	for _, asset := range CosmosAssetMappings {
-		if strings.EqualFold(asset.BASEChainSymbol, symbol) {
+		if strings.EqualFold(asset.THORChainSymbol, symbol) {
 			return asset, true
 		}
 	}

@@ -28,13 +28,11 @@ import (
 	"google.golang.org/grpc"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/terra/wasm"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -268,7 +266,7 @@ func (c *CosmosBlockScanner) updateGasFees(height int64) error {
 			Str("tx", feeTx.String()).
 			Uint64("fee", gasFee.Uint64()).
 			Int64("height", height).
-			Msg("sent network fee to BASEChain")
+			Msg("sent network fee to THORChain")
 	}
 
 	return nil
@@ -391,11 +389,12 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	block, err := c.GetBlock(height)
 	if err != nil {
+		c.logger.Debug().AnErr("could not get block", err)
 		return types.TxIn{}, err
 	}
-
 	txs, err := c.processTxs(height, block.Data.Txs)
 	if err != nil {
+		c.logger.Debug().Err(err).Msg("error processing txs")
 		return types.TxIn{}, err
 	}
 
@@ -413,7 +412,7 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 	}
 
 	if err := c.solvencyReporter(height); err != nil {
-		c.logger.Err(err).Msg("fail to send solvency to BASEChain")
+		c.logger.Err(err).Msg("fail to send solvency to THORChain")
 	}
 
 	return txIn, nil

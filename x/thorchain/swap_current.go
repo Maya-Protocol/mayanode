@@ -37,10 +37,6 @@ func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newSwapperV95(), nil
-	case version.GTE(semver.MustParse("1.94.0")):
-		return newSwapperV94(), nil
-	case version.GTE(semver.MustParse("1.92.0")):
-		return newSwapperV92(), nil
 	default:
 		return nil, errInvalidVersion
 	}

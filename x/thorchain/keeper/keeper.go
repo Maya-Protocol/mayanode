@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	kvTypes "gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 	kv1 "gitlab.com/mayachain/thornode/x/thorchain/keeper/v1"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
@@ -123,8 +124,6 @@ type KeeperNodeAccount interface {
 	SetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64)
 	IncNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
 	DecNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress, _ int64) error
-	GetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, _ common.Asset) (int64, error)
-	SetNodeAccountSlashUnitsByAsset(_ cosmos.Context, addr cosmos.AccAddress, asset common.Asset, units int64)
 	ResetNodeAccountSlashPoints(_ cosmos.Context, _ cosmos.AccAddress)
 	GetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress) (Jail, error)
 	SetNodeAccountJail(ctx cosmos.Context, addr cosmos.AccAddress, height int64, reason string) error

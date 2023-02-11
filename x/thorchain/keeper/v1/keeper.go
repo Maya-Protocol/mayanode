@@ -333,12 +333,12 @@ func (k KVStore) getBools(ctx cosmos.Context, key string, record *[]bool) (bool,
 
 // GetRuneBalanceOfModule get the RUNE balance
 func (k KVStore) GetRuneBalanceOfModule(ctx cosmos.Context, moduleName string) cosmos.Uint {
-	return k.GetBalanceOfModule(ctx, moduleName, common.RuneNative.Native())
+	return k.GetBalanceOfModule(ctx, moduleName, common.BaseNative.Native())
 }
 
 func (k KVStore) GetBalanceOfModule(ctx cosmos.Context, moduleName, denom string) cosmos.Uint {
 	addr := k.accountKeeper.GetModuleAddress(moduleName)
-	coin := k.coinKeeper.GetBalance(ctx, addr, common.BaseNative.Native())
+	coin := k.coinKeeper.GetBalance(ctx, addr, denom)
 	return cosmos.NewUintFromBigInt(coin.Amount.BigInt())
 }
 
@@ -407,7 +407,7 @@ func (k KVStore) MintToModule(ctx cosmos.Context, module string, coin common.Coi
 		// be an issue (infinite mint bug/exploit), or maybe runway rune
 		// hyperinflation. In any case, pause everything and allow the
 		// community time to find a solution to the issue.
-		coin := k.coinKeeper.GetSupply(ctx, common.RuneAsset().Native())
+		coin := k.coinKeeper.GetSupply(ctx, common.BaseAsset().Native())
 		maxAmt, _ := k.GetMimir(ctx, "MaxRuneSupply")
 		if maxAmt > 0 && coin.Amount.GT(cosmos.NewInt(maxAmt)) {
 			k.SetMimir(ctx, "HaltTrading", 1)

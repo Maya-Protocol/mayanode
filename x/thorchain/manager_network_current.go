@@ -553,7 +553,7 @@ func (vm *NetworkMgrV96) addPOLLiquidity(
 	if runeAmt.IsZero() {
 		return nil
 	}
-	coins := common.NewCoins(common.NewCoin(common.RuneAsset(), runeAmt))
+	coins := common.NewCoins(common.NewCoin(common.BaseAsset(), runeAmt))
 
 	// check balance
 	bal := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
@@ -565,7 +565,7 @@ func (vm *NetworkMgrV96) addPOLLiquidity(
 	}
 
 	tx := common.NewTx(common.BlankTxID, polAddress, asgardAddress, coins, nil, "")
-	msg := NewMsgAddLiquidity(tx, pool.Asset, runeAmt, cosmos.ZeroUint(), polAddress, common.NoAddress, common.NoAddress, cosmos.ZeroUint(), signer)
+	msg := NewMsgAddLiquidity(tx, pool.Asset, runeAmt, cosmos.ZeroUint(), polAddress, common.NoAddress, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	_, err := handler(ctx, msg)
 	if err != nil {
 		// revert the rune back to the reserve
@@ -606,14 +606,14 @@ func (vm *NetworkMgrV96) removePOLLiquidity(
 	lpRune := common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceRune).MulUint64(2)
 	basisPts := common.GetSafeShare(runeAmt, lpRune, cosmos.NewUint(10_000))
 
-	coins := common.NewCoins(common.NewCoin(common.RuneAsset(), cosmos.OneUint()))
+	coins := common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.OneUint()))
 	tx := common.NewTx(common.BlankTxID, polAddress, asgardAddress, coins, nil, "")
 	msg := NewMsgWithdrawLiquidity(
 		tx,
 		polAddress,
 		basisPts,
 		pool.Asset,
-		common.RuneAsset(),
+		common.BaseAsset(),
 		signer,
 	)
 
@@ -883,7 +883,7 @@ func (vm *NetworkMgrV96) RecallChainFunds(ctx cosmos.Context, chain common.Chain
 				InHash:      common.BlankTxID,
 				VaultPubKey: ygg.PubKey,
 				Coin:        common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()),
-				Memo:        NewYggdrasilReturn(ctx.BlockHeight(ctx)).String(),
+				Memo:        NewYggdrasilReturn(ctx.BlockHeight()).String(),
 				GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, chain).Uint64()),
 			}
 			// yggdrasil- will not set coin field here, when signer see a
@@ -907,7 +907,7 @@ func (vm *NetworkMgrV96) ragnarokChain(ctx cosmos.Context, chain common.Chain, n
 		ctx.Logger().Error("can't get active nodes", "error", err)
 		return err
 	}
-	if chain.IsTHORChain() {
+	if chain.IsBASEChain() {
 		return fmt.Errorf("can't ragnarok THORChain")
 	}
 	if len(nas) == 0 {
@@ -1108,7 +1108,7 @@ func (vm *NetworkMgrV96) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 	}
 
 	if !bondReward.IsZero() {
-		coin := common.NewCoin(common.RuneNative, bondReward)
+		coin := common.NewCoin(common.BaseAsset(), bondReward)
 		if err := vm.k.SendFromModuleToModule(ctx, ReserveName, BondName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from reserve to bond", "error", err)
 			return fmt.Errorf("fail to transfer funds from reserve to bond: %w", err)
@@ -1178,7 +1178,7 @@ func (vm *NetworkMgrV96) payPoolRewards(ctx cosmos.Context, poolRewards []cosmos
 			return fmt.Errorf("fail to set pool: %w", err)
 		}
 		if !reward.IsZero() {
-			coin := common.NewCoin(common.RuneNative, reward)
+			coin := common.NewCoin(common.BaseNative, reward)
 			if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
 				return fmt.Errorf("fail to transfer funds from reserve to asgard: %w", err)
 			}
@@ -1221,7 +1221,7 @@ func (vm *NetworkMgrV96) calcBlockRewards(totalProvidedLiquidity, totalBonded, t
 	return bonderSplit, poolReward, lpDeficit, lpShare
 }
 
-func (vm *NetworkMgrV92) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
+func (vm *NetworkMgrV96) getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalRewards cosmos.Uint) cosmos.Uint {
 	// Calculate x where x is (Bonded LP)/(Total LP)
 	precisionFactor := uint64(10_000)
 
@@ -1271,7 +1271,6 @@ func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, err
 // pool is in proportion to the amount of fees it accrued:
 //
 // deduction = (poolFees / totalLiquidityFees) * lpDeficit
-//
 func (vm *NetworkMgrV96) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools, totalLiquidityFees, lpDeficit cosmos.Uint) ([]PoolAmt, error) {
 	poolAmts := make([]PoolAmt, 0)
 	for _, pool := range pools {

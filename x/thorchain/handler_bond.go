@@ -51,10 +51,6 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.validateV96(ctx, msg)
-	case version.GTE(semver.MustParse("1.95.0")):
-		return h.validateV95(ctx, msg)
-	case version.GTE(semver.MustParse("1.88.0")):
-		return h.validateV88(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -169,7 +165,7 @@ func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.handleV95(ctx, msg)
-  case default:
+  default:
     return errBadVersion
 	}
 }
@@ -189,7 +185,7 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 			Ed25519:   common.EmptyPubKey,
 		}
 		// white list the given bep address
-		nodeAccount = NewNodeAccount(msg.NodeAddress, NodeWhiteListed, emptyPubKeySet, "", cosmos.ZeroUint(), msg.BondAddress, ctx.BlockHeight())
+		nodeAccount = NewNodeAccount(msg.NodeAddress, NodeWhiteListed, emptyPubKeySet, "", "", cosmos.ZeroUint(), msg.BondAddress, ctx.BlockHeight())
 		ctx.EventManager().EmitEvent(
 			cosmos.NewEvent("new_node",
 				cosmos.NewAttribute("address", msg.NodeAddress.String()),

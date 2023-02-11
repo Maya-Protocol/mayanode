@@ -137,18 +137,6 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		TransactionFeeRate: 37500,
 	}), IsNil)
 
-	c.Assert(k.SaveNetworkFee(ctx, common.BASEChain, NetworkFee{
-		Chain:              common.BASEChain,
-		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
-	}), IsNil)
-
-	c.Assert(k.SaveNetworkFee(ctx, common.BASEChain, NetworkFee{
-		Chain:              common.BASEChain,
-		TransactionSize:    1,
-		TransactionFeeRate: 6423600,
-	}), IsNil)
-
 	os.Setenv("NET", "mocknet")
 	mgr := NewManagers(k, marshaler, bk, ak, ibck, keyThorchain)
 	constants.SWVersion = GetCurrentVersion()
@@ -223,7 +211,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	c.Assert(bk.MintCoins(ctx, ModuleName, cosmos.Coins{
 		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
-	k := kv1.NewKVStore(marshaler, bk, ak, keyThorchain, GetCurrentVersion())
+	k := kv1.NewKVStore(marshaler, bk, ak, ibck, keyThorchain, GetCurrentVersion())
 	FundModule(c, ctx, k, ModuleName, 1000000*common.One)
 	FundModule(c, ctx, k, AsgardName, common.One)
 	FundModule(c, ctx, k, ReserveName, 10000*common.One)

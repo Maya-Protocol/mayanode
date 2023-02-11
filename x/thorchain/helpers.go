@@ -454,7 +454,7 @@ func checkLiquidityAuctionEnabled(ctx cosmos.Context, msg cosmos.Msg, mgr Manage
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
 func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, "LiquidityAuction")
-	if err == nil && (liquidityAuction > 0 && liquidityAuction >= common.BlockHeight(ctx)) {
+	if err == nil && (liquidityAuction > 0 && liquidityAuction >= ctx.BlockHeight()) {
 		return true
 	}
 	return false
@@ -488,7 +488,7 @@ func isWithDrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantV
 		return false
 	}
 
-	return (withdrawDays * cv.GetInt64Value(constants.BlocksPerDay)) >= common.BlockHeight(ctx)
+	return (withdrawDays * cv.GetInt64Value(constants.BlocksPerDay)) >= ctx.BlockHeight()
 }
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier

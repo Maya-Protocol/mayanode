@@ -6,6 +6,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
 type GasManagerTestSuiteV94 struct{}
@@ -46,13 +47,27 @@ func (GasManagerTestSuiteV94) TestGasManagerV93(c *C) {
 	gasMgr.EndBlock(ctx, k, eventMgr)
 }
 
+type gasManagerTestHelper struct {
+	keeper.Keeper
+	failGetNetwork bool
+	failGetPool    bool
+	failSetPool    bool
+}
+
+func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
+	return &gasManagerTestHelper{
+		Keeper: k,
+	}
+}
+
+
 func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	gasMgr := newGasMgrV94(constAccessor, k)
 	gasMgr.BeginBlock(mgr)
-	fee := gasMgr.GetFee(ctx, common.BNBChain, common.RuneAsset())
+	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	defaultTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
 	// when there is no network fee available, it should just get from the constants
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)

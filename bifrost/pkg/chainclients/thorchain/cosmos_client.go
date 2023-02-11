@@ -36,9 +36,10 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+  "gitlab.com/mayachain/thornode/config"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0
@@ -305,11 +306,10 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
-	return &btypes.MsgSend{
-		FromAddress: fromAddr.String(),
-		ToAddress:   tx.ToAddress.String(),
-		Amount:      coins.Sort(),
-	}, nil
+	return tcTypes.NewMsgSend(
+		ctypes.AccAddress([]byte(fromAddr)),
+		ctypes.AccAddress([]byte(tx.ToAddress)),
+		coins.Sort()), nil
 }
 
 // SignTx sign the the given TxArrayItem
@@ -326,7 +326,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 				// key sign error forward the keysign blame to thorchain
 				txID, err := c.thorchainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 				if err != nil {
-					c.logger.Err(err).Msg("fail to post keysign failure to BASEChain")
+					c.logger.Err(err).Msg("fail to post keysign failure to THORChain")
 					return
 				}
 				c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to thorchain")
@@ -560,7 +560,7 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.ThorchainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
 		}
 	}
 	return nil
@@ -577,6 +577,7 @@ func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
 // OnObservedTxIn update the signer cache (in case we haven't already)
 func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	m, err := memo.ParseMemo(common.LatestVersion, txIn.Memo)
+	c.logger.Info().Str("memo", m.String())
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return

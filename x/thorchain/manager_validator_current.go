@@ -1,3 +1,9 @@
+package thorchain
+
+import (
+	"errors"
+	"fmt"
+	"net"
 	"sort"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -536,9 +542,13 @@ func (vm *validatorMgrV95) processRagnarok(ctx cosmos.Context, mgr Manager) erro
 	if ragnarokHeight == 0 {
 		ragnarokHeight = ctx.BlockHeight()
 		vm.k.SetRagnarokBlockHeight(ctx, ragnarokHeight)
-		if err := vm.ragnarokProtocolStage1(ctx, mgr); err != nil {
+
+		// request all yggdrasil pool to return the fund
+		// when THORNode observe the node return fund successfully, the node's bound will be refund.
+		if err := vm.recallYggFunds(ctx, mgr); err != nil {
 			return fmt.Errorf("fail to execute ragnarok protocol step 1: %w", err)
 		}
+
 		if err := vm.ragnarokBondReward(ctx, mgr); err != nil {
 			return fmt.Errorf("when ragnarok triggered ,fail to give all active node bond reward %w", err)
 		}
@@ -580,7 +590,18 @@ func (vm *validatorMgrV95) processRagnarok(ctx cosmos.Context, mgr Manager) erro
 
 	nth++ // increment by 1
 	ctx.Logger().Info("starting next ragnarok iteration", "iteration", nth)
-	err = vm.ragnarokProtocolStage2(ctx, nth, mgr)
+
+	// Ragnarok Protocol
+	// If THORNode can no longer be BFT, do a graceful shutdown of the entire network.
+	// 1) THORNode will request all yggdrasil pool to return fund , if THORNode don't have yggdrasil pool THORNode will go to step 3 directly
+	// 2) upon receiving the yggdrasil fund,  THORNode will refund the validator's bond
+	// 3) once all yggdrasil fund get returned, return all fund to liquidity providers
+
+	// refund bonders and liquidity providers. This is last to ensure there is likely gas for the
+	// returning bond and reserve
+	if err := vm.ragnarokPools(ctx, nth, mgr); err != nil {
+		ctx.Logger().Error("fail to ragnarok pools", "error", err)
+	}
 	if err != nil {
 		ctx.Logger().Error("fail to execute ragnarok protocol step 2", "error", err)
 		return err
@@ -607,28 +628,6 @@ func (vm *validatorMgrV95) getPendingTxOut(ctx cosmos.Context, constAccessor con
 		}
 	}
 	return count, nil
-}
-
-// ragnarokProtocolStage1 - request all yggdrasil pool to return the fund
-// when THORNode observe the node return fund successfully, the node's bound will be refund.
-func (vm *validatorMgrV95) ragnarokProtocolStage1(ctx cosmos.Context, mgr Manager) error {
-	return vm.recallYggFunds(ctx, mgr)
-}
-
-func (vm *validatorMgrV95) ragnarokProtocolStage2(ctx cosmos.Context, nth int64, mgr Manager) error {
-	// Ragnarok Protocol
-	// If THORNode can no longer be BFT, do a graceful shutdown of the entire network.
-	// 1) THORNode will request all yggdrasil pool to return fund , if THORNode don't have yggdrasil pool THORNode will go to step 3 directly
-	// 2) upon receiving the yggdrasil fund,  THORNode will refund the validator's bond
-	// 3) once all yggdrasil fund get returned, return all fund to liquidity providers
-
-	// refund bonders and liquidity providers. This is last to ensure there is likely gas for the
-	// returning bond and reserve
-	if err := vm.ragnarokPools(ctx, nth, mgr); err != nil {
-		ctx.Logger().Error("fail to ragnarok pools", "error", err)
-	}
-
-	return nil
 }
 
 func (vm *validatorMgrV95) ragnarokBondReward(ctx cosmos.Context, mgr Manager) error {
@@ -665,7 +664,7 @@ func (vm *validatorMgrV95) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 			liquidityBond = bondHardCap
 		}
 
-		totalEffectiveBond = totalEffectiveBond.Add(b)
+		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
 	}
 
 	network, err := vm.k.GetNetwork(ctx)
@@ -687,7 +686,7 @@ func (vm *validatorMgrV95) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 	return resultErr
 }
 
-func (vm *validatorMgrV92) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
+func (vm *validatorMgrV95) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get active nodes: %w", err)

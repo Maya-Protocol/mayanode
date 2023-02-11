@@ -68,20 +68,16 @@ func (h ObservedTxOutHandler) handle(ctx cosmos.Context, msg MsgObservedTxOut) (
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.handleV96(ctx, msg)
-	case version.GTE(semver.MustParse("1.89.0")):
-		return h.handleV89(ctx, msg)
 	default:
 		return nil, errBadVersion
 	}
 }
 
 func (h ObservedTxOutHandler) preflight(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
-	version := h.mgr.GetVersion()
+	// version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.89.0")):
-		return h.preflightV89(ctx, voter, nas, tx, signer)
 	default:
-		return h.preflightV1(ctx, voter, nas, tx, signer)
+		return h.preflightV89(ctx, voter, nas, tx, signer)
 	}
 }
 

@@ -1,6 +1,7 @@
 package thorchain
 
 import (
+	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"bytes"
 	"math/big"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	// tcTypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain/thorchain"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptocodec "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -19,14 +21,14 @@ import (
 	"github.com/cosmos/cosmos-sdk/types"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
+	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
 	. "gopkg.in/check.v1"
 )
 
@@ -51,7 +53,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 			ListenPort:   9000,
 			ReadTimeout:  time.Second,
 			WriteTimeout: time.Second,
-			Chains:       common.Chains{common.BASEChain},
+			Chains:       common.Chains{common.THORChain},
 		})
 		c.Assert(m, NotNil)
 		c.Assert(err, IsNil)
@@ -61,7 +63,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 
 func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
-	cosmosSDKConfg.SetBech32PrefixForAccount("smaya", "smayapub")
+	cosmosSDKConfg.SetBech32PrefixForAccount("sthor", "sthorpub")
 
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
@@ -98,16 +100,16 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	mockAccountServiceClient := NewMockAccountServiceClient()
 
 	cc := CosmosClient{
-		cfg:           config.ChainConfiguration{ChainID: common.BASEChain},
+		cfg:           config.BifrostChainConfiguration{ChainID: common.THORChain},
 		bankClient:    mockBankServiceClient,
 		accountClient: mockAccountServiceClient,
 	}
 
-	addr := "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"
+	addr := "sthor10tjz4ave7znpctgd2rfu6v2r6zkeup2dd99xlr"
 
-	Rune, _ := common.NewAsset("RUNE")
+	rune, _ := common.NewAsset("THOR.RUNE")
 	expectedCoins := common.NewCoins(
-		common.NewCoin(Rune, cosmos.NewUint(496694100)))
+		common.NewCoin(rune, cosmos.NewUint(496694100)))
 
 	acc, err := cc.GetAccountByAddress(addr, big.NewInt(0))
 	c.Assert(err, IsNil)
@@ -115,7 +117,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Check(acc.Sequence, Equals, int64(3))
 	c.Check(acc.Coins.Equals(expectedCoins), Equals, true, Commentf("expected %v, got %v", expectedCoins, acc.Coins))
 
-	pk := common.PubKey("smayapub1addwnpepqtwrfkp5xh77vy8jluajk0lcral3hr7ugfd83kfhu9kzhd2pdq5z6gtdymh")
+	pk := common.PubKey("sthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswf4es66")
 	acc, err = cc.GetAccount(pk, big.NewInt(0))
 	c.Assert(err, IsNil)
 	c.Check(acc.AccountNumber, Equals, int64(3530305))
@@ -130,8 +132,8 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 	}))
 
-	client, err := NewCosmosClient(s.thorKeys, config.ChainConfiguration{
-		ChainID: common.BASEChain,
+	client, err := NewCosmosClient(s.thorKeys, config.BifrostChainConfiguration{
+		ChainID: common.THORChain,
 		RPCHost: server.URL,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
 			RPCHost:          server.URL,
@@ -140,14 +142,14 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
 
-	vaultPubKey, err := common.NewPubKey("smayapub1addwnpepqtwrfkp5xh77vy8jluajk0lcral3hr7ugfd83kfhu9kzhd2pdq5z6gtdymh")
+	vaultPubKey, err := common.NewPubKey("sthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kz0zaecw")
 	c.Assert(err, IsNil)
-	outAsset, err := common.NewAsset("RUNE")
+	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
-		Chain:       common.BASEChain,
+		Chain:       common.THORChain,
 		ToAddress:   toAddress,
 		VaultPubKey: vaultPubKey,
 		Coins:       common.Coins{common.NewCoin(outAsset, cosmos.NewUint(24528352))},
@@ -164,7 +166,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	expectedDenom := "rune"
 	c.Check(msg.Amount[0].Amount.Int64(), Equals, expectedAmount)
 	c.Check(msg.Amount[0].Denom, Equals, expectedDenom)
-	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w")), Equals, true, Commentf("expected %v, got %v", []byte("smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"), msg.FromAddress.Bytes()))
+	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj")), Equals, true, Commentf("expected %v, got %v", []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj"), msg.FromAddress.Bytes()))
 	c.Check(bytes.Equal(msg.ToAddress.Bytes(), []byte(toAddress)), Equals, true, Commentf("expected %s, got %s", []byte(toAddress), msg.ToAddress.Bytes()))
 }
 
@@ -188,8 +190,8 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	interfaceRegistry.RegisterImplementations((*types.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 
-	clientConfig := config.BifrostChainConfiguration{ChainID: common.BASEChain}
-	scannerConfig := config.BifrostBlockScannerConfiguration{ChainID: common.BASEChain}
+	clientConfig := config.BifrostChainConfiguration{ChainID: common.THORChain}
+	scannerConfig := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
 	mockTmServiceClient := NewMockTmServiceClient()
@@ -214,7 +216,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
-		Chain:       common.BASEChain,
+		Chain:       common.THORChain,
 		ToAddress:   toAddress,
 		VaultPubKey: vaultPubKey,
 		Coins:       common.Coins{common.NewCoin(outAsset, cosmos.NewUint(24528352))},

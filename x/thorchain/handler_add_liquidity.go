@@ -54,10 +54,6 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.validateV96(ctx, msg)
-	case version.GTE(semver.MustParse("1.95.0")):
-		return h.validateV95(ctx, msg)
-	case version.GTE(semver.MustParse("1.93.0")):
-		return h.validateV93(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -184,7 +180,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	}
 
 	// total liquidity RUNE after current add liquidity
-	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
+	pool, err = h.mgr.Keeper().GetPool(ctx, msg.Asset)
 	if err != nil {
 		return ErrInternal(err, "fail to get pool")
 	}
@@ -214,8 +210,8 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		return ErrInternal(err, "fail to get total non node liquidity RUNE")
 	}
 
-	if totalNonNodeLiquidityRUNE.GT(totalBondRune) {
-		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidityRUNE.String(), "bond", totalBondRune.String())
+	if totalNonNodeLiquidityRUNE.GT(totalNonNodeLiquidityRUNE) {
+		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidityRUNE.String(), "bond", totalNonNodeLiquidityRUNE.String())
   }
 
 	if totalNonNodeLiquidityRUNE.GT(securityBond) {
@@ -231,8 +227,6 @@ func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) err
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.handleV96(ctx, msg)
-	case version.GTE(semver.MustParse("1.93.0")):
-		return h.handleV93(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -469,11 +463,7 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	version := h.mgr.GetVersion()
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
-		return h.addLiquidityV96(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, requestTxHash, stage, constAccessor)
-	case version.GTE(semver.MustParse("1.95.0")):
-		return h.addLiquidityV95(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, requestTxHash, stage, constAccessor)
-	case version.GTE(semver.MustParse("1.90.0")):
-		return h.addLiquidityV90(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
+		return h.addLiquidityV96(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	default:
 		return errBadVersion
 	}
@@ -784,5 +774,5 @@ func (h AddLiquidityHandler) getTotalNonNodeLiquidityRUNE(ctx cosmos.Context, as
 }
 
 func (h AddLiquidityHandler) needsSwap(msg MsgAddLiquidity) bool {
-	return len(msg.Tx.Coins) == 1 && !msg.Tx.Coins[0].Asset.IsNativeRune() && !msg.Asset.Equals(msg.Tx.Coins[0].Asset)
+	return len(msg.Tx.Coins) == 1 && !msg.Tx.Coins[0].Asset.IsNativeBase() && !msg.Asset.Equals(msg.Tx.Coins[0].Asset)
 }

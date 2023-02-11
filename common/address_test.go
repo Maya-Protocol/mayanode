@@ -50,6 +50,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 
 	// thor tests
 	addr, err = NewAddress("maya1kljxxccrheghavaw97u78le6yy3sdj7h6jylf9")
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, TestNet)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(BASEChain), Equals, true)
 	c.Check(addr.IsChain(BNBChain), Equals, false)
@@ -58,7 +59,6 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(BASEChain), Equals, MainNet)
 	addr, err = NewAddress("tmaya1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auytle0w")
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(BASEChain), Equals, true)
@@ -68,7 +68,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(BASEChain), Equals, TestNet)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, TestNet)
 
 	addr, err = NewAddress("thor1kljxxccrheghavaw97u78le6yy3sdj7h696nl4")
 	c.Assert(err, IsNil)
@@ -80,7 +80,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BaseChain), Equals, MainNet)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, MainNet)
 	addr, err = NewAddress("tmaya1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auf9mv4h")
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(THORChain), Equals, true)
@@ -91,7 +91,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
-	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BaseChain), Equals, TestNet)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, TestNet)
 
 	// eth tests
 	addr, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635a")

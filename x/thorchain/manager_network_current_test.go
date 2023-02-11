@@ -168,7 +168,7 @@ func (k *TestRagnarokChainKeeper) IsActiveObserver(_ cosmos.Context, _ cosmos.Ac
 	return true
 }
 
-func (s *NetworkManagerV95TestSuite) TestRagnarokChain(c *C) {
+func (s *NetworkManagerV96TestSuite) TestRagnarokChain(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 
@@ -480,7 +480,7 @@ func (h *VaultManagerTestHelpKeeper) GetPools(ctx cosmos.Context) (Pools, error)
 	return h.Keeper.GetPools(ctx)
 }
 
-func (*NetworkManagerV95TestSuite) TestProcessGenesisSetup(c *C) {
+func (*NetworkManagerV96TestSuite) TestProcessGenesisSetup(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	ctx = ctx.WithBlockHeight(1)
@@ -783,7 +783,7 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokPool(c *C) {
 	c.Assert(k.SetPool(ctx, btcPool), IsNil)
 
 	// Add liquidity for the node
-	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
 
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset

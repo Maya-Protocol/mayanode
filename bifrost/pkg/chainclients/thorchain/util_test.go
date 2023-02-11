@@ -20,7 +20,7 @@ func (s *UtilTestSuite) TestFromCosmosToThorchain(c *C) {
 	c.Assert(err, IsNil)
 
 	// 5 RUNE, 8 decimals
-	expectedThorchainAsset, err := common.NewAsset("RUNE")
+	expectedThorchainAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
 	expectedThorchainAmount := ctypes.NewUint(500000000)
 	c.Check(thorchainCoin.Asset.Equals(expectedThorchainAsset), Equals, true)
@@ -30,7 +30,7 @@ func (s *UtilTestSuite) TestFromCosmosToThorchain(c *C) {
 
 func (s *UtilTestSuite) TestFromThorchainToCosmos(c *C) {
 	// 6 RUNE.RUNE, 8 decimals
-	thorchainAsset, err := common.NewAsset("RUNE")
+	thorchainAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
 	thorchainCoin := common.Coin{
 		Asset:    thorchainAsset,

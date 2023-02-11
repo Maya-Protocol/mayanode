@@ -59,8 +59,6 @@ func (h RagnarokHandler) handle(ctx cosmos.Context, msg MsgRagnarok) (*cosmos.Re
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.handleV96(ctx, msg)
-	case version.GTE(semver.MustParse("0.65.0")):
-		return h.handleV65(ctx, msg)
 	default:
 		return nil, errBadVersion
 	}

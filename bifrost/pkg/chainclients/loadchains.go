@@ -4,6 +4,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
+	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/avalanche"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain"

@@ -9,7 +9,6 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 // UnBondHandler a handler to process unbond request
@@ -173,15 +172,11 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 			}
 			return nil
 		}
-		naBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-		if err != nil {
-		  return ErrInternal(err, "fail to calculate node bond")
-		}
 
 		penaltyPts := fetchConfigInt64(ctx, h.mgr, constants.SlashPenalty)
 		totalRuneValue = common.GetUncappedShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), totalRuneValue)
 
-    err = h.mgr.Keeper().SlashNodeAccountLP(ctx, na, totalRuneValue)
+    err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue)
     if err != nil {
       return ErrInternal(err, "fail to slash node account")
     }

@@ -102,7 +102,7 @@ func (s *PoolMgrV95Suite) TestAbandonPool(c *C) {
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
@@ -176,7 +176,7 @@ func (s *PoolMgrV95Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	}
 	c.Assert(k.SetVault(ctx, vault), IsNil)
 
-	runeAddr := GetRandomRUNEAddress()
+	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
@@ -316,11 +316,11 @@ func (s *PoolMgrV95Suite) TestRemoveLiquidityProviders(c *C) {
 
 	k.SetLiquidityProvider(ctx, LiquidityProvider{
 		Asset:       asset,
-		RuneAddress: GetRandomRUNEAddress(),
+		RuneAddress: GetRandomBaseAddress(),
 	})
 	k.SetLiquidityProvider(ctx, LiquidityProvider{
 		Asset:       asset,
-		RuneAddress: GetRandomRUNEAddress(),
+		RuneAddress: GetRandomBaseAddress(),
 	})
 	c.Assert(countLiquidityProviders(ctx, k, asset), Equals, 2,
 		Commentf("should have 2 lps after adding"))

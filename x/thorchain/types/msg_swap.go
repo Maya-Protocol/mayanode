@@ -70,7 +70,7 @@ func (m *MsgSwap) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("swap destination address is not the same chain as the target asset")
 	}
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
-		return cosmos.ErrUnknownRequest("swap affiliate address must be a THOR address")
+		return cosmos.ErrUnknownRequest("swap affiliate address must be a MAYA address")
 	}
 	return nil
 }
@@ -113,7 +113,7 @@ func (m *MsgSwap) ValidateBasicV63() error {
 		return cosmos.ErrUnknownRequest("swap destination address is not the same chain as the target asset")
 	}
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
-		return cosmos.ErrUnknownRequest("swap affiliate address must be a THOR address")
+		return cosmos.ErrUnknownRequest("swap affiliate address must be a MAYA address")
 	}
 	if len(m.Aggregator) != 0 && len(m.AggregatorTargetAddress) == 0 {
 		return cosmos.ErrUnknownRequest("aggregator target asset address is empty")

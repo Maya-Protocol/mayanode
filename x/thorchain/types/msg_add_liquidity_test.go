@@ -28,7 +28,7 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	m := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100000000), cosmos.NewUint(100000000), runeAddress, assetAddress, common.NoAddress, cosmos.ZeroUint(), addr, 0)
+	m := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100000000), cosmos.NewUint(100000000), runeAddress, assetAddress, common.NoAddress, cosmos.ZeroUint(), addr, 1)
 	EnsureMsgBasicCorrect(m, c)
 	c.Check(m.Type(), Equals, "add_liquidity")
 
@@ -89,14 +89,14 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 			BNBGasFeeSingleton,
 			"",
 		)
-		m := NewMsgAddLiquidity(tx, item.asset, item.r, item.amt, item.runeAddr, item.assetAddr, common.NoAddress, cosmos.ZeroUint(), item.signer, 0)
+		m := NewMsgAddLiquidity(tx, item.asset, item.r, item.amt, item.runeAddr, item.assetAddr, common.NoAddress, cosmos.ZeroUint(), item.signer, 1)
 		c.Assert(m.ValidateBasicV63(), NotNil, Commentf("%d) %s\n", i, m))
 	}
 	// If affiliate fee basis point is more than 1000 , the message should be rejected
-	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr())
+	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr(), 1)
 	c.Assert(m1.ValidateBasicV93(), NotNil)
 
 	// check that we can have zero asset and zero rune amounts
-	m1 = NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.ZeroUint(), cosmos.ZeroUint(), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.ZeroUint(), GetRandomBech32Addr())
+	m1 = NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.ZeroUint(), cosmos.ZeroUint(), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.ZeroUint(), GetRandomBech32Addr(), 1)
 	c.Assert(m1.ValidateBasicV93(), IsNil)
 }

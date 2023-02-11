@@ -154,6 +154,7 @@ func (m *NodeAccount) String() string {
 	sb.WriteString("version:" + m.Version + "\n")
 	sb.WriteString("bond address:" + m.BondAddress.String() + "\n")
 	sb.WriteString("requested to leave:" + strconv.FormatBool(m.RequestedToLeave) + "\n")
+	sb.WriteString("aztec address" + m.AztecAddress.String() + "\n")
 	return sb.String()
 }
 

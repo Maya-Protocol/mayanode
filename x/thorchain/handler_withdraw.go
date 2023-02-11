@@ -49,8 +49,6 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.validateV96(ctx, msg)
-	case version.GTE(semver.MustParse("0.80.0")):
-		return h.validateV80(ctx, msg)
 	default:
 		return errBadVersion
 	}
@@ -99,25 +97,9 @@ func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiqu
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.handleV95(ctx, msg)
-	case version.GTE(semver.MustParse("1.94.0")):
-		return h.handleV94(ctx, msg)
-	case version.GTE(semver.MustParse("1.93.0")):
-		return h.handleV93(ctx, msg)
-	case version.GTE(semver.MustParse("1.88.1")):
-		return h.handleV88(ctx, msg)
-	case version.GTE(semver.MustParse("1.88.0")):
-		// only change in 1.88.1 is moving cacheCtx to the caller
-		cacheCtx, commit := ctx.CacheContext()
-		res, err := h.handleV88(cacheCtx, msg)
-		if err == nil {
-			commit()
-			ctx.EventManager().EmitEvents(cacheCtx.EventManager().Events())
-		}
-		return res, err
-	case version.GTE(semver.MustParse("0.75.0")):
-		return h.handleV75(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
 func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
@@ -132,7 +114,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		return nil, multierror.Append(errWithdrawFailIsBonderValidation)
 	}
 
-	runeAmt, assetAmount, impLossProtection, units, gasAsset, err := withdraw(ctx, msg, h.mgr)
+	runeAmt, assetAmt, impLossProtection, units, gasAsset, err := withdraw(ctx, msg, h.mgr)
 	if err != nil {
 		return nil, ErrInternal(err, "fail to process withdraw request")
 	}
@@ -219,7 +201,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 	if !assetAmt.IsZero() {
 		coin := common.NewCoin(msg.Asset, assetAmt)
 		// TODO: this might be an issue for single sided/AVAX->ETH, ETH -> AVAX
-		if !msg.Asset.IsNativeRune() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
+		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
 			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}
@@ -232,7 +214,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 
 	if !assetAmt.IsZero() {
 		coin := common.NewCoin(msg.Asset, assetAmt)
-		if !msg.Asset.IsNativeRune() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
+		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
 			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}

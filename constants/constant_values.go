@@ -99,6 +99,10 @@ const (
 	IBCSendEnabled
 	RagnarokProcessNumOfLPPerIteration
 	SwapOutDexAggregationDisabled
+	POLMaxNetworkDeposit
+	POLMaxPoolMovement
+	POLSynthUtilization
+	POLBuffer
 	SynthYieldBasisPoints
 	SynthYieldCycle
 	MinimumL1OutboundFeeUSD

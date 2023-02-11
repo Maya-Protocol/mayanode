@@ -307,12 +307,9 @@ func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, er
 	switch {
 	case version.GTE(semver.MustParse("1.94.0")):
 		return newGasMgrV94(constAcessor, keeper), nil
-	case version.GTE(semver.MustParse("1.89.0")):
-		return newGasMgrV89(constAcessor, keeper), nil
-	case version.GTE(semver.MustParse("0.81.0")):
-		return newGasMgrV81(constAcessor, keeper), nil
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetEventManager will return an implementation of EventManager
@@ -329,10 +326,6 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newTxOutStorageV95(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.94.0")):
-		return newTxOutStorageV94(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.93.0")):
-		return newTxOutStorageV93(keeper, constAccessor, eventMgr, gasManager), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -343,10 +336,6 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return newNetworkMgrV96(keeper, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.95.0")):
-		return newNetworkMgrV95(keeper, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.94.0")):
-		return newNetworkMgrV94(keeper, txOutStore, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -357,6 +346,8 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newValidatorMgrV95(keeper, networkMgr, txOutStore, eventMgr), nil
+	default:
+		return nil, errInvalidVersion
 	}
 }
 
@@ -374,10 +365,9 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newPoolMgrV95(keeper), nil
-	case version.GTE(semver.MustParse("0.73.0")):
-		return newPoolMgrV73(keeper), nil
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
@@ -385,10 +375,6 @@ func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, erro
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newSwapQv95(keeper), nil
-	case version.GTE(semver.MustParse("1.94.0")):
-		return newSwapQv94(keeper), nil
-	case version.GTE(semver.MustParse("0.58.0")):
-		return newSwapQv58(keeper), nil
 	default:
 		return nil, errInvalidVersion
 	}

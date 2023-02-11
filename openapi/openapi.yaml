@@ -710,7 +710,7 @@ components:
       required: true
       schema:
         type: string
-        example: "thor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+        example: "maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
 
     pubkey:
       name: pubkey
@@ -718,7 +718,7 @@ components:
       required: true
       schema:
         type: string
-        example: "thorpub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
+        example: "mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
 
     chain:
       name: chain
@@ -821,7 +821,7 @@ components:
           example: "BNB.BNB"
         rune_address:
           type: string
-          example: "thor1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          example: "maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         asset_address:
           type: string
           example: "bnb1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
@@ -851,6 +851,16 @@ components:
         asset_deposit_value:
           type: string
           example: "0"
+        node_bond_address:
+          type: string
+          example: "maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+        withdraw_counter:
+          type: string
+          example: "1"
+        last_withdraw_counter_height:
+          type: int64
+          example: 60
+
 
     Coin:
       type: object
@@ -952,7 +962,7 @@ components:
       properties:
         pub_key:
           type: string
-          example: "thorpub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
+          example: "mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
         routers:
           type: array
           items:
@@ -1033,10 +1043,10 @@ components:
           type: array
           items:
             type: string
-            example: "thor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+            example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         observed_pub_key:
           type: string
-          example: "thorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+          example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
         keysign_ms:
           type: integer
           format: int64
@@ -1076,7 +1086,7 @@ components:
           example: "0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b"
         vault_pub_key:
           type: string
-          example: "thorpub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4"
+          example: "mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4"
         coin:
           $ref: "#/components/schemas/Coin"
         memo:
@@ -1144,10 +1154,12 @@ components:
         - observe_chains
         - preflight_status
         - bond_providers
+        - aztec_address
+        - reward
       properties:
         node_address:
           type: string
-          example: "thor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+          example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         status:
           type: string
           enum: ["Active", "Whitelisted", "Standby", "Disabled"]
@@ -1158,14 +1170,14 @@ components:
           properties:
             secp256k1:
               type: string
-              example: "thorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+              example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
             ed25519:
               type: string
-              example: "thorpub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+              example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
         validator_cons_pub_key:
           type: string
           description: the consensus pub key for the node
-          example: "thor104gsqwta048e80j909g6y9kkqdjrw0lff866ew"
+          example: "maya104gsqwta048e80j909g6y9kkqdjrw0lff866ew"
         bond:
           type: string
           description: current node bond
@@ -1177,7 +1189,10 @@ components:
           example: 123456
         bond_address:
           type: string
-          example: "thor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+          example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+        aztec_address:
+          type: string
+          example: "aztec1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         status_since:
           type: integer
           format: int64
@@ -1188,7 +1203,7 @@ components:
           description: the set of vault public keys of which the node is a member
           items:
             type: string
-            example: "thorpub1addwnpepq2jqhv5rdqlkusfxy05stfzcgslhhz5qh8pxetw5ry2aa6awgdh3shq8s82"
+            example: "mayapub1addwnpepq2jqhv5rdqlkusfxy05stfzcgslhhz5qh8pxetw5ry2aa6awgdh3shq8s82"
         requested_to_leave:
           type: boolean
         forced_to_leave:
@@ -1223,7 +1238,7 @@ components:
               example: 1234
             reason:
               type: string
-        current_award:
+        reward:
           type: string
           example: "123456"
         observe_chains:
@@ -1460,7 +1475,7 @@ components:
             example: "BTC"
           pub_key:
             type: string
-            example: "thorpub1addwnpepq2jqhv5rdqlkusfxy05stfzcgslhhz5qh8pxetw5ry2aa6awgdh3shq8s82"
+            example: "mayapub1addwnpepq2jqhv5rdqlkusfxy05stfzcgslhhz5qh8pxetw5ry2aa6awgdh3shq8s82"
           address:
             type: string
             example: "bc1qn9esxuw8ca7ts8l6w66kdh800s09msvutydc46"
@@ -1526,7 +1541,7 @@ components:
       properties:
         node_address:
           type: string
-          example: "thor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+          example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         block_height:
           type: integer
           format: int64
@@ -1534,7 +1549,7 @@ components:
           type: array
           items:
             type: string
-            example: "thor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+            example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
 
     QueueResponse:
       type: object
@@ -1636,7 +1651,7 @@ components:
         properties:
           name:
             type: string
-            example: "thor"
+            example: "maya"
           chain:
             type: string
             example: "BTC"

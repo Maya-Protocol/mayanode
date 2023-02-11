@@ -3,7 +3,6 @@ package types
 import (
 	"errors"
 
-	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 )
@@ -75,5 +74,5 @@ func (m *ForgiveSlashVoter) HasConsensus(nodeAccounts NodeAccounts) bool {
 
 // HasExpired checks if forgiveslashvoter is no longer relevant since given time has passed.
 func (m *ForgiveSlashVoter) HasExpired(ctx cosmos.Context) bool {
-	return (common.BlockHeight(ctx) - m.ProposedBlockHeight) > int64(constants.ForgiveSlashPeriod)
+	return (ctx.BlockHeight() - m.ProposedBlockHeight) > int64(constants.ForgiveSlashPeriod)
 }

@@ -69,8 +69,6 @@ func (h YggdrasilHandler) handle(ctx cosmos.Context, msg MsgYggdrasil) (*cosmos.
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.handleV96(ctx, msg)
-	case version.GTE(semver.MustParse("0.1.0")):
-		return h.handleV1(ctx, msg)
 	default:
 		return nil, errBadVersion
 	}
@@ -98,8 +96,11 @@ func (h YggdrasilHandler) handleYggdrasilFundV1(ctx cosmos.Context, msg MsgYggdr
 	return &cosmos.Result{}, nil
 }
 
-func (h YggdrasilHandler) slashV1(ctx cosmos.Context, pk common.PubKey, coins common.Coins) error {
-	return h.mgr.Slasher().SlashVaultToLP(ctx, pk, coins, h.mgr)
+func (h YggdrasilHandler) slashV96(ctx cosmos.Context, pk common.PubKey, tx common.Tx) error {
+	toSlash := make(common.Coins, len(tx.Coins))
+	copy(toSlash, tx.Coins)
+	toSlash = toSlash.Adds(tx.Gas.ToCoins())
+	return h.mgr.Slasher().SlashVaultToLP(ctx, pk, toSlash, h.mgr)
 }
 
 func (h YggdrasilHandler) handleV96(ctx cosmos.Context, msg MsgYggdrasil) (*cosmos.Result, error) {

@@ -199,7 +199,7 @@ func (KeeperTestSuite) TestKeeperVersion(c *C) {
 	c.Check(coins, HasLen, 0)
 }
 
-func (KeeperTestSuit) TestMaxMint(c *C) {
+func (KeeperTestSuite) TestMaxMint(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
 	max := int64(200000000_00000000)
@@ -211,14 +211,14 @@ func (KeeperTestSuit) TestMaxMint(c *C) {
 	c.Check(val, Equals, int64(-1))
 
 	// max NOT hit
-	err = k.MintToModule(ctx, ModuleName, common.NewCoin(common.RuneAsset(), cosmos.NewUint(5_00000000)))
+	err = k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseAsset(), cosmos.NewUint(5_00000000)))
 	c.Assert(err, IsNil)
 	val, err = k.GetMimir(ctx, "HaltTrading")
 	c.Assert(err, IsNil)
 	c.Check(val, Equals, int64(-1))
 
 	// max hit
-	err = k.MintToModule(ctx, ModuleName, common.NewCoin(common.RuneAsset(), cosmos.NewUint(uint64(max*2))))
+	err = k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseAsset(), cosmos.NewUint(uint64(max*2))))
 	c.Assert(err, IsNil)
 	val, err = k.GetMimir(ctx, "HaltTrading")
 	c.Assert(err, IsNil)

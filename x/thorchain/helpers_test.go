@@ -395,7 +395,7 @@ func newAddGasFeeTestHelper(c *C) addGasFeeTestHelper {
 	c.Assert(mgr.Keeper().SetVault(ctx, yggVault), IsNil)
 	version := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(version)
-	mgr.gasMgr = newGasMgrV81(constAccessor, keeper)
+	mgr.gasMgr = newGasMgrV94(constAccessor, keeper)
 	return addGasFeeTestHelper{
 		ctx: ctx,
 		mgr: mgr,
@@ -549,7 +549,7 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndcheckLiquidityAuctionEnabled(c *C
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddExternal.(AddLiquidityMemo),
 		NewObservedTx(txAddLiquidity, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
-		GetRandomBech32Addr())
+		GetRandomBech32Addr(), 1)
 
 	c.Assert(err, IsNil)
 	txAddRUNE := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(), common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100))), common.Gas{
@@ -560,7 +560,7 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndcheckLiquidityAuctionEnabled(c *C
 	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddRUNE.(AddLiquidityMemo),
 		NewObservedTx(txAddRUNE, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
-		GetRandomBech32Addr())
+		GetRandomBech32Addr(), 1)
 	c.Assert(err, IsNil)
 
 	mgr.Keeper().SetTHORName(ctx, THORName{
@@ -589,7 +589,7 @@ func (s *HelperSuite) TestIsLiquidityAuctionAndcheckLiquidityAuctionEnabled(c *C
 		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
 	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
 	c.Assert(err, IsNil)
-	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	c.Assert(isLiquidityAuction(ctx, mgr), Equals, false)
@@ -630,7 +630,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	}, "swap:BNB.BNB:"+GetRandomBNBAddress().String())
 	memo, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), tx.Memo)
 	c.Assert(err, IsNil)
-	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
@@ -640,7 +640,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	c.Assert(err, IsNil)
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddExternal.(AddLiquidityMemo),
-		NewObservedTx(txAddLiquidity, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)),
+		NewObservedTx(txAddLiquidity, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
 		GetRandomBech32Addr(), 0)
 
 	c.Assert(err, IsNil)
@@ -651,13 +651,13 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	c.Assert(err, IsNil)
 	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddRUNE.(AddLiquidityMemo),
-		NewObservedTx(txAddRUNE, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)),
+		NewObservedTx(txAddRUNE, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
 		GetRandomBech32Addr(), 0)
 	c.Assert(err, IsNil)
 
 	mgr.Keeper().SetTHORName(ctx, THORName{
 		Name:              "testtest",
-		ExpireBlockHeight: common.BlockHeight(ctx) + 1024,
+		ExpireBlockHeight: ctx.BlockHeight() + 1024,
 		Owner:             GetRandomBech32Addr(),
 		PreferredAsset:    common.BNBAsset,
 		Aliases: []THORNameAlias{
@@ -672,7 +672,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	}, "swap:BNB.BNB:testtest")
 	memoWithThorname, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txWithThorname.Memo)
 	c.Assert(err, IsNil)
-	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, common.BlockHeight(ctx), GetRandomPubKey(), common.BlockHeight(ctx)), GetRandomBech32Addr())
+	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
 	txSynth := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(),

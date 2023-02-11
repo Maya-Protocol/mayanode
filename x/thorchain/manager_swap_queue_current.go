@@ -211,11 +211,11 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 			}
 		}
 
-		nonRuneAsset := sourceAsset
-		if nonRuneAsset.IsRune() {
-			nonRuneAsset = targetAsset
+		nonBaseAsset := sourceAsset
+		if nonBaseAsset.IsBase() {
+			nonBaseAsset = targetAsset
 		}
-		pool := pools[nonRuneAsset]
+		pool := pools[nonBaseAsset]
 		if pool.IsEmpty() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
@@ -224,7 +224,7 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 			continue
 		}
 		virtualDepthMult := int64(10_000)
-		if nonRuneAsset.IsSyntheticAsset() {
+		if nonBaseAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
 		vm.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult)
@@ -234,9 +234,9 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 			continue
 		}
 		// double swap , thus need to convert source coin to RUNE and calculate fee and slip again
-		runeCoin := common.NewCoin(common.RuneAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
-		nonRuneAsset = targetAsset
-		pool = pools[nonRuneAsset]
+		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
+		nonBaseAsset = targetAsset
+		pool = pools[nonBaseAsset]
 		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
@@ -269,10 +269,10 @@ func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, source
 	swapper, err := GetSwapper(vm.k.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to fetch swapper", "error", err)
-		swapper = newSwapperV92()
+		swapper = newSwapperV95()
 	}
 	fee := swapper.CalcLiquidityFee(X, x, Y)
-	if sourceCoin.Asset.IsRune() {
+	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)
 	}
 	slip := swapper.CalcSwapSlip(X, x)

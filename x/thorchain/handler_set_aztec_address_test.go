@@ -181,10 +181,10 @@ func (s *HandlerSetAztecAddressSuite) TestHandle(c *C) {
 	msgAztecAddress := NewMsgSetAztecAddress(aztecAddress, signer)
 
 	bond := cosmos.NewUint(common.One * 100)
-	nodeAccount := NewNodeAccount(signer, NodeActive, emptyPubKeySet, "", "", bond, bondAddr, common.BlockHeight(ctx))
+	nodeAccount := NewNodeAccount(signer, NodeActive, emptyPubKeySet, "", "", bond, bondAddr, ctx.BlockHeight())
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 
-	nodeAccount = NewNodeAccount(signer, NodeWhiteListed, emptyPubKeySet, "", "", bond, bondAddr, common.BlockHeight(ctx))
+	nodeAccount = NewNodeAccount(signer, NodeWhiteListed, emptyPubKeySet, "", "", bond, bondAddr, ctx.BlockHeight())
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 	FundModule(c, ctx, helper, BondName, common.One*100)
 	// happy path
@@ -215,7 +215,7 @@ func (s *HandlerSetAztecAddressSuite) TestHandle(c *C) {
 		{
 			name: "node account is empty should return an error",
 			messageProvider: func(c *C, ctx cosmos.Context, helper *TestSetAztecAddressHandleKeeper) cosmos.Msg {
-				nodeAcct := NewNodeAccount(signer, NodeWhiteListed, emptyPubKeySet, "", "", bond, bondAddr, common.BlockHeight(ctx))
+				nodeAcct := NewNodeAccount(signer, NodeWhiteListed, emptyPubKeySet, "", "", bond, bondAddr, ctx.BlockHeight())
 				return NewMsgSetAztecAddress(aztecAddress, nodeAcct.NodeAddress)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *TestSetAztecAddressHandleKeeper, name string) {

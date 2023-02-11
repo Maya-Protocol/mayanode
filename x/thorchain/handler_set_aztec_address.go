@@ -109,7 +109,7 @@ func (h SetAztecAddressHandler) handleV89(ctx cosmos.Context, msg MsgSetAztecAdd
 	}
 	cost := cosmos.NewUint(uint64(c))
 
-	nodeAccount.UpdateStatus(NodeStandby, common.BlockHeight(ctx))
+	nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
 	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
 	if err != nil {
 		return nil, fmt.Errorf("fail to send from signer to Reserve: %w", err)

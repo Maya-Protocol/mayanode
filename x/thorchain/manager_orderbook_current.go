@@ -51,7 +51,7 @@ func (pair tradePair) String() string {
 }
 
 func (pair tradePair) HasRune() bool {
-	return pair.source.IsNativeRune() || pair.target.IsNativeRune()
+	return pair.source.IsNativeBase() || pair.target.IsNativeBase()
 }
 
 func (pair tradePair) Equals(p tradePair) bool {
@@ -64,9 +64,9 @@ func (pair tradePair) Equals(p tradePair) bool {
 func (p tradePairs) findMatchingTrades(trade tradePair, pairs tradePairs) tradePairs {
 	var comp func(pair tradePair) bool
 	switch {
-	case trade.source.IsNativeRune():
+	case trade.source.IsNativeBase():
 		comp = func(pair tradePair) bool { return pair.source.Equals(trade.target) }
-	case trade.target.IsNativeRune():
+	case trade.target.IsNativeBase():
 		comp = func(pair tradePair) bool { return pair.target.Equals(trade.source) }
 	default:
 		comp = func(pair tradePair) bool { return pair.source.Equals(trade.target) || pair.target.Equals(trade.source) }
@@ -302,13 +302,13 @@ func (ob *OrderBookV1) checkFeelessSwap(pools Pools, pair tradePair, indexRatio 
 		runeAmt := common.GetSafeShare(one, sourcePool.BalanceAsset, sourcePool.BalanceRune)
 		emit := common.GetSafeShare(runeAmt, targetPool.BalanceRune, targetPool.BalanceAsset)
 		ratio = ob.getRatio(one, emit)
-	case pair.source.IsNativeRune():
+	case pair.source.IsNativeBase():
 		pool, ok := pools.Get(pair.target.GetLayer1Asset())
 		if !ok {
 			return false
 		}
 		ratio = ob.getRatio(pool.BalanceRune, pool.BalanceAsset)
-	case pair.target.IsNativeRune():
+	case pair.target.IsNativeBase():
 		pool, ok := pools.Get(pair.source.GetLayer1Asset())
 		if !ok {
 			return false
@@ -322,7 +322,7 @@ func (ob *OrderBookV1) checkWithFeeSwap(ctx cosmos.Context, pools Pools, msg Msg
 	swapper, err := GetSwapper(ob.k.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to load swapper", "error", err)
-		swapper = newSwapperV92()
+		swapper = newSwapperV95()
 	}
 
 	// account for affiliate fee
@@ -335,7 +335,7 @@ func (ob *OrderBookV1) checkWithFeeSwap(ctx cosmos.Context, pools Pools, msg Msg
 	target := common.NewCoin(msg.TargetAsset, msg.TradeTarget)
 	var emit cosmos.Uint
 	switch {
-	case !source.Asset.IsNativeRune() && !target.Asset.IsNativeRune():
+	case !source.Asset.IsNativeBase() && !target.Asset.IsNativeBase():
 		sourcePool, ok := pools.Get(source.Asset.GetLayer1Asset())
 		if !ok {
 			return false
@@ -346,13 +346,13 @@ func (ob *OrderBookV1) checkWithFeeSwap(ctx cosmos.Context, pools Pools, msg Msg
 		}
 		emit = swapper.CalcAssetEmission(sourcePool.BalanceAsset, source.Amount, sourcePool.BalanceRune)
 		emit = swapper.CalcAssetEmission(targetPool.BalanceRune, emit, targetPool.BalanceAsset)
-	case source.Asset.IsNativeRune():
+	case source.Asset.IsNativeBase():
 		pool, ok := pools.Get(target.Asset.GetLayer1Asset())
 		if !ok {
 			return false
 		}
 		emit = swapper.CalcAssetEmission(pool.BalanceRune, source.Amount, pool.BalanceAsset)
-	case target.Asset.IsNativeRune():
+	case target.Asset.IsNativeBase():
 		pool, ok := pools.Get(source.Asset.GetLayer1Asset())
 		if !ok {
 			return false
@@ -412,7 +412,7 @@ func (ob *OrderBookV1) getAssetPairs(ctx cosmos.Context) (tradePairs, Pools) {
 	result := make(tradePairs, 0)
 	var pools Pools
 
-	assets := []common.Asset{common.RuneAsset()}
+	assets := []common.Asset{common.BaseAsset()}
 	iterator := ob.k.GetPoolIterator(ctx)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
@@ -525,7 +525,7 @@ func (ob *OrderBookV1) EndBlock(ctx cosmos.Context, mgr Manager) error {
 
 			affiliateSwap = *NewMsgSwap(
 				msg.Tx,
-				common.RuneAsset(),
+				common.BaseAsset(),
 				msg.AffiliateAddress,
 				cosmos.ZeroUint(),
 				common.NoAddress,
@@ -561,14 +561,14 @@ func (ob *OrderBookV1) EndBlock(ctx cosmos.Context, mgr Manager) error {
 			todo = todo.findMatchingTrades(genTradePair(msg.Tx.Coins[0].Asset, msg.TargetAsset), pairs)
 			if !affiliateSwap.Tx.IsEmpty() {
 				// if asset sent in is native rune, no need
-				if affiliateSwap.Tx.Coins[0].Asset.IsNativeRune() {
+				if affiliateSwap.Tx.Coins[0].Asset.IsNativeBase() {
 					toAddress, err := msg.AffiliateAddress.AccAddress()
 					if err != nil {
 						ctx.Logger().Error("fail to convert address into AccAddress", "msg", msg.AffiliateAddress, "error", err)
 						continue
 					}
 					// since native transaction fee has been charged to inbound from address, thus for affiliated fee , the network doesn't need to charge it again
-					coin := common.NewCoin(common.RuneAsset(), affiliateSwap.Tx.Coins[0].Amount)
+					coin := common.NewCoin(common.BaseAsset(), affiliateSwap.Tx.Coins[0].Amount)
 					sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, toAddress, common.NewCoins(coin))
 					if sdkErr != nil {
 						ctx.Logger().Error("fail to send native asset to affiliate", "msg", msg.AffiliateAddress, "error", err, "asset", coin.Asset)
@@ -621,7 +621,7 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		targetAsset := item.msg.TargetAsset
 
 		for _, a := range []common.Asset{sourceAsset, targetAsset} {
-			if a.IsRune() {
+			if a.IsBase() {
 				continue
 			}
 
@@ -636,7 +636,7 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		}
 
 		poolAsset := sourceAsset
-		if poolAsset.IsRune() {
+		if poolAsset.IsBase() {
 			poolAsset = targetAsset
 		}
 		pool := pools[poolAsset]
@@ -649,12 +649,12 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		}
 		ob.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult)
 
-		if sourceAsset.IsRune() || targetAsset.IsRune() {
+		if sourceAsset.IsBase() || targetAsset.IsBase() {
 			// single swap , stop here
 			continue
 		}
 		// double swap , thus need to convert source coin to RUNE and calculate fee and slip again
-		runeCoin := common.NewCoin(common.RuneAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
+		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
 		poolAsset = targetAsset
 		pool = pools[poolAsset]
 		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
@@ -675,7 +675,7 @@ func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sou
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
-	if sourceCoin.Asset.IsRune() {
+	if sourceCoin.Asset.IsBase() {
 		X = pool.BalanceRune
 		Y = pool.BalanceAsset
 	} else {
@@ -689,10 +689,10 @@ func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sou
 	swapper, err := GetSwapper(ob.k.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to fetch swapper", "error", err)
-		swapper = newSwapperV92()
+		swapper = newSwapperV95()
 	}
 	fee := swapper.CalcLiquidityFee(X, x, Y)
-	if sourceCoin.Asset.IsRune() {
+	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)
 	}
 	slip := swapper.CalcSwapSlip(X, x)

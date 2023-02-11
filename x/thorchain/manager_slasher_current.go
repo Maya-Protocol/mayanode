@@ -462,7 +462,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 
 		penaltyPts := fetchConfigInt64(ctx, mgr, constants.SlashPenalty)
 		// total slash amount is penaltyPts the RUNE value of the missing funds
-		totalRuneToSlash = totalRuneToSlash.Add(common.GetShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(100_00), stolenRuneValue))
+		totalRuneToSlash = totalRuneToSlash.Add(common.GetUncappedShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(100_00), stolenRuneValue))
 		pauseOnSlashThreshold := fetchConfigInt64(ctx, mgr, constants.PauseOnSlashThreshold)
 		if pauseOnSlashThreshold > 0 && totalRuneToSlash.GTE(cosmos.NewUint(uint64(pauseOnSlashThreshold))) {
 			// set mimirs to pause the chain and ygg funding
@@ -592,7 +592,7 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 		slashPerc = precision
 	}
 	// Get the percentage of the slash amount with repect to the node account bond
-	slashPerc = common.GetShare(slash, naBond, precision)
+	slashPerc = common.GetUncappedShare(slash, naBond, precision)
 
 	bp, err := s.keeper.GetBondProviders(ctx, na.NodeAddress)
 	if err != nil {
@@ -614,7 +614,7 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 			}
 			if pool.IsAvailable() {
 				// Remove the slash percentage from the LP units
-				slashLPUnits := common.GetShare(slashPerc, precision, lp.Units)
+				slashLPUnits := common.GetUncappedShare(slashPerc, precision, lp.Units)
 
 				// Take away corresponding lp units due to slash.
 				lp.Units = lp.Units.Sub(slashLPUnits)

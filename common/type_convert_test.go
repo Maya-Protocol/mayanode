@@ -70,11 +70,11 @@ func (TypeConvertTestSuite) TestGetUncappedShare(c *C) {
 	part := cosmos.NewUint(0)
 	total := cosmos.NewUint(1000)
 	allocation := cosmos.NewUint(10)
-	share = GetShare(part, total, allocation)
+	share = GetUncappedShare(part, total, allocation)
 	c.Assert(share.Equal(cosmos.ZeroUint()), Equals, true)
 
 	part = cosmos.NewUint(1)
 	total = cosmos.NewUint(0)
-	share = GetShare(part, total, allocation)
+	share = GetUncappedShare(part, total, allocation)
 	c.Assert(share.Equal(cosmos.ZeroUint()), Equals, true)
 }

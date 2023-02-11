@@ -80,10 +80,10 @@ func (s *KeeperOrderBookSuite) TestGetOrderBookIndexKey(c *C) {
 		Tx: common.Tx{
 			Coins: common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(10000))),
 		},
-		TargetAsset: common.RuneAsset(),
+		TargetAsset: common.BaseAsset(),
 		TradeTarget: cosmos.NewUint(1239585),
 	}
-	c.Check(k.getOrderBookIndexKey(ctx, msg), Equals, "olim//BTC.BTC>THOR.RUNE/000000000000806721/")
+	c.Check(k.getOrderBookIndexKey(ctx, msg), Equals, "olim//BTC.BTC>MAYA.CACAO/000000000000806721/")
 }
 
 func (s *KeeperOrderBookSuite) TestRewriteRatio(c *C) {
