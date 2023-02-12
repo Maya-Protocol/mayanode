@@ -318,7 +318,7 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 6000)
 	err = handler.validate(ctx, *msg)
-	c.Assert(err, IsNil)
+	c.Assert(err.Error(), Equals, "can't increase operator fee after a provider has bonded: unknown request")
 
 	// Should be able to decrease operator fee after provider has bonded
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 4000)
