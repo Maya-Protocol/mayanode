@@ -183,29 +183,32 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	ctx = ctx.WithBlockHeight(1023)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	// pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	// pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	// pool.LPUnits = pool.BalanceRune
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
+	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
+	c.Assert(err, IsNil)
 	asgardVault := GetRandomVault()
 	asgardVault.Membership = []string{asgardVault.PubKey.String()}
 	asgardVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
+		common.NewCoin(usdtAsset, cosmos.NewUint(200*common.One)),
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
 	addr, err := asgardVault.PubKey.GetAddress(common.BaseAsset().Chain)
-	c.Assert(err, IsNil)
-	yggVault := GetRandomYggVault()
+	yggVault := GetRandomVault()
 	yggVault.Membership = []string{yggVault.PubKey.String()}
 	yggVault.Coins = common.NewCoins(
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
+		common.NewCoin(usdtAsset, cosmos.NewUint(200*common.One)),
 	)
-	yggVault.Membership = []string{yggVault.PubKey.String()}
+	c.Assert(err, IsNil)
 
 	tx := NewObservedTx(common.Tx{
 		ID:          GetRandomTxHash(),
@@ -220,16 +223,19 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	keeperHelper := newOutboundTxHandlerKeeperHelper(mgr.Keeper())
 	keeperHelper.vault = yggVault
 
+	c.Assert(keeperHelper.SetPool(ctx, pool), IsNil)
+
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
-	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	bp := NewBondProviders(nodeAccount.NodeAddress)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
 	nodeAccount.PubKeySet = common.NewPubKeySet(yggVault.PubKey, yggVault.PubKey)
+	c.Assert(keeperHelper.Keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeAccount), IsNil)
 
 	voter := NewObservedTxVoter(tx.Tx.ID, make(ObservedTxs, 0))
