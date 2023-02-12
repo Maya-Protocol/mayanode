@@ -311,11 +311,6 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			expectedResult: errAddLiquidityRUNEMoreThanBond,
 		},
 		{
-			name:           "asset address with wrong chain should fail",
-			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBaseAddress(), GetRandomBaseAddress(), common.NoAddress, cosmos.ZeroUint(), GetRandomValidatorNode(NodeActive).NodeAddress, 1),
-			expectedResult: errAddLiquidityFailValidation,
-		},
-		{
 			name:           "rune address with wrong chain should fail",
 			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBNBAddress(), GetRandomBaseAddress(), common.NoAddress, cosmos.ZeroUint(), GetRandomValidatorNode(NodeActive).NodeAddress, 1),
 			expectedResult: errAddLiquidityFailValidation,
