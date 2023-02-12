@@ -322,8 +322,10 @@ func (s *HandlerObservedTxOutSuite) TestHandleFailedTransaction(c *C) {
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(500)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
+	lpUnits := cosmos.NewUint(1000 * common.One)
 	keeper := &TestObservedTxOutHandleKeeper{
 		nas:       NodeAccounts{GetRandomValidatorNode(NodeActive)},
+		naBond:    lpUnits,
 		voter:     NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
 		txInVoter: NewObservedTxVoter(txInHash, make(ObservedTxs, 0)),
 		pool: Pool{
