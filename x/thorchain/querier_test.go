@@ -270,11 +270,11 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	for _, node := range nodeAccountResp {
 		if node.NodeAddress.Equals(nodeAccount.NodeAddress) {
 			// First node has 25% of total bond, gets 25% of rewards
-			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One), node.CurrentAward))
+			c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One), node.Reward))
 			continue
 		} else if node.NodeAddress.Equals(nodeAccount2.NodeAddress) {
 			// Second node has 75% of total bond, gets 75% of rewards
-			c.Assert(node.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One), node.CurrentAward))
+			c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One), node.Reward))
 			continue
 		}
 
@@ -575,7 +575,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 
 	// First node has 25% of bond, should have 25% of the rewards
 	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.Bond.String()))
-	c.Assert(r2.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.CurrentAward.String()))
+	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.Reward.String()))
 
 	// Get second node
 	result, err = s.querier(s.ctx, []string{
@@ -589,7 +589,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 
 	// Second node has 75% of bond, should have 75% of the rewards
 	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*6000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond.String()))
-	c.Assert(r3.CurrentAward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One).String(), r3.CurrentAward.String()))
+	c.Assert(r3.Reward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One).String(), r3.Reward.String()))
 }
 
 func (s *QuerierSuite) TestQueryPoolAddresses(c *C) {

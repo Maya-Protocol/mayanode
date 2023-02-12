@@ -576,7 +576,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
 
-		result.CurrentAward = reward
+		result.Reward = reward
 	}
 
 	chainHeights, err := mgr.Keeper().GetLastObserveHeight(ctx, addr)
@@ -734,7 +734,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 			}
 
-			result[i].CurrentAward = reward
+			result[i].Reward = reward
 		}
 
 		jail, err := mgr.Keeper().GetNodeAccountJail(ctx, na.NodeAddress)

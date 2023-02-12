@@ -815,6 +815,7 @@ components:
         - pending_asset
         - rune_deposit_value
         - asset_deposit_value
+        - withdraw_counter
       properties:
         asset:
           type: string
@@ -1137,6 +1138,7 @@ components:
         - node_address
         - status
         - pub_key_set
+        - aztec_address
         - validator_cons_pub_key
         - bond
         - active_block_height
@@ -1150,11 +1152,9 @@ components:
         - version
         - slash_points
         - jail
-        - current_award
         - observe_chains
         - preflight_status
         - bond_providers
-        - aztec_address
         - reward
       properties:
         node_address:
@@ -1174,6 +1174,9 @@ components:
             ed25519:
               type: string
               example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+        aztec_address:
+          type: string
+          example: "aztec1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         validator_cons_pub_key:
           type: string
           description: the consensus pub key for the node
@@ -1182,6 +1185,9 @@ components:
           type: string
           description: current node bond
           example: "123456789"
+        reward:
+          type: string
+          example: "123456"
         active_block_height:
           type: integer
           format: int64
@@ -1190,9 +1196,6 @@ components:
         bond_address:
           type: string
           example: "maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
-        aztec_address:
-          type: string
-          example: "aztec1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
         status_since:
           type: integer
           format: int64
@@ -1238,9 +1241,6 @@ components:
               example: 1234
             reason:
               type: string
-        reward:
-          type: string
-          example: "123456"
         observe_chains:
           type: array
           description: the last observed heights for all chain by the node

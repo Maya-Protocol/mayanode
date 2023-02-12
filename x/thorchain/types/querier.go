@@ -128,8 +128,8 @@ type QueryNodeAccount struct {
 	NodeAddress         cosmos.AccAddress              `json:"node_address"`
 	Status              NodeStatus                     `json:"status"`
 	PubKeySet           common.PubKeySet               `json:"pub_key_set"`
-	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
 	AztecAddress        common.Address                 `json:"aztec_address"`
+	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
 	Bond                cosmos.Uint                    `json:"bond"`
 	Reward              cosmos.Uint                    `json:"reward"`
 	ActiveBlockHeight   int64                          `json:"active_block_height"`
@@ -143,7 +143,6 @@ type QueryNodeAccount struct {
 	Version             semver.Version                 `json:"version"`
 	SlashPoints         int64                          `json:"slash_points"`
 	Jail                Jail                           `json:"jail"`
-	CurrentAward        cosmos.Uint                    `json:"current_award"`
 	ObserveChains       []QueryChainHeight             `json:"observe_chains"`
 	PreflightStatus     QueryNodeAccountPreflightCheck `json:"preflight_status"`
 	BondProviders       BondProviders                  `json:"bond_providers"`
