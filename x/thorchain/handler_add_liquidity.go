@@ -69,7 +69,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		if !msg.Asset.GetLayer1Asset().IsGasAsset() {
 			return fmt.Errorf("asset must be a gas asset for the layer1 protocol")
 		}
-		if !msg.AssetAddress.IsChain(common.THORChain) {
+		if !msg.AssetAddress.IsChain(common.BASEChain) {
 			return fmt.Errorf("asset address must be a thor address")
 		}
 		if !msg.RuneAmount.IsZero() {
@@ -212,7 +212,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 
 	if totalNonNodeLiquidityRUNE.GT(totalNonNodeLiquidityRUNE) {
 		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidityRUNE.String(), "bond", totalNonNodeLiquidityRUNE.String())
-  }
+	}
 
 	if totalNonNodeLiquidityRUNE.GT(securityBond) {
 		ctx.Logger().Info("total liquidity RUNE is more than effective security bond", "rune", totalLiquidityRUNE.String(), "bond", securityBond.String())
