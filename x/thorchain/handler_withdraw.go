@@ -212,19 +212,6 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		}
 	}
 
-	if !assetAmt.IsZero() {
-		coin := common.NewCoin(msg.Asset, assetAmt)
-		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
-			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
-				return nil, err
-			}
-		} else {
-			if err := transfer(coin, lp.AssetAddress); err != nil {
-				return nil, err
-			}
-		}
-	}
-
 	if !runeAmt.IsZero() {
 		coin := common.NewCoin(common.BaseAsset(), runeAmt)
 		if err := transfer(coin, lp.RuneAddress); err != nil {
