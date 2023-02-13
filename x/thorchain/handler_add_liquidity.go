@@ -199,7 +199,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	if !ensureLiquidityNoLargerThanBond {
 		return nil
 	}
-	securityBond, err := h.getEffectiveSecurityBond(ctx)
+	securityBond, err := h.getEffectiveSecurityBond(ctx, h.mgr)
 	if err != nil {
 		return ErrInternal(err, "fail to get security bond RUNE")
 	}
@@ -724,12 +724,12 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 }
 
 // get the total bond of the bottom 2/3rds active validators
-func (h AddLiquidityHandler) getEffectiveSecurityBond(ctx cosmos.Context) (cosmos.Uint, error) {
+func (h AddLiquidityHandler) getEffectiveSecurityBond(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 	nodeAccounts, err := h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
 		return cosmos.ZeroUint(), err
 	}
-	return getEffectiveSecurityBond(nodeAccounts), nil
+	return getEffectiveSecurityBond(ctx, mgr, nodeAccounts), nil
 }
 
 // getTotalLiquidityRUNE we have in all pools

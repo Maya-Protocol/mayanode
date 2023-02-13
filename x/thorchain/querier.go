@@ -556,7 +556,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 			return nil, fmt.Errorf("no active vaults")
 		}
 
-		bondHardCap := getHardBondCap(active)
+		bondHardCap := getHardBondCap(ctx, mgr, active)
 		totalEffectiveBond, err := getTotalEffectiveBond(ctx, mgr, bondHardCap)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get total effective bond: %w", err)
@@ -702,7 +702,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		return nil, fmt.Errorf("no active vaults")
 	}
 
-	bondHardCap := getHardBondCap(active)
+	bondHardCap := getHardBondCap(ctx, mgr, active)
 	totalEffectiveBond, err := getTotalEffectiveBond(ctx, mgr, bondHardCap)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get total effective bond: %w", err)

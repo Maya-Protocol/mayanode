@@ -651,7 +651,7 @@ func (vm *validatorMgrV95) ragnarokBondReward(ctx cosmos.Context, mgr Manager) e
 		}
 	}
 
-	bondHardCap := getHardBondCap(active)
+	bondHardCap := getHardBondCap(ctx, mgr, active)
 
 	totalEffectiveBond := cosmos.ZeroUint()
 	for _, item := range active {

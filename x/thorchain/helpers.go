@@ -966,37 +966,66 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	return nil
 }
 
+// get tha total bond of a set of NodeAccounts
+func getNodeAccountsBond(ctx cosmos.Context, mgr Manager, nas NodeAccounts) []cosmos.Uint {
+	var naBonds []cosmos.Uint
+	for _, na := range nas {
+		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			ctx.Logger().Error("getHardBondCap: fail to get node bond: %w", err)
+			return naBonds
+		}
+
+		if !naBond.IsZero() {
+			naBonds = append(naBonds, naBond)
+		}
+	}
+	return naBonds
+}
+
 // get the total bond of the bottom 2/3rds active nodes
-func getEffectiveSecurityBond(nas NodeAccounts) cosmos.Uint {
+func getEffectiveSecurityBond(ctx cosmos.Context, mgr Manager, nas NodeAccounts) cosmos.Uint {
 	amt := cosmos.ZeroUint()
-	sort.SliceStable(nas, func(i, j int) bool {
-		return nas[i].Bond.LT(nas[j].Bond)
+
+	naBonds := getNodeAccountsBond(ctx, mgr, nas)
+	if len(naBonds) == 0 {
+		return cosmos.ZeroUint()
+	}
+
+	sort.SliceStable(naBonds, func(i, j int) bool {
+		return naBonds[i].LT(naBonds[j])
 	})
-	t := len(nas) * 2 / 3
-	if len(nas)%3 == 0 {
+	t := len(naBonds) * 2 / 3
+	if len(naBonds)%3 == 0 {
 		t -= 1
 	}
-	for i, na := range nas {
+	for i, naBond := range naBonds {
 		if i <= t {
-			amt = amt.Add(na.Bond)
+			amt = amt.Add(naBond)
 		}
 	}
 	return amt
 }
 
 // find the bond size the highest of the bottom 2/3rds node bonds
-func getHardBondCap(nas NodeAccounts) cosmos.Uint {
+func getHardBondCap(ctx cosmos.Context, mgr Manager, nas NodeAccounts) cosmos.Uint {
 	if len(nas) == 0 {
 		return cosmos.ZeroUint()
 	}
-	sort.SliceStable(nas, func(i, j int) bool {
-		return nas[i].Bond.LT(nas[j].Bond)
+
+	naBonds := getNodeAccountsBond(ctx, mgr, nas)
+	if len(naBonds) == 0 {
+		return cosmos.ZeroUint()
+	}
+
+	sort.SliceStable(naBonds, func(i, j int) bool {
+		return naBonds[i].LT(naBonds[j])
 	})
-	i := len(nas) * 2 / 3
-	if len(nas)%3 == 0 {
+	i := len(naBonds) * 2 / 3
+	if len(naBonds)%3 == 0 {
 		i -= 1
 	}
-	return nas[i].Bond
+	return naBonds[i]
 }
 
 // In the case where the max gas of the chain of a queued outbound tx has changed
