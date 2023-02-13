@@ -574,8 +574,8 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	c.Assert(json.Unmarshal(result, &r2), IsNil)
 
 	// First node has 25% of bond, should have 25% of the rewards
-	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.Bond.String()))
-	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One).String(), r2.Reward.String()))
+	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(2000*common.One).String(), r2.Bond.String()))
+	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One).String(), r2.Reward.String()))
 
 	// Get second node
 	result, err = s.querier(s.ctx, []string{
