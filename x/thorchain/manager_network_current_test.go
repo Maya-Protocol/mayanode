@@ -147,7 +147,7 @@ func (k *TestRagnarokChainKeeper) SetLiquidityProvider(_ cosmos.Context, lp Liqu
 func (k *TestRagnarokChainKeeper) RemoveLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
 	for i, skr := range k.lps {
 		if lp.RuneAddress.Equals(skr.RuneAddress) {
-			k.lps[i] = lp
+			k.lps[i] = LiquidityProvider{Units: cosmos.ZeroUint()}
 		}
 	}
 }
