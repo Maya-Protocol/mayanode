@@ -382,12 +382,12 @@ func (s *HandlerObservedTxOutSuite) TestHandleFailedTransaction(c *C) {
 	mgr.ObMgr().EndBlock(ctx, keeper)
 	c.Check(keeper.observing, HasLen, 1)
 
-	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 262_499)
-	// As this was a failed transaction, both Amount 1 and Gas 37500 (being slashed) subtracted from the pool.
 	mgr.GasMgr().EndBlock(ctx, keeper, eventMgr)
-	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 224_999)
+	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 262_500)
+	// As this was a failed transaction, Gas 37500 (being slashed) subtracted from the pool.
+	mgr.GasMgr().EndBlock(ctx, keeper, eventMgr)
+	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 262_500)
 	// Gas 37500 SHOULD NOT be subtracted form the pool a second time (and reimbursed by the Reserve),
-	// but with the current code is anyway.
 
 	// make sure the coin has been subtract from the vault
 	c.Check(ygg.Coins.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(19999962499)), Equals, true, Commentf("%d", ygg.Coins.GetCoin(common.BNBAsset).Amount.Uint64()))
