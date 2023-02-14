@@ -70,9 +70,9 @@ func NewConstantValue010() *ConstantVals {
 			WithdrawLimitTier1:                 50,               // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                 150,              // Withdraw limit value for tier 2 (1.5%)
 			WithdrawLimitTier3:                 450,              // Withdraw limit value for tier 3 (4.5%)
-			WithdrawDaysTier1:                  189,              // Days in which the withdraw limit is active for tier 1
-			WithdrawDaysTier2:                  63,               // Days in which the withdraw limit is active for tier 2
-			WithdrawDaysTier3:                  21,               // Days in which the withdraw limit is active for tier 3
+			WithdrawDaysTier1:                  200,              // Days in which the withdraw limit is active for tier 1
+			WithdrawDaysTier2:                  60,               // Days in which the withdraw limit is active for tier 2
+			WithdrawDaysTier3:                  30,               // Days in which the withdraw limit is active for tier 3
 			WithdrawTier1:                      1,                // Value of withdraw tier 1
 			WithdrawTier2:                      2,                // Value of withdraw tier 2
 			WithdrawTier3:                      3,                // Value of withdraw tier 3
