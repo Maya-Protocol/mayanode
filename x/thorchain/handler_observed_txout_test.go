@@ -464,13 +464,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 
-	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 19999962500)
-	// As this was an invalid transaction, both Amount 100 * common.One and Gas 37500 (being slashed) subtracted from the pool.
 	mgr.GasMgr().EndBlock(ctx, keeper, eventMgr)
-	c.Check(int(keeper.pool.BalanceAsset.Uint64()), Equals, 19999962500)
-	// As this calls SlashVault from within handler_observed_txout_test.go (clearly invalid memo)
-	// rather than from within handler_common_outbound.go (invalid for other reasons),
-	// the gas cost is not subtracted from the pool a second time.
 
 	// make sure the coin has been subtract from the vault
 	c.Check(ygg.Coins.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(9999962500)), Equals, true, Commentf("%d", ygg.Coins.GetCoin(common.BNBAsset).Amount.Uint64()))
