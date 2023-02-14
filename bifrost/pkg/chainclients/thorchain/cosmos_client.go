@@ -36,10 +36,10 @@ import (
 	"gitlab.com/mayachain/thornode/bifrost/tss"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/constants"
 	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
 	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
-  "gitlab.com/mayachain/thornode/config"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0

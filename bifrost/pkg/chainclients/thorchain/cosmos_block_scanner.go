@@ -28,11 +28,11 @@ import (
 	"google.golang.org/grpc"
 
 	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
 	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode

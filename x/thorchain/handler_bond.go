@@ -78,7 +78,6 @@ func (h BondHandler) validateV96(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-
 	if !msg.BondAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a BASEChain address: %s", msg.BondAddress.String()))
 	}
@@ -165,8 +164,8 @@ func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.handleV95(ctx, msg)
-  default:
-    return errBadVersion
+	default:
+		return errBadVersion
 	}
 }
 

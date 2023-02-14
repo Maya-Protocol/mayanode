@@ -176,10 +176,10 @@ func (h UnBondHandler) handleV92(ctx cosmos.Context, msg MsgUnBond) error {
 		penaltyPts := fetchConfigInt64(ctx, h.mgr, constants.SlashPenalty)
 		totalRuneValue = common.GetUncappedShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), totalRuneValue)
 
-    err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue)
-    if err != nil {
-      return ErrInternal(err, "fail to slash node account")
-    }
+		err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue)
+		if err != nil {
+			return ErrInternal(err, "fail to slash node account")
+		}
 	}
 
 	bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())

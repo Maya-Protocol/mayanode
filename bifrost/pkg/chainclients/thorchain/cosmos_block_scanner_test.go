@@ -16,8 +16,8 @@ import (
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/mayachain/thornode/config"
 	"gitlab.com/mayachain/thornode/bifrost/metrics"
+	"gitlab.com/mayachain/thornode/config"
 
 	"gitlab.com/mayachain/thornode/bifrost/thorclient"
 	"gitlab.com/mayachain/thornode/cmd"

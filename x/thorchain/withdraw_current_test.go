@@ -39,12 +39,12 @@ func getWithdrawTestKeeper2(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddre
 	}
 	c.Assert(store.SetPool(ctx, pool), IsNil)
 	lp := LiquidityProvider{
-		Asset:        pool.Asset,
-		RuneAddress:  runeAddress,
-		AssetAddress: runeAddress,
-		Units:        cosmos.NewUint(100 * common.One),
-		PendingRune:  cosmos.ZeroUint(),
-		WithdrawCounter:    withdrawCounter,
+		Asset:           pool.Asset,
+		RuneAddress:     runeAddress,
+		AssetAddress:    runeAddress,
+		Units:           cosmos.NewUint(100 * common.One),
+		PendingRune:     cosmos.ZeroUint(),
+		WithdrawCounter: withdrawCounter,
 	}
 	store.SetLiquidityProvider(ctx, lp)
 	c.Assert(k.SetLiquidityAuctionTier(ctx, runeAddress, tier), IsNil)
@@ -1236,4 +1236,3 @@ func (WithdrawSuiteV91) TestWithdrawSynthSingleLP(c *C) {
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceAsset.Uint64()))
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(0), Commentf("%d", pool.LPUnits.Uint64())) // LP units did decreased
 }
-

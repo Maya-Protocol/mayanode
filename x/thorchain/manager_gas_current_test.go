@@ -60,7 +60,6 @@ func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
 	}
 }
 
-
 func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()

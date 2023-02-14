@@ -640,8 +640,8 @@ func (vts *ValidatorMgrV95TestSuite) TestActiveNodeRequestToLeaveShouldBeStandby
 	for i := 1; i <= bonderCount; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		na.ActiveBlockHeight = 5
-    naBond := cosmos.NewUint(100 * uint64(i) * common.One)
-    SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
+		naBond := cosmos.NewUint(100 * uint64(i) * common.One)
+		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 
 		// Add bond to asgard
