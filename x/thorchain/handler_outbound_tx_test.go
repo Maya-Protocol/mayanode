@@ -492,6 +492,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
+	c.Assert(err, IsNil)
 
 	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV94(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
