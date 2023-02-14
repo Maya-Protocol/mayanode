@@ -89,27 +89,29 @@ func (s EventSuite) TestReward(c *C) {
 	c.Check(events, NotNil)
 }
 
+func (s EventSuite) TestSlashLiquidity(c *C) {
+	na := GetRandomValidatorNode(NodeStatus_Active)
+	evt := NewEventSlashLiquidity(na.NodeAddress, common.BNBAsset, GetRandomBaseAddress(), cosmos.NewUint(100))
+	c.Check(evt.Type(), Equals, "slash_liquidity")
+	c.Check(evt.Asset, Equals, common.BNBAsset)
+	c.Assert(evt.LpUnits.Uint64(), Equals, cosmos.NewUint(100).Uint64())
+	events, err := evt.Events()
+	c.Check(err, IsNil)
+	c.Check(events, NotNil)
+}
+
 func (s EventSuite) TestSlash(c *C) {
-	node := GetRandomValidatorNode(NodeStatus_Active)
-	evt := NewEventSlash(node.NodeAddress, []Slash{
-		{
-			Asset:   common.BNBAsset,
-			LpUnits: cosmos.NewUint(20),
-			Address: GetRandomBaseAddress(),
-		},
-		{
-			Asset:   common.BTCAsset,
-			LpUnits: cosmos.NewUint(30),
-			Address: GetRandomBaseAddress(),
-		},
+	evt := NewEventSlash(common.BNBAsset, []PoolAmt{
+		{common.BNBAsset, -20},
+		{common.BaseAsset(), 30},
 	})
 	c.Check(evt.Type(), Equals, "slash")
-	c.Check(evt.NodeAddress.Equals(node.NodeAddress), Equals, true)
-	c.Assert(evt.Slash, HasLen, 2)
-	c.Check(evt.Slash[0].Asset, Equals, common.BNBAsset)
-	c.Check(evt.Slash[0].LpUnits.Uint64(), Equals, uint64(20))
-	c.Check(evt.Slash[1].Asset, Equals, common.BTCAsset)
-	c.Check(evt.Slash[1].LpUnits.Uint64(), Equals, uint64(30))
+	c.Check(evt.Pool, Equals, common.BNBAsset)
+	c.Assert(evt.SlashAmount, HasLen, 2)
+	c.Check(evt.SlashAmount[0].Asset, Equals, common.BNBAsset)
+	c.Check(evt.SlashAmount[0].Amount, Equals, int64(-20))
+	c.Check(evt.SlashAmount[1].Asset, Equals, common.BaseAsset())
+	c.Check(evt.SlashAmount[1].Amount, Equals, int64(30))
 	events, err := evt.Events()
 	c.Check(err, IsNil)
 	c.Check(events, NotNil)

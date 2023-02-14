@@ -143,6 +143,189 @@ func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
 	return fee
 }
 
+func subsidizePoolsWithSlashBond(ctx cosmos.Context, coins common.Coins, vault Vault, totalBaseStolen, slashedAmount cosmos.Uint, mgr Manager) error {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.92.0")):
+		return subsidizePoolWithSlashBondV92(ctx, coins, vault, totalBaseStolen, slashedAmount, mgr)
+	default:
+		return errBadVersion
+	}
+}
+
+func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault Vault, totalBaseStolen cosmos.Uint, slashedAmount cosmos.Uint, mgr Manager) error {
+	// Should never happen, but this prevents a divide-by-zero panic in case it does
+	if totalBaseStolen.IsZero() || slashedAmount.IsZero() {
+		ctx.Logger().Info("no stolen assets, no need to subsidize pools", "vault", vault.PubKey.String(), "type", vault.Type, "stolen", totalBaseStolen)
+		return nil
+	}
+
+	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
+	if err != nil {
+		return err
+	}
+
+	// Calc the liquidity POL has on liquidity pools. Since these are the pools
+	// we slashed the liquidity to the nodes
+	polLiquidity, err := mgr.Keeper().CalcLPLiquidityBond(ctx, polAddress)
+	if err != nil {
+		return err
+	}
+
+	if polLiquidity.LT(totalBaseStolen) {
+		ctx.Logger().Error("vault has more stolen assets than POL", "vault", vault.PubKey.String(), "type", vault.Type, "stolen", totalBaseStolen, "pol", polLiquidity)
+		totalBaseStolen = polLiquidity
+	}
+
+	type fund struct {
+		asset         common.Asset
+		stolenAsset   cosmos.Uint
+		subsidiseRune cosmos.Uint
+	}
+	subsidize := make([]fund, 0)
+	for _, coin := range coins {
+		if coin.IsEmpty() {
+			continue
+		}
+		if coin.Asset.IsBase() {
+			continue
+		}
+		f := fund{
+			asset:         coin.Asset,
+			stolenAsset:   cosmos.ZeroUint(),
+			subsidiseRune: cosmos.ZeroUint(),
+		}
+
+		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
+		if err != nil {
+			return err
+		}
+		f.stolenAsset = f.stolenAsset.Add(coin.Amount)
+		runeValue := pool.AssetValueInRune(coin.Amount)
+		if runeValue.IsZero() {
+			ctx.Logger().Info("rune value of stolen asset is 0", "pool", pool.Asset, "asset amount", coin.Amount.String())
+			continue
+		}
+		f.subsidiseRune = f.subsidiseRune.Add(runeValue)
+		subsidize = append(subsidize, f)
+	}
+
+	// Check the balance of Reserve to see if  we just withdraw or withdraw and subsidize
+	reserveBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
+	subsidizeReserveMultiplier := uint64(fetchConfigInt64(ctx, mgr, constants.SubsidizeReserveMultiplier))
+	if reserveBalance.GT(totalBaseStolen.MulUint64(subsidizeReserveMultiplier)) {
+		for _, f := range subsidize {
+			pool, err := mgr.Keeper().GetPool(ctx, f.asset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool", "asset", f.asset, "error", err)
+				continue
+			}
+			if pool.IsEmpty() {
+				continue
+			}
+
+			pool.BalanceRune = pool.BalanceRune.Add(f.subsidiseRune)
+			pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, f.stolenAsset)
+
+			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+				ctx.Logger().Error("fail to save pool", "asset", pool.Asset, "error", err)
+				continue
+			}
+
+			// the value of the stolen assets is now on POL (reserve), so
+			// we subsidize from directly from the reserve taking into account
+			// that the value is stored in there
+			runeToAsgard := common.NewCoin(common.BaseAsset(), f.subsidiseRune)
+			if !runeToAsgard.Amount.IsZero() {
+				if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(runeToAsgard)); err != nil {
+					ctx.Logger().Error("fail to send subsidy from bond to asgard", "error", err)
+					return err
+				}
+			}
+
+			poolSlashAmt := []PoolAmt{
+				{
+					Asset:  pool.Asset,
+					Amount: 0 - int64(f.stolenAsset.Uint64()),
+				},
+				{
+					Asset:  common.BaseAsset(),
+					Amount: int64(f.subsidiseRune.Uint64()),
+				},
+			}
+			eventSlash := NewEventSlash(pool.Asset, poolSlashAmt)
+			if err := mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
+				ctx.Logger().Error("fail to emit slash event", "error", err)
+			}
+		}
+	}
+
+	handler := NewInternalHandler(mgr)
+
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		return err
+	}
+
+	nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		return err
+	}
+	if len(nodeAccounts) == 0 {
+		return fmt.Errorf("dev err: no active node accounts")
+	}
+	signer := nodeAccounts[0].NodeAddress
+
+	// These is where nodes where slashed so we will take
+	// the 1 from the 1.5X, withdraw it and send it to the pool
+	for _, asset := range LiquidityPools {
+		// The POL key for the ETH.ETH pool would be POL-ETH-ETH .
+		key := "POL-" + asset.MimirString()
+		val, err := mgr.Keeper().GetMimir(ctx, key)
+		if err != nil {
+			ctx.Logger().Error("fail to manage POL in pool", "pool", asset.String(), "error", err)
+			continue
+		}
+		// -1 is unset default behaviour; 0 is off (paused); 1 is on; 2 (elsewhere) is forced withdraw.
+		switch val {
+		case -1:
+			continue // unset default behaviour:  pause POL movements
+		case 0:
+			continue // off behaviour:  pause POL movements
+		case 1:
+			// on behaviour:  POL is enabled
+		}
+
+		// If subsidized from a LiquidityPool in which we already had liquidity
+		// we only want to withdraw the difference between the stolen and the slash (.5X out of the 1.5X slashed) amount
+		// else we would just be withdrawing what we subsidized
+		part := totalBaseStolen
+		for _, f := range subsidize {
+			if f.asset.Equals(asset) {
+				part = f.subsidiseRune.QuoUint64(2)
+			}
+		}
+
+		basisPts := common.GetSafeShare(part, polLiquidity, cosmos.NewUint(10_000))
+		coin := common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.OneUint()))
+		tx := common.NewTx(common.BlankTxID, polAddress, asgardAddress, coin, nil, "MAYA-POL-REMOVE")
+		msg := NewMsgWithdrawLiquidity(
+			tx,
+			polAddress,
+			basisPts,
+			asset,
+			common.BaseAsset(),
+			signer,
+		)
+		_, err = handler(ctx, msg)
+		if err != nil {
+			ctx.Logger().Error("fail to withdraw pol for subsidize", "error", err)
+		}
+	}
+
+	return nil
+}
+
 // getTotalYggValueInRune will go through all the coins in ygg , and calculate the total value in RUNE
 // return value will be totalValueInRune,error
 func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault) (cosmos.Uint, error) {
@@ -222,8 +405,17 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		slashRune = nodeBond
 	}
 
-	if err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune); err != nil {
+	slashedAmount, _, err := mgr.Slasher().SlashNodeAccountLP(ctx, *nodeAcc, slashRune)
+	if err != nil {
 		return ErrInternal(err, "fail to slash node account")
+	}
+
+	if slashedAmount.LT(slashRune) {
+		ctx.Logger().Error("slashed amount is less than slash rune", "slashed amount", slashedAmount, "slash rune", slashRune)
+	}
+
+	if err := subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, yggRune, slashedAmount, mgr); err != nil {
+		ctx.Logger().Error("fail to subsidize pools with slash bond", "error", err)
 	}
 
 	provider := bp.Get(acc)
@@ -1106,3 +1298,5 @@ func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) 
 
 	return nil
 }
+
+//

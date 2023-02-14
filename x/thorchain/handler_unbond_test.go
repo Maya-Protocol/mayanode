@@ -13,6 +13,7 @@ import (
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type HandlerUnBondSuite struct{}
@@ -70,8 +71,8 @@ func (d BlankSlasherManager) SlashVaultToLP(ctx cosmos.Context, vaultPK common.P
 	return nil
 }
 
-func (d BlankSlasherManager) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error {
-	return nil
+func (d BlankSlasherManager) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
+	return cosmos.ZeroUint(), []types.PoolAmt{}, nil
 }
 
 func (d BlankSlasherManager) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {

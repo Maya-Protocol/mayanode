@@ -32,10 +32,11 @@ type TestSlashingLackKeeper struct {
 	failGetObservedTxVoter     bool
 	failSetTxOut               bool
 	slashPts                   map[string]int64
+	pools                      map[common.Asset]Pool
 }
 
 func (k *TestSlashingLackKeeper) PoolExist(ctx cosmos.Context, asset common.Asset) bool {
-	return true
+	return k.pools[asset].IsEmpty()
 }
 
 func (k *TestSlashingLackKeeper) GetObservedTxInVoter(_ cosmos.Context, _ common.TxID) (ObservedTxVoter, error) {
@@ -557,7 +558,7 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	node := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
 	nodeBond := cosmos.NewUint(100_000 * common.One)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, node, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, node.BondAddress, node, nodeBond)
 	acc, err := node.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(node.NodeAddress)
@@ -579,23 +580,36 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
-	stolen := cosmos.NewUint(1000 * common.One)
-	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, stolen)), mgr)
+	// setup btc pool
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
+	stolen := common.NewCoin(common.BTCAsset, cosmos.NewUint(1000*common.One))
+	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(stolen), mgr)
 	c.Assert(err, IsNil)
-	nodeTemp, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
-	c.Assert(err, IsNil)
-	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
+	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 	c.Assert(err, IsNil)
 
-	slash := stolen.MulUint64(3).QuoUint64(2)
+	slash := stolen.Amount.MulUint64(3).QuoUint64(2)
 	expectedBond := nodeBond.MulUint64(2).Sub(slash)
-	c.Assert(calcNodeBond.Uint64(), Equals, expectedBond.Uint64(), Commentf("expected %d, got %d", calcNodeBond.Uint64(), expectedBond.Uint64()))
+	c.Assert(expectedBond.Uint64(), Equals, calcNodeBond.Uint64(), Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
+
+	// Test without pol withdraw (asgard not setup so no toi)
+	polAddres, err := mgr.Keeper().GetModuleAddress(ReserveName)
+	c.Assert(err, IsNil)
+	polLP, err := mgr.Keeper().CalcLPLiquidityBond(ctx, polAddres)
+	c.Assert(err, IsNil)
+	c.Assert(polLP.Uint64(), Equals, slash.Uint64(), Commentf("expected %d, got %d", slash.Sub(stolen.Amount).Uint64(), polLP.Uint64()))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node1), IsNil)
 	node1Bond := cosmos.NewUint(100_000 * common.One)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node1.BondAddress, node1, node1Bond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, node1.BondAddress, node1, node1Bond)
 	acc, err = node1.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp = NewBondProviders(node1.NodeAddress)
@@ -604,6 +618,12 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 		Bonded:      true,
 	})
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+
+	// Reset btc pool
+	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
 	// Setup vault.
 	vault1 := GetRandomVault()
@@ -622,20 +642,23 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	mgr.Keeper().SetMimir(ctx, "PauseOnSlashThreshold", 1)
 
 	// Slash action.
-	err = slasher.SlashVaultToLP(ctx, vault1.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, stolen)), mgr)
+	err = slasher.SlashVaultToLP(ctx, vault1.PubKey, common.NewCoins(stolen), mgr)
 	c.Assert(err, IsNil)
 
-	nodeAfterSlash, err := mgr.Keeper().GetNodeAccount(ctx, node.NodeAddress)
+	nodeBondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 	c.Assert(err, IsNil)
-	node1AfterSlash, err := mgr.Keeper().GetNodeAccount(ctx, node1.NodeAddress)
-	c.Assert(err, IsNil)
-	nodeBondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAfterSlash)
-	c.Assert(err, IsNil)
-	node1BondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1AfterSlash)
+	node1BondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1)
 	c.Assert(err, IsNil)
 
-	c.Assert(nodeBondAfterSlash.Uint64(), Equals, uint64(19775282218000), Commentf("expected %d, got %d", 19775284600000, nodeBondAfterSlash.Uint64()))
-	c.Assert(node1BondAfterSlash.Uint64(), Equals, uint64(19924717600000), Commentf("expected %d, got %d", 19924720000000, node1BondAfterSlash.Uint64()))
+	// approx. 3000 * common.One from first and this second slash
+	c.Assert(nodeBondAfterSlash.Uint64(), Equals, uint64(19775282308656), Commentf("expected %d, got %d", 19775282308656, nodeBondAfterSlash.Uint64()))
+	c.Assert(node1BondAfterSlash.Uint64(), Equals, uint64(19924717691342), Commentf("expected %d, got %d", 19924717691342, node1BondAfterSlash.Uint64()))
+
+	slashed := cosmos.NewUint(400_000 * common.One).Sub(nodeBondAfterSlash).Sub(node1BondAfterSlash)
+	// Test without pol withdraw (asgard not setup so no toi)
+	polLP, err = mgr.Keeper().CalcLPLiquidityBond(ctx, polAddres)
+	c.Assert(err, IsNil)
+	c.Assert(polLP.Uint64(), Equals, slashed.Uint64(), Commentf("expected %d, got %d", slashed.Uint64(), polLP.Uint64()))
 
 	val, err := mgr.Keeper().GetMimir(ctx, mimirStopFundYggdrasil)
 	c.Assert(err, IsNil)
@@ -654,7 +677,7 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	node := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
 	nodeBond := cosmos.NewUint(1000000 * common.One)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, node.BondAddress, node, nodeBond)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, node.BondAddress, node, nodeBond)
 	acc, err := node.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(node.NodeAddress)
@@ -672,18 +695,27 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 		node.PubKeySet.Secp256k1.String(),
 	}
 	vault.Coins = common.NewCoins(
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One/2)),
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(1000*common.One/2)),
 	)
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 
+	// setup btc pool
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
 	// vault only has 0.5 BTC , however the outbound is 1 BTC , make sure we don't over slash the vault
-	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
+	err = slasher.SlashVaultToLP(ctx, vault.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(1000*common.One))), mgr)
 	c.Assert(err, IsNil)
 	nodeTemp, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 	c.Assert(err, IsNil)
 	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeTemp)
 	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.Uint64(), Equals, uint64(199999924000000), Commentf("expected %d, got %d", 0, calcNodeBond.Uint64()))
+	expectedBond := cosmos.NewUint(1999250 * common.One)
+	c.Assert(calcNodeBond.Uint64(), Equals, expectedBond.Uint64(), Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
 
 	// add one more node , slash asgard
 	node1 := GetRandomValidatorNode(NodeActive)
@@ -720,17 +752,20 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 	mgr.Keeper().SetMimir(ctx, "PauseOnSlashThreshold", 1)
 
+	// reset btc pool
+	btcPool.Asset = common.BTCAsset
+	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
+
 	// Slash action.
 	err = slasher.SlashVaultToLP(ctx, vault1.PubKey, common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))), mgr)
 	c.Assert(err, IsNil)
 
-	nodeAfterSlash, err := mgr.Keeper().GetNodeAccount(ctx, node.NodeAddress)
+	nodeBondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 	c.Assert(err, IsNil)
-	node1AfterSlash, err := mgr.Keeper().GetNodeAccount(ctx, node1.NodeAddress)
-	c.Assert(err, IsNil)
-	nodeBondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAfterSlash)
-	c.Assert(err, IsNil)
-	node1BondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1AfterSlash)
+	node1BondAfterSlash, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node1)
 	c.Assert(err, IsNil)
 
 	c.Check(nodeBondBeforeSlash.GT(nodeBondAfterSlash), Equals, true, Commentf("Difference of %d", nodeBondBeforeSlash.Sub(nodeBondAfterSlash).Uint64()))
