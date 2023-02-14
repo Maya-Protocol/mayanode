@@ -29,6 +29,11 @@ type TestRefundBondKeeper struct {
 	modules map[string]int64
 }
 
+type TestHelpersKeeper struct {
+	keeper.KVStoreDummy
+	nas types.NodeAccounts
+}
+
 func (k *TestRefundBondKeeper) GetAsgardVaultsByStatus(_ cosmos.Context, _ VaultStatus) (Vaults, error) {
 	return k.vaults, nil
 }
@@ -99,6 +104,15 @@ func (k *TestRefundBondKeeper) SendFromModuleToModule(_ cosmos.Context, from, to
 
 func (k *TestRefundBondKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	return k.naBond, nil
+}
+
+func (k *TestHelpersKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
+	for _, nodeAccount := range k.nas {
+		if nodeAccount.BondAddress.Equals(na.BondAddress) {
+			return nodeAccount.Bond, nil
+		}
+	}
+	return cosmos.ZeroUint(), nil
 }
 
 func (k *TestRefundBondKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
@@ -1013,104 +1027,160 @@ func (s *HelperSuite) TestPOLPoolValue(c *C) {
 }
 
 func (s *HelperSuite) TestSecurityBond(c *C) {
-	ctx, mgr := setupManagerForTest(c)
+	ctx, _ := setupManagerForTest(c)
 	nas := make(NodeAccounts, 0)
+	keeper := &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr := NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(0), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(10), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(30), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(30), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(60), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
-		NodeAccount{Bond: cosmos.NewUint(50)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(50), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(100), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
-		NodeAccount{Bond: cosmos.NewUint(50)},
-		NodeAccount{Bond: cosmos.NewUint(60)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(50), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(60), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getEffectiveSecurityBond(ctx, mgr, nas).Uint64(), Equals, uint64(100), Commentf("%d", getEffectiveSecurityBond(ctx, mgr, nas).Uint64()))
 }
 
 func (s *HelperSuite) TestGetHardBondCap(c *C) {
-	ctx, mgr := setupManagerForTest(c)
+	ctx, _ := setupManagerForTest(c)
 	nas := make(NodeAccounts, 0)
+	keeper := &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr := NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(0), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(10), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(20), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(20), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(30), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
-		NodeAccount{Bond: cosmos.NewUint(50)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(50), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(40), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 
 	nas = NodeAccounts{
-		NodeAccount{Bond: cosmos.NewUint(10)},
-		NodeAccount{Bond: cosmos.NewUint(20)},
-		NodeAccount{Bond: cosmos.NewUint(30)},
-		NodeAccount{Bond: cosmos.NewUint(40)},
-		NodeAccount{Bond: cosmos.NewUint(50)},
-		NodeAccount{Bond: cosmos.NewUint(60)},
+		NodeAccount{Bond: cosmos.NewUint(10), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(20), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(30), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(40), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(50), BondAddress: GetRandomBaseAddress()},
+		NodeAccount{Bond: cosmos.NewUint(60), BondAddress: GetRandomBaseAddress()},
 	}
+	keeper = &TestHelpersKeeper{
+		nas: nas,
+	}
+	mgr = NewDummyMgrWithKeeper(keeper)
 	c.Assert(getHardBondCap(ctx, mgr, nas).Uint64(), Equals, uint64(40), Commentf("%d", getHardBondCap(ctx, mgr, nas).Uint64()))
 }
 
