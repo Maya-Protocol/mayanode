@@ -70,6 +70,59 @@ disable_bank_send() {
   mv /tmp/genesis.json ~/.thornode/config/genesis.json
 }
 
+add_pool() {
+  ASSET=$1
+  DECIMALS=$2
+
+  jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.thorchain.pools += [{
+    "asset": $ASSET,
+    "balance_rune":  "0",
+    "balance_asset":  "0",
+    "LP_units": "0",
+    "status": "Available",
+    "status_since": "0",
+    "decimals": $DECIMALS,
+    "synth_units": "0",
+    "pending_inbound_rune": "0",
+    "pending_inbound_asset": "0"
+}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+}
+
+add_lp() {
+  ASSET=$1
+  RUNE_ADDRESS=$2
+  ASSET_ADDRESS=$3
+  UNITS=$4
+  NODE_ADDRESS=$5
+
+  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.thorchain.liquidity_providers += [
+    {
+      "asset": $ASSET,
+      "rune_address": $RUNE_ADDRESS,
+      "asset_address": $ASSET_ADDRESS,
+      "last_add_height": "1",
+      "last_withdraw_height": "0",
+      "units": $UNITS,
+      "pending_rune": "0",
+      "pending_asset": "0",
+      "pending_tx_Id": "",
+      "rune_deposit_value": "0",
+      "asset_deposit_value": "0",
+      "node_bond_address": $NODE_ADDRESS
+    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+
+  # Add balance to liquidity pool
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+
+  # Add balance to liquidity pool units
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+}
+
+
 # inits a thorchain with a comman separate list of usernames
 init_chain() {
   OLD_IFS=IFS
