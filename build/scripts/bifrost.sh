@@ -3,6 +3,7 @@
 set -o pipefail
 
 CHAIN_API="${CHAIN_API:=127.0.0.1:1317}"
+THOR_API="${THOR_API:=thorchain:1317}"
 
 . "$(dirname "$0")/core.sh"
 "$(dirname "$0")/wait-for-thorchain-api.sh" "$CHAIN_API" "MAYAChain"
