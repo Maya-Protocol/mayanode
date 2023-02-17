@@ -69,9 +69,8 @@ var (
 	errWithdrawWithin24Hours          = se.Register(DefaultCodespace, CodeWithdrawWithin24Hours, "you cannot withdraw for 24 hours after providing liquidity for this blockchain")
 	errWithdrawFail                   = se.Register(DefaultCodespace, CodeWithdrawFail, "fail to withdraw")
 	errInternal                       = se.Register(DefaultCodespace, CodeInternalError, "internal error")
-	errMaxWithdrawReach               = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "the address already reach the max amount of withdraw")
-	errMaxWithdrawWillBeReach         = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "that amount of withdraw will be more than the max amount you can have")
-	errInvalidTier                    = se.Register(DefaultCodespace, CodeInvalidTier, "the lp's tier is not valid, it should be 1, 2 or 3")
+	errMaxWithdrawReach               = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
+	errMaxWithdrawWillBeReach         = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
 )
 
 // ErrInternal return an error  of errInternal with additional message

@@ -56,16 +56,7 @@ func (h DonateHandler) validateV80(ctx cosmos.Context, msg MsgDonate) error {
 		ctx.Logger().Error("asset cannot be synth", "error", errInvalidMessage)
 		return errInvalidMessage
 	}
-	if isLiquidityAuction(ctx, h.mgr) {
-		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))
-		}
 
-		if pool.Status != PoolAvailable {
-			return errInvalidPoolStatus
-		}
-	}
 	return nil
 }
 
@@ -89,27 +80,17 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 	}
 
 	if isLiquidityAuction(ctx, h.mgr) {
-		var lps LiquidityProviders
 		iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
 		defer iterator.Close()
 		for ; iterator.Valid(); iterator.Next() {
 			var lp LiquidityProvider
 			h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-			if !lp.PendingAsset.IsZero() {
-				lps = append(lps, lp)
-			}
-		}
+			if !lp.PendingAsset.IsZero() && lp.NodeBondAddress.Empty() {
 
-		for _, lp := range lps {
-
-			// If the lp is bonded don't add LPUnits
-			if !lp.NodeBondAddress.Empty() {
-				continue
-			}
-
-			err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
-			if err != nil {
-				return ErrInternal(err, "fail to add liquidity with donate memo")
+				err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
+				if err != nil {
+					return ErrInternal(err, "fail to add liquidity with donate memo")
+				}
 			}
 		}
 	} else {

@@ -785,98 +785,6 @@ func (s *HelperSuite) TestEmitPoolStageCostEvent(c *C) {
 	c.Assert(found, Equals, true)
 }
 
-func (s *HelperSuite) TestIsLiquidityAuctionAndcheckLiquidityAuctionEnabled(c *C) {
-	ctx, mgr := setupManagerForTest(c)
-	txID := GetRandomTxHash()
-	tx := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
-	}, "swap:BNB.BNB:"+GetRandomBNBAddress().String())
-	memo, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), tx.Memo)
-	c.Assert(err, IsNil)
-	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
-	c.Assert(err, IsNil)
-
-	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
-	}, "add:BTC.BTC:"+GetRandomBaseAddress().String())
-	memoAddExternal, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
-	c.Assert(err, IsNil)
-	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
-		memoAddExternal.(AddLiquidityMemo),
-		NewObservedTx(txAddLiquidity, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
-		GetRandomBech32Addr(), 1)
-
-	c.Assert(err, IsNil)
-	txAddRUNE := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(), common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.BaseNative, cosmos.NewUint(100)),
-	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
-	memoAddRUNE, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddRUNE.Memo)
-	c.Assert(err, IsNil)
-	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
-		memoAddRUNE.(AddLiquidityMemo),
-		NewObservedTx(txAddRUNE, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()),
-		GetRandomBech32Addr(), 1)
-	c.Assert(err, IsNil)
-
-	mgr.Keeper().SetTHORName(ctx, THORName{
-		Name:              "testtest",
-		ExpireBlockHeight: ctx.BlockHeight() + 1024,
-		Owner:             GetRandomBech32Addr(),
-		PreferredAsset:    common.BNBAsset,
-		Aliases: []THORNameAlias{
-			{
-				Chain:   common.BNBChain,
-				Address: GetRandomBNBAddress(),
-			},
-		},
-	})
-	txWithThorname := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
-	}, "swap:BNB.BNB:testtest")
-	memoWithThorname, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txWithThorname.Memo)
-	c.Assert(err, IsNil)
-	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
-	c.Assert(err, IsNil)
-
-	txSynth := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(),
-		common.NewCoins(common.NewCoin(common.BNBAsset.GetSyntheticAsset(), cosmos.NewUint(100))),
-		common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
-		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
-	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
-	c.Assert(err, IsNil)
-	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
-	c.Assert(err, IsNil)
-
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, m, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddExternal, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddRUNE, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mWithThorname, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mRedeemSynth, mgr), Equals, false)
-
-	// Set BlockHeight to 1 to insure we still are on LA
-	ctx = ctx.WithBlockHeight(1)
-	mgr.Keeper().SetMimir(ctx, "LiquidityAuction", 1)
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, m, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddExternal, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddRUNE, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mRedeemSynth, mgr), Equals, true)
-	c.Assert(mgr.Keeper().DeleteMimir(ctx, "LiquidityAuction"), IsNil)
-
-	// Set BlockHeight to 80, below LA
-	ctx = ctx.WithBlockHeight(80)
-	mgr.Keeper().SetMimir(ctx, "LiquidityAuction", 100)
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, m, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddExternal, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mAddRUNE, mgr), Equals, false)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(checkLiquidityAuctionEnabled(ctx, mRedeemSynth, mgr), Equals, true)
-	c.Assert(mgr.Keeper().DeleteMimir(ctx, "LiquidityAuction"), IsNil)
-}
-
 func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	txID := GetRandomTxHash()
@@ -1082,8 +990,17 @@ func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 
 func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	ctx = ctx.WithBlockHeight(100)
 	cv := mgr.GetConstants()
+	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
+	liquidityAuctionStart := int64(1)
+	withdrawDaysTier1 := int64(200)
+	withdrawDaysTier2 := int64(90)
+	withdrawDaysTier3 := int64(30)
+
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier1.String(), withdrawDaysTier1)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier2.String(), withdrawDaysTier2)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier3.String(), withdrawDaysTier3)
+	mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), liquidityAuctionStart)
 
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
@@ -1093,16 +1010,16 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
-	btcLPNoTier := LiquidityProvider{
+	btcLPDefaultTier := LiquidityProvider{
 		Asset:        common.BTCAsset,
 		RuneAddress:  GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 		PendingRune:  cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
-	mgr.Keeper().SetLiquidityProvider(ctx, btcLPNoTier)
-	// Test with no tier and ctx block = 100
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPNoTier.RuneAddress), Equals, false)
+	mgr.Keeper().SetLiquidityProvider(ctx, btcLPDefaultTier)
+	// Test with default tier and ctx block = 100
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPDefaultTier.RuneAddress), Equals, true)
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
@@ -1114,7 +1031,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier1)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.RuneAddress, 1), IsNil)
 	// Test with tier 1 and ctx block = 100
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, true)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, true)
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
@@ -1126,7 +1043,7 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier2)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.RuneAddress, 2), IsNil)
 	// Test with tier 2 and ctx block = 100
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, true)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, true)
 
 	btcLPTier3 := LiquidityProvider{
 		Asset:        common.BTCAsset,
@@ -1137,18 +1054,35 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier3)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier3.RuneAddress, 3), IsNil)
-	// Test with tier 3 and ctx block = 100
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, true)
 
-	// Tier 1 days off, set ctx block = 2,721,600 + 1 ((WithdrawDaysTier1 * BlocksPerDay) + 1)
-	ctx = ctx.WithBlockHeight(2_880_001)
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
-	// Tier 2 days off, set ctx block = 907,200 + 1 ((WithdrawDaysTier2 * BlocksPerDay) + 1)
-	ctx = ctx.WithBlockHeight(1296001)
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, false)
-	// Tier 3 days off, set ctx block = 302,400 + 1 ((WithdrawDaysTier3 * BlocksPerDay) + 1)
-	ctx = ctx.WithBlockHeight(432001)
-	c.Assert(isWithDrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, false)
+	// Test with tier 3 and ctx block = 100
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, true)
+
+	// Tier 1 days off
+	ctx = ctx.WithBlockHeight(liquidityAuctionStart + withdrawDaysTier1*blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
+	// Tier 2 days off
+	ctx = ctx.WithBlockHeight(liquidityAuctionStart + withdrawDaysTier2*blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, false)
+	// Tier 3 days off
+	ctx = ctx.WithBlockHeight(liquidityAuctionStart + withdrawDaysTier3*blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, false)
+
+	// take mimir and LA into account
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier1.String(), 3)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier2.String(), 2)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier3.String(), 1)
+	mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 50)
+
+	// Tier 1 days off
+	ctx = ctx.WithBlockHeight(50 + 3*blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
+	// Tier 2 days off
+	ctx = ctx.WithBlockHeight(50 + 2*blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, false)
+	// Tier 3 days off
+	ctx = ctx.WithBlockHeight(50 + blocksPerDay + 1)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, false)
 }
 
 func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
@@ -1171,9 +1105,10 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPNoTier)
-	// No tier, we should expect an error
-	_, err := getWithdrawLimit(ctx, mgr, cv, btcLPNoTier.RuneAddress)
-	c.Assert(err, Equals, errInvalidTier)
+	// No tier, should default to tier 3
+	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, btcLPNoTier.RuneAddress)
+	c.Assert(err, Equals, nil)
+	c.Assert(withdrawLimit, Equals, int64(450))
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
@@ -1185,7 +1120,7 @@ func (s *HelperSuite) TestgetWithdrawLimit(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier1)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.RuneAddress, 1), IsNil)
 	// Test tier 1 with value of WithdrawLimitTier1
-	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, btcLPTier1.RuneAddress)
+	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier1.RuneAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(50))
 

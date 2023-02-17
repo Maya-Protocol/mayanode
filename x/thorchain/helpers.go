@@ -76,7 +76,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
 			continue
 		}
-		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
 		if err != nil {
 			return fmt.Errorf("fail to get pool: %w", err)
 		}
@@ -414,10 +414,6 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		ctx.Logger().Error("slashed amount is less than slash rune", "slashed amount", slashedAmount, "slash rune", slashRune)
 	}
 
-	if err := subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, yggRune, slashedAmount, mgr); err != nil {
-		ctx.Logger().Error("fail to subsidize pools with slash bond", "error", err)
-	}
-
 	provider := bp.Get(acc)
 
 	nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
@@ -478,6 +474,9 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
+	if err := subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, yggRune, slashedAmount, mgr); err != nil {
+		ctx.Logger().Error("fail to subsidize pools with slash bond", "error", err)
+	}
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed
 	ygg.SubFunds(ygg.Coins)
 	if err := mgr.Keeper().SetVault(ctx, ygg); err != nil {
@@ -633,28 +632,35 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
-// checkLiquidityAuctionEnabled checks the given msg to decide it can be processed if the LiquidityAuction is enabled
-func checkLiquidityAuctionEnabled(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
-	if isLiquidityAuction(ctx, mgr) {
-		if _, isSwap := msg.(*MsgSwap); isSwap {
-			return true
-		}
+func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
+	version := mgr.GetVersion()
+
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return isLiquidityAuctionV90(ctx, mgr)
+	case version.GTE(semver.MustParse("0.1.0")):
+		return isLiquidityAuctionV1(ctx, mgr)
+	default:
+		return isLiquidityAuctionV1(ctx, mgr)
 	}
-	return false
 }
 
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
-func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
-	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, "LiquidityAuction")
-	if err == nil && (liquidityAuction > 0 && liquidityAuction >= ctx.BlockHeight()) {
+func isLiquidityAuctionV90(ctx cosmos.Context, mgr Manager) bool {
+	laStart := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
+	laPeriod := fetchConfigInt64(ctx, mgr, constants.LiquidityAuctionPeriod)
+	laEnd := laStart + laPeriod
+	if common.BlockHeight(ctx) >= laStart && common.BlockHeight(ctx) <= laEnd {
 		return true
 	}
 	return false
 }
 
-// isWithDrawDaysLimit checks for the WithdrawDaysTierX mimir attribute or constant depending on tier
-func isWithDrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
+// isWithinWithdrawDaysLimit checks for the WithdrawDaysTierX mimir attribute or constant depending on tier
+func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
 	var withdrawDays int64
+	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
+	liquidityAuctionStart := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
 	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
 	if err != nil {
 		return false
@@ -662,25 +668,16 @@ func isWithDrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantV
 
 	switch tier {
 	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
-		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier1.String())
-		if err != nil || withdrawDays < 0 {
-			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier1)
-		}
+		withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
 	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
-		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier2.String())
-		if err != nil || withdrawDays < 0 {
-			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier2)
-		}
+		withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier2)
 	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
-		withdrawDays, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawDaysTier3.String())
-		if err != nil || withdrawDays < 0 {
-			withdrawDays = mgr.GetConstants().GetInt64Value(constants.WithdrawDaysTier3)
-		}
+		withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier3)
 	default:
 		return false
 	}
 
-	return (withdrawDays * cv.GetInt64Value(constants.BlocksPerDay)) >= ctx.BlockHeight()
+	return common.BlockHeight(ctx) <= liquidityAuctionStart+(withdrawDays*blocksPerDay)
 }
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
@@ -693,26 +690,13 @@ func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValu
 
 	switch tier {
 	case cv.GetInt64Value(constants.WithdrawTier1):
-		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
-		if err != nil || withdrawLimit < 0 {
-			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
-		}
+		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier1)
 	case cv.GetInt64Value(constants.WithdrawTier2):
-		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier2.String())
-		if err != nil || withdrawLimit < 0 {
-			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier2)
-		}
+		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier2)
 	case cv.GetInt64Value(constants.WithdrawTier3):
-		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier3.String())
-		if err != nil || withdrawLimit < 0 {
-			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier3)
-		}
+		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier3)
 	default:
-		withdrawLimit, err = mgr.Keeper().GetMimir(ctx, constants.WithdrawLimitTier1.String())
-		if err != nil || withdrawLimit < 0 {
-			withdrawLimit = mgr.GetConstants().GetInt64Value(constants.WithdrawLimitTier1)
-		}
-		return withdrawLimit, errInvalidTier
+		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier3)
 	}
 	return withdrawLimit, nil
 }
@@ -885,7 +869,7 @@ func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 		if isGlobalTradingHalted(ctx, mgr) || isChainTradingHalted(ctx, mgr, asset.Chain) {
 			continue
 		}
-		pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())
+		pool, err := mgr.Keeper().GetPool(ctx, asset)
 		if err != nil {
 			ctx.Logger().Error("fail to get usd pool", "asset", asset.String(), "error", err)
 			continue
@@ -1224,10 +1208,7 @@ func getHardBondCap(ctx cosmos.Context, mgr Manager, nas NodeAccounts) cosmos.Ui
 // Update the ObservedTxVoter so the network can still match the outbound with
 // the observed inbound
 func updateTxOutGas(ctx cosmos.Context, keeper keeper.Keeper, txOut types.TxOutItem, gas common.Gas) error {
-	version := keeper.GetVersion()
-	if keeper.GetVersion().LT(semver.MustParse("1.90.0")) {
-		version = keeper.GetLowestActiveVersion(ctx) // TODO remove me on hard fork
-	}
+	version := keeper.GetLowestActiveVersion(ctx)
 	switch {
 	case version.GTE(semver.MustParse("1.88.0")):
 		return updateTxOutGasV88(ctx, keeper, txOut, gas)
@@ -1298,5 +1279,3 @@ func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) 
 
 	return nil
 }
-
-//

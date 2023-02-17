@@ -226,6 +226,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionSize:    1,
 		TransactionFeeRate: 2_000000,
 	})
+
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")
 	return ctx, k

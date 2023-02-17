@@ -10,12 +10,12 @@ import (
 var _ cosmos.Msg = &MsgAddLiquidity{}
 
 // NewMsgAddLiquidity is a constructor function for MsgAddLiquidity
-func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, r, amount cosmos.Uint, runeAddr, assetAddr, affAddr common.Address, affPts cosmos.Uint, signer cosmos.AccAddress, tier int64) *MsgAddLiquidity {
+func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, baseAmount, assetAmount cosmos.Uint, runeAddr, assetAddr, affAddr common.Address, affPts cosmos.Uint, signer cosmos.AccAddress, tier int64) *MsgAddLiquidity {
 	return &MsgAddLiquidity{
 		Tx:                   tx,
 		Asset:                asset,
-		AssetAmount:          amount,
-		RuneAmount:           r,
+		AssetAmount:          assetAmount,
+		RuneAmount:           baseAmount,
 		RuneAddress:          runeAddr,
 		AssetAddress:         assetAddr,
 		AffiliateAddress:     affAddr,
@@ -31,43 +31,8 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
-// ValidateBasic runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasic() error {
-	if m.Signer.Empty() {
-		return cosmos.ErrInvalidAddress(m.Signer.String())
-	}
-	if m.Asset.IsEmpty() {
-		return cosmos.ErrUnknownRequest("add liquidity asset cannot be empty")
-	}
-	if err := m.Tx.Valid(); err != nil {
-		return cosmos.ErrUnknownRequest(err.Error())
-	}
-	// There is no dedicate pool for RUNE, because every pool will have RUNE, that's by design
-	if m.Asset.IsBase() {
-		return cosmos.ErrUnknownRequest("asset cannot be rune")
-	}
-	// test scenario we get two coins, but none are rune, invalid liquidity provider
-	if len(m.Tx.Coins) == 2 && (m.AssetAmount.IsZero() || m.RuneAmount.IsZero()) {
-		return cosmos.ErrUnknownRequest("did not find both coins")
-	}
-	if len(m.Tx.Coins) > 2 {
-		return cosmos.ErrUnknownRequest("not expecting more than two coins in adding liquidity")
-	}
-	if m.RuneAddress.IsEmpty() && m.AssetAddress.IsEmpty() {
-		return cosmos.ErrUnknownRequest("rune address and asset address cannot be empty")
-	}
-	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {
-		return cosmos.ErrUnknownRequest("affiliate address is empty while affiliate basis points is non-zero")
-	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
-		return cosmos.ErrUnknownRequest("affiliate address must be a MAYA address")
-	}
-
-	return nil
-}
-
-// ValidateBasicV63 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV63() error {
+// ValidateBasicV90 runs stateless checks on the message
+func (m *MsgAddLiquidity) ValidateBasicV90() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -101,48 +66,11 @@ func (m *MsgAddLiquidity) ValidateBasicV63() error {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
 	}
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
-		return cosmos.ErrUnknownRequest("affiliate address must be a MAYA address")
+		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
+
 	if m.LiquidityAuctionTier < 1 || m.LiquidityAuctionTier > 3 {
-		return cosmos.ErrUnknownRequest("invalid tier")
-	}
-
-	return nil
-}
-
-// ValidateBasicV93 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV93() error {
-	if m.Signer.Empty() {
-		return cosmos.ErrInvalidAddress(m.Signer.String())
-	}
-	if m.Asset.IsEmpty() {
-		return cosmos.ErrUnknownRequest("add liquidity asset cannot be empty")
-	}
-	if err := m.Tx.Valid(); err != nil {
-		return cosmos.ErrUnknownRequest(err.Error())
-	}
-	// There is no dedicate pool for RUNE, because every pool will have RUNE, that's by design
-	if m.Asset.IsBase() {
-		return cosmos.ErrUnknownRequest("asset cannot be rune")
-	}
-	// test scenario we get two coins, but none are rune, invalid liquidity provider
-	if len(m.Tx.Coins) == 2 && (m.AssetAmount.IsZero() || m.RuneAmount.IsZero()) {
-		return cosmos.ErrUnknownRequest("did not find both coins")
-	}
-	if len(m.Tx.Coins) > 2 {
-		return cosmos.ErrUnknownRequest("not expecting more than two coins in adding liquidity")
-	}
-	if m.RuneAddress.IsEmpty() && m.AssetAddress.IsEmpty() {
-		return cosmos.ErrUnknownRequest("rune address and asset address cannot be empty")
-	}
-	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {
-		return cosmos.ErrUnknownRequest("affiliate address is empty while affiliate basis points is non-zero")
-	}
-	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateBasisPoints.GT(cosmos.NewUint(MaxAffiliateFeeBasisPoints)) {
-		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
-	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
-		return cosmos.ErrUnknownRequest("affiliate address must be a MAYA address")
+		m.LiquidityAuctionTier = 3
 	}
 	return nil
 }

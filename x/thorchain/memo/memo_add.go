@@ -3,6 +3,7 @@ package thorchain
 import (
 	"strconv"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/thornode/common"
 	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
@@ -32,6 +33,18 @@ func NewAddLiquidityMemo(asset common.Asset, addr, affAddr common.Address, affPt
 }
 
 func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (AddLiquidityMemo, error) {
+	if keeper == nil {
+		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+	}
+	switch {
+	case keeper.Version().GTE(semver.MustParse("1.90.0")):
+		return ParseAddLiquidityMemoV90(ctx, keeper, asset, parts)
+	default:
+		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+	}
+}
+
+func ParseAddLiquidityMemoV90(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (AddLiquidityMemo, error) {
 	var err error
 	tier := DefaultTierValue
 	addr := common.NoAddress

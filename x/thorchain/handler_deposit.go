@@ -58,16 +58,20 @@ func (h DepositHandler) validateV1(ctx cosmos.Context, msg MsgDeposit) error {
 func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.87.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return h.handleV90(ctx, msg)
+	case version.GTE(semver.MustParse("1.87.0")):
 		return h.handleV87(ctx, msg)
-	} else if version.GTE(semver.MustParse("0.67.0")) {
+	case version.GTE(semver.MustParse("0.67.0")):
 		return h.handleV67(ctx, msg)
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
-func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
-	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltBASEChain")
+func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
+	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltTHORChain")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
 	}
@@ -190,14 +194,17 @@ func (h DepositHandler) handleV87(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		return &cosmos.Result{}, nil
 	}
 
-	if checkLiquidityAuctionEnabled(ctx, m, h.mgr) {
-		return nil, fmt.Errorf("liquidity auction enabled, can't process msg")
-	}
-
 	// check if we've halted trading
 	_, isSwap := m.(*MsgSwap)
 	_, isAddLiquidity := m.(*MsgAddLiquidity)
 	if isSwap || isAddLiquidity {
+		if isSwap && isLiquidityAuction(ctx, h.mgr) {
+			if newErr := refundTx(ctx, txIn, h.mgr, se.ErrUnauthorized.ABCICode(), "cannot swap, liquidity auction enabled", targetModule); nil != newErr {
+				return nil, ErrInternal(newErr, "liquidity auction enabled, fail to refund")
+			}
+			return &cosmos.Result{}, nil
+		}
+
 		if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 			if txIn.Tx.Coins.IsEmpty() {
 				return &cosmos.Result{}, nil

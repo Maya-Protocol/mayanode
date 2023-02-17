@@ -42,6 +42,9 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	tx := GetRandomTx()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	c.Assert(err, IsNil)
+	keeper.SetMimir(ctx, constants.WithdrawDaysTier1.String(), 0)
+	keeper.SetMimir(ctx, constants.WithdrawDaysTier2.String(), 0)
+	keeper.SetMimir(ctx, constants.WithdrawDaysTier3.String(), 0)
 
 	// create bnb pool
 	pool := NewPool()

@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 )
 
@@ -20,12 +21,13 @@ type HandlerDonateTestHelper struct {
 	keeper.Keeper
 	failToGetPool  bool
 	failToSavePool bool
-	mimirChange    bool
+	mimir          map[string]int64
 }
 
 func NewHandlerDonateTestHelper(k keeper.Keeper) *HandlerDonateTestHelper {
 	return &HandlerDonateTestHelper{
 		Keeper: k,
+		mimir:  make(map[string]int64),
 	}
 }
 
@@ -44,10 +46,11 @@ func (h *HandlerDonateTestHelper) SetPool(ctx cosmos.Context, p Pool) error {
 }
 
 func (h *HandlerDonateTestHelper) GetMimir(_ sdk.Context, key string) (int64, error) {
-	if h.mimirChange {
-		return 1000, nil
+	v, ok := h.mimir[key]
+	if !ok {
+		return -1, nil
 	}
-	return 0, nil
+	return v, nil
 }
 
 func getLPs(c *C, k keeper.Keeper, ctx cosmos.Context) LiquidityProviders {
@@ -139,13 +142,14 @@ func (HandlerDonateSuite) TestHandleMsgDonateValidation(c *C) {
 func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	w := getHandlerTestWrapper(c, 10, false, false)
 	testKeeper := NewHandlerDonateTestHelper(w.keeper)
-	testKeeper.mimirChange = true
+	testKeeper.mimir[constants.LiquidityAuction.String()] = 1
+	testKeeper.mimir[constants.LiquidityAuctionPeriod.String()] = 21 * 14400
 
 	// Set pool
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
-	p.Status = PoolStaged
+	p.Status = PoolAvailable
 	p.BalanceRune = cosmos.NewUint(common.One)
 	p.BalanceAsset = cosmos.NewUint(common.One)
 	p.LPUnits = cosmos.NewUint(common.One)
@@ -193,12 +197,6 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	donateHandler := NewDonateHandler(mgr)
 	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
 
-	// Pool != PoolAvailable should return an error
-	_, err = donateHandler.Run(w.ctx, msg)
-	c.Assert(err, Equals, errInvalidPoolStatus)
-
-	// Set pool as PoolAvailable
-	p.Status = PoolAvailable
 	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 	_, err = donateHandler.Run(w.ctx, msg)
 	c.Assert(err, IsNil)
@@ -226,7 +224,8 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 	w := getHandlerTestWrapper(c, 10, false, false)
 	testKeeper := NewHandlerDonateTestHelper(w.keeper)
-	testKeeper.mimirChange = true
+	testKeeper.mimir[constants.LiquidityAuction.String()] = 1
+	testKeeper.mimir[constants.LiquidityAuctionPeriod.String()] = 21 * 14400
 
 	// Set pool
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)

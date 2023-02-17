@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
@@ -122,10 +123,14 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		}
 	}
 
-	lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
-	if err != nil {
-		ctx.Logger().Error("fail to withdraw", "error", err)
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
+	// if the liquidity auction has been set start checking for withdrawal limits
+	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
+	if liquidityAuction > 0 {
+		lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
+		if err != nil {
+			ctx.Logger().Error("fail to withdraw", "error", err)
+			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
+		}
 	}
 
 	withDrawAsset = cosmos.RoundToDecimal(withDrawAsset, pool.Decimals)
@@ -315,7 +320,7 @@ func calcImpLossProtectionAmtV1(ctx cosmos.Context, lastDepositHeight, target in
 
 func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
 	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
-	if !isWithDrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
+	if !isWithinWithdrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
 		return lp, nil
 	}
 
@@ -340,7 +345,7 @@ func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidit
 	}
 
 	// Check limit
-	if !lp.WithdrawCounter.LT(cosmos.NewUint((uint64)(withdrawLimit))) {
+	if lp.WithdrawCounter.GTE(sdk.NewUint((uint64)(withdrawLimit))) {
 		return lp, errMaxWithdrawReach
 	}
 	if addRune.GT(cosmos.NewUint((uint64)(withdrawLimit))) {

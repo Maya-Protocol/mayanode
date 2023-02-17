@@ -10,6 +10,8 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
+const DefaultTier = int64(3)
+
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
 	store := ctx.KVStore(k.storeKey)
 	buf := k.cdc.MustMarshal(&record)
@@ -162,14 +164,6 @@ func (k KVStore) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 		Tier:    newTier,
 	}
 
-	oldTier, err := k.GetLiquidityAuctionTier(ctx, newLATier.Address)
-	if err != nil {
-		return err
-	}
-	if oldTier != 0 && newLATier.Tier > oldTier {
-		return fmt.Errorf("new tier (%d) is higher than old tier (%d)", newLATier.Tier, oldTier)
-	}
-
 	k.setLiquidityAuctionTier(ctx, k.GetKey(ctx, prefixLiquidityAuctionTier, newLATier.Key()), newLATier)
 	return nil
 }
@@ -179,6 +173,7 @@ func (k KVStore) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 func (k KVStore) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
 	record := LiquidityAuctionTier{
 		Address: addr,
+		Tier:    DefaultTier,
 	}
 	if !addr.IsChain(common.BaseAsset().Chain) {
 		record.Address = common.NoAddress

@@ -108,6 +108,7 @@ const (
 	MinimumL1OutboundFeeUSD
 	MinimumPoolLiquidityFee
 	SubsidizeReserveMultiplier
+  LiquidityAuction
 )
 
 var nameToString = map[ConstantName]string{
@@ -209,6 +210,7 @@ var nameToString = map[ConstantName]string{
 	MinimumL1OutboundFeeUSD:            "MinimumL1OutboundFeeUSD",
 	MinimumPoolLiquidityFee:            "MinimumPoolLiquidityFee",
 	SubsidizeReserveMultiplier:         "SubsidizeReserveMultiplier",
+  LiquidityAuction:                   "LiquidityAuction",
 }
 
 // String implement fmt.stringer
