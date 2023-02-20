@@ -151,8 +151,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 		pol:        NewProtocolOwnedLiquidity(),
 		polAddress: runeAddr,
 		mimir: map[string]int64{
-			constants.LiquidityAuction.String():       1,
-			constants.LiquidityAuctionPeriod.String(): 21 * 14400,
+			constants.LiquidityAuction.String(): 21 * 14400,
 		},
 		tier: 3,
 	}
@@ -217,7 +216,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	c.Assert(k.tier, Equals, int64(1))
 
 	// test liquidity auction tier not set when not in la
-	k.mimir["LIQUIDITYAUCTION"] = 0
+	k.mimir[constants.LiquidityAuction.String()] = 0
 	k.tier = 0
 	k.lp.Units = cosmos.ZeroUint()
 	k.lp.RuneDepositValue = cosmos.ZeroUint()

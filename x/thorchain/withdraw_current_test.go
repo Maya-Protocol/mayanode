@@ -375,10 +375,6 @@ func (WithdrawSuiteV91) TestWithdraw(c *C) {
 	runeAddress := GetRandomBASEAssetAddress()
 	ps := NewWithdrawTestKeeperV90(mgr.Keeper())
 	ps2 := getWithdrawTestKeeperV90(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
-	ps2.SetMimir(ctx, constants.WithdrawDaysTier1.String(), 0)
-	ps2.SetMimir(ctx, constants.WithdrawDaysTier2.String(), 0)
-	ps2.SetMimir(ctx, constants.WithdrawDaysTier3.String(), 0)
-	ps2.SetMimir(ctx, constants.WithdrawDaysTier3.String(), 0)
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -1074,6 +1070,19 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 			lpTier:              3,
 		},
 		{
+			name: "no-withdraw-limit-because-of-tier",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBASEAssetAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			expectedToBeLimited: false,
+			expectedError:       nil,
+			lpTier:              0,
+		},
+		{
 			name: "reset-counter-after-24-hrs",
 			msg: MsgWithdrawLiquidity{
 				WithdrawAddress: GetRandomBaseAddress(),
@@ -1097,9 +1106,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
 		}
-		mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier1.String(), 200)
-		mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier2.String(), 90)
-		mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier3.String(), 30)
+		mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 18)
 
 		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
 		c.Assert(err, IsNil)

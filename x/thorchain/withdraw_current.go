@@ -41,13 +41,24 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	fLiquidityProviderUnit := lp.Units
 	if lp.Units.IsZero() {
 		if !lp.PendingRune.IsZero() || !lp.PendingAsset.IsZero() {
+			if isLiquidityAuction(ctx, mgr) {
+				tier1 := mgr.GetConstants().GetInt64Value(constants.WithdrawTier1)
+				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.RuneAddress)
+				if err != nil {
+					ctx.Logger().Error("fail to get liquidity auction tier", "error", err)
+				}
+
+				if tier == tier1 {
+					return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("tier1 cannot withdraw during liquidity auction")
+				}
+			}
+
 			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
 			pool.PendingInboundRune = common.SafeSub(pool.PendingInboundRune, lp.PendingRune)
 			pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
 			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to save pool pending inbound funds", "error", err)
 			}
-			// remove lp
 
 			return lp.PendingRune, cosmos.RoundToDecimal(lp.PendingAsset, pool.Decimals), cosmos.ZeroUint(), lp.Units, cosmos.ZeroUint(), nil
 		}
@@ -123,14 +134,10 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		}
 	}
 
-	// if the liquidity auction has been set start checking for withdrawal limits
-	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
-	if liquidityAuction > 0 {
-		lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
-		if err != nil {
-			ctx.Logger().Error("fail to withdraw", "error", err)
-			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
-		}
+	lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
+	if err != nil {
+		ctx.Logger().Error("fail to withdraw", "error", err)
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
 	}
 
 	withDrawAsset = cosmos.RoundToDecimal(withDrawAsset, pool.Decimals)

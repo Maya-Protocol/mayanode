@@ -10,7 +10,7 @@ import (
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper/types"
 )
 
-const DefaultTier = int64(3)
+const DefaultTier = int64(0)
 
 func (k KVStore) setLiquidityProvider(ctx cosmos.Context, key string, record LiquidityProvider) {
 	store := ctx.KVStore(k.storeKey)

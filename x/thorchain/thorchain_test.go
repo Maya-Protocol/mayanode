@@ -42,9 +42,6 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	tx := GetRandomTx()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	c.Assert(err, IsNil)
-	keeper.SetMimir(ctx, constants.WithdrawDaysTier1.String(), 0)
-	keeper.SetMimir(ctx, constants.WithdrawDaysTier2.String(), 0)
-	keeper.SetMimir(ctx, constants.WithdrawDaysTier3.String(), 0)
 
 	// create bnb pool
 	pool := NewPool()
@@ -75,7 +72,7 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	c.Assert(err, IsNil)
 	lp1, err = keeper.GetLiquidityProvider(ctx, common.BNBAsset, user1rune)
 	c.Assert(err, IsNil)
-	c.Check(lp1.Units.IsZero(), Equals, true)
+	c.Check(lp1.PendingAsset.IsZero(), Equals, true)
 
 	// withdraw for user2
 	msg = NewMsgWithdrawLiquidity(GetRandomTx(), user2rune, cosmos.NewUint(10000), common.BNBAsset, common.EmptyAsset, GetRandomBech32Addr())
@@ -83,7 +80,7 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	c.Assert(err, IsNil)
 	lp2, err = keeper.GetLiquidityProvider(ctx, common.BNBAsset, user2rune)
 	c.Assert(err, IsNil)
-	c.Check(lp2.Units.IsZero(), Equals, true)
+	c.Check(lp2.PendingAsset.IsZero(), Equals, true)
 
 	// check pool is now empty
 	pool, err = keeper.GetPool(ctx, common.BNBAsset)
@@ -91,7 +88,7 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	c.Check(pool.BalanceRune.IsZero(), Equals, true)
 	remainGas := uint64(37500)
 	c.Check(pool.BalanceAsset.Uint64(), Equals, remainGas) // leave a little behind for gas
-	c.Check(pool.LPUnits.IsZero(), Equals, true)
+	c.Check(pool.PendingInboundAsset.IsZero(), Equals, true)
 
 	// liquidity provider for user1, again
 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), user1rune, user1asset, tx, false, constAccessor, 0)
@@ -108,6 +105,106 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	c.Check(pool.BalanceRune.Equal(cosmos.NewUint(200*common.One)), Equals, true)
 	c.Check(pool.BalanceAsset.Equal(cosmos.NewUint(20000000000+remainGas)), Equals, true, Commentf("%d", pool.BalanceAsset.Uint64()))
 	c.Check(pool.LPUnits.IsZero(), Equals, false)
+}
+
+func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
+	var err error
+	ctx, keeper := setupKeeperForTest(c)
+	user1rune := GetRandomBASEAssetAddress()
+	user1asset := GetRandomBTCAddress()
+	user2rune := GetRandomBASEAssetAddress()
+	user2asset := GetRandomBTCAddress()
+	tx := GetRandomTx()
+	constAccessor := constants.GetConstantValues(GetCurrentVersion())
+	c.Assert(err, IsNil)
+	// minimumBasePoolDepth := constAccessor.GetInt64Value(constants.MinRunePoolDepth)
+
+	// create bnb pool
+	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	c.Assert(keeper.SetPool(ctx, pool), IsNil)
+	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(keeper))
+	donateHandler := NewDonateHandler(NewDummyMgrWithKeeper(keeper))
+	// provide the initial minimum liquidity for the pool
+	// liquidity provider for user1
+	mayaBaseAddress := GetRandomBaseAddress()
+	// setup liquidity auction until block 20
+	keeper.SetMimir(ctx, constants.LiquidityAuction.String(), 20)
+
+	// liquidity provider for user1
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(3*common.One), user1rune, user1asset, tx, true, constAccessor, 1)
+	c.Assert(err, IsNil)
+	lp1, err := keeper.GetLiquidityProvider(ctx, common.BTCAsset, user1rune)
+	c.Assert(err, IsNil)
+	c.Check(lp1.Units.IsZero(), Equals, true)
+	c.Check(lp1.PendingAsset.Equal(cosmos.NewUint(3*common.One)), Equals, true, Commentf("expected %d, got %d", 100*common.One, lp1.PendingAsset.Uint64()))
+	lp1LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp1.RuneAddress)
+	c.Assert(err, IsNil)
+	c.Assert(lp1LATier, Equals, int64(1))
+
+	// liquidity provider for user2
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(1*common.One), user2rune, user2asset, tx, true, constAccessor, 0)
+	c.Assert(err, IsNil)
+	lp2, err := keeper.GetLiquidityProvider(ctx, common.BTCAsset, user2rune)
+	c.Assert(err, IsNil)
+	c.Check(lp2.PendingAsset.Equal(cosmos.NewUint(1*common.One)), Equals, true)
+	c.Check(lp2.Units.IsZero(), Equals, true)
+	lp2LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp2.RuneAddress)
+	c.Assert(err, IsNil)
+	c.Assert(lp2LATier, Equals, int64(3))
+
+	// withdraw for user1 won't work since he is tier1
+	msg := NewMsgWithdrawLiquidity(GetRandomTx(), user1rune, cosmos.NewUint(10000), common.BTCAsset, common.EmptyAsset, GetRandomBech32Addr())
+	_, _, _, _, _, err = withdraw(ctx, *msg, NewDummyMgrWithKeeper(keeper))
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, "tier1 cannot withdraw during liquidity auction")
+	lp1, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user1rune)
+	c.Assert(err, IsNil)
+	c.Assert(lp1.PendingAsset.Uint64(), Equals, uint64(3*common.One))
+
+	// withdraw for user2 should work and withdraw 100%
+	msg = NewMsgWithdrawLiquidity(GetRandomTx(), user2rune, cosmos.NewUint(10000), common.BTCAsset, common.EmptyAsset, GetRandomBech32Addr())
+	_, _, _, _, _, err = withdraw(ctx, *msg, NewDummyMgrWithKeeper(keeper))
+	c.Assert(err, IsNil)
+	lp2, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user2rune)
+	c.Assert(err, IsNil)
+	c.Check(lp2.PendingAsset.IsZero(), Equals, true)
+
+	// liquidity provider for user2, again and change tier
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(7*common.One), user2rune, user2asset, tx, true, constAccessor, 2)
+	c.Assert(err, IsNil)
+	lp2, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user2rune)
+	c.Assert(err, IsNil)
+	c.Check(lp2.PendingAsset.Uint64(), Equals, uint64(7*common.One))
+	c.Check(lp2.Units.IsZero(), Equals, true)
+	lp2LATier, err = keeper.GetLiquidityAuctionTier(ctx, lp2.RuneAddress)
+	c.Assert(err, IsNil)
+	c.Assert(lp2LATier, Equals, int64(2))
+
+	pool, err = keeper.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.IsZero(), Equals, true)
+	c.Check(pool.PendingInboundAsset.Uint64(), Equals, uint64(10*common.One)) // leave a little behind for gas
+	c.Assert(pool.LPUnits.IsZero(), Equals, true)
+
+	mayaAcc, err := mayaBaseAddress.AccAddress()
+	c.Assert(err, IsNil)
+	msgDonate := NewMsgDonate(GetRandomTx(), common.BTCAsset, cosmos.NewUint(1000000*common.One), cosmos.ZeroUint(), mayaAcc)
+	_, err = donateHandler.Run(ctx, msgDonate)
+	c.Assert(err, IsNil)
+
+	pool, err = keeper.GetPool(ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(1000000*common.One))
+	c.Check(pool.LPUnits.Uint64(), Equals, uint64(1000000*common.One))
+
+	lp1, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user1rune)
+	c.Assert(err, IsNil)
+	c.Check(lp1.Units.Uint64(), Equals, uint64(300000*common.One))
+	lp2, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user2rune)
+	c.Assert(err, IsNil)
+	c.Check(lp2.Units.IsZero(), Equals, false)
+	c.Assert(lp2.Units.Uint64(), Equals, uint64(700000*common.One))
 }
 
 func (s *ThorchainSuite) TestChurn(c *C) {

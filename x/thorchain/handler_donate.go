@@ -42,19 +42,34 @@ func (h DonateHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, er
 
 func (h DonateHandler) validate(ctx cosmos.Context, msg MsgDonate) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.80.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.90.0")):
+		return h.validateV90(ctx, msg)
+	case version.GTE(semver.MustParse("0.80.0")):
 		return h.validateV80(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h DonateHandler) validateV80(ctx cosmos.Context, msg MsgDonate) error {
+func (h DonateHandler) validateV90(ctx cosmos.Context, msg MsgDonate) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
 	if msg.Asset.IsSyntheticAsset() {
 		ctx.Logger().Error("asset cannot be synth", "error", errInvalidMessage)
 		return errInvalidMessage
+	}
+
+	if isLiquidityAuction(ctx, h.mgr) {
+		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))
+		}
+
+		if pool.Status != PoolAvailable {
+			return errInvalidPoolStatus
+		}
 	}
 
 	return nil
@@ -80,18 +95,9 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 	}
 
 	if isLiquidityAuction(ctx, h.mgr) {
-		iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
-		defer iterator.Close()
-		for ; iterator.Valid(); iterator.Next() {
-			var lp LiquidityProvider
-			h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-			if !lp.PendingAsset.IsZero() && lp.NodeBondAddress.Empty() {
-
-				err = h.addLiquidityFromDonate(ctx, msg, pool, lp)
-				if err != nil {
-					return ErrInternal(err, "fail to add liquidity with donate memo")
-				}
-			}
+		err = h.addLiquidityFromDonate(ctx, msg, pool)
+		if err != nil {
+			return ErrInternal(err, "fail to add liquidity with donate memo")
 		}
 	} else {
 		pool.BalanceAsset = pool.BalanceAsset.Add(msg.AssetAmount)
@@ -110,74 +116,38 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 	return nil
 }
 
-func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate, pool types.Pool, su types.LiquidityProvider) error {
-	ver := h.mgr.Keeper().GetLowestActiveVersion(ctx)
-	synthSupply := h.mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
-	originalUnits := pool.CalcUnits(ver, synthSupply)
+func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate, pool types.Pool) error {
+	iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
+	totalPendingAsset := pool.PendingInboundAsset
 
-	pendingAssetAmt := su.PendingAsset
-	pendingRuneAmt := common.GetSafeShare(pendingAssetAmt, pool.PendingInboundAsset, msg.RuneAmount)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var lp LiquidityProvider
+		h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+		if !lp.PendingAsset.IsZero() && lp.NodeBondAddress.Empty() {
+			baseAmount := common.GetSafeShare(lp.PendingAsset, totalPendingAsset, msg.RuneAmount)
 
-	pool.PendingInboundRune = common.SafeSub(pool.PendingInboundRune, su.PendingRune)
-	pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, su.PendingAsset)
-	su.PendingAsset = cosmos.ZeroUint()
-	su.PendingRune = cosmos.ZeroUint()
-	su.PendingTxID = ""
+			pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
+			pool.BalanceRune = pool.BalanceRune.Add(baseAmount)
+			pool.BalanceAsset = pool.BalanceAsset.Add(lp.PendingAsset)
+			pool.LPUnits = pool.LPUnits.Add(baseAmount)
 
-	ctx.Logger().Info("pre add liquidity", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits)
+			if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+				return ErrInternal(err, "fail to save pool")
+			}
 
-	balanceRune := pool.BalanceRune
-	balanceAsset := pool.BalanceAsset
+			lp.Units = baseAmount
+			lp.RuneDepositValue = baseAmount
+			lp.AssetDepositValue = lp.PendingAsset
+			lp.PendingAsset = cosmos.ZeroUint()
+			lp.PendingTxID = ""
+			h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
 
-	oldPoolUnits := pool.GetPoolUnits()
-	newPoolUnits, liquidityUnits, err := calculatePoolUnitsV1(oldPoolUnits, balanceRune, balanceAsset, pendingRuneAmt, pendingAssetAmt)
-	if err != nil {
-		return ErrInternal(err, "fail to calculate pool unit")
-	}
-	ctx.Logger().Info("current pool status", "pool units", newPoolUnits, "liquidity units", liquidityUnits)
-	poolRune := balanceRune.Add(pendingRuneAmt)
-	poolAsset := balanceAsset.Add(pendingAssetAmt)
-	pool.LPUnits = pool.LPUnits.Add(liquidityUnits)
-	pool.BalanceRune = poolRune
-	pool.BalanceAsset = poolAsset
-	ctx.Logger().Info("post add liquidity", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits, "add liquidity units", liquidityUnits)
-	if pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
-		return ErrInternal(err, "pool cannot have zero rune or asset balance")
-	}
-	if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
-		return ErrInternal(err, "fail to save pool")
-	}
-	if originalUnits.IsZero() && !pool.GetPoolUnits().IsZero() {
-		poolEvent := NewEventPool(pool.Asset, pool.Status)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
-			ctx.Logger().Error("fail to emit pool event", "error", err)
+			evt := NewEventAddLiquidity(msg.Asset, baseAmount, lp.RuneAddress, baseAmount, lp.AssetDepositValue, msg.Tx.ID, lp.PendingTxID, lp.AssetAddress)
+			if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+				return ErrInternal(err, "fail to emit add liquidity event")
+			}
 		}
-	}
-
-	su.Units = su.Units.Add(liquidityUnits)
-	if pool.Status == PoolAvailable {
-		if su.AssetDepositValue.IsZero() && su.RuneDepositValue.IsZero() {
-			su.RuneDepositValue = common.GetSafeShare(su.Units, pool.GetPoolUnits(), pool.BalanceRune)
-			su.AssetDepositValue = common.GetSafeShare(su.Units, pool.GetPoolUnits(), pool.BalanceAsset)
-		} else {
-			su.RuneDepositValue = su.RuneDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceRune))
-			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
-		}
-	}
-	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
-
-	// get tx hashes
-	runeTxID := msg.Tx.ID
-	assetTxID := msg.Tx.ID
-	if msg.RuneAmount.IsZero() {
-		runeTxID = su.PendingTxID
-	} else {
-		assetTxID = su.PendingTxID
-	}
-
-	evt := NewEventAddLiquidity(msg.Asset, liquidityUnits, su.RuneAddress, pendingRuneAmt, pendingAssetAmt, runeTxID, assetTxID, su.AssetAddress)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
-		return ErrInternal(err, "fail to emit add liquidity event")
 	}
 	return nil
 }

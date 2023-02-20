@@ -31,8 +31,8 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
-// ValidateBasicV90 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV90() error {
+// ValidateBasicV63 runs stateless checks on the message
+func (m *MsgAddLiquidity) ValidateBasicV63() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -67,10 +67,6 @@ func (m *MsgAddLiquidity) ValidateBasicV90() error {
 	}
 	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
-	}
-
-	if m.LiquidityAuctionTier < 1 || m.LiquidityAuctionTier > 3 {
-		m.LiquidityAuctionTier = 3
 	}
 	return nil
 }

@@ -71,6 +71,7 @@ var (
 	errInternal                       = se.Register(DefaultCodespace, CodeInternalError, "internal error")
 	errMaxWithdrawReach               = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
 	errMaxWithdrawWillBeReach         = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
+	errInvalidTier                    = se.Register(DefaultCodespace, CodeInvalidTier, "the lp's tier is not valid, it should be 1, 2 or 3")
 )
 
 // ErrInternal return an error  of errInternal with additional message

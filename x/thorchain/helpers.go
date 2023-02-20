@@ -647,10 +647,8 @@ func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
 func isLiquidityAuctionV90(ctx cosmos.Context, mgr Manager) bool {
-	laStart := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
-	laPeriod := fetchConfigInt64(ctx, mgr, constants.LiquidityAuctionPeriod)
-	laEnd := laStart + laPeriod
-	if common.BlockHeight(ctx) >= laStart && common.BlockHeight(ctx) <= laEnd {
+	liquidityAuction := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
+	if liquidityAuction > 0 && ctx.BlockHeight() <= liquidityAuction {
 		return true
 	}
 	return false
@@ -660,9 +658,13 @@ func isLiquidityAuctionV90(ctx cosmos.Context, mgr Manager) bool {
 func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
 	var withdrawDays int64
 	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
-	liquidityAuctionStart := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
 	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
 	if err != nil {
+		return false
+	}
+
+	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
+	if liquidityAuction < 1 || err != nil {
 		return false
 	}
 
@@ -677,7 +679,7 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 		return false
 	}
 
-	return common.BlockHeight(ctx) <= liquidityAuctionStart+(withdrawDays*blocksPerDay)
+	return common.BlockHeight(ctx) <= liquidityAuction+(withdrawDays*blocksPerDay)
 }
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
@@ -696,7 +698,7 @@ func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValu
 	case cv.GetInt64Value(constants.WithdrawTier3):
 		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier3)
 	default:
-		withdrawLimit = fetchConfigInt64(ctx, mgr, constants.WithdrawLimitTier3)
+		return 10000, nil
 	}
 	return withdrawLimit, nil
 }

@@ -21,6 +21,7 @@ type HandlerDonateTestHelper struct {
 	keeper.Keeper
 	failToGetPool  bool
 	failToSavePool bool
+	lps            map[common.Address]uint64
 	mimir          map[string]int64
 }
 
@@ -28,6 +29,7 @@ func NewHandlerDonateTestHelper(k keeper.Keeper) *HandlerDonateTestHelper {
 	return &HandlerDonateTestHelper{
 		Keeper: k,
 		mimir:  make(map[string]int64),
+		lps:    make(map[common.Address]uint64),
 	}
 }
 
@@ -142,22 +144,21 @@ func (HandlerDonateSuite) TestHandleMsgDonateValidation(c *C) {
 func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	w := getHandlerTestWrapper(c, 10, false, false)
 	testKeeper := NewHandlerDonateTestHelper(w.keeper)
-	testKeeper.mimir[constants.LiquidityAuction.String()] = 1
-	testKeeper.mimir[constants.LiquidityAuctionPeriod.String()] = 21 * 14400
+	testKeeper.mimir[constants.LiquidityAuction.String()] = 10 // current height
 
 	// Set pool
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
 	p.Status = PoolAvailable
-	p.BalanceRune = cosmos.NewUint(common.One)
-	p.BalanceAsset = cosmos.NewUint(common.One)
-	p.LPUnits = cosmos.NewUint(common.One)
-	p.PendingInboundAsset = cosmos.NewUint(40 * common.One)
+	p.BalanceRune = cosmos.ZeroUint()
+	p.BalanceAsset = cosmos.ZeroUint()
+	p.LPUnits = cosmos.ZeroUint()
+	p.PendingInboundAsset = cosmos.NewUint(100 * common.One)
 	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 
 	// Set LP's
-	for i := 0; i < 4; i++ {
+	for i := 1; i <= 4; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		c.Assert(testKeeper.SetNodeAccount(w.ctx, na), IsNil)
 
@@ -171,15 +172,17 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 		}
 		c.Assert(testKeeper.SetBondProviders(w.ctx, bp), IsNil)
 
-		btcLP := LiquidityProvider{
+		asset := cosmos.NewUint(uint64(i) * 10 * common.One)
+		bnbLP := LiquidityProvider{
 			Asset:        common.BNBAsset,
-			RuneAddress:  common.Address(btcProvider.BondAddress.String()),
-			AssetAddress: GetRandomBTCAddress(),
-			PendingAsset: cosmos.NewUint(10 * common.One),
+			RuneAddress:  GetRandomBaseAddress(),
+			AssetAddress: GetRandomBNBAddress(),
+			PendingAsset: asset,
 			PendingRune:  cosmos.ZeroUint(),
 			Units:        cosmos.ZeroUint(),
 		}
-		testKeeper.SetLiquidityProvider(w.ctx, btcLP)
+		testKeeper.lps[bnbLP.RuneAddress] = asset.Uint64()
+		testKeeper.SetLiquidityProvider(w.ctx, bnbLP)
 	}
 
 	lps := getLPs(c, testKeeper, w.ctx)
@@ -187,7 +190,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
 	for _, lp := range lps {
 		c.Assert(lp.PendingRune.IsZero(), Equals, true)
-		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
+		c.Assert(lp.PendingAsset.Uint64(), Equals, testKeeper.lps[lp.RuneAddress], Commentf("expected %d got %d", testKeeper.lps[lp.RuneAddress], lp.PendingAsset.Uint64()))
 		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.Units.IsZero(), Equals, true)
@@ -195,7 +198,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 
 	mgr := NewDummyMgrWithKeeper(testKeeper)
 	donateHandler := NewDonateHandler(mgr)
-	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
+	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), w.activeNodeAccount.NodeAddress)
 
 	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 	_, err = donateHandler.Run(w.ctx, msg)
@@ -207,25 +210,23 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	for _, lp := range lps {
 		c.Assert(lp.PendingRune.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.IsZero(), Equals, true)
-		c.Assert(lp.RuneDepositValue.IsZero(), Equals, false)
-		c.Assert(lp.AssetDepositValue.IsZero(), Equals, false)
-		c.Assert(lp.Units.IsZero(), Equals, false)
+		c.Assert(lp.RuneDepositValue.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
+		c.Assert(lp.AssetDepositValue.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
+		c.Assert(lp.Units.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
 	}
 
 	// Check that the pool is updated with the 10*common.One pending asset from lp
 	p, err = testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(p.LPUnits.GT(cosmos.NewUint(common.One)), Equals, true)
-	c.Assert(p.BalanceRune.GT(cosmos.NewUint(common.One)), Equals, true)
-	c.Assert(p.BalanceAsset.GT(cosmos.NewUint(common.One)), Equals, true)
-	c.Assert(p.PendingInboundAsset.Equal(cosmos.NewUint(30*common.One)), Equals, true)
+	c.Assert(p.LPUnits.Uint64(), Equals, uint64(100*common.One), Commentf("expected %d got %d", uint64(100*common.One), p.LPUnits.Uint64()))
+	c.Assert(p.BalanceRune.Uint64(), Equals, uint64(100*common.One))
+	c.Assert(p.BalanceAsset.Uint64(), Equals, uint64(100*common.One))
 }
 
 func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 	w := getHandlerTestWrapper(c, 10, false, false)
 	testKeeper := NewHandlerDonateTestHelper(w.keeper)
-	testKeeper.mimir[constants.LiquidityAuction.String()] = 1
-	testKeeper.mimir[constants.LiquidityAuctionPeriod.String()] = 21 * 14400
+	testKeeper.mimir[constants.LiquidityAuction.String()] = 19
 
 	// Set pool
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
@@ -254,7 +255,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 		c.Assert(testKeeper.SetBondProviders(w.ctx, bp), IsNil)
 
 		btcLP := LiquidityProvider{
-			Asset:           common.BNBAsset,
+			Asset:           common.BTCAsset,
 			NodeBondAddress: na.NodeAddress,
 			RuneAddress:     common.Address(btcProvider.BondAddress.String()),
 			AssetAddress:    GetRandomBTCAddress(),
@@ -278,7 +279,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 
 	mgr := NewDummyMgrWithKeeper(testKeeper)
 	donateHandler := NewDonateHandler(mgr)
-	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.NewUint(10*common.One), w.activeNodeAccount.NodeAddress)
+	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.ZeroUint(), w.activeNodeAccount.NodeAddress)
 	_, err = donateHandler.Run(w.ctx, msg)
 	c.Assert(err, IsNil)
 
