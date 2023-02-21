@@ -19,8 +19,8 @@ func (s *PreTHORNameTestSuite) TestLoadingJson(c *C) {
 
 	ctx, _ := setupKeeperForTest(c)
 	config := cosmos.GetConfig()
-	config.SetBech32PrefixForAccount("maya", "mayapub")
+	config.SetBech32PrefixForAccount("smaya", "smayapub")
 	names, err := getPreRegisterTHORNames(ctx, 100)
 	c.Assert(err, IsNil)
-	c.Check(names, HasLen, 3, Commentf("%d", len(names)))
+	c.Check(names, HasLen, 1, Commentf("%d", len(names)))
 }
