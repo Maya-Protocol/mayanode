@@ -3,7 +3,11 @@
 
 package thorchain
 
-import "gitlab.com/mayachain/thornode/common/cosmos"
+import (
+	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
+)
 
 func migrateStoreV86(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV88(ctx cosmos.Context, mgr Manager) {}
