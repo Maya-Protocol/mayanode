@@ -74,11 +74,14 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       reserve 22000000000000000
 
-      # deploy eth contract
-      deploy_eth_contract $ETH_HOST
+      # only deploy if CHAIN_ID is mayachain
+      if [ "$CHAIN_ID" = "mayachain" ]; then
+        # deploy eth contract
+        deploy_eth_contract $ETH_HOST
 
-      # deploy avax contract
-      deploy_avax_contract $AVAX_HOST
+        # deploy avax contract
+        deploy_avax_contract $AVAX_HOST
+      fi
 
       # sets hardcoded contract address for Local EVM fork testing
       # set_manual_avax_contract
