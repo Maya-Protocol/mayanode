@@ -16,6 +16,7 @@ import (
 	"gitlab.com/mayachain/thornode/cmd"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/thornode/constants"
 	"gitlab.com/mayachain/thornode/x/thorchain/keeper"
 	"gitlab.com/mayachain/thornode/x/thorchain/query"
 	"gitlab.com/mayachain/thornode/x/thorchain/types"
@@ -771,4 +772,81 @@ func (s *QuerierSuite) TestQueryVersion(c *C) {
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 	c.Assert(r.Current.String(), Equals, "4.5.6",
 		Commentf("query should use stored version"))
+ }
+
+func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
+	// Not enough argument
+	result, err := s.querier(s.ctx, []string{
+		query.QueryLiquidityAuctionTier.Key,
+		"BNB.BNB",
+	}, abci.RequestQuery{})
+
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+
+	// liquidity auction hasn't passed
+	address := GetRandomBaseAddress()
+	lp := types.LiquidityProvider{
+		Asset:                     common.BNBAsset,
+		RuneAddress:               address,
+		AssetAddress:              GetRandomBNBAddress(),
+		Units:                     cosmos.NewUint(100000),
+		WithdrawCounter:           cosmos.NewUint(0),
+		LastWithdrawCounterHeight: 0,
+	}
+	s.k.SetLiquidityProvider(s.ctx, lp)
+
+	result, err = s.querier(s.ctx, []string{
+		query.QueryLiquidityAuctionTier.Key,
+		common.BNBAsset.String(),
+		address.String(),
+	}, abci.RequestQuery{})
+
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+	var returnLATier struct {
+		Address                common.Address          `json:"address"`
+		Tier                   int64                   `json:"tier"`
+		LiquidityProvider      types.LiquidityProvider `json:"liquidity_provider"`
+		WithdrawLimitStopBlock int64                   `json:"withdraw_limit_stop_block"`
+	}
+	c.Assert(json.Unmarshal(result, &returnLATier), IsNil)
+	c.Assert(lp.Asset.Equals(common.BNBAsset), Equals, true)
+	c.Assert(int64(0), Equals, returnLATier.Tier)
+	c.Assert(lp.RuneAddress, Equals, returnLATier.Address)
+	c.Assert(lp.WithdrawCounter.Uint64(), Equals, returnLATier.LiquidityProvider.WithdrawCounter.Uint64())
+	c.Assert(lp.LastWithdrawCounterHeight, Equals, returnLATier.LiquidityProvider.LastWithdrawCounterHeight)
+	c.Assert(lp.Units.Uint64(), Equals, returnLATier.LiquidityProvider.Units.Uint64())
+	c.Assert(returnLATier.WithdrawLimitStopBlock, Equals, int64(0))
+
+	// liquidity auction
+	s.k.SetMimir(s.ctx, constants.LiquidityAuction.String(), 20)
+	lp = types.LiquidityProvider{
+		Asset:                     common.BNBAsset,
+		RuneAddress:               address,
+		AssetAddress:              GetRandomBNBAddress(),
+		Units:                     cosmos.NewUint(100000),
+		WithdrawCounter:           cosmos.NewUint(15),
+		LastWithdrawCounterHeight: 19,
+	}
+	s.k.SetLiquidityProvider(s.ctx, lp)
+	s.k.SetLiquidityAuctionTier(s.ctx, address, 1)
+	s.ctx = s.ctx.WithBlockHeight(21)
+
+	result, err = s.querier(s.ctx, []string{
+		query.QueryLiquidityAuctionTier.Key,
+		common.BNBAsset.String(),
+		address.String(),
+	}, abci.RequestQuery{})
+
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+	c.Assert(json.Unmarshal(result, &returnLATier), IsNil)
+	c.Assert(lp.Asset.Equals(common.BNBAsset), Equals, true)
+	c.Assert(int64(1), Equals, returnLATier.Tier)
+	c.Assert(lp.RuneAddress, Equals, returnLATier.Address)
+	c.Assert(lp.WithdrawCounter.Uint64(), Equals, returnLATier.LiquidityProvider.WithdrawCounter.Uint64())
+	c.Assert(lp.LastWithdrawCounterHeight, Equals, returnLATier.LiquidityProvider.LastWithdrawCounterHeight)
+	c.Assert(lp.Units.Uint64(), Equals, returnLATier.LiquidityProvider.Units.Uint64())
+	c.Assert(returnLATier.WithdrawLimitStopBlock, Equals, int64(220))
 }
