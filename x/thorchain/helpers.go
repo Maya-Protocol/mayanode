@@ -632,21 +632,8 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 	}
 }
 
-func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
-	version := mgr.GetVersion()
-
-	switch {
-	case version.GTE(semver.MustParse("1.90.0")):
-		return isLiquidityAuctionV90(ctx, mgr)
-	case version.GTE(semver.MustParse("0.1.0")):
-		return isLiquidityAuctionV1(ctx, mgr)
-	default:
-		return isLiquidityAuctionV1(ctx, mgr)
-	}
-}
-
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
-func isLiquidityAuctionV90(ctx cosmos.Context, mgr Manager) bool {
+func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
 	liquidityAuction := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
 	if liquidityAuction > 0 && ctx.BlockHeight() <= liquidityAuction {
 		return true
@@ -679,7 +666,7 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 		return false
 	}
 
-	return common.BlockHeight(ctx) <= liquidityAuction+(withdrawDays*blocksPerDay)
+	return ctx.BlockHeight() <= liquidityAuction+(withdrawDays*blocksPerDay)
 }
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier

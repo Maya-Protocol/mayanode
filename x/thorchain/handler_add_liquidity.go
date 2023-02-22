@@ -60,7 +60,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 }
 
 func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity) error {
-	if err := msg.ValidateBasicV93(); err != nil {
+	if err := msg.ValidateBasicV63(); err != nil {
 		ctx.Logger().Error(err.Error())
 		return errAddLiquidityFailValidation
 	}
@@ -746,4 +746,8 @@ func (h AddLiquidityHandler) getTotalLiquidityBase(ctx cosmos.Context) (cosmos.U
 		total = total.Add(p.BalanceRune)
 	}
 	return total, nil
+}
+
+func (h AddLiquidityHandler) needsSwap(msg MsgAddLiquidity) bool {
+	return len(msg.Tx.Coins) == 1 && !msg.Tx.Coins[0].Asset.IsNativeBase() && !msg.Asset.Equals(msg.Tx.Coins[0].Asset)
 }

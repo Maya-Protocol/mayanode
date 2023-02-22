@@ -170,7 +170,6 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	msg := NewMsgAddLiquidity(
 		tx,
 		common.BNBAsset,
-		cosmos.NewUint(100*common.One),
 		cosmos.ZeroUint(),
 		cosmos.NewUint(100*common.One),
 		runeAddr,

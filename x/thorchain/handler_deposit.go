@@ -61,10 +61,6 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	switch {
 	case version.GTE(semver.MustParse("1.90.0")):
 		return h.handleV90(ctx, msg)
-	case version.GTE(semver.MustParse("1.87.0")):
-		return h.handleV87(ctx, msg)
-	case version.GTE(semver.MustParse("0.67.0")):
-		return h.handleV67(ctx, msg)
 	default:
 		return nil, errInvalidVersion
 	}

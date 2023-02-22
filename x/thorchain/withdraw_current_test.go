@@ -372,9 +372,9 @@ func (s WithdrawSuiteV91) TestCalculateUnsake(c *C) {
 func (WithdrawSuiteV91) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress := GetRandomBASEAssetAddress()
-	ps := NewWithdrawTestKeeperV90(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV90(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
+	runeAddress := GetRandomBaseAddress()
+	ps := NewWithdrawTestKeeperV91(mgr.Keeper())
+	ps2 := getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -1072,7 +1072,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		{
 			name: "no-withdraw-limit-because-of-tier",
 			msg: MsgWithdrawLiquidity{
-				WithdrawAddress: GetRandomBASEAssetAddress(),
+				WithdrawAddress: GetRandomBaseAddress(),
 				BasisPoints:     cosmos.NewUint(100),
 				Asset:           common.BNBAsset,
 				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},

@@ -110,9 +110,9 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	var err error
 	ctx, keeper := setupKeeperForTest(c)
-	user1rune := GetRandomBASEAssetAddress()
+	user1rune := GetRandomBaseAddress()
 	user1asset := GetRandomBTCAddress()
-	user2rune := GetRandomBASEAssetAddress()
+	user2rune := GetRandomBaseAddress()
 	user2asset := GetRandomBTCAddress()
 	tx := GetRandomTx()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())

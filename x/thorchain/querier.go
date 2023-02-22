@@ -1681,7 +1681,7 @@ func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.Reque
 		return nil, fmt.Errorf("fail to liquidity auction mimir: %w", err)
 	}
 
-	height := common.BlockHeight(ctx)
+	height := ctx.BlockHeight()
 	withdrawDays := int64(0)
 	withdrawLimitStopBlock := int64(0)
 	if liquidityAuction > 0 && height > liquidityAuction {
