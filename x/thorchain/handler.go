@@ -294,10 +294,10 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 	switch m := newMsg.(type) {
 	case *MsgAddLiquidity:
 		switch {
-		case keeper.GetVersion().GTE(semver.MustParse("1.93.0")):
-			return newMsg, m.ValidateBasicV93()
-		default:
+		case keeper.GetVersion().GTE(semver.MustParse("0.63.0")):
 			return newMsg, m.ValidateBasicV63()
+		default:
+			return newMsg, m.ValidateBasic()
 		}
 	case *MsgSwap:
 		return newMsg, m.ValidateBasicV63()

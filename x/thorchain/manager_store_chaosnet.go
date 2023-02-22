@@ -8,7 +8,8 @@ import (
 	"gitlab.com/mayachain/thornode/constants"
 )
 
-func migrateStoreV86(ctx cosmos.Context, mgr *Mgrs) {}
+func migrateStoreV86(ctx cosmos.Context, mgr *Mgrs)   {}
+func migrateStoreV90(ctx cosmos.Context, mgr Manager) {}
 
 func importPreRegistrationTHORNames(ctx cosmos.Context, mgr Manager) error {
 	oneYear := fetchConfigInt64(ctx, mgr, constants.BlocksPerYear)

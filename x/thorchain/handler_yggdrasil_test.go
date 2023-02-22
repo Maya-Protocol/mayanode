@@ -261,7 +261,7 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 				c.Assert(err, IsNil)
 				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 				c.Assert(err, IsNil)
-				c.Assert(calcNodeBond.LT(expectedBond), Equals, true, Commentf("%d/%d", calcNodeBond.Uint64(), expectedBond.Uint64()))
+				c.Assert(calcNodeBond.LT(expectedBond), Equals, true, Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
 			},
 		},
 		{

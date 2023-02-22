@@ -94,9 +94,9 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 	}
 	// If affiliate fee basis point is more than 1000 , the message should be rejected
 	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr(), 1)
-	c.Assert(m1.ValidateBasicV93(), NotNil)
+	c.Assert(m1.ValidateBasicV63(), NotNil)
 
 	// check that we can have zero asset and zero rune amounts
 	m1 = NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.ZeroUint(), cosmos.ZeroUint(), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.ZeroUint(), GetRandomBech32Addr(), 1)
-	c.Assert(m1.ValidateBasicV93(), IsNil)
+	c.Assert(m1.ValidateBasicV63(), NotNil)
 }

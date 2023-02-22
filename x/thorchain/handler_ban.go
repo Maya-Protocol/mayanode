@@ -122,14 +122,15 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		if slashAmount.GT(bannerBond) {
 			slashAmount = bannerBond
 		}
-		if err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount); err != nil {
+    slashedAmount, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
+    if err != nil {
 			return nil, err
 		}
 
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.FromAddress = banner.BondAddress
-		bondEvent := NewEventBond(slashAmount, BondCost, tx)
+		bondEvent := NewEventBond(slashedAmount, BondCost, tx)
 		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 			return nil, fmt.Errorf("fail to emit bond event: %w", err)
 		}

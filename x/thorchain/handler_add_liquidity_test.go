@@ -25,6 +25,8 @@ type MockAddLiquidityKeeper struct {
 	lp                    LiquidityProvider
 	pol                   ProtocolOwnedLiquidity
 	polAddress            common.Address
+	tier                  int64
+	mimir                 map[string]int64
 }
 
 func (m *MockAddLiquidityKeeper) PoolExist(_ cosmos.Context, asset common.Asset) bool {
@@ -83,6 +85,15 @@ func (m *MockAddLiquidityKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, 
 	return []LiquidityProvider{m.lp}, nil
 }
 
+func (m *MockAddLiquidityKeeper) GetLiquidityAuctionTier(_ cosmos.Context, _ common.Address) (int64, error) {
+	return m.tier, nil
+}
+
+func (m *MockAddLiquidityKeeper) SetLiquidityAuctionTier(_ cosmos.Context, _ common.Address, tier int64) error {
+	m.tier = tier
+	return nil
+}
+
 func (m *MockAddLiquidityKeeper) SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) {
 	m.lp = lp
 }
@@ -100,6 +111,10 @@ func (m *MockAddLiquidityKeeper) GetLiquidityProviderIterator(ctx cosmos.Context
 	iter := keeper.NewDummyIterator()
 	iter.AddItem([]byte("key"), m.Cdc().MustMarshal(&m.lp))
 	return iter
+}
+
+func (m *MockAddLiquidityKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+	return m.mimir[key], nil
 }
 
 type MockConstant struct {
@@ -135,6 +150,10 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 		},
 		pol:        NewProtocolOwnedLiquidity(),
 		polAddress: runeAddr,
+		mimir: map[string]int64{
+			constants.LiquidityAuction.String(): 21 * 14400,
+		},
+		tier: 3,
 	}
 	mgr.K = k
 	// happy path
@@ -151,21 +170,23 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	msg := NewMsgAddLiquidity(
 		tx,
 		common.BNBAsset,
-		cosmos.NewUint(100*common.One),
 		cosmos.ZeroUint(),
+		cosmos.NewUint(100*common.One),
 		runeAddr,
 		bnbAddr,
 		common.NoAddress, cosmos.ZeroUint(),
-		activeNodeAccount.NodeAddress, 1)
+		activeNodeAccount.NodeAddress, 2)
 	_, err = addHandler.Run(ctx, msg)
 	c.Assert(err, IsNil)
 
 	midLiquidityPool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(midLiquidityPool.PendingInboundRune.String(), Equals, "10000000000")
+	c.Assert(midLiquidityPool.PendingInboundAsset.String(), Equals, "10000000000")
+	c.Assert(k.tier, Equals, int64(2))
 
-	msg.RuneAmount = cosmos.ZeroUint()
-	msg.AssetAmount = cosmos.NewUint(100 * common.One)
+	msg.AssetAmount = cosmos.ZeroUint()
+	msg.RuneAmount = cosmos.NewUint(100 * common.One)
+	msg.LiquidityAuctionTier = 1
 	_, err = addHandler.Run(ctx, msg)
 	c.Assert(err, IsNil)
 
@@ -175,10 +196,40 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	c.Assert(postLiquidityPool.BalanceRune.String(), Equals, "10000000000")
 	c.Assert(postLiquidityPool.PendingInboundAsset.String(), Equals, "0")
 	c.Assert(postLiquidityPool.PendingInboundRune.String(), Equals, "0")
+	c.Assert(k.tier, Equals, int64(2))
 
+	// test liquidity auction tier should be changed
+	k.tier = 2
+	k.lp.Units = cosmos.ZeroUint()
+	k.lp.RuneDepositValue = cosmos.ZeroUint()
+	k.lp.AssetDepositValue = cosmos.ZeroUint()
+	msg.LiquidityAuctionTier = 1
+	msg.RuneAmount = cosmos.ZeroUint()
+	msg.AssetAmount = cosmos.NewUint(100 * common.One)
+
+	_, err = addHandler.Run(ctx, msg)
 	pol, err := mgr.Keeper().GetPOL(ctx)
+	midLiquidityPool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Assert(midLiquidityPool.PendingInboundAsset.String(), Equals, "10000000000")
+	c.Assert(k.tier, Equals, int64(1))
+
+	// test liquidity auction tier not set when not in la
+	k.mimir[constants.LiquidityAuction.String()] = 0
+	k.tier = 0
+	k.lp.Units = cosmos.ZeroUint()
+	k.lp.RuneDepositValue = cosmos.ZeroUint()
+	k.lp.AssetDepositValue = cosmos.ZeroUint()
+	msg.LiquidityAuctionTier = 0
+	msg.RuneAmount = cosmos.ZeroUint()
+	msg.AssetAmount = cosmos.NewUint(100 * common.One)
+
+	_, err = addHandler.Run(ctx, msg)
+	midLiquidityPool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	c.Check(pol.RuneDeposited.Uint64(), Equals, uint64(100*common.One))
+	c.Assert(midLiquidityPool.PendingInboundAsset.String(), Equals, "20000000000")
+	c.Assert(k.tier, Equals, int64(0))
 }
 
 func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNewPool(c *C) {

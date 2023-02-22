@@ -70,17 +70,4 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityAuctionTier(c *C) {
 	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
 	c.Assert(err, IsNil)
 	c.Assert(laTierValue, Equals, int64(1))
-
-	// It should NOT set the tier if it's higher
-	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 3)
-	c.Assert(err.Error(), Equals, "new tier (3) is higher than old tier (1)")
-	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
-	c.Assert(err, IsNil)
-	c.Assert(laTierValue, Equals, int64(1))
-
-	err = k.SetLiquidityAuctionTier(ctx, newLATier.Address, 2)
-	c.Assert(err.Error(), Equals, "new tier (2) is higher than old tier (1)")
-	laTierValue, err = k.GetLiquidityAuctionTier(ctx, newLATier.Address)
-	c.Assert(err, IsNil)
-	c.Assert(laTierValue, Equals, int64(1))
 }

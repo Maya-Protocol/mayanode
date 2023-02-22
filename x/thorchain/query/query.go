@@ -74,7 +74,7 @@ var (
 	QueryTssKeygenMetrics         = Query{Key: "tss_keygen_metric", EndpointTemplate: "/%s/metric/keygen/{%s}"}
 	QueryTssMetrics               = Query{Key: "tss_metric", EndpointTemplate: "/%s/metrics"}
 	QueryTHORName                 = Query{Key: "thorname", EndpointTemplate: "/%s/thorname/{%s}"}
-	QueryLiquidityAuctionTier     = Query{Key: "la_tier", EndpointTemplate: "/%s/liquidity_auction_tier/{%s}"}
+	QueryLiquidityAuctionTier     = Query{Key: "la_tier", EndpointTemplate: "/%s/liquidity_auction_tier/{%s}/{%s}"}
 )
 
 // Queries all queries

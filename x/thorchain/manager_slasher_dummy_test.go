@@ -6,6 +6,7 @@ import (
 	"gitlab.com/mayachain/thornode/common"
 	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/thornode/x/thorchain/types"
 )
 
 type DummySlasher struct {
@@ -41,8 +42,8 @@ func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 	return errKaboom
 }
 
-func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, runes cosmos.Uint) error {
-	return errKaboom
+func (d DummySlasher) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
+	return cosmos.ZeroUint(), []types.PoolAmt{}, errKaboom
 }
 
 func (d DummySlasher) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {

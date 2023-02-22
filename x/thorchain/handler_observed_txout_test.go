@@ -468,7 +468,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 
 	// make sure the coin has been subtract from the vault
 	c.Check(ygg.Coins.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(9999962500)), Equals, true, Commentf("%d", ygg.Coins.GetCoin(common.BNBAsset).Amount.Uint64()))
-	c.Assert(keeper.lp.Units.LT(lpUnits), Equals, true, Commentf("%d", keeper.lp.Units.Uint64()))
+	c.Assert(keeper.lp.Units.LT(lpUnits), Equals, true)
 }
 
 type HandlerObservedTxOutTestHelper struct {

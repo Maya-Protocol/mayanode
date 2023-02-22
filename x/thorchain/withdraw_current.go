@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 	"gitlab.com/mayachain/thornode/constants"
@@ -40,13 +41,24 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	fLiquidityProviderUnit := lp.Units
 	if lp.Units.IsZero() {
 		if !lp.PendingRune.IsZero() || !lp.PendingAsset.IsZero() {
+			if isLiquidityAuction(ctx, mgr) {
+				tier1 := mgr.GetConstants().GetInt64Value(constants.WithdrawTier1)
+				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.RuneAddress)
+				if err != nil {
+					ctx.Logger().Error("fail to get liquidity auction tier", "error", err)
+				}
+
+				if tier == tier1 {
+					return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("tier1 cannot withdraw during liquidity auction")
+				}
+			}
+
 			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
 			pool.PendingInboundRune = common.SafeSub(pool.PendingInboundRune, lp.PendingRune)
 			pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
 			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to save pool pending inbound funds", "error", err)
 			}
-			// remove lp
 
 			return lp.PendingRune, cosmos.RoundToDecimal(lp.PendingAsset, pool.Decimals), cosmos.ZeroUint(), lp.Units, cosmos.ZeroUint(), nil
 		}
@@ -315,7 +327,7 @@ func calcImpLossProtectionAmtV1(ctx cosmos.Context, lastDepositHeight, target in
 
 func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
 	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
-	if !isWithDrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
+	if !isWithinWithdrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
 		return lp, nil
 	}
 
@@ -340,7 +352,7 @@ func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidit
 	}
 
 	// Check limit
-	if !lp.WithdrawCounter.LT(cosmos.NewUint((uint64)(withdrawLimit))) {
+	if lp.WithdrawCounter.GTE(sdk.NewUint((uint64)(withdrawLimit))) {
 		return lp, errMaxWithdrawReach
 	}
 	if addRune.GT(cosmos.NewUint((uint64)(withdrawLimit))) {

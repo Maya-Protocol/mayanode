@@ -24,6 +24,7 @@ type WithdrawTestKeeperV91 struct {
 	store       map[string]interface{}
 	networkFees map[common.Chain]NetworkFee
 	keeper      keeper.Keeper
+	mimir       map[string]int64
 }
 
 // this one has an extra liquidity provider already set
@@ -59,6 +60,7 @@ func NewWithdrawTestKeeperV91(keeper keeper.Keeper) *WithdrawTestKeeperV91 {
 		keeper:      keeper,
 		store:       make(map[string]interface{}),
 		networkFees: make(map[common.Chain]NetworkFee),
+		// mimir:       make(map[string]int64),
 	}
 }
 
@@ -372,7 +374,7 @@ func (WithdrawSuiteV91) TestWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBaseAddress()
 	ps := NewWithdrawTestKeeperV91(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), runeAddress, 0, cosmos.ZeroUint())
+	ps2 := getWithdrawTestKeeperV91(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -675,6 +677,9 @@ func (s *WithdrawSuiteV91) TestWithdrawWithImpermanentLossProtection(c *C) {
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	v := GetCurrentVersion()
 	constantAccessor := constants.GetConstantValues(v)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier1.String(), 1)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier2.String(), 1)
+	mgr.Keeper().SetMimir(ctx, constants.WithdrawDaysTier3.String(), 1)
 	addHandler := NewAddLiquidityHandler(mgr)
 	// add some liquidity
 	// add some liquidity
@@ -953,6 +958,7 @@ func (s WithdrawSuiteV91) TestAssetToWithdrawV91(c *C) {
 
 func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
+
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	testCases := []struct {
 		name                string
@@ -1064,6 +1070,19 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 			lpTier:              3,
 		},
 		{
+			name: "no-withdraw-limit-because-of-tier",
+			msg: MsgWithdrawLiquidity{
+				WithdrawAddress: GetRandomBaseAddress(),
+				BasisPoints:     cosmos.NewUint(100),
+				Asset:           common.BNBAsset,
+				Tx:              common.Tx{ID: "28B40BF105A112389A339A64BD1A042E6140DC9082C679586C6CF493A9FDE3FE"},
+				Signer:          accountAddr,
+			},
+			expectedToBeLimited: false,
+			expectedError:       nil,
+			lpTier:              0,
+		},
+		{
 			name: "reset-counter-after-24-hrs",
 			msg: MsgWithdrawLiquidity{
 				WithdrawAddress: GetRandomBaseAddress(),
@@ -1087,6 +1106,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
 		}
+		mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 18)
 
 		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
 		c.Assert(err, IsNil)

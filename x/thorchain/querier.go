@@ -1647,20 +1647,68 @@ func queryTssMetric(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 // queryLiquidityAuctionTier
 func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	if len(path) < 1 {
+	if len(path) < 2 {
 		return nil, errors.New("address not provided")
 	}
-	addr, err := common.NewAddress(path[0])
+
+	asset, err := common.NewAsset(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to get parse asset", "error", err)
+		return nil, fmt.Errorf("fail to parse asset: %w", err)
+	}
+
+	addr, err := common.NewAddress(path[1])
 	if err != nil {
 		ctx.Logger().Error("fail to get parse address", "error", err)
 		return nil, fmt.Errorf("fail to parse address: %w", err)
 	}
+
 	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
 	if err != nil {
 		ctx.Logger().Error("fail to get tier", "error", err)
 		return nil, fmt.Errorf("fail to tier: %w", err)
 	}
-	res, err := json.MarshalIndent(tier, "", "	")
+
+	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, asset, addr)
+	if err != nil {
+		ctx.Logger().Error("fail to get liquidity provider", "error", err)
+		return nil, fmt.Errorf("fail to liquidity provider: %w", err)
+	}
+
+	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
+	if err != nil {
+		ctx.Logger().Error("fail to get liquidity auction mimir", "error", err)
+		return nil, fmt.Errorf("fail to liquidity auction mimir: %w", err)
+	}
+
+	height := ctx.BlockHeight()
+	withdrawDays := int64(0)
+	withdrawLimitStopBlock := int64(0)
+	if liquidityAuction > 0 && height > liquidityAuction {
+		switch tier {
+		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
+			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
+		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
+			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier2)
+		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
+			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier3)
+		}
+		withdrawLimitStopBlock = liquidityAuction + withdrawDays
+	}
+
+	m := struct {
+		Address                common.Address          `json:"address"`
+		Tier                   int64                   `json:"tier"`
+		LiquidityProvider      types.LiquidityProvider `json:"liquidity_provider"`
+		WithdrawLimitStopBlock int64                   `json:"withdraw_limit_stop_block"`
+	}{
+		Address:                addr,
+		Tier:                   tier,
+		LiquidityProvider:      lp,
+		WithdrawLimitStopBlock: withdrawLimitStopBlock,
+	}
+
+	res, err := json.MarshalIndent(m, "", "	")
 	if err != nil {
 		ctx.Logger().Error("fail to marshal tier to json", "error", err)
 		return nil, fmt.Errorf("fail to marshal tier to json: %w", err)

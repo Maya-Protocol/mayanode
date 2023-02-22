@@ -226,13 +226,14 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionSize:    1,
 		TransactionFeeRate: 2_000000,
 	})
+
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")
 	return ctx, k
 }
 
 func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, na NodeAccount, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
-	pk := GetRandomPubKey()
+	pk := na.PubKeySet.Secp256k1
 	assetAddr, err := pk.GetAddress(asset.GetChain())
 	c.Assert(err, IsNil)
 	lp := LiquidityProvider{
@@ -241,6 +242,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 		AssetAddress:    assetAddr,
 		Units:           bond,
 		NodeBondAddress: na.NodeAddress,
+    LastAddHeight: 1,
 	}
 	k.SetLiquidityProvider(ctx, lp)
 	pool, err := k.GetPool(ctx, asset)

@@ -388,7 +388,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
-	lp, _ := SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, naDisabled.BondAddress, naDisabled, bond)
+	lp, _ := SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.ETHAsset, naDisabled.BondAddress, naDisabled, bond)
 	naDisabled.RequestedToLeave = true
 	acc, err := lp.RuneAddress.AccAddress()
 	c.Assert(err, IsNil)
