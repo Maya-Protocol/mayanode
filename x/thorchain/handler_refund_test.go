@@ -330,14 +330,14 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BTCAsset, cosmos.NewUint(2*common.One)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(2*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19699943800)
+	expectedBond := cosmos.NewUint(19699943750)
 	// valid refund message, with event, with txout
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -358,15 +358,14 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSla
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BTCAsset, cosmos.NewUint(1*common.One)),
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(2*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19699943800)
+	expectedBond := cosmos.NewUint(19699943750)
 	// slash one BNB and one rune
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -385,8 +384,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BTCAsset, cosmos.NewUint(1*common.One)),
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(2*common.One)),
 		},
 		Memo:        NewRefundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
@@ -394,7 +392,7 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
-	expectedBond := cosmos.NewUint(19699943800)
+	expectedBond := cosmos.NewUint(19699943750)
 
 	// expected 0.5 slashed RUNE be added to reserve
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
@@ -410,9 +408,11 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 	c.Assert(err, IsNil)
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 
-	// Balance shouldn't change
+	// Balance should change due to subsidizing
 	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(100*common.One)), Equals, true, Commentf("expect %s, got %s", cosmos.NewUint(100*common.One), pool.BalanceRune))
-	c.Assert(pool.BalanceAsset.Equal(cosmos.NewUint(100*common.One)), Equals, true, Commentf("expected %s, got %s", poolBNB, pool.BalanceAsset))
+	expectedRuneBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(2 * common.One)).Add(BNBGasFeeSingleton[0].Amount)
+	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(2 * common.One).Add(BNBGasFeeSingleton[0].Amount))
+	c.Assert(pool.BalanceRune.Uint64(), Equals, expectedRuneBalance.Uint64(), Commentf("expect %s, got %s", expectedRuneBalance.Uint64(), pool.BalanceRune.Uint64()))
+	c.Assert(pool.BalanceAsset.Uint64(), Equals, expectedAssetBalance.Uint64(), Commentf("expected %s, got %s", poolBNB, pool.BalanceAsset))
 }

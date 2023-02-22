@@ -63,7 +63,7 @@ func (h ConsolidateHandler) slashV96(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
-	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr, true)
 }
 
 func (h ConsolidateHandler) handle(ctx cosmos.Context, msg MsgConsolidate) (*cosmos.Result, error) {

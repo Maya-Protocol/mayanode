@@ -29,7 +29,7 @@ const (
 	SetMimirEventType          = "set_mimir"
 	SetNodeMimirEventType      = "set_node_mimir"
 	SlashEventType             = "slash"
-  SlashLiquidityEventType    = "slash_liquidity"
+	SlashLiquidityEventType    = "slash_liquidity"
 	SlashPointEventType        = "slash_points"
 	SwapEventType              = "swap"
 	SwitchEventType            = "switch"
@@ -410,7 +410,7 @@ func (m *EventSecurity) Events() (cosmos.Events, error) {
 // NewEventSlash create a new slash event
 func NewEventSlash(pool common.Asset, slash []PoolAmt) *EventSlash {
 	return &EventSlash{
-		Pool: pool,
+		Pool:        pool,
 		SlashAmount: slash,
 	}
 }
@@ -433,10 +433,10 @@ func (m *EventSlash) Events() (cosmos.Events, error) {
 // NewEventSlashLiquidity create a new slash event
 func NewEventSlashLiquidity(na cosmos.AccAddress, asset common.Asset, address common.Address, lpUnits cosmos.Uint) *EventSlashLiquidity {
 	return &EventSlashLiquidity{
-    NodeBondAddress: na,
-    Asset: asset,
-    Address: address,
-    LpUnits: lpUnits,
+		NodeBondAddress: na,
+		Asset:           asset,
+		Address:         address,
+		LpUnits:         lpUnits,
 	}
 }
 
@@ -449,9 +449,9 @@ func (m *EventSlashLiquidity) Type() string {
 func (m *EventSlashLiquidity) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("bond_address", m.NodeBondAddress.String()),
-			cosmos.NewAttribute("lp_address", m.Address.String()),
-			cosmos.NewAttribute("asset", m.Asset.String()),
-			cosmos.NewAttribute("lp_units", m.LpUnits.String()),
+		cosmos.NewAttribute("lp_address", m.Address.String()),
+		cosmos.NewAttribute("asset", m.Asset.String()),
+		cosmos.NewAttribute("lp_units", m.LpUnits.String()),
 	)
 	return cosmos.Events{evt}, nil
 }
@@ -484,7 +484,6 @@ func (m *EventErrata) Events() (cosmos.Events, error) {
 	}
 	return events, nil
 }
-
 
 // NewEventFee create a new EventFee
 func NewEventFee(txID common.TxID, fee common.Fee, synthUnits cosmos.Uint) *EventFee {

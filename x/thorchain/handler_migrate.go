@@ -72,7 +72,7 @@ func (h MigrateHandler) slashV96(ctx cosmos.Context, tx ObservedTx) error {
 		telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 	}))
 
-	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr)
+	return h.mgr.Slasher().SlashVaultToLP(ctx, tx.ObservedPubKey, toSlash, h.mgr, true)
 }
 
 func (h MigrateHandler) handleV96(ctx cosmos.Context, msg MsgMigrate) (*cosmos.Result, error) {

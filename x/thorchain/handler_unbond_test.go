@@ -67,7 +67,7 @@ func (d BlankSlasherManager) SlashVault(ctx cosmos.Context, vaultPK common.PubKe
 	return nil
 }
 
-func (d BlankSlasherManager) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+func (d BlankSlasherManager) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
 	return nil
 }
 

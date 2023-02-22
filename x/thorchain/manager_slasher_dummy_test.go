@@ -38,7 +38,7 @@ func (d DummySlasher) SlashVault(ctx cosmos.Context, vaultPK common.PubKey, coin
 	return errKaboom
 }
 
-func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+func (d DummySlasher) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
 	return errKaboom
 }
 

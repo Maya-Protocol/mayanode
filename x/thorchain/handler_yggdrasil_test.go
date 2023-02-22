@@ -238,7 +238,6 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 				fromAddr, _ := helper.yggVault.PubKey.GetAddress(common.BTCChain)
 				coins := common.Coins{
 					common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One)),
-					common.NewCoin(common.BaseAsset(), cosmos.NewUint(common.One)),
 				}
 				tx := common.Tx{
 					ID:          GetRandomTxHash(),
@@ -256,12 +255,12 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 			},
 			expectedResult: nil,
 			validator: func(helper yggdrasilHandlerTestHelper, msg cosmos.Msg, result *cosmos.Result, c *C) {
-				expectedBond := cosmos.NewUint(200 * common.One)
+				expectedBond := cosmos.NewUint(19895469641)
 				na, err := helper.keeper.GetNodeAccountByPubKey(helper.ctx, helper.yggVault.PubKey)
 				c.Assert(err, IsNil)
 				calcNodeBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 				c.Assert(err, IsNil)
-				c.Assert(calcNodeBond.LT(expectedBond), Equals, true, Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
+				c.Assert(calcNodeBond.Uint64(), Equals, expectedBond.Uint64(), Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
 			},
 		},
 		{

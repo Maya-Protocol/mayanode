@@ -136,16 +136,37 @@ func (k *TestRagnarokKeeperHappyPath) GetBondProviders(ctx cosmos.Context, add c
 	return k.bp, nil
 }
 
-func (k *TestRagnarokKeeperHappyPath) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
-	k.lp = lp
+func (k *TestRagnarokKeeperHappyPath) SetLiquidityProviders(_ cosmos.Context, lps LiquidityProviders) {
+	for _, lp := range lps {
+		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+			k.lp = lp
+			return
+		}
+	}
 }
 
 func (k *TestRagnarokKeeperHappyPath) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
-	return k.lp, nil
+	if k.lp.RuneAddress.Equals(addr) {
+		return k.lp, nil
+	}
+	return LiquidityProvider{
+		Asset:        k.lp.Asset,
+		RuneAddress:  GetRandomBaseAddress(),
+		AssetAddress: GetRandomBNBAddress(),
+		Units:        cosmos.ZeroUint(),
+	}, nil
 }
 
 func (k *TestRagnarokKeeperHappyPath) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
 	return LiquidityProviders{k.lp}, nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) GetModuleAddress(module string) (common.Address, error) {
+	return GetRandomBaseAddress(), nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
+	return NodeAccounts{k.activeNodeAccount}, nil
 }
 
 func (HandlerRagnarokSuite) TestRagnarokHappyPath(c *C) {
@@ -262,5 +283,6 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	msgRagnarok := NewMsgRagnarok(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handle(ctx, *msgRagnarok)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999942200)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(9999942214), keeper.lp.Units))
+	expectedUnits := cosmos.NewUint(9999942214)
+	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
 }

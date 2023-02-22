@@ -183,9 +183,9 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	ctx = ctx.WithBlockHeight(1023)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	// pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	// pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	// pool.LPUnits = pool.BalanceRune
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = pool.BalanceRune
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
@@ -228,7 +228,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
 	c.Assert(err, IsNil)
-	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	bp := NewBondProviders(nodeAccount.NodeAddress)
 	acc, err := nodeAccount.BondAddress.AccAddress()
 	c.Assert(err, IsNil)
@@ -403,7 +403,7 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19999943800)
+	expectedBond := cosmos.NewUint(19999943750)
 	// valid outbound message, with event, with txout
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -431,7 +431,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldB
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19849943800)
+	expectedBond := cosmos.NewUint(19849943750)
 	// slash one BNB, and one rune
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -450,7 +450,6 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BTCAsset, cosmos.NewUint(1*common.One)),
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(1*common.One)),
 		},
 		Memo:        NewOutboundMemo(helper.inboundTx.Tx.ID).String(),
@@ -459,7 +458,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
-	expectedBond := cosmos.NewUint(19849943800)
+	expectedBond := cosmos.NewUint(19849943750)
 
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
@@ -476,8 +475,10 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 	// Balance shouldn't change
 	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(100*common.One)), Equals, true, Commentf("expect %s, got %s", cosmos.NewUint(100*common.One), pool.BalanceRune))
-	c.Assert(pool.BalanceAsset.Equal(cosmos.NewUint(100*common.One)), Equals, true, Commentf("expected %s, got %s", cosmos.NewUint(100*common.One), pool.BalanceAsset))
+	expectedBaseBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(1*common.One + 37500))
+	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(1*common.One + 37500))
+	c.Assert(pool.BalanceRune.Equal(expectedBaseBalance), Equals, true, Commentf("expect %s, got %s", expectedBaseBalance, pool.BalanceRune))
+	c.Assert(pool.BalanceAsset.Equal(expectedAssetBalance), Equals, true, Commentf("expected %s, got %s", expectedAssetBalance, pool.BalanceAsset))
 }
 
 func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasShouldSlash(c *C) {

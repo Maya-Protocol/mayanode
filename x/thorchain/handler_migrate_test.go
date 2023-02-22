@@ -142,6 +142,23 @@ func (k *TestMigrateKeeperHappyPath) GetLiquidityProviderByAssets(_ cosmos.Conte
 	return LiquidityProviders{k.lp}, nil
 }
 
+func (k *TestMigrateKeeperHappyPath) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
+	for _, lp := range lps {
+		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+			k.lp = lp
+			return
+		}
+	}
+}
+
+func (k *TestMigrateKeeperHappyPath) GetModuleAddress(module string) (common.Address, error) {
+	return GetRandomBaseAddress(), nil
+}
+
+func (k *TestMigrateKeeperHappyPath) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
+	return NodeAccounts{k.activeNodeAccount}, nil
+}
+
 func (HandlerMigrateSuite) TestMigrateHappyPath(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	retireVault := GetRandomVault()
@@ -247,7 +264,8 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	msgMigrate := NewMsgMigrate(tx, 1, keeper.activeNodeAccount.NodeAddress)
 	_, err = handler.handleV96(ctx, *msgMigrate)
 	c.Assert(err, IsNil)
-	c.Assert(keeper.lp.Units.Equal(cosmos.NewUint(9999998500)), Equals, true, Commentf("%s", keeper.lp.Units.String()))
+	expectedUnits := cosmos.NewUint(9999998464)
+	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
 }
 
 func (HandlerMigrateSuite) TestHandlerMigrateValidation(c *C) {

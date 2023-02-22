@@ -136,16 +136,21 @@ func (k *TestBanKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvi
 }
 
 func (k *TestBanKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
-	if k.lp1.RuneAddress.Equals(addr) {
+	// change to switch
+	switch addr {
+	case k.lp1.RuneAddress:
 		return k.lp1, nil
-	}
-	if k.lp2.RuneAddress.Equals(addr) {
+	case k.lp2.RuneAddress:
 		return k.lp2, nil
-	}
-	if k.lp3.RuneAddress.Equals(addr) {
+	case k.lp3.RuneAddress:
 		return k.lp3, nil
+	default:
+		return LiquidityProvider{
+			RuneAddress: addr,
+			Asset:       asset,
+			Units:       cosmos.ZeroUint(),
+		}, nil
 	}
-	return LiquidityProvider{}, nil
 }
 
 func (k *TestBanKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
@@ -159,6 +164,23 @@ func (k *TestBanKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets co
 		return LiquidityProviders{k.lp3}, nil
 	}
 	return LiquidityProviders{}, nil
+}
+
+func (k *TestBanKeeper) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
+	for _, lp := range lps {
+		switch lp.RuneAddress {
+		case k.lp1.RuneAddress:
+			k.lp1 = lp
+		case k.lp2.RuneAddress:
+			k.lp2 = lp
+		case k.lp3.RuneAddress:
+			k.lp3 = lp
+		}
+	}
+}
+
+func (k *TestBanKeeper) GetModuleAddress(module string) (common.Address, error) {
+	return GetRandomBaseAddress(), nil
 }
 
 func (k *TestBanKeeper) GetPool(_ cosmos.Context, _ common.Asset) (Pool, error) {
@@ -298,6 +320,7 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 
 type TestBanKeeperHelper struct {
 	keeper.Keeper
+	banner                     NodeAccount
 	toBanNodeAddr              cosmos.AccAddress
 	bannerNodeAddr             cosmos.AccAddress
 	failToGetToBanAddr         bool
@@ -365,9 +388,6 @@ func (k *TestBanKeeperHelper) SetNodeAccount(ctx cosmos.Context, na NodeAccount)
 }
 
 func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
-	toBanAddr := GetRandomBech32Addr()
-	banner := GetRandomValidatorNode(NodeActive)
-	bannerNodeAddr := banner.NodeAddress
 	testCases := []struct {
 		name              string
 		messageProvider   func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg
@@ -411,7 +431,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 			name: "fail to get to ban node account should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
 				helper.failToGetToBanAddr = true
-				return NewMsgBan(toBanAddr, bannerNodeAddr)
+				return NewMsgBan(helper.toBanNodeAddr, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -422,7 +442,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 		{
 			name: "to ban node account is not valid should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
-				return NewMsgBan(toBanAddr, bannerNodeAddr)
+				return NewMsgBan(helper.toBanNodeAddr, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -435,7 +455,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				na := GetRandomValidatorNode(NodeActive)
 				na.ForcedToLeave = true
 				c.Assert(helper.SetNodeAccount(ctx, na), IsNil)
-				return NewMsgBan(na.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(na.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, IsNil, Commentf(name))
@@ -445,9 +465,9 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 		{
 			name: "ban an not active account should return an error",
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
-				na := GetRandomValidatorNode(NodeDisabled)
+				na := GetRandomValidatorNode(NodeReady)
 				c.Assert(helper.SetNodeAccount(ctx, na), IsNil)
-				return NewMsgBan(na.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(GetRandomValidatorNode(NodeActive).NodeAddress, na.NodeAddress)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -459,10 +479,10 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 			messageProvider: func(ctx cosmos.Context, helper *TestBanKeeperHelper) cosmos.Msg {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
-				newBanner := banner
+				newBanner := helper.banner
 				newBanner.BondAddress = common.NoAddress
 				c.Assert(helper.SetNodeAccount(ctx, newBanner), IsNil)
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -475,7 +495,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
 				helper.failToListActiveValidators = true
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -488,7 +508,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
 				helper.failToGetBanVoter = true
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -501,7 +521,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
 				helper.failToGetNetwork = true
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -515,7 +535,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
 				helper.failToSetNetwork = true
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -529,7 +549,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				toBanAcct := GetRandomValidatorNode(NodeActive)
 				c.Assert(helper.SetNodeAccount(ctx, toBanAcct), IsNil)
 				helper.failToSaveBanner = true
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -548,7 +568,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				voter.Sign(activeNode.NodeAddress)
 				voter.BlockHeight = ctx.BlockHeight()
 				helper.SetBanVoter(ctx, voter)
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, IsNil, Commentf(name))
@@ -567,7 +587,7 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 				helper.SetBanVoter(ctx, voter)
 				helper.failToSaveToBan = true
 				helper.toBanNodeAddr = toBanAcct.NodeAddress
-				return NewMsgBan(toBanAcct.NodeAddress, bannerNodeAddr)
+				return NewMsgBan(toBanAcct.NodeAddress, helper.bannerNodeAddr)
 			},
 			validator: func(c *C, result *cosmos.Result, err error, helper *TestBanKeeperHelper, name string) {
 				c.Check(err, NotNil, Commentf(name))
@@ -584,8 +604,12 @@ func (s *HandlerBanSuite) TestBanHandlerValidation(c *C) {
 		}
 		for _, ver := range versions {
 			ctx, mgr := setupManagerForTest(c)
+			toBanAddr := GetRandomBech32Addr()
+			banner := GetRandomValidatorNode(NodeActive)
+			bannerNodeAddr := banner.NodeAddress
 			c.Assert(mgr.Keeper().SetNodeAccount(ctx, banner), IsNil)
 			helper := NewTestBanKeeperHelper(mgr.Keeper())
+			helper.banner = banner
 			helper.toBanNodeAddr = toBanAddr
 			helper.bannerNodeAddr = bannerNodeAddr
 			mgr.K = helper

@@ -233,7 +233,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	c.Assert(subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, totalRuneStolen, slashAmt, mgr), IsNil)
 
 	bnbStolen := ygg.GetCoin(common.BNBAsset).Amount
-  // we're really only adding 1/2 of the stolen BNB to the BNB pool, the other half is withdrawn
+	// we're really only adding 1/2 of the stolen BNB to the BNB pool, the other half is withdrawn
 	amountBNBForBNBPool := poolBNB.AssetValueInRune(bnbStolen).QuoUint64(2)
 	runeBNB := poolBNB.BalanceRune.Add(amountBNBForBNBPool).SubUint64(353808)
 	bnbPoolAsset := poolBNB.BalanceAsset.Sub(cosmos.NewUint(common.One))
@@ -263,7 +263,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	poolsAfterSlash := runeBNB.Add(runeTCAN).Add(runeBTC)
 
 	// subsidized BASE should move from reserve to asgard
-  // FIXME
+	// FIXME
 	c.Assert(poolsAfterSlash.Sub(poolsBeforeSlash).SubUint64(1).Uint64(), Equals, asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Commentf("expected %d, got %d", poolsAfterSlash.Sub(poolsBeforeSlash).Uint64(), asgardAfterSlash.Sub(asgardBeforeSlash).Uint64()))
 	c.Assert(asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), Equals, reserveBeforeSlash.Sub(reserveAfterSlash).Uint64(), Commentf("expected %d, got %d", asgardAfterSlash.Sub(asgardBeforeSlash).Uint64(), reserveBeforeSlash.Sub(reserveAfterSlash).Uint64()))
 
@@ -1385,7 +1385,7 @@ func (HandlerSuite) TestIsSignedByActiveNodeAccounts(c *C) {
 	r = isSignedByActiveNodeAccounts(ctx, mgr.Keeper(), []cosmos.AccAddress{asgardAddr})
 	c.Check(r, Equals, true,
 		Commentf("asgard module address should return true"))
-  }
+}
 
 func (s *HelperSuite) TestIsLiquidityAuction(c *C) {
 	ctx, mgr := setupManagerForTest(c)

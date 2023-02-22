@@ -772,7 +772,7 @@ func (s *QuerierSuite) TestQueryVersion(c *C) {
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 	c.Assert(r.Current.String(), Equals, "4.5.6",
 		Commentf("query should use stored version"))
- }
+}
 
 func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 	// Not enough argument

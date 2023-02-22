@@ -294,7 +294,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 					totalSlash = totalSlash.Add(slashBond)
 
 					slashedAmount, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
-          if err != nil {
+					if err != nil {
 						return nil, fmt.Errorf("fail to slash node account: %w", err)
 					}
 

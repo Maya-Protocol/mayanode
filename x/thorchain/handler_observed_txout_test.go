@@ -200,6 +200,19 @@ func (k *TestObservedTxOutHandleKeeper) CalcNodeLiquidityBond(_ cosmos.Context, 
 	return k.naBond, nil
 }
 
+func (k *TestObservedTxOutHandleKeeper) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
+	for _, lp := range lps {
+		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+			k.lp = lp
+			return
+		}
+	}
+}
+
+func (k *TestObservedTxOutHandleKeeper) GetModuleAddress(module string) (common.Address, error) {
+	return GetRandomBaseAddress(), nil
+}
+
 func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
@@ -422,7 +435,6 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 	ygg := NewVault(ctx.BlockHeight(), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	ygg.Membership = []string{pk.String()}
 	ygg.Coins = common.Coins{
-		common.NewCoin(common.BaseAsset(), cosmos.NewUint(500*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
 	lpUnits := cosmos.NewUint(1000 * common.One)
@@ -468,7 +480,8 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 
 	// make sure the coin has been subtract from the vault
 	c.Check(ygg.Coins.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(9999962500)), Equals, true, Commentf("%d", ygg.Coins.GetCoin(common.BNBAsset).Amount.Uint64()))
-	c.Assert(keeper.lp.Units.LT(lpUnits), Equals, true)
+	expectedUnits := cosmos.NewUint(84999943750)
+	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expected %s got %s", expectedUnits, keeper.lp.Units))
 }
 
 type HandlerObservedTxOutTestHelper struct {

@@ -242,7 +242,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 		AssetAddress:    assetAddr,
 		Units:           bond,
 		NodeBondAddress: na.NodeAddress,
-    LastAddHeight: 1,
+		LastAddHeight:   1,
 	}
 	k.SetLiquidityProvider(ctx, lp)
 	pool, err := k.GetPool(ctx, asset)

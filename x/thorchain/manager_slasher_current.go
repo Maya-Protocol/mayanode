@@ -406,7 +406,7 @@ func (s *SlasherV92) DecSlashPoints(ctx cosmos.Context, point int64, addresses .
 }
 
 // SlashVaultToLP slashes a vault the membership's LPUnits that are bonded.
-func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager) error {
+func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
 	if coins.IsEmpty() {
 		return nil
 	}
@@ -511,7 +511,6 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			slashAmountRune = naBond
 		}
 		// need to count total slashed bond again , because the node might not have enough bond left
-		totalBaseSlashed = totalBaseSlashed.Add(slashAmountRune)
 		ctx.Logger().Info("slash node account", "node address", na.NodeAddress.String(), "amount", slashAmountRune.String(), "total slash amount", totalBaseToSlash)
 		naBond = common.SafeSub(naBond, slashAmountRune)
 
@@ -578,7 +577,10 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 		}
 	}
 
-	return subsidizePoolsWithSlashBond(ctx, coins, vault, totalBaseStolen, totalBaseSlashed, mgr)
+	if subsidize {
+		return subsidizePoolsWithSlashBond(ctx, coins, vault, totalBaseStolen, totalBaseSlashed, mgr)
+	}
+	return nil
 }
 
 // SlashNodeAccountLP slashes a node account based its LP units.
@@ -634,9 +636,8 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				}
 
 				// Remove the slash percentage from the LP units
-				slashLPUnits := common.GetUncappedShare(slash, naBond, lp.Units)
-				slashedAmount := common.GetSafeShare(slashLPUnits, pool.LPUnits, pool.BalanceRune)
-				slashedAmount = slashedAmount.Add(pool.AssetValueInRune(common.GetSafeShare(slashLPUnits, pool.LPUnits, pool.BalanceAsset)))
+				slashLPUnits := common.GetSafeShare(slash, naBond, lp.Units)
+				slashedAmount := common.GetSafeShare(slash, naBond, naBond)
 				slashedAmountsPerPool = append(slashedAmountsPerPool, types.PoolAmt{
 					Asset:  pool.Asset,
 					Amount: slashedAmount.BigInt().Int64(),

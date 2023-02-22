@@ -126,6 +126,14 @@ func (k *WithdrawTestKeeperV91) GetLiquidityAuctionTier(ctx cosmos.Context, addr
 	return k.keeper.GetLiquidityAuctionTier(ctx, addr)
 }
 
+func (k *WithdrawTestKeeperV91) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+	return k.keeper.GetMimir(ctx, key)
+}
+
+func (k *WithdrawTestKeeperV91) SetMimir(ctx cosmos.Context, key string, value int64) {
+	k.keeper.SetMimir(ctx, key, value)
+}
+
 func (s *WithdrawSuiteV91) SetUpSuite(c *C) {
 	SetupConfigForTest()
 }

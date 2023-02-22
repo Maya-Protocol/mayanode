@@ -122,8 +122,8 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		if slashAmount.GT(bannerBond) {
 			slashAmount = bannerBond
 		}
-    slashedAmount, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
-    if err != nil {
+		slashedAmount, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
+		if err != nil {
 			return nil, err
 		}
 
