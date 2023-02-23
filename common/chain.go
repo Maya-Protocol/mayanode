@@ -23,7 +23,7 @@ var (
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
-	THORChain  = Chain("MAYA")
+	THORChain  = Chain("THOR")
 	GAIAChain  = Chain("GAIA")
 	AVAXChain  = Chain("AVAX")
 
