@@ -59,15 +59,15 @@ class TestAsset(unittest.TestCase):
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.get_chain(), "MAYA")
 
-    def test_is_rune(self):
+    def test_is_cacao(self):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset.is_rune(), False)
         asset = Asset(RUNE)
-        self.assertEqual(asset.is_rune(), True)
+        self.assertEqual(asset.is_cacao(), True)
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.is_rune(), False)
-        asset = Asset("RUNE")
-        self.assertEqual(asset.is_rune(), True)
+        asset = Asset("CACAO")
+        self.assertEqual(asset.is_cacao(), True)
 
     def test_to_json(self):
         asset = Asset("BNB.BNB")
@@ -140,15 +140,15 @@ class TestCoin(unittest.TestCase):
         list1 = [Coin("RUNE", 100), Coin("RUNE", 10)]
         self.assertEqual(len(set(list1)), 2)
 
-    def test_is_rune(self):
+    def test_is_cacao(self):
         coin = Coin("BNB.BNB")
         self.assertEqual(coin.is_rune(), False)
         coin = Coin(RUNE)
-        self.assertEqual(coin.is_rune(), True)
+        self.assertEqual(coin.is_cacao(), True)
         coin = Coin("LOK-3C0")
         self.assertEqual(coin.is_rune(), False)
-        coin = Coin("RUNE")
-        self.assertEqual(coin.is_rune(), True)
+        coin = Coin("CACAO")
+        self.assertEqual(coin.is_cacao(), True)
 
     def test_to_binance_fmt(self):
         coin = Coin("BNB.BNB")
