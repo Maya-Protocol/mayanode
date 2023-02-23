@@ -284,6 +284,12 @@ class Coin(Jsonable):
         """
         return self.asset.is_rune()
 
+    def is_cacao(self):
+        """
+        Is this coin cacao?
+        """
+        return self.asset.is_cacao()
+
     def is_zero(self):
         """
         Is the amount of this coin zero?

@@ -432,7 +432,7 @@ class ThorchainState:
                 tx.gas = [self.get_gas(tx.chain, in_tx)]
 
             for coin in tx.coins:
-                if coin.is_rune():
+                if coin.is_cacao():
                     if coin.amount <= rune_fee:
                         rune_fee = coin.amount
                     coin.amount -= rune_fee
@@ -683,7 +683,7 @@ class ThorchainState:
             # check if refund against empty pool rune balance
             # we swallow the tx cause we wont be able to figure out fee
             pool = self.get_pool(coin.asset)
-            if not coin.is_rune() and pool.rune_balance == 0:
+            if not coin.is_cacao() and pool.rune_balance == 0:
                 continue
 
             out_txs.append(
@@ -703,7 +703,6 @@ class ThorchainState:
             "refund",
             [{"code": code}, {"reason": reason}, *in_tx.get_attributes()],
         )
-
         if tx.chain == "MAYA":
             self.events.append(event)
             out_txs = self.handle_fee(tx, out_txs)
@@ -711,6 +710,7 @@ class ThorchainState:
             out_txs = self.handle_fee(tx, out_txs)
             if len(out_txs):
                 self.events.append(event)
+        
         return out_txs
 
     def generate_scheduled_outbound_events(self, in_tx, evt, outbound):
@@ -792,7 +792,7 @@ class ThorchainState:
         """
         amount = 0
         for coin in tx.coins:
-            if coin.is_rune():
+            if coin.is_cacao():
                 self.reserve += coin.amount
                 amount += coin.amount
 
@@ -829,14 +829,14 @@ class ThorchainState:
             return self.refund(tx, 105, "refund reason message")
 
         for coin in tx.coins:
-            if not coin.is_rune():
+            if not coin.is_cacao():
                 if not asset == coin.asset:
                     # mismatch coin asset and memo
                     return self.refund(tx, 105, "Invalid symbol")
 
         pool = self.get_pool(asset)
         for coin in tx.coins:
-            if coin.is_rune():
+            if coin.is_cacao():
                 pool.add(coin.amount, 0)
             else:
                 pool.add(0, coin.amount)
@@ -867,7 +867,7 @@ class ThorchainState:
         asset = Asset(parts[1])
 
         # cant have rune memo
-        if asset.is_rune():
+        if asset.is_cacao():
             return self.refund(tx, 105, "asset cannot be rune: unknown request")
 
         # cant have synth asset
@@ -882,7 +882,7 @@ class ThorchainState:
         # check for mismatch coin asset and memo
         if len(tx.coins) == 2:
             for coin in tx.coins:
-                if not coin.is_rune():
+                if not coin.is_cacao():
                     if not asset == coin.asset:
                         return self.refund(
                             tx, 105, "did not find both coins: unknown request"
@@ -893,7 +893,7 @@ class ThorchainState:
         orig_rune_amt = 0
         orig_asset_amt = 0
         for coin in tx.coins:
-            if coin.is_rune():
+            if coin.is_cacao():
                 orig_rune_amt = coin.amount
             else:
                 orig_asset_amt = coin.amount
@@ -1010,7 +1010,7 @@ class ThorchainState:
 
         # add any rune to the reserve
         for coin in tx.coins:
-            if coin.asset.is_rune():
+            if coin.asset.is_cacao():
                 self.reserve += coin.amount
             else:
                 coin.amount = 0
@@ -1238,9 +1238,9 @@ class ThorchainState:
             return self.refund(tx, 105, reason)
 
         if (
-            ("thor" in address or "SYNTH" in address)
+            ("maya" in address or "SYNTH" in address)
             and not target.is_synth
-            and not target.is_rune()
+            and not target.is_cacao()
         ):
             reason = (
                 "swap destination address is not the same chain as "
@@ -1248,7 +1248,7 @@ class ThorchainState:
             )
             return self.refund(tx, 105, reason)
         pool = self.get_pool(target)
-        if target.is_rune():
+        if target.is_cacao():
             pool = self.get_pool(source)
 
         if pool.is_zero():
@@ -1260,13 +1260,13 @@ class ThorchainState:
         # check if we have enough to cover the fee
         rune_fee = self.get_rune_fee(target.get_chain())
         in_coin = in_tx.coins[0]
-        if in_coin.is_rune() and in_coin.amount <= rune_fee:
+        if in_coin.is_cacao() and in_coin.amount <= rune_fee:
             return self.refund(tx, 108, "fail swap, not enough fee")
 
         swap_events = []
 
         # check if its a double swap
-        if not source.is_rune() and not target.is_rune():
+        if not source.is_cacao() and not target.is_cacao():
             pool = self.get_pool(source)
             if pool.is_zero():
                 return self.refund(tx, 108, "fail swap, invalid balance")
@@ -1276,7 +1276,7 @@ class ThorchainState:
             )
 
             # check if we have enough to cover the fee
-            if emit.is_rune() and emit.amount <= rune_fee:
+            if emit.is_cacao() and emit.amount <= rune_fee:
                 return self.refund(tx, 108, "fail swap, not enough fee")
 
             if str(pool.asset) not in self.liquidity:
@@ -1325,13 +1325,13 @@ class ThorchainState:
 
         # set asset to non-rune asset
         asset = source
-        if asset.is_rune():
+        if asset.is_cacao():
             asset = target
 
         # check if we have enough to cover the fee
         rune_fee = self.get_rune_fee(target.get_chain())
         in_coin = in_tx.coins[0]
-        if in_coin.is_rune() and in_coin.amount <= rune_fee:
+        if in_coin.is_cacao() and in_coin.amount <= rune_fee:
             return self.refund(tx, 108, "fail swap, not enough fee")
 
         pool = self.get_pool(asset)
@@ -1348,7 +1348,7 @@ class ThorchainState:
         pools.append(pool)
 
         # check if we have enough to cover the fee
-        if emit.is_rune() and emit.amount <= rune_fee:
+        if emit.is_cacao() and emit.amount <= rune_fee:
             return self.refund(
                 tx,
                 108,
@@ -1420,11 +1420,11 @@ class ThorchainState:
             - pool (Pool) - pool with new values
 
         """
-        if not coin.is_rune():
+        if not coin.is_cacao():
             asset = coin.asset
 
         pool = self.get_pool(asset)
-        if coin.is_rune():
+        if coin.is_cacao():
             X = pool.rune_balance
             Y = pool.asset_balance
         else:
@@ -1445,7 +1445,7 @@ class ThorchainState:
         liquidity_fee = self._calc_liquidity_fee(X, x, Y)
 
         liquidity_fee_in_rune = liquidity_fee
-        if coin.is_rune():
+        if coin.is_cacao():
             liquidity_fee_in_rune = pool.get_asset_in_rune(liquidity_fee)
 
         # calculate trade slip
@@ -1456,7 +1456,7 @@ class ThorchainState:
             return Coin(asset, emit), 0, 0, 0, pool
 
         new_pool = deepcopy(pool)  # copy of pool
-        if coin.is_rune():
+        if coin.is_cacao():
             new_pool.add(x, 0)
             if asset.is_synth:
                 new_pool.synth_balance += emit
