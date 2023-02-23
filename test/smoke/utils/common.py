@@ -20,7 +20,7 @@ def get_rune_asset():
 
 
 def requests_retry_session(
-    retries=6,
+    retries=17,
     backoff_factor=1,
     status_forcelist=(500, 502, 504),
     session=None,

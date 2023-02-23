@@ -76,13 +76,13 @@ aliases_thor = {
 aliases_maya = {
     "MASTER": "tmaya1nrsk6f4kalwwrqqyrfmxzl96hyjhe96t4gmvp2",
     "CONTRIB": "tmaya1m8prd4pvqe5p3cu7tu82pn50a5f9xzxzetc35t",
-    "USER-1": "tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54",
-    "PROVIDER-1": "tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257",
-    "PROVIDER-2": "tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2",
-    "VAULT": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrytwp2",
+    "USER-1": "tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9",
+    "PROVIDER-1": "tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw",
+    "PROVIDER-2": "tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26",
+    "VAULT": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
     "SYNTH": "tmaya1v8ppstuf6e3x0r4glqc68d5jqcs2tf38ulmsrp",
-    "RESERVE": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3hhmlw",
-    "BOND": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uhzgff",
+    "RESERVE": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+    "BOND": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
 }
 
 
