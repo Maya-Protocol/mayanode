@@ -1234,7 +1234,7 @@ components:
           properties:
             node_address:
               type: string
-              example: "tthor1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
+              example: "tmaya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5"
             release_height:
               type: integer
               format: int64

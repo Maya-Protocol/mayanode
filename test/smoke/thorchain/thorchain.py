@@ -347,7 +347,7 @@ class ThorchainState:
             self.events.append(event)
 
     def get_gas_asset(self, chain):
-        if chain == "THOR":
+        if chain == "MAYA":
             return Thorchain.coin
         if chain == "BNB":
             return Binance.coin
@@ -371,7 +371,7 @@ class ThorchainState:
         return self.get_max_gas(chain)
 
     def get_max_gas(self, chain):
-        if chain == "THOR":
+        if chain == "MAYA":
             return Coin(RUNE, self.rune_fee)
         rune_fee = self.get_rune_fee(chain)
         gas_asset = self.get_gas_asset(chain)
@@ -704,7 +704,7 @@ class ThorchainState:
             [{"code": code}, {"reason": reason}, *in_tx.get_attributes()],
         )
 
-        if tx.chain == "THOR":
+        if tx.chain == "MAYA":
             self.events.append(event)
             out_txs = self.handle_fee(tx, out_txs)
         else:
@@ -765,7 +765,7 @@ class ThorchainState:
         tx = deepcopy(tx)  # copy of transaction
         out_txs = []
 
-        if tx.chain == "THOR":
+        if tx.chain == "MAYA":
             self.reserve += self.rune_fee
         if tx.memo.startswith("ADD:"):
             out_txs = self.handle_add_liquidity(tx)
@@ -933,6 +933,7 @@ class ThorchainState:
             rune_address, asset_address, orig_rune_amt, orig_asset_amt, asset, tx.id
         )
         self.set_pool(pool)
+        print(self.pools)
 
         # liquidity provision cross chain so event will be dispatched on asset
         # liquidity provision

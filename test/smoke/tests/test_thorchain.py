@@ -68,7 +68,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.reserve, 1348821)
 
     def test_swap_bep2(self):
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -162,7 +162,8 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with two coins on the inbound tx
-        tx.coins = [Coin("BNB.BNB", 10 * Coin.ONE), Coin("BNB.LOK-3C0", 10 * Coin.ONE)]
+        tx.coins = [Coin("BNB.BNB", 10 * Coin.ONE),
+                    Coin("BNB.LOK-3C0", 10 * Coin.ONE)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "REFUND:TODO")
@@ -398,7 +399,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 THOR.RUNE"},
+                    {"coins": "2000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -446,7 +447,8 @@ class TestThorchainState(unittest.TestCase):
 
         # swap with two coins on the inbound tx
         tx.chain = "BNB"
-        tx.coins = [Coin("BNB.BNB", 1000000000), Coin("BNB.LOK-3C0", 1000000000)]
+        tx.coins = [Coin("BNB.BNB", 1000000000),
+                    Coin("BNB.LOK-3C0", 1000000000)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 2)
         self.assertEqual(outbound[0].coins[0], Coin("BNB.BNB", 999887500))
@@ -479,7 +481,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with zero return, refunds and doesn't change pools
-        tx.chain = "THOR"
+        tx.chain = "MAYA"
         tx.coins = [Coin(RUNE, 1)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
@@ -666,7 +668,7 @@ class TestThorchainState(unittest.TestCase):
                     {"swap_slip": "1667"},
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_rune": "138888888"},
-                    {"emit_asset": "694444444 THOR.RUNE"},
+                    {"emit_asset": "694444444 MAYA.CACAO"},
                     *tx.get_attributes(),
                 ],
             ),
@@ -691,7 +693,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
     def test_donate_bep2(self):
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -905,7 +907,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_reserve_bep2(self):
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         tx = Transaction(
@@ -964,7 +966,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_gas_bep2(self):
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -983,12 +985,14 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         # check event generated for successful liquidity provision
         expected_events = [
-            Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}]),
+            Event("pool", [{"pool": pool.asset},
+                  {"pool_status": "Available"}]),
             Event(
                 "add_liquidity",
                 [
@@ -1094,7 +1098,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         # check event generated for successful liquidity provision
@@ -1108,10 +1113,11 @@ class TestThorchainState(unittest.TestCase):
                     {"rune_amount": 50000000000},
                     {"asset_amount": 0},
                     {"asset_address": "PROVIDER-1"},
-                    {"THOR_txid": tx.id},
+                    {"MAYA_txid": tx.id},
                 ],
             ),
-            Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}]),
+            Event("pool", [{"pool": pool.asset},
+                  {"pool_status": "Available"}]),
             Event(
                 "add_liquidity",
                 [
@@ -1122,7 +1128,7 @@ class TestThorchainState(unittest.TestCase):
                     {"asset_amount": "150000000"},
                     {"asset_address": "PROVIDER-1"},
                     {"BNB_txid": "TODO"},
-                    {"THOR_txid": "TODO"},
+                    {"MAYA_txid": "TODO"},
                 ],
             ),
         ]
@@ -1153,7 +1159,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37443813 THOR.RUNE"},
+                    {"coins": "37443813 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1188,7 +1194,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_liquidity_provider_bep2(self):
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -1208,12 +1214,14 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         # check event generated for successful liquidity provision
         expected_events = [
-            Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}]),
+            Event("pool", [{"pool": pool.asset},
+                  {"pool_status": "Available"}]),
             Event(
                 "add_liquidity",
                 [
@@ -1439,7 +1447,8 @@ class TestThorchainState(unittest.TestCase):
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-2").units, 4153686396)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-2").units, 4153686396)
         self.assertEqual(pool.lp_units, 54153686396)
 
         # check event generated for successful provide liquidity
@@ -1546,7 +1555,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         # check event generated for successful provide liquidity
@@ -1560,10 +1570,11 @@ class TestThorchainState(unittest.TestCase):
                     {"rune_amount": 50000000000},
                     {"asset_amount": 0},
                     {"asset_address": "PROVIDER-1"},
-                    {"THOR_txid": tx.id},
+                    {"MAYA_txid": tx.id},
                 ],
             ),
-            Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}]),
+            Event("pool", [{"pool": pool.asset},
+                  {"pool_status": "Available"}]),
             Event(
                 "add_liquidity",
                 [
@@ -1574,7 +1585,7 @@ class TestThorchainState(unittest.TestCase):
                     {"asset_amount": "150000000"},
                     {"asset_address": "PROVIDER-1"},
                     {"BNB_txid": "TODO"},
-                    {"THOR_txid": "TODO"},
+                    {"MAYA_txid": "TODO"},
                 ],
             ),
         ]
@@ -1605,7 +1616,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 THOR.RUNE"},
+                    {"coins": "2000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1645,7 +1656,7 @@ class TestThorchainState(unittest.TestCase):
 
     def test_withdraw_bep2(self):
 
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -1666,7 +1677,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 55000000000)
         self.assertEqual(pool.asset_balance, 5150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         expected_events = [
@@ -1701,7 +1713,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 54448798570)
         self.assertEqual(pool.asset_balance, 5098612500)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 49500000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 49500000000)
         self.assertEqual(pool.lp_units, 49500000000)
 
         # check event generated for successful withdraw
@@ -1889,7 +1902,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 55000000000)
         self.assertEqual(pool.asset_balance, 5150000000)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 50000000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 50000000000)
         self.assertEqual(pool.lp_units, 50000000000)
 
         expected_events = [
@@ -1902,10 +1916,11 @@ class TestThorchainState(unittest.TestCase):
                     {"rune_amount": 50000000000},
                     {"asset_amount": 0},
                     {"asset_address": "PROVIDER-1"},
-                    {"THOR_txid": tx.id},
+                    {"MAYA_txid": tx.id},
                 ],
             ),
-            Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}]),
+            Event("pool", [{"pool": pool.asset},
+                  {"pool_status": "Available"}]),
             Event(
                 "add_liquidity",
                 [
@@ -1916,7 +1931,7 @@ class TestThorchainState(unittest.TestCase):
                     {"asset_amount": "150000000"},
                     {"asset_address": "PROVIDER-1"},
                     {"BNB_txid": "TODO"},
-                    {"THOR_txid": "TODO"},
+                    {"MAYA_txid": "TODO"},
                 ],
             ),
         ]
@@ -1937,7 +1952,8 @@ class TestThorchainState(unittest.TestCase):
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 54448798570)
         self.assertEqual(pool.asset_balance, 5098612500)
-        self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 49500000000)
+        self.assertEqual(pool.get_liquidity_provider(
+            "PROVIDER-1").units, 49500000000)
         self.assertEqual(pool.lp_units, 49500000000)
 
         # check event generated for successful withdraw
@@ -1967,7 +1983,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 THOR.RUNE"},
+                    {"coins": "2000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2053,7 +2069,8 @@ class TestThorchainState(unittest.TestCase):
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 2)
         self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 5098575000))
-        self.assertEqual(outbounds[1].coins[0], Coin("THOR.RUNE", 54446798570))
+        self.assertEqual(outbounds[1].coins[0],
+                         Coin("MAYA.CACAO", 54446798570))
 
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 0)
@@ -2081,7 +2098,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 THOR.RUNE"},
+                    {"coins": "2000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2152,7 +2169,8 @@ class TestThorchainState(unittest.TestCase):
         thorchain = ThorchainState()
         fee = thorchain._calc_liquidity_fee(94382619747, 100001000, 301902607)
         self.assertEqual(fee, 338)
-        fee = thorchain._calc_liquidity_fee(10000000000, 1000000000, 10000000000)
+        fee = thorchain._calc_liquidity_fee(
+            10000000000, 1000000000, 10000000000)
         self.assertEqual(fee, 82644628)
 
     def test_calc_swap_slip(self):

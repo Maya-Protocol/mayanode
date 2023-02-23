@@ -40,7 +40,7 @@
         "VAULT": {},
         "POOL.BNB.BNB": {
             "BNB.BNB": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -66,7 +66,7 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -92,11 +92,11 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -122,11 +122,11 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -152,15 +152,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -186,15 +186,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -220,15 +220,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -254,15 +254,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 149998000227
+            "MAYA.CACAO": 149998000227
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -288,15 +288,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "THOR.RUNE": 149997994227
+            "MAYA.CACAO": 149997994227
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -322,15 +322,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250075000,
-            "THOR.RUNE": 149953004954
+            "MAYA.CACAO": 149953004954
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -356,15 +356,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "THOR.RUNE": 149951005036
+            "MAYA.CACAO": 149951005036
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         }
     },
     {
@@ -390,19 +390,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "THOR.RUNE": 149951005036
+            "MAYA.CACAO": 149951005036
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -428,19 +428,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "THOR.RUNE": 149951005036
+            "MAYA.CACAO": 149951005036
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 250000000,
-            "THOR.RUNE": 100000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -466,19 +466,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "THOR.RUNE": 117154493576
+            "MAYA.CACAO": 117154493576
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 250000000,
-            "THOR.RUNE": 132794511575
+            "MAYA.CACAO": 132794511575
         }
     },
     {
@@ -504,19 +504,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "THOR.RUNE": 117154493576
+            "MAYA.CACAO": 117154493576
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 132786238044
+            "MAYA.CACAO": 132786238044
         }
     },
     {
@@ -542,19 +542,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 335671826,
-            "THOR.RUNE": 122420022094
+            "MAYA.CACAO": 122420022094
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 127493349272
+            "MAYA.CACAO": 127493349272
         }
     },
     {
@@ -580,19 +580,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122411436215
+            "MAYA.CACAO": 122411436215
         }
     },
     {
@@ -618,19 +618,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122409436161
+            "MAYA.CACAO": 122409436161
         }
     },
     {
@@ -656,19 +656,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         }
     },
     {
@@ -694,23 +694,23 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -736,23 +736,23 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -778,27 +778,27 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -824,27 +824,27 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -870,31 +870,31 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -920,31 +920,31 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -970,35 +970,35 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -1024,35 +1024,35 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1079,39 +1079,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -1138,39 +1138,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322901030,
-            "THOR.RUNE": 127472318645
+            "MAYA.CACAO": 127472318645
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1197,39 +1197,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 322976030,
-            "THOR.RUNE": 127442715895
+            "MAYA.CACAO": 127442715895
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1256,39 +1256,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 323051030,
-            "THOR.RUNE": 127413126891
+            "MAYA.CACAO": 127413126891
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1315,39 +1315,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 323126030,
-            "THOR.RUNE": 127383551623
+            "MAYA.CACAO": 127383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1374,39 +1374,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 323126030,
-            "THOR.RUNE": 127383551623
+            "MAYA.CACAO": 127383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1433,39 +1433,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 323126030,
-            "THOR.RUNE": 127383551623
+            "MAYA.CACAO": 127383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1492,39 +1492,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 353126030,
-            "THOR.RUNE": 157383551623
+            "MAYA.CACAO": 157383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1551,39 +1551,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 353126030,
-            "THOR.RUNE": 157383551623
+            "MAYA.CACAO": 157383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1610,39 +1610,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 353126030,
-            "THOR.RUNE": 162383551623
+            "MAYA.CACAO": 162383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1669,39 +1669,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 383126030,
-            "THOR.RUNE": 162383551623
+            "MAYA.CACAO": 162383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1728,39 +1728,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 383126030,
-            "THOR.RUNE": 162383551623
+            "MAYA.CACAO": 162383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1787,39 +1787,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 383126030,
-            "THOR.RUNE": 162383551623
+            "MAYA.CACAO": 162383551623
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1846,39 +1846,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 383201030,
-            "THOR.RUNE": 162351768405
+            "MAYA.CACAO": 162351768405
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "THOR.RUNE": 122407436140
+            "MAYA.CACAO": 122407436140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1905,39 +1905,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 883201030,
-            "THOR.RUNE": 122473658877
+            "MAYA.CACAO": 122473658877
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 196161622,
-            "THOR.RUNE": 162273135140
+            "MAYA.CACAO": 162273135140
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -1964,39 +1964,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 883201030,
-            "THOR.RUNE": 122473658877
+            "MAYA.CACAO": 122473658877
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2023,39 +2023,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 983201030,
-            "THOR.RUNE": 111283980351
+            "MAYA.CACAO": 111283980351
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 138704023312,
-            "THOR.RUNE": 12189677208
+            "MAYA.CACAO": 12189677208
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2082,39 +2082,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 983201030,
-            "THOR.RUNE": 111283980351
+            "MAYA.CACAO": 111283980351
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "THOR.RUNE": 1000000000
+            "MAYA.CACAO": 1000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2141,39 +2141,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1083201030,
-            "THOR.RUNE": 101958808434
+            "MAYA.CACAO": 101958808434
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 136879465300,
-            "THOR.RUNE": 10325167391
+            "MAYA.CACAO": 10325167391
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2200,39 +2200,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1083201030,
-            "THOR.RUNE": 101958808434
+            "MAYA.CACAO": 101958808434
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2259,39 +2259,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1583201030,
-            "THOR.RUNE": 79927936167
+            "MAYA.CACAO": 79927936167
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2318,39 +2318,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 123796107,
-            "THOR.RUNE": 64571663198
+            "MAYA.CACAO": 64571663198
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2377,39 +2377,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2436,39 +2436,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 30075528,
-            "THOR.RUNE": 99747310638
+            "MAYA.CACAO": 99747310638
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2495,39 +2495,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 45075528,
-            "THOR.RUNE": 77599843321
+            "MAYA.CACAO": 77599843321
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2554,39 +2554,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 118168948,
-            "THOR.RUNE": 72021727732
+            "MAYA.CACAO": 72021727732
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "THOR.RUNE": 77874664918
+            "MAYA.CACAO": 77874664918
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 301007108,
-            "THOR.RUNE": 99665420526
+            "MAYA.CACAO": 99665420526
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2613,39 +2613,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "THOR.RUNE": 77874664918
+            "MAYA.CACAO": 77874664918
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 301007108,
-            "THOR.RUNE": 99665420526
+            "MAYA.CACAO": 99665420526
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2672,39 +2672,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "THOR.RUNE": 77874664918
+            "MAYA.CACAO": 77874664918
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 316007108,
-            "THOR.RUNE": 95159133910
+            "MAYA.CACAO": 95159133910
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2731,39 +2731,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40499795,
-            "THOR.RUNE": 69955949667
+            "MAYA.CACAO": 69955949667
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 316007108,
-            "THOR.RUNE": 95159133910
+            "MAYA.CACAO": 95159133910
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2790,39 +2790,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083201030,
-            "THOR.RUNE": 65348447120
+            "MAYA.CACAO": 65348447120
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2850,39 +2850,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2083276030,
-            "THOR.RUNE": 65346094490
+            "MAYA.CACAO": 65346094490
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2910,39 +2910,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 2080172669,
-            "THOR.RUNE": 65443735830
+            "MAYA.CACAO": 65443735830
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -2970,39 +2970,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1841069742,
-            "THOR.RUNE": 75440662434
+            "MAYA.CACAO": 75440662434
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3030,39 +3030,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 197661622,
-            "THOR.RUNE": 161051033801
+            "MAYA.CACAO": 161051033801
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3090,39 +3090,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 148704023312,
-            "THOR.RUNE": 11425074510
+            "MAYA.CACAO": 11425074510
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3150,39 +3150,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 146879465300,
-            "THOR.RUNE": 9670058891
+            "MAYA.CACAO": 9670058891
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3210,39 +3210,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 119668948,
-            "THOR.RUNE": 71130281370
+            "MAYA.CACAO": 71130281370
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3270,39 +3270,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 125296107,
-            "THOR.RUNE": 63807888857
+            "MAYA.CACAO": 63807888857
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3330,39 +3330,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1650885169,
-            "THOR.RUNE": 85436780806
+            "MAYA.CACAO": 85436780806
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3390,39 +3390,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1660885169,
-            "THOR.RUNE": 84925472877
+            "MAYA.CACAO": 84925472877
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3450,39 +3450,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1504424959,
-            "THOR.RUNE": 94920740505
+            "MAYA.CACAO": 94920740505
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3510,39 +3510,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1374779358,
-            "THOR.RUNE": 104915016559
+            "MAYA.CACAO": 104915016559
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3570,39 +3570,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1374854358,
-            "THOR.RUNE": 104909293238
+            "MAYA.CACAO": 104909293238
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "THOR.RUNE": 50000000000
+            "MAYA.CACAO": 50000000000
         }
     },
     {
@@ -3630,39 +3630,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1374854358,
-            "THOR.RUNE": 104909293238
+            "MAYA.CACAO": 104909293238
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 45000000000,
-            "THOR.RUNE": 45061728396
+            "MAYA.CACAO": 45061728396
         }
     },
     {
@@ -3690,39 +3690,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1374816858,
-            "THOR.RUNE": 104912154704
+            "MAYA.CACAO": 104912154704
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40961462362,
-            "THOR.RUNE": 50053145471
+            "MAYA.CACAO": 50053145471
         }
     },
     {
@@ -3750,39 +3750,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1316797670,
-            "THOR.RUNE": 109758666631
+            "MAYA.CACAO": 109758666631
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 45961462362,
-            "THOR.RUNE": 45200381645
+            "MAYA.CACAO": 45200381645
         }
     },
     {
@@ -3810,39 +3810,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 1321760170,
-            "THOR.RUNE": 109348152246
+            "MAYA.CACAO": 109348152246
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 45557767369,
-            "THOR.RUNE": 45604693592
+            "MAYA.CACAO": 45604693592
         }
     },
     {
@@ -3870,39 +3870,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 762646746,
-            "THOR.RUNE": 63080740956
+            "MAYA.CACAO": 63080740956
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 45557767369,
-            "THOR.RUNE": 45604693592
+            "MAYA.CACAO": 45604693592
         }
     },
     {
@@ -3930,39 +3930,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 762609246,
-            "THOR.RUNE": 63083842691
+            "MAYA.CACAO": 63083842691
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -3990,39 +3990,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 16818630402
+            "MAYA.CACAO": 16818630402
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "THOR.RUNE": 70231753690
+            "MAYA.CACAO": 70231753690
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "THOR.RUNE": 85307713488
+            "MAYA.CACAO": 85307713488
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4050,39 +4050,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 16818630402
+            "MAYA.CACAO": 16818630402
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40205663,
-            "THOR.RUNE": 70465847215
+            "MAYA.CACAO": 70465847215
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4110,39 +4110,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 16818630402
+            "MAYA.CACAO": 16818630402
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4170,39 +4170,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 146176453945
+            "MAYA.CACAO": 146176453945
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4230,39 +4230,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 179435709,
-            "THOR.RUNE": 130225272133
+            "MAYA.CACAO": 130225272133
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4290,39 +4290,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 133833635981,
-            "THOR.RUNE": 10282565906
+            "MAYA.CACAO": 10282565906
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 4236501,
-            "THOR.RUNE": 3052864464
+            "MAYA.CACAO": 3052864464
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4350,39 +4350,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 132191578800,
-            "THOR.RUNE": 8703049052
+            "MAYA.CACAO": 8703049052
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 4236501,
-            "THOR.RUNE": 3052864464
+            "MAYA.CACAO": 3052864464
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4410,39 +4410,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 30000,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 4236501,
-            "THOR.RUNE": 3052864464
+            "MAYA.CACAO": 3052864464
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 107717053,
-            "THOR.RUNE": 64008337352
+            "MAYA.CACAO": 64008337352
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4470,39 +4470,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 30000,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 4236501,
-            "THOR.RUNE": 3052864464
+            "MAYA.CACAO": 3052864464
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 112781496,
-            "THOR.RUNE": 57419461121
+            "MAYA.CACAO": 57419461121
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     },
     {
@@ -4530,39 +4530,39 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 203467382,
-            "THOR.RUNE": 14049881413
+            "MAYA.CACAO": 14049881413
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 30000,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 4236501,
-            "THOR.RUNE": 3052864464
+            "MAYA.CACAO": 3052864464
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
-            "THOR.RUNE": 0
+            "MAYA.CACAO": 0
         }
     }
 ]

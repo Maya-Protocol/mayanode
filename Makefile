@@ -143,13 +143,13 @@ docker-gitlab-push:
 	docker push registry.gitlab.com/mayachain/thornode:${GITREF}
 
 docker-gitlab-build:
-	docker build -f build/docker/Dockerfile \
+	docker buildx build -f build/docker/Dockerfile \
 		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/thornode ${BRANCH} $(shell cat version)) \
 		-t registry.gitlab.com/mayachain/thornode:${GITREF} --build-arg TAG=${BUILDTAG} .
 
 # ------------------------------ Smoke Tests ------------------------------
 
-SMOKE_DOCKER_OPTS = --network=host --rm -e RUNE=THOR.RUNE -e LOGLEVEL=INFO -e PYTHONPATH=/app -w /app -v ${PWD}/test/smoke:/app
+SMOKE_DOCKER_OPTS = --network=host --rm -e RUNE=MAYA.CACAO -e LOGLEVEL=INFO -e PYTHONPATH=/app -w /app -v ${PWD}/test/smoke:/app
 
 smoke-unit-test:
 	@docker run ${SMOKE_DOCKER_OPTS} \
@@ -160,7 +160,7 @@ smoke-unit-test:
 
 smoke-build-image:
 	@docker pull registry.gitlab.com/mayachain/thornode:smoke || true
-	@docker build --cache-from registry.gitlab.com/mayachain/thornode:smoke \
+	@docker buildx build --cache-from registry.gitlab.com/mayachain/thornode:smoke \
 		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/thornode:smoke \
 		./test/smoke
 
@@ -209,6 +209,8 @@ logs-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile midgard logs -f thornode bifrost
 
 reset-mocknet: stop-mocknet build-mocknet run-mocknet
+
+restart-mocknet: stop-mocknet run-mocknet
 
 # ------------------------------ Multi Node Mocknet ------------------------------
 

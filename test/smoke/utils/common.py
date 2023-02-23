@@ -12,7 +12,7 @@ from thornode_proto.common import Asset as Asset_pb
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 
-DEFAULT_RUNE_ASSET = "THOR.RUNE"
+DEFAULT_RUNE_ASSET = "MAYA.CACAO"
 
 
 def get_rune_asset():
@@ -121,7 +121,7 @@ class Asset(str, Jsonable):
             parts = value.split(".")
 
         if len(parts) == 1:
-            self.chain = "THOR"
+            self.chain = "MAYA"
             self.symbol = parts[0]
         else:
             self.chain = parts[0]
@@ -150,6 +150,12 @@ class Asset(str, Jsonable):
         Is this asset ltc?
         """
         return self.get_symbol().startswith("LTC")
+
+    def is_cacao(self):
+        """
+        Is this asset cacao?
+        """
+        return self.get_symbol().startswith("CACAO")
 
     def is_doge(self):
         """
@@ -204,7 +210,7 @@ class Asset(str, Jsonable):
         Return chain part of the asset string
         """
         if self.is_synth:
-            return "THOR"
+            return "MAYA"
         return self.chain
 
     def get_synth_asset(self):

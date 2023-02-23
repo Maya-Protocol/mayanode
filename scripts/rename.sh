@@ -22,5 +22,31 @@ rename_tokens() {
   rg Rune67CAsset -l | xargs sed -i 's@Rune67CAsset@BNBAsset@g'
 }
 
+rename_addresses() {
+  rg --no-filename -g '!bifrost/pk/chainclients/thorchain' -g '!test/smoke/chains/aliases.py' -g '!build/docker/mocknet/thorchain/genesis.sh' -NoP 'tthor[a-z0-9]{39}' |
+    sort | uniq | \
+    while read address
+    do
+      # Sed from input
+      add=$(echo $address | sed 's/tthor/tmaya/') 
+      out=$(thornode query bank balances $add 2>&1 | grep -Po 'expected [a-z0-9]{6} got [a-z0-9]{6}')
+      exp=$(echo $out | grep -Po '(?<=expected ).*(?= got)')
+      got=$(echo $out | grep -Po '(?<=got ).*')
+
+      # check if either is empty and continue
+      if [ -z "$exp" ] || [ -z "$got" ]; then
+        echo "error: $address $add"
+        continue
+      fi
+
+      newadd=$(echo $add | sed "s/$exp/$got/")
+      echo "change $address -> $newadd"
+      # trim of spaces the address
+      address=$(echo $address | tr -d '[:space:]')
+      grep --exclude=bifrost/pkg/chainclients/thorchain --exclude=test/smoke/chains/aliases.py --exclude=build/docker/mocknet/thorchain/genesis.sh $address -rl \
+        | xargs sed -i "s/$address/$newadd/g"
+    done
+}
+
 rename_imports
 # rename_definitions

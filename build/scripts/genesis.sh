@@ -55,10 +55,10 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       # heimdall accounts
-      # add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 cacao 5000000000000
-      # add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw cacao 25000000000100
-      # add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 25000000000100
-      # add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
+      add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 cacao 5000000000000
+      add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw cacao 25000000000100
+      add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 25000000000100
+      add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
 
       # local cluster accounts (2M RUNE)
       add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z cacao 200000000000000 # cat
@@ -74,14 +74,8 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       reserve 22000000000000000
 
-      # only deploy if CHAIN_ID is mayachain
-      if [ "$CHAIN_ID" = "mayachain" ]; then
-        # deploy eth contract
-        deploy_eth_contract $ETH_HOST
-
-        # deploy avax contract
-        deploy_avax_contract $AVAX_HOST
-      fi
+      # deploy eth contract
+      deploy_eth_contract $ETH_HOST
 
       # sets hardcoded contract address for Local EVM fork testing
       # set_manual_avax_contract

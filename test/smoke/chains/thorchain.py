@@ -62,7 +62,7 @@ class MnemonicKey(TerraMnemonicKey):
         """
         if not self.raw_address:
             raise ValueError("could not compute acc_address: missing raw_address")
-        return AccAddress(get_bech("tthor", self.raw_address.hex()))
+        return AccAddress(get_bech("tmaya", self.raw_address.hex()))
 
     @property
     def acc_pubkey(self) -> AccPubKey:
@@ -75,7 +75,7 @@ class MnemonicKey(TerraMnemonicKey):
         """
         if not self.raw_pubkey:
             raise ValueError("could not compute acc_pubkey: missing raw_pubkey")
-        return AccPubKey(get_bech("tthorpub", self.raw_pubkey.hex()))
+        return AccPubKey(get_bech("tmayapub", self.raw_pubkey.hex()))
 
 
 class MockThorchain(HttpClient):
@@ -83,7 +83,7 @@ class MockThorchain(HttpClient):
     A local simple implementation of thorchain chain
     """
 
-    chain = "THOR"
+    chain = "MAYA"
     mnemonic = {
         "USER-1": "vintage announce rapid clip spare stomach matter camp noble habit "
         + "beef amateur chimney time fuel machine culture end toe oval isolate "
@@ -99,7 +99,7 @@ class MockThorchain(HttpClient):
     def __init__(self, base_url):
         self.base_url = base_url
         self.lcd_client = LCDClient(base_url, "localterra")
-        self.lcd_client.chain_id = "thorchain"
+        self.lcd_client.chain_id = "mayachain"
         self.init_wallets()
 
     def init_wallets(self):
@@ -111,11 +111,11 @@ class MockThorchain(HttpClient):
             mk = MnemonicKey(mnemonic=self.mnemonic[alias], coin_type=118)
             self.wallets[alias] = self.lcd_client.wallet(mk)
 
-    def get_balance(self, address, asset=Asset("THOR.RUNE")):
+    def get_balance(self, address, asset=Asset("MAYA.CACAO")):
         """
         Get THOR balance for an address
         """
-        if "VAULT" == get_alias("THOR", address):
+        if "VAULT" == get_alias("MAYA", address):
             balance = self.fetch("/thorchain/balance/module/asgard")
             for coin in balance:
                 if coin["denom"] == asset.get_symbol().lower():
@@ -135,7 +135,7 @@ class MockThorchain(HttpClient):
             if not isinstance(txn.coins, list):
                 txn.coins = [txn.coins]
             wallet = self.wallets[txn.from_address]
-            txn.gas = [Coin("THOR.RUNE", 2000000)]
+            txn.gas = [Coin("MAYA.CACAO", 2000000)]
             if txn.from_address in get_aliases():
                 txn.from_address = get_alias_address(txn.chain, txn.from_address)
             if txn.to_address in get_aliases():
@@ -154,7 +154,7 @@ class MockThorchain(HttpClient):
             coins = Coins(txn.coins)
             tx_options = CreateTxOptions(
                 msgs=[MsgDeposit(coins, txn.memo, txn.from_address)],
-                fee=Fee(20000000, "0urune"),  # gas limit 0.2urune fee 0urune,
+                fee=Fee(20000000, "0ucacao"),  # gas limit 0.2urune fee 0urune,
             )
             tx = wallet.create_and_sign_tx(tx_options)
             result = self.lcd_client.tx.broadcast(tx)
@@ -168,23 +168,23 @@ class Thorchain(GenericChain):
     A local simple implementation of thorchain chain
     """
 
-    name = "THORChain"
-    chain = "THOR"
-    coin = Asset("THOR.RUNE")
+    name = "MAYA"
+    chain = "MAYA"
+    coin = Asset("MAYA.CACAO")
 
     def __init__(self):
         super().__init__()
 
         # seeding the users, these seeds are established in build/scripts/genesis.sh
-        acct = Account("tthor1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54")
+        acct = Account("tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 ")
         acct.add(Coin(self.coin, 5000000000000))
         self.set_account(acct)
 
-        acct = Account("tthor1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257")
+        acct = Account("tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw")
         acct.add(Coin(self.coin, 25000000000100))
         self.set_account(acct)
 
-        acct = Account("tthor1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2")
+        acct = Account("tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26")
         acct.add(Coin(self.coin, 5090000000000))
         self.set_account(acct)
 

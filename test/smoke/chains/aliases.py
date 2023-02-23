@@ -73,6 +73,18 @@ aliases_thor = {
     "BOND": "tthor17gw75axcnr8747pkanye45pnrwk7p9c3uhzgff",
 }
 
+aliases_maya = {
+    "MASTER": "tmaya1nrsk6f4kalwwrqqyrfmxzl96hyjhe96t4gmvp2",
+    "CONTRIB": "tmaya1m8prd4pvqe5p3cu7tu82pn50a5f9xzxzetc35t",
+    "USER-1": "tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54",
+    "PROVIDER-1": "tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257",
+    "PROVIDER-2": "tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2",
+    "VAULT": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrytwp2",
+    "SYNTH": "tmaya1v8ppstuf6e3x0r4glqc68d5jqcs2tf38ulmsrp",
+    "RESERVE": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3hhmlw",
+    "BOND": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uhzgff",
+}
+
 
 def get_aliases():
     return aliases_btc.keys()
@@ -89,6 +101,8 @@ def get_address_prefix(chain):
         return "tltc"
     if chain == "THOR":
         return "tthor"
+    if chain == "MAYA":
+        return "tmaya"
     raise Exception(f"Address prefix not found, chain not supported ({chain})")
 
 
@@ -111,6 +125,8 @@ def get_alias_address(chain, alias):
         return aliases_eth[alias]
     if chain == "THOR":
         return aliases_thor[alias]
+    if chain == "MAYA":
+        return aliases_maya[alias]
     raise Exception(f"Address for alias not found, chain not supported ({chain})")
 
 
@@ -131,6 +147,8 @@ def get_alias(chain, addr):
         aliases = aliases_eth
     if chain == "THOR":
         aliases = aliases_thor
+    if chain == "MAYA":
+        aliases = aliases_maya
     for name, alias_addr in aliases.items():
         if alias_addr == addr:
             return name

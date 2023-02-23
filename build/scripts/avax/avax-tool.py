@@ -237,8 +237,8 @@ class TestAvalanche:
         approve_receipt = self.web3.eth.waitForTransactionReceipt(approve_tx_hash)
         logging.info(f"Approve spending: {approve_receipt}")
 
-        # add_liq_memo = "ADD:AVAX.AVAX:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej"
-        swap_memo = "SWAP:THOR.RUNE:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej"
+        # add_liq_memo = "ADD:AVAX.AVAX:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z"
+        swap_memo = "SWAP:MAYA.CACAO:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z"
         swap_in_tx = aggregator.functions.swapIn(
             Web3.toChecksumAddress(vaultAddr),
             Web3.toChecksumAddress(router),
@@ -270,8 +270,8 @@ class TestAvalanche:
         router = self.web3.eth.contract(address=self.router_address, abi=abi)
         vaultAddr = self.get_vault()
 
-        add_liq_memo = "ADD:AVAX.AVAX:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej"
-        # swap_memo = "SWAP:THOR.RUNE:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej"
+        add_liq_memo = "ADD:AVAX.AVAX:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z"
+        # swap_memo = "SWAP:MAYA.CACAO:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z"
 
         tx_hash = router.functions.deposit(
             Web3.toChecksumAddress(vaultAddr),
@@ -415,7 +415,7 @@ def main():
         logging.info("Depositing tkn")
         test_avalanche.deposit_tkn(
             1000000000000000000,
-            "ADD:AVAX.TKN-0X333C3310824B7C685133F2BEDB2CA4B8B4DF633D:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej",
+            "ADD:AVAX.TKN-0X333C3310824B7C685133F2BEDB2CA4B8B4DF633D:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
         )
 
     logging.info("Done.")

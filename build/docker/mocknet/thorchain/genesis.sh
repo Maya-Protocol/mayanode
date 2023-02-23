@@ -2,12 +2,12 @@
 
 set -o pipefail
 
-. "$(dirname "$0")/core.sh"
+. "/scripts/core.sh"
 
 if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ]; then
   echo "Loading unsafe init for mocknet and testnet..."
-  . "$(dirname "$0")/core-unsafe.sh"
-  . "$(dirname "$0")/testnet/state.sh"
+  . "/scripts/core-unsafe.sh"
+  . "/scripts/testnet/state.sh"
 fi
 
 NODES="${NODES:=1}"
@@ -57,7 +57,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account tthor1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2 rune 5090000000000
 
       # local cluster accounts (2M RUNE)
-      add_account tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej rune 200000000000000 # cat
+      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej rune 200000000000000 # cat
       add_account tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m rune 200000000000000 # dog
       add_account tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr rune 200000000000000 # fox
       add_account tthor1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjj07k4u rune 200000000000000 # pig
@@ -68,7 +68,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       # deploy_eth_contract "$ETH_HOST"
 
       # deploy avax contract
-      # deploy_avax_contract "$AVAX_HOST"
+      deploy_avax_contract "$AVAX_HOST"
 
       # sets hardcoded contract address for Local EVM fork testing
       # set_manual_avax_contract

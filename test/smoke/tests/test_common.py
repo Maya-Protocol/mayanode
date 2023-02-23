@@ -20,7 +20,7 @@ class TestAsset(unittest.TestCase):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset, "BNB.BNB")
         asset = Asset("BNB")
-        self.assertEqual(asset, "THOR.BNB")
+        self.assertEqual(asset, "MAYA.BNB")
         asset = Asset(RUNE)
         self.assertEqual(asset, RUNE)
         asset = Asset(RUNE)
@@ -47,7 +47,7 @@ class TestAsset(unittest.TestCase):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset.get_ticker(), "BNB")
         asset = Asset(RUNE)
-        self.assertEqual(asset.get_ticker(), "RUNE")
+        self.assertEqual(asset.get_ticker(), "CACAO")
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.get_ticker(), "LOK")
 
@@ -57,7 +57,7 @@ class TestAsset(unittest.TestCase):
         asset = Asset(RUNE)
         self.assertEqual(asset.get_chain(), RUNE.get_chain())
         asset = Asset("LOK-3C0")
-        self.assertEqual(asset.get_chain(), "THOR")
+        self.assertEqual(asset.get_chain(), "MAYA")
 
     def test_is_rune(self):
         asset = Asset("BNB.BNB")
@@ -283,18 +283,18 @@ class TestTransaction(unittest.TestCase):
         )
         self.assertEqual(tx.is_cross_chain_provision(), True)
         tx = Transaction(
-            "THOR",
+            "MAYA",
             "USER",
             "VAULT",
-            Coin("THOR.RUNE", 100),
+            Coin("MAYA.CACAO", 100),
             "ADD:BNB.BNB:PROVIDER-1",
         )
         self.assertEqual(tx.is_cross_chain_provision(), True)
         tx = Transaction(
-            "THOR",
+            "MAYA",
             "USER",
             "VAULT",
-            Coin("THOR.RUNE", 100),
+            Coin("MAYA.CACAO", 100),
             "ADD:",
         )
         self.assertEqual(tx.is_cross_chain_provision(), False)

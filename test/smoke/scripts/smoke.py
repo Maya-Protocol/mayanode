@@ -182,7 +182,7 @@ class Smoker:
         raw_pubkey = decode_address(pubkey)[5:]
 
         self.thorchain_state.set_vault_pubkey(pubkey)
-        if RUNE.get_chain() == "THOR":
+        if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
 
         self.mock_thorchain = MockThorchain(thor)
@@ -279,7 +279,7 @@ class Smoker:
             name = get_alias(chain.chain, addr)
             if name == "MASTER":
                 continue  # don't care to compare MASTER account
-            if name == "VAULT" and chain.chain == "THOR":
+            if name == "VAULT" and chain.chain == "MAYA":
                 continue  # don't care about vault for thorchain
             mock_coins = mock.get_balance(addr)
             for mock_coin in mock_coins:
@@ -296,7 +296,7 @@ class Smoker:
             name = get_alias(chain.chain, addr)
             if name == "MASTER":
                 continue  # don't care to compare MASTER account
-            if name == "VAULT" and chain.chain == "THOR":
+            if name == "VAULT" and chain.chain == "MAYA":
                 continue  # don't care about vault for thorchain
             mock_coin = Coin(chain.coin, mock.get_balance(addr))
             sim_coin = Coin(chain.coin, sim_acct.get(chain.coin))
@@ -570,7 +570,7 @@ class Smoker:
                     txn.from_address == "PROVIDER-1"
                     and txn.memo.startswith("ADD")
                     and txn.to_address == "VAULT"
-                    and (txn.chain != "THOR" or txn.coins[0].asset == "THOR.RUNE")
+                    and (txn.chain != "MAYA" or txn.coins[0].asset == "MAYA.CACAO")
                 )
             ):
                 continue
@@ -628,7 +628,7 @@ class Smoker:
             )
             self.check_ethereum()
 
-            if RUNE.get_chain() == "THOR":
+            if RUNE.get_chain() == "MAYA":
                 self.check_chain(self.thorchain, self.mock_thorchain, None)
 
             self.run_health()

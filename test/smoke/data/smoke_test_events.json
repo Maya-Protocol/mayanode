@@ -12,7 +12,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -21,7 +21,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "50000000000 THOR.RUNE"
+                "coin": "50000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1-SYNTH"
@@ -36,7 +36,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -66,7 +66,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -108,7 +108,7 @@
                 "BNB_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -144,7 +144,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -195,7 +195,7 @@
                 "DOGE_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -231,7 +231,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -282,7 +282,7 @@
                 "GAIA_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -309,7 +309,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -318,7 +318,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "100000000000 THOR.RUNE"
+                "coin": "100000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1-SYNTH"
@@ -333,7 +333,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -390,7 +390,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -399,7 +399,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "50000000000 THOR.RUNE"
+                "coin": "50000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB/BNB:PROVIDER-1-SYNTH"
@@ -420,7 +420,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -432,7 +432,7 @@
                 "coin": "10 BNB/BNB"
             },
             {
-                "memo": "SWAP:THOR.RUNE:PROVIDER-1"
+                "memo": "SWAP:MAYA.CACAO:PROVIDER-1"
             }
         ],
         "height": null
@@ -540,7 +540,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -549,7 +549,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "30598719726 THOR.RUNE"
+                "coin": "30598719726 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB/BNB:PROVIDER-1-SYNTH"
@@ -576,7 +576,7 @@
                 "liquidity_fee_in_rune": "12235817145"
             },
             {
-                "emit_asset": "30598719726 THOR.RUNE"
+                "emit_asset": "30598719726 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -633,7 +633,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "30598719726 THOR.RUNE"
+                "coin": "30598719726 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB/BNB:PROVIDER-1-SYNTH"
@@ -663,7 +663,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -705,7 +705,7 @@
                 "BTC_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -735,7 +735,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -744,7 +744,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "32796511460 THOR.RUNE"
+                "coin": "32796511460 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC/BTC:PROVIDER-1-SYNTH"
@@ -771,13 +771,13 @@
                 "liquidity_fee_in_rune": "4684212163"
             },
             {
-                "emit_asset": "32796511460 THOR.RUNE"
+                "emit_asset": "32796511460 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -819,7 +819,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -828,7 +828,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "32796511460 THOR.RUNE"
+                "coin": "32796511460 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC/BTC:PROVIDER-1-SYNTH"
@@ -861,7 +861,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -870,7 +870,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5105517553 THOR.RUNE"
+                "coin": "5105517553 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:PROVIDER-1"
@@ -897,13 +897,13 @@
                 "liquidity_fee_in_rune": "102110351"
             },
             {
-                "emit_asset": "5105517553 THOR.RUNE"
+                "emit_asset": "5105517553 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -945,7 +945,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -954,7 +954,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5105517553 THOR.RUNE"
+                "coin": "5105517553 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:PROVIDER-1"
@@ -1005,7 +1005,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1014,7 +1014,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5292888772 THOR.RUNE"
+                "coin": "5292888772 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1041,13 +1041,13 @@
                 "liquidity_fee_in_rune": "109914567"
             },
             {
-                "emit_asset": "5292888772 THOR.RUNE"
+                "emit_asset": "5292888772 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1089,7 +1089,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1098,7 +1098,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5292888772 THOR.RUNE"
+                "coin": "5292888772 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1149,7 +1149,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1158,7 +1158,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5081913057 THOR.RUNE"
+                "coin": "5081913057 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1185,13 +1185,13 @@
                 "liquidity_fee_in_rune": "105533348"
             },
             {
-                "emit_asset": "5081913057 THOR.RUNE"
+                "emit_asset": "5081913057 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1233,7 +1233,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1242,7 +1242,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5081913057 THOR.RUNE"
+                "coin": "5081913057 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1281,7 +1281,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1326,7 +1326,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -1380,7 +1380,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1422,7 +1422,7 @@
                 "BCH_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1449,7 +1449,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1491,7 +1491,7 @@
                 "LTC_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1518,7 +1518,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1560,7 +1560,7 @@
                 "ETH_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1587,7 +1587,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1629,7 +1629,7 @@
                 "ETH_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1695,7 +1695,7 @@
                 "asset_address": "PROVIDER-1"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             },
             {
                 "BNB_txid": "TODO"
@@ -1905,7 +1905,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-2"
@@ -1914,10 +1914,10 @@
                 "to": "VAULT"
             },
             {
-                "coin": "50000000000 THOR.RUNE"
+                "coin": "50000000000 MAYA.CACAO"
             },
             {
-                "memo": "ADD:THOR.RUNE"
+                "memo": "ADD:MAYA.CACAO"
             }
         ],
         "height": null
@@ -1929,7 +1929,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -1959,7 +1959,7 @@
                 "asset_address": "PROVIDER-2"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -1989,7 +1989,7 @@
                 "BNB_txid": "TODO"
             },
             {
-                "THOR_txid": "TODO"
+                "MAYA_txid": "TODO"
             }
         ],
         "height": null
@@ -2031,7 +2031,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-2"
@@ -2040,7 +2040,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5000000000 THOR.RUNE"
+                "coin": "5000000000 MAYA.CACAO"
             },
             {
                 "memo": "DONATE:BNB.BNB"
@@ -2088,7 +2088,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2097,7 +2097,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "200000000 THOR.RUNE"
+                "coin": "200000000 MAYA.CACAO"
             },
             {
                 "memo": " "
@@ -2112,7 +2112,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -2133,7 +2133,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2142,7 +2142,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "200000000 THOR.RUNE"
+                "coin": "200000000 MAYA.CACAO"
             },
             {
                 "memo": "ABDG?"
@@ -2157,7 +2157,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -2253,7 +2253,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2262,7 +2262,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "39878109528 THOR.RUNE"
+                "coin": "39878109528 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:USER-1"
@@ -2289,7 +2289,7 @@
                 "liquidity_fee_in_rune": "52032884056"
             },
             {
-                "emit_asset": "39878109528 THOR.RUNE"
+                "emit_asset": "39878109528 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2346,7 +2346,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "39878109528 THOR.RUNE"
+                "coin": "39878109528 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:USER-1"
@@ -2379,7 +2379,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -2406,7 +2406,7 @@
                 "liquidity_fee_in_rune": "9345110"
             },
             {
-                "emit_asset": "1222101339 THOR.RUNE"
+                "emit_asset": "1222101339 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2424,7 +2424,7 @@
                 "coin": "1500000 BTC.BTC"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -2454,7 +2454,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2463,7 +2463,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "11189678526 THOR.RUNE"
+                "coin": "11189678526 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DOGE.DOGE:USER-1"
@@ -2490,7 +2490,7 @@
                 "liquidity_fee_in_rune": "1266945819"
             },
             {
-                "emit_asset": "11189678526 THOR.RUNE"
+                "emit_asset": "11189678526 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2547,7 +2547,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "11189678526 THOR.RUNE"
+                "coin": "11189678526 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DOGE.DOGE:USER-1"
@@ -2580,7 +2580,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -2607,7 +2607,7 @@
                 "liquidity_fee_in_rune": "55124767"
             },
             {
-                "emit_asset": "764602698 THOR.RUNE"
+                "emit_asset": "764602698 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2625,7 +2625,7 @@
                 "coin": "10000000000 DOGE.DOGE"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -2655,7 +2655,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2664,7 +2664,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "9325171917 THOR.RUNE"
+                "coin": "9325171917 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:GAIA.ATOM:USER-1"
@@ -2691,7 +2691,7 @@
                 "liquidity_fee_in_rune": "948450177"
             },
             {
-                "emit_asset": "9325171917 THOR.RUNE"
+                "emit_asset": "9325171917 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2748,7 +2748,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "9325171917 THOR.RUNE"
+                "coin": "9325171917 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:GAIA.ATOM:USER-1"
@@ -2781,7 +2781,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -2808,7 +2808,7 @@
                 "liquidity_fee_in_rune": "47860246"
             },
             {
-                "emit_asset": "655108500 THOR.RUNE"
+                "emit_asset": "655108500 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2826,7 +2826,7 @@
                 "coin": "10000000000 GAIA.ATOM"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -2856,7 +2856,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -2865,7 +2865,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "22030872267 THOR.RUNE"
+                "coin": "22030872267 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BCH.BCH:USER-1"
@@ -2892,7 +2892,7 @@
                 "liquidity_fee_in_rune": "10169336834"
             },
             {
-                "emit_asset": "22030872267 THOR.RUNE"
+                "emit_asset": "22030872267 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2949,7 +2949,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "22030872267 THOR.RUNE"
+                "coin": "22030872267 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BCH.BCH:USER-1"
@@ -3000,7 +3000,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3009,7 +3009,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "14579489047 THOR.RUNE"
+                "coin": "14579489047 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:LTC.LTC:USER-1"
@@ -3036,7 +3036,7 @@
                 "liquidity_fee_in_rune": "4604433919"
             },
             {
-                "emit_asset": "14579489047 THOR.RUNE"
+                "emit_asset": "14579489047 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3093,7 +3093,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "14579489047 THOR.RUNE"
+                "coin": "14579489047 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:LTC.LTC:USER-1"
@@ -3126,7 +3126,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3153,7 +3153,7 @@
                 "liquidity_fee_in_rune": "9254422"
             },
             {
-                "emit_asset": "763774341 THOR.RUNE"
+                "emit_asset": "763774341 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3171,7 +3171,7 @@
                 "coin": "1500000 LTC.LTC"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -3216,7 +3216,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3225,7 +3225,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "50000000000 THOR.RUNE"
+                "coin": "50000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:ETH.ETH:USER-1"
@@ -3258,7 +3258,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3285,7 +3285,7 @@
                 "liquidity_fee_in_rune": "11045924439"
             },
             {
-                "emit_asset": "22147467317 THOR.RUNE"
+                "emit_asset": "22147467317 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3303,7 +3303,7 @@
                 "coin": "15000000.0 ETH.ETH"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -3348,7 +3348,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3357,7 +3357,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "50000000000 THOR.RUNE"
+                "coin": "50000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:USER-1"
@@ -3390,7 +3390,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3417,7 +3417,7 @@
                 "liquidity_fee_in_rune": "11315743"
             },
             {
-                "emit_asset": "891446362 THOR.RUNE"
+                "emit_asset": "891446362 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3435,7 +3435,7 @@
                 "coin": "1500000 BCH.BCH"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -3447,7 +3447,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3474,7 +3474,7 @@
                 "liquidity_fee_in_rune": "224560475"
             },
             {
-                "emit_asset": "4506286616 THOR.RUNE"
+                "emit_asset": "4506286616 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3492,7 +3492,7 @@
                 "coin": "15000000.0 ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -3525,7 +3525,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -3534,7 +3534,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:ETH.ETH:1000"
@@ -3564,7 +3564,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3618,7 +3618,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -3627,7 +3627,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:1000"
@@ -3657,7 +3657,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -3786,7 +3786,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3795,7 +3795,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "100001000 THOR.RUNE"
+                "coin": "100001000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:USER-1"
@@ -3861,7 +3861,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3870,7 +3870,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "10000000000 THOR.RUNE"
+                "coin": "10000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:USER-1:26572599"
@@ -3936,7 +3936,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -3945,7 +3945,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "10000000000 THOR.RUNE"
+                "coin": "10000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:USER-1"
@@ -3999,7 +3999,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -4008,7 +4008,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BTC.BTC:1000"
@@ -4038,7 +4038,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4092,7 +4092,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -4101,7 +4101,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:DOGE.DOGE:1000"
@@ -4131,7 +4131,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4185,7 +4185,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -4194,7 +4194,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:GAIA.ATOM:1000"
@@ -4224,7 +4224,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4278,7 +4278,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -4287,7 +4287,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BCH.BCH:1000"
@@ -4317,7 +4317,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4371,7 +4371,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -4380,7 +4380,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:LTC.LTC:1000"
@@ -4410,7 +4410,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4443,7 +4443,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4470,7 +4470,7 @@
                 "liquidity_fee_in_rune": "3097174"
             },
             {
-                "emit_asset": "511307929 THOR.RUNE"
+                "emit_asset": "511307929 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -4488,7 +4488,7 @@
                 "coin": "10000000 BNB.BNB"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -4533,7 +4533,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -4542,7 +4542,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "10000000000 THOR.RUNE"
+                "coin": "10000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1:23853375"
@@ -4608,7 +4608,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -4617,7 +4617,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "10000000000 THOR.RUNE"
+                "coin": "10000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1:22460886"
@@ -4683,7 +4683,7 @@
                 "coin": "10000000 BNB.BNB"
             },
             {
-                "memo": "SWAP:THOR.RUNE:bnbPROVIDER-1"
+                "memo": "SWAP:MAYA.CACAO:bnbPROVIDER-1"
             }
         ],
         "height": null
@@ -4713,7 +4713,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -4740,7 +4740,7 @@
                 "liquidity_fee_in_rune": "617283950"
             },
             {
-                "emit_asset": "4938271604 THOR.RUNE"
+                "emit_asset": "4938271604 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -4758,7 +4758,7 @@
                 "coin": "5000000000 BNB.LOK-3C0"
             },
             {
-                "memo": "SWAP:THOR.RUNE:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
@@ -4803,7 +4803,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -4812,7 +4812,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "5000000000 THOR.RUNE"
+                "coin": "5000000000 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.LOK-3C0:USER-1"
@@ -4863,7 +4863,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -4872,7 +4872,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "4852763826 THOR.RUNE"
+                "coin": "4852763826 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB"
@@ -4899,7 +4899,7 @@
                 "liquidity_fee_in_rune": "592357248"
             },
             {
-                "emit_asset": "4852763826 THOR.RUNE"
+                "emit_asset": "4852763826 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -4956,7 +4956,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "4852763826 THOR.RUNE"
+                "coin": "4852763826 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB"
@@ -5007,7 +5007,7 @@
                 "id": "0000000000000000000000000000000000000000000000000000000000000000"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "USER-1"
@@ -5016,7 +5016,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "413616554 THOR.RUNE"
+                "coin": "413616554 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.LOK-3C0"
@@ -5043,7 +5043,7 @@
                 "liquidity_fee_in_rune": "1570539"
             },
             {
-                "emit_asset": "413616554 THOR.RUNE"
+                "emit_asset": "413616554 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -5100,7 +5100,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "413616554 THOR.RUNE"
+                "coin": "413616554 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.LOK-3C0"
@@ -5154,7 +5154,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5163,7 +5163,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BNB.BNB:5000"
@@ -5193,7 +5193,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5259,7 +5259,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5268,7 +5268,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BNB.LOK-3C0"
@@ -5283,7 +5283,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5337,7 +5337,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5346,7 +5346,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BNB.BNB:10000"
@@ -5376,7 +5376,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5442,7 +5442,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5451,7 +5451,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
@@ -5466,7 +5466,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5532,7 +5532,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5541,7 +5541,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:ETH.ETH"
@@ -5556,7 +5556,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5589,7 +5589,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5616,13 +5616,13 @@
                 "liquidity_fee_in_rune": "275514031"
             },
             {
-                "emit_asset": "2768748989 THOR.RUNE"
+                "emit_asset": "2768748989 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5634,7 +5634,7 @@
                 "coin": "40493464 BNB/BNB"
             },
             {
-                "memo": "SWAP:THOR.RUNE:PROVIDER-1"
+                "memo": "SWAP:MAYA.CACAO:PROVIDER-1"
             }
         ],
         "height": null
@@ -5646,7 +5646,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5673,13 +5673,13 @@
                 "liquidity_fee_in_rune": "980615373"
             },
             {
-                "emit_asset": "15951181812 THOR.RUNE"
+                "emit_asset": "15951181812 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5691,7 +5691,7 @@
                 "coin": "22061991 BTC/BTC"
             },
             {
-                "memo": "SWAP:THOR.RUNE:PROVIDER-1"
+                "memo": "SWAP:MAYA.CACAO:PROVIDER-1"
             }
         ],
         "height": null
@@ -5724,7 +5724,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5733,7 +5733,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BTC.BTC"
@@ -5763,7 +5763,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5829,7 +5829,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5838,7 +5838,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:DOGE.DOGE"
@@ -5853,7 +5853,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -5919,7 +5919,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -5928,7 +5928,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:GAIA.ATOM"
@@ -5943,7 +5943,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -6009,7 +6009,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -6018,7 +6018,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:BCH.BCH"
@@ -6033,7 +6033,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
@@ -6099,7 +6099,7 @@
                 "id": "TODO"
             },
             {
-                "chain": "THOR"
+                "chain": "MAYA"
             },
             {
                 "from": "PROVIDER-1"
@@ -6108,7 +6108,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1 THOR.RUNE"
+                "coin": "1 MAYA.CACAO"
             },
             {
                 "memo": "WITHDRAW:LTC.LTC"
@@ -6123,7 +6123,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "2000000 THOR.RUNE"
+                "coins": "2000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "0"
