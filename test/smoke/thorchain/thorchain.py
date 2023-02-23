@@ -933,7 +933,6 @@ class ThorchainState:
             rune_address, asset_address, orig_rune_amt, orig_asset_amt, asset, tx.id
         )
         self.set_pool(pool)
-        print(self.pools)
 
         # liquidity provision cross chain so event will be dispatched on asset
         # liquidity provision
