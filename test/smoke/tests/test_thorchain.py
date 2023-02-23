@@ -1946,8 +1946,8 @@ class TestThorchainState(unittest.TestCase):
         )
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 2)
-        self.assertEqual(outbounds[0].coins[0], Coin(RUNE, 548000000))
-        self.assertEqual(outbounds[1].coins[0], Coin("BNB.BNB", 51387500))
+        self.assertEqual(outbounds[1].coins[0], Coin(RUNE, 548000000))
+        self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 51387500))
 
         pool = thorchain.get_pool("BNB.BNB")
         self.assertEqual(pool.rune_balance, 54448798570)
