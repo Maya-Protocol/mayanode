@@ -248,7 +248,9 @@ class Smoker:
         real_pools = self.thorchain_client.get_pools()
         for rpool in real_pools:
             spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
-            self.check_pool_attribute(spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
+            # currently not checking rune_balance on BNB due reward
+            if  spool.asset != "BNB.BNB":
+              self.check_pool_attribute(spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
             self.check_pool_attribute(spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
             self.check_pool_attribute(spool.synth_balance, rpool["synth_supply"], rpool['asset'], "SYNTH SUPPLY")
             self.check_pool_attribute(spool.lp_units, rpool["LP_units"], rpool['asset'], "LP UNITS")

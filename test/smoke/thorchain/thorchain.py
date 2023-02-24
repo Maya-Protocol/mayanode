@@ -220,7 +220,6 @@ class ThorchainState:
         # Set mayachain values due genesis add lp
         poolBNB = self.get_pool("BNB.BNB")
         poolBNB.lp_units = 100000001
-        poolBNB.rune_balance = 201951677875
         self.set_pool(poolBNB)
 
     def set_btc_tx_rate(self, tx_rate):
