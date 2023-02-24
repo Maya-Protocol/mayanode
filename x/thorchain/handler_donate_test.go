@@ -21,7 +21,6 @@ type HandlerDonateTestHelper struct {
 	keeper.Keeper
 	failToGetPool  bool
 	failToSavePool bool
-	lps            map[common.Address]uint64
 	mimir          map[string]int64
 }
 
@@ -29,7 +28,6 @@ func NewHandlerDonateTestHelper(k keeper.Keeper) *HandlerDonateTestHelper {
 	return &HandlerDonateTestHelper{
 		Keeper: k,
 		mimir:  make(map[string]int64),
-		lps:    make(map[common.Address]uint64),
 	}
 }
 
@@ -145,6 +143,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	w := getHandlerTestWrapper(c, 10, false, false)
 	testKeeper := NewHandlerDonateTestHelper(w.keeper)
 	testKeeper.mimir[constants.LiquidityAuction.String()] = 10 // current height
+	lpassets := make(map[common.Address]uint64)
 
 	// Set pool
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
@@ -154,11 +153,12 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	p.BalanceRune = cosmos.ZeroUint()
 	p.BalanceAsset = cosmos.ZeroUint()
 	p.LPUnits = cosmos.ZeroUint()
-	p.PendingInboundAsset = cosmos.NewUint(100 * common.One)
+	p.PendingInboundAsset = cosmos.NewUint(150 * common.One)
 	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 
 	// Set LP's
-	for i := 1; i <= 4; i++ {
+	lpsIdx := make(map[common.Address]int)
+	for i := 1; i <= 5; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		c.Assert(testKeeper.SetNodeAccount(w.ctx, na), IsNil)
 
@@ -181,8 +181,17 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 			PendingRune:  cosmos.ZeroUint(),
 			Units:        cosmos.ZeroUint(),
 		}
-		testKeeper.lps[bnbLP.RuneAddress] = asset.Uint64()
+		lpassets[bnbLP.RuneAddress] = asset.Uint64()
 		testKeeper.SetLiquidityProvider(w.ctx, bnbLP)
+		lpsIdx[bnbLP.RuneAddress] = i
+		switch i {
+		case 1, 2:
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 1)
+		case 3, 4:
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 2)
+		case 5:
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 3)
+		}
 	}
 
 	lps := getLPs(c, testKeeper, w.ctx)
@@ -190,7 +199,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
 	for _, lp := range lps {
 		c.Assert(lp.PendingRune.IsZero(), Equals, true)
-		c.Assert(lp.PendingAsset.Uint64(), Equals, testKeeper.lps[lp.RuneAddress], Commentf("expected %d got %d", testKeeper.lps[lp.RuneAddress], lp.PendingAsset.Uint64()))
+		c.Assert(lp.PendingAsset.Uint64(), Equals, lpassets[lp.RuneAddress], Commentf("expected %d got %d", lpassets[lp.RuneAddress], lp.PendingAsset.Uint64()))
 		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.Units.IsZero(), Equals, true)
@@ -205,22 +214,63 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 
 	lps = getLPs(c, testKeeper, w.ctx)
-
-	// After we donate we should have something on RuneDepositValue, AssetDepositValue and Units. PendingRune and PendingAsset should now be zero.
+	// After we donate we should have something on RuneDepositValue, AssetDepositValue and Units.
+	// PendingRune and PendingAsset should now be zero.
+	// 10, 20, 30, 40 and 50 asset and we're donating 100 cacao.
+	totalAssetClaim := cosmos.ZeroUint()
+	totalCacaoClaim := cosmos.ZeroUint()
 	for _, lp := range lps {
+		c.Log("lp ", lpsIdx[lp.RuneAddress])
+		var lpClaim cosmos.Uint
+		var lpAssetClaim cosmos.Uint
+		switch lpsIdx[lp.RuneAddress] {
+		case 1:
+			// lp 1 (tier 1) = 6.66% + 33.33%*(33%*33% + 26%*10 + 20%*10) = 6.66% + 33.33%*(10.89% + 2.6% + 2%) = 6.66% + 33.33%*(15.49%) = 6.66% + 5.1% = 11.76%
+			lpClaim = cosmos.NewUint(11_88888890)
+			// lp 1 (tier 1) = 11_88888890 / 100_00000000 * 150_00000000 = 17_83333385
+			lpAssetClaim = cosmos.NewUint(17_83333335)
+		case 2:
+			// lp 2 (tier 1) = 13.33% + 66.66%*(33%*33% + 26%*10 + 20%*10) = 13.33% + 66.66%*(10.89% + 2.6% + 2%) = 13.33% + 66.66%*(15.49%) = 13.33% + 10.2% = 23.53%
+			lpClaim = cosmos.NewUint(23_77777777)
+			// lp 2 (tier 1) = 23_77777777 / 100_00000000 * 150_00000000 = 35_66666765
+			lpAssetClaim = cosmos.NewUint(35_66666666)
+		case 3:
+			// lp 3 (tier 2) = 20% - 20%*10 = 20% - 2% = 18%
+			lpClaim = cosmos.NewUint(18 * common.One)
+			// lp 3 (tier 2) = 18_00000000 / 100_00000000 * 150_00000000 = 27_00000000
+			lpAssetClaim = cosmos.NewUint(27*common.One)
+		case 4:
+			// lp 4 (tier 2) = 26.66% - 26.66%*10 = 26.66% - 2.66% = 24%
+			lpClaim = cosmos.NewUint(24 * common.One)
+			// lp 4 (tier 2) = 24_00000000 / 100_00000000 * 150_00000000 = 36_00000000
+			lpAssetClaim = cosmos.NewUint(36*common.One)
+		case 5:
+			// lp 4 (tier 3) = 33.33% - 33.33%*33% = 33.33% - 10.89% = 22.44%
+			lpClaim = cosmos.NewUint(22_33333333)
+			// lp 4 (tier 3) = 22_33333333 / 100_00000000 * 150_00000000 = 33_50000000
+			lpAssetClaim = cosmos.NewUint(33_50000000)
+		}
+		// sum of all lpAssetClaim should be 100_00000000
+		totalAssetClaim = totalAssetClaim.Add(lpAssetClaim)
+		// sum of all lpClaim should be 150_00000000
+		totalCacaoClaim = totalCacaoClaim.Add(lpClaim)
+
 		c.Assert(lp.PendingRune.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.IsZero(), Equals, true)
-		c.Assert(lp.RuneDepositValue.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
-		c.Assert(lp.AssetDepositValue.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
-		c.Assert(lp.Units.Uint64(), Equals, testKeeper.lps[lp.RuneAddress])
+		c.Assert(lp.RuneDepositValue.Uint64(), Equals, lp.Units.Uint64())
+		c.Check(lp.Units.Uint64(), Equals, lpClaim.Uint64(), Commentf("expected %d got %d", lpClaim.Uint64(), lp.Units.Uint64()))
+		c.Check(lp.AssetDepositValue.Uint64(), Equals, lpAssetClaim.Uint64(), Commentf("expected %d got %d", lpAssetClaim.Uint64(), lp.AssetDepositValue.Uint64()))
 	}
+	c.Assert(totalAssetClaim.Uint64(), Equals, uint64(150*common.One+1), Commentf("expected %d got %d", 150*common.One, totalAssetClaim.Uint64()))
+	c.Assert(totalCacaoClaim.Uint64(), Equals, uint64(100*common.One), Commentf("expected %d got %d", 100*common.One, totalCacaoClaim.Uint64()))
 
 	// Check that the pool is updated with the 10*common.One pending asset from lp
 	p, err = testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(p.LPUnits.Uint64(), Equals, uint64(100*common.One), Commentf("expected %d got %d", uint64(100*common.One), p.LPUnits.Uint64()))
+	c.Assert(p.PendingInboundAsset.IsZero(), Equals, true)
+	c.Assert(p.BalanceRune.Uint64(), Equals, p.LPUnits.Uint64())
 	c.Assert(p.BalanceRune.Uint64(), Equals, uint64(100*common.One))
-	c.Assert(p.BalanceAsset.Uint64(), Equals, uint64(100*common.One))
+	c.Assert(p.BalanceAsset.Uint64(), Equals, uint64(150*common.One))
 }
 
 func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {

@@ -200,11 +200,11 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 
 	lp1, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user1rune)
 	c.Assert(err, IsNil)
-	c.Check(lp1.Units.Uint64(), Equals, uint64(300000*common.One))
+	c.Check(lp1.Units.Uint64(), Equals, uint64(370000*common.One), Commentf("expected %s got %s", cosmos.NewUint(370000*common.One), lp1.Units))
 	lp2, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user2rune)
 	c.Assert(err, IsNil)
 	c.Check(lp2.Units.IsZero(), Equals, false)
-	c.Assert(lp2.Units.Uint64(), Equals, uint64(700000*common.One))
+	c.Assert(lp2.Units.Uint64(), Equals, uint64(630000*common.One), Commentf("expected %s got %s", cosmos.NewUint(630000*common.One), lp2.Units))
 }
 
 func (s *ThorchainSuite) TestChurn(c *C) {
