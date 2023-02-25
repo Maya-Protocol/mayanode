@@ -168,7 +168,7 @@ class Thorchain(GenericChain):
     A local simple implementation of thorchain chain
     """
 
-    name = "MAYA"
+    name = "MAYAChain"
     chain = "MAYA"
     coin = Asset("MAYA.CACAO")
 
@@ -176,7 +176,7 @@ class Thorchain(GenericChain):
         super().__init__()
 
         # seeding the users, these seeds are established in build/scripts/genesis.sh
-        acct = Account("tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 ")
+        acct = Account("tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9")
         acct.add(Coin(self.coin, 5000000000000))
         self.set_account(acct)
 
