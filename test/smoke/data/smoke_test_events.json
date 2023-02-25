@@ -6148,5 +6148,31 @@
             }
         ],
         "height": null
+    },
+    {
+      "type": "dynamic_inflation",
+      "attributes": [
+        { "cacao_to_mint": "67093554" },
+        { "cacao_for_pools": "33546777" }
+      ],
+      "height": null
+    },
+    {
+      "type": "dynamic_inflation",
+      "attributes": [
+        { "cacao_to_mint": "67092566" },
+        { "cacao_for_pools": "33546283" },
+        { "cacao_for_system_income": "33546283" }
+      ],
+      "height": null
+    },
+    {
+      "type": "dynamic_inflation",
+      "attributes": [
+        { "cacao_to_mint": "67092895" },
+        { "cacao_for_pools": "33546447" },
+        { "cacao_for_system_income": "33546448" }
+      ],
+      "height": null
     }
 ]

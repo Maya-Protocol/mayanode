@@ -1194,18 +1194,9 @@ func (vm *NetworkMgrV96) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.U
 
 // Calculate the block rewards that bonders and liquidity providers should receive
 func (vm *NetworkMgrV96) calcBlockRewards(totalProvidedLiquidity, totalBonded, totalReserve, totalLiquidityFees cosmos.Uint, blocksPerYear int64) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint) {
-	// Block Rewards will take the latest reserve, divide it by the emission
-	// curve factor, then divide by blocks per year
-	trD := cosmos.NewDec(int64(totalReserve.Uint64()))
-	bpyD := cosmos.NewDec(blocksPerYear)
-	blockRewardD := trD.Quo(bpyD)
-	blockReward := cosmos.NewUint(uint64((blockRewardD).RoundInt64()))
-
-	systemIncome := blockReward.Add(totalLiquidityFees) // Get total system income for block
-
-	bonderSplit := vm.getBonderPoolShare(totalProvidedLiquidity, totalBonded, systemIncome) // Get liquidity provider share
-	lpSplit := common.SafeSub(systemIncome, bonderSplit)                                    // Remainder to Bonders
-	lpShare := common.GetSafeShare(lpSplit, systemIncome, cosmos.NewUint(10_000))
+	bonderSplit := vm.getBonderPoolShare(totalProvidedLiquidity, totalBonded, totalLiquidityFees) // Get liquidity provider share
+	lpSplit := common.SafeSub(totalLiquidityFees, bonderSplit)                                    // Remainder to Bonders
+	lpShare := common.GetSafeShare(lpSplit, totalLiquidityFees, cosmos.NewUint(10_000))
 
 	lpDeficit := cosmos.ZeroUint()
 	poolReward := cosmos.ZeroUint()
