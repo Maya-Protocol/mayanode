@@ -184,6 +184,9 @@ class Smoker:
         self.thorchain_state.set_vault_pubkey(pubkey)
         if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
+            poolBNB = self.thorchain_state.get_pool("BNB.BNB")
+            poolBNB.lp_units = 100000001
+            self.thorchain_state.set_pool(poolBNB)
 
         self.mock_thorchain = MockThorchain(thor)
 
