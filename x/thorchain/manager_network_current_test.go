@@ -325,8 +325,12 @@ func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
 
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 	// add bond
-	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
-	c.Assert(helper.Keeper.SetNodeAccount(ctx, GetRandomValidatorNode(NodeActive)), IsNil)
+  na := GetRandomValidatorNode(NodeActive)
+	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
+  SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+  na1 := GetRandomValidatorNode(NodeActive)
+	c.Assert(helper.Keeper.SetNodeAccount(ctx, na1), IsNil)
+  SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	// fail to get total liquidity fee should result an error
@@ -342,48 +346,32 @@ func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
 }
 
 func (s *NetworkManagerV96TestSuite) TestCalcBlockRewards(c *C) {
+	ctx, _ := setupManagerForTest(c)
 	mgr := NewDummyMgr()
 	networkMgr := newNetworkMgrV96(keeper.KVStoreDummy{}, mgr.TxOutStore(), mgr.EventMgr())
 
-	ver := GetCurrentVersion()
-	constAccessor := constants.GetConstantValues(ver)
-	blocksPerYear := constAccessor.GetInt64Value(constants.BlocksPerYear)
+	bondR, bondShare := networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(751*common.One), cosmos.NewUint(100*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(99_60000000), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(9960), Commentf("%d", bondShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare := networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
-	c.Check(bondR.Uint64(), Equals, uint64(19026), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
+	// bonded should always be less or equal to total liquidity since bond is liquidity
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(1000*common.One), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(10_000), Commentf("%d", bondShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(3000), blocksPerYear)
-	c.Check(bondR.Uint64(), Equals, uint64(22026), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(3000), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
-
-	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(2000*common.One), cosmos.ZeroUint(), cosmos.ZeroUint(), blocksPerYear)
+	// no fees
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(900*common.One), cosmos.NewUint(0*common.One))
 	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(4000), Commentf("%d", bondShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
-	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(19026), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(10_000), Commentf("%d", lpShare.Uint64()))
+	// really over bonded pays correctly, but practically 0%
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(999_99999999), cosmos.NewUint(1000*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(4), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(0), Commentf("%d", bondShare.Uint64()))
 
-	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
-	c.Check(bondR.Uint64(), Equals, uint64(19026), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(0), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(0), Commentf("%d", lpShare.Uint64()))
-
-	bondR, poolR, lpD, lpShare = networkMgr.calcBlockRewards(cosmos.NewUint(2001*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), cosmos.ZeroUint(), blocksPerYear)
-	c.Check(bondR.Uint64(), Equals, uint64(0), Commentf("%d", bondR.Uint64()))
-	c.Check(poolR.Uint64(), Equals, uint64(19026), Commentf("%d", poolR.Uint64()))
-	c.Check(lpD.Uint64(), Equals, uint64(0), Commentf("%d", lpD.Uint64()))
-	c.Check(lpShare.Uint64(), Equals, uint64(10_000), Commentf("%d", lpShare.Uint64()))
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(1000*common.One), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(10_000), Commentf("%d", bondShare.Uint64()))
 }
 
 func (s *NetworkManagerV96TestSuite) TestCalcPoolDeficit(c *C) {
