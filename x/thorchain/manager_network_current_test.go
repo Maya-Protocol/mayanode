@@ -325,12 +325,12 @@ func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
 
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 	// add bond
-  na := GetRandomValidatorNode(NodeActive)
+	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
-  SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
-  na1 := GetRandomValidatorNode(NodeActive)
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	na1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na1), IsNil)
-  SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	// fail to get total liquidity fee should result an error
