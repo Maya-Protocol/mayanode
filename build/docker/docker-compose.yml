@@ -22,7 +22,7 @@ volumes:
 ########################################################################################
 
 services:
-  _thorchain: &thorchain-defaults
+  _mayachain: &thorchain-defaults
     profiles:
       - _
     restart: unless-stopped

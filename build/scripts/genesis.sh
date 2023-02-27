@@ -13,7 +13,6 @@ fi
 NODES="${NODES:=1}"
 SEED="${SEED:=thornode}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
-AVAX_HOST="${AVAX_HOST:=http://avalanche:9650}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 CHAIN_ID=${CHAIN_ID:=mayachain}
 
@@ -50,8 +49,25 @@ if [ "$SEED" = "$(hostname)" ]; then
     echo "Using NET $NET"
     if [ "$NET" = "mocknet" ]; then
       echo "Adding pool and lp bonder for first node"
-      add_pool "BNB.BNB" 8
-      add_lp "BNB.BNB" "$NODE_ADDRESS" "$ADDRESS" 100000000 "$NODE_ADDRESS"
+      add_pool "BTC.BTC" 8
+      # 100K cacao of bond
+      add_account "$NODE_ADDRESS" cacao 1000000000
+      add_account "$NODE_ADDRESS" maya.maya 100000000000000
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
+
+      # local cluster accounts for genesis nodes
+      CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
+      add_account "$CAT" cacao 1000000000 # cat
+      add_lp "BTC.BTC" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
+      DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
+      add_account "$DOG" cacao 1000000000 # dog
+      add_lp "BTC.BTC" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
+      FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
+      add_account "$FOX" cacao 1000000000 # fox
+      add_lp "BTC.BTC" "$FOX" "" 10000000000000 "$NODE_ADDRESS"
+      PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
+      add_account "$PIG" cacao 1000000000 # pig
+      add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       # heimdall accounts
@@ -60,25 +76,10 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 25000000000100
       add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
 
-      # local cluster accounts (2M RUNE)
-      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z cacao 200000000000000 # cat
-      add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt cacao 200000000000000 # dog
-      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv cacao 200000000000000 # fox
-      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn cacao 200000000000000 # pig
-
-      # local cluster accounts (1/4 of total maya token)
-      add_account tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z maya.maya 25000000000000 # cat
-      add_account tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt maya.maya 25000000000000 # dog
-      add_account tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv maya.maya 25000000000000 # fox
-      add_account tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn maya.maya 25000000000000 # pig
-
       reserve 22000000000000000
 
       # deploy eth contract
       deploy_eth_contract $ETH_HOST
-
-      # sets hardcoded contract address for Local EVM fork testing
-      # set_manual_avax_contract
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
@@ -89,8 +90,8 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
-      add_pool "BNB.BNB" 8
-      add_lp "BNB.BNB" "$NODE_ADDRESS" "$ADDRESS" 10000000000000 "$NODE_ADDRESS"
+      add_pool "BTC.BTC" 8
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "$ADDRESS" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       # heimdall accounts
