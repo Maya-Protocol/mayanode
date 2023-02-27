@@ -549,3 +549,50 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	expected := common.NewCoin(common.BTCAsset, cosmos.NewUint(462467571))
 	c.Check(outbound[0].Coin.Equals(expected), Equals, true, Commentf("%s", outbound[0].Coin))
 }
+
+func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C) {
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+	activeNodeAccount := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(activeNodeAccount.NodeAddress)
+	bp.Providers = append(bp.Providers, NewBondProvider(activeNodeAccount.NodeAddress))
+	bp.Providers[0].Bonded = true
+
+	asgard := GetRandomVault()
+	asgard.Membership = []string{activeNodeAccount.PubKeySet.Secp256k1.String()}
+	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
+
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNodeAccount), IsNil)
+
+	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	pool.BalanceRune = cosmos.NewUint(929514035216049)
+	pool.BalanceAsset = cosmos.NewUint(89025872745)
+	pool.LPUnits = cosmos.NewUint(530237037742827)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	add, err := common.NewAddress(GenesisNodes[0])
+	c.Assert(err, IsNil)
+	genesisNode := LiquidityProvider{
+		RuneAddress:       add,
+		AssetAddress:      common.NoAddress,
+		Asset:             common.BTCAsset,
+		RuneDepositValue:  cosmos.NewUint(100000 * common.One),
+		AssetDepositValue: cosmos.ZeroUint(),
+		Units:             cosmos.NewUint(100000 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, genesisNode)
+
+	withdrawHandler := NewWithdrawLiquidityHandler(mgr)
+	reserveBalBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
+
+	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), genesisNode.RuneAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), activeNodeAccount.NodeAddress)
+	_, err = withdrawHandler.Run(ctx, msgWithdraw)
+	c.Assert(err, IsNil)
+
+	reserveBalAfter := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
+
+	expected := common.NewCoin(common.BaseAsset(), cosmos.NewUint(34405336284411))
+	c.Check(reserveBalAfter.Sub(reserveBalBefore).Uint64(), Equals, expected.Amount.Uint64(), Commentf("%d", reserveBalAfter.Sub(reserveBalBefore).Uint64()))
+}

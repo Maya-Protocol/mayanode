@@ -113,6 +113,18 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 
 		// Is a liquidity bond provider. If this is set it means the pool is already available
 		if !lp.NodeBondAddress.Empty() {
+			// check if it's a genesis node
+			for _, genesis := range GenesisNodes {
+				genAddr, err := cosmos.AccAddressFromBech32(genesis)
+				if err != nil {
+					return ErrInternal(err, "fail to parse genesis node address")
+				}
+				if genAddr.Equals(lp.NodeBondAddress) {
+					ctx.Logger().Error("cannot add liquidity to genesis node", "node", lp.NodeBondAddress)
+					return fmt.Errorf("cannot add liquidity to genesis node: %s", lp.NodeBondAddress)
+				}
+			}
+
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
 			if err != nil {
 				ctx.Logger().Error("failed to get node account for lbp")
@@ -120,15 +132,13 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 			}
 
 			if na.Status == NodeReady {
-				ctx.Logger().Error("cannot add bond while node is ready status")
-				return ErrInternal(err, "cannot add bond while node is ready status")
+				ctx.Logger().Error("cannot add bond while node is ready status", "node", lp.NodeBondAddress)
+				return fmt.Errorf("cannot add bond while node is ready status: %s", lp.NodeBondAddress)
 			}
 
-			if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
-				if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
-					ctx.Logger().Error("bonding has been paused")
-					return ErrInternal(err, "bonding has been paused")
-				}
+			if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+				ctx.Logger().Error("bonding has been paused", "node", lp.NodeBondAddress)
+				return fmt.Errorf("bonding has been paused")
 			}
 
 			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)

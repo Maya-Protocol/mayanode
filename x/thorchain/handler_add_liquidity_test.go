@@ -908,6 +908,92 @@ func (HandlerAddLiquiditySuite) TestSynthValidate(c *C) {
 	c.Assert(err, NotNil)
 }
 
+func (HandlerAddLiquiditySuite) TestLiquidityNodeValidate(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	node := GetRandomValidatorNode(NodeActive)
+	bp := NewBondProviders(node.NodeAddress)
+	acc, err := node.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
+
+	asset := common.BTCAsset
+
+	// already bonded node
+	lp := LiquidityProvider{
+		Asset:        asset,
+		RuneAddress:  node.BondAddress,
+		AssetAddress: GetRandomBTCAddress(),
+		Units:        cosmos.NewUint(10 * common.One),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, lp)
+
+	c.Assert(mgr.Keeper().SetPool(ctx, Pool{
+		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceAsset: cosmos.NewUint(10 * common.One),
+		Asset:        asset,
+		LPUnits:      cosmos.NewUint(100 * common.One),
+		SynthUnits:   cosmos.ZeroUint(),
+		Status:       PoolAvailable,
+	}), IsNil)
+
+	handler := NewAddLiquidityHandler(mgr)
+
+	addr := GetRandomBTCAddress()
+	signer := GetRandomBech32Addr()
+	addTxHash := GetRandomTxHash()
+
+	tx := common.NewTx(
+		addTxHash,
+		addr,
+		addr,
+		common.Coins{common.NewCoin(asset, cosmos.NewUint(10*common.One))},
+		BTCGasFeeSingleton,
+		fmt.Sprintf("add:%s", asset.String()),
+	)
+
+	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(10*common.One), node.BondAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 0)
+	// Set gas pool's Asset to represent existence for IsEmpty
+	gasPool := NewPool()
+	gasPool.Asset = common.BTCAsset
+	c.Assert(mgr.Keeper().SetPool(ctx, gasPool), IsNil)
+
+	// happy path
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// genesis node shouldn't be able to add
+	genesis, err := cosmos.AccAddressFromBech32(GenesisNodes[0])
+	lp.NodeBondAddress = genesis
+	mgr.Keeper().SetLiquidityProvider(ctx, lp)
+
+	err = handler.validate(ctx, *msg)
+	c.Assert(err.Error(), Equals, fmt.Sprintf("cannot add liquidity to genesis node: %s", lp.NodeBondAddress.String()))
+
+	// cannot add liquidity bond to ready status node
+	lp.NodeBondAddress = node.NodeAddress
+	mgr.Keeper().SetLiquidityProvider(ctx, lp)
+	node.Status = NodeReady
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
+
+	err = handler.validate(ctx, *msg)
+	c.Assert(err.Error(), Equals, fmt.Sprintf("cannot add bond while node is ready status: %s", lp.NodeBondAddress.String()))
+
+	// check if bonding is paused
+	node.Status = NodeActive
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
+	mgr.Keeper().SetMimir(ctx, constants.PauseBond.String(), 1)
+
+	err = handler.validate(ctx, *msg)
+	c.Assert(err.Error(), Equals, "bonding has been paused")
+
+	mgr.Keeper().SetMimir(ctx, "MaximumBondInRune", 1)
+	mgr.Keeper().SetMimir(ctx, constants.PauseBond.String(), -1)
+}
+
 func (HandlerAddLiquiditySuite) TestAddSynthNoLPs(c *C) {
 	// there is an odd case where its possible in a synth vault to have a
 	// balance asset of non-zero BUT have no LPs yet. Testing this edge case.

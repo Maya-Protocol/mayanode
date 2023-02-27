@@ -184,9 +184,10 @@ class Smoker:
         self.thorchain_state.set_vault_pubkey(pubkey)
         if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
-            poolBNB = self.thorchain_state.get_pool("BNB.BNB")
-            poolBNB.lp_units = 100000001
-            self.thorchain_state.set_pool(poolBNB)
+            poolBTC = self.thorchain_state.get_pool("BTC.BTC")
+            poolBTC.balance_rune = 50000000000000
+            poolBTC.lp_units = 50000000000000
+            self.thorchain_state.set_pool(poolBTC)
 
         self.mock_thorchain = MockThorchain(thor)
 
@@ -197,7 +198,8 @@ class Smoker:
 
         # setup bitcoin cash
         self.mock_bitcoin_cash = MockBitcoinCash(bch)
-        bitcoin_cash_address = MockBitcoinCash.get_address_from_pubkey(raw_pubkey)
+        bitcoin_cash_address = MockBitcoinCash.get_address_from_pubkey(
+            raw_pubkey)
         self.mock_bitcoin_cash.set_vault_address(bitcoin_cash_address)
 
         # setup litecoin
@@ -252,13 +254,19 @@ class Smoker:
         for rpool in real_pools:
             spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
             # currently not checking rune_balance on BNB due reward
-            if  spool.asset != "BNB.BNB":
-              self.check_pool_attribute(spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
-            self.check_pool_attribute(spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
-            self.check_pool_attribute(spool.synth_balance, rpool["synth_supply"], rpool['asset'], "SYNTH SUPPLY")
-            self.check_pool_attribute(spool.lp_units, rpool["LP_units"], rpool['asset'], "LP UNITS")
-            self.check_pool_attribute(spool.synth_units(), rpool["synth_units"], rpool['asset'], "SYNTH UNITS")
-            self.check_pool_attribute(spool.pool_units(), rpool["pool_units"], rpool['asset'], "POOL UNITS")
+            if spool.asset != "BNB.BNB":
+                self.check_pool_attribute(
+                    spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
+            self.check_pool_attribute(
+                spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
+            self.check_pool_attribute(
+                spool.synth_balance, rpool["synth_supply"], rpool['asset'], "SYNTH SUPPLY")
+            self.check_pool_attribute(
+                spool.lp_units, rpool["LP_units"], rpool['asset'], "LP UNITS")
+            self.check_pool_attribute(
+                spool.synth_units(), rpool["synth_units"], rpool['asset'], "SYNTH UNITS")
+            self.check_pool_attribute(
+                spool.pool_units(), rpool["pool_units"], rpool['asset'], "POOL UNITS")
 
     def check_binance(self):
         # compare simulation binance vs mock binance
@@ -271,7 +279,8 @@ class Smoker:
                     sacct = self.binance.get_account(address)
                     for bal in macct["balances"]:
                         sim_coin = Coin(
-                            f"BNB.{bal['denom']}", sacct.get(f"BNB.{bal['denom']}")
+                            f"BNB.{bal['denom']}", sacct.get(
+                                f"BNB.{bal['denom']}")
                         )
                         bnb_coin = Coin(f"BNB.{bal['denom']}", bal["amount"])
                         if sim_coin != bnb_coin:
@@ -334,7 +343,8 @@ class Smoker:
                 if mock_coin.amount == 0 and self.ethereum_reorg:
                     return
                 if sim_coin != mock_coin:
-                    self.error(f"Bad ETH balance: {name} {mock_coin} != {sim_coin}")
+                    self.error(
+                        f"Bad ETH balance: {name} {mock_coin} != {sim_coin}")
 
     def check_vaults(self, block_height):
         # check vault data
@@ -509,7 +519,8 @@ class Smoker:
                         coin_o = out.coins_str()
                         coin_e = evt_t.get("coin")
                         if coin_o == coin_e:
-                            self.thorchain_state.generate_outbound_events(txn, [out])
+                            self.thorchain_state.generate_outbound_events(txn, [
+                                                                          out])
                             pending_txs -= 1
                         elif out.coins[0].asset in coin_e:
                             msg = f"out coins not matching {coin_o} != {coin_e}"
@@ -540,7 +551,8 @@ class Smoker:
             time.sleep(0.3)
         if pending_txs > 0:
             count_events = len(events) - old_event_count
-            self.check_events(events[-count_events:], sim_events[-count_events:])
+            self.check_events(events[-count_events:],
+                              sim_events[-count_events:])
             msg = f"failed to send all outbound transactions {pending_txs}"
             self.error(msg)
         count_events = len(events) - old_event_count
@@ -584,8 +596,10 @@ class Smoker:
                 # get block hash from bitcoin we are going to invalidate later
                 if i == 14 or i == 24:
                     current_height = self.mock_bitcoin.get_block_height()
-                    block_hash = self.mock_bitcoin.get_block_hash(current_height)
-                    logging.info(f"Block to invalidate {current_height} {block_hash}")
+                    block_hash = self.mock_bitcoin.get_block_hash(
+                        current_height)
+                    logging.info(
+                        f"Block to invalidate {current_height} {block_hash}")
 
                 # now we processed some btc txs and we invalidate an older block
                 # to make those txs not valid anymore and test thornode reaction
@@ -597,8 +611,10 @@ class Smoker:
                 # get block hash from ethereum we are going to invalidate later
                 if i == 14 or i == 24:
                     current_height = self.mock_ethereum.get_block_height()
-                    block_hash = self.mock_ethereum.get_block_hash(current_height)
-                    logging.info(f"Block to invalidate {current_height} {block_hash}")
+                    block_hash = self.mock_ethereum.get_block_hash(
+                        current_height)
+                    logging.info(
+                        f"Block to invalidate {current_height} {block_hash}")
 
                 # now we processed some eth txs and we invalidate an older block
                 # to make those txs not valid anymore and test thornode reaction
@@ -614,7 +630,8 @@ class Smoker:
             if txn.memo == "SEED":
                 continue
 
-            outbounds, block_height, events, sim_events = self.sim_catch_up(txn)
+            outbounds, block_height, events, sim_events = self.sim_catch_up(
+                txn)
 
             # check if we are verifying the results
             if self.no_verify:
@@ -625,9 +642,12 @@ class Smoker:
 
             self.check_binance()
             self.check_cosmos(self.gaia, self.mock_gaia)
-            self.check_chain(self.bitcoin, self.mock_bitcoin, self.bitcoin_reorg)
-            self.check_chain(self.litecoin, self.mock_litecoin, self.bitcoin_reorg)
-            self.check_chain(self.dogecoin, self.mock_dogecoin, self.bitcoin_reorg)
+            self.check_chain(self.bitcoin, self.mock_bitcoin,
+                             self.bitcoin_reorg)
+            self.check_chain(self.litecoin, self.mock_litecoin,
+                             self.bitcoin_reorg)
+            self.check_chain(self.dogecoin, self.mock_dogecoin,
+                             self.bitcoin_reorg)
             self.check_chain(
                 self.bitcoin_cash, self.mock_bitcoin_cash, self.bitcoin_reorg
             )

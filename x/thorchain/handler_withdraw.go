@@ -212,19 +212,35 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		}
 	}
 
+	polAddress, err := h.mgr.Keeper().GetModuleAddress(ReserveName)
+	if err != nil {
+		return nil, err
+	}
+
+	isPolTriggered := true
 	if !runeAmt.IsZero() {
 		coin := common.NewCoin(common.BaseAsset(), runeAmt)
+		// if the withdrawal comes from a genesis node, send it to the reserve
+		if len(GenesisNodes) > 0 {
+			for _, genesis := range GenesisNodes {
+				address, err := common.NewAddress(genesis)
+				if err != nil {
+					return nil, err
+				}
+				if lp.RuneAddress.Equals(address) {
+					lp.RuneAddress = polAddress
+					isPolTriggered = false
+					break
+				}
+			}
+		}
+
 		if err := transfer(coin, lp.RuneAddress); err != nil {
 			return nil, err
 		}
 
 		// if its the POL withdrawing, track rune withdrawn
-		polAddress, err := h.mgr.Keeper().GetModuleAddress(ReserveName)
-		if err != nil {
-			return nil, err
-		}
-
-		if polAddress.Equals(lp.RuneAddress) {
+		if polAddress.Equals(lp.RuneAddress) && isPolTriggered {
 			pol, err := h.mgr.Keeper().GetPOL(ctx)
 			if err != nil {
 				return nil, err
