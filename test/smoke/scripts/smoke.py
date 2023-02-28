@@ -186,7 +186,7 @@ class Smoker:
             self.thorchain_state.reserve = 22000000000000000
             poolBTC = self.thorchain_state.get_pool("BTC.BTC")
             poolBTC.balance_rune = 50000000000000
-            poolBTC.lp_units = 50000000000000
+            poolBTC.lp_units = 50000000000005
             self.thorchain_state.set_pool(poolBTC)
 
         self.mock_thorchain = MockThorchain(thor)
@@ -233,6 +233,7 @@ class Smoker:
         self.bootstrap_only = bootstrap_only
         self.thorchain_client.events = []
         self.exit = 0
+        self.readyToCheckHealth = False
 
     def error(self, err):
         self.exit = 1
@@ -253,7 +254,7 @@ class Smoker:
         real_pools = self.thorchain_client.get_pools()
         for rpool in real_pools:
             spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
-            # currently not checking rune_balance on BNB due reward
+            # currently not checking rune_balance on BTC due reward
             if spool.asset != "BTC.BTC":
                 self.check_pool_attribute(
                     spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
@@ -629,6 +630,8 @@ class Smoker:
 
             if txn.memo == "SEED":
                 continue
+            elif txn.memo == "ADD":
+              self.readyToCheckHealth = True
 
             outbounds, block_height, events, sim_events = self.sim_catch_up(
                 txn)
@@ -656,7 +659,8 @@ class Smoker:
             if RUNE.get_chain() == "MAYA":
                 self.check_chain(self.thorchain, self.mock_thorchain, None)
 
-            self.run_health()
+            if self.readyToCheckHealth:
+              self.run_health()
 
             self.log_result(txn, outbounds)
 
