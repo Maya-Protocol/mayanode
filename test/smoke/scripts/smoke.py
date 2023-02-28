@@ -254,7 +254,7 @@ class Smoker:
         for rpool in real_pools:
             spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
             # currently not checking rune_balance on BNB due reward
-            if spool.asset != "BNB.BNB":
+            if spool.asset != "BTC.BTC":
                 self.check_pool_attribute(
                     spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
             self.check_pool_attribute(
