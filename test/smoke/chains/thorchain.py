@@ -154,7 +154,7 @@ class MockThorchain(HttpClient):
             coins = Coins(txn.coins)
             tx_options = CreateTxOptions(
                 msgs=[MsgDeposit(coins, txn.memo, txn.from_address)],
-                fee=Fee(20000000, "0ucacao"),  # gas limit 0.2urune fee 0urune,
+                fee=Fee(20000000, "0ucacao"),  # gas limit 0.2ucacao fee 0ucacao,
             )
             tx = wallet.create_and_sign_tx(tx_options)
             result = self.lcd_client.tx.broadcast(tx)
