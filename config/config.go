@@ -245,6 +245,10 @@ func Init() {
 		"GAIA_GRPC_TLS",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.GAIA.block_scanner.start_block_height",
+		"THOR_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.THOR.cosmos_grpc_host",
 		"THOR_GRPC_HOST",
 	))
