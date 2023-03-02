@@ -4,7 +4,7 @@ set -o pipefail
 
 . "$(dirname "$0")/core.sh"
 
-if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ]; then
+if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ] || [ "$NET" = "stagenet" ]; then
   echo "Loading unsafe init for mocknet and testnet..."
   . "$(dirname "$0")/core-unsafe.sh"
   . "$(dirname "$0")/testnet/state.sh"
@@ -92,12 +92,9 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
-      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 40000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 8990000000000000
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000000000
       reserve 1000000000000000
-
-      # override block time for faster smoke tests
-      block_time "$THOR_BLOCK_TIME"
     fi
 
     if [ "$NET" = "testnet" ]; then
