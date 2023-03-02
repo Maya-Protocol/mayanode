@@ -51,7 +51,7 @@ func init() {
 }
 
 type Config struct {
-	Thornode Thornode `mapstructure:"thor"`
+	Thornode Thornode `mapstructure:"maya"`
 	Bifrost  Bifrost  `mapstructure:"bifrost"`
 }
 
@@ -83,7 +83,7 @@ func Init() {
 	// TODO: The following can be cleaned once all deployments are updated to use
 	// explicit keys for the new configuration package. In the meantime we will preserve
 	// mappings from historical environment for backwards compatibility.
-	assert(viper.BindEnv("bifrost.thorchain.signer_name", "SIGNER_NAME"))
+	assert(viper.BindEnv("bifrost.mayachain.signer_name", "SIGNER_NAME"))
 	assert(viper.BindEnv(
 		"bifrost.chains.btc.block_scanner.block_height_discover_back_off",
 		"BLOCK_SCANNER_BACKOFF",
@@ -114,10 +114,10 @@ func Init() {
 	))
 	assert(viper.BindEnv("bifrost.tss.bootstrap_peers", "PEER"))
 	assert(viper.BindEnv("bifrost.tss.external_ip", "EXTERNAL_IP"))
-	assert(viper.BindEnv("bifrost.thorchain.chain_id", "CHAIN_ID"))
-	assert(viper.BindEnv("bifrost.thorchain.chain_host", "CHAIN_API"))
+	assert(viper.BindEnv("bifrost.mayachain.chain_id", "CHAIN_ID"))
+	assert(viper.BindEnv("bifrost.mayachain.chain_host", "CHAIN_API"))
 	assert(viper.BindEnv(
-		"bifrost.thorchain.chain_rpc",
+		"bifrost.mayachain.chain_rpc",
 		"CHAIN_RPC",
 	))
 	assert(viper.BindEnv(
@@ -193,6 +193,14 @@ func Init() {
 		"GAIA_HOST",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.THOR.rpc_host",
+		"THOR_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.rpc_host",
+		"THOR_HOST",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.block_scanner.start_block_height",
 		"GAIA_START_BLOCK_HEIGHT",
 	))
@@ -236,7 +244,26 @@ func Init() {
 		"bifrost.chains.GAIA.block_scanner.cosmos_grpc_tls",
 		"GAIA_GRPC_TLS",
 	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.cosmos_grpc_host",
+		"THOR_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.cosmos_grpc_host",
+		"THOR_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.cosmos_grpc_tls",
+		"THOR_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.cosmos_grpc_tls",
+		"THOR_GRPC_TLS",
+	))
 	assert(viper.BindEnv("bifrost.chains.GAIA.disabled", "GAIA_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.BCH.disabled", "BCH_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.DOGE.disabled", "DOGE_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.LTC.disabled", "LTC_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
@@ -303,7 +330,7 @@ func InitBifrost() {
 	}
 
 	// set signer password explicitly from environment variable
-	config.Bifrost.Thorchain.SignerPasswd = os.Getenv("SIGNER_PASSWD")
+	config.Bifrost.MayaChain.SignerPasswd = os.Getenv("SIGNER_PASSWD")
 }
 
 func InitThornode(ctx context.Context) {
@@ -366,9 +393,9 @@ func thornodeSeeds() string {
 
 	// default to endpoint provided seeds if not provided
 	seedEndpoints := map[string]string{
-		"mainnet":  "https://seed.thorchain.info",
-		"stagenet": "https://stagenet-seed.ninerealms.com",
-		"testnet":  "https://testnet.seed.thorchain.info",
+		"mainnet":  "https://seed.mayachain.info",
+		"stagenet": "https://seed.mayachain.info",
+		"testnet":  "https://testnet.seed.mayachain.info",
 	}
 	if endpoint, ok := seedEndpoints[os.Getenv("NET")]; ok && seedIPs == "" {
 		log.Info().Msg("seeds not provided, initializing automatically...")
@@ -592,7 +619,7 @@ type Thornode struct {
 
 type Bifrost struct {
 	Signer    BifrostSignerConfiguration                 `mapstructure:"signer"`
-	Thorchain BifrostClientConfiguration                 `mapstructure:"thorchain"`
+	MayaChain BifrostClientConfiguration                 `mapstructure:"mayachain"`
 	Metrics   BifrostMetricsConfiguration                `mapstructure:"metrics"`
 	Chains    map[common.Chain]BifrostChainConfiguration `mapstructure:"chains"`
 	TSS       BifrostTSSConfiguration                    `mapstructure:"tss"`

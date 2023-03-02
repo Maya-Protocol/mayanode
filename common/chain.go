@@ -224,7 +224,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 		case BNBChain:
 			return btypes.ProdNetwork.Bech32Prefixes()
 		case THORChain:
-			return "sthor"
+			return "thor"
 		case GAIAChain:
 			return "cosmos"
 		case ETHChain:

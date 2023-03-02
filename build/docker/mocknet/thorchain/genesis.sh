@@ -11,7 +11,7 @@ if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ]; then
 fi
 
 NODES="${NODES:=1}"
-SEED="${SEED:=thornode}" # the hostname of the master node
+SEED="${SEED:=thorchain}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
 AVAX_HOST="${AVAX_HOST:=http://avalanche:9650}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"

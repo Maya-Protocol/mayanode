@@ -11,7 +11,7 @@ if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ]; then
 fi
 
 NODES="${NODES:=1}"
-SEED="${SEED:=thornode}" # the hostname of the master node
+SEED="${SEED:=mayanode}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 CHAIN_ID=${CHAIN_ID:=mayachain}
@@ -31,11 +31,9 @@ VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
 NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
 NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -p --keyring-backend file | thornode pubkey)
 VERSION=$(fetch_version)
-ADDRESS=$(NET=$NET pubkey2address -p "$NODE_PUB_KEY" | grep BNB | awk '{print $3}')
-echo "Your BNB Address: $ADDRESS"
 
 if [ "$SEED" = "$(hostname)" ]; then
-  echo "Setting THORNode as genesis"
+  echo "Setting MAYANode as genesis"
   if [ ! -f ~/.thornode/config/genesis.json ]; then
     NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
 
@@ -60,7 +58,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account "$CAT" cacao 1000000000 # cat
       add_lp "BTC.BTC" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
       DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
-      add_account "$DOG" cacao 1000000000 # dog
+      add_account "$DOG" cacao 100000000000000 # dog
       add_lp "BTC.BTC" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
       FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
       add_account "$FOX" cacao 1000000000 # fox
@@ -91,13 +89,12 @@ if [ "$SEED" = "$(hostname)" ]; then
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BTC.BTC" 8
-      add_lp "BTC.BTC" "$NODE_ADDRESS" "$ADDRESS" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
-      # heimdall accounts
-      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 89980000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 40000000000000
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000000000
-      reserve 100000000000000
+      reserve 1000000000000000
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"
@@ -120,7 +117,7 @@ fi
 # setup peer connection, typically only used for some mocknet configurations
 if [ "$SEED" != "$(hostname)" ]; then
   if [ ! -f ~/.thornode/config/genesis.json ]; then
-    echo "Setting THORNode as peer not genesis"
+    echo "Setting MAYANode as peer not genesis"
 
     init_chain "$NODE_ADDRESS"
     fetch_genesis "$SEED"

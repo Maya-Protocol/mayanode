@@ -247,7 +247,7 @@ func (addr Address) IsChain(chain Chain) bool {
 		return prefix == "cosmos"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "thor" || prefix == "tthor" || prefix == "sthor"
+		return prefix == "thor" || prefix == "tthor"
 	case BTCChain:
 		prefix, _, err := bech32.Decode(addr.String())
 		if err == nil && (prefix == "bc" || prefix == "tb") {
@@ -369,9 +369,6 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 		}
 		if strings.EqualFold(prefix, "tthor") {
 			return TestNet
-		}
-		if strings.EqualFold(prefix, "sthor") {
-			return StageNet
 		}
 	case BTCChain:
 		prefix, _, _ := bech32.Decode(addr.String())

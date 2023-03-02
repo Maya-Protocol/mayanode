@@ -11,6 +11,8 @@ import (
 
 func DexAggregators(version semver.Version) []Aggregator {
 	switch {
+	case version.GTE(semver.MustParse("1.96.1")):
+		return []Aggregator{}
 	case version.GTE(semver.MustParse("1.93.0")):
 		return []Aggregator{
 			// uniswap v2

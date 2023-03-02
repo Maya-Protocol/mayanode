@@ -75,20 +75,20 @@ func main() {
 	if err := m.Start(); err != nil {
 		log.Fatal().Err(err).Msg("fail to start metric collector")
 	}
-	if len(cfg.Thorchain.SignerName) == 0 {
+	if len(cfg.MayaChain.SignerName) == 0 {
 		log.Fatal().Msg("signer name is empty")
 	}
-	if len(cfg.Thorchain.SignerPasswd) == 0 {
+	if len(cfg.MayaChain.SignerPasswd) == 0 {
 		log.Fatal().Msg("signer password is empty")
 	}
-	kb, _, err := thorclient.GetKeyringKeybase(cfg.Thorchain.ChainHomeFolder, cfg.Thorchain.SignerName, cfg.Thorchain.SignerPasswd)
+	kb, _, err := thorclient.GetKeyringKeybase(cfg.MayaChain.ChainHomeFolder, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to get keyring keybase")
 	}
 
-	k := thorclient.NewKeysWithKeybase(kb, cfg.Thorchain.SignerName, cfg.Thorchain.SignerPasswd)
+	k := thorclient.NewKeysWithKeybase(kb, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	// thorchain bridge
-	thorchainBridge, err := thorclient.NewThorchainBridge(cfg.Thorchain, m, k)
+	thorchainBridge, err := thorclient.NewThorchainBridge(cfg.MayaChain, m, k)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create new thorchain bridge")
 	}

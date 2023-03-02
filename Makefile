@@ -206,7 +206,7 @@ ps-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
 
 logs-mocknet:
-	@docker compose -f build/docker/docker-compose.yml --profile midgard logs -f thornode bifrost
+	@docker compose -f build/docker/docker-compose.yml --profile midgard logs -f mayanode bifrost
 
 reset-mocknet: stop-mocknet build-mocknet run-mocknet
 

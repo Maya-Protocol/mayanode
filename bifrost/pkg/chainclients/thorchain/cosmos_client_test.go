@@ -63,12 +63,12 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 
 func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
-	cosmosSDKConfg.SetBech32PrefixForAccount("sthor", "sthorpub")
+	cosmosSDKConfg.SetBech32PrefixForAccount("tthor", "tthorpub")
 
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
 	ns := strconv.Itoa(time.Now().Nanosecond())
-	c.Assert(os.Setenv("NET", "stagenet"), IsNil)
+	c.Assert(os.Setenv("NET", "mocknet"), IsNil)
 
 	s.thordir = filepath.Join(os.TempDir(), ns, ".thorcli")
 	cfg := config.BifrostClientConfiguration{
@@ -105,7 +105,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 		accountClient: mockAccountServiceClient,
 	}
 
-	addr := "sthor10tjz4ave7znpctgd2rfu6v2r6zkeup2dd99xlr"
+	addr := "tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc"
 
 	rune, _ := common.NewAsset("THOR.RUNE")
 	expectedCoins := common.NewCoins(
@@ -117,7 +117,7 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Check(acc.Sequence, Equals, int64(3))
 	c.Check(acc.Coins.Equals(expectedCoins), Equals, true, Commentf("expected %v, got %v", expectedCoins, acc.Coins))
 
-	pk := common.PubKey("sthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswf4es66")
+	pk := common.PubKey("tthorpub1addwnpepqf72ur2e8zk8r5augtrly40cuy94f7e663zh798tyms6pu2k8qdswaqd3uv")
 	acc, err = cc.GetAccount(pk, big.NewInt(0))
 	c.Assert(err, IsNil)
 	c.Check(acc.AccountNumber, Equals, int64(3530305))
@@ -142,11 +142,11 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
 
-	vaultPubKey, err := common.NewPubKey("sthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kz0zaecw")
+	vaultPubKey, err := common.NewPubKey("tthorpub1addwnpepqda0q2avvxnferqasee42lu5492jlc4zvf6u264famvg9dywgq2kzmhfc7c")
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
+	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.THORChain,
@@ -166,7 +166,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	expectedDenom := "rune"
 	c.Check(msg.Amount[0].Amount.Int64(), Equals, expectedAmount)
 	c.Check(msg.Amount[0].Denom, Equals, expectedDenom)
-	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj")), Equals, true, Commentf("expected %v, got %v", []byte("sthor126kpfewtlc7agqjrwdl2wfg0txkphsawww5uyj"), msg.FromAddress.Bytes()))
+	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("tthor126kpfewtlc7agqjrwdl2wfg0txkphsaw7qe6tf")), Equals, true, Commentf("expected %s, got %s", []byte("tthor126kpfewtlc7agqjrwdl2wfg0txkphsaw7qe6tf"), msg.FromAddress.Bytes()))
 	c.Check(bytes.Equal(msg.ToAddress.Bytes(), []byte(toAddress)), Equals, true, Commentf("expected %s, got %s", []byte(toAddress), msg.ToAddress.Bytes()))
 }
 
@@ -213,7 +213,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("thor10tjz4ave7znpctgd2rfu6v2r6zkeup2deuesfa")
+	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc")
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.THORChain,

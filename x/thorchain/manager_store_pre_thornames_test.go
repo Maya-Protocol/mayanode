@@ -14,7 +14,7 @@ var _ = Suite(&PreTHORNameTestSuite{})
 func (s *PreTHORNameTestSuite) TestLoadingJson(c *C) {
 	// use the mainnet preregister thornames for test
 	var err error
-	preregisterTHORNames, err = ioutil.ReadFile("preregister_thornames.json")
+	preregisterTHORNames, err = ioutil.ReadFile("preregister_thornames_stagenet.json")
 	c.Assert(err, IsNil)
 
 	ctx, _ := setupKeeperForTest(c)

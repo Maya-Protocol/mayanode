@@ -55,8 +55,6 @@ func (vm *NetworkMgrV96) processGenesisSetup(ctx cosmos.Context) error {
 		supportChains := common.Chains{
 			common.BASEChain,
 			common.BTCChain,
-			common.LTCChain,
-			common.BNBChain,
 			common.ETHChain,
 			common.THORChain,
 		}

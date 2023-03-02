@@ -2,7 +2,7 @@
 
 set -o pipefail
 
-export SIGNER_NAME="${SIGNER_NAME:=thorchain}"
+export SIGNER_NAME="${SIGNER_NAME:=mayachain}"
 export SIGNER_PASSWD="${SIGNER_PASSWD:=password}"
 
 . "$(dirname "$0")/core.sh"
