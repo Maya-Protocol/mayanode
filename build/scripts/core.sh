@@ -132,6 +132,10 @@ init_chain() {
   thornode init local --chain-id "$CHAIN_ID"
   echo "$SIGNER_PASSWD" | thornode keys list --keyring-backend file
 
+  for user in "$@"; do # iterate over our list of comma separated users "alice,jack"
+    thornode add-genesis-account "$user" 100000000cacao
+  done
+
   IFS=OLD_IFS
 }
 
