@@ -126,7 +126,7 @@ func main() {
 			KeyGenTimeout:   300 * time.Second, // must be shorter than constants.JailTimeKeygen
 			KeySignTimeout:  60 * time.Second,  // must be shorter than constants.JailTimeKeysign
 			PartyTimeout:    45 * time.Second,
-			PreParamTimeout: 5 * time.Minute,
+			PreParamTimeout: 10 * time.Minute,
 		},
 		getLocalPreParam(*tssPreParam),
 		cfg.TSS.ExternalIP,

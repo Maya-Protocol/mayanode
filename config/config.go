@@ -7,6 +7,8 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -39,6 +41,16 @@ var (
 
 	rpcPort = 26657
 	p2pPort = 26656
+
+	httpClient = &http.Client{
+		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			Dial: (&net.Dialer{
+				Timeout: 5 * time.Second,
+			}).Dial,
+			TLSHandshakeTimeout: 5 * time.Second,
+		},
+	}
 )
 
 func init() {
@@ -724,14 +736,66 @@ type BifrostTSSConfiguration struct {
 // GetBootstrapPeers return the internal bootstrap peers in a slice of maddr.Multiaddr
 func (c BifrostTSSConfiguration) GetBootstrapPeers() ([]maddr.Multiaddr, error) {
 	var addrs []maddr.Multiaddr
-	for _, item := range c.BootstrapPeers {
-		if len(item) > 0 {
-			addr, err := maddr.NewMultiaddr(item)
-			if err != nil {
-				return nil, fmt.Errorf("fail to parse multi addr(%s): %w", item, err)
-			}
-			addrs = append(addrs, addr)
+
+	for _, ip := range resolveAddrs(c.BootstrapPeers) {
+		if len(ip) == 0 {
+			continue
 		}
+
+		// fetch the p2pid
+		res, err := httpClient.Get(fmt.Sprintf("http://%s:6040/p2pid", ip))
+		if err != nil {
+			log.Error().Err(err).Msg("failed to get p2p id")
+			continue
+		}
+
+		// skip peers with a bad response status
+		if res.StatusCode != http.StatusOK {
+			log.Warn().Msgf("failed to get p2p id, status code: %d", res.StatusCode)
+			continue
+		}
+
+		// read the response
+		body, err := ioutil.ReadAll(res.Body)
+		if err != nil {
+			log.Error().Err(err).Msg("failed to read p2p id response")
+			continue
+		}
+		res.Body.Close()
+
+		// format the multiaddr
+		peerMultiAddr := fmt.Sprintf("/ip4/%s/tcp/5040/ipfs/%s", ip, string(body))
+
+		addr, err := maddr.NewMultiaddr(peerMultiAddr)
+		if err != nil {
+			log.Error().Err(err).Str("addr", peerMultiAddr).Msg("failed to parse multiaddr")
+			continue
+		}
+		addrs = append(addrs, addr)
+	}
+
+	if len(addrs) == 0 {
+		log.Error().Msg("no bootstrap peers found")
+	} else {
+		log.Info().Interface("peers", addrs).Msg("bootstrap peers")
 	}
 	return addrs, nil
+}
+
+func resolveAddrs(addrs []string) []string {
+	resolvedAddrs := []string{}
+	for _, addr := range addrs {
+		if net.ParseIP(addr) == nil {
+			ips, err := net.LookupHost(addr)
+			if err != nil {
+				log.Warn().Err(err).Msg("failed to resolve address")
+			} else {
+				resolvedAddrs = append(resolvedAddrs, ips[0]) // just take the first
+			}
+		} else {
+			resolvedAddrs = append(resolvedAddrs, addr)
+		}
+	}
+
+	return resolvedAddrs
 }
