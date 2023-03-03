@@ -92,7 +92,7 @@ func LoadChains(thorKeys *thorclient.Keys,
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
-			chains[common.BASEChain] = thor
+			chains[common.THORChain] = thor
 		case common.AVAXChain:
 			avax, err := avalanche.NewAvalancheClient(thorKeys, chain, server, thorchainBridge, m, pubKeyValidator, poolMgr)
 			if err != nil {
