@@ -239,7 +239,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	case TxAdd:
 		return ParseAddLiquidityMemo(cosmos.Context{}, nil, asset, parts)
 	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(asset, parts)
+		return ParseWithdrawLiquidityMemo(cosmos.Context{}, nil, asset, parts)
 	case TxSwap:
 		return ParseSwapMemo(cosmos.Context{}, nil, asset, parts)
 	case TxOutbound:
@@ -293,7 +293,7 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 	case TxAdd:
 		return ParseAddLiquidityMemo(ctx, keeper, asset, parts)
 	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(asset, parts)
+		return ParseWithdrawLiquidityMemo(ctx, keeper, asset, parts)
 	case TxSwap:
 		return ParseSwapMemo(ctx, keeper, asset, parts)
 	case TxOutbound:

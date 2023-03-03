@@ -119,7 +119,7 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 	// minimumBasePoolDepth := constAccessor.GetInt64Value(constants.MinRunePoolDepth)
 
-	// create bnb pool
+	// create btc pool
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)

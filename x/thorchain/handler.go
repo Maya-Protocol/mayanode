@@ -152,7 +152,12 @@ func getMsgWithdrawFromMemo(memo WithdrawLiquidityMemo, tx ObservedTx, signer co
 	if !memo.GetAmount().IsZero() {
 		withdrawAmount = memo.GetAmount()
 	}
-	return NewMsgWithdrawLiquidity(tx.Tx, tx.Tx.FromAddress, withdrawAmount, memo.GetAsset(), memo.GetWithdrawalAsset(), signer), nil
+	fromAddress := tx.Tx.FromAddress
+	pairAddress := memo.GetPairAddress()
+	if !fromAddress.GetChain().Equals(common.BASEChain) && !pairAddress.Equals(common.NoAddress) && pairAddress.GetChain().Equals(common.BASEChain) {
+		fromAddress = pairAddress
+	}
+	return NewMsgWithdrawLiquidity(tx.Tx, fromAddress, withdrawAmount, memo.GetAsset(), memo.GetWithdrawalAsset(), signer), nil
 }
 
 func getMsgAddLiquidityFromMemo(ctx cosmos.Context, memo AddLiquidityMemo, tx ObservedTx, signer cosmos.AccAddress, tier int64) (cosmos.Msg, error) {

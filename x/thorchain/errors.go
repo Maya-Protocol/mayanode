@@ -42,6 +42,7 @@ const (
 	CodeMaxWithdrawReach               uint32 = 140
 	CodeMaxWithdrawWillBeReach         uint32 = 141
 	CodeInvalidTier                    uint32 = 142
+	CodeWithdrawLiquidityMismatchAddr  uint32 = 143
 )
 
 var (
@@ -60,6 +61,7 @@ var (
 	errWithdrawFailIsBonderValidation = se.Register(DefaultCodespace, CodeWithdrawFailIsBonderValidation, "bonded liquidity may not be withdrawn")
 	errFailGetLiquidityProvider       = se.Register(DefaultCodespace, CodeFailGetLiquidityProvider, "fail to get liquidity provider")
 	errAddLiquidityMismatchAddr       = se.Register(DefaultCodespace, CodeAddLiquidityMismatchAddr, "mismatch of address")
+	errWithdrawLiquidityMismatchAddr  = se.Register(DefaultCodespace, CodeWithdrawLiquidityMismatchAddr, "mismatch of address")
 	errSwapFailNotEnoughFee           = se.Register(DefaultCodespace, CodeSwapFailNotEnoughFee, "fail swap, not enough fee")
 	errSwapFail                       = se.Register(DefaultCodespace, CodeSwapFail, "fail swap")
 	errSwapFailInvalidAmount          = se.Register(DefaultCodespace, CodeSwapFailInvalidAmount, "fail swap, invalid amount")

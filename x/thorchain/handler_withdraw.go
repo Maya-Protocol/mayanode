@@ -84,6 +84,13 @@ func (h WithdrawLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgWithdra
 		return multierror.Append(errFailGetLiquidityProvider, err)
 	}
 
+	// if it's a symmetric lp and the from address is the external
+	// chain, the lp should've sent the base address in order to withdraw
+	// otherwise it's just an asymmetric lp withdrawing
+	if !lp.RuneAddress.IsEmpty() && !msg.Tx.Chain.Equals(common.BASEChain) && !lp.RuneAddress.Equals(msg.WithdrawAddress) {
+		return errWithdrawLiquidityMismatchAddr
+	}
+
 	// only allows to withdraw bond provider when we're in ragnarok
 	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
 		return fmt.Errorf("unable to withdraw while bonded")
@@ -131,7 +138,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		// withdraw pending liquidity event
 		runeHash := common.TxID("")
 		assetHash := common.TxID("")
-		if msg.Tx.Chain.Equals(common.THORChain) {
+		if msg.Tx.Chain.Equals(common.BASEChain) {
 			runeHash = msg.Tx.ID
 		} else {
 			assetHash = msg.Tx.ID

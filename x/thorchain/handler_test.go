@@ -182,7 +182,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	err := ms.LoadLatestVersion()
 	c.Assert(err, IsNil)
 
-	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "thorchain"}, false, log.NewNopLogger())
+	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
 	ctx = ctx.WithBlockHeight(18)
 	legacyCodec := makeTestCodec()
 	marshaler := simapp.MakeTestEncodingConfig().Marshaler
@@ -477,6 +477,43 @@ func (HandlerSuite) TestGetMsgWithdrawFromMemo(c *C) {
 	c.Assert(msg, NotNil)
 	_, isWithdraw := msg.(*MsgWithdrawLiquidity)
 	c.Assert(isWithdraw, Equals, true)
+
+	// symmetric lp withdrawing assymetrically from external chain
+	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"
+	tx.FromAddress = GetRandomBTCAddress()
+	tx.Chain = common.BTCChain
+
+	obTx = NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
+	msg, err = processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(msg, NotNil)
+	wmsg, isWithdraw := msg.(*MsgWithdrawLiquidity)
+	c.Assert(isWithdraw, Equals, true)
+	c.Assert(wmsg.WithdrawAddress.String(), Equals, "tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate")
+
+	// wrong pairaddress
+	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej"
+	tx.FromAddress = GetRandomBTCAddress()
+
+	obTx = NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
+	msg, err = processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(msg, NotNil)
+	wmsg, isWithdraw = msg.(*MsgWithdrawLiquidity)
+	c.Assert(isWithdraw, Equals, true)
+	c.Assert(wmsg.WithdrawAddress.String(), Equals, tx.FromAddress.String())
+
+	// pairaddress ignores origin is BASEChain
+	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"
+	tx.FromAddress = GetRandomBaseAddress()
+
+	obTx = NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
+	msg, err = processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(msg, NotNil)
+	wmsg, isWithdraw = msg.(*MsgWithdrawLiquidity)
+	c.Assert(isWithdraw, Equals, true)
+	c.Assert(wmsg.WithdrawAddress.String(), Equals, tx.FromAddress.String())
 }
 
 func (HandlerSuite) TestGetMsgMigrationFromMemo(c *C) {

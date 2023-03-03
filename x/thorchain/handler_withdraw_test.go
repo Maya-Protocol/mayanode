@@ -240,6 +240,29 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), NotNil)
 
+	// stake some BTC only as pending
+	baseAddress := GetRandomBaseAddress()
+	btcAddress1 = GetRandomBTCAddress()
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(50*common.One),
+		baseAddress, btcAddress1, GetRandomTx(), true, constAccessor, 0)
+	c.Assert(err, IsNil)
+	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, baseAddress)
+	c.Assert(err, IsNil)
+	c.Assert(lp.PendingRune.IsZero(), Equals, true)
+	c.Assert(lp.PendingAsset.Uint64(), Equals, uint64(common.One*50))
+	c.Assert(lp.Units.IsZero(), Equals, true)
+
+	// sym lp withrawing assymetrically
+	tx := GetRandomTx()
+	tx.FromAddress = btcAddress1
+	tx.Chain = common.BTCChain
+	msgWithdraw = NewMsgWithdrawLiquidity(GetRandomTx(), baseAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BTCAsset, activeNodeAccount.NodeAddress)
+	_, err = withdrawHandler.Run(ctx, msgWithdraw)
+	c.Assert(err, IsNil)
+	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
+	c.Assert(err, IsNil)
+	c.Assert(lp.Valid(), NotNil)
+
 	// Bad version should fail
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, NotNil)
