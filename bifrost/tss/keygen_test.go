@@ -72,7 +72,7 @@ func (kts *KeyGenTestSuite) TestNewTssKenGen(c *C) {
 		c.Logf("requestUri:%s", req.RequestURI)
 	}))
 	b, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
-		ChainID:      "thorchain",
+		ChainID:      "mayachain",
 		ChainHost:    server.Listener.Addr().String(),
 		SignerName:   "bob",
 		SignerPasswd: "password",

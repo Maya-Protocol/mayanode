@@ -86,7 +86,7 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 	}
 	pubkeyMgr.AddNodePubKey(na.PubKeySet.Secp256k1)
 
-	cfg.BlockScanner.ChainID = common.BASEChain // hard code to thorchain
+	cfg.BlockScanner.ChainID = common.BASEChain // hard code to basechain
 
 	// Create pubkey manager and add our private key (Yggdrasil pubkey)
 	thorchainBlockScanner, err := NewThorchainBlockScan(cfg.BlockScanner, storage, thorchainBridge, m, pubkeyMgr)
