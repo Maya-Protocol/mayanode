@@ -396,7 +396,7 @@ func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(9999)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
 	memo, err = ParseMemoWithTHORNames(ctx, nil, "-:"+common.BTCAsset.String()+":10000:"+common.BTCAsset.String()+":wrongaddress")
-  c.Assert(err.Error(), Equals, "address format not supported: wrongaddress")
+	c.Assert(err.Error(), Equals, "address format not supported: wrongaddress")
 }
 
 func (s *MemoSuite) TestParseAddLiquidityMemoTier(c *C) {

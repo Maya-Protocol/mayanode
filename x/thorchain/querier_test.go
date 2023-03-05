@@ -43,7 +43,7 @@ func (k *TestQuerierKeeper) GetTxOut(_ cosmos.Context, _ int64) (*TxOut, error) 
 
 func (s *QuerierSuite) SetUpTest(c *C) {
 	kb := ckeys.NewInMemory()
-	username := "thorchain"
+	username := "mayachain"
 	password := "password"
 
 	_, _, err := kb.NewMnemonic(username, ckeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)

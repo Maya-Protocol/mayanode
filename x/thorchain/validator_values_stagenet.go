@@ -3,5 +3,4 @@
 
 package thorchain
 
-var VALIDATORS = []string{
-}
+var VALIDATORS = []string{}
