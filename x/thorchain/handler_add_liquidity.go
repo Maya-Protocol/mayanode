@@ -158,7 +158,17 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		}
 	}
 
-	ensureLiquidityNoLargerThanBond := h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
+	ensureLiquidityNoLargerThanBondInt64, err := h.mgr.Keeper().GetMimir(ctx, "EnsureLiquidityNoLargerThanBond")
+	if err != nil {
+		ctx.Logger().Error("fail to get mimir", "error", err)
+	}
+  // 0 not active, 1 active, -1 use default
+	var ensureLiquidityNoLargerThanBond bool
+	if ensureLiquidityNoLargerThanBondInt64 < 0 {
+		ensureLiquidityNoLargerThanBond = h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
+	} else {
+		ensureLiquidityNoLargerThanBond = ensureLiquidityNoLargerThanBondInt64 == 1
+	}
 	// if the pool is THORChain no need to check economic security
 	if msg.Asset.IsVaultAsset() || !ensureLiquidityNoLargerThanBond {
 		return nil

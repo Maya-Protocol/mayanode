@@ -93,7 +93,7 @@ func NewConstantValue010() *ConstantVals {
 			SubsidizeReserveMultiplier:         100,              // Multiplier for the needed reserve amount to subsidize pools
 		},
 		boolValues: map[ConstantName]bool{
-			StrictBondLiquidityRatio: true,
+			StrictBondLiquidityRatio: false,
 		},
 		stringValues: map[ConstantName]string{
 			DefaultPoolStatus: "Staged",

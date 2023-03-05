@@ -391,8 +391,8 @@ func (tos *TxOutStorageV95) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 			outputs[i].MaxGas = common.Gas{
 				maxGasCoin,
 			}
-			// THOR Chain doesn't need to have max gas
-			if outputs[i].MaxGas.IsEmpty() && !outputs[i].Chain.Equals(common.BASEChain) {
+			// THOR/MAYA Chain doesn't need to have max gas
+			if outputs[i].MaxGas.IsEmpty() && !outputs[i].Chain.Equals(common.BASEChain) && !outputs[i].Chain.Equals(common.THORChain) {
 				return nil, fmt.Errorf("max gas cannot be empty: %s", outputs[i].MaxGas)
 			}
 			outputs[i].GasRate = int64(tos.gasManager.GetGasRate(ctx, outputs[i].Chain).Uint64())

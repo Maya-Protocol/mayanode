@@ -113,8 +113,16 @@ func (m *MockAddLiquidityKeeper) GetLiquidityProviderIterator(ctx cosmos.Context
 	return iter
 }
 
+func (m *MockAddLiquidityKeeper) SetMimir(ctx cosmos.Context, key string, value int64) {
+	m.mimir[key] = value
+}
+
 func (m *MockAddLiquidityKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
-	return m.mimir[key], nil
+	v, ok := m.mimir[key]
+	if !ok {
+		return -1, nil
+	}
+	return v, nil
 }
 
 type MockConstant struct {
@@ -330,6 +338,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			RuneDepositValue:  cosmos.NewUint(common.One * 1001),
 			AssetDepositValue: cosmos.ZeroUint(),
 		},
+		mimir: make(map[string]int64),
 	}
 	testCases := []struct {
 		name           string
@@ -362,6 +371,11 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 			expectedResult: errAddLiquidityRUNEMoreThanBond,
 		},
 		{
+			name:           "total liquidity more than bond should not fail when ensureLiquidityNoLargerThanBond active",
+			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5000), cosmos.NewUint(common.One*5000), GetRandomBaseAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), activeNodeAccount.NodeAddress, 1),
+			expectedResult: errAddLiquidityMismatchAddr,
+		},
+		{
 			name:           "rune address with wrong chain should fail",
 			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5), cosmos.NewUint(common.One*5), GetRandomBNBAddress(), GetRandomBaseAddress(), common.NoAddress, cosmos.ZeroUint(), GetRandomValidatorNode(NodeActive).NodeAddress, 1),
 			expectedResult: errAddLiquidityFailValidation,
@@ -376,6 +390,9 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 	for _, item := range testCases {
 		mgr := NewDummyMgrWithKeeper(k)
 		mgr.constAccessor = constAccessor
+		if item.name == "total liquidity more than bond should not fail when ensureLiquidityNoLargerThanBond active" {
+			mgr.K.SetMimir(ctx, "EnsureLiquidityNoLargerThanBond", 0)
+		}
 		addHandler := NewAddLiquidityHandler(mgr)
 		_, err := addHandler.Run(ctx, item.msg)
 		c.Assert(errors.Is(err, item.expectedResult), Equals, true, Commentf("name:%s, %w", item.name, err))
