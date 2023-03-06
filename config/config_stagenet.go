@@ -4,6 +4,8 @@
 package config
 
 import (
+	"encoding/json"
+	"net/http"
 	"os"
 
 	"github.com/rs/zerolog/log"
@@ -16,7 +18,7 @@ const (
 
 func getSeedAddrs() (addrs []string) {
 	// fetch seeds
-  res, err := http.Get("https://seed.mayachain.info")
+	res, err := http.Get("https://seed.mayachain.info")
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get seeds")
 		return

@@ -142,4 +142,4 @@ thornode render-config
 
 export SIGNER_NAME
 export SIGNER_PASSWD
-exec "$@"
+exec thornode start
