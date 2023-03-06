@@ -69,7 +69,7 @@ func (gm *GasMgrV96) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
 	// if the asset is Native RUNE , then we could just return the transaction Fee
 	// because transaction fee is always in native RUNE
-	if (asset.IsBase() && chain.Equals(common.BASEChain)) && (asset.Equals(common.RUNEAsset) && chain.Equals(common.THORChain)) {
+	if (asset.IsBase() && chain.Equals(common.BASEChain)) || (asset.Equals(common.RUNEAsset) && chain.Equals(common.THORChain)) {
 		return transactionFee
 	}
 
