@@ -181,7 +181,7 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	keeperTestHelper.SetObservedTxOutVoter(ctx, voter)
 
 	constAccessor := constants.GetConstantValues(version)
-	txOutStorage := newTxOutStorageV95(keeperTestHelper, constAccessor, NewDummyEventMgr(), newGasMgrV94(constAccessor, keeperTestHelper))
+	txOutStorage := newTxOutStorageV95(keeperTestHelper, constAccessor, NewDummyEventMgr(), newGasMgrV96(constAccessor, keeperTestHelper))
 	toi := TxOutItem{
 		Chain:       common.BNBChain,
 		ToAddress:   tx.Tx.FromAddress,

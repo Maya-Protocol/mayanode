@@ -267,7 +267,7 @@ func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 	validatorMgr := newValidatorMgrV95(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
 	mgr.validatorMgr = validatorMgr
 	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV94(constAccessor, keeper)
+	mgr.gasMgr = newGasMgrV96(constAccessor, keeper)
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)
@@ -368,7 +368,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleFailedTransaction(c *C) {
 	validatorMgr := newValidatorMgrV95(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
 	mgr.validatorMgr = validatorMgr
 	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV94(constAccessor, keeper)
+	mgr.gasMgr = newGasMgrV96(constAccessor, keeper)
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)
@@ -468,7 +468,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 	mgr.eventMgr = eventMgr
 	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
 	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV94(constAccessor, keeper)
+	mgr.gasMgr = newGasMgrV96(constAccessor, keeper)
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)

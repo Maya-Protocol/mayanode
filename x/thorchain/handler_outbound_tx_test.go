@@ -245,7 +245,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	keeperHelper.SetObservedTxOutVoter(ctx, voter)
 
 	constAccessor := constants.GetConstantValues(version)
-	txOutStorage := newTxOutStorageV95(keeperHelper, constAccessor, NewDummyEventMgr(), newGasMgrV94(constAccessor, keeperHelper))
+	txOutStorage := newTxOutStorageV95(keeperHelper, constAccessor, NewDummyEventMgr(), newGasMgrV96(constAccessor, keeperHelper))
 	toi := TxOutItem{
 		Chain:       common.BNBChain,
 		ToAddress:   tx.Tx.FromAddress,
@@ -495,7 +495,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV94(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV96(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -545,7 +545,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasPer
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV94(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV96(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -600,7 +600,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV94(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV96(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
