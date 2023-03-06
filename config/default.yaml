@@ -82,6 +82,7 @@ bifrost:
       chain_id: ETH
       block_scanner:
         <<: *default-block-scanner
+        gas_cache_blocks: 40
         concurrency: 1
         chain_id: ETH
         suggested_fee_version: 2
@@ -167,6 +168,10 @@ maya:
       allow_duplicate_ip: true
     consensus:
       timeout_commit: 5s
+      # these are temporarily set to recover from consensus failure
+      timeout_propose_delta: 1ms
+      timeout_prevote_delta: 1ms
+      timeout_precommit_delta: 1ms
     state_sync:
       enable: false
       rpc_servers: ""

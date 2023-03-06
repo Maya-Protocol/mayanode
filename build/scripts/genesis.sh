@@ -55,16 +55,16 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       # local cluster accounts for genesis nodes
       CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
-      add_account "$CAT" cacao 1000000000 # cat
+      add_account "$CAT" cacao 300000000 # cat
       add_lp "BTC.BTC" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
       DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
       add_account "$DOG" cacao 100000000000000 # dog
       add_lp "BTC.BTC" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
       FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
-      add_account "$FOX" cacao 1000000000 # fox
+      add_account "$FOX" cacao 3000000000 # fox
       add_lp "BTC.BTC" "$FOX" "" 10000000000000 "$NODE_ADDRESS"
       PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
-      add_account "$PIG" cacao 1000000000 # pig
+      add_account "$PIG" cacao 3000000000 # pig
       add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
@@ -89,12 +89,23 @@ if [ "$SEED" = "$(hostname)" ]; then
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BTC.BTC" 8
-      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 1000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
-      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 8990000000000000
-      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000000000
-      reserve 1000000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 9000000000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000
+      # genesis nodes
+      add_account smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq cacao 1000000000
+      add_account smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk cacao 1000000000
+      add_account smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0 cacao 1000000000
+      add_account smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5 cacao 1000000000
+
+      add_lp "BTC.BTC" "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq" "" 10000000000000 "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq"
+      add_lp "BTC.BTC" "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk" "" 10000000000000 "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk"
+      add_lp "BTC.BTC" "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0" "" 10000000000000 "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0"
+      add_lp "BTC.BTC" "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5" "" 10000000000000 "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5"
+
+      reserve 994996000000000
     fi
 
     if [ "$NET" = "testnet" ]; then
