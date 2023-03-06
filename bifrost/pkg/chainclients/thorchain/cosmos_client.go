@@ -306,6 +306,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
+  c.logger.Info().Str("from", fromAddr.String()).Str("to", tx.ToAddress.String()).Interface("coins", coins).Msg("sending coins")
 	return tcTypes.NewMsgSend(
 		ctypes.AccAddress([]byte(fromAddr)),
 		ctypes.AccAddress([]byte(tx.ToAddress)),
