@@ -44,22 +44,22 @@ def main():
     )
     parser.add_argument(
         "--bitcoin",
-        default="http://thorchain:password@localhost:18443",
+        default="http://mayachain:password@localhost:18443",
         help="Regtest bitcoin server",
     )
     parser.add_argument(
         "--bitcoin-cash",
-        default="http://thorchain:password@localhost:28443",
+        default="http://mayachain:password@localhost:28443",
         help="Regtest bitcoin cash server",
     )
     parser.add_argument(
         "--litecoin",
-        default="http://thorchain:password@localhost:38443",
+        default="http://mayachain:password@localhost:38443",
         help="Regtest litecoin server",
     )
     parser.add_argument(
         "--dogecoin",
-        default="http://thorchain:password@localhost:18332",
+        default="http://mayachain:password@localhost:18332",
         help="Regtest dogecoin server",
     )
     parser.add_argument(

@@ -238,12 +238,12 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 			// lp 3 (tier 2) = 20% - 20%*10 = 20% - 2% = 18%
 			lpClaim = cosmos.NewUint(18 * common.One)
 			// lp 3 (tier 2) = 18_00000000 / 100_00000000 * 150_00000000 = 27_00000000
-			lpAssetClaim = cosmos.NewUint(27*common.One)
+			lpAssetClaim = cosmos.NewUint(27 * common.One)
 		case 4:
 			// lp 4 (tier 2) = 26.66% - 26.66%*10 = 26.66% - 2.66% = 24%
 			lpClaim = cosmos.NewUint(24 * common.One)
 			// lp 4 (tier 2) = 24_00000000 / 100_00000000 * 150_00000000 = 36_00000000
-			lpAssetClaim = cosmos.NewUint(36*common.One)
+			lpAssetClaim = cosmos.NewUint(36 * common.One)
 		case 5:
 			// lp 4 (tier 3) = 33.33% - 33.33%*33% = 33.33% - 10.89% = 22.44%
 			lpClaim = cosmos.NewUint(22_33333333)

@@ -162,7 +162,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	if err != nil {
 		ctx.Logger().Error("fail to get mimir", "error", err)
 	}
-  // 0 not active, 1 active, -1 use default
+	// 0 not active, 1 active, -1 use default
 	var ensureLiquidityNoLargerThanBond bool
 	if ensureLiquidityNoLargerThanBondInt64 < 0 {
 		ensureLiquidityNoLargerThanBond = h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
