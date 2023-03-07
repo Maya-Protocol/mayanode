@@ -1479,3 +1479,4 @@ func findMaxAbleToLeave(count int) int {
 
 	return max
 }
+

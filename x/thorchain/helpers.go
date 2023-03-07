@@ -667,7 +667,7 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 		return false
 	}
 
-	return ctx.BlockHeight() <= liquidityAuction+(withdrawDays*blocksPerDay)
+	return ctx.BlockHeight() > liquidityAuction && ctx.BlockHeight() <= liquidityAuction+(withdrawDays*blocksPerDay)
 }
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
