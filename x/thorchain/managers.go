@@ -305,8 +305,8 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.96.0")):
-		return newGasMgrV96(constAcessor, keeper), nil
+	case version.GTE(semver.MustParse("1.98.0")):
+		return newGasMgrV98(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.94.0")):
 		return newGasMgrV94(constAcessor, keeper), nil
 	default:

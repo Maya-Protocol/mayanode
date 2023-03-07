@@ -122,10 +122,8 @@ func NewCosmosClient(
 
 	chainID := ""
 	switch os.Getenv("NET") {
-	case "mainnet":
+	case "mainnet", "stagenet":
 		chainID = "thorchain-mainnet-v1"
-	case "stagenet":
-		chainID = "thorchain-stagenet-v2"
 	case "mocknet":
 		chainID = "thorchain"
 	}

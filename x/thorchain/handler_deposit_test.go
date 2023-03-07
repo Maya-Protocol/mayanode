@@ -48,7 +48,7 @@ func (s *HandlerDepositSuite) TestHandle(c *C) {
 	activeNode := GetRandomValidatorNode(NodeActive)
 	c.Assert(k.SetNodeAccount(ctx, activeNode), IsNil)
 	dummyMgr := NewDummyMgrWithKeeper(k)
-	dummyMgr.gasMgr = newGasMgrV96(constAccessor, k)
+	dummyMgr.gasMgr = newGasMgrV98(constAccessor, k)
 	handler := NewDepositHandler(dummyMgr)
 
 	addr := GetRandomBech32Addr()
