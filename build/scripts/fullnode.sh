@@ -14,7 +14,7 @@ if [ -z "$SEEDS" ]; then
   elif [ "$NET" = "testnet" ]; then
     SEEDS=$(curl -s https://testnet.seed.thorchain.info/ | jq -r '. | join(",")')
   elif [ "$NET" = "stagenet" ]; then
-    SEEDS="stagenet-seed.ninerealms.com"
+    SEEDS="stagenet.mayachain.info"
   fi
 fi
 
