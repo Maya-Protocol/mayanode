@@ -1,6 +1,8 @@
 package thorchain
 
 import (
+	"bytes"
+
 	ctypes "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/thornode/common"
 	"gitlab.com/mayachain/thornode/common/cosmos"
@@ -45,4 +47,32 @@ func (s *UtilTestSuite) TestFromThorchainToCosmos(c *C) {
 	expectedCosmosAmount := int64(600000000)
 	c.Check(cosmosCoin.Denom, Equals, expectedCosmosDenom)
 	c.Check(cosmosCoin.Amount.Int64(), Equals, expectedCosmosAmount)
+}
+
+func (s *UtilTestSuite) TestAccAddressToString(c *C) {
+	bytes := cosmos.AccAddress([]byte{86, 141, 37, 176, 152, 170, 8, 128, 245, 236, 74, 64, 239, 243, 31, 190, 217, 52, 161, 98})
+	add, err := accAddressToString(bytes, "thor")
+	c.Assert(err, IsNil)
+	c.Assert(add, Equals, "thor126xjtvyc4gygpa0vffqwluclhmvnfgtznlpzyg")
+
+	bytes = cosmos.AccAddress([]byte{87, 141, 37, 176, 152, 170, 8, 128, 245, 236, 74, 64, 239, 243, 31, 190, 217, 52, 161, 98})
+	add, err = accAddressToString(bytes, "tthor")
+	c.Assert(err, IsNil)
+	c.Assert(add, Equals, "tthor127xjtvyc4gygpa0vffqwluclhmvnfgtzwehs9w")
+}
+
+func (s *UtilTestSuite) TestAccAddressFromBech32(c *C) {
+	// happy path
+	add, err := common.NewAddress("thor126xjtvyc4gygpa0vffqwluclhmvnfgtznlpzyg")
+	c.Assert(err, IsNil)
+	acc, err := accAddressFromBech32(add)
+	c.Assert(err, IsNil)
+	c.Assert(bytes.Equal(acc.Bytes(), []byte{86, 141, 37, 176, 152, 170, 8, 128, 245, 236, 74, 64, 239, 243, 31, 190, 217, 52, 161, 98}), Equals, true)
+
+	// wrong prefix
+	add, err = common.NewAddress("maya126xjtvyc4gygpa0vffqwluclhmvnfgtznglwjc")
+	c.Assert(err, IsNil)
+	acc, err = accAddressFromBech32(add)
+	c.Check(err.Error(), Equals, "invalid address prefix maya")
+	c.Assert(bytes.Equal(acc.Bytes(), []byte{86, 141, 37, 176, 152, 170, 8, 128, 245, 236, 74, 64, 239, 243, 31, 190, 217, 52, 161, 98}), Equals, false)
 }

@@ -64,6 +64,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
 	cosmosSDKConfg.SetBech32PrefixForAccount("tthor", "tthorpub")
+	cosmosSDKConfg.Seal()
 
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
@@ -166,8 +167,12 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	expectedDenom := "rune"
 	c.Check(msg.Amount[0].Amount.Int64(), Equals, expectedAmount)
 	c.Check(msg.Amount[0].Denom, Equals, expectedDenom)
-	c.Check(bytes.Equal(msg.FromAddress.Bytes(), []byte("tthor126kpfewtlc7agqjrwdl2wfg0txkphsaw7qe6tf")), Equals, true, Commentf("expected %s, got %s", []byte("tthor126kpfewtlc7agqjrwdl2wfg0txkphsaw7qe6tf"), msg.FromAddress.Bytes()))
-	c.Check(bytes.Equal(msg.ToAddress.Bytes(), []byte(toAddress)), Equals, true, Commentf("expected %s, got %s", []byte(toAddress), msg.ToAddress.Bytes()))
+	// got from using cosmos AccAddressFromBech32 since we use our own implementation we use what their result
+	// as the expected value
+	fromBytes := []byte{86, 172, 20, 229, 203, 254, 61, 212, 2, 67, 115, 126, 167, 37, 15, 89, 172, 27, 195, 174}
+	toBytes := []byte{122, 228, 42, 245, 153, 240, 166, 28, 45, 13, 80, 211, 205, 49, 67, 208, 173, 158, 5, 77}
+	c.Check(bytes.Equal(msg.FromAddress.Bytes(), fromBytes), Equals, true, Commentf("expected %s, got %s", fromBytes, msg.FromAddress.Bytes()))
+	c.Check(bytes.Equal(msg.ToAddress.Bytes(), toBytes), Equals, true, Commentf("expected %s, got %s", toBytes, msg.ToAddress.Bytes()))
 }
 
 func (s *CosmosTestSuite) TestSign(c *C) {

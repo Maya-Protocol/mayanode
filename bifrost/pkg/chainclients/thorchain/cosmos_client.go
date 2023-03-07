@@ -306,10 +306,20 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		coins = append(coins, cosmosCoin)
 	}
 
-  c.logger.Info().Str("from", fromAddr.String()).Str("to", tx.ToAddress.String()).Interface("coins", coins).Msg("sending coins")
+	fromAcc, err := accAddressFromBech32(fromAddr)
+	if err != nil {
+		return nil, fmt.Errorf("failed to convert address (%s) from bech32: %w", fromAddr, err)
+	}
+
+	toAcc, err := accAddressFromBech32(tx.ToAddress)
+	if err != nil {
+		return nil, fmt.Errorf("failed to convert address (%s) from bech32: %w", tx.ToAddress, err)
+	}
+
+	c.logger.Info().Str("from", fromAddr.String()).Str("to", tx.ToAddress.String()).Interface("coins", coins).Msg("sending coins")
 	return tcTypes.NewMsgSend(
-		ctypes.AccAddress([]byte(fromAddr)),
-		ctypes.AccAddress([]byte(tx.ToAddress)),
+		fromAcc,
+		toAcc,
 		coins.Sort()), nil
 }
 

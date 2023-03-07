@@ -136,3 +136,20 @@ func accAddressToString(acc ctypes.AccAddress, prefix string) (string, error) {
 
 	return bech32Addr, nil
 }
+
+func accAddressFromBech32(address common.Address) (ctypes.AccAddress, error) {
+	if address.IsEmpty() {
+		return nil, fmt.Errorf("empty address %s", address.String())
+	}
+
+	hrp, bz, err := bech32.DecodeAndConvert(address.String())
+	if err != nil {
+		return nil, err
+	}
+
+	if hrp != "thor" && hrp != "tthor" {
+		return nil, fmt.Errorf("invalid address prefix %s", hrp)
+	}
+
+	return ctypes.AccAddress(bz), nil
+}
