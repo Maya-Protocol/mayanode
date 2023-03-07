@@ -2002,9 +2002,9 @@ testnet_add_accounts() {
         "key": "A/9LJFgVXHjCYmMTrpLhDsCbqS1WBGKZpaCBGtGR67F5"
       },
       "sequence": "0"
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
 
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   jq '.app_state.auth.accounts += [
   {
@@ -3940,9 +3940,9 @@ testnet_add_accounts() {
       },
       "sequence": "0"
     }
-    ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
 
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   jq '.app_state.auth.accounts += [
   {
@@ -5933,8 +5933,8 @@ testnet_add_accounts() {
       },
       "sequence": "0"
     }
-  ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   jq '.app_state.auth.accounts += [
   {
@@ -6393,8 +6393,8 @@ testnet_add_accounts() {
       },
       "sequence": "0"
     }
-  ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   jq '.app_state.bank.balances += [
   {
@@ -8361,9 +8361,9 @@ testnet_add_accounts() {
           "denom": "rune"
         }
       ]
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+    }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
 
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   jq '.app_state.bank.balances += [
   {
@@ -10363,9 +10363,9 @@ testnet_add_accounts() {
         }
       ]
     }
-      ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+      ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
 
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   jq '.app_state.bank.balances += [
   {
       "address": "tmaya149ucf58k45st06pweahegjvgwf0x8vdgmz5ruw",
@@ -12359,6 +12359,6 @@ testnet_add_accounts() {
         }
       ]
     }
-    ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }

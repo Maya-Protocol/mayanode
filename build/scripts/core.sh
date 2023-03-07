@@ -34,11 +34,11 @@ add_node_account() {
   MEMBERSHIP=$8
 
   # Add node
-  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.thorchain.node_accounts += [ { "node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active", "bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY, "ed25519":$NODE_PUB_KEY_ED25519 } }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.thorchain.node_accounts += [ { "node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active", "bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY, "ed25519":$NODE_PUB_KEY_ED25519 } }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   if [ -n "$MEMBERSHIP" ]; then
-    jq --arg MEMBERSHIP "$MEMBERSHIP" '.app_state.thorchain.node_accounts[-1].signer_membership += [$MEMBERSHIP]' ~/.thornode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    jq --arg MEMBERSHIP "$MEMBERSHIP" '.app_state.thorchain.node_accounts[-1].signer_membership += [$MEMBERSHIP]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   fi
 
   # Add bond provider
@@ -53,21 +53,21 @@ add_node_account() {
        }
      ]
    }
- ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+ ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 reserve() {
-  jq --arg RESERVE "$1" '.app_state.thorchain.reserve = $RESERVE' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg RESERVE "$1" '.app_state.thorchain.reserve = $RESERVE' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 disable_bank_send() {
-  jq '.app_state.bank.params.default_send_enabled = false' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq '.app_state.bank.params.default_send_enabled = false' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
-  jq '.app_state.transfer.params.send_enabled = false' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq '.app_state.transfer.params.send_enabled = false' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 add_pool() {
@@ -85,8 +85,8 @@ add_pool() {
     "synth_units": "0",
     "pending_inbound_rune": "0",
     "pending_inbound_asset": "0"
-}]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+}]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 add_lp() {
@@ -110,16 +110,16 @@ add_lp() {
       "rune_deposit_value": "0",
       "asset_deposit_value": "0",
       "node_bond_address": $NODE_ADDRESS
-    }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool units
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 
@@ -140,13 +140,13 @@ init_chain() {
 }
 
 set_eth_contract() {
-  jq --arg CONTRACT "$1" '.app_state.thorchain.chain_contracts = [{"chain": "ETH", "router": $CONTRACT}]' ~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg CONTRACT "$1" '.app_state.thorchain.chain_contracts = [{"chain": "ETH", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 set_avax_contract() {
-  jq --arg AVAX_CONTRACT "$1" '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq --arg AVAX_CONTRACT "$1" '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 fetch_genesis() {
@@ -154,7 +154,7 @@ fetch_genesis() {
   until curl -s "$1:$PORT_RPC" &>/dev/null; do
     sleep 3
   done
-  curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json
+  curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.mayanode/config/genesis.json
 }
 
 fetch_genesis_from_seeds() {
@@ -162,7 +162,7 @@ fetch_genesis_from_seeds() {
   IFS=","
   for SEED in $1; do
     echo "Fetching genesis from seed $SEED"
-    curl -sL --fail -m 30 "$SEED:$PORT_RPC/genesis" | jq .result.genesis >~/.thornode/config/genesis.json || continue
+    curl -sL --fail -m 30 "$SEED:$PORT_RPC/genesis" | jq .result.genesis >~/.mayanode/config/genesis.json || continue
     break
   done
   IFS=$OLD_IFS

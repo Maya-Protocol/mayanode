@@ -18,13 +18,13 @@ if [ -z "$SEEDS" ]; then
   fi
 fi
 
-if [ ! -f ~/.thornode/config/genesis.json ]; then
+if [ ! -f ~/.mayanode/config/genesis.json ]; then
   init_chain
 
   fetch_genesis_from_seeds "$SEEDS"
 fi
 
 # render tendermint and cosmos configuration files
-thornode render-config
+mayanode render-config
 
-exec thornode start
+exec mayanode start

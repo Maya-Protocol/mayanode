@@ -19,7 +19,7 @@ TEST_DIR?="./..."
 BUILD_FLAGS := -ldflags '$(ldflags)' -tags ${TAG}
 TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
-BINARIES=./cmd/thornode ./cmd/bifrost ./tools/generate
+BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
 
 # image build settings
 BRANCH?=$(shell git rev-parse --abbrev-ref HEAD | sed -e 's/master/mocknet/g')

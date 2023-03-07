@@ -17,7 +17,7 @@ DATE=$(date +%s)
 echo "new chain id: $CHAIN_ID , genesis_time:$NEW_GENESIS_TIME"
 
 # backup first
-cp -r ~/.thornode/config ~/.thornode/config."$DATE".bak
+cp -r ~/.mayanode/config ~/.mayanode/config."$DATE".bak
 
 # export genesis file
 thornode export --height "$HARDFORK_BLOCK_HEIGHT" >thorchain_genesis_export."$DATE".json
@@ -28,4 +28,4 @@ thornode unsafe-reset-all
 # update chain id
 jq --arg CHAIN_ID "$CHAIN_ID" --arg NEW_GENESIS_TIME "$NEW_GENESIS_TIME" '.chain_id=$CHAIN_ID | .genesis_time=$NEW_GENESIS_TIME' thorchain_genesis_export."$DATE".json >temp.json
 # copied exported genesis file to the config directory
-cp temp.json ~/.thornode/config/genesis.json
+cp temp.json ~/.mayanode/config/genesis.json

@@ -16,25 +16,25 @@ ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 CHAIN_ID=${CHAIN_ID:=mayachain}
 
-# this is required as it need to run thornode init, otherwise tendermint related command doesn't work
+# this is required as it need to run mayanode init, otherwise tendermint related command doesn't work
 if [ "$SEED" = "$(hostname)" ]; then
-  if [ ! -f ~/.thornode/config/priv_validator_key.json ]; then
+  if [ ! -f ~/.mayanode/config/priv_validator_key.json ]; then
     init_chain
     # remove the original generate genesis file, as below will init chain again
-    rm -rf ~/.thornode/config/genesis.json
+    rm -rf ~/.mayanode/config/genesis.json
   fi
 fi
 
 create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
-VALIDATOR=$(thornode tendermint show-validator | thornode pubkey --bech cons)
-NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
-NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -p --keyring-backend file | thornode pubkey)
+VALIDATOR=$(mayanode tendermint show-validator | mayanode pubkey --bech cons)
+NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
+NODE_PUB_KEY=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -p --keyring-backend file | mayanode pubkey)
 VERSION=$(fetch_version)
 
 if [ "$SEED" = "$(hostname)" ]; then
   echo "Setting MAYANode as genesis"
-  if [ ! -f ~/.thornode/config/genesis.json ]; then
+  if [ ! -f ~/.mayanode/config/genesis.json ]; then
     NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
 
     init_chain "$NODE_ADDRESS"
@@ -117,14 +117,14 @@ if [ "$SEED" = "$(hostname)" ]; then
     fi
 
     echo "Genesis content"
-    cat ~/.thornode/config/genesis.json
-    thornode validate-genesis --trace
+    cat ~/.mayanode/config/genesis.json
+    mayanode validate-genesis --trace
   fi
 fi
 
 # setup peer connection, typically only used for some mocknet configurations
 if [ "$SEED" != "$(hostname)" ]; then
-  if [ ! -f ~/.thornode/config/genesis.json ]; then
+  if [ ! -f ~/.mayanode/config/genesis.json ]; then
     echo "Setting MAYANode as peer not genesis"
 
     init_chain "$NODE_ADDRESS"
@@ -133,13 +133,13 @@ if [ "$SEED" != "$(hostname)" ]; then
     echo "NODE ID: $NODE_ID"
     export THOR_TENDERMINT_P2P_PERSISTENT_PEERS="$NODE_ID@$SEED:$PORT_P2P"
 
-    cat ~/.thornode/config/genesis.json
+    cat ~/.mayanode/config/genesis.json
   fi
 fi
 
 # render tendermint and cosmos configuration files
-thornode render-config
+mayanode render-config
 
 export SIGNER_NAME
 export SIGNER_PASSWD
-exec thornode start
+exec mayanode start

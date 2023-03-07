@@ -9,7 +9,7 @@ import (
 
 	"gitlab.com/mayachain/thornode/app"
 	prefix "gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/cmd/thornode/cmd"
+	"gitlab.com/mayachain/thornode/cmd/mayanode/cmd"
 	"gitlab.com/mayachain/thornode/common/cosmos"
 )
 

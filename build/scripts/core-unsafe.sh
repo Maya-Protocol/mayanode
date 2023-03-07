@@ -3,7 +3,7 @@
 set -o pipefail
 
 add_account() {
-  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.thornode/config/genesis.json)
+  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.mayanode/config/genesis.json)
 
   if [ -z "$ADDRS" ]; then
     #If account doesn't exist, create account with asset
@@ -13,32 +13,32 @@ add_account() {
           "pub_key": null,
           "account_number": "0",
           "sequence": "0"
-      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
+      }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
     # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
     jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
           "address": $ADDRESS,
           "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
-      }]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.thornode/config/genesis.json
+      }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   else
     #If account exist, add balance
-    PREV_AMOUNT=$(jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.thornode/config/genesis.json)
+    PREV_AMOUNT=$(jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.mayanode/config/genesis.json)
     if [ -z "$PREV_AMOUNT" ]; then
       # Add new balance to address from non-exiting asset
       jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
         .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
         "denom": $ASSET,
         "amount": $AMOUNT
-        }])]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-      mv /tmp/genesis.json ~/.thornode/config/genesis.json
+        }])]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.mayanode/config/genesis.json
     else
       # Add balance to address from existing asset
       jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
         .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
-        ]' <~/.thornode/config/genesis.json >/tmp/genesis.json
-      mv /tmp/genesis.json ~/.thornode/config/genesis.json
+        ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.mayanode/config/genesis.json
     fi
   fi
 }
@@ -74,8 +74,8 @@ deploy_avax_contract() {
 
 # If the AVAX Contract Needs to be manually set (if using a Local EVM fork for example), use this func
 set_manual_avax_contract() {
-  jq '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": "0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc"}]' ~/.thornode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.thornode/config/genesis.json
+  jq '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": "0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc"}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 gen_bnb_address() {
