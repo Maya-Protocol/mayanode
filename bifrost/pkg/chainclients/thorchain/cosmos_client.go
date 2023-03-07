@@ -372,6 +372,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		}
 		// Only update local sequence # if it is less than what is on chain
 		// When local sequence # is larger than on chain , that could be there are transactions in mempool not commit yet
+		c.logger.Info().Int64("local_seq", meta.SeqNumber).Int64("chain_seq", acc.Sequence).Msg("local sequence number")
 		if meta.SeqNumber <= acc.Sequence {
 			meta = CosmosMetadata{
 				AccountNumber: acc.AccountNumber,
