@@ -384,6 +384,8 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		}
 	}
 
+	c.logger.Info().Str("account_number", fmt.Sprint(meta.AccountNumber)).Str("sequence_number", fmt.Sprint(meta.SeqNumber)).Msg("account info")
+
 	gasCoins := tx.MaxGas.ToCoins()
 	if len(gasCoins) != 1 {
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {

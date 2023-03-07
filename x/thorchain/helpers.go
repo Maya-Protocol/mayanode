@@ -634,11 +634,16 @@ func emitPoolBalanceChangedEvent(ctx cosmos.Context, poolMod PoolMod, reason str
 }
 
 // isLiquidityAuction checks for the LiquidityAuction mimir attribute
-func isLiquidityAuction(ctx cosmos.Context, mgr Manager) bool {
-	liquidityAuction := fetchConfigInt64(ctx, mgr, constants.LiquidityAuction)
+func isLiquidityAuction(ctx cosmos.Context, keeper keeper.Keeper) bool {
+	liquidityAuction, err := keeper.GetMimir(ctx, constants.LiquidityAuction.String())
+	if liquidityAuction < 0 || err != nil {
+		return false
+	}
+
 	if liquidityAuction > 0 && ctx.BlockHeight() <= liquidityAuction {
 		return true
 	}
+
 	return false
 }
 

@@ -1114,7 +1114,7 @@ func (WithdrawSuiteV91) TestcheckWithdrawLimit(c *C) {
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
 		}
-		mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 18)
+		mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 17)
 
 		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
 		c.Assert(err, IsNil)

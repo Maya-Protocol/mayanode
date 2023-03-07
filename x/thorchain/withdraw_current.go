@@ -41,7 +41,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	fLiquidityProviderUnit := lp.Units
 	if lp.Units.IsZero() {
 		if !lp.PendingRune.IsZero() || !lp.PendingAsset.IsZero() {
-			if isLiquidityAuction(ctx, mgr) {
+			if isLiquidityAuction(ctx, mgr.Keeper()) {
 				tier1 := mgr.GetConstants().GetInt64Value(constants.WithdrawTier1)
 				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.RuneAddress)
 				if err != nil {

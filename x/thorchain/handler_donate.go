@@ -62,7 +62,7 @@ func (h DonateHandler) validateV90(ctx cosmos.Context, msg MsgDonate) error {
 		return errInvalidMessage
 	}
 
-	if isLiquidityAuction(ctx, h.mgr) {
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))
@@ -95,7 +95,7 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("pool %s not exist", msg.Asset.String()))
 	}
 
-	if isLiquidityAuction(ctx, h.mgr) {
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 		err = h.addLiquidityFromDonate(ctx, msg, pool)
 		if err != nil {
 			return ErrInternal(err, "fail to add liquidity with donate memo")

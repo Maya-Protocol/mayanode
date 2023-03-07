@@ -1025,8 +1025,9 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier1)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.RuneAddress, 1), IsNil)
 
-	// test with tier 1 and ctx block = 100
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, true)
+	// test with tier 1 and ctx block = 50, LA = 100
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
+	ctx = ctx.WithBlockHeight(101)
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
@@ -1391,11 +1392,11 @@ func (s *HelperSuite) TestIsLiquidityAuction(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	// default value is -1
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, false)
+	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, false)
 
 	mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 50)
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, true)
+	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, true)
 
 	ctx = ctx.WithBlockHeight(51)
-	c.Assert(isLiquidityAuction(ctx, mgr), Equals, false)
+	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, false)
 }

@@ -194,7 +194,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	_, isSwap := m.(*MsgSwap)
 	_, isAddLiquidity := m.(*MsgAddLiquidity)
 	if isSwap || isAddLiquidity {
-		if isSwap && isLiquidityAuction(ctx, h.mgr) {
+		if isSwap && isLiquidityAuction(ctx, h.mgr.Keeper()) {
 			if newErr := refundTx(ctx, txIn, h.mgr, se.ErrUnauthorized.ABCICode(), "cannot swap, liquidity auction enabled", targetModule); nil != newErr {
 				return nil, ErrInternal(newErr, "liquidity auction enabled, fail to refund")
 			}

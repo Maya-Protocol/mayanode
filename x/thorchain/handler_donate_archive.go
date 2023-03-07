@@ -15,7 +15,7 @@ func (h DonateHandler) validateV80(ctx cosmos.Context, msg MsgDonate) error {
 		return errInvalidMessage
 	}
 
-	if isLiquidityAuction(ctx, h.mgr) {
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))

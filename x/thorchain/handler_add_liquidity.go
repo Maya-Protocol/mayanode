@@ -487,7 +487,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 	if originalUnits.IsZero() {
 		defaultPoolStatus := PoolAvailable.String()
 		// if the pools is for gas asset on the chain, automatically enable it
-		if !pool.Asset.Equals(pool.Asset.GetChain().GetGasAsset()) && !isLiquidityAuction(ctx, h.mgr) {
+		if !pool.Asset.Equals(pool.Asset.GetChain().GetGasAsset()) && !isLiquidityAuction(ctx, h.mgr.Keeper()) {
 			defaultPoolStatus = constAccessor.GetStringValue(constants.DefaultPoolStatus)
 		}
 		pool.Status = GetPoolStatus(defaultPoolStatus)
@@ -576,7 +576,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 		}
 
 		// Set Liquidity Auction Tier
-		if isLiquidityAuction(ctx, h.mgr) {
+		if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 			tier1 := constAccessor.GetInt64Value(constants.WithdrawTier1)
 			tier3 := constAccessor.GetInt64Value(constants.WithdrawTier3)
 			oldTier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, su.RuneAddress)
