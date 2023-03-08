@@ -86,6 +86,29 @@ if [ "$SEED" = "$(hostname)" ]; then
       set_eth_contract "$CONTRACT"
     fi
 
+    if [ "$NET" = "mainnet" ]; then
+      add_pool "BTC.BTC" 8
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 1000000000000 "$NODE_ADDRESS"
+
+      echo "Setting up accounts"
+      add_account maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz cacao 9000000000000000
+      add_account maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz maya 10000000000
+      # genesis nodes
+      add_account maya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnadknd2 cacao 1000000000
+      add_account maya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czewzs47 cacao 1000000000
+      add_account maya1gv85v0jvc0rsjunku3qxempax6kmrg5jqh8vmg cacao 1000000000
+      add_account maya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mzp62g23 cacao 1000000000
+      add_account maya1g8dzs4ywxhf8hynaddw4mhwzlwzjfccakkfch7 cacao 1000000000
+
+      add_lp "BTC.BTC" "maya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnadknd2" "" 1000000000000 "maya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnadknd2"
+      add_lp "BTC.BTC" "maya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czewzs47" "" 1000000000000 "maya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czewzs47"
+      add_lp "BTC.BTC" "maya1gv85v0jvc0rsjunku3qxempax6kmrg5jqh8vmg" "" 1000000000000 "maya1gv85v0jvc0rsjunku3qxempax6kmrg5jqh8vmg"
+      add_lp "BTC.BTC" "maya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mzp62g23" "" 1000000000000 "maya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mzp62g23"
+      add_lp "BTC.BTC" "maya1g8dzs4ywxhf8hynaddw4mhwzlwzjfccakkfch7" "" 1000000000000 "maya1g8dzs4ywxhf8hynaddw4mhwzlwzjfccakkfch7"
+
+      reserve 9939950
+    fi
+
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BNB.BNB" 8
