@@ -138,7 +138,7 @@ add_account() {
 
 add_lp() {
   ASSET=$1
-  RUNE_ADDRESS=$1
+  RUNE_ADDRESS=$2
   ASSET_ADDRESS=$3
   UNITS=$4
   NODE_ADDRESS=$5
