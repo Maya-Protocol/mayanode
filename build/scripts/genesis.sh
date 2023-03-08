@@ -42,7 +42,7 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     # disable default bank transfer, and opt to use our own custom one
     disable_bank_send
-    # disable_mint
+    disable_mint
 
     # for mocknet, add initial balances
     echo "Using NET $NET"
@@ -68,12 +68,11 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account "$PIG" cacao 3000000000 # pig
       add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
 
-
-      # add_mayaname itzamna 5256000  tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
-      # add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
-      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
-      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tmaya1a427q3v96psuj4fnughdw8glt5r7j38lk7v2wj MAYA
-      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tthor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
+      add_mayaname itzamna 5256000  tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
+      add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
+      add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
+      add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tmaya1a427q3v96psuj4fnughdw8glt5r7j38lk7v2wj MAYA
+      add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tthor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
 
       echo "Setting up accounts"
       # heimdall accounts
