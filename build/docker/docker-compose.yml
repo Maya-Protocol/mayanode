@@ -151,6 +151,7 @@ services:
       BLOCK_SCANNER_BACKOFF: ${BLOCK_SCANNER_BACKOFF:-5s}
       PEER: ${PEER:-}
       BIFROST_METRICS_PPROF_ENABLED: "true"
+      BNB_DISABLED: "true"
       LTC_DISABLED: "true"
       DOGE_DISABLED: "true"
       AVAX_DISABLED: "true"
