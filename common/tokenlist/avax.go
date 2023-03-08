@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/blang/semver"
-	"gitlab.com/mayachain/thornode/common/tokenlist/avaxtokens"
+	"gitlab.com/mayachain/mayanode/common/tokenlist/avaxtokens"
 )
 
 var avaxTokenListV95 EVMTokenList

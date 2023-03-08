@@ -3,8 +3,8 @@ package chainclients
 import (
 	"errors"
 
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 var errKaboom = errors.New("kaboom")

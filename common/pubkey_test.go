@@ -11,7 +11,7 @@ import (
 	"github.com/tendermint/tendermint/crypto/secp256k1"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 type KeyDataAddr struct {

@@ -7,7 +7,7 @@ import (
 	"github.com/syndtr/goleveldb/leveldb/storage"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 type BitcoinTemporalStorageTestSuite struct{}

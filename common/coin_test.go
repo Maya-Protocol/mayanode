@@ -3,7 +3,7 @@ package common
 import (
 	. "gopkg.in/check.v1"
 
-	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 type CoinSuite struct{}

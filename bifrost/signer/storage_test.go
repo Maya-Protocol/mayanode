@@ -5,9 +5,9 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 type StorageSuite struct{}

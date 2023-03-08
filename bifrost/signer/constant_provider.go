@@ -4,21 +4,21 @@ import (
 	"fmt"
 	"sync"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
-// ConstantsProvider which will query thorchain to get the constants value per request
+// ConstantsProvider which will query mayachain to get the constants value per request
 // it will also cache the constant values internally
 type ConstantsProvider struct {
 	requestHeight int64 // the block height last request to thorchain to retrieve constant values
-	bridge        *thorclient.ThorchainBridge
+	bridge        *mayaclient.MayachainBridge
 	constantsLock *sync.Mutex
 	constants     map[string]int64 // the constant values get from thorchain and cached in memory
 }
 
 // NewConstantsProvider create a new instance of ConstantsProvider
-func NewConstantsProvider(bridge *thorclient.ThorchainBridge) *ConstantsProvider {
+func NewConstantsProvider(bridge *mayaclient.MayachainBridge) *ConstantsProvider {
 	return &ConstantsProvider{
 		constants:     make(map[string]int64),
 		requestHeight: 0,

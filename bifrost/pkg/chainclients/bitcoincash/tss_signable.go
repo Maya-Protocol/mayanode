@@ -10,9 +10,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 // TssSignable is a signable implementation backed by tss

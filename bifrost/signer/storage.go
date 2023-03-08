@@ -14,9 +14,9 @@ import (
 	"github.com/syndtr/goleveldb/leveldb/storage"
 	"github.com/syndtr/goleveldb/leveldb/util"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 const (

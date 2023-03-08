@@ -13,14 +13,14 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -29,7 +29,7 @@ type SolvencyTestSuite struct {
 	sp   *DummySolvencyCheckProvider
 	m    *metrics.Metrics
 	cfg  config.BifrostClientConfiguration
-	keys *thorclient.Keys
+	keys *mayaclient.Keys
 }
 
 var _ = Suite(&SolvencyTestSuite{})
@@ -58,7 +58,7 @@ func (s *SolvencyTestSuite) SetUpSuite(c *C) {
 	_, _, err := kb.NewMnemonic(cfg.SignerName, ckeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
 	s.cfg = cfg
-	s.keys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.keys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 
 	c.Assert(err, IsNil)
 }
@@ -71,7 +71,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.Logf("================>:%s", r.RequestURI)
-		if strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint) {
+		if strings.HasPrefix(r.RequestURI, mayaclient.MimirEndpoint) {
 			parts := strings.Split(r.RequestURI, "/key/")
 			mimirKey := parts[1]
 
@@ -88,7 +88,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 
 	server := httptest.NewServer(h)
 	defer server.Close()
-	bridge, _ := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, _ := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),
@@ -103,7 +103,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	// Happy path, shouldn't check solvency if nothing halted (chain clients will report solvency)
 	s.sp.ResetChecks()
 	wg.Add(1)
-	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.ThorchainBlockTime)
+	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
 	time.Sleep(time.Second * 6)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, false)
@@ -113,7 +113,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	mimirMap["HaltBNBChain"] = 1
 	s.sp.ResetChecks()
 	wg.Add(1)
-	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.ThorchainBlockTime)
+	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
 	time.Sleep(time.Second * 6)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, false)
@@ -123,7 +123,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	mimirMap["HaltBNBChain"] = 10
 	s.sp.ResetChecks()
 	wg.Add(1)
-	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.ThorchainBlockTime)
+	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
 	time.Sleep(time.Second * 6)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, true)
@@ -134,7 +134,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	mimirMap["SolvencyHaltBNBChain"] = 1
 	s.sp.ResetChecks()
 	wg.Add(1)
-	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.ThorchainBlockTime)
+	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
 	time.Sleep(time.Second * 6)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, true)

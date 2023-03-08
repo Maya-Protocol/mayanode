@@ -11,10 +11,10 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // OnNewPubKey is a function that used as a callback , if somehow we need to do additional process when a new pubkey get added
@@ -46,7 +46,7 @@ type pubKeyInfo struct {
 // PubKeyManager manager an always up to date pubkeys , which implement PubKeyValidator interface
 type PubKeyManager struct {
 	cdc        *codec.LegacyAmino
-	bridge     *thorclient.ThorchainBridge
+	bridge     *mayaclient.MayachainBridge
 	pubkeys    []pubKeyInfo
 	rwMutex    *sync.RWMutex
 	logger     zerolog.Logger
@@ -57,9 +57,9 @@ type PubKeyManager struct {
 }
 
 // NewPubKeyManager create a new instance of PubKeyManager
-func NewPubKeyManager(bridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*PubKeyManager, error) {
+func NewPubKeyManager(bridge *mayaclient.MayachainBridge, m *metrics.Metrics) (*PubKeyManager, error) {
 	return &PubKeyManager{
-		cdc:        thorclient.MakeLegacyCodec(),
+		cdc:        mayaclient.MakeLegacyCodec(),
 		logger:     log.With().Str("module", "public_key_mgr").Logger(),
 		bridge:     bridge,
 		errCounter: m.GetCounterVec(metrics.PubKeyManagerError),
@@ -93,7 +93,7 @@ func (pkm *PubKeyManager) Stop() error {
 	return nil
 }
 
-func (pkm *PubKeyManager) updateContractAddresses(pairs []thorclient.PubKeyContractAddressPair) {
+func (pkm *PubKeyManager) updateContractAddresses(pairs []mayaclient.PubKeyContractAddressPair) {
 	pkm.rwMutex.Lock()
 	defer pkm.rwMutex.Unlock()
 	for _, pair := range pairs {
@@ -275,7 +275,7 @@ func (pkm *PubKeyManager) updatePubKeys() {
 		select {
 		case <-pkm.stopChan:
 			return
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			pkm.fetchPubKeys()
 		}
 	}
@@ -307,7 +307,7 @@ func (pkm *PubKeyManager) IsValidPoolAddress(addr string, chain common.Chain) (b
 }
 
 // getPubkeys from BASEChain
-func (pkm *PubKeyManager) getPubkeys() ([]thorclient.PubKeyContractAddressPair, error) {
+func (pkm *PubKeyManager) getPubkeys() ([]mayaclient.PubKeyContractAddressPair, error) {
 	return pkm.bridge.GetPubKeys()
 }
 

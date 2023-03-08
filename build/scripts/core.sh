@@ -2,7 +2,7 @@
 
 set -o pipefail
 
-# default ulimit is set too low for thornode in some environments
+# default ulimit is set too low for mayanode in some environments
 # trunk-ignore(shellcheck/SC3045): alpine sh ulimit supports -n
 ulimit -n 65535
 
@@ -34,15 +34,15 @@ add_node_account() {
   MEMBERSHIP=$8
 
   # Add node
-  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.thorchain.node_accounts += [ { "node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active", "bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY, "ed25519":$NODE_PUB_KEY_ED25519 } }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg IP_ADDRESS "$IP_ADDRESS" --arg VERSION "$VERSION" --arg BOND_ADDRESS "$BOND_ADDRESS" --arg VALIDATOR "$VALIDATOR" --arg NODE_ADDRESS "$NODE_ADDRESS" --arg NODE_PUB_KEY "$NODE_PUB_KEY" --arg NODE_PUB_KEY_ED25519 "$NODE_PUB_KEY_ED25519" '.app_state.mayachain.node_accounts += [ { "node_address": $NODE_ADDRESS, "version": $VERSION, "ip_address": $IP_ADDRESS, "status": "Active", "bond":"100000000", "active_block_height": "0", "bond_address":$BOND_ADDRESS, "signer_membership": [], "validator_cons_pub_key":$VALIDATOR, "pub_key_set":{"secp256k1":$NODE_PUB_KEY, "ed25519":$NODE_PUB_KEY_ED25519 } }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   if [ -n "$MEMBERSHIP" ]; then
-    jq --arg MEMBERSHIP "$MEMBERSHIP" '.app_state.thorchain.node_accounts[-1].signer_membership += [$MEMBERSHIP]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+    jq --arg MEMBERSHIP "$MEMBERSHIP" '.app_state.mayachain.node_accounts[-1].signer_membership += [$MEMBERSHIP]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
     mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   fi
 
   # Add bond provider
-  jq --arg NODE_ADDRESS "$NODE_ADDRESS" --arg BOND_ADDRESS "$BOND_ADDRESS" '.app_state.thorchain.bond_providers += [
+  jq --arg NODE_ADDRESS "$NODE_ADDRESS" --arg BOND_ADDRESS "$BOND_ADDRESS" '.app_state.mayachain.bond_providers += [
    {
      "node_address": $NODE_ADDRESS,
      "node_operator_fee": "0",
@@ -58,7 +58,7 @@ add_node_account() {
 }
 
 reserve() {
-  jq --arg RESERVE "$1" '.app_state.thorchain.reserve = $RESERVE' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg RESERVE "$1" '.app_state.mayachain.reserve = $RESERVE' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
@@ -74,7 +74,7 @@ add_pool() {
   ASSET=$1
   DECIMALS=$2
 
-  jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.thorchain.pools += [{
+  jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.mayachain.pools += [{
     "asset": $ASSET,
     "balance_rune":  "0",
     "balance_asset":  "0",
@@ -96,7 +96,7 @@ add_lp() {
   UNITS=$4
   NODE_ADDRESS=$5
 
-  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.thorchain.liquidity_providers += [
+  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
       "rune_address": $RUNE_ADDRESS,
@@ -114,11 +114,11 @@ add_lp() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool units
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.thorchain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
@@ -129,23 +129,23 @@ init_chain() {
   IFS=","
 
   echo "Init chain"
-  thornode init local --chain-id "$CHAIN_ID"
-  echo "$SIGNER_PASSWD" | thornode keys list --keyring-backend file
+  mayanode init local --chain-id "$CHAIN_ID"
+  echo "$SIGNER_PASSWD" | mayanode keys list --keyring-backend file
 
   for user in "$@"; do # iterate over our list of comma separated users "alice,jack"
-    thornode add-genesis-account "$user" 100000000cacao
+    mayanode add-genesis-account "$user" 100000000cacao
   done
 
   IFS=OLD_IFS
 }
 
 set_eth_contract() {
-  jq --arg CONTRACT "$1" '.app_state.thorchain.chain_contracts = [{"chain": "ETH", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg CONTRACT "$1" '.app_state.mayachain.chain_contracts = [{"chain": "ETH", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
 set_avax_contract() {
-  jq --arg AVAX_CONTRACT "$1" '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg AVAX_CONTRACT "$1" '.app_state.mayachain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
@@ -179,11 +179,11 @@ set_node_keys() {
   SIGNER_NAME="$1"
   SIGNER_PASSWD="$2"
   PEER="$3"
-  NODE_PUB_KEY="$(echo "$SIGNER_PASSWD" | thornode keys show thorchain --pubkey --keyring-backend file | thornode pubkey)"
-  NODE_PUB_KEY_ED25519="$(printf "%s\n" "$SIGNER_PASSWD" | thornode ed25519)"
-  VALIDATOR="$(thornode tendermint show-validator | thornode pubkey --bech cons)"
-  echo "Setting THORNode keys"
-  printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | thornode tx thorchain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node "tcp://$PEER:$PORT_RPC" --from "$SIGNER_NAME" --yes
+  NODE_PUB_KEY="$(echo "$SIGNER_PASSWD" | mayanode keys show thorchain --pubkey --keyring-backend file | mayanode pubkey)"
+  NODE_PUB_KEY_ED25519="$(printf "%s\n" "$SIGNER_PASSWD" | mayanode ed25519)"
+  VALIDATOR="$(mayanode tendermint show-validator | mayanode pubkey --bech cons)"
+  echo "Setting MAYANode keys"
+  printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | mayanode tx mayachain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node "tcp://$PEER:$PORT_RPC" --from "$SIGNER_NAME" --yes
 }
 
 set_ip_address() {
@@ -191,12 +191,12 @@ set_ip_address() {
   SIGNER_PASSWD="$2"
   PEER="$3"
   NODE_IP_ADDRESS="${4:-$(curl -s http://whatismyip.akamai.com)}"
-  echo "Setting THORNode IP address $NODE_IP_ADDRESS"
-  printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | thornode tx thorchain set-ip-address "$NODE_IP_ADDRESS" --node "tcp://$PEER:$PORT_RPC" --from "$SIGNER_NAME" --yes
+  echo "Setting MAYANode IP address $NODE_IP_ADDRESS"
+  printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | mayanode tx mayachain set-ip-address "$NODE_IP_ADDRESS" --node "tcp://$PEER:$PORT_RPC" --from "$SIGNER_NAME" --yes
 }
 
 fetch_version() {
-  thornode query thorchain version --output json | jq -r .version
+  mayanode query mayachain version --output json | jq -r .version
 }
 
 create_thor_user() {
@@ -204,18 +204,18 @@ create_thor_user() {
   SIGNER_PASSWD="$2"
   SIGNER_SEED_PHRASE="$3"
 
-  echo "Checking if THORNode Thor '$SIGNER_NAME' account exists"
-  echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" --keyring-backend file &>/dev/null
+  echo "Checking if MAYANode Thor '$SIGNER_NAME' account exists"
+  echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" --keyring-backend file &>/dev/null
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
-    echo "Creating THORNode Thor '$SIGNER_NAME' account"
+    echo "Creating MAYANode Thor '$SIGNER_NAME' account"
     if [ -n "$SIGNER_SEED_PHRASE" ]; then
-      printf "%s\n%s\n%s\n" "$SIGNER_SEED_PHRASE" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | thornode keys --keyring-backend file add "$SIGNER_NAME" --recover
+      printf "%s\n%s\n%s\n" "$SIGNER_SEED_PHRASE" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | mayanode keys --keyring-backend file add "$SIGNER_NAME" --recover
     else
       sig_pw=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD")
-      RESULT=$(echo "$sig_pw" | thornode keys --keyring-backend file add "$SIGNER_NAME" --output json 2>&1)
+      RESULT=$(echo "$sig_pw" | mayanode keys --keyring-backend file add "$SIGNER_NAME" --output json 2>&1)
       SIGNER_SEED_PHRASE=$(echo "$RESULT" | jq -r '.mnemonic')
     fi
   fi
-  NODE_PUB_KEY_ED25519=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE" | thornode ed25519)
+  NODE_PUB_KEY_ED25519=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE" | mayanode ed25519)
 }

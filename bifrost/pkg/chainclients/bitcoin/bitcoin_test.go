@@ -18,15 +18,15 @@ import (
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	ttypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const (
@@ -39,10 +39,10 @@ func TestPackage(t *testing.T) { TestingT(t) }
 type BitcoinSuite struct {
 	client *Client
 	server *httptest.Server
-	bridge *thorclient.ThorchainBridge
+	bridge *mayaclient.MayachainBridge
 	cfg    config.BifrostChainConfiguration
 	m      *metrics.Metrics
-	keys   *thorclient.Keys
+	keys   *mayaclient.Keys
 }
 
 var _ = Suite(
@@ -72,7 +72,7 @@ func (s *BitcoinSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	s.keys = thorclient.NewKeysWithKeybase(kb, bob, password)
+	s.keys = mayaclient.NewKeysWithKeybase(kb, bob, password)
 }
 
 func (s *BitcoinSuite) SetUpTest(c *C) {
@@ -150,7 +150,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 		} else if req.RequestURI == "/txs" {
 			_, err := rw.Write([]byte(`{"height": "1", "txhash": "AAAA000000000000000000000000000000000000000000000000000000000000", "logs": [{"success": "true", "log": ""}]}`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, thorclient.AsgardVault) {
+		} else if strings.HasPrefix(req.RequestURI, mayaclient.AsgardVault) {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
 		} else if req.RequestURI == "/thorchain/mimir/key/MaxUTXOsToSpend" {
 			_, err := rw.Write([]byte(`-1`))
@@ -159,7 +159,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 	}))
 	var err error
 	cfg.ChainHost = s.server.Listener.Addr().String()
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.keys)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.keys)
 	c.Assert(err, IsNil)
 	s.cfg.RPCHost = s.server.Listener.Addr().String()
 	s.client, err = NewClient(s.keys, s.cfg, nil, s.bridge, s.m)

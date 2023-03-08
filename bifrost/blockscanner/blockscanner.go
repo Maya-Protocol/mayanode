@@ -11,13 +11,13 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // BlockScannerFetcher define the methods a block scanner need to implement
@@ -47,13 +47,13 @@ type BlockScanner struct {
 	previousBlock   int64
 	globalTxsQueue  chan types.TxIn
 	errorCounter    *prometheus.CounterVec
-	thorchainBridge *thorclient.ThorchainBridge
+	thorchainBridge *mayaclient.MayachainBridge
 	chainScanner    BlockScannerFetcher
 	healthy         bool // status of scanner, if last attempt to scan a block was successful or not
 }
 
 // NewBlockScanner create a new instance of BlockScanner
-func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, thorchainBridge *thorclient.ThorchainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
+func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, thorchainBridge *mayaclient.MayachainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
 	var err error
 	if scannerStorage == nil {
 		return nil, errors.New("scannerStorage is nil")
@@ -135,7 +135,7 @@ func (b *BlockScanner) scanMempool() {
 			} else {
 				// nothing in the mempool or for some chain like BNB & ETH, which doesn't need to scan
 				// mempool , back off here
-				time.Sleep(constants.ThorchainBlockTime)
+				time.Sleep(constants.MayachainBlockTime)
 			}
 		}
 	}
@@ -187,7 +187,7 @@ func (b *BlockScanner) scanBlocks() {
 	defer b.logger.Debug().Msg("stop scan blocks")
 	defer b.wg.Done()
 
-	lastMimirCheck := time.Now().Add(-constants.ThorchainBlockTime)
+	lastMimirCheck := time.Now().Add(-constants.MayachainBlockTime)
 	isChainPaused := false
 
 	// start up to grab those blocks
@@ -199,7 +199,7 @@ func (b *BlockScanner) scanBlocks() {
 			preBlockHeight := atomic.LoadInt64(&b.previousBlock)
 			currentBlock := preBlockHeight + 1
 			// check if mimir has disabled this chain
-			if time.Since(lastMimirCheck) >= constants.ThorchainBlockTime {
+			if time.Since(lastMimirCheck) >= constants.MayachainBlockTime {
 				isChainPaused = b.isChainPaused()
 				lastMimirCheck = time.Now()
 			}
@@ -207,7 +207,7 @@ func (b *BlockScanner) scanBlocks() {
 			// Chain is paused, mark as unhealthy
 			if isChainPaused {
 				b.healthy = false
-				time.Sleep(constants.ThorchainBlockTime)
+				time.Sleep(constants.MayachainBlockTime)
 				continue
 			}
 

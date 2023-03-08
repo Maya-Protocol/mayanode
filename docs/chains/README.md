@@ -87,7 +87,7 @@ New chain is proposed in #propose-a-chain, and a new channel created under “Ch
 
 ## **Phase II: Development, Testing, and Auditing**
 
-1. _Chain Client Development Period:_ Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/mayachain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
+1. _Chain Client Development Period:_ Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/mayachain/mayanode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
 
    1. All PRs should meet the public requirements set forth in [High-Level Software Requirements](#high-level-software-requirements).
 
@@ -133,7 +133,7 @@ The following steps will be performed by the core team and Nine Realms for the f
 
 ## Technical Requirements and Guidelines
 
-A new Chain Integration must include a pull request to [`thornode`](https://gitlab.com/mayachain/thornode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
+A new Chain Integration must include a pull request to [`thornode`](https://gitlab.com/mayachain/mayanode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
 
 ### **Thornode PR Requirements**
 

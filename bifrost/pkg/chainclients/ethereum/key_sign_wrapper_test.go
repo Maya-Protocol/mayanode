@@ -10,16 +10,16 @@ import (
 	etypes "github.com/ethereum/go-ethereum/core/types"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 type ETHKeysignWrapperTestSuite struct {
-	thorKeys *thorclient.Keys
+	thorKeys *mayaclient.Keys
 	wrapper  *keySignWrapper
 }
 
@@ -38,7 +38,7 @@ func (s *ETHKeysignWrapperTestSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	s.thorKeys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.thorKeys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 
 	privateKey, err := s.thorKeys.GetPrivateKey()
 	c.Assert(err, IsNil)

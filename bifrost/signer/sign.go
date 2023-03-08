@@ -13,18 +13,18 @@ import (
 	"github.com/rs/zerolog/log"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain"
-	ttypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
+	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // Signer will pull the tx out from thorchain and then forward it to chain
@@ -32,7 +32,7 @@ type Signer struct {
 	logger                zerolog.Logger
 	cfg                   config.BifrostSignerConfiguration
 	wg                    *sync.WaitGroup
-	thorchainBridge       *thorclient.ThorchainBridge
+	thorchainBridge       *mayaclient.MayachainBridge
 	stopChan              chan struct{}
 	blockScanner          *blockscanner.BlockScanner
 	thorchainBlockScanner *ThorchainBlockScan
@@ -49,8 +49,8 @@ type Signer struct {
 
 // NewSigner create a new instance of signer
 func NewSigner(cfg config.BifrostSignerConfiguration,
-	thorchainBridge *thorclient.ThorchainBridge,
-	thorKeys *thorclient.Keys,
+	thorchainBridge *mayaclient.MayachainBridge,
+	thorKeys *mayaclient.Keys,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
 	tssServer *tssp.TssServer,
 	chains map[common.Chain]chainclients.ChainClient,
@@ -75,7 +75,7 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 		if !na.PubKeySet.Secp256k1.IsEmpty() {
 			break
 		}
-		time.Sleep(constants.ThorchainBlockTime)
+		time.Sleep(constants.MayachainBlockTime)
 		fmt.Println("Waiting for node account to be registered...")
 	}
 	for _, item := range na.GetSignerMembership() {
@@ -167,7 +167,7 @@ func (s *Signer) signTransactions() {
 			catchingUp, err := s.thorchainBridge.IsCatchingUp()
 			if err != nil {
 				s.logger.Error().Err(err).Msg("fail to get thorchain sync status")
-				time.Sleep(constants.ThorchainBlockTime)
+				time.Sleep(constants.MayachainBlockTime)
 				break // this will break select
 			}
 			if !catchingUp {
@@ -473,7 +473,7 @@ func (s *Signer) handleYggReturn(height int64, tx types.TxOutItem) (types.TxOutI
 		return tx, errInvalidPool
 	}
 	// it is important to set the memo field to `yggdrasil-` , thus chain client can use it to decide leave some gas coin behind to pay the fees
-	tx.Memo = thorchain.NewYggdrasilReturn(height).String()
+	tx.Memo = mayachain.NewYggdrasilReturn(height).String()
 	acct, err := chain.GetAccount(tx.VaultPubKey, nil)
 	if err != nil {
 		return tx, fmt.Errorf("fail to get chain account info: %w", err)

@@ -14,15 +14,15 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/constants"
-	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
-	stypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
+	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
+	stypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const maxTxArrayLen = 100
@@ -42,7 +42,7 @@ type Observer struct {
 	globalSolvencyQueue chan types.Solvency
 	m                   *metrics.Metrics
 	errCounter          *prometheus.CounterVec
-	thorchainBridge     *thorclient.ThorchainBridge
+	thorchainBridge     *mayaclient.MayachainBridge
 	storage             *ObserverStorage
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr
 }
@@ -50,7 +50,7 @@ type Observer struct {
 // NewObserver create a new instance of Observer for chain
 func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 	chains map[common.Chain]chainclients.ChainClient,
-	thorchainBridge *thorclient.ThorchainBridge,
+	thorchainBridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics, dataPath string,
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr,
 ) (*Observer, error) {
@@ -116,7 +116,7 @@ func (o *Observer) deck() {
 		case <-o.stopChan:
 			o.sendDeck()
 			return
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			o.sendDeck()
 		}
 	}
@@ -331,7 +331,7 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 // the logic has to be here as BASEChain is chain agnostic , customer can swap from BTC/ETH to BNB
 func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInItem) (txs []types.TxInItem) {
 	// finds the destination address, and supports THORNames
-	fetchAddr := func(memo string, bridge *thorclient.ThorchainBridge) common.Address {
+	fetchAddr := func(memo string, bridge *mayaclient.MayachainBridge) common.Address {
 		m, err := mem.ParseMemo(common.LatestVersion, memo)
 		if err != nil {
 			o.logger.Error().Err(err).Msgf("Unable to parse memo: %s", memo)
@@ -507,7 +507,7 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	}
 	o.logger.Debug().Msgf("Sending following msgs %s", msgs[0].String())
 	bf := backoff.NewExponentialBackOff()
-	bf.MaxElapsedTime = constants.ThorchainBlockTime
+	bf.MaxElapsedTime = constants.MayachainBlockTime
 	return backoff.Retry(func() error {
 		txID, err := o.thorchainBridge.Broadcast(msgs...)
 		if err != nil {

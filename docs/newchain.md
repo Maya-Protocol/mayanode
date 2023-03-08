@@ -14,7 +14,7 @@ In order to add a new chain to BASEChain, there are a few changes you will need 
 - Smoke test changes ([heimdall](https://gitlab.com/thorchain/heimdall))
 - xchainjs changes
 
-Note: At the moment, BASEChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/thornode/-/issues/972)
+Note: At the moment, BASEChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/mayanode/-/issues/972)
 
 ## Thornode changes
 
@@ -24,9 +24,9 @@ There are some changes need to be made in Thornode, detail as following
 | -------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | common/address.go                            | func NewAddress(address string) (Address, error)                           | Add logic to parse an address                                                                                          |
 | common/chain.go                              | func (c Chain) GetGasAsset() Asset                                         | Return gas asset for the chain                                                                                         |
-| common/chain.go                              | define a chain variable at the top                                         | like https://gitlab.com/mayachain/thornode/-/blob/develop/common/chain.go#L22                                          |
+| common/chain.go                              | define a chain variable at the top                                         | like https://gitlab.com/mayachain/mayanode/-/blob/develop/common/chain.go#L22                                          |
 | common/gas.go                                | func UpdateGasPrice(tx Tx, asset Asset, units []cosmos.Uint) []cosmos.Uint | add logic in regards to how to update gas                                                                              |
-| common/asset.go                              | define an asset                                                            | like https://gitlab.com/mayachain/thornode/-/blob/develop/common/asset.go#L22                                          |
+| common/asset.go                              | define an asset                                                            | like https://gitlab.com/mayachain/mayanode/-/blob/develop/common/asset.go#L22                                          |
 | common/pubkey.go                             | func (pubKey PubKey) GetAddress(chain Chain) (Address, error)              | add logic to get address from a pubic key                                                                              |
 | build/docker/components/newchain.yml         |                                                                            | docker composer file to run the chain client , run it in regtest mode , so as the client will be used for mocknet test |
 | build/docker/components/validator.yml        |                                                                            | Update the files according to run chain client in docker composer, used it for test purpose                            |
@@ -57,7 +57,7 @@ Bifrost is a key component in BASEChain, it is a bridge between BASEChain and ex
 // GetChain     get chain
 // GetHeight    get chain height
 // GetAddress   gets address for public key pool in chain
-// GetAccount   gets account from thorclient in cain
+// GetAccount   gets account from mayaclient in cain
 // GetConfig	gets the chain configuration
 // GetConfirmationCount given a tx in , return the number of blocks it need to wait for confirmation
 // ConfirmationCountRead given a tx in , return true/false to indicate whether the tx in is ready to be confirmed
@@ -101,4 +101,4 @@ type BlockScannerFetcher interface {
 
 This is a sample PR to add bitcoin cash support, in thornode & bifrost
 
-[https://gitlab.com/mayachain/thornode/-/merge_requests/1395](https://gitlab.com/mayachain/thornode/-/merge_requests/1395)
+[https://gitlab.com/mayachain/mayanode/-/merge_requests/1395](https://gitlab.com/mayachain/mayanode/-/merge_requests/1395)

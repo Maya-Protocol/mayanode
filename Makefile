@@ -5,11 +5,11 @@ NOW=$(shell date +'%Y-%m-%d_%T')
 COMMIT:=$(shell git log -1 --format='%H')
 VERSION:=$(shell cat version)
 TAG?=testnet
-ldflags = -X gitlab.com/mayachain/thornode/constants.Version=$(VERSION) \
-		  -X gitlab.com/mayachain/thornode/constants.GitCommit=$(COMMIT) \
-		  -X gitlab.com/mayachain/thornode/constants.BuildTime=${NOW} \
+ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
+		  -X gitlab.com/mayachain/mayanode/constants.GitCommit=$(COMMIT) \
+		  -X gitlab.com/mayachain/mayanode/constants.BuildTime=${NOW} \
 		  -X github.com/cosmos/cosmos-sdk/version.Name=MAYAChain \
-		  -X github.com/cosmos/cosmos-sdk/version.AppName=thornode \
+		  -X github.com/cosmos/cosmos-sdk/version.AppName=mayanode \
 		  -X github.com/cosmos/cosmos-sdk/version.Version=$(VERSION) \
 		  -X github.com/cosmos/cosmos-sdk/version.Commit=$(COMMIT) \
 		  -X github.com/cosmos/cosmos-sdk/version.BuildTags=$(TAG)
@@ -41,7 +41,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/thornode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
+		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
 		make protob
 
 smoke-protob:
@@ -58,7 +58,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/thornode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
+		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):
@@ -130,7 +130,7 @@ test-watch:
 
 test-sync-mainnet:
 	@BUILDTAG=mainnet BRANCH=mainnet $(MAKE) docker-gitlab-build
-	@docker run --rm -e CHAIN_ID=mayachain-mainnet-v1 -e NET=mainnet registry.gitlab.com/mayachain/thornode:mainnet
+	@docker run --rm -e CHAIN_ID=mayachain-mainnet-v1 -e NET=mainnet registry.gitlab.com/mayachain/mayanode:mainnet
 
 # ------------------------------ Docker Build ------------------------------
 
@@ -138,14 +138,14 @@ docker-gitlab-login:
 	docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
 
 docker-gitlab-push:
-	./build/docker/semver_tags.sh registry.gitlab.com/mayachain/thornode ${BRANCH} $(shell cat version) \
+	./build/docker/semver_tags.sh registry.gitlab.com/mayachain/mayanode ${BRANCH} $(shell cat version) \
 		| xargs -n1 | grep registry | xargs -n1 docker push
-	docker push registry.gitlab.com/mayachain/thornode:${GITREF}
+	docker push registry.gitlab.com/mayachain/mayanode:${GITREF}
 
 docker-gitlab-build:
 	docker buildx build -f build/docker/Dockerfile \
-		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/thornode ${BRANCH} $(shell cat version)) \
-		-t registry.gitlab.com/mayachain/thornode:${GITREF} --build-arg TAG=${BUILDTAG} .
+		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/mayanode ${BRANCH} $(shell cat version)) \
+		-t registry.gitlab.com/mayachain/mayanode:${GITREF} --build-arg TAG=${BUILDTAG} .
 
 # ------------------------------ Smoke Tests ------------------------------
 
@@ -155,29 +155,29 @@ smoke-unit-test:
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e EXPORT=${EXPORT} \
 		-e EXPORT_EVENTS=${EXPORT_EVENTS} \
-		registry.gitlab.com/mayachain/thornode:smoke \
+		registry.gitlab.com/mayachain/mayanode:smoke \
 		sh -c 'python -m unittest tests/test_*'
 
 smoke-build-image:
-	@docker pull registry.gitlab.com/mayachain/thornode:smoke || true
-	@docker buildx build --cache-from registry.gitlab.com/mayachain/thornode:smoke \
-		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/thornode:smoke \
+	@docker pull registry.gitlab.com/mayachain/mayanode:smoke || true
+	@docker buildx build --cache-from registry.gitlab.com/mayachain/mayanode:smoke \
+		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/mayanode:smoke \
 		./test/smoke
 
 smoke-push-image:
-	@docker push registry.gitlab.com/mayachain/thornode:smoke
+	@docker push registry.gitlab.com/mayachain/mayanode:smoke
 
 smoke: reset-mocknet smoke-build-image
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
 		-v ${PWD}/test/smoke:/app \
-		registry.gitlab.com/mayachain/thornode:smoke \
+		registry.gitlab.com/mayachain/mayanode:smoke \
 		python scripts/smoke.py --fast-fail=True
 
 smoke-remote-ci: reset-mocknet
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
-		registry.gitlab.com/mayachain/thornode:smoke \
+		registry.gitlab.com/mayachain/mayanode:smoke \
 		python scripts/smoke.py --fast-fail=True
 
 # ------------------------------ Single Node Mocknet ------------------------------
@@ -198,7 +198,7 @@ bootstrap-mocknet: $(SMOKE_PROTO_DIR)
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
 		-v ${PWD}/test/smoke:/app \
-		registry.gitlab.com/mayachain/thornode:smoke \
+		registry.gitlab.com/mayachain/mayanode:smoke \
 		python scripts/smoke.py --bootstrap-only=True
 
 ps-mocknet:
@@ -208,6 +208,17 @@ ps-mocknet:
 logs-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile midgard logs -f mayanode bifrost
 
+reset-mayanode-mocknet: stop-mayanode-mocknet build-mayanode-mocknet run-mayanode-mocknet
+
+build-mayanode-mocknet:
+	@docker compose -f build/docker/docker-compose.yml --profile mayanode build --no-cache
+
+stop-mayanode-mocknet:
+	@docker compose -f build/docker/docker-compose.yml --profile mayanode stop
+
+run-mayanode-mocknet:
+	@docker compose -f build/docker/docker-compose.yml --profile mayanode up -d
+ 
 reset-mocknet: stop-mocknet build-mocknet run-mocknet
 
 restart-mocknet: stop-mocknet run-mocknet

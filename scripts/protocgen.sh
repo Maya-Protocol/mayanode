@@ -18,5 +18,5 @@ find proto/ -path -prune -o -name '*.proto' -printf '%h\n' | sort | uniq |
   done
 
 # Move proto files to the right places.
-cp -r gitlab.com/mayachain/thornode/* ./
+cp -r gitlab.com/mayachain/mayanode/* ./
 rm -rf gitlab.com

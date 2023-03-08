@@ -3,7 +3,7 @@ package common
 import (
 	"testing"
 
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	. "gopkg.in/check.v1"
 )
 

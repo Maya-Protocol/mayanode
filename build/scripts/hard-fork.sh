@@ -20,12 +20,12 @@ echo "new chain id: $CHAIN_ID , genesis_time:$NEW_GENESIS_TIME"
 cp -r ~/.mayanode/config ~/.mayanode/config."$DATE".bak
 
 # export genesis file
-thornode export --height "$HARDFORK_BLOCK_HEIGHT" >thorchain_genesis_export."$DATE".json
+mayanode export --height "$HARDFORK_BLOCK_HEIGHT" >mayachain_genesis_export."$DATE".json
 
 # reset the database
-thornode unsafe-reset-all
+mayanode unsafe-reset-all
 
 # update chain id
-jq --arg CHAIN_ID "$CHAIN_ID" --arg NEW_GENESIS_TIME "$NEW_GENESIS_TIME" '.chain_id=$CHAIN_ID | .genesis_time=$NEW_GENESIS_TIME' thorchain_genesis_export."$DATE".json >temp.json
+jq --arg CHAIN_ID "$CHAIN_ID" --arg NEW_GENESIS_TIME "$NEW_GENESIS_TIME" '.chain_id=$CHAIN_ID | .genesis_time=$NEW_GENESIS_TIME' mayachain_genesis_export."$DATE".json >temp.json
 # copied exported genesis file to the config directory
 cp temp.json ~/.mayanode/config/genesis.json

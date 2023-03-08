@@ -4,31 +4,31 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/avalanche"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/dogecoin"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/avalanche"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoin"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/bitcoincash"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/litecoin"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoincash"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/litecoin"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // LoadChains returns chain clients from chain configuration
-func LoadChains(thorKeys *thorclient.Keys,
+func LoadChains(thorKeys *mayaclient.Keys,
 	cfg map[common.Chain]config.BifrostChainConfiguration,
 	server *tss.TssServer,
-	thorchainBridge *thorclient.ThorchainBridge,
+	thorchainBridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubKeyValidator pubkeymanager.PubKeyValidator,
-	poolMgr thorclient.PoolManager,
+	poolMgr mayaclient.PoolManager,
 ) map[common.Chain]ChainClient {
 	logger := log.Logger.With().Str("module", "bifrost").Logger()
 	chains := make(map[common.Chain]ChainClient)

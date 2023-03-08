@@ -55,16 +55,16 @@ import (
 	porttypes "github.com/cosmos/ibc-go/v2/modules/core/05-port/types"
 	ibchost "github.com/cosmos/ibc-go/v2/modules/core/24-host"
 	ibckeeper "github.com/cosmos/ibc-go/v2/modules/core/keeper"
-	appparams "gitlab.com/mayachain/thornode/app/params"
-	"gitlab.com/mayachain/thornode/x/thorchain"
-	thorchainkeeper "gitlab.com/mayachain/thornode/x/thorchain/keeper"
-	thorchaintypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	appparams "gitlab.com/mayachain/mayanode/app/params"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
+	thorchainkeeper "gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	thorchaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 var (
 	// DefaultNodeHome default home directories for the application daemon
 	DefaultNodeHome = func(appName string) string {
-		return os.ExpandEnv("$HOME/.thornode")
+		return os.ExpandEnv("$HOME/.mayanode")
 	}
 
 	// ModuleBasics defines the module BasicManager is in charge of setting up basic,
@@ -80,7 +80,7 @@ var (
 		ibc.AppModuleBasic{},
 		upgrade.AppModuleBasic{},
 		transfer.AppModuleBasic{},
-		thorchain.AppModuleBasic{},
+		mayachain.AppModuleBasic{},
 	)
 
 	// module account permissions
@@ -90,11 +90,11 @@ var (
 		stakingtypes.BondedPoolName:    {authtypes.Burner, authtypes.Staking},
 		stakingtypes.NotBondedPoolName: {authtypes.Burner, authtypes.Staking},
 		ibctransfertypes.ModuleName:    {authtypes.Minter, authtypes.Burner},
-		thorchain.ModuleName:           {authtypes.Minter, authtypes.Burner},
-		thorchain.AsgardName:           {},
-		thorchain.BondName:             {},
-		thorchain.ReserveName:          {},
-		thorchain.MayaFund:             {},
+		mayachain.ModuleName:           {authtypes.Minter, authtypes.Burner},
+		mayachain.AsgardName:           {},
+		mayachain.BondName:             {},
+		mayachain.ReserveName:          {},
+		mayachain.MayaFund:             {},
 	}
 
 	// module accounts that are allowed to receive tokens
@@ -245,7 +245,7 @@ func New(
 		ibc.NewAppModule(app.IBCKeeper),
 		params.NewAppModule(app.ParamsKeeper),
 		transferModule,
-		thorchain.NewAppModule(app.thorchainKeeper, appCodec, app.BankKeeper, app.AccountKeeper, app.TransferKeeper, keys[thorchaintypes.StoreKey], telemetryEnabled),
+		mayachain.NewAppModule(app.thorchainKeeper, appCodec, app.BankKeeper, app.AccountKeeper, app.TransferKeeper, keys[thorchaintypes.StoreKey], telemetryEnabled),
 	)
 
 	// NOTE: The genutils module must occur after staking so that pools are
@@ -262,7 +262,7 @@ func New(
 		upgradetypes.ModuleName,
 		ibchost.ModuleName,
 		ibctransfertypes.ModuleName,
-		thorchain.ModuleName,
+		mayachain.ModuleName,
 	)
 
 	app.mm.RegisterRoutes(app.Router(), app.QueryRouter(), encodingConfig.Amino)

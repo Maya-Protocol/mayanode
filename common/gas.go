@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"sort"
 
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 // Gas coins

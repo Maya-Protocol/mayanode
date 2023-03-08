@@ -24,14 +24,14 @@ import (
 	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
 	"google.golang.org/grpc"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia/wasm"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia/wasm"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -76,7 +76,7 @@ type CosmosBlockScanner struct {
 	txService        *rpcclient.HTTP
 	tmService        tmservice.ServiceClient
 	grpc             *grpc.ClientConn
-	bridge           *thorclient.ThorchainBridge
+	bridge           *mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
 
 	// feeCache contains a rolling window of suggested gas fees which are computed as the
@@ -90,7 +90,7 @@ type CosmosBlockScanner struct {
 // NewCosmosBlockScanner create a new instance of BlockScan
 func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
-	bridge *thorclient.ThorchainBridge,
+	bridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	solvencyReporter SolvencyReporter,
 ) (*CosmosBlockScanner, error) {

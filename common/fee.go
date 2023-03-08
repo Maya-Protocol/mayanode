@@ -3,7 +3,7 @@ package common
 import (
 	"fmt"
 
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 // NewFee return a new instance of Fee

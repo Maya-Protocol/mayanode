@@ -26,21 +26,21 @@ import (
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
 
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // BlockCacheSize the number of block meta that get store in storage.
@@ -65,7 +65,7 @@ type Client struct {
 	blockScanner            *blockscanner.BlockScanner
 	temporalStorage         *utxo.TemporalStorage
 	ksWrapper               *KeySignWrapper
-	bridge                  *thorclient.ThorchainBridge
+	bridge                  *mayaclient.MayachainBridge
 	globalErrataQueue       chan<- types.ErrataBlock
 	globalSolvencyQueue     chan<- types.Solvency
 	nodePubKey              common.PubKey
@@ -85,7 +85,7 @@ type Client struct {
 }
 
 // NewClient generates a new Client
-func NewClient(thorKeys *thorclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, bridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Client, error) {
+func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, bridge *mayaclient.MayachainBridge, m *metrics.Metrics) (*Client, error) {
 	client, err := rpcclient.New(&rpcclient.ConnConfig{
 		Host:         cfg.RPCHost,
 		User:         cfg.UserName,
@@ -181,7 +181,7 @@ func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan ty
 	c.tssKeySigner.Start()
 	c.blockScanner.Start(globalTxsQueue)
 	c.wg.Add(1)
-	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.ThorchainBlockTime)
+	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
 
 // Stop stops the block scanner
@@ -277,7 +277,7 @@ func (c *Client) GetAccountByAddress(string, *big.Int) (common.Account, error) {
 }
 
 func (c *Client) getAsgardAddress() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.ThorchainBlockTime && c.asgardAddresses != nil {
+	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
 		return c.asgardAddresses, nil
 	}
 	vaults, err := c.bridge.GetAsgards()
@@ -1180,7 +1180,7 @@ func (c *Client) ReportSolvency(bchBlockHeight int64) error {
 			PubKey: asgard.PubKey,
 			Coins:  acct.Coins,
 		}:
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}

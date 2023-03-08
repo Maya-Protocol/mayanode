@@ -20,20 +20,20 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/evm"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
-	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
+	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 )
 
@@ -49,11 +49,11 @@ type AvalancheClient struct {
 	kw                      *evm.KeySignWrapper
 	ethClient               *ethclient.Client
 	avaxScanner             *AvalancheScanner
-	bridge                  *thorclient.ThorchainBridge
+	bridge                  *mayaclient.MayachainBridge
 	blockScanner            *blockscanner.BlockScanner
 	vaultABI                *abi.ABI
 	pubkeyMgr               pubkeymanager.PubKeyValidator
-	poolMgr                 thorclient.PoolManager
+	poolMgr                 mayaclient.PoolManager
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
 	stopchan                chan struct{}
@@ -64,13 +64,13 @@ type AvalancheClient struct {
 }
 
 // NewAvalancheClient creates new instance of an AvalancheClient
-func NewAvalancheClient(thorKeys *thorclient.Keys,
+func NewAvalancheClient(thorKeys *mayaclient.Keys,
 	cfg config.BifrostChainConfiguration,
 	server *tssp.TssServer,
-	bridge *thorclient.ThorchainBridge,
+	bridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
-	poolMgr thorclient.PoolManager,
+	poolMgr mayaclient.PoolManager,
 ) (*AvalancheClient, error) {
 	if thorKeys == nil {
 		return nil, fmt.Errorf("fail to create EVM client, thor keys is empty")
@@ -207,7 +207,7 @@ func (c *AvalancheClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQue
 	c.wg.Add(1)
 	go c.unstuck()
 	c.wg.Add(1)
-	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.ThorchainBlockTime)
+	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
 
 // Stop monitoring the AVAX C-Chain
@@ -745,7 +745,7 @@ func (c *AvalancheClient) ReportSolvency(avaxBlockHeight int64) error {
 			PubKey: asgard.PubKey,
 			Coins:  acct.Coins,
 		}:
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			c.logger.Info().Msg("fail to send solvency info to THORChain, timeout")
 		}
 	}

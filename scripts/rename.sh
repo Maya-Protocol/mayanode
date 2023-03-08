@@ -8,7 +8,7 @@ if ! hash rg 2>/dev/null; then
 fi
 
 rename_imports() {
-  rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/mayachain/thornode@gitlab.com/mayachain/thornode@g'
+  rg gitlab.com.thorchain/thornode -l | xargs sed -i 's@gitlab.com/mayachain/mayanode@gitlab.com/mayachain/mayanode@g'
 }
 
 rename_definitions() {

@@ -11,8 +11,8 @@ import (
 	ecore "github.com/ethereum/go-ethereum/core"
 	etypes "github.com/ethereum/go-ethereum/core/types"
 
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 type SignedTxItem struct {
@@ -37,7 +37,7 @@ func (c *Client) unstuck() {
 		case <-c.stopchan:
 			// time to exit
 			return
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			c.unstuckAction()
 		}
 	}

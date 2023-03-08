@@ -5,23 +5,23 @@
 The default image will start a fullnode:
 
 ```bash
-docker run -e CHAIN_ID=thorchain-mainnet-v1 -e NET=mainnet registry.gitlab.com/mayachain/thornode:chaosnet-multichain
+docker run -e CHAIN_ID=thorchain-mainnet-v1 -e NET=mainnet registry.gitlab.com/mayachain/mayanode:chaosnet-multichain
 ```
 
 Since this image tag contains the latest version of THORNode, the node can auto update by simply placing this in a loop to re-pull the image on exit:
 
 ```bash
 while true; do
-  docker pull registry.gitlab.com/mayachain/thornode:chaosnet-multichain
-  docker run -e NET=mainnet registry.gitlab.com/mayachain/thornode:chaosnet-multichain
+  docker pull registry.gitlab.com/mayachain/mayanode:chaosnet-multichain
+  docker run -e NET=mainnet registry.gitlab.com/mayachain/mayanode:chaosnet-multichain
 do
 ```
 
 The above commands also apply to `testnet` and `stagenet` by simply using the respective image (in these cases `-e NET=...` is not required):
 
 ```code
-testnet  => registry.gitlab.com/mayachain/thornode:testnet
-stagenet => registry.gitlab.com/mayachain/thornode:stagenet
+testnet  => registry.gitlab.com/mayachain/mayanode:testnet
+stagenet => registry.gitlab.com/mayachain/mayanode:stagenet
 ```
 
 ## Validator
@@ -76,7 +76,7 @@ docker compose logs -f thornode bifrost
 docker compose exec thornode sh
 
 # copy a file from the thornode container
-docker compose cp thornode:/root/.thornode/config/genesis.json .
+docker compose cp thornode:/root/.mayanode/config/genesis.json .
 
 # rebuild all buildable services (thornode and bifrost)
 docker compose build
@@ -111,10 +111,10 @@ Once the mocknet is running, you can open open a shell in the `cli` service to a
 docker compose run cli
 
 # increase default 60 block churn (keyring password is "password")
-thornode tx thorchain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
+thornode tx mayachain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
 
 # set limit to 1 new node per churn (keyring password is "password")
-thornode tx thorchain mimir NUMBEROFNEWNODESPERCHURN 1 --from dog $TX_FLAGS
+thornode tx mayachain mimir NUMBEROFNEWNODESPERCHURN 1 --from dog $TX_FLAGS
 ```
 
 ## Local Mainnet Fork of EVM Chain

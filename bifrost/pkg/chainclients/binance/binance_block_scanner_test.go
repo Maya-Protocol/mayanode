@@ -15,22 +15,22 @@ import (
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	btypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance/types"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *thorclient.ThorchainBridge
-	keys   *thorclient.Keys
+	bridge *mayaclient.MayachainBridge
+	keys   *mayaclient.Keys
 }
 
 var _ = Suite(&BlockScannerTestSuite{})
@@ -49,9 +49,9 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	thorKeys := thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	thorKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 	c.Assert(err, IsNil)
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, thorKeys)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, thorKeys)
 	c.Assert(err, IsNil)
 	s.keys = thorKeys
 }
@@ -437,7 +437,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasFees(c *C) {
 	}))
 	// Close the server when test finishes
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",

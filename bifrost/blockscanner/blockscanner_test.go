@@ -13,13 +13,13 @@ import (
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -28,9 +28,9 @@ var m *metrics.Metrics
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *thorclient.ThorchainBridge
+	bridge *mayaclient.MayachainBridge
 	cfg    config.BifrostClientConfiguration
-	keys   *thorclient.Keys
+	keys   *mayaclient.Keys
 }
 
 var _ = Suite(&BlockScannerTestSuite{})
@@ -59,8 +59,8 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 
 	s.cfg = cfg
-	s.keys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
-	s.bridge, err = thorclient.NewThorchainBridge(s.cfg, s.m, s.keys)
+	s.keys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.bridge, err = mayaclient.NewMayachainBridge(s.cfg, s.m, s.keys)
 	c.Assert(err, IsNil)
 }
 
@@ -98,7 +98,7 @@ const (
 func (s *BlockScannerTestSuite) TestBlockScanner(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint):
+		case strings.HasPrefix(r.RequestURI, mayaclient.MimirEndpoint):
 			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
@@ -112,7 +112,7 @@ func (s *BlockScannerTestSuite) TestBlockScanner(c *C) {
 	mss := NewMockScannerStorage()
 	server := httptest.NewServer(h)
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),
@@ -153,7 +153,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.Logf("================>:%s", r.RequestURI)
 		switch {
-		case strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint):
+		case strings.HasPrefix(r.RequestURI, mayaclient.MimirEndpoint):
 			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
@@ -167,7 +167,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 	mss := NewMockScannerStorage()
 	server := httptest.NewTLSServer(h)
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),
@@ -197,7 +197,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 
 func (s *BlockScannerTestSuite) TestBadConnection(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint) {
+		if strings.HasPrefix(r.RequestURI, mayaclient.MimirEndpoint) {
 			buf, err := os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = w.Write(buf)
@@ -207,7 +207,7 @@ func (s *BlockScannerTestSuite) TestBadConnection(c *C) {
 	mss := NewMockScannerStorage()
 	server := httptest.NewServer(h)
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),
@@ -246,11 +246,11 @@ func (s *BlockScannerTestSuite) TestIsChainPaused(c *C) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.Logf("================>:%s", r.RequestURI)
 		switch {
-		case strings.HasPrefix(r.RequestURI, thorclient.LastBlockEndpoint):
+		case strings.HasPrefix(r.RequestURI, mayaclient.LastBlockEndpoint):
 			if _, err := w.Write([]byte(lastBlockResult)); err != nil {
 				c.Error(err)
 			}
-		case strings.HasPrefix(r.RequestURI, thorclient.MimirEndpoint):
+		case strings.HasPrefix(r.RequestURI, mayaclient.MimirEndpoint):
 			parts := strings.Split(r.RequestURI, "/key/")
 			mimirKey := parts[1]
 
@@ -269,7 +269,7 @@ func (s *BlockScannerTestSuite) TestIsChainPaused(c *C) {
 	mss := NewMockScannerStorage()
 	server := httptest.NewServer(h)
 	defer server.Close()
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),

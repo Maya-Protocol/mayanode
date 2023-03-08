@@ -14,11 +14,11 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 func TestTSSKeyGen(t *testing.T) { TestingT(t) }
@@ -64,14 +64,14 @@ func (kts *KeyGenTestSuite) TestNewTssKenGen(c *C) {
 		err := os.RemoveAll(folder)
 		c.Assert(err, IsNil)
 	}()
-	kb, _, err := thorclient.GetKeyringKeybase(folder, signerNameForTest, signerPasswordForTest)
+	kb, _, err := mayaclient.GetKeyringKeybase(folder, signerNameForTest, signerPasswordForTest)
 	c.Assert(err, IsNil)
-	k := thorclient.NewKeysWithKeybase(kb, signerNameForTest, signerPasswordForTest)
+	k := mayaclient.NewKeysWithKeybase(kb, signerNameForTest, signerPasswordForTest)
 	c.Assert(k, NotNil)
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		c.Logf("requestUri:%s", req.RequestURI)
 	}))
-	b, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	b, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:      "mayachain",
 		ChainHost:    server.Listener.Addr().String(),
 		SignerName:   "bob",

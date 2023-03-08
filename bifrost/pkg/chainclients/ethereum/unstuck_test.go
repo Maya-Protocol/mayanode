@@ -12,19 +12,19 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	types2 "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 	. "gopkg.in/check.v1"
 )
 
 type UnstuckTestSuite struct {
-	thorKeys *thorclient.Keys
-	bridge   *thorclient.ThorchainBridge
+	thorKeys *mayaclient.Keys
+	bridge   *mayaclient.MayachainBridge
 	m        *metrics.Metrics
 	server   *httptest.Server
 }
@@ -39,7 +39,7 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch req.RequestURI {
-		case thorclient.PubKeysEndpoint:
+		case mayaclient.PubKeysEndpoint:
 			priKey, _ := s.thorKeys.GetPrivateKey()
 			tm, _ := codec.ToTmPubKeyInterface(priKey.PubKey())
 			pk, err := common.NewPubKeyFromCrypto(tm)
@@ -61,13 +61,13 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
 			c.Assert(err, IsNil)
-		case thorclient.LastBlockEndpoint:
+		case mayaclient.LastBlockEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/eth/last_block_height.json")
-		case thorclient.InboundAddressesEndpoint:
+		case mayaclient.InboundAddressesEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case thorclient.AsgardVault:
+		case mayaclient.AsgardVault:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		case thorclient.NodeAccountEndpoint:
+		case mayaclient.NodeAccountEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		default:
 			body, err := ioutil.ReadAll(req.Body)
@@ -163,8 +163,8 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	s.thorKeys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.thorKeys)
+	s.thorKeys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
 }
 
@@ -175,7 +175,7 @@ func (s *UnstuckTestSuite) TearDownTest(c *C) {
 func (s *UnstuckTestSuite) TestUnstuckProcess(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{

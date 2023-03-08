@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // MetricName
@@ -24,14 +24,14 @@ const (
 	TotalRetryBlocks        MetricName = `total_retry_blocks`
 	CommonBlockScannerError MetricName = `block_scanner_error`
 
-	ThorchainBlockScannerError MetricName = `thorchain_block_scan_error`
+	MayachainBlockScannerError MetricName = `mayachain_block_scan_error`
 	BlockDiscoveryDuration     MetricName = `block_discovery_duration`
 
-	ThorchainClientError    MetricName = `thorchain_client_error`
-	TxToThorchain           MetricName = `tx_to_thorchain`
-	TxToThorchainSigned     MetricName = `tx_to_thorchain_signed`
-	SignToThorchainDuration MetricName = `sign_to_thorchain_duration`
-	SendToThorchainDuration MetricName = `send_to_thorchain_duration`
+	MayachainClientError    MetricName = `mayachain_client_error`
+	TxToMayachain           MetricName = `tx_to_mayachain`
+	TxToMayachainSigned     MetricName = `tx_to_mayachain_signed`
+	SignToMayachainDuration MetricName = `sign_to_mayachain_duration`
+	SendToMayachainDuration MetricName = `send_to_mayachain_duration`
 
 	ObserverError MetricName = `observer_error`
 	SignerError   MetricName = `signer_error`
@@ -66,16 +66,16 @@ var (
 			Name:      "total_retry_blocks_total",
 			Help:      "total blocks retried ",
 		}),
-		TxToThorchain: prometheus.NewCounter(prometheus.CounterOpts{
+		TxToMayachain: prometheus.NewCounter(prometheus.CounterOpts{
 			Namespace: "observer",
-			Subsystem: "thorchain_client",
-			Name:      "tx_to_thorchain_total",
-			Help:      "number of tx observer post to thorchain successfully",
+			Subsystem: "mayachain_client",
+			Name:      "tx_to_mayachain_total",
+			Help:      "number of tx observer post to mayachain successfully",
 		}),
-		TxToThorchainSigned: prometheus.NewCounter(prometheus.CounterOpts{
+		TxToMayachainSigned: prometheus.NewCounter(prometheus.CounterOpts{
 			Namespace: "observer",
-			Subsystem: "thorchain_client",
-			Name:      "tx_to_thorchain_signed_total",
+			Subsystem: "mayachain_client",
+			Name:      "tx_to_mayachain_signed_total",
 			Help:      "number of tx observer signed successfully",
 		}),
 	}
@@ -89,20 +89,20 @@ var (
 			"error_name", "additional",
 		}),
 
-		ThorchainBlockScannerError: prometheus.NewCounterVec(prometheus.CounterOpts{
+		MayachainBlockScannerError: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Namespace: "block_scanner",
-			Subsystem: "thorchain_block_scanner",
+			Subsystem: "mayachain_block_scanner",
 			Name:      "errors_total",
-			Help:      "errors in thorchain block scanner",
+			Help:      "errors in mayachain block scanner",
 		}, []string{
 			"error_name", "additional",
 		}),
 
-		ThorchainClientError: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: "thorchain",
-			Subsystem: "thorchain_client",
+		MayachainClientError: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: "mayachain",
+			Subsystem: "mayachain_client",
 			Name:      "errors_total",
-			Help:      "errors in thorchain client",
+			Help:      "errors in mayachain client",
 		}, []string{
 			"error_name", "additional",
 		}),
@@ -140,16 +140,16 @@ var (
 			Name:      "block_discovery",
 			Help:      "how long it takes to discovery a block height",
 		}),
-		SignToThorchainDuration: prometheus.NewHistogram(prometheus.HistogramOpts{
+		SignToMayachainDuration: prometheus.NewHistogram(prometheus.HistogramOpts{
 			Namespace: "observer",
-			Subsystem: "thorchain",
-			Name:      "sign_to_thorchain_duration",
-			Help:      "how long it takes to sign a tx to thorchain",
+			Subsystem: "mayachain",
+			Name:      "sign_to_mayachain_duration",
+			Help:      "how long it takes to sign a tx to mayachain",
 		}),
-		SendToThorchainDuration: prometheus.NewHistogram(prometheus.HistogramOpts{
+		SendToMayachainDuration: prometheus.NewHistogram(prometheus.HistogramOpts{
 			Namespace: "observer",
-			Subsystem: "thorchain",
-			Name:      "send_to_thorchain_duration",
+			Subsystem: "mayachain",
+			Name:      "send_to_mayachain_duration",
 			Help:      "how long it takes to sign and broadcast to binance",
 		}),
 	}

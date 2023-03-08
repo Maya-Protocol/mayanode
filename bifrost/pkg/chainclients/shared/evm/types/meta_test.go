@@ -7,7 +7,7 @@ import (
 	etypes "github.com/ethereum/go-ethereum/core/types"
 	. "gopkg.in/check.v1"
 
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 )
 
 func Test(t *testing.T) { TestingT(t) }

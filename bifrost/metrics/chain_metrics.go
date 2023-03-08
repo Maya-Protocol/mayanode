@@ -3,7 +3,7 @@ package metrics
 import (
 	"github.com/prometheus/client_golang/prometheus"
 
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 func SignAndBroadcastDuration(chain common.Chain) MetricName {

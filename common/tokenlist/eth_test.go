@@ -1,7 +1,7 @@
 package tokenlist
 
 import (
-	"gitlab.com/mayachain/thornode/constants"
+	"gitlab.com/mayachain/mayanode/constants"
 	. "gopkg.in/check.v1"
 )
 

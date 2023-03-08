@@ -20,13 +20,13 @@ import (
 	"github.com/ltcsuite/ltcutil"
 	txscript "gitlab.com/thorchain/bifrost/ltcd-txscript"
 
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/utxo"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	mem "gitlab.com/mayachain/thornode/x/thorchain/memo"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const (

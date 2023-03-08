@@ -26,7 +26,7 @@ services:
     profiles:
       - _
     restart: unless-stopped
-    image: registry.gitlab.com/mayachain/thornode:mocknet
+    image: registry.gitlab.com/mayachain/mayanode:mocknet
     build:
       context: ../..
       dockerfile: ./build/docker/Dockerfile
@@ -105,10 +105,10 @@ services:
       - 6060:6060
     volumes:
       - "../scripts:/docker/scripts"
-      - mayanode:/root/.thornode
+      - mayanode:/root/.mayanode
     entrypoint: /docker/scripts/genesis.sh
     command:
-      - thornode
+      - mayanode
       - start
 
   # ------------------------------ bifrost ------------------------------
@@ -116,6 +116,7 @@ services:
   bifrost: &bifrost
     <<: *mayachain-defaults
     profiles:
+      - mayanode
       - mocknet
       - mocknet-cluster
       - bifrost
@@ -163,7 +164,7 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost:/var/data/bifrost
-      - mayanode:/root/.thornode
+      - mayanode:/root/.mayanode
     command: ["bifrost", "-p"]
 
   # ------------------------------ midgard ------------------------------
@@ -205,6 +206,7 @@ services:
   mayanode-cat:
     <<: *mayanode
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     ports: []
     hostname: mayanode-cat
@@ -216,12 +218,13 @@ services:
       SIGNER_SEED_PHRASE: "cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat crawl"
     volumes:
       - "../scripts:/docker/scripts"
-      - mayanode-cat:/root/.thornode
+      - mayanode-cat:/root/.mayanode
     entrypoint: /docker/scripts/validator.sh
 
   mayanode-dog:
     <<: *mayanode
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     ports: []
     hostname: mayanode-dog
@@ -233,12 +236,13 @@ services:
       SIGNER_SEED_PHRASE: "dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil"
     volumes:
       - "../scripts:/docker/scripts"
-      - mayanode-dog:/root/.thornode
+      - mayanode-dog:/root/.mayanode
     entrypoint: /docker/scripts/validator.sh
 
   mayanode-fox:
     <<: *mayanode
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     ports: []
     hostname: mayanode-fox
@@ -250,12 +254,13 @@ services:
       SIGNER_SEED_PHRASE: "fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox filter"
     volumes:
       - "../scripts:/docker/scripts"
-      - mayanode-fox:/root/.thornode
+      - mayanode-fox:/root/.mayanode
     entrypoint: /docker/scripts/validator.sh
 
   mayanode-pig:
     <<: *mayanode
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     ports: []
     hostname: mayanode-pig
@@ -267,7 +272,7 @@ services:
       SIGNER_SEED_PHRASE: "pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig quick"
     volumes:
       - "../scripts:/docker/scripts"
-      - mayanode-pig:/root/.thornode
+      - mayanode-pig:/root/.mayanode
     entrypoint: /docker/scripts/validator.sh
 
   # ------------------------------ bifrosts ------------------------------
@@ -275,6 +280,7 @@ services:
   bifrost-cat:
     <<: *bifrost
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     environment:
       <<: *bifrost-environment
@@ -287,12 +293,13 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost-cat:/var/data/bifrost
-      - mayanode-cat:/root/.thornode
+      - mayanode-cat:/root/.mayanode
     command: ["bifrost"]
 
   bifrost-dog:
     <<: *bifrost
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     environment:
       <<: *bifrost-environment
@@ -305,12 +312,13 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost-dog:/var/data/bifrost
-      - mayanode-dog:/root/.thornode
+      - mayanode-dog:/root/.mayanode
     command: ["bifrost"]
 
   bifrost-fox:
     <<: *bifrost
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     environment:
       <<: *bifrost-environment
@@ -323,12 +331,13 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost-fox:/var/data/bifrost
-      - mayanode-fox:/root/.thornode
+      - mayanode-fox:/root/.mayanode
     command: ["bifrost"]
 
   bifrost-pig:
     <<: *bifrost
     profiles:
+      - mayanode-cluster
       - mocknet-cluster
     environment:
       <<: *bifrost-environment
@@ -341,7 +350,7 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost-pig:/var/data/bifrost
-      - mayanode-pig:/root/.thornode
+      - mayanode-pig:/root/.mayanode
     command: ["bifrost"]
 
   ######################################################################################

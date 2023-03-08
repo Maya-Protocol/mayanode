@@ -13,7 +13,7 @@ import (
 	"gitlab.com/thorchain/binance-sdk/keys"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 type keyManager struct {

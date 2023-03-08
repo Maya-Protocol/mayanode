@@ -17,22 +17,22 @@ import (
 	"github.com/ethereum/go-ethereum/ethclient"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *thorclient.ThorchainBridge
-	keys   *thorclient.Keys
+	bridge *mayaclient.MayachainBridge
+	keys   *mayaclient.Keys
 }
 
 var _ = Suite(&BlockScannerTestSuite{})
@@ -52,10 +52,10 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	thorKeys := thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	thorKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 	c.Assert(err, IsNil)
 	s.keys = thorKeys
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, thorKeys)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, thorKeys)
 	c.Assert(err, IsNil)
 }
 
@@ -130,17 +130,17 @@ func (s *BlockScannerTestSuite) TestNewBlockScanner(c *C) {
 func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch {
-		case req.RequestURI == thorclient.PubKeysEndpoint:
+		case req.RequestURI == mayaclient.PubKeysEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/pubKeys.json")
-		case req.RequestURI == thorclient.InboundAddressesEndpoint:
+		case req.RequestURI == mayaclient.InboundAddressesEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case req.RequestURI == thorclient.AsgardVault:
+		case req.RequestURI == mayaclient.AsgardVault:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		case strings.HasPrefix(req.RequestURI, thorclient.NodeAccountEndpoint):
+		case strings.HasPrefix(req.RequestURI, mayaclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
-		case strings.HasPrefix(req.RequestURI, thorclient.LastBlockEndpoint):
+		case strings.HasPrefix(req.RequestURI, mayaclient.LastBlockEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/bnb.json")
-		case strings.HasPrefix(req.RequestURI, thorclient.AuthAccountEndpoint):
+		case strings.HasPrefix(req.RequestURI, mayaclient.AuthAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/auth/accounts/template.json")
 		default:
 			body, err := ioutil.ReadAll(req.Body)
@@ -188,7 +188,7 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	c.Assert(err, IsNil)
 	u, err := url.Parse(server.URL)
 	c.Assert(err, IsNil)
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
@@ -237,13 +237,13 @@ func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
 func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch {
-		case req.RequestURI == thorclient.PubKeysEndpoint:
+		case req.RequestURI == mayaclient.PubKeysEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/pubKeys.json")
-		case req.RequestURI == thorclient.InboundAddressesEndpoint:
+		case req.RequestURI == mayaclient.InboundAddressesEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case req.RequestURI == thorclient.AsgardVault:
+		case req.RequestURI == mayaclient.AsgardVault:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		case strings.HasPrefix(req.RequestURI, thorclient.NodeAccountEndpoint):
+		case strings.HasPrefix(req.RequestURI, mayaclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		default:
 			body, err := ioutil.ReadAll(req.Body)
@@ -335,7 +335,7 @@ func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 		SignerPasswd:    "password",
 		ChainHomeFolder: "",
 	}
-	bridge, err := thorclient.NewThorchainBridge(cfg, s.m, s.keys)
+	bridge, err := mayaclient.NewMayachainBridge(cfg, s.m, s.keys)
 	c.Assert(err, IsNil)
 	c.Assert(bridge, NotNil)
 	pkeyMgr, err := pubkeymanager.NewPubKeyManager(bridge, s.m)
@@ -479,13 +479,13 @@ func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch {
-		case req.RequestURI == thorclient.PubKeysEndpoint:
+		case req.RequestURI == mayaclient.PubKeysEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/pubKeys.json")
-		case req.RequestURI == thorclient.InboundAddressesEndpoint:
+		case req.RequestURI == mayaclient.InboundAddressesEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case req.RequestURI == thorclient.AsgardVault:
+		case req.RequestURI == mayaclient.AsgardVault:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		case strings.HasPrefix(req.RequestURI, thorclient.NodeAccountEndpoint):
+		case strings.HasPrefix(req.RequestURI, mayaclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		default:
 			body, err := ioutil.ReadAll(req.Body)
@@ -561,7 +561,7 @@ func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 	c.Assert(ethClient, NotNil)
 	storage, err := blockscanner.NewBlockScannerStorage("")
 	c.Assert(err, IsNil)
-	bridge, err := thorclient.NewThorchainBridge(config.BifrostClientConfiguration{
+	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
 		ChainID:         "thorchain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",

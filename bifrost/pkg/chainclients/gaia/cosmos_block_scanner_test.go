@@ -15,13 +15,13 @@ import (
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/gaia/wasm"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia/wasm"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
 
-	"gitlab.com/mayachain/thornode/cmd"
+	"gitlab.com/mayachain/mayanode/cmd"
 	. "gopkg.in/check.v1"
 )
 
@@ -64,8 +64,8 @@ func (m *MockFeeTx) FeeGranter() ctypes.AccAddress {
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *thorclient.ThorchainBridge
-	keys   *thorclient.Keys
+	bridge *mayaclient.MayachainBridge
+	keys   *mayaclient.Keys
 }
 
 var _ = Suite(&BlockScannerTestSuite{})
@@ -84,9 +84,9 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	thorKeys := thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	thorKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 	c.Assert(err, IsNil)
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, thorKeys)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, thorKeys)
 	c.Assert(err, IsNil)
 	s.keys = thorKeys
 }

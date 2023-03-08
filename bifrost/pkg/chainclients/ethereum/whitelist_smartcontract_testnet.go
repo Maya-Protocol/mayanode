@@ -4,7 +4,7 @@
 package ethereum
 
 import (
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 var whitelistSmartContractAddress = []common.Address{}

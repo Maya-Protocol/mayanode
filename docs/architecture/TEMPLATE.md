@@ -15,8 +15,8 @@
 >
 >     Accepted
 >
->     [Tracking issue](https://gitlab.com/mayachain/thornode/issues/123)
->     [Milestone](https://gitlab.com/mayachain/thornode/milestones/123)
+>     [Tracking issue](https://gitlab.com/mayachain/mayanode/issues/123)
+>     [Milestone](https://gitlab.com/mayachain/mayanode/milestones/123)
 >     [Project board](https://gitlab.com/orgs/thorchain/projects/123)
 >
 > Rejected ADRs are captured as a record of recommendations that we specifically

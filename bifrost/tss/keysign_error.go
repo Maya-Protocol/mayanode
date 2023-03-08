@@ -3,7 +3,7 @@ package tss
 import (
 	"fmt"
 
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // KeysignError is a custom error create to include which party to blame

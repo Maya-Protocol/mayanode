@@ -27,19 +27,19 @@ import (
 	"github.com/tendermint/tendermint/crypto"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
-	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
-	tcTypes "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
+	memo "gitlab.com/mayachain/mayanode/x/mayachain/memo"
+	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // CosmosSuccessCodes a transaction is considered successful if it returns 0
@@ -62,7 +62,7 @@ type CosmosClient struct {
 	accts               *CosmosMetaDataStore
 	tssKeyManager       *tss.KeySign
 	localKeyManager     *keyManager
-	thorchainBridge     *thorclient.ThorchainBridge
+	thorchainBridge     *mayaclient.MayachainBridge
 	storage             *blockscanner.BlockScannerStorage
 	blockScanner        *blockscanner.BlockScanner
 	signerCacheManager  *signercache.CacheManager
@@ -74,10 +74,10 @@ type CosmosClient struct {
 
 // NewCosmosClient creates a new instance of a Cosmos-based chain client
 func NewCosmosClient(
-	thorKeys *thorclient.Keys,
+	thorKeys *mayaclient.Keys,
 	cfg config.BifrostChainConfiguration,
 	server *tssp.TssServer,
-	thorchainBridge *thorclient.ThorchainBridge,
+	thorchainBridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 ) (*CosmosClient, error) {
 	logger := log.With().Str("module", cfg.ChainID.String()).Logger()
@@ -184,7 +184,7 @@ func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue 
 	c.tssKeyManager.Start()
 	c.blockScanner.Start(globalTxsQueue)
 	c.wg.Add(1)
-	go runners.SolvencyCheckRunner(c.GetChain(), c, c.thorchainBridge, c.stopchan, c.wg, constants.ThorchainBlockTime)
+	go runners.SolvencyCheckRunner(c.GetChain(), c, c.thorchainBridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
 
 // Stop Cosmos chain client
@@ -571,7 +571,7 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			PubKey: asgard.PubKey,
 			Coins:  acct.Coins,
 		}:
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
 		}
 	}

@@ -13,7 +13,7 @@ info:
 paths:
   # ------------------------------ health ------------------------------
 
-  /thorchain/ping:
+  /mayachain/ping:
     get:
       operationId: ping
       tags:
@@ -33,7 +33,7 @@ paths:
 
   # ------------------------------ pools ------------------------------
 
-  /thorchain/pool/{asset}:
+  /mayachain/pool/{asset}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/asset"
@@ -50,7 +50,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PoolResponse"
 
-  /thorchain/pools:
+  /mayachain/pools:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -68,7 +68,7 @@ paths:
 
   # ------------------------------ buckets ------------------------------
 
-  /thorchain/bucket/{asset}:
+  /mayachain/bucket/{asset}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/asset"
@@ -85,7 +85,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/BucketResponse"
 
-  /thorchain/buckets:
+  /mayachain/buckets:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -103,7 +103,7 @@ paths:
 
   # # ------------------------------ liquidity providers ------------------------------
 
-  /thorchain/pool/{asset}/liquidity_provider/{address}:
+  /mayachain/pool/{asset}/liquidity_provider/{address}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/asset"
@@ -121,7 +121,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LiquidityProviderResponse"
 
-  /thorchain/pool/{asset}/liquidity_providers:
+  /mayachain/pool/{asset}/liquidity_providers:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/asset"
@@ -140,7 +140,7 @@ paths:
 
   # ------------------------------ transactions ------------------------------
 
-  /thorchain/tx/{hash}:
+  /mayachain/tx/{hash}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/hash"
@@ -157,7 +157,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TxResponse"
 
-  /thorchain/tx/{hash}/signers:
+  /mayachain/tx/{hash}/signers:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/hash"
@@ -176,7 +176,7 @@ paths:
 
   # ------------------------------ nodes ------------------------------
 
-  /thorchain/node/{address}:
+  /mayachain/node/{address}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/address"
@@ -193,7 +193,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NodeResponse"
 
-  /thorchain/nodes:
+  /mayachain/nodes:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -211,7 +211,7 @@ paths:
 
   # ------------------------------ vaults ------------------------------
 
-  /thorchain/vaults/asgard:
+  /mayachain/vaults/asgard:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -227,7 +227,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VaultsResponse"
 
-  /thorchain/vaults/yggdrasil:
+  /mayachain/vaults/yggdrasil:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -243,7 +243,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VaultsResponse"
 
-  /thorchain/vaults/{pubkey}:
+  /mayachain/vaults/{pubkey}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/pubkey"
@@ -260,7 +260,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VaultResponse"
 
-  /thorchain/vaults/pubkeys:
+  /mayachain/vaults/pubkeys:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -278,7 +278,7 @@ paths:
 
   # ------------------------------ network ------------------------------
 
-  /thorchain/network:
+  /mayachain/network:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -296,7 +296,7 @@ paths:
 
   # ------------------------------ POL ------------------------------
 
-  /thorchain/pol:
+  /mayachain/pol:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -312,7 +312,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/POLResponse"
 
-  /thorchain/inbound_addresses:
+  /mayachain/inbound_addresses:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -328,7 +328,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/InboundAddressesResponse"
 
-  /thorchain/lastblock:
+  /mayachain/lastblock:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -344,7 +344,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LastBlockResponse"
 
-  /thorchain/lastblock/{chain}:
+  /mayachain/lastblock/{chain}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/chain"
@@ -361,7 +361,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LastBlockResponse"
 
-  /thorchain/version:
+  /mayachain/version:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -377,7 +377,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VersionResponse"
 
-  /thorchain/constants:
+  /mayachain/constants:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -393,7 +393,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ConstantsResponse"
 
-  /thorchain/ragnarok:
+  /mayachain/ragnarok:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -410,7 +410,7 @@ paths:
                 type: boolean
                 example: false
 
-  /thorchain/ban/{address}:
+  /mayachain/ban/{address}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/address"
@@ -429,7 +429,7 @@ paths:
 
   # ------------------------------ queue ------------------------------
 
-  /thorchain/queue:
+  /mayachain/queue:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -445,7 +445,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/QueueResponse"
 
-  /thorchain/queue/scheduled:
+  /mayachain/queue/scheduled:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -461,7 +461,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ScheduledResponse"
 
-  /thorchain/queue/outbound:
+  /mayachain/queue/outbound:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -479,7 +479,7 @@ paths:
 
   # ------------------------------ tss ------------------------------
 
-  /thorchain/keysign/{height}:
+  /mayachain/keysign/{height}:
     parameters:
       - $ref: "#/components/parameters/pathHeight"
     get:
@@ -495,7 +495,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/KeysignResponse"
 
-  /thorchain/keysign/{height}/{pubkey}:
+  /mayachain/keysign/{height}/{pubkey}:
     parameters:
       - $ref: "#/components/parameters/pathHeight"
       - $ref: "#/components/parameters/pubkey"
@@ -507,11 +507,11 @@ paths:
       responses: *keysign-response
 
   # TODO: Deprecate?
-  # /thorchain/keygen/{height}/{pubkey}:
+  # /mayachain/keygen/{height}/{pubkey}:
 
   # ------------------------------ tss metrics ------------------------------
 
-  /thorchain/metrics:
+  /mayachain/metrics:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -527,7 +527,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MetricsResponse"
 
-  /thorchain/metric/keygen/{pubkey}:
+  /mayachain/metric/keygen/{pubkey}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/pubkey"
@@ -546,7 +546,7 @@ paths:
 
   # ------------------------------ thornames ------------------------------
 
-  /thorchain/thorname/{name}:
+  /mayachain/thorname/{name}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - name: name
@@ -570,7 +570,7 @@ paths:
 
   # ------------------------------ mimir ------------------------------
 
-  /thorchain/mimir:
+  /mayachain/mimir:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -586,7 +586,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MimirResponse"
 
-  /thorchain/mimir/key/{key}:
+  /mayachain/mimir/key/{key}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - name: key
@@ -609,7 +609,7 @@ paths:
                 type: integer
                 format: int64
 
-  /thorchain/mimir/admin:
+  /mayachain/mimir/admin:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -625,7 +625,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MimirResponse"
 
-  /thorchain/mimir/nodes_all:
+  /mayachain/mimir/nodes_all:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
     get:
@@ -641,7 +641,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MimirNodesResponse"
 
-  /thorchain/mimir/node/{address}:
+  /mayachain/mimir/node/{address}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/address"
@@ -659,7 +659,7 @@ paths:
                 $ref: "#/components/schemas/MimirResponse"
 
   # TODO: Deprecate?
-  # /thorchain/mimir/nodes:
+  # /mayachain/mimir/nodes:
 
 ########################################################################################
 # Components

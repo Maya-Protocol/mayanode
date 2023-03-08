@@ -1,6 +1,6 @@
 # Contribute
 
-- Create an issue or find an existing [issue](https://gitlab.com/mayachain/thornode/-/issues)
+- Create an issue or find an existing [issue](https://gitlab.com/mayachain/mayanode/-/issues)
 - About to work on an issue? Start a conversation at #technical channel on [discord](https://discord.gg/mayaprotocol)
 - Assign the issue to yourself
 - Create a branch using the issue id, for example if the issue you are working on is 600, then create a branch call `600-issue` , this way , gitlab will link your PR with the issue
@@ -17,7 +17,7 @@ If you find a vulnerability in MAYANode, please submit it for a bounty according
 ## the semantic version and release
 
 MAYANode manage changelog entry the same way like gitlab, refer to (https://docs.gitlab.com/ee/development/changelog.html) for more detail. Once a merge request get merged into master branch,
-if the merge request upgrade the [version](https://gitlab.com/mayachain/thornode/-/blob/master/version), then a new release will be created automatically, and the repository will be tagged with
+if the merge request upgrade the [version](https://gitlab.com/mayachain/mayanode/-/blob/master/version), then a new release will be created automatically, and the repository will be tagged with
 the new version by the release tool.
 
 ## New Chain Integration

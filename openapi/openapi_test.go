@@ -11,9 +11,9 @@ import (
 	"reflect"
 	"testing"
 
-	"gitlab.com/mayachain/thornode/common"
-	gen "gitlab.com/mayachain/thornode/openapi/gen"
-	types "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/common"
+	gen "gitlab.com/mayachain/mayanode/openapi/gen"
+	types "gitlab.com/mayachain/mayanode/x/mayachain/types"
 
 	. "gopkg.in/check.v1"
 )

@@ -7,11 +7,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // SolvencyCheckProvider methods that a SolvencyChecker implementation should have
@@ -25,7 +25,7 @@ type SolvencyCheckProvider interface {
 // not report current solvency status to THORNode anymore, this method is to ensure that the chain client will continue to do solvency check even when the chain has been halted
 func SolvencyCheckRunner(chain common.Chain,
 	provider SolvencyCheckProvider,
-	bridge *thorclient.ThorchainBridge,
+	bridge *mayaclient.MayachainBridge,
 	stopper <-chan struct{},
 	wg *sync.WaitGroup,
 	backOffDuration time.Duration,
@@ -41,7 +41,7 @@ func SolvencyCheckRunner(chain common.Chain,
 		return
 	}
 	if backOffDuration == 0 {
-		backOffDuration = constants.ThorchainBlockTime
+		backOffDuration = constants.MayachainBlockTime
 	}
 	for {
 		select {

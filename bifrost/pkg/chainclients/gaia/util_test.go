@@ -2,8 +2,8 @@ package gaia
 
 import (
 	ctypes "github.com/cosmos/cosmos-sdk/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	. "gopkg.in/check.v1"
 )
 

@@ -11,25 +11,25 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/keygen"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // KeyGen is
 type KeyGen struct {
-	keys           *thorclient.Keys
+	keys           *mayaclient.Keys
 	logger         zerolog.Logger
 	client         *http.Client
 	server         *tss.TssServer
-	bridge         *thorclient.ThorchainBridge
+	bridge         *mayaclient.MayachainBridge
 	currentVersion semver.Version
 	lastCheck      time.Time
 }
 
 // NewTssKeyGen create a new instance of TssKeyGen which will look after TSS key stuff
-func NewTssKeyGen(keys *thorclient.Keys, server *tss.TssServer, bridge *thorclient.ThorchainBridge) (*KeyGen, error) {
+func NewTssKeyGen(keys *mayaclient.Keys, server *tss.TssServer, bridge *mayaclient.MayachainBridge) (*KeyGen, error) {
 	if keys == nil {
 		return nil, fmt.Errorf("keys is nil")
 	}
@@ -46,10 +46,10 @@ func NewTssKeyGen(keys *thorclient.Keys, server *tss.TssServer, bridge *thorclie
 
 func (kg *KeyGen) getVersion() semver.Version {
 	requestTime := time.Now()
-	if !kg.currentVersion.Equals(semver.Version{}) && requestTime.Sub(kg.lastCheck).Seconds() < constants.ThorchainBlockTime.Seconds() {
+	if !kg.currentVersion.Equals(semver.Version{}) && requestTime.Sub(kg.lastCheck).Seconds() < constants.MayachainBlockTime.Seconds() {
 		return kg.currentVersion
 	}
-	version, err := kg.bridge.GetThorchainVersion()
+	version, err := kg.bridge.GetMayachainVersion()
 	if err != nil {
 		kg.logger.Err(err).Msg("fail to get current thorchain version")
 		return kg.currentVersion

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 var (

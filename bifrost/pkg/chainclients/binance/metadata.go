@@ -3,7 +3,7 @@ package binance
 import (
 	"sync"
 
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 type BinanceMetadata struct {

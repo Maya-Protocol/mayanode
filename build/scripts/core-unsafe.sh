@@ -74,7 +74,7 @@ deploy_avax_contract() {
 
 # If the AVAX Contract Needs to be manually set (if using a Local EVM fork for example), use this func
 set_manual_avax_contract() {
-  jq '.app_state.thorchain.chain_contracts += [{"chain": "AVAX", "router": "0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc"}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq '.app_state.mayachain.chain_contracts += [{"chain": "AVAX", "router": "0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc"}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 

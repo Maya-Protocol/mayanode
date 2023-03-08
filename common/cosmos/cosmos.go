@@ -173,7 +173,7 @@ func GetKeybase(thorchainHome string) (KeybaseStore, error) {
 		if err != nil {
 			return KeybaseStore{}, fmt.Errorf("fail to get current user,err:%w", err)
 		}
-		cliDir = filepath.Join(usr.HomeDir, ".thornode")
+		cliDir = filepath.Join(usr.HomeDir, ".mayanode")
 	}
 
 	kb, err := ckeys.New(KeyringServiceName(), ckeys.BackendFile, cliDir, buf)

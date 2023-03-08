@@ -22,15 +22,15 @@ import (
 	bmsg "gitlab.com/thorchain/binance-sdk/types/msg"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	bltypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	btypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance/types"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	bltypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -46,7 +46,7 @@ type BinanceBlockScanner struct {
 	http                  *http.Client
 	singleFee             uint64
 	multiFee              uint64
-	bridge                *thorclient.ThorchainBridge
+	bridge                *mayaclient.MayachainBridge
 	solvencyReporter      SolvencyReporter
 	currentScanningHeight int64
 }
@@ -55,7 +55,7 @@ type BinanceBlockScanner struct {
 func NewBinanceBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
 	isTestNet bool,
-	bridge *thorclient.ThorchainBridge,
+	bridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics, solvencyReporter SolvencyReporter,
 ) (*BinanceBlockScanner, error) {
 	if scanStorage == nil {

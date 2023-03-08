@@ -30,11 +30,11 @@ import (
 	"github.com/tendermint/tendermint/libs/log"
 	dbm "github.com/tendermint/tm-db"
 
-	"gitlab.com/mayachain/thornode/app"
-	"gitlab.com/mayachain/thornode/app/params"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/app"
+	"gitlab.com/mayachain/mayanode/app/params"
+	"gitlab.com/mayachain/mayanode/config"
 
-	"gitlab.com/mayachain/thornode/x/thorchain/client/cli"
+	"gitlab.com/mayachain/mayanode/x/mayachain/client/cli"
 )
 
 // NewRootCmd creates a new root command for thornode.

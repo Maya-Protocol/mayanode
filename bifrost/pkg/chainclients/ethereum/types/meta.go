@@ -3,7 +3,7 @@ package types
 import (
 	"github.com/ethereum/go-ethereum/core/types"
 
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 )
 
 // BlockMeta is a structure to store the blocks bifrost scanned

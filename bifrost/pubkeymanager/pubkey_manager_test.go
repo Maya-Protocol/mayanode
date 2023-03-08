@@ -9,10 +9,10 @@ import (
 
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 func Test(t *testing.T) { TestingT(t) }
@@ -99,7 +99,7 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 		ChainID:   "thorchain",
 		ChainHost: server.URL[7:],
 	}
-	bridge, err := thorclient.NewThorchainBridge(cfg, nil, nil)
+	bridge, err := mayaclient.NewMayachainBridge(cfg, nil, nil)
 	c.Assert(err, IsNil)
 	pubkeyMgr, err := NewPubKeyManager(bridge, nil)
 	c.Assert(err, IsNil)

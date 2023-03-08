@@ -8,7 +8,7 @@ import (
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/util"
 
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
 )
 
 const (

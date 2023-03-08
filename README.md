@@ -1,8 +1,8 @@
 <!-- markdownlint-disable MD041 -->
 
-[![pipeline status](https://gitlab.com/mayachain/thornode/badges/develop/pipeline.svg)](https://gitlab.com/mayachain/thornode/commits/develop)
-[![coverage report](https://gitlab.com/mayachain/thornode/badges/develop/coverage.svg)](https://gitlab.com/mayachain/thornode/-/commits/develop)
-[![Go Report Card](https://goreportcard.com/badge/gitlab.com/mayachain/thornode)](https://goreportcard.com/report/gitlab.com/mayachain/thornode)
+[![pipeline status](https://gitlab.com/mayachain/mayanode/badges/develop/pipeline.svg)](https://gitlab.com/mayachain/mayanode/commits/develop)
+[![coverage report](https://gitlab.com/mayachain/mayanode/badges/develop/coverage.svg)](https://gitlab.com/mayachain/mayanode/-/commits/develop)
+[![Go Report Card](https://goreportcard.com/badge/gitlab.com/mayachain/mayanode)](https://goreportcard.com/report/gitlab.com/mayachain/mayanode)
 
 # MAYAChain
 
@@ -13,7 +13,7 @@
 > This repo mirrors from MAYAChain Gitlab to Github.
 > To contribute, please contact the team and commit to the Gitlab repo:
 >
-> https://gitlab.com/mayachain/thornode
+> https://gitlab.com/mayachain/mayanode
 
 ---
 
@@ -121,7 +121,7 @@ apt-get install -y git make golang-go protobuf-compiler
 
 Install [Docker and Docker Compose V2](https://docs.docker.com/engine/install/).
 
-Ensure you have a recent version of go ([scripts/check-build-env.sh](https://gitlab.com/mayachain/thornode/-/blob/develop/scripts/check-build-env.sh#L7-9)) and enabled go modules.<br/>
+Ensure you have a recent version of go ([scripts/check-build-env.sh](https://gitlab.com/mayachain/mayanode/-/blob/develop/scripts/check-build-env.sh#L7-9)) and enabled go modules.<br/>
 Add `GOBIN` to your `PATH`.
 
 ```bash
@@ -133,7 +133,7 @@ export GOBIN=$GOPATH/bin
 Clone repo
 
 ```bash
-git clone https://gitlab.com/mayachain/thornode.git
+git clone https://gitlab.com/mayachain/mayanode.git
 cd thornode
 ```
 
@@ -168,7 +168,7 @@ make reset-mocknet-cluster
 
 # increase churn interval as desired from the default 60 blocks
 make cli-mocknet
-> thornode tx thorchain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
+> thornode tx mayachain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
 
 # bootstrap vaults from smoke test add liquidity transactions
 make mocknet-bootstrap
@@ -184,7 +184,7 @@ curl -s localhost:1317/thorchain/nodes | jq '[.[]|select(.status=="Active")]|len
 
 # disable future churns if desired
 make cli-mocknet
-> thornode tx thorchain mimir CHURNINTERVAL 1000000 --from dog $TX_FLAGS
+> thornode tx mayachain mimir CHURNINTERVAL 1000000 --from dog $TX_FLAGS
 ```
 
 See [build/docker/README.md](./build/docker/README.md) for more detailed documentation on the MAYANode images and local mocknet environment.

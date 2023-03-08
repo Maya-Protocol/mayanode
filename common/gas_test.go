@@ -3,7 +3,7 @@ package common
 import (
 	"math/big"
 
-	cosmos "gitlab.com/mayachain/thornode/common/cosmos"
+	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 	. "gopkg.in/check.v1"
 )
 

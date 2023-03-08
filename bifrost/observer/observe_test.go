@@ -23,18 +23,18 @@ import (
 	txType "gitlab.com/thorchain/binance-sdk/types/tx"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/binance"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain"
-	types2 "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
+	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -42,8 +42,8 @@ func TestPackage(t *testing.T) { TestingT(t) }
 type ObserverSuite struct {
 	m        *metrics.Metrics
 	thordir  string
-	thorKeys *thorclient.Keys
-	bridge   *thorclient.ThorchainBridge
+	thorKeys *mayaclient.Keys
+	bridge   *mayaclient.MayachainBridge
 	b        *binance.Binance
 }
 
@@ -142,7 +142,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 		if strings.HasPrefix(req.RequestURI, "/errata") { // nolint
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "result": { "height": "1", "txhash": "AAAA000000000000000000000000000000000000000000000000000000000000", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, thorclient.MimirEndpoint) {
+		} else if strings.HasPrefix(req.RequestURI, mayaclient.MimirEndpoint) {
 			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
@@ -215,10 +215,10 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err = kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	s.thorKeys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.thorKeys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 
 	c.Assert(s.thorKeys, NotNil)
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.thorKeys)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(s.bridge, NotNil)
 	c.Assert(err, IsNil)
 	priv, err := s.thorKeys.GetPrivateKey()

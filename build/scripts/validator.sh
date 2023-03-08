@@ -39,7 +39,7 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     ADDRESS=$(cat ~/.bond/address.txt)
 
     # add liquidity for bond
-    # until printf "%s\n" "$SIGNER_PASSWD" | thornode tx thorchain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
+    # until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
     # sleep 5
     # done
     # sleep 40 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
@@ -50,7 +50,7 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     # sleep 10 # wait for maya to process txin
 
     # bond our liquidity
-    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx thorchain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
+    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
@@ -59,7 +59,7 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     VALIDATOR=$(mayanode tendermint show-validator | mayanode pubkey --bech cons)
 
     # set node keys
-    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx thorchain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block
@@ -70,13 +70,13 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     EXTERNAL_IP=$NODE_IP_ADDRESS
     echo "This is your ip: $EXTERNAL_IP"
 
-    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx thorchain set-ip-address "$NODE_IP_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain set-ip-address "$NODE_IP_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
 
     sleep 10 # wait for thorchain to commit a block
     # set node version
-    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx thorchain set-version --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
+    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain set-version --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done
 

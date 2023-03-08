@@ -22,17 +22,17 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/common"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/app"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/observer"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/signer"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/cmd"
-	tcommon "gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/app"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/observer"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/signer"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/cmd"
+	tcommon "gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // THORNode define version / revision here , so THORNode could inject the version from CI pipeline if THORNode want to
@@ -81,14 +81,14 @@ func main() {
 	if len(cfg.MayaChain.SignerPasswd) == 0 {
 		log.Fatal().Msg("signer password is empty")
 	}
-	kb, _, err := thorclient.GetKeyringKeybase(cfg.MayaChain.ChainHomeFolder, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
+	kb, _, err := mayaclient.GetKeyringKeybase(cfg.MayaChain.ChainHomeFolder, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to get keyring keybase")
 	}
 
-	k := thorclient.NewKeysWithKeybase(kb, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
+	k := mayaclient.NewKeysWithKeybase(kb, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	// thorchain bridge
-	thorchainBridge, err := thorclient.NewThorchainBridge(cfg.MayaChain, m, k)
+	thorchainBridge, err := mayaclient.NewMayachainBridge(cfg.MayaChain, m, k)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create new thorchain bridge")
 	}
@@ -172,7 +172,7 @@ func main() {
 			chainCfg.BlockScanner.RPCHost = fmt.Sprintf("http://%s", chainCfg.BlockScanner.RPCHost)
 		}
 	}
-	poolMgr := thorclient.NewPoolMgr(thorchainBridge)
+	poolMgr := mayaclient.NewPoolMgr(thorchainBridge)
 	chains := chainclients.LoadChains(k, cfg.Chains, tssIns, thorchainBridge, m, pubkeyMgr, poolMgr)
 	if len(chains) == 0 {
 		log.Fatal().Msg("fail to load any chains")

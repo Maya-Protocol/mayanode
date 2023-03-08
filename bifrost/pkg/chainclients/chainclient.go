@@ -3,10 +3,10 @@ package chainclients
 import (
 	"math/big"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
 )
 
 // ChainClient is the interface that wraps basic chain client methods
@@ -17,7 +17,7 @@ import (
 // SignTx       sign transaction
 // GetHeight    get chain height
 // GetAddress   gets address for public key pool in chain
-// GetAccount   gets account from thorclient in cain
+// GetAccount   gets account from mayaclient in cain
 // GetConfig	gets the chain configuration
 // Start
 // Stop

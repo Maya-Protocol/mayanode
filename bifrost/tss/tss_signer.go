@@ -21,11 +21,11 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/keysign"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/constants"
-	"gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const (
@@ -37,7 +37,7 @@ const (
 type KeySign struct {
 	logger         zerolog.Logger
 	server         *tss.TssServer
-	bridge         *thorclient.ThorchainBridge
+	bridge         *mayaclient.MayachainBridge
 	currentVersion semver.Version
 	lastCheck      time.Time
 	wg             *sync.WaitGroup
@@ -46,7 +46,7 @@ type KeySign struct {
 }
 
 // NewKeySign create a new instance of KeySign
-func NewKeySign(server *tss.TssServer, bridge *thorclient.ThorchainBridge) (*KeySign, error) {
+func NewKeySign(server *tss.TssServer, bridge *mayaclient.MayachainBridge) (*KeySign, error) {
 	return &KeySign{
 		server:    server,
 		bridge:    bridge,
@@ -283,10 +283,10 @@ func getSignature(r, s string) ([]byte, error) {
 
 func (s *KeySign) getVersion() semver.Version {
 	requestTime := time.Now()
-	if !s.currentVersion.Equals(semver.Version{}) && requestTime.Sub(s.lastCheck).Seconds() < constants.ThorchainBlockTime.Seconds() {
+	if !s.currentVersion.Equals(semver.Version{}) && requestTime.Sub(s.lastCheck).Seconds() < constants.MayachainBlockTime.Seconds() {
 		return s.currentVersion
 	}
-	version, err := s.bridge.GetThorchainVersion()
+	version, err := s.bridge.GetMayachainVersion()
 	if err != nil {
 		s.logger.Err(err).Msg("fail to get current thorchain version")
 		return s.currentVersion

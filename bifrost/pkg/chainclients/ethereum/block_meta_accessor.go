@@ -1,7 +1,7 @@
 package ethereum
 
 import (
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
 )
 
 // BlockMetaAccessor define methods need to access block meta storage

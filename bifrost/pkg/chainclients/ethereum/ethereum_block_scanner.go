@@ -22,20 +22,20 @@ import (
 	"github.com/rs/zerolog/log"
 	"golang.org/x/sync/semaphore"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	btypes "gitlab.com/mayachain/thornode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/ethereum/types"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	tokenlist "gitlab.com/mayachain/thornode/common/tokenlist"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/constants"
-	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	tokenlist "gitlab.com/mayachain/mayanode/common/tokenlist"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
+	memo "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 )
 
 // SolvencyReporter is to report solvency info to THORNode
@@ -72,7 +72,7 @@ type ETHScanner struct {
 	vaultABI             *abi.ABI
 	erc20ABI             *abi.ABI
 	tokens               *LevelDBTokenMeta
-	bridge               *thorclient.ThorchainBridge
+	bridge               *mayaclient.MayachainBridge
 	pubkeyMgr            pubkeymanager.PubKeyValidator
 	eipSigner            etypes.Signer
 	currentBlockHeight   int64
@@ -91,7 +91,7 @@ func NewETHScanner(cfg config.BifrostBlockScannerConfiguration,
 	storage blockscanner.ScannerStorage,
 	chainID *big.Int,
 	client *ethclient.Client,
-	bridge *thorclient.ThorchainBridge,
+	bridge *mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
 	solvencyReporter SolvencyReporter,

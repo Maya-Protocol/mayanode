@@ -10,7 +10,7 @@ Proposed
 
 ## Context
 
-Recently [ADR-002 Remove Ygg Vaults](https://gitlab.com/mayachain/thornode/-/blob/develop/docs/architecture/adr-002-removeyggvaults.md) was passed, which deprecated ygg-vaults and made all outbound TX go thru TSS. This has increased the computational cost on the network to process L1 swaps. Additionally, concerns about chain bloat remain extant; each L1 swap requires a minimum of twice the number of nodes in witness tx, with some large tx up to 3 times. This is around 0.1kb in blockstate (each tx around 300bytes, (3 \* 120 \* 300 = 0.1kb)), which is kept around indefinitely until the chain hard forks and flattens history (once a year).
+Recently [ADR-002 Remove Ygg Vaults](https://gitlab.com/mayachain/mayanode/-/blob/develop/docs/architecture/adr-002-removeyggvaults.md) was passed, which deprecated ygg-vaults and made all outbound TX go thru TSS. This has increased the computational cost on the network to process L1 swaps. Additionally, concerns about chain bloat remain extant; each L1 swap requires a minimum of twice the number of nodes in witness tx, with some large tx up to 3 times. This is around 0.1kb in blockstate (each tx around 300bytes, (3 \* 120 \* 300 = 0.1kb)), which is kept around indefinitely until the chain hard forks and flattens history (once a year).
 
 Thus an L1 Swap "cost" to the network is:
 

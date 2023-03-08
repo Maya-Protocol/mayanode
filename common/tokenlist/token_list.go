@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/blang/semver"
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 // ERC20Token is a struct to represent the token

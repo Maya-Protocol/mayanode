@@ -37,7 +37,7 @@ iptables -A INPUT -p tcp  --match multiport --dports 8545,30301,30303,28443 -j A
 ## Clone thornode
 
 ```bash
-git clone --single-branch --branch develop https://gitlab.com/mayachain/thornode.git ~/thornode
+git clone --single-branch --branch develop https://gitlab.com/mayachain/mayanode.git ~/thornode
 ```
 
 This will get from master branch , likely it is not the one you want to use , so checkout the `branch` you would like to test. Here let's assume you will testing `develop` branch
@@ -133,15 +133,15 @@ sleep 10s
 
 # add BNB.BNB
 # send RUNE
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx thorchain deposit 200000000000000 rune add:BNB.BNB:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 200000000000000 rune add:BNB.BNB:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BNB-LOK-3C0
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx thorchain deposit 50000000000 rune add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 50000000000 rune add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BTCB-101
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx thorchain deposit 150000000000 rune add:BNB.BTCB-101:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 150000000000 rune add:BNB.BTCB-101:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # send in BNB

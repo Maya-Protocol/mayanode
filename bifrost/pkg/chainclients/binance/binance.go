@@ -26,20 +26,20 @@ import (
 	btx "gitlab.com/thorchain/binance-sdk/types/tx"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/signercache"
-	"gitlab.com/mayachain/thornode/constants"
-	memo "gitlab.com/mayachain/thornode/x/thorchain/memo"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/constants"
+	memo "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
-	"gitlab.com/mayachain/thornode/bifrost/blockscanner"
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/bifrost/tss"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	"gitlab.com/mayachain/thornode/x/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
 // Binance is a structure to sign and broadcast tx to binance chain used by signer mostly
@@ -53,7 +53,7 @@ type Binance struct {
 	accts                   *BinanceMetaDataStore
 	tssKeyManager           *tss.KeySign
 	localKeyManager         *keyManager
-	thorchainBridge         *thorclient.ThorchainBridge
+	thorchainBridge         *mayaclient.MayachainBridge
 	storage                 *blockscanner.BlockScannerStorage
 	blockScanner            *blockscanner.BlockScanner
 	bnbScanner              *BinanceBlockScanner
@@ -65,7 +65,7 @@ type Binance struct {
 }
 
 // NewBinance create new instance of binance client
-func NewBinance(thorKeys *thorclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, thorchainBridge *thorclient.ThorchainBridge, m *metrics.Metrics) (*Binance, error) {
+func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, thorchainBridge *mayaclient.MayachainBridge, m *metrics.Metrics) (*Binance, error) {
 	tssKm, err := tss.NewKeySign(server, thorchainBridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create tss signer: %w", err)
@@ -96,7 +96,7 @@ func NewBinance(thorKeys *thorclient.Keys, cfg config.BifrostChainConfiguration,
 	b := &Binance{
 		logger:          log.With().Str("module", "binance").Logger(),
 		cfg:             cfg,
-		cdc:             thorclient.MakeLegacyCodec(),
+		cdc:             mayaclient.MakeLegacyCodec(),
 		accts:           NewBinanceMetaDataStore(),
 		client:          &http.Client{},
 		tssKeyManager:   tssKm,
@@ -314,7 +314,7 @@ func (b *Binance) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, er
 	var gasCoin common.Coins
 
 	// for yggdrasil, need to left some coin to pay for fee, this logic is per chain, given different chain charge fees differently
-	if strings.EqualFold(tx.Memo, thorchain.NewYggdrasilReturn(thorchainHeight).String()) {
+	if strings.EqualFold(tx.Memo, mayachain.NewYggdrasilReturn(thorchainHeight).String()) {
 		gas := b.getGasFee(uint64(len(tx.Coins)))
 		gasCoin = gas.ToCoins()
 	}
@@ -613,7 +613,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 			PubKey: asgard.PubKey,
 			Coins:  acct.Coins,
 		}:
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			b.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}

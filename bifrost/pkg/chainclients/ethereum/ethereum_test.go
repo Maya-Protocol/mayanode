@@ -16,23 +16,23 @@ import (
 	"github.com/magiconair/properties/assert"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/thornode/bifrost/metrics"
-	"gitlab.com/mayachain/thornode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/thornode/bifrost/thorclient"
-	stypes "gitlab.com/mayachain/thornode/bifrost/thorclient/types"
-	"gitlab.com/mayachain/thornode/cmd"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/common/cosmos"
-	"gitlab.com/mayachain/thornode/config"
-	types2 "gitlab.com/mayachain/thornode/x/thorchain/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/cmd"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
+	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 func TestETHPackage(t *testing.T) { TestingT(t) }
 
 type EthereumSuite struct {
 	thordir  string
-	thorKeys *thorclient.Keys
-	bridge   *thorclient.ThorchainBridge
+	thorKeys *mayaclient.Keys
+	bridge   *mayaclient.MayachainBridge
 	m        *metrics.Metrics
 	server   *httptest.Server
 }
@@ -65,7 +65,7 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch req.RequestURI {
-		case thorclient.PubKeysEndpoint:
+		case mayaclient.PubKeysEndpoint:
 			priKey, _ := s.thorKeys.GetPrivateKey()
 			tm, _ := codec.ToTmPubKeyInterface(priKey.PubKey())
 			pk, err := common.NewPubKeyFromCrypto(tm)
@@ -87,13 +87,13 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
 			c.Assert(err, IsNil)
-		case thorclient.InboundAddressesEndpoint:
+		case mayaclient.InboundAddressesEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case thorclient.AsgardVault:
+		case mayaclient.AsgardVault:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		case thorclient.LastBlockEndpoint:
+		case mayaclient.LastBlockEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/root.json")
-		case thorclient.NodeAccountEndpoint:
+		case mayaclient.NodeAccountEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		case "/thorchain/mimir/key/MaxUTXOsToSpend":
 			_, err := rw.Write([]byte(`-1`))
@@ -204,8 +204,8 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 	kb := cKeys.NewInMemory()
 	_, _, err := kb.NewMnemonic(cfg.SignerName, cKeys.English, cmd.BASEChainHDPath, cfg.SignerPasswd, hd.Secp256k1)
 	c.Assert(err, IsNil)
-	s.thorKeys = thorclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
-	s.bridge, err = thorclient.NewThorchainBridge(cfg, s.m, s.thorKeys)
+	s.thorKeys = mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
 }
 
@@ -220,7 +220,7 @@ func (s *EthereumSuite) TearDownTest(c *C) {
 func (s *EthereumSuite) TestNewClient(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 
 	// bridge is nil
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{}, nil, nil, s.m, pubkeyMgr, poolMgr)
@@ -245,7 +245,7 @@ func (s *EthereumSuite) TestNewClient(c *C) {
 func (s *EthereumSuite) TestConvertSigningAmount(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
@@ -276,7 +276,7 @@ func TestGetTokenAddressFromAsset(t *testing.T) {
 func (s *EthereumSuite) TestClient(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(e, IsNil)
 	c.Assert(err, NotNil)
@@ -362,7 +362,7 @@ func (s *EthereumSuite) TestClient(c *C) {
 func (s *EthereumSuite) TestGetAccount(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
@@ -386,7 +386,7 @@ func (s *EthereumSuite) TestGetAccount(c *C) {
 func (s *EthereumSuite) TestSignETHTx(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
@@ -613,7 +613,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 func (s *EthereumSuite) TestGetAsgardAddresses(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
@@ -634,7 +634,7 @@ func (s *EthereumSuite) TestGetAsgardAddresses(c *C) {
 func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
 	c.Assert(err, IsNil)
-	poolMgr := thorclient.NewPoolMgr(s.bridge)
+	poolMgr := mayaclient.NewPoolMgr(s.bridge)
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{

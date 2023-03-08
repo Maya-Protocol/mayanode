@@ -22,8 +22,8 @@ var (
 
 var SWVersion, _ = semver.Make(Version)
 
-// ThorchainBlockTime Block time of BASEChain
-var ThorchainBlockTime = 5 * time.Second
+// MayachainBlockTime Block time of BASEChain
+var MayachainBlockTime = 5 * time.Second
 
 // MaxMemoSize Maximum Memo Size
 const MaxMemoSize = 250

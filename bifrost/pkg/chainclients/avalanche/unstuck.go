@@ -11,9 +11,9 @@ import (
 	ecore "github.com/ethereum/go-ethereum/core"
 	etypes "github.com/ethereum/go-ethereum/core/types"
 
-	evmtypes "gitlab.com/mayachain/thornode/bifrost/pkg/chainclients/shared/evm/types"
-	"gitlab.com/mayachain/thornode/common"
-	"gitlab.com/mayachain/thornode/constants"
+	evmtypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // This is the number of THORChain blocks to wait before
@@ -36,7 +36,7 @@ func (c *AvalancheClient) unstuck() {
 		case <-c.stopchan:
 			// time to exit
 			return
-		case <-time.After(constants.ThorchainBlockTime):
+		case <-time.After(constants.MayachainBlockTime):
 			c.unstuckAction()
 		}
 	}

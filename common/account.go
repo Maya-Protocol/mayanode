@@ -3,7 +3,7 @@ package common
 import (
 	"gitlab.com/thorchain/binance-sdk/common/types"
 
-	"gitlab.com/mayachain/thornode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
 // Account define a struct to hold account information across all chain

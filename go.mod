@@ -1,4 +1,4 @@
-module gitlab.com/mayachain/thornode
+module gitlab.com/mayachain/mayanode
 
 go 1.18
 

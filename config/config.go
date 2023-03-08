@@ -22,7 +22,7 @@ import (
 	"github.com/spf13/viper"
 	tmhttp "github.com/tendermint/tendermint/rpc/client/http"
 
-	"gitlab.com/mayachain/thornode/common"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 // -------------------------------------------------------------------------------------
@@ -370,7 +370,7 @@ func InitThornode(ctx context.Context) {
 	}
 
 	// set paths
-	home := os.ExpandEnv("$HOME/.thornode")
+	home := os.ExpandEnv("$HOME/.mayanode")
 	tendermintPath := filepath.Join(home, "config", "config.toml")
 	cosmosPath := filepath.Join(home, "config", "app.toml")
 
@@ -763,7 +763,7 @@ func thornodeSeeds() (seedAddrs []string, tmSeeds []string) {
 
 func thornodeAutoStateSync(ctx context.Context) {
 	// if we already have a state assume we have a snapshot and skip
-	dataDir := os.ExpandEnv("$HOME/.thornode/data/state.db")
+	dataDir := os.ExpandEnv("$HOME/.mayanode/data/state.db")
 	if _, err := os.Stat(dataDir); err == nil {
 		log.Info().Msg("data directory detected, skipping auto statesync configuration")
 		return
@@ -811,7 +811,7 @@ func thornodeAutoStateSync(ctx context.Context) {
 }
 
 func thornodeFetchGenesis(seeds []string) {
-	home := os.ExpandEnv("$HOME/.thornode")
+	home := os.ExpandEnv("$HOME/.mayanode")
 	genesisPath := filepath.Join(home, "config", "genesis.json")
 
 	// check to see if we already have a genesis file
