@@ -33,9 +33,9 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	btypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -881,6 +881,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 			continue
 		}
 		if txInItem.Coins[0].Amount.LTE(cosmos.NewUint(c.chain.DustThreshold().Uint64())) {
+			c.logger.Info().Msgf("tx: %s is dust, ignore", txInItem.Tx)
 			continue
 		}
 		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
