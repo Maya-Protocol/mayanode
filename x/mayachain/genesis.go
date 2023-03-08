@@ -94,7 +94,7 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
-	for _, n := range data.MAYANames {
+	for _, n := range data.Mayanames {
 		if len(n.Name) > 30 {
 			return errors.New("MAYAName cannot exceed 30 characters")
 		}
@@ -124,7 +124,7 @@ func DefaultGenesisState() GenesisState {
 		MsgSwaps:            make([]MsgSwap, 0),
 		NetworkFees:         make([]NetworkFee, 0),
 		ChainContracts:      make([]ChainContract, 0),
-		MAYANames:           make([]MAYAName, 0),
+		Mayanames:           make([]MAYAName, 0),
 		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
 	}
 }
@@ -225,7 +225,7 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		keeper.SetChainContract(ctx, cc)
 	}
 
-	for _, n := range data.MAYANames {
+	for _, n := range data.Mayanames {
 		keeper.SetMAYAName(ctx, n)
 	}
 
@@ -500,7 +500,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		MsgSwaps:           swapMsgs,
 		NetworkFees:        networkFees,
 		ChainContracts:     chainContracts,
-		MAYANames:          names,
+		Mayanames:          names,
 		Mimirs:             mimirs,
 		StoreVersion:       storeVersion,
 	}

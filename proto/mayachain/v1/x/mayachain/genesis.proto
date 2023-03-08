@@ -46,7 +46,7 @@ message GenesisState {
   repeated types.NetworkFee network_fees = 20 [(gogoproto.nullable) = false];
   reserved 21;
   repeated types.ChainContract chain_contracts = 22 [(gogoproto.nullable) = false];
-  repeated types.MAYAName MAYANames = 23 [(gogoproto.nullable) = false];
+  repeated types.MAYAName mayanames = 23 [(gogoproto.nullable) = false];
   repeated mimir mimirs = 24 [(gogoproto.nullable) = false];
   int64 store_version = 25;
   repeated types.BondProviders bond_providers = 26 [(gogoproto.nullable) = false];

@@ -62,6 +62,11 @@ reserve() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
+disable_mint() {
+  jq '.app_state.mint = []' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
 disable_bank_send() {
   jq '.app_state.bank.params.default_send_enabled = false' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
@@ -84,14 +89,56 @@ add_pool() {
     "decimals": $DECIMALS,
     "synth_units": "0",
     "pending_inbound_cacao": "0",
-    "pending_inbound_asset": "0"
+    "pending_inbound_asset": "0",
 }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
+add_account() {
+  ADDRS=$(jq --arg ADDRESS "$1" '.app_state.auth.accounts[] | select(.address == $ADDRESS) .address' <~/.mayanode/config/genesis.json)
+
+  if [ -z "$ADDRS" ]; then
+    #If account doesn't exist, create account with asset
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.auth.accounts += [{
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "address": $ADDRESS,
+          "pub_key": null,
+          "account_number": "0",
+          "sequence": "0"
+      }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+    # "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+
+    jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances += [{
+          "address": $ADDRESS,
+          "coins": [ { "denom": $ASSET, "amount": $AMOUNT } ],
+      }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+  else
+    #If account exist, add balance
+    PREV_AMOUNT=$(jq --arg ADDRESS "$1" --arg ASSET "$2" '.app_state.bank.balances[] | select(.address == $ADDRESS) .coins[] | select(.denom == $ASSET) .amount' <~/.mayanode/config/genesis.json)
+    if [ -z "$PREV_AMOUNT" ]; then
+      # Add new balance to address from non-exiting asset
+      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '.app_state.bank.balances = [(
+        .app_state.bank.balances[] | select(.address == $ADDRESS) .coins += [{
+        "denom": $ASSET,
+        "amount": $AMOUNT
+        }])]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+    else
+      # Add balance to address from existing asset
+      jq --arg ADDRESS "$1" --arg ASSET "$2" --arg AMOUNT "$3" '(.app_state.bank.balances[] | select(.address == $ADDRESS)).coins = [
+        .app_state.bank.balances[] | select(.address == $ADDRESS).coins[] | select(.denom == $ASSET).amount += $AMOUNT
+        ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+      mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+    fi
+  fi
+}
+
+
 add_lp() {
   ASSET=$1
-  RUNE_ADDRESS=$2
+  RUNE_ADDRESS=$1
   ASSET_ADDRESS=$3
   UNITS=$4
   NODE_ADDRESS=$5
@@ -104,12 +151,13 @@ add_lp() {
       "last_add_height": "1",
       "last_withdraw_height": "0",
       "units": $UNITS,
-      "pending_rune": "0",
+      "pending_cacao": "0",
       "pending_asset": "0",
       "pending_tx_Id": "",
-      "rune_deposit_value": "0",
+      "cacao_deposit_value": "0",
       "asset_deposit_value": "0",
-      "node_bond_address": $NODE_ADDRESS
+      "node_bond_address": $NODE_ADDRESS,
+      "last_withdraw_counter_height": "0"
     }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
@@ -119,6 +167,47 @@ add_lp() {
 
   # Add balance to liquidity pool units
   jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
+add_mayaname() {
+  NAME=$1
+  EXPIRE=$2
+  OWNER=$3
+  ADDRESS=$4
+  CHAIN=$5
+
+  # Check if mayanames array exist
+  MAYANAMES=$(jq '.app_state.mayachain.mayanames' < ~/.mayanode/config/genesis.json)
+  if [ -z "$MAYANAMES" ]; then
+      jq --arg NAME "$NAME" --arg EXPIRE "$EXPIRE" --arg OWNER "$OWNER" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames = [
+        {
+          "name": $NAME,
+          "expire_block_height": $EXPIRE,
+          "owner": $OWNER,
+          "aliases": [
+            {"address": $ADDRESS, "chain": $CHAIN}
+          ]
+        }
+      ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  else
+    # Check if mayaname already exists
+    NAMECHECK=$(jq --arg NAME "$1" '.app_state.mayachain.mayanames[] | select(.name == $NAME) .name' < ~/.mayanode/config/genesis.json)
+    if [ -z "$NAMECHECK" ]; then
+      jq --arg NAME "$NAME" --arg EXPIRE "$EXPIRE" --arg OWNER "$OWNER" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames += [
+        {
+          "name": $NAME,
+          "expire_block_height": $EXPIRE,
+          "owner": $OWNER,
+          "aliases": [
+            {"address": $ADDRESS, "chain": $CHAIN}
+          ]
+        }
+      ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+    else
+      jq --arg NAME "$NAME" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames = [(.app_state.mayachain.mayanames[] | select(.name == $NAME) .aliases += [{"address": $ADDRESS, "chain": $CHAIN}])]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+    fi
+  fi
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 

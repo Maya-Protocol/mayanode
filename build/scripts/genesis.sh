@@ -42,30 +42,38 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     # disable default bank transfer, and opt to use our own custom one
     disable_bank_send
+    # disable_mint
 
     # for mocknet, add initial balances
     echo "Using NET $NET"
     if [ "$NET" = "mocknet" ]; then
       echo "Adding pool and lp bonder for first node"
-      add_pool "BNB.BNB" 8
+      add_pool "BTC.BTC" 8
       # 100K cacao of bond
       add_account "$NODE_ADDRESS" cacao 1000000000
       add_account "$NODE_ADDRESS" maya 100000000000000
-      add_lp "BNB.BNB" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
 
       # local cluster accounts for genesis nodes
       CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
       add_account "$CAT" cacao 300000000 # cat
-      add_lp "BNB.BNB" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
       DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
       add_account "$DOG" cacao 100000000000000 # dog
-      add_lp "BNB.BNB" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
       FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
       add_account "$FOX" cacao 3000000000 # fox
-      add_lp "BNB.BNB" "$FOX" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$FOX" "" 10000000000000 "$NODE_ADDRESS"
       PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
       add_account "$PIG" cacao 3000000000 # pig
-      add_lp "BNB.BNB" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
+
+
+      # add_mayaname itzamna 5256000  tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
+      # add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
+      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
+      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tmaya1a427q3v96psuj4fnughdw8glt5r7j38lk7v2wj MAYA
+      # add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tthor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
 
       echo "Setting up accounts"
       # heimdall accounts
@@ -105,6 +113,13 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_lp "BTC.BTC" "maya1gv85v0jvc0rsjunku3qxempax6kmrg5jqh8vmg" "" 1000000000000 "maya1gv85v0jvc0rsjunku3qxempax6kmrg5jqh8vmg"
       add_lp "BTC.BTC" "maya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mzp62g23" "" 1000000000000 "maya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mzp62g23"
       add_lp "BTC.BTC" "maya1g8dzs4ywxhf8hynaddw4mhwzlwzjfccakkfch7" "" 1000000000000 "maya1g8dzs4ywxhf8hynaddw4mhwzlwzjfccakkfch7"
+
+      # Add mayanames
+      add_mayaname itzamna 5256000 maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz MAYA
+      add_mayaname aaluxx 5256000 maya1thtn0cdcu2sujtklknlc9wl2dg09a07vtger0x maya1thtn0cdcu2sujtklknlc9wl2dg09a07vtger0x MAYA
+      add_mayaname wr 5256000 maya14lkndecaw0zkzu0yq4a0qq869hrs8hh7uhvzlp 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
+      add_mayaname wr 5256000 maya14lkndecaw0zkzu0yq4a0qq869hrs8hh7uhvzlp maya1a427q3v96psuj4fnughdw8glt5r7j38ljfa6hh MAYA
+      add_mayaname wr 5256000 maya14lkndecaw0zkzu0yq4a0qq869hrs8hh7uhvzlp thor1a427q3v96psuj4fnughdw8glt5r7j38lj7rkp8 THOR
 
       reserve 9939950
     fi

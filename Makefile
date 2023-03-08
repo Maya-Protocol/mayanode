@@ -210,8 +210,6 @@ logs-mocknet:
 
 reset-mayanode-mocknet: stop-mayanode-mocknet build-mayanode-mocknet run-mayanode-mocknet
 
-reset-mayanode-mocknet-cluster: stop-mayanode-mocknet build-mayanode-mocknet run-mayanode-mocknet
-
 build-mayanode-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mayanode build --no-cache
 
