@@ -157,6 +157,7 @@ add_lp() {
       "cacao_deposit_value": "0",
       "asset_deposit_value": "0",
       "node_bond_address": $NODE_ADDRESS,
+      "withdraw_counter": "0",
       "last_withdraw_counter_height": "0"
     }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
