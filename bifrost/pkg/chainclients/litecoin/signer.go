@@ -20,8 +20,8 @@ import (
 	"github.com/ltcsuite/ltcutil"
 	txscript "gitlab.com/thorchain/bifrost/ltcd-txscript"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"

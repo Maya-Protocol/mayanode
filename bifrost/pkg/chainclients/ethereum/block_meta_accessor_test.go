@@ -9,8 +9,8 @@ import (
 	"github.com/syndtr/goleveldb/leveldb/storage"
 	. "gopkg.in/check.v1"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
 )
 
 type EthereumBlockMetaAccessorTestSuite struct{}

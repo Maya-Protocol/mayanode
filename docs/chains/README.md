@@ -98,7 +98,7 @@ _Functionality to be tested:_
 - Swapping to/from the asset
 - Adding/withdrawing assets on the chain
 - Minting/burning synths
-- Registering a thorname for the chain
+- Registering a mayaname for the chain
 - Vault funding
 - Vault churning
 - Inbound addresses returned correctly

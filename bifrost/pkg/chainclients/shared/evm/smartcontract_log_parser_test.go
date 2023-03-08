@@ -165,7 +165,7 @@ func (t *SmartContractLogParserTestSuite) TestGetTxInItem_DepositEvents(c *C) {
 		Sender: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 	}
 	isVaultTransfer, err = parser.GetTxInItem([]*etypes.Log{
-		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", nativeTokenAddr, big.NewInt(0), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", nativeTokenAddr, big.NewInt(0), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 	}, txInItem)
 	c.Assert(isVaultTransfer, Equals, false)
 	c.Assert(err, IsNil)
@@ -177,7 +177,7 @@ func (t *SmartContractLogParserTestSuite) TestGetTxInItem_DepositEvents(c *C) {
 		Sender: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 	}
 	isVaultTransfer, err = parser.GetTxInItem([]*etypes.Log{
-		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", errAssetToken, big.NewInt(1024000), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", errAssetToken, big.NewInt(1024000), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 	}, txInItem)
 	c.Assert(isVaultTransfer, Equals, false)
 	c.Assert(err, IsNil)
@@ -189,12 +189,12 @@ func (t *SmartContractLogParserTestSuite) TestGetTxInItem_DepositEvents(c *C) {
 		Sender: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 	}
 	isVaultTransfer, err = parser.GetTxInItem([]*etypes.Log{
-		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", nativeTokenAddr, big.NewInt(1024000), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44", "0x6c4a2eeb8531e3c18bca51104df7eb2377708263", nativeTokenAddr, big.NewInt(1024000), "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 	}, txInItem)
 	c.Assert(err, IsNil)
 	c.Assert(isVaultTransfer, Equals, false)
 	c.Assert(txInItem.To, Equals, "0x6C4a2eEB8531E3C18BcA51104Df7eb2377708263")
-	c.Assert(txInItem.Memo, Equals, "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af")
+	c.Assert(txInItem.Memo, Equals, "ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate")
 	c.Assert(txInItem.Coins.EqualsEx(common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(1024000)))), Equals, true)
 
 	// multiple Deposit events , which has different to address should result in an error
@@ -206,12 +206,12 @@ func (t *SmartContractLogParserTestSuite) TestGetTxInItem_DepositEvents(c *C) {
 			"0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 			nativeTokenAddr,
 			big.NewInt(1024000),
-			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44",
 			"0x6c4a2eeb8531e3c18bca51104df7eb2377708263",
 			nativeTokenAddr,
 			big.NewInt(1024000),
-			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 	}, txInItem)
 	c.Assert(isVaultTransfer, Equals, false)
 	c.Assert(err, NotNil)
@@ -225,7 +225,7 @@ func (t *SmartContractLogParserTestSuite) TestGetTxInItem_DepositEvents(c *C) {
 			"0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 			nativeTokenAddr,
 			big.NewInt(1024000),
-			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"),
+			"ADD:ETH.ETH:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"),
 		t.getDepositEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44",
 			"0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 			nativeTokenAddr,

@@ -20,15 +20,15 @@ func (m *LiquidityProvider) Valid() error {
 	if m.LastAddHeight == 0 {
 		return errors.New("last add liquidity height cannot be empty")
 	}
-	if m.AssetAddress.IsEmpty() && m.RuneAddress.IsEmpty() {
+	if m.AssetAddress.IsEmpty() && m.CacaoAddress.IsEmpty() {
 		return errors.New("asset address and rune address cannot be empty")
 	}
 	return nil
 }
 
 func (lp LiquidityProvider) GetAddress() common.Address {
-	if !lp.RuneAddress.IsEmpty() {
-		return lp.RuneAddress
+	if !lp.CacaoAddress.IsEmpty() {
+		return lp.CacaoAddress
 	}
 	return lp.AssetAddress
 }

@@ -26,8 +26,8 @@ import (
 	rpchttp "github.com/tendermint/tendermint/rpc/client/http"
 
 	"gitlab.com/mayachain/mayanode/app"
-	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -53,7 +53,7 @@ const (
 	ChainVersionEndpoint     = "/mayachain/version"
 	InboundAddressesEndpoint = "/mayachain/inbound_addresses"
 	PoolsEndpoint            = "/mayachain/pools"
-	THORNameEndpoint         = "/mayachain/thorname/%s"
+	MAYANameEndpoint         = "/mayachain/mayaname/%s"
 )
 
 // MayachainBridge will be used to send tx to BASEChain
@@ -579,19 +579,19 @@ func (b *MayachainBridge) GetPools() (stypes.Pools, error) {
 	return pools, nil
 }
 
-// GetTHORName get THORName from BASEChain
-func (b *MayachainBridge) GetTHORName(name string) (stypes.THORName, error) {
-	p := fmt.Sprintf(THORNameEndpoint, name)
+// GetMAYAName get MAYAName from BASEChain
+func (b *MayachainBridge) GetMAYAName(name string) (stypes.MAYAName, error) {
+	p := fmt.Sprintf(MAYANameEndpoint, name)
 	buf, s, err := b.getWithPath(p)
 	if err != nil {
-		return stypes.THORName{}, fmt.Errorf("fail to get THORName: %w", err)
+		return stypes.MAYAName{}, fmt.Errorf("fail to get MAYAName: %w", err)
 	}
 	if s != http.StatusOK {
-		return stypes.THORName{}, fmt.Errorf("unexpected status code: %d", s)
+		return stypes.MAYAName{}, fmt.Errorf("unexpected status code: %d", s)
 	}
-	var tn stypes.THORName
+	var tn stypes.MAYAName
 	if err := json.Unmarshal(buf, &tn); err != nil {
-		return stypes.THORName{}, fmt.Errorf("fail to unmarshal THORNames from json: %w", err)
+		return stypes.MAYAName{}, fmt.Errorf("fail to unmarshal MAYANames from json: %w", err)
 	}
 	return tn, nil
 }

@@ -57,7 +57,7 @@ func fuzzyAssetMatchV1(ctx cosmos.Context, keeper keeper.Keeper, asset common.As
 	// find the deepest pool
 	winner := NewPool()
 	for _, pool := range matches {
-		if winner.BalanceRune.LT(pool.BalanceRune) {
+		if winner.BalanceCacao.LT(pool.BalanceCacao) {
 			winner = pool
 		}
 	}

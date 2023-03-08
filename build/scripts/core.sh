@@ -76,14 +76,14 @@ add_pool() {
 
   jq --arg ASSET "$ASSET" --arg DECIMALS "$DECIMALS" '.app_state.mayachain.pools += [{
     "asset": $ASSET,
-    "balance_rune":  "0",
+    "balance_cacao":  "0",
     "balance_asset":  "0",
     "LP_units": "0",
     "status": "Available",
     "status_since": "0",
     "decimals": $DECIMALS,
     "synth_units": "0",
-    "pending_inbound_rune": "0",
+    "pending_inbound_cacao": "0",
     "pending_inbound_asset": "0"
 }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
@@ -99,7 +99,7 @@ add_lp() {
   jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
-      "rune_address": $RUNE_ADDRESS,
+      "cacao_address": $RUNE_ADDRESS,
       "asset_address": $ASSET_ADDRESS,
       "last_add_height": "1",
       "last_withdraw_height": "0",
@@ -114,7 +114,7 @@ add_lp() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_rune) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_rune | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool units

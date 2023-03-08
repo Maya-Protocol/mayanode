@@ -102,7 +102,7 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 		}
 	} else {
 		pool.BalanceAsset = pool.BalanceAsset.Add(msg.AssetAmount)
-		pool.BalanceRune = pool.BalanceRune.Add(msg.RuneAmount)
+		pool.BalanceCacao = pool.BalanceCacao.Add(msg.CacaoAmount)
 
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to set pool(%s)", pool))
@@ -138,14 +138,14 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 		var lp LiquidityProvider
 		h.mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
 		if !lp.PendingAsset.IsZero() && lp.NodeBondAddress.Empty() {
-			tier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.RuneAddress)
+			tier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.CacaoAddress)
 			if err != nil {
-				ctx.Logger().Error("fail to get liquidity auction tier for address", "address", lp.RuneAddress, "pendingAsset", lp.PendingAsset.String(), "error", err)
+				ctx.Logger().Error("fail to get liquidity auction tier for address", "address", lp.CacaoAddress, "pendingAsset", lp.PendingAsset.String(), "error", err)
 				continue
 			}
 
 			if tier < 1 || tier > 3 {
-				ctx.Logger().Error("invalid liquidity auction tier", "address", lp.RuneAddress, "pendingAsset", lp.PendingAsset.String(), "tier", tier)
+				ctx.Logger().Error("invalid liquidity auction tier", "address", lp.CacaoAddress, "pendingAsset", lp.PendingAsset.String(), "tier", tier)
 				continue
 			}
 
@@ -153,7 +153,7 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 				tier1Count++
 			}
 
-			lpShareInCacao := common.GetSafeShare(lp.PendingAsset, pool.PendingInboundAsset, msg.RuneAmount)
+			lpShareInCacao := common.GetSafeShare(lp.PendingAsset, pool.PendingInboundAsset, msg.CacaoAmount)
 			tierTotal[tier] = tierTotal[tier].Add(lpShareInCacao)
 
 			donations = append(donations, donate{
@@ -184,27 +184,27 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 		}
 
 		pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, d.lp.PendingAsset)
-		pool.BalanceRune = pool.BalanceRune.Add(d.claim)
+		pool.BalanceCacao = pool.BalanceCacao.Add(d.claim)
 		pool.BalanceAsset = pool.BalanceAsset.Add(d.lp.PendingAsset)
 		pool.LPUnits = pool.LPUnits.Add(d.claim)
 
 		d.lp.Units = d.claim
-		d.lp.RuneDepositValue = d.claim
-		d.lp.AssetDepositValue = common.GetSafeShare(d.claim, msg.RuneAmount, totalPendingAsset)
+		d.lp.CacaoDepositValue = d.claim
+		d.lp.AssetDepositValue = common.GetSafeShare(d.claim, msg.CacaoAmount, totalPendingAsset)
 		d.lp.PendingAsset = cosmos.ZeroUint()
 		d.lp.PendingTxID = ""
 		h.mgr.Keeper().SetLiquidityProvider(ctx, d.lp)
 
 		runeClaimed = runeClaimed.Add(d.claim)
 
-		evt := NewEventAddLiquidity(msg.Asset, d.claim, d.lp.RuneAddress, d.claim, d.lp.AssetDepositValue, msg.Tx.ID, d.lp.PendingTxID, d.lp.AssetAddress)
+		evt := NewEventAddLiquidity(msg.Asset, d.claim, d.lp.CacaoAddress, d.claim, d.lp.AssetDepositValue, msg.Tx.ID, d.lp.PendingTxID, d.lp.AssetAddress)
 		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit add liquidity event")
 		}
 	}
 
-	if !runeClaimed.Equal(msg.RuneAmount) {
-		ctx.Logger().Error("rune claimed is not equal to rune amount", "runeClaimed", runeClaimed.String(), "runeAmount", msg.RuneAmount.String())
+	if !runeClaimed.Equal(msg.CacaoAmount) {
+		ctx.Logger().Error("rune claimed is not equal to rune amount", "runeClaimed", runeClaimed.String(), "runeAmount", msg.CacaoAmount.String())
 	}
 
 	if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {

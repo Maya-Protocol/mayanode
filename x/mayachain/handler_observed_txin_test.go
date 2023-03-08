@@ -88,7 +88,7 @@ func (s *HandlerObservedTxInSuite) TestFailure(c *C) {
 	keeper := &TestObservedTxInFailureKeeper{
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200),
+			BalanceCacao: cosmos.NewUint(200),
 			BalanceAsset: cosmos.NewUint(300),
 		},
 	}
@@ -231,7 +231,7 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 		vault: vault,
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200),
+			BalanceCacao: cosmos.NewUint(200),
 			BalanceAsset: cosmos.NewUint(300),
 		},
 		yggExists: true,
@@ -360,7 +360,7 @@ func (s *HandlerObservedTxInSuite) testHandleWithVersion(c *C) {
 		vault: vault,
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200),
+			BalanceCacao: cosmos.NewUint(200),
 			BalanceAsset: cosmos.NewUint(300),
 		},
 		yggExists: true,
@@ -420,7 +420,7 @@ func (s *HandlerObservedTxInSuite) TestMigrateMemo(c *C) {
 		vault: vault,
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200),
+			BalanceCacao: cosmos.NewUint(200),
 			BalanceAsset: cosmos.NewUint(300),
 		},
 		yggExists: true,
@@ -506,7 +506,7 @@ func setupAnLegitObservedTx(ctx cosmos.Context, helper *ObservedTxInHandlerTestH
 	c.Assert(helper.SetVault(ctx, vault), IsNil)
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(100 * common.One)
+	p.BalanceCacao = cosmos.NewUint(100 * common.One)
 	p.BalanceAsset = cosmos.NewUint(100 * common.One)
 	p.Status = PoolAvailable
 	c.Assert(helper.Keeper.SetPool(ctx, p), IsNil)

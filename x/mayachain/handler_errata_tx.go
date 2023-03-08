@@ -171,7 +171,7 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 		return &cosmos.Result{}, nil
 	}
 
-	memo, _ := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), tx.Memo)
+	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), tx.Memo)
 	// if the tx is a migration , from old valut to new vault , then the inbound tx must have a related outbound tx as well
 	if memo.IsInternal() {
 		return h.processErrataOutboundTx(ctx, msg)
@@ -183,13 +183,13 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	}
 
 	// subtract amounts from pool balances
-	if runeCoin.Amount.GT(pool.BalanceRune) {
-		runeCoin.Amount = pool.BalanceRune
+	if runeCoin.Amount.GT(pool.BalanceCacao) {
+		runeCoin.Amount = pool.BalanceCacao
 	}
 	if assetCoin.Amount.GT(pool.BalanceAsset) {
 		assetCoin.Amount = pool.BalanceAsset
 	}
-	pool.BalanceRune = common.SafeSub(pool.BalanceRune, runeCoin.Amount)
+	pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, runeCoin.Amount)
 	pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, assetCoin.Amount)
 	if memo.IsType(TxAdd) {
 		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, tx.FromAddress)
@@ -247,7 +247,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 		return &cosmos.Result{}, nil
 	}
 	// parse the outbound tx memo, so we can figure out which inbound tx triggered the outbound
-	m, err := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), tx.Memo)
+	m, err := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), tx.Memo)
 	if err != nil {
 		return nil, fmt.Errorf("fail to parse memo(%s): %w", tx.Memo, err)
 	}
@@ -310,7 +310,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 					return nil, fmt.Errorf("fail to get pool(%s): %w", coin.Asset, err)
 				}
 				runeValue := p.AssetValueInRune(coin.Amount)
-				p.BalanceRune = p.BalanceRune.Add(runeValue)
+				p.BalanceCacao = p.BalanceCacao.Add(runeValue)
 				p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
 				if err := h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
 					common.NewCoin(common.BaseAsset(), runeValue),

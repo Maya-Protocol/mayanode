@@ -6,7 +6,7 @@ option go_package = "gitlab.com/mayachain/mayanode/x/mayachain/types";
 import "mayachain/v1/common/common.proto";
 import "gogoproto/gogo.proto";
 
-message MsgManageTHORName {
+message MsgManageMAYAName {
   string name = 1 ;
   string chain = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Chain"];
   string address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];

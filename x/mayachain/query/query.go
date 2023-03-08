@@ -73,7 +73,7 @@ var (
 	QueryScheduledOutbound        = Query{Key: "scheduledoutbound", EndpointTemplate: "/%s/queue/scheduled"}
 	QueryTssKeygenMetrics         = Query{Key: "tss_keygen_metric", EndpointTemplate: "/%s/metric/keygen/{%s}"}
 	QueryTssMetrics               = Query{Key: "tss_metric", EndpointTemplate: "/%s/metrics"}
-	QueryTHORName                 = Query{Key: "thorname", EndpointTemplate: "/%s/thorname/{%s}"}
+	QueryMAYAName                 = Query{Key: "mayaname", EndpointTemplate: "/%s/mayaname/{%s}"}
 	QueryLiquidityAuctionTier     = Query{Key: "la_tier", EndpointTemplate: "/%s/liquidity_auction_tier/{%s}/{%s}"}
 )
 
@@ -119,6 +119,6 @@ var Queries = []Query{
 	QueryScheduledOutbound,
 	QueryTssMetrics,
 	QueryTssKeygenMetrics,
-	QueryTHORName,
+	QueryMAYAName,
 	QueryLiquidityAuctionTier,
 }

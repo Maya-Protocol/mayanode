@@ -88,7 +88,7 @@
 ## Miscellaneous
 
 `DollarInRune`: Manual override of amount of rune in a dollar. Used for metrics data collection
-`THORNames`: Enable/Disable THORNames
+`MAYANames`: Enable/Disable MAYANames
 `TNSRegisterFee`: TNS registration fee of new names
 `TNSFeePerBlock`: TNS cost per block to retain ownership of a name
 `ArtificialRagnarokBlockHeight`: Triggers a chain shutodwn and ragnarok

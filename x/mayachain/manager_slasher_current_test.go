@@ -530,7 +530,7 @@ func (s *SlashingV92Suite) TestIncreaseDecreaseSlashPoints(c *C) {
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        naBond,
-			RuneAddress:  common.Address(na.BondAddress.String()),
+			CacaoAddress: common.Address(na.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		network:     NewNetwork(),
@@ -583,7 +583,7 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	// setup btc pool
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
-	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
@@ -620,7 +620,7 @@ func (s *SlashingV92Suite) TestSlashVault(c *C) {
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 
 	// Reset btc pool
-	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
@@ -702,7 +702,7 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	// setup btc pool
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
-	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
@@ -754,7 +754,7 @@ func (s *SlashingV92Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 
 	// reset btc pool
 	btcPool.Asset = common.BTCAsset
-	btcPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)

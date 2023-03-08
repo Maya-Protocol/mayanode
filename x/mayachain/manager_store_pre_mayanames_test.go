@@ -7,20 +7,20 @@ import (
 	. "gopkg.in/check.v1"
 )
 
-type PreTHORNameTestSuite struct{}
+type PreMAYANameTestSuite struct{}
 
-var _ = Suite(&PreTHORNameTestSuite{})
+var _ = Suite(&PreMAYANameTestSuite{})
 
-func (s *PreTHORNameTestSuite) TestLoadingJson(c *C) {
-	// use the mainnet preregister thornames for test
+func (s *PreMAYANameTestSuite) TestLoadingJson(c *C) {
+	// use the mainnet preregister mayanames for test
 	var err error
-	preregisterTHORNames, err = ioutil.ReadFile("preregister_thornames_stagenet.json")
+	preregisterMAYANames, err = ioutil.ReadFile("preregister_mayanames_stagenet.json")
 	c.Assert(err, IsNil)
 
 	ctx, _ := setupKeeperForTest(c)
 	config := cosmos.GetConfig()
 	config.SetBech32PrefixForAccount("smaya", "smayapub")
-	names, err := getPreRegisterTHORNames(ctx, 100)
+	names, err := getPreRegisterMAYANames(ctx, 100)
 	c.Assert(err, IsNil)
 	c.Check(names, HasLen, 1, Commentf("%d", len(names)))
 }

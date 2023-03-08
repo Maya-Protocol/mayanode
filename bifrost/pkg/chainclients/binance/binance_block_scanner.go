@@ -24,10 +24,10 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	bltypes "gitlab.com/mayachain/mayanode/bifrost/blockscanner/types"
-	"gitlab.com/mayachain/mayanode/bifrost/metrics"
-	btypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance/types"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"

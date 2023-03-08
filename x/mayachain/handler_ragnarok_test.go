@@ -138,7 +138,7 @@ func (k *TestRagnarokKeeperHappyPath) GetBondProviders(ctx cosmos.Context, add c
 
 func (k *TestRagnarokKeeperHappyPath) SetLiquidityProviders(_ cosmos.Context, lps LiquidityProviders) {
 	for _, lp := range lps {
-		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+		if lp.CacaoAddress.Equals(k.lp.CacaoAddress) {
 			k.lp = lp
 			return
 		}
@@ -146,12 +146,12 @@ func (k *TestRagnarokKeeperHappyPath) SetLiquidityProviders(_ cosmos.Context, lp
 }
 
 func (k *TestRagnarokKeeperHappyPath) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
-	if k.lp.RuneAddress.Equals(addr) {
+	if k.lp.CacaoAddress.Equals(addr) {
 		return k.lp, nil
 	}
 	return LiquidityProvider{
 		Asset:        k.lp.Asset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBNBAddress(),
 		Units:        cosmos.ZeroUint(),
 	}, nil
@@ -230,7 +230,7 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.LPUnits = cosmos.NewUint(100 * common.One)
 
 	na := GetRandomValidatorNode(NodeActive)
@@ -253,7 +253,7 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        naBond,
-			RuneAddress:  common.Address(na.BondAddress.String()),
+			CacaoAddress: common.Address(na.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		newVault:    newVault,

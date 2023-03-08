@@ -124,8 +124,8 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = pool.BalanceCacao
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
@@ -197,7 +197,7 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	// Add missing balance from TryAddTxOutItem()
 	p, err := mgr.K.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	p.BalanceRune = p.BalanceRune.Add(cosmos.NewUint(112499))
+	p.BalanceCacao = p.BalanceCacao.Add(cosmos.NewUint(112499))
 	p.BalanceAsset = p.BalanceAsset.Sub(cosmos.NewUint(112500))
 	err = mgr.K.SetPool(ctx, p)
 	c.Assert(err, IsNil)
@@ -413,6 +413,6 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 	c.Assert(err, IsNil)
 	expectedRuneBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(2 * common.One)).Add(BNBGasFeeSingleton[0].Amount)
 	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(2 * common.One).Add(BNBGasFeeSingleton[0].Amount))
-	c.Assert(pool.BalanceRune.Uint64(), Equals, expectedRuneBalance.Uint64(), Commentf("expect %s, got %s", expectedRuneBalance.Uint64(), pool.BalanceRune.Uint64()))
+	c.Assert(pool.BalanceCacao.Uint64(), Equals, expectedRuneBalance.Uint64(), Commentf("expect %s, got %s", expectedRuneBalance.Uint64(), pool.BalanceCacao.Uint64()))
 	c.Assert(pool.BalanceAsset.Uint64(), Equals, expectedAssetBalance.Uint64(), Commentf("expected %s, got %s", poolBNB, pool.BalanceAsset))
 }

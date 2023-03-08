@@ -27,8 +27,8 @@ func (s *EventManagerTestSuite) TestEmitErrataEvent(c *C) {
 	errataEvent := NewEventErrata(GetRandomTxHash(), PoolMods{
 		PoolMod{
 			Asset:    common.BNBAsset,
-			RuneAmt:  cosmos.ZeroUint(),
-			RuneAdd:  false,
+			CacaoAmt: cosmos.ZeroUint(),
+			CacaoAdd: false,
 			AssetAmt: cosmos.NewUint(100),
 			AssetAdd: true,
 		},
@@ -45,7 +45,7 @@ func (s *EventManagerTestSuite) TestEmitGasEvent(c *C) {
 	gasEvent.Pools = append(gasEvent.Pools, GasPool{
 		Asset:    common.BNBAsset,
 		AssetAmt: cosmos.ZeroUint(),
-		RuneAmt:  cosmos.NewUint(1024),
+		CacaoAmt: cosmos.NewUint(1024),
 		Count:    1,
 	})
 	c.Assert(eventMgr.EmitGasEvent(ctx, gasEvent), IsNil)

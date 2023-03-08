@@ -49,9 +49,9 @@ func (s *BitcoinTemporalStorageTestSuite) TestTemporalStorage(c *C) {
 	nbm, err := store.GetBlockMeta(1024)
 	c.Assert(err, IsNil)
 	c.Assert(nbm, IsNil)
-	hash := thorchain.GetRandomTxHash()
+	hash := mayachain.GetRandomTxHash()
 	for i := 0; i < 1024; i++ {
-		bm := NewBlockMeta(thorchain.GetRandomTxHash().String(), int64(i), thorchain.GetRandomTxHash().String())
+		bm := NewBlockMeta(mayachain.GetRandomTxHash().String(), int64(i), mayachain.GetRandomTxHash().String())
 		if i == 0 {
 			bm.AddSelfTransaction(hash.String())
 		}

@@ -72,7 +72,7 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.Logf("================>:%s", r.RequestURI)
 		switch r.RequestURI {
-		case "/thorchain/vaults/pubkeys":
+		case "/mayachain/vaults/pubkeys":
 			var result types.QueryVaultsPubKeys
 			result.Asgard = append(result.Asgard, types.QueryVaultPubKeyContract{
 				PubKey: pk1,
@@ -88,7 +88,7 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 			if _, err := w.Write(buf); err != nil {
 				c.Error(err)
 			}
-		case "/thorchain/vaults/asgard":
+		case "/mayachain/vaults/asgard":
 			if _, err := w.Write([]byte(fmt.Sprintf(`[{"membership":["%s"]}]`, pk3))); err != nil {
 				c.Error(err)
 			}
@@ -96,7 +96,7 @@ func (s *PubKeyMgrSuite) TestFetchKeys(c *C) {
 	}))
 
 	cfg := config.BifrostClientConfiguration{
-		ChainID:   "thorchain",
+		ChainID:   "mayachain",
 		ChainHost: server.URL[7:],
 	}
 	bridge, err := mayaclient.NewMayachainBridge(cfg, nil, nil)

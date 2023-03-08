@@ -16,13 +16,13 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(1000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(500 * common.One)
 	pools = append(pools, p)
 
 	p = NewPool()
 	p.Asset = common.BTCAsset
-	p.BalanceRune = cosmos.NewUint(3000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(3000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(225 * common.One)
 	pools = append(pools, p)
 
@@ -50,7 +50,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts2(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(1000000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(1000000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(1 * common.One)
 	pools = append(pools, p)
 
@@ -76,13 +76,13 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts3(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(1000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(500 * common.One)
 	pools = append(pools, p)
 
 	p = NewPool()
 	p.Asset = common.BTCAsset
-	p.BalanceRune = cosmos.NewUint(3000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(3000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(225 * common.One)
 	pools = append(pools, p)
 
@@ -112,13 +112,13 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts4(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(1000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(500 * common.One)
 	pools = append(pools, p)
 
 	p = NewPool()
 	p.Asset = common.BTCAsset
-	p.BalanceRune = cosmos.NewUint(3000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(3000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(225 * common.One)
 	pools = append(pools, p)
 
@@ -147,13 +147,13 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts5(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(1000000 * common.One)
+	p.BalanceCacao = cosmos.NewUint(1000000 * common.One)
 	p.BalanceAsset = cosmos.NewUint(1 * common.One)
 	pools = append(pools, p)
 
 	p2 := NewPool()
 	p2.Asset = common.ETHAsset
-	p2.BalanceRune = cosmos.NewUint(30_000 * common.One)
+	p2.BalanceCacao = cosmos.NewUint(30_000 * common.One)
 	p2.BalanceAsset = cosmos.NewUint(2 * common.One)
 	pools = append(pools, p2)
 
@@ -217,7 +217,7 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
 	bnbPool.BalanceAsset = cosmos.NewUint(100000 * common.One)
-	bnbPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	bnbPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
 	err1 := ymgr.Fund(ctx, mgr)
 	c.Assert(err1, IsNil)
@@ -271,12 +271,12 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
 	bnbPool.BalanceAsset = cosmos.NewUint(100000 * common.One)
-	bnbPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	bnbPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
 
 	busdPool := NewPool()
 	busdPool.Asset = asset
-	busdPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	busdPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	busdPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	busdPool.Status = PoolStaged
 	c.Assert(k.SetPool(ctx, busdPool), IsNil)
@@ -333,19 +333,19 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
 	bnbPool.BalanceAsset = cosmos.NewUint(100000 * common.One)
-	bnbPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	bnbPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	c.Assert(k.SetPool(ctx, bnbPool), IsNil)
 
 	busdPool := NewPool()
 	busdPool.Asset = asset
-	busdPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	busdPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	busdPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	busdPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, busdPool), IsNil)
 
 	ethPool := NewPool()
 	ethPool.Asset = common.ETHAsset
-	ethPool.BalanceRune = cosmos.NewUint(100000 * common.One)
+	ethPool.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	ethPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	ethPool.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, ethPool), IsNil)
@@ -369,7 +369,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	// add a queue , if we don't have pool , we don't know how to slash
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
-	bnbPool.BalanceRune = cosmos.NewUint(50_000 * common.One)
+	bnbPool.BalanceCacao = cosmos.NewUint(50_000 * common.One)
 	bnbPool.BalanceAsset = cosmos.NewUint(50_000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
 	// setup 6 active nodes ,  so it will fund yggdrasil
@@ -390,7 +390,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
 	naDisabled := GetRandomValidatorNode(NodeDisabled)
 	lp, _ := SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.ETHAsset, naDisabled.BondAddress, naDisabled, bond)
 	naDisabled.RequestedToLeave = true
-	acc, err := lp.RuneAddress.AccAddress()
+	acc, err := lp.CacaoAddress.AccAddress()
 	c.Assert(err, IsNil)
 	bp := NewBondProviders(naDisabled.NodeAddress)
 	bp.Providers = append(bp.Providers, BondProvider{
@@ -454,7 +454,7 @@ func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c 
 	// add a queue , if we don't have pool , we don't know how to slash
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset
-	bnbPool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	bnbPool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	bnbPool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, bnbPool), IsNil)
 	// setup 6 active nodes ,  so it will fund yggdrasil

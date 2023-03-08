@@ -77,7 +77,7 @@ const (
 	TxUnBond          = mem.TxUnbond
 	TxLeave           = mem.TxLeave
 	TxWithdraw        = mem.TxWithdraw
-	TxTHORName        = mem.TxTHORName
+	TxMAYAName        = mem.TxMAYAName
 )
 
 var (
@@ -107,7 +107,7 @@ var (
 	NewKeygenBlock                 = types.NewKeygenBlock
 	NewMsgSetNodeKeys              = types.NewMsgSetNodeKeys
 	NewMsgSetAztecAddress          = types.NewMsgSetAztecAddress
-	NewMsgManageTHORName           = types.NewMsgManageTHORName
+	NewMsgManageMAYAName           = types.NewMsgManageMAYAName
 	NewTxOut                       = types.NewTxOut
 	NewEventRewards                = types.NewEventRewards
 	NewEventPool                   = types.NewEventPool
@@ -134,7 +134,7 @@ var (
 	NewEventTssKeysignMetric       = types.NewEventTssKeysignMetric
 	NewEventPoolBalanceChanged     = types.NewEventPoolBalanceChanged
 	NewEventPendingLiquidity       = types.NewEventPendingLiquidity
-	NewEventTHORName               = types.NewEventTHORName
+	NewEventMAYAName               = types.NewEventMAYAName
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx
 	NewMsgOutboundTx               = types.NewMsgOutboundTx
@@ -161,7 +161,7 @@ var (
 	NewMsgSetIPAddress             = types.NewMsgSetIPAddress
 	NewMsgNetworkFee               = types.NewMsgNetworkFee
 	NewNetworkFee                  = types.NewNetworkFee
-	NewTHORName                    = types.NewTHORName
+	NewMAYAName                    = types.NewMAYAName
 	GetPoolStatus                  = types.GetPoolStatus
 	GetRandomVault                 = types.GetRandomVault
 	GetRandomYggVault              = types.GetRandomYggVault
@@ -194,7 +194,7 @@ var (
 
 	// Memo
 	ParseMemo              = mem.ParseMemo
-	ParseMemoWithTHORNames = mem.ParseMemoWithTHORNames
+	ParseMemoWithMAYANames = mem.ParseMemoWithMAYANames
 	FetchAddress           = mem.FetchAddress
 	NewRefundMemo          = mem.NewRefundMemo
 	NewOutboundMemo        = mem.NewOutboundMemo
@@ -238,7 +238,7 @@ type (
 	MsgTssPool                     = types.MsgTssPool
 	MsgTssKeysignFail              = types.MsgTssKeysignFail
 	MsgNetworkFee                  = types.MsgNetworkFee
-	MsgManageTHORName              = types.MsgManageTHORName
+	MsgManageMAYAName              = types.MsgManageMAYAName
 	MsgSolvency                    = types.MsgSolvency
 	QueryVersion                   = types.QueryVersion
 	QueryQueue                     = types.QueryQueue
@@ -306,8 +306,8 @@ type (
 	ChainContract                  = types.ChainContract
 	Blame                          = types.Blame
 	Node                           = types.Node
-	THORName                       = types.THORName
-	THORNameAlias                  = types.THORNameAlias
+	MAYAName                       = types.MAYAName
+	MAYANameAlias                  = types.MAYANameAlias
 	NodeMimir                      = types.NodeMimir
 	NodeMimirs                     = types.NodeMimirs
 
@@ -328,7 +328,7 @@ type (
 	ReserveMemo           = mem.ReserveMemo
 	NoOpMemo              = mem.NoOpMemo
 	ConsolidateMemo       = mem.ConsolidateMemo
-	ManageTHORNameMemo    = mem.ManageTHORNameMemo
+	ManageMAYANameMemo    = mem.ManageMAYANameMemo
 	ForgiveSlashMemo      = mem.ForgiveSlashMemo
 
 	// Proto

@@ -9,17 +9,17 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-// NewTHORName create a new instance of network fee
-func NewTHORName(name string, exp int64, aliases []THORNameAlias) THORName {
-	return THORName{
+// NewMAYAName create a new instance of network fee
+func NewMAYAName(name string, exp int64, aliases []MAYANameAlias) MAYAName {
+	return MAYAName{
 		Name:              name,
 		ExpireBlockHeight: exp,
 		Aliases:           aliases,
 	}
 }
 
-// Valid - check whether THORName struct represent valid information
-func (m *THORName) Valid() error {
+// Valid - check whether MAYAName struct represent valid information
+func (m *MAYAName) Valid() error {
 	if len(m.Name) == 0 {
 		return errors.New("name can't be empty")
 	}
@@ -37,7 +37,7 @@ func (m *THORName) Valid() error {
 	return nil
 }
 
-func (m *THORName) GetAlias(chain common.Chain) common.Address {
+func (m *MAYAName) GetAlias(chain common.Chain) common.Address {
 	for _, a := range m.Aliases {
 		if a.Chain.Equals(chain) {
 			return a.Address
@@ -46,17 +46,17 @@ func (m *THORName) GetAlias(chain common.Chain) common.Address {
 	return common.NoAddress
 }
 
-func (m *THORName) SetAlias(chain common.Chain, addr common.Address) {
+func (m *MAYAName) SetAlias(chain common.Chain, addr common.Address) {
 	for i, a := range m.Aliases {
 		if a.Chain.Equals(chain) {
 			m.Aliases[i].Address = addr
 			return
 		}
 	}
-	m.Aliases = append(m.Aliases, THORNameAlias{Chain: chain, Address: addr})
+	m.Aliases = append(m.Aliases, MAYANameAlias{Chain: chain, Address: addr})
 }
 
-func (m *THORName) Key() string {
+func (m *MAYAName) Key() string {
 	// key is Base64 endoded
 	return b64.StdEncoding.EncodeToString([]byte(strings.ToLower(m.Name)))
 }

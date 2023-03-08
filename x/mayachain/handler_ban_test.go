@@ -124,13 +124,13 @@ func (k *TestBanKeeper) GetBondProviders(ctx cosmos.Context, add cosmos.AccAddre
 }
 
 func (k *TestBanKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
-	if lp.RuneAddress.Equals(k.lp1.RuneAddress) {
+	if lp.CacaoAddress.Equals(k.lp1.CacaoAddress) {
 		k.lp1 = lp
 	}
-	if lp.RuneAddress.Equals(k.lp2.RuneAddress) {
+	if lp.CacaoAddress.Equals(k.lp2.CacaoAddress) {
 		k.lp2 = lp
 	}
-	if lp.RuneAddress.Equals(k.lp3.RuneAddress) {
+	if lp.CacaoAddress.Equals(k.lp3.CacaoAddress) {
 		k.lp3 = lp
 	}
 }
@@ -138,29 +138,29 @@ func (k *TestBanKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvi
 func (k *TestBanKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
 	// change to switch
 	switch addr {
-	case k.lp1.RuneAddress:
+	case k.lp1.CacaoAddress:
 		return k.lp1, nil
-	case k.lp2.RuneAddress:
+	case k.lp2.CacaoAddress:
 		return k.lp2, nil
-	case k.lp3.RuneAddress:
+	case k.lp3.CacaoAddress:
 		return k.lp3, nil
 	default:
 		return LiquidityProvider{
-			RuneAddress: addr,
-			Asset:       asset,
-			Units:       cosmos.ZeroUint(),
+			CacaoAddress: addr,
+			Asset:        asset,
+			Units:        cosmos.ZeroUint(),
 		}, nil
 	}
 }
 
 func (k *TestBanKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets common.Assets, addr common.Address) (LiquidityProviders, error) {
-	if k.lp1.RuneAddress.Equals(addr) {
+	if k.lp1.CacaoAddress.Equals(addr) {
 		return LiquidityProviders{k.lp1}, nil
 	}
-	if k.lp2.RuneAddress.Equals(addr) {
+	if k.lp2.CacaoAddress.Equals(addr) {
 		return LiquidityProviders{k.lp2}, nil
 	}
-	if k.lp3.RuneAddress.Equals(addr) {
+	if k.lp3.CacaoAddress.Equals(addr) {
 		return LiquidityProviders{k.lp3}, nil
 	}
 	return LiquidityProviders{}, nil
@@ -168,12 +168,12 @@ func (k *TestBanKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, assets co
 
 func (k *TestBanKeeper) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
 	for _, lp := range lps {
-		switch lp.RuneAddress {
-		case k.lp1.RuneAddress:
+		switch lp.CacaoAddress {
+		case k.lp1.CacaoAddress:
 			k.lp1 = lp
-		case k.lp2.RuneAddress:
+		case k.lp2.CacaoAddress:
 			k.lp2 = lp
-		case k.lp3.RuneAddress:
+		case k.lp3.CacaoAddress:
 			k.lp3 = lp
 		}
 	}
@@ -262,26 +262,26 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 		lp1: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        bond,
-			RuneAddress:  common.Address(toBan.BondAddress.String()),
+			CacaoAddress: common.Address(toBan.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		lp2: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        bond,
-			RuneAddress:  common.Address(banner1.BondAddress.String()),
+			CacaoAddress: common.Address(banner1.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		lp3: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        bond,
-			RuneAddress:  common.Address(banner2.BondAddress.String()),
+			CacaoAddress: common.Address(banner2.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		pool: Pool{
 			Asset:        common.BNBAsset,
 			LPUnits:      bond.MulUint64(3),
 			Status:       PoolAvailable,
-			BalanceRune:  bond.MulUint64(3),
+			BalanceCacao: bond.MulUint64(3),
 			BalanceAsset: bond.MulUint64(3),
 		},
 		bond:    bond,

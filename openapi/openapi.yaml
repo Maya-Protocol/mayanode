@@ -3,7 +3,7 @@ info:
   title: Mayanode API
   version: 1.98.0
   contact:
-    email: devs@thorchain.org
+    email: devs@mayachain.org
   description: Mayanode REST API.
 
 ########################################################################################
@@ -544,9 +544,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/KeygenMetricsResponse"
 
-  # ------------------------------ thornames ------------------------------
+  # ------------------------------ mayanames ------------------------------
 
-  /mayachain/thorname/{name}:
+  /mayachain/mayaname/{name}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
       - name: name
@@ -556,17 +556,17 @@ paths:
         schema:
           type: string
     get:
-      description: Returns addresses registered to the provided thorname.
-      operationId: thorname
+      description: Returns addresses registered to the provided mayaname.
+      operationId: mayaname
       tags:
-        - Thornames
+        - Mayanames
       responses:
         200:
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ThornameResponse"
+                $ref: "#/components/schemas/MayanameResponse"
 
   # ------------------------------ mimir ------------------------------
 
@@ -734,7 +734,7 @@ components:
     Pool:
       type: object
       required:
-        - balance_rune
+        - balance_cacao
         - balance_asset
         - asset
         - LP_units
@@ -742,10 +742,10 @@ components:
         - status
         - synth_units
         - synth_supply
-        - pending_inbound_rune
+        - pending_inbound_cacao
         - pending_inbound_asset
       properties:
-        balance_rune:
+        balance_cacao:
           type: string
           example: "13460619152985"
         balance_asset:
@@ -777,7 +777,7 @@ components:
           type: string
           description: the total supply of synths for the asset
           example: "0"
-        pending_inbound_rune:
+        pending_inbound_cacao:
           type: string
           example: "464993836"
         pending_inbound_asset:
@@ -811,16 +811,16 @@ components:
       required:
         - asset
         - units
-        - pending_rune
+        - pending_cacao
         - pending_asset
-        - rune_deposit_value
+        - cacao_deposit_value
         - asset_deposit_value
         - withdraw_counter
       properties:
         asset:
           type: string
           example: "BNB.BNB"
-        rune_address:
+        cacao_address:
           type: string
           example: "maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         asset_address:
@@ -837,7 +837,7 @@ components:
         units:
           type: string
           example: "0"
-        pending_rune:
+        pending_cacao:
           type: string
           example: "0"
         pending_asset:
@@ -846,7 +846,7 @@ components:
         pending_tx_Id:
           type: string
           example: "C4C876802xxxxxxxxxxBC408829878446A37011EBBA0C5CAA3DD64A548879CB228"
-        rune_deposit_value:
+        cacao_deposit_value:
           type: string
           example: "0"
         asset_deposit_value:
@@ -1005,7 +1005,7 @@ components:
         - chain
         - last_observed_in
         - last_signed_out
-        - thorchain
+        - mayachain
       properties:
         chain:
           type: string
@@ -1015,7 +1015,7 @@ components:
         last_signed_out:
           type: integer
           format: int64
-        thorchain:
+        mayachain:
           type: integer
           format: int64
 
@@ -1359,7 +1359,7 @@ components:
           type: integer
           format: int64
           example: 7581334
-          description: the thorchain height at which the outbound was finalised
+          description: the mayachain height at which the outbound was finalised
         updated_vault:
           type: boolean
           example: false
@@ -1435,17 +1435,17 @@ components:
     POLResponse:
       type: object
       required:
-        - rune_deposited
-        - rune_withdrawn
+        - cacao_deposited
+        - cacao_withdrawn
         - value
         - pnl
         - current_deposit
       properties:
-        rune_deposited:
+        cacao_deposited:
           type: string
           example: "857134475040"
           description: total amount of RUNE deposited into the pools
-        rune_withdrawn:
+        cacao_withdrawn:
           type: string
           example: "0"
           description: total amount of RUNE withdrawn from the pools
@@ -1643,11 +1643,11 @@ components:
               items:
                 $ref: "#/components/schemas/TssMetric"
 
-    ThornameResponse:
+    MayanameResponse:
       type: array
       items:
         type: object
-        title: Thorname
+        title: Mayaname
         properties:
           name:
             type: string

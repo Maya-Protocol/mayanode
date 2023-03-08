@@ -85,7 +85,7 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	// check pool is now empty
 	pool, err = keeper.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.IsZero(), Equals, true)
+	c.Check(pool.BalanceCacao.IsZero(), Equals, true)
 	remainGas := uint64(37500)
 	c.Check(pool.BalanceAsset.Uint64(), Equals, remainGas) // leave a little behind for gas
 	c.Check(pool.PendingInboundAsset.IsZero(), Equals, true)
@@ -102,7 +102,7 @@ func (s *ThorchainSuite) TestLiquidityProvision(c *C) {
 	// check pool is NOT empty
 	pool, err = keeper.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.Equal(cosmos.NewUint(200*common.One)), Equals, true)
+	c.Check(pool.BalanceCacao.Equal(cosmos.NewUint(200*common.One)), Equals, true)
 	c.Check(pool.BalanceAsset.Equal(cosmos.NewUint(20000000000+remainGas)), Equals, true, Commentf("%d", pool.BalanceAsset.Uint64()))
 	c.Check(pool.LPUnits.IsZero(), Equals, false)
 }
@@ -138,7 +138,7 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(lp1.Units.IsZero(), Equals, true)
 	c.Check(lp1.PendingAsset.Equal(cosmos.NewUint(3*common.One)), Equals, true, Commentf("expected %d, got %d", 100*common.One, lp1.PendingAsset.Uint64()))
-	lp1LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp1.RuneAddress)
+	lp1LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp1.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(lp1LATier, Equals, int64(1))
 
@@ -149,7 +149,7 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(lp2.PendingAsset.Equal(cosmos.NewUint(1*common.One)), Equals, true)
 	c.Check(lp2.Units.IsZero(), Equals, true)
-	lp2LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp2.RuneAddress)
+	lp2LATier, err := keeper.GetLiquidityAuctionTier(ctx, lp2.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(lp2LATier, Equals, int64(3))
 
@@ -177,13 +177,13 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(lp2.PendingAsset.Uint64(), Equals, uint64(7*common.One))
 	c.Check(lp2.Units.IsZero(), Equals, true)
-	lp2LATier, err = keeper.GetLiquidityAuctionTier(ctx, lp2.RuneAddress)
+	lp2LATier, err = keeper.GetLiquidityAuctionTier(ctx, lp2.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(lp2LATier, Equals, int64(2))
 
 	pool, err = keeper.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.IsZero(), Equals, true)
+	c.Check(pool.BalanceCacao.IsZero(), Equals, true)
 	c.Check(pool.PendingInboundAsset.Uint64(), Equals, uint64(10*common.One)) // leave a little behind for gas
 	c.Assert(pool.LPUnits.IsZero(), Equals, true)
 
@@ -195,7 +195,7 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 
 	pool, err = keeper.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(1000000*common.One))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(1000000*common.One))
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(1000000*common.One))
 
 	lp1, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, user1rune)
@@ -223,7 +223,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 		TransactionFeeRate: 37500,
 	}), IsNil)
 	c.Assert(mgr.Keeper().SetPool(ctx, Pool{
-		BalanceRune:  cosmos.NewUint(common.One),
+		BalanceCacao: cosmos.NewUint(common.One),
 		BalanceAsset: cosmos.NewUint(common.One),
 		Asset:        common.BNBAsset,
 		LPUnits:      cosmos.NewUint(common.One),
@@ -483,9 +483,9 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		ygg.PubKey = na.PubKeySet.Secp256k1
 		ygg.Type = YggdrasilVault
 		ygg.AddFunds(common.Coins{
-			common.NewCoin(common.BaseAsset(), bnbPool.BalanceRune.QuoUint64(uint64(bonderCount))),
+			common.NewCoin(common.BaseAsset(), bnbPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
 			common.NewCoin(common.BNBAsset, bnbPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-			common.NewCoin(common.BaseAsset(), boltPool.BalanceRune.QuoUint64(uint64(bonderCount))),
+			common.NewCoin(common.BaseAsset(), boltPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
 			common.NewCoin(boltAsset, boltPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
 			common.NewCoin(common.ETHAsset, ethPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
 		})
@@ -635,9 +635,9 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 		ygg.PubKey = na.PubKeySet.Secp256k1
 		ygg.Type = YggdrasilVault
 		ygg.AddFunds(common.Coins{
-			common.NewCoin(common.BaseAsset(), bnbPool.BalanceRune.QuoUint64(uint64(bonderCount))),
+			common.NewCoin(common.BaseAsset(), bnbPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
 			common.NewCoin(common.BNBAsset, bnbPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-			common.NewCoin(common.BaseAsset(), boltPool.BalanceRune.QuoUint64(uint64(bonderCount))),
+			common.NewCoin(common.BaseAsset(), boltPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
 			common.NewCoin(boltAsset, boltPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
 		})
 		c.Assert(mgr.Keeper().SetVault(ctx, ygg), IsNil)

@@ -351,7 +351,7 @@ func (vm *NetworkMgrV96) EndBlock(ctx cosmos.Context, mgr Manager) error {
 								return fmt.Errorf("fail to transfer RUNE from reserve to asgard,err:%w", err)
 							}
 						}
-						p.BalanceRune = p.BalanceRune.Add(runeAmt)
+						p.BalanceCacao = p.BalanceCacao.Add(runeAmt)
 						p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
 						if err := vm.k.SetPool(ctx, p); err != nil {
 							return fmt.Errorf("fail to save pool: %w", err)
@@ -497,7 +497,7 @@ func (mv *NetworkMgrV96) fetchPOLPools(ctx cosmos.Context, mgr Manager) Pools {
 			continue
 		}
 
-		if pool.BalanceRune.IsZero() {
+		if pool.BalanceCacao.IsZero() {
 			continue
 		}
 
@@ -547,7 +547,7 @@ func (vm *NetworkMgrV96) addPOLLiquidity(
 	if move.GT(maxMovement) {
 		move = maxMovement
 	}
-	runeAmt := common.GetSafeShare(move, cosmos.NewUint(10_000), pool.BalanceRune)
+	runeAmt := common.GetSafeShare(move, cosmos.NewUint(10_000), pool.BalanceCacao)
 	if runeAmt.IsZero() {
 		return nil
 	}
@@ -597,11 +597,11 @@ func (vm *NetworkMgrV96) removePOLLiquidity(
 	if move.GT(maxMovement) {
 		move = maxMovement
 	}
-	runeAmt := common.GetSafeShare(move, cosmos.NewUint(10_000), pool.BalanceRune)
+	runeAmt := common.GetSafeShare(move, cosmos.NewUint(10_000), pool.BalanceCacao)
 	if runeAmt.IsZero() {
 		return nil
 	}
-	lpRune := common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceRune).MulUint64(2)
+	lpRune := common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceCacao).MulUint64(2)
 	basisPts := common.GetSafeShare(runeAmt, lpRune, cosmos.NewUint(10_000))
 
 	coins := common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.OneUint()))
@@ -950,14 +950,14 @@ func (vm *NetworkMgrV96) withdrawLiquidity(ctx cosmos.Context, pool Pool, na Nod
 			vm.k.RemoveLiquidityProvider(ctx, lp)
 			continue
 		}
-		if lp.Units.IsZero() && lp.PendingAsset.IsZero() && lp.PendingRune.IsZero() {
+		if lp.Units.IsZero() && lp.PendingAsset.IsZero() && lp.PendingCacao.IsZero() {
 			vm.k.RemoveLiquidityProvider(ctx, lp)
 			continue
 		}
 		var withdrawAddr common.Address
 		withdrawAsset := common.EmptyAsset
-		if !lp.RuneAddress.IsEmpty() {
-			withdrawAddr = lp.RuneAddress
+		if !lp.CacaoAddress.IsEmpty() {
+			withdrawAddr = lp.CacaoAddress
 			// if liquidity provider only add RUNE , then asset address will be empty
 			if lp.AssetAddress.IsEmpty() {
 				withdrawAsset = common.BaseAsset()
@@ -978,7 +978,7 @@ func (vm *NetworkMgrV96) withdrawLiquidity(ctx cosmos.Context, pool Pool, na Nod
 
 		_, err := handler(ctx, withdrawMsg)
 		if err != nil {
-			ctx.Logger().Error("fail to withdraw, remove LP", "liquidity provider", lp.RuneAddress, "asset address", lp.AssetAddress, "error", err)
+			ctx.Logger().Error("fail to withdraw, remove LP", "liquidity provider", lp.CacaoAddress, "asset address", lp.AssetAddress, "error", err)
 			// in a ragnarok scenario , try best to withdraw it  ,
 			// if an LP failed to withdraw most likely it is due to not enough asset to pay for gas fee, then let's remove the LP record
 			// write a log first , so we can grep the log to deal with it manually
@@ -1106,8 +1106,8 @@ func (vm *NetworkMgrV96) getTotalProvidedLiquidityRune(ctx cosmos.Context) (Pool
 		if pool.Asset.IsNative() {
 			continue
 		}
-		if !pool.BalanceRune.IsZero() {
-			totalProvidedLiquidity = totalProvidedLiquidity.Add(pool.BalanceRune)
+		if !pool.BalanceCacao.IsZero() {
+			totalProvidedLiquidity = totalProvidedLiquidity.Add(pool.BalanceCacao)
 			pools = append(pools, pool)
 		}
 	}
@@ -1136,7 +1136,7 @@ func (vm *NetworkMgrV96) payPoolRewards(ctx cosmos.Context, poolRewards []cosmos
 		if reward.IsZero() {
 			continue
 		}
-		pools[i].BalanceRune = pools[i].BalanceRune.Add(reward)
+		pools[i].BalanceCacao = pools[i].BalanceCacao.Add(reward)
 		if err := vm.k.SetPool(ctx, pools[i]); err != nil {
 			return fmt.Errorf("fail to set pool: %w", err)
 		}
@@ -1218,7 +1218,7 @@ func (vm *NetworkMgrV96) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools
 		if err != nil {
 			return poolAmts, fmt.Errorf("fail to get liquidity fees for pool(%s): %w", pool.Asset, err)
 		}
-		if pool.BalanceRune.IsZero() || poolFees.IsZero() { // Safety checks
+		if pool.BalanceCacao.IsZero() || poolFees.IsZero() { // Safety checks
 			continue
 		}
 		poolDeficit := vm.calcPoolDeficit(lpDeficit, totalLiquidityFees, poolFees)
@@ -1233,10 +1233,10 @@ func (vm *NetworkMgrV96) deductPoolRewardDeficit(ctx cosmos.Context, pools Pools
 				return poolAmts, fmt.Errorf("fail to transfer funds from asgard to reserve: %w", err)
 			}
 		}
-		if poolDeficit.GT(pool.BalanceRune) {
-			poolDeficit = pool.BalanceRune
+		if poolDeficit.GT(pool.BalanceCacao) {
+			poolDeficit = pool.BalanceCacao
 		}
-		pool.BalanceRune = common.SafeSub(pool.BalanceRune, poolDeficit)
+		pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, poolDeficit)
 		if err := vm.k.SetPool(ctx, pool); err != nil {
 			return poolAmts, fmt.Errorf("fail to set pool: %w", err)
 		}
@@ -1305,7 +1305,7 @@ func (vm *NetworkMgrV96) redeemSynthAssetToReserve(ctx cosmos.Context, p Pool) e
 		return nil
 	}
 	runeValue := p.AssetValueInRune(totalSupply)
-	p.BalanceRune = common.SafeSub(p.BalanceRune, runeValue)
+	p.BalanceCacao = common.SafeSub(p.BalanceCacao, runeValue)
 	// Here didn't set synth unit to zero , but `GetTotalSupply` will check pool ragnarok status
 	// when Pool Ragnarok started , then the synth supply will return zero.
 	if err := vm.k.SetPool(ctx, p); err != nil {
@@ -1317,7 +1317,7 @@ func (vm *NetworkMgrV96) redeemSynthAssetToReserve(ctx cosmos.Context, p Pool) e
 	}
 	ctx.Logger().
 		With("synth_supply", totalSupply.String()).
-		With("rune_amount", runeValue).
+		With("cacao_amount", runeValue).
 		Info("sending synth redeem RUNE to Reserve")
 	return nil
 }

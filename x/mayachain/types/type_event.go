@@ -33,7 +33,7 @@ const (
 	SlashPointEventType        = "slash_points"
 	SwapEventType              = "swap"
 	SwitchEventType            = "switch"
-	THORNameEventType          = "thorname"
+	MAYANameEventType          = "mayaname"
 	TSSKeygenMetricEventType   = "tss_keygen"
 	TSSKeysignMetricEventType  = "tss_keysign"
 	WithdrawEventType          = "withdraw"
@@ -46,8 +46,8 @@ type PoolMods []PoolMod
 func NewPoolMod(asset common.Asset, runeAmt cosmos.Uint, runeAdd bool, assetAmt cosmos.Uint, assetAdd bool) PoolMod {
 	return PoolMod{
 		Asset:    asset,
-		RuneAmt:  runeAmt,
-		RuneAdd:  runeAdd,
+		CacaoAmt: runeAmt,
+		CacaoAdd: runeAdd,
 		AssetAmt: assetAmt,
 		AssetAdd: assetAdd,
 	}
@@ -56,14 +56,14 @@ func NewPoolMod(asset common.Asset, runeAmt cosmos.Uint, runeAdd bool, assetAmt 
 // NewEventSwap create a new swap event
 func NewEventSwap(pool common.Asset, swapTarget, fee, swapSlip, liquidityFeeInRune cosmos.Uint, inTx common.Tx, emitAsset common.Coin, synthUnits cosmos.Uint) *EventSwap {
 	return &EventSwap{
-		Pool:               pool,
-		SwapTarget:         swapTarget,
-		SwapSlip:           swapSlip,
-		LiquidityFee:       fee,
-		LiquidityFeeInRune: liquidityFeeInRune,
-		InTx:               inTx,
-		EmitAsset:          emitAsset,
-		SynthUnits:         synthUnits,
+		Pool:                pool,
+		SwapTarget:          swapTarget,
+		SwapSlip:            swapSlip,
+		LiquidityFee:        fee,
+		LiquidityFeeInCacao: liquidityFeeInRune,
+		InTx:                inTx,
+		EmitAsset:           emitAsset,
+		SynthUnits:          synthUnits,
 	}
 }
 
@@ -79,7 +79,7 @@ func (m *EventSwap) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("swap_target", m.SwapTarget.String()),
 		cosmos.NewAttribute("swap_slip", m.SwapSlip.String()),
 		cosmos.NewAttribute("liquidity_fee", m.LiquidityFee.String()),
-		cosmos.NewAttribute("liquidity_fee_in_rune", m.LiquidityFeeInRune.String()),
+		cosmos.NewAttribute("liquidity_fee_in_cacao", m.LiquidityFeeInCacao.String()),
 		cosmos.NewAttribute("emit_asset", m.EmitAsset.String()),
 	)
 	if !m.SynthUnits.IsZero() {
@@ -95,17 +95,17 @@ func NewEventAddLiquidity(pool common.Asset,
 	runeAddress common.Address,
 	runeAmount,
 	assetAmount cosmos.Uint,
-	runeTxID,
+	cacaoTxID,
 	assetTxID common.TxID,
 	assetAddress common.Address,
 ) *EventAddLiquidity {
 	return &EventAddLiquidity{
 		Pool:          pool,
 		ProviderUnits: su,
-		RuneAddress:   runeAddress,
-		RuneAmount:    runeAmount,
+		CacaoAddress:  runeAddress,
+		CacaoAmount:   runeAmount,
 		AssetAmount:   assetAmount,
-		RuneTxID:      runeTxID,
+		RuneTxID:      cacaoTxID,
 		AssetTxID:     assetTxID,
 		AssetAddress:  assetAddress,
 	}
@@ -121,8 +121,8 @@ func (m *EventAddLiquidity) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("pool", m.Pool.String()),
 		cosmos.NewAttribute("liquidity_provider_units", m.ProviderUnits.String()),
-		cosmos.NewAttribute("rune_address", m.RuneAddress.String()),
-		cosmos.NewAttribute("rune_amount", m.RuneAmount.String()),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
 		cosmos.NewAttribute("asset_amount", m.AssetAmount.String()),
 		cosmos.NewAttribute("asset_address", m.AssetAddress.String()),
 	)
@@ -139,7 +139,7 @@ func (m *EventAddLiquidity) Events() (cosmos.Events, error) {
 }
 
 // NewEventWithdraw create a new withdraw event
-func NewEventWithdraw(pool common.Asset, su cosmos.Uint, basisPts int64, asym cosmos.Dec, inTx common.Tx, emitAsset, emitRune, impLoss cosmos.Uint) *EventWithdraw {
+func NewEventWithdraw(pool common.Asset, su cosmos.Uint, basisPts int64, asym cosmos.Dec, inTx common.Tx, emitAsset, emitCacao, impLoss cosmos.Uint) *EventWithdraw {
 	return &EventWithdraw{
 		Pool:              pool,
 		ProviderUnits:     su,
@@ -147,7 +147,7 @@ func NewEventWithdraw(pool common.Asset, su cosmos.Uint, basisPts int64, asym co
 		Asymmetry:         asym,
 		InTx:              inTx,
 		EmitAsset:         emitAsset,
-		EmitRune:          emitRune,
+		EmitCacao:         emitCacao,
 		ImpLossProtection: impLoss,
 	}
 }
@@ -165,7 +165,7 @@ func (m *EventWithdraw) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("basis_points", strconv.FormatInt(m.BasisPoints, 10)),
 		cosmos.NewAttribute("asymmetry", m.Asymmetry.String()),
 		cosmos.NewAttribute("emit_asset", m.EmitAsset.String()),
-		cosmos.NewAttribute("emit_rune", m.EmitRune.String()),
+		cosmos.NewAttribute("emit_cacao", m.EmitCacao.String()),
 		cosmos.NewAttribute("imp_loss_protection", m.ImpLossProtection.String()))
 	evt = evt.AppendAttributes(m.InTx.ToAttributes()...)
 	return cosmos.Events{evt}, nil
@@ -298,7 +298,7 @@ func NewEventGas() *EventGas {
 func (m *EventGas) UpsertGasPool(pool GasPool) {
 	for i, p := range m.Pools {
 		if p.Asset == pool.Asset {
-			m.Pools[i].RuneAmt = p.RuneAmt.Add(pool.RuneAmt)
+			m.Pools[i].CacaoAmt = p.CacaoAmt.Add(pool.CacaoAmt)
 			m.Pools[i].AssetAmt = p.AssetAmt.Add(pool.AssetAmt)
 			return
 		}
@@ -318,7 +318,7 @@ func (m *EventGas) Events() (cosmos.Events, error) {
 		evt := cosmos.NewEvent(m.Type(),
 			cosmos.NewAttribute("asset", item.Asset.String()),
 			cosmos.NewAttribute("asset_amt", item.AssetAmt.String()),
-			cosmos.NewAttribute("rune_amt", item.RuneAmt.String()),
+			cosmos.NewAttribute("cacao_amt", item.CacaoAmt.String()),
 			cosmos.NewAttribute("transaction_count", strconv.FormatInt(item.Count, 10)))
 		events = append(events, evt)
 	}
@@ -476,8 +476,8 @@ func (m *EventErrata) Events() (cosmos.Events, error) {
 		evt := cosmos.NewEvent(m.Type(),
 			cosmos.NewAttribute("in_tx_id", m.TxID.String()),
 			cosmos.NewAttribute("asset", item.Asset.String()),
-			cosmos.NewAttribute("rune_amt", item.RuneAmt.String()),
-			cosmos.NewAttribute("rune_add", strconv.FormatBool(item.RuneAdd)),
+			cosmos.NewAttribute("cacao_amt", item.CacaoAmt.String()),
+			cosmos.NewAttribute("cacao_add", strconv.FormatBool(item.CacaoAdd)),
 			cosmos.NewAttribute("asset_amt", item.AssetAmt.String()),
 			cosmos.NewAttribute("asset_add", strconv.FormatBool(item.AssetAdd)))
 		events = append(events, evt)
@@ -616,8 +616,8 @@ func (m *EventPoolBalanceChanged) Type() string {
 func (m *EventPoolBalanceChanged) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("asset", m.PoolChange.Asset.String()),
-		cosmos.NewAttribute("rune_amt", m.PoolChange.RuneAmt.String()),
-		cosmos.NewAttribute("rune_add", strconv.FormatBool(m.PoolChange.RuneAdd)),
+		cosmos.NewAttribute("cacao_amt", m.PoolChange.CacaoAmt.String()),
+		cosmos.NewAttribute("cacao_add", strconv.FormatBool(m.PoolChange.CacaoAdd)),
 		cosmos.NewAttribute("asset_amt", m.PoolChange.AssetAmt.String()),
 		cosmos.NewAttribute("asset_add", strconv.FormatBool(m.PoolChange.AssetAdd)),
 		cosmos.NewAttribute("reason", m.GetReason()))
@@ -683,17 +683,17 @@ func NewEventPendingLiquidity(pool common.Asset,
 	runeAmount cosmos.Uint,
 	assetAddress common.Address,
 	assetAmount cosmos.Uint,
-	runeTxID,
+	cacaoTxID,
 	assetTxID common.TxID,
 ) *EventPendingLiquidity {
 	return &EventPendingLiquidity{
 		Pool:         pool,
 		PendingType:  ptype,
-		RuneAddress:  runeAddress,
-		RuneAmount:   runeAmount,
+		CacaoAddress: runeAddress,
+		CacaoAmount:  runeAmount,
 		AssetAddress: assetAddress,
 		AssetAmount:  assetAmount,
-		RuneTxID:     runeTxID,
+		RuneTxID:     cacaoTxID,
 		AssetTxID:    assetTxID,
 	}
 }
@@ -708,8 +708,8 @@ func (m *EventPendingLiquidity) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("pool", m.Pool.String()),
 		cosmos.NewAttribute("type", m.PendingType.String()),
-		cosmos.NewAttribute("rune_address", m.RuneAddress.String()),
-		cosmos.NewAttribute("rune_amount", m.RuneAmount.String()),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
 		cosmos.NewAttribute("asset_amount", m.AssetAmount.String()),
 		cosmos.NewAttribute("asset_address", m.AssetAddress.String()),
 	)
@@ -725,9 +725,9 @@ func (m *EventPendingLiquidity) Events() (cosmos.Events, error) {
 	}, nil
 }
 
-// NewEventTHORName create a new instance of EventTHORName
-func NewEventTHORName(name string, chain common.Chain, addr common.Address, reg_fee, fund_amt cosmos.Uint, expire int64, owner cosmos.AccAddress) *EventTHORName {
-	return &EventTHORName{
+// NewEventMAYAName create a new instance of EventMAYAName
+func NewEventMAYAName(name string, chain common.Chain, addr common.Address, reg_fee, fund_amt cosmos.Uint, expire int64, owner cosmos.AccAddress) *EventMAYAName {
+	return &EventMAYAName{
 		Name:            name,
 		Chain:           chain,
 		Address:         addr,
@@ -739,12 +739,12 @@ func NewEventTHORName(name string, chain common.Chain, addr common.Address, reg_
 }
 
 // Type return a string which represent the type of this event
-func (m *EventTHORName) Type() string {
-	return THORNameEventType
+func (m *EventMAYAName) Type() string {
+	return MAYANameEventType
 }
 
 // Events return cosmos sdk events
-func (m *EventTHORName) Events() (cosmos.Events, error) {
+func (m *EventMAYAName) Events() (cosmos.Events, error) {
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("name", strings.ToLower(m.Name)),
 		cosmos.NewAttribute("chain", m.Chain.String()),

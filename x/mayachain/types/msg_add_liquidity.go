@@ -15,8 +15,8 @@ func NewMsgAddLiquidity(tx common.Tx, asset common.Asset, baseAmount, assetAmoun
 		Tx:                   tx,
 		Asset:                asset,
 		AssetAmount:          assetAmount,
-		RuneAmount:           baseAmount,
-		RuneAddress:          runeAddr,
+		CacaoAmount:          baseAmount,
+		CacaoAddress:         runeAddr,
 		AssetAddress:         assetAddr,
 		AffiliateAddress:     affAddr,
 		AffiliateBasisPoints: affPts,
@@ -47,16 +47,16 @@ func (m *MsgAddLiquidity) ValidateBasicV63() error {
 		return cosmos.ErrUnknownRequest("asset cannot be rune")
 	}
 	// test scenario we get two coins, but none are rune, invalid liquidity provider
-	if len(m.Tx.Coins) == 2 && (m.AssetAmount.IsZero() || m.RuneAmount.IsZero()) {
+	if len(m.Tx.Coins) == 2 && (m.AssetAmount.IsZero() || m.CacaoAmount.IsZero()) {
 		return cosmos.ErrUnknownRequest("did not find both coins")
 	}
 	if len(m.Tx.Coins) > 2 {
 		return cosmos.ErrUnknownRequest("not expecting more than two coins in adding liquidity")
 	}
-	if m.RuneAmount.IsZero() && m.AssetAmount.IsZero() {
+	if m.CacaoAmount.IsZero() && m.AssetAmount.IsZero() {
 		return cosmos.ErrUnknownRequest("rune and asset amounts cannot both be empty")
 	}
-	if m.RuneAddress.IsEmpty() && m.AssetAddress.IsEmpty() {
+	if m.CacaoAddress.IsEmpty() && m.AssetAddress.IsEmpty() {
 		return cosmos.ErrUnknownRequest("rune address and asset address cannot be empty")
 	}
 	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {

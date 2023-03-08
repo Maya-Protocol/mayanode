@@ -23,12 +23,12 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/app"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/observer"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/bifrost/signer"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/cmd"
 	tcommon "gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"

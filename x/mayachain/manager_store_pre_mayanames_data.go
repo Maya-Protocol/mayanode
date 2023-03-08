@@ -3,4 +3,4 @@
 
 package mayachain
 
-var preregisterTHORNames = []byte("[]")
+var preregisterMAYANames = []byte("[]")

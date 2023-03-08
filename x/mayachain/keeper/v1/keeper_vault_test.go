@@ -92,7 +92,7 @@ func (s *KeeperVaultSuite) TestVaultSorBySecurity(c *C) {
 	// Create Pools
 	pool1, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	pool1.BalanceRune = pool1.BalanceRune.Add(cosmos.NewUint(common.One * 100))
+	pool1.BalanceCacao = pool1.BalanceCacao.Add(cosmos.NewUint(common.One * 100))
 	pool1.BalanceAsset = pool1.BalanceAsset.Add(cosmos.NewUint(common.One * 100))
 	c.Assert(k.SetPool(ctx, pool1), IsNil)
 

@@ -106,8 +106,8 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryTssKeygenMetric(ctx, path[1:], req, mgr)
 		case q.QueryTssMetrics.Key:
 			return queryTssMetric(ctx, path[1:], req, mgr)
-		case q.QueryTHORName.Key:
-			return queryTHORName(ctx, path[1:], req, mgr)
+		case q.QueryMAYAName.Key:
+			return queryMAYAName(ctx, path[1:], req, mgr)
 		case q.QueryLiquidityAuctionTier.Key:
 			return queryLiquidityAuctionTier(ctx, path[1:], req, mgr)
 		default:
@@ -151,10 +151,10 @@ func queryBalanceModule(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 	return res, nil
 }
 
-func queryTHORName(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	name, err := mgr.Keeper().GetTHORName(ctx, path[0])
+func queryMAYAName(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	name, err := mgr.Keeper().GetMAYAName(ctx, path[0])
 	if err != nil {
-		return nil, ErrInternal(err, "fail to fetch THORName")
+		return nil, ErrInternal(err, "fail to fetch MAYAName")
 	}
 
 	res, err := json.MarshalIndent(name, "", "	")
@@ -419,8 +419,8 @@ func queryPOL(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	}
 	pnl := data.PnL(polValue)
 	result := openapi.POLResponse{
-		RuneDeposited:  data.RuneDeposited.String(),
-		RuneWithdrawn:  data.RuneWithdrawn.String(),
+		CacaoDeposited: data.CacaoDeposited.String(),
+		CacaoWithdrawn: data.CacaoWithdrawn.String(),
 		Value:          polValue.String(),
 		Pnl:            pnl.String(),
 		CurrentDeposit: data.CurrentDeposit().String(),
@@ -927,7 +927,7 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
 
 	p := &openapi.Pool{
-		BalanceRune:         pool.BalanceRune.String(),
+		BalanceCacao:        pool.BalanceCacao.String(),
 		BalanceAsset:        pool.BalanceAsset.String(),
 		Asset:               pool.Asset.String(),
 		LPUnits:             pool.LPUnits.String(),
@@ -936,7 +936,7 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		Decimals:            wrapInt64(pool.Decimals),
 		SynthUnits:          pool.SynthUnits.String(),
 		SynthSupply:         synthSupply.String(),
-		PendingInboundRune:  pool.PendingInboundRune.String(),
+		PendingInboundCacao: pool.PendingInboundCacao.String(),
 		PendingInboundAsset: pool.PendingInboundAsset.String(),
 	}
 
@@ -968,7 +968,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
 
 		p := openapi.Pool{
-			BalanceRune:         pool.BalanceRune.String(),
+			BalanceCacao:        pool.BalanceCacao.String(),
 			BalanceAsset:        pool.BalanceAsset.String(),
 			Asset:               pool.Asset.String(),
 			LPUnits:             pool.LPUnits.String(),
@@ -977,7 +977,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			Decimals:            wrapInt64(pool.Decimals),
 			SynthUnits:          pool.SynthUnits.String(),
 			SynthSupply:         synthSupply.String(),
-			PendingInboundRune:  pool.PendingInboundRune.String(),
+			PendingInboundCacao: pool.PendingInboundCacao.String(),
 			PendingInboundAsset: pool.PendingInboundAsset.String(),
 		}
 		pools = append(pools, p)
@@ -1222,7 +1222,7 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 		for _, tx := range txs.TxArray {
 			if tx.OutHash.IsEmpty() {
-				memo, _ := ParseMemoWithTHORNames(ctx, mgr.Keeper(), tx.Memo)
+				memo, _ := ParseMemoWithMAYANames(ctx, mgr.Keeper(), tx.Memo)
 				if memo.IsInternal() {
 					query.Internal++
 				} else if memo.IsOutbound() {

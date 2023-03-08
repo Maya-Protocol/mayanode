@@ -50,7 +50,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_pool "BNB.BNB" 8
       # 100K cacao of bond
       add_account "$NODE_ADDRESS" cacao 1000000000
-      add_account "$NODE_ADDRESS" maya.maya 100000000000000
+      add_account "$NODE_ADDRESS" maya 100000000000000
       add_lp "BNB.BNB" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
 
       # local cluster accounts for genesis nodes
@@ -93,7 +93,7 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 9000000000000000
-      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya.maya 10000000000
+      add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya 10000000000
       # genesis nodes
       add_account smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq cacao 1000000000
       add_account smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk cacao 1000000000

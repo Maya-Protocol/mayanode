@@ -326,7 +326,7 @@ func (ymgr YggMgrV79) calcTargetYggCoins(pools []Pool, ygg Vault, yggBond, total
 		if pool.Asset.IsNative() {
 			continue
 		}
-		totalLiquidityRune = totalLiquidityRune.Add(pool.BalanceRune)
+		totalLiquidityRune = totalLiquidityRune.Add(pool.BalanceCacao)
 	}
 	if totalLiquidityRune.IsZero() {
 		// if nothing is liquidity provided, no coins should be issued
@@ -359,10 +359,10 @@ func (ymgr YggMgrV79) calcTargetYggCoins(pools []Pool, ygg Vault, yggBond, total
 			continue
 		}
 		// Don't send an asset out to Yggs if the pool has less than PoolDepthForYggFundingMin
-		if pool.BalanceRune.LT(minRuneDepth) {
+		if pool.BalanceCacao.LT(minRuneDepth) {
 			continue
 		}
-		runeAmt := common.GetSafeShare(targetRune, totalLiquidityRune, pool.BalanceRune)
+		runeAmt := common.GetSafeShare(targetRune, totalLiquidityRune, pool.BalanceCacao)
 		assetAmt := common.GetSafeShare(targetRune, totalLiquidityRune, pool.BalanceAsset)
 		// add rune amt (not asset since the two are considered to be equal)
 		// in a single pool X, the value of 1% asset X in RUNE ,equals the 1% RUNE in the same pool

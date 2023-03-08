@@ -47,7 +47,7 @@ func (k *TestErrataTxKeeper) SetPool(_ cosmos.Context, pool Pool) error {
 
 func (k *TestErrataTxKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
 	for _, lp := range k.lps {
-		if lp.RuneAddress.Equals(addr) {
+		if lp.CacaoAddress.Equals(addr) {
 			return lp, k.err
 		}
 	}
@@ -56,7 +56,7 @@ func (k *TestErrataTxKeeper) GetLiquidityProvider(_ cosmos.Context, asset common
 
 func (k *TestErrataTxKeeper) SetLiquidityProvider(_ cosmos.Context, lp LiquidityProvider) {
 	for i, skr := range k.lps {
-		if skr.RuneAddress.Equals(lp.RuneAddress) {
+		if skr.CacaoAddress.Equals(lp.CacaoAddress) {
 			k.lps[i] = lp
 		}
 	}
@@ -113,21 +113,21 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerHappyPath(c *C) {
 		pool: Pool{
 			Asset:        common.BNBAsset,
 			LPUnits:      totalUnits,
-			BalanceRune:  cosmos.NewUint(100 * common.One),
+			BalanceCacao: cosmos.NewUint(100 * common.One),
 			BalanceAsset: cosmos.NewUint(100 * common.One),
 		},
 		lps: LiquidityProviders{
 			{
-				RuneAddress:   addr,
+				CacaoAddress:  addr,
 				LastAddHeight: 5,
 				Units:         totalUnits.QuoUint64(2),
-				PendingRune:   cosmos.ZeroUint(),
+				PendingCacao:  cosmos.ZeroUint(),
 			},
 			{
-				RuneAddress:   GetRandomBNBAddress(),
+				CacaoAddress:  GetRandomBNBAddress(),
 				LastAddHeight: 10,
 				Units:         totalUnits.QuoUint64(2),
-				PendingRune:   cosmos.ZeroUint(),
+				PendingCacao:  cosmos.ZeroUint(),
 			},
 		},
 	}
@@ -137,7 +137,7 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerHappyPath(c *C) {
 	msg := NewMsgErrataTx(txID, common.BNBChain, na.NodeAddress)
 	_, err := handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	c.Check(keeper.pool.BalanceRune.Equal(cosmos.NewUint(70*common.One)), Equals, true)
+	c.Check(keeper.pool.BalanceCacao.Equal(cosmos.NewUint(70*common.One)), Equals, true)
 	c.Check(keeper.pool.BalanceAsset.Equal(cosmos.NewUint(100*common.One)), Equals, true)
 	c.Check(keeper.lps[0].Units.IsZero(), Equals, true, Commentf("%d", keeper.lps[0].Units.Uint64()))
 	c.Check(keeper.lps[0].LastAddHeight, Equals, int64(18))
@@ -413,13 +413,13 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerDifferentError(c *C) {
 					Asset:         common.BTCAsset,
 					AssetAddress:  GetRandomBNBAddress(),
 					LastAddHeight: 1024,
-					RuneAddress:   observedTx.Tx.FromAddress,
+					CacaoAddress:  observedTx.Tx.FromAddress,
 				}
 				helper.SetLiquidityProvider(ctx, lp)
 				helper.failGetLiquidityProvider = true
 				pool := NewPool()
 				pool.Asset = common.BTCAsset
-				pool.BalanceRune = cosmos.NewUint(common.One * 100)
+				pool.BalanceCacao = cosmos.NewUint(common.One * 100)
 				pool.BalanceAsset = cosmos.NewUint(common.One * 100)
 				pool.Status = PoolAvailable
 				c.Assert(helper.Keeper.SetPool(ctx, pool), IsNil)
@@ -449,7 +449,7 @@ func (s *HandlerErrataTxSuite) TestErrataHandlerDifferentError(c *C) {
 				helper.failSetPool = true
 				pool := NewPool()
 				pool.Asset = common.BTCAsset
-				pool.BalanceRune = cosmos.NewUint(common.One * 100)
+				pool.BalanceCacao = cosmos.NewUint(common.One * 100)
 				pool.BalanceAsset = cosmos.NewUint(common.One * 100)
 				pool.Status = PoolAvailable
 				c.Assert(helper.Keeper.SetPool(ctx, pool), IsNil)
@@ -562,7 +562,7 @@ func (*HandlerErrataTxSuite) TestProcessErrortaOutboundTx(c *C) {
 	pool := NewPool()
 	pool.Asset = common.LTCAsset
 	pool.BalanceAsset = cosmos.NewUint(1024 * common.One)
-	pool.BalanceRune = cosmos.NewUint(1024 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(1024 * common.One)
 	pool.Status = PoolAvailable
 	c.Assert(helper.Keeper.SetPool(ctx, pool), IsNil)
 	result, err = handler.processErrataOutboundTx(ctx, *msg)

@@ -401,7 +401,7 @@ func (tos *TxOutStorageV97) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 		runeFee := transactionFeeRune // Fee is the prescribed fee
 
 		// Deduct OutboundTransactionFee from TOI and add to Reserve
-		memo, err := ParseMemoWithTHORNames(ctx, tos.keeper, outputs[i].Memo)
+		memo, err := ParseMemoWithMAYANames(ctx, tos.keeper, outputs[i].Memo)
 		if err == nil && !memo.IsType(TxYggdrasilFund) && !memo.IsType(TxYggdrasilReturn) && !memo.IsType(TxMigrate) && !memo.IsType(TxRagnarok) {
 			if outputs[i].Coin.Asset.IsBase() {
 				if outputs[i].Coin.Amount.LTE(transactionFeeRune) {
@@ -445,8 +445,8 @@ func (tos *TxOutStorageV97) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 					if !isLiquidityAuction(ctx, tos.keeper) {
 						var poolDeduct cosmos.Uint
 						runeFee = pool.RuneDisbursementForAssetAdd(assetFee)
-						if runeFee.GT(pool.BalanceRune) {
-							poolDeduct = pool.BalanceRune
+						if runeFee.GT(pool.BalanceCacao) {
+							poolDeduct = pool.BalanceCacao
 						} else {
 							poolDeduct = runeFee
 						}
@@ -454,7 +454,7 @@ func (tos *TxOutStorageV97) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 						if !outputs[i].Coin.Asset.IsSyntheticAsset() {
 							pool.BalanceAsset = pool.BalanceAsset.Add(assetFee) // Add Asset fee to Pool
 						}
-						pool.BalanceRune = common.SafeSub(pool.BalanceRune, poolDeduct) // Deduct Rune from Pool
+						pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, poolDeduct) // Deduct Rune from Pool
 						fee := common.NewFee(common.Coins{common.NewCoin(outputs[i].Coin.Asset, assetFee)}, poolDeduct)
 						feeEvents = append(feeEvents, NewEventFee(outputs[i].InHash, fee, cosmos.ZeroUint()))
 					}
@@ -489,7 +489,7 @@ func (tos *TxOutStorageV97) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 				if inboundVoter.Tx.IsEmpty() {
 					continue
 				}
-				inboundMemo, err := ParseMemoWithTHORNames(ctx, tos.keeper, inboundVoter.Tx.Tx.Memo)
+				inboundMemo, err := ParseMemoWithMAYANames(ctx, tos.keeper, inboundVoter.Tx.Tx.Memo)
 				if err != nil {
 					ctx.Logger().Error("fail to parse inbound transaction memo", "error", err)
 					continue

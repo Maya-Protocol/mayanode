@@ -23,12 +23,12 @@ import (
 	txType "gitlab.com/thorchain/binance-sdk/types/tx"
 	. "gopkg.in/check.v1"
 
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -114,7 +114,7 @@ func (s *ObserverSuite) NewMockBinanceInstance(c *C, jsonData string) {
 		HTTPRequestReadTimeout:     httpRequestTimeout,
 		HTTPRequestWriteTimeout:    httpRequestTimeout,
 		MaxHTTPRequestRetry:        10,
-		StartBlockHeight:           1, // avoids querying thorchain for block height
+		StartBlockHeight:           1, // avoids querying mayachain for block height
 		EnforceBlockHeight:         true,
 	}}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
@@ -147,19 +147,19 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/lastblock/BNB") {
-			_, err := rw.Write([]byte(`[{ "chain": "BNB", "lastobservedin": 0, "lastsignedout": 0, "thorchain": 0 }]`))
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock/BNB") {
+			_, err := rw.Write([]byte(`[{ "chain": "BNB", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/lastblock") {
-			_, err := rw.Write([]byte(`[{ "chain": "BASEChain", "lastobservedin": 0, "lastsignedout": 0, "thorchain": 0 }]`))
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock") {
+			_, err := rw.Write([]byte(`[{ "chain": "BASEChain", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/auth/accounts/") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "0", "result": { "value": { "account_number": "0", "sequence": "0" } } } |`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/vaults/pubkeys") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/vaults/pubkeys") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["tmayapub1addwnpepq2jgpsw2lalzuk7sgtmyakj7l6890f5cfpwjyfp8k4y4t7cw2vk8vvgpt43"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2"] } }`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/keysign") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/keysign") {
 			_, err := rw.Write([]byte(`{"chains":{}}`))
 			c.Assert(err, IsNil)
 		} else if strings.HasSuffix(req.RequestURI, "/signers") {
@@ -170,7 +170,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 ]`))
 			c.Assert(err, IsNil)
 
-		} else if req.RequestURI == "/thorchain/thorname/all-good" {
+		} else if req.RequestURI == "/mayachain/mayaname/all-good" {
 			_, err := rw.Write([]byte(`{
 				"name": "all-good",
 				"expire_block_height": 10000,
@@ -180,10 +180,10 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 				]
 			}`))
 			c.Assert(err, IsNil)
-		} else if req.RequestURI == "/thorchain/thorname/unknown" {
+		} else if req.RequestURI == "/mayachain/mayaname/unknown" {
 			_, err := rw.Write([]byte(`{"error": "internal"}`))
 			c.Assert(err, IsNil)
-		} else if req.RequestURI == "/thorchain/thorname/bnb-memo" {
+		} else if req.RequestURI == "/mayachain/mayaname/bnb-memo" {
 			_, err := rw.Write([]byte(`{
 				"name": "bnb-memo",
 				"expire_block_height": 10000,
@@ -204,7 +204,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 
 	s.thordir = filepath.Join(os.TempDir(), ns, ".thorcli")
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       server.Listener.Addr().String(),
 		ChainRPC:        server.Listener.Addr().String(),
 		SignerName:      "bob",
@@ -273,7 +273,7 @@ func (s *ObserverSuite) TestProcess(c *C) {
 	err = obs.Start()
 	c.Assert(err, IsNil)
 	time.Sleep(time.Second * 2)
-	metric, err := s.m.GetCounterVec(metrics.ObserverError).GetMetricWithLabelValues("fail_to_send_to_thorchain", "1")
+	metric, err := s.m.GetCounterVec(metrics.ObserverError).GetMetricWithLabelValues("fail_to_send_to_mayachain", "1")
 	c.Assert(err, IsNil)
 	c.Check(int(testutil.ToFloat64(metric)), Equals, 0)
 
@@ -294,7 +294,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 	obs, err := NewObserver(pubkeyMgr, nil, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
 	c.Assert(obs, NotNil)
 	c.Assert(err, IsNil)
-	c.Assert(obs.sendErrataTxToThorchain(25, thorchain.GetRandomTxHash(), common.BNBChain), IsNil)
+	c.Assert(obs.sendErrataTxToMayachain(25, mayachain.GetRandomTxHash(), common.BNBChain), IsNil)
 }
 
 func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
@@ -312,13 +312,13 @@ func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 0)
@@ -328,14 +328,14 @@ func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
 		{
 			BlockHeight: 1024,
 			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:" + thorchain.GetRandomBNBAddress().String(),
+			Memo:        "swap:BNB.RUNE-67C:" + mayachain.GetRandomBNBAddress().String(),
 			Sender:      "tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			To:          thorchain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 0)
@@ -346,13 +346,13 @@ func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 0)
@@ -363,81 +363,81 @@ func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 1)
 
-	// thorname resolves to a good bnb address, should pass filter
+	// mayaname resolves to a good bnb address, should pass filter
 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
 		{
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C:all-good",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 1)
 
-	// thorname is not known, should pass filter
+	// mayaname is not known, should pass filter
 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
 		{
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C:unknown",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 1)
 
-	// thorname resolves to a bnb addr that requires a memo, should be filtered
+	// mayaname resolves to a bnb addr that requires a memo, should be filtered
 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
 		{
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.LOK-3C0:bnb-memo",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 0)
 
-	// thorname resolves to a bnb addr that requires a memo, should be filtered
+	// mayaname resolves to a bnb addr that requires a memo, should be filtered
 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
 		{
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "ADD:BNB.BNB:bnb-memo",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 0)
@@ -451,13 +451,13 @@ func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
 			BlockHeight: 1024,
 			Tx:          "tx1",
 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      thorchain.GetRandomBNBAddress().String(),
-			To:          thorchain.GetRandomBNBAddress().String(),
+			Sender:      mayachain.GetRandomBNBAddress().String(),
+			To:          mayachain.GetRandomBNBAddress().String(),
 			Coins: common.Coins{
 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
 			},
 			Gas:                 nil,
-			ObservedVaultPubKey: thorchain.GetRandomPubKey(),
+			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
 		},
 	})
 	c.Assert(result, HasLen, 1)

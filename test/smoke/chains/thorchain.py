@@ -116,7 +116,7 @@ class MockThorchain(HttpClient):
         Get THOR balance for an address
         """
         if "VAULT" == get_alias("MAYA", address):
-            balance = self.fetch("/thorchain/balance/module/asgard")
+            balance = self.fetch("/mayachain/balance/module/asgard")
             for coin in balance:
                 if coin["denom"] == asset.get_symbol().lower():
                     return int(coin["amount"])

@@ -31,13 +31,13 @@ func (KeeperNetworkSuite) TestPOL(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	pol, err := k.GetPOL(ctx)
 	c.Check(err, IsNil)
-	c.Check(pol.RuneDeposited.Equal(cosmos.ZeroUint()), Equals, true)
+	c.Check(pol.CacaoDeposited.Equal(cosmos.ZeroUint()), Equals, true)
 
-	pol.RuneDeposited = cosmos.NewUint(common.One * 100)
+	pol.CacaoDeposited = cosmos.NewUint(common.One * 100)
 	err1 := k.SetPOL(ctx, pol)
 	c.Assert(err1, IsNil)
 
 	pol2, err2 := k.GetPOL(ctx)
 	c.Check(err2, IsNil)
-	c.Check(pol2.RuneDeposited.Uint64(), Equals, uint64(100*common.One))
+	c.Check(pol2.CacaoDeposited.Uint64(), Equals, uint64(100*common.One))
 }

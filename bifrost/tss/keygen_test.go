@@ -28,7 +28,7 @@ type KeyGenTestSuite struct{}
 var _ = Suite(&KeyGenTestSuite{})
 
 func (*KeyGenTestSuite) SetUpSuite(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 }
 
 const (

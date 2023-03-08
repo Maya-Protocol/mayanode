@@ -9,8 +9,8 @@ import (
 	"github.com/syndtr/goleveldb/leveldb/storage"
 	. "gopkg.in/check.v1"
 
-	evmtypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	evmtypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
 )
 
 // PrefixTxStorage declares prefix to use in leveldb to avoid conflicts

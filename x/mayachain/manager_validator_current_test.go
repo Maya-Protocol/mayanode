@@ -589,7 +589,7 @@ func (vts *ValidatorMgrV95TestSuite) TestWeightedBondReward(c *C) {
 	pool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	pool.LPUnits = cosmos.NewUint(7)
-	pool.BalanceRune = cosmos.NewUint(7 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(7 * common.One)
 	pool.Asset = common.BNBAsset
 	err = mgr.Keeper().SetPool(ctx, pool)
 	c.Assert(err, IsNil)

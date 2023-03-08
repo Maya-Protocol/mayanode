@@ -202,7 +202,7 @@ func (k *TestObservedTxOutHandleKeeper) CalcNodeLiquidityBond(_ cosmos.Context, 
 
 func (k *TestObservedTxOutHandleKeeper) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
 	for _, lp := range lps {
-		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+		if lp.CacaoAddress.Equals(k.lp.CacaoAddress) {
 			k.lp = lp
 			return
 		}
@@ -242,7 +242,7 @@ func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 		txInVoter: NewObservedTxVoter(txInHash, make(ObservedTxs, 0)),
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200_000),
+			BalanceCacao: cosmos.NewUint(200_000),
 			BalanceAsset: cosmos.NewUint(300_000),
 		},
 		yggExists: true,
@@ -343,7 +343,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleFailedTransaction(c *C) {
 		txInVoter: NewObservedTxVoter(txInHash, make(ObservedTxs, 0)),
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(200_000),
+			BalanceCacao: cosmos.NewUint(200_000),
 			BalanceAsset: cosmos.NewUint(300_000),
 		},
 		yggExists: true,
@@ -445,13 +445,13 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        lpUnits,
-			RuneAddress:  common.Address(na.BondAddress.String()),
+			CacaoAddress: common.Address(na.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 		voter: NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
 		pool: Pool{
 			Asset:        common.BNBAsset,
-			BalanceRune:  cosmos.NewUint(1000 * common.One),
+			BalanceCacao: cosmos.NewUint(1000 * common.One),
 			BalanceAsset: cosmos.NewUint(1000 * common.One),
 			LPUnits:      cosmos.NewUint(1000 * common.One),
 			Status:       PoolAvailable,
@@ -556,7 +556,7 @@ func setupAnObservedTxOut(ctx cosmos.Context, helper *HandlerObservedTxOutTestHe
 	c.Assert(helper.SetVault(ctx, vault), IsNil)
 	p := NewPool()
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(100 * common.One)
+	p.BalanceCacao = cosmos.NewUint(100 * common.One)
 	p.BalanceAsset = cosmos.NewUint(100 * common.One)
 	p.Status = PoolAvailable
 	c.Assert(helper.Keeper.SetPool(ctx, p), IsNil)

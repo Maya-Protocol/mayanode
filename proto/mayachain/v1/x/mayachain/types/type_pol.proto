@@ -6,6 +6,6 @@ option go_package = "gitlab.com/mayachain/mayanode/x/mayachain/types";
 import "gogoproto/gogo.proto";
 
 message ProtocolOwnedLiquidity {
-  string rune_deposited = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
-  string rune_withdrawn = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string cacao_deposited = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string cacao_withdrawn = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }

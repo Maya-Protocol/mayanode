@@ -14,11 +14,11 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/constants"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
@@ -42,7 +42,7 @@ type Observer struct {
 	globalSolvencyQueue chan types.Solvency
 	m                   *metrics.Metrics
 	errCounter          *prometheus.CounterVec
-	thorchainBridge     *mayaclient.MayachainBridge
+	mayachainBridge     *mayaclient.MayachainBridge
 	storage             *ObserverStorage
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr
 }
@@ -73,7 +73,7 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 		globalErrataQueue:   make(chan types.ErrataBlock),
 		globalSolvencyQueue: make(chan types.Solvency),
 		errCounter:          m.GetCounterVec(metrics.ObserverError),
-		thorchainBridge:     thorchainBridge,
+		mayachainBridge:     thorchainBridge,
 		storage:             storage,
 		tssKeysignMetricMgr: tssKeysignMetricMgr,
 	}, nil
@@ -330,18 +330,18 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 // given that Bifrost have to filter out those txes
 // the logic has to be here as BASEChain is chain agnostic , customer can swap from BTC/ETH to BNB
 func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInItem) (txs []types.TxInItem) {
-	// finds the destination address, and supports THORNames
+	// finds the destination address, and supports MAYANames
 	fetchAddr := func(memo string, bridge *mayaclient.MayachainBridge) common.Address {
 		m, err := mem.ParseMemo(common.LatestVersion, memo)
 		if err != nil {
 			o.logger.Error().Err(err).Msgf("Unable to parse memo: %s", memo)
-			// don't return yet, in case a thorname destination caused the error
+			// don't return yet, in case a mayaname destination caused the error
 		}
 		if !m.GetDestination().IsEmpty() {
 			return m.GetDestination()
 		}
 
-		// could not find an address, check THORNames
+		// could not find an address, check MAYANames
 		var raw string
 		parts := strings.Split(memo, ":")
 		switch m.(type) {
@@ -357,7 +357,7 @@ func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInI
 		if len(raw) == 0 {
 			return common.NoAddress
 		}
-		name, _ := bridge.GetTHORName(raw)
+		name, _ := bridge.GetMAYAName(raw)
 		return name.GetAlias(common.BNBChain)
 	}
 
@@ -368,7 +368,7 @@ func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInI
 	}
 	for _, txInItem := range items {
 		var addressesToCheck []string
-		addr := fetchAddr(txInItem.Memo, o.thorchainBridge)
+		addr := fetchAddr(txInItem.Memo, o.mayachainBridge)
 		if !addr.IsEmpty() && addr.IsChain(common.BNBChain) {
 			addressesToCheck = append(addressesToCheck, addr.String())
 		}
@@ -408,7 +408,7 @@ func (o *Observer) processErrataTx() {
 			o.filterErrataTx(errataBlock)
 			o.logger.Info().Msgf("Received a errata block %+v from the Thorchain", errataBlock.Height)
 			for _, errataTx := range errataBlock.Txs {
-				if err := o.sendErrataTxToThorchain(errataBlock.Height, errataTx.TxID, errataTx.Chain); err != nil {
+				if err := o.sendErrataTxToMayachain(errataBlock.Height, errataTx.TxID, errataTx.Chain); err != nil {
 					o.errCounter.WithLabelValues("fail_to_broadcast_errata_tx", "").Inc()
 					o.logger.Error().Err(err).Msg("fail to broadcast errata tx")
 				}
@@ -441,10 +441,10 @@ func (o *Observer) filterErrataTx(block types.ErrataBlock) {
 	}
 }
 
-func (o *Observer) sendErrataTxToThorchain(height int64, txID common.TxID, chain common.Chain) error {
-	errataMsg := o.thorchainBridge.GetErrataMsg(txID, chain)
+func (o *Observer) sendErrataTxToMayachain(height int64, txID common.TxID, chain common.Chain) error {
+	errataMsg := o.mayachainBridge.GetErrataMsg(txID, chain)
 	strHeight := strconv.FormatInt(height, 10)
-	txID, err := o.thorchainBridge.Broadcast(errataMsg)
+	txID, err := o.mayachainBridge.Broadcast(errataMsg)
 	if err != nil {
 		o.errCounter.WithLabelValues("fail_to_send_to_thorchain", strHeight).Inc()
 		return fmt.Errorf("fail to send the tx to thorchain: %w", err)
@@ -454,7 +454,7 @@ func (o *Observer) sendErrataTxToThorchain(height int64, txID common.TxID, chain
 }
 
 func (o *Observer) sendSolvencyToThorchain(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) error {
-	nodeStatus, err := o.thorchainBridge.FetchNodeStatus()
+	nodeStatus, err := o.mayachainBridge.FetchNodeStatus()
 	if err != nil {
 		return fmt.Errorf("failed to get node status: %w", err)
 	}
@@ -463,14 +463,14 @@ func (o *Observer) sendSolvencyToThorchain(height int64, chain common.Chain, pub
 		return nil
 	}
 
-	msg := o.thorchainBridge.GetSolvencyMsg(height, chain, pubKey, coins)
+	msg := o.mayachainBridge.GetSolvencyMsg(height, chain, pubKey, coins)
 	if msg == nil {
 		return fmt.Errorf("fail to create solvency message")
 	}
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
-	txID, err := o.thorchainBridge.Broadcast(msg)
+	txID, err := o.mayachainBridge.Broadcast(msg)
 	if err != nil {
 		strHeight := strconv.FormatInt(height, 10)
 		o.errCounter.WithLabelValues("fail_to_send_to_thorchain", strHeight).Inc()
@@ -481,7 +481,7 @@ func (o *Observer) sendSolvencyToThorchain(height int64, chain common.Chain, pub
 }
 
 func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
-	nodeStatus, err := o.thorchainBridge.FetchNodeStatus()
+	nodeStatus, err := o.mayachainBridge.FetchNodeStatus()
 	if err != nil {
 		return fmt.Errorf("failed to get node status: %w", err)
 	}
@@ -498,7 +498,7 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 		o.logger.Debug().Msg("No txs to send")
 	}
 
-	msgs, err := o.thorchainBridge.GetObservationsStdTx(txs)
+	msgs, err := o.mayachainBridge.GetObservationsStdTx(txs)
 	if err != nil {
 		return fmt.Errorf("fail to sign the tx: %w", err)
 	}
@@ -509,7 +509,7 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	bf := backoff.NewExponentialBackOff()
 	bf.MaxElapsedTime = constants.MayachainBlockTime
 	return backoff.Retry(func() error {
-		txID, err := o.thorchainBridge.Broadcast(msgs...)
+		txID, err := o.mayachainBridge.Broadcast(msgs...)
 		if err != nil {
 			return fmt.Errorf("fail to send the tx to thorchain: %w", err)
 		}

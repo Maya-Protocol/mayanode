@@ -322,7 +322,7 @@ func (s *QuerierSuite) TestQueryLiquidityProviders(c *C) {
 	c.Assert(err, IsNil)
 	s.k.SetLiquidityProvider(s.ctx, LiquidityProvider{
 		Asset:              common.BNBAsset,
-		RuneAddress:        GetRandomBNBAddress(),
+		CacaoAddress:       GetRandomBNBAddress(),
 		AssetAddress:       GetRandomBNBAddress(),
 		LastAddHeight:      1024,
 		LastWithdrawHeight: 0,
@@ -788,7 +788,7 @@ func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 	address := GetRandomBaseAddress()
 	lp := types.LiquidityProvider{
 		Asset:                     common.BNBAsset,
-		RuneAddress:               address,
+		CacaoAddress:              address,
 		AssetAddress:              GetRandomBNBAddress(),
 		Units:                     cosmos.NewUint(100000),
 		WithdrawCounter:           cosmos.NewUint(0),
@@ -813,7 +813,7 @@ func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 	c.Assert(json.Unmarshal(result, &returnLATier), IsNil)
 	c.Assert(lp.Asset.Equals(common.BNBAsset), Equals, true)
 	c.Assert(int64(0), Equals, returnLATier.Tier)
-	c.Assert(lp.RuneAddress, Equals, returnLATier.Address)
+	c.Assert(lp.CacaoAddress, Equals, returnLATier.Address)
 	c.Assert(lp.WithdrawCounter.Uint64(), Equals, returnLATier.LiquidityProvider.WithdrawCounter.Uint64())
 	c.Assert(lp.LastWithdrawCounterHeight, Equals, returnLATier.LiquidityProvider.LastWithdrawCounterHeight)
 	c.Assert(lp.Units.Uint64(), Equals, returnLATier.LiquidityProvider.Units.Uint64())
@@ -823,7 +823,7 @@ func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 	s.k.SetMimir(s.ctx, constants.LiquidityAuction.String(), 20)
 	lp = types.LiquidityProvider{
 		Asset:                     common.BNBAsset,
-		RuneAddress:               address,
+		CacaoAddress:              address,
 		AssetAddress:              GetRandomBNBAddress(),
 		Units:                     cosmos.NewUint(100000),
 		WithdrawCounter:           cosmos.NewUint(15),
@@ -844,7 +844,7 @@ func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 	c.Assert(json.Unmarshal(result, &returnLATier), IsNil)
 	c.Assert(lp.Asset.Equals(common.BNBAsset), Equals, true)
 	c.Assert(int64(1), Equals, returnLATier.Tier)
-	c.Assert(lp.RuneAddress, Equals, returnLATier.Address)
+	c.Assert(lp.CacaoAddress, Equals, returnLATier.Address)
 	c.Assert(lp.WithdrawCounter.Uint64(), Equals, returnLATier.LiquidityProvider.WithdrawCounter.Uint64())
 	c.Assert(lp.LastWithdrawCounterHeight, Equals, returnLATier.LiquidityProvider.LastWithdrawCounterHeight)
 	c.Assert(lp.Units.Uint64(), Equals, returnLATier.LiquidityProvider.Units.Uint64())

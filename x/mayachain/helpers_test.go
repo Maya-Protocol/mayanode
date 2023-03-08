@@ -120,14 +120,14 @@ func (k *TestHelpersKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccou
 func (k *TestRefundBondKeeper) CalcLPLiquidityBond(_ cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	var lp LiquidityProvider
 	switch addr.String() {
-	case k.lp.RuneAddress.String():
+	case k.lp.CacaoAddress.String():
 		lp = k.lp
 	case addr.String():
 		lp = k.polLP
 	default:
 		lp = k.lp
 	}
-	baseValue := common.GetSafeShare(lp.Units, k.pool.LPUnits, k.pool.BalanceRune)
+	baseValue := common.GetSafeShare(lp.Units, k.pool.LPUnits, k.pool.BalanceCacao)
 	baseValue = baseValue.Add(k.pool.AssetValueInRune(common.GetSafeShare(lp.Units, k.pool.LPUnits, k.pool.BalanceAsset)))
 	return baseValue, nil
 }
@@ -138,10 +138,10 @@ func (k *TestRefundBondKeeper) SetLiquidityProvider(_ cosmos.Context, lp Liquidi
 
 func (k *TestRefundBondKeeper) SetLiquidityProviders(_ cosmos.Context, lps LiquidityProviders) {
 	for _, lp := range lps {
-		switch lp.RuneAddress.String() {
-		case k.lp.RuneAddress.String():
+		switch lp.CacaoAddress.String() {
+		case k.lp.CacaoAddress.String():
 			k.lp = lp
-		case k.polLP.RuneAddress.String():
+		case k.polLP.CacaoAddress.String():
 			k.polLP = lp
 		default:
 			k.lp = lp
@@ -151,9 +151,9 @@ func (k *TestRefundBondKeeper) SetLiquidityProviders(_ cosmos.Context, lps Liqui
 
 func (k *TestRefundBondKeeper) GetLiquidityProvider(_ cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
 	switch addr.String() {
-	case k.lp.RuneAddress.String():
+	case k.lp.CacaoAddress.String():
 		return k.lp, nil
-	case k.polLP.RuneAddress.String():
+	case k.polLP.CacaoAddress.String():
 		return k.polLP, nil
 	default:
 		return k.lp, nil
@@ -165,7 +165,7 @@ func (k *TestRefundBondKeeper) GetLiquidityProviderByAssets(_ cosmos.Context, as
 }
 
 func (k *TestRefundBondKeeper) GetModuleAddress(module string) (common.Address, error) {
-	return k.polLP.RuneAddress, nil
+	return k.polLP.CacaoAddress, nil
 }
 
 func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
@@ -182,7 +182,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	c.Assert(subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), mgr), IsNil)
 	poolBNB := NewPool()
 	poolBNB.Asset = common.BNBAsset
-	poolBNB.BalanceRune = cosmos.NewUint(100 * common.One)
+	poolBNB.BalanceCacao = cosmos.NewUint(100 * common.One)
 	poolBNB.BalanceAsset = cosmos.NewUint(100 * common.One)
 	poolBNB.LPUnits = cosmos.NewUint(100 * common.One)
 	poolBNB.Status = PoolAvailable
@@ -192,7 +192,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	tCanAsset, err := common.NewAsset("BNB.TCAN-014")
 	c.Assert(err, IsNil)
 	poolTCAN.Asset = tCanAsset
-	poolTCAN.BalanceRune = cosmos.NewUint(200 * common.One)
+	poolTCAN.BalanceCacao = cosmos.NewUint(200 * common.One)
 	poolTCAN.BalanceAsset = cosmos.NewUint(200 * common.One)
 	poolTCAN.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, poolTCAN), IsNil)
@@ -200,7 +200,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	poolBTC := NewPool()
 	poolBTC.Asset = common.BTCAsset
 	poolBTC.BalanceAsset = cosmos.NewUint(300 * common.One)
-	poolBTC.BalanceRune = cosmos.NewUint(300 * common.One)
+	poolBTC.BalanceCacao = cosmos.NewUint(300 * common.One)
 	poolBTC.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, poolBTC), IsNil)
 	ygg.Type = YggdrasilVault
@@ -228,34 +228,34 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 
 	asgardBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
 	reserveBeforeSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-	poolsBeforeSlash := poolBNB.BalanceRune.Add(poolTCAN.BalanceRune).Add(poolBTC.BalanceRune)
+	poolsBeforeSlash := poolBNB.BalanceCacao.Add(poolTCAN.BalanceCacao).Add(poolBTC.BalanceCacao)
 
 	c.Assert(subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, totalRuneStolen, slashAmt, mgr), IsNil)
 
 	bnbStolen := ygg.GetCoin(common.BNBAsset).Amount
 	// we're really only adding 1/2 of the stolen BNB to the BNB pool, the other half is withdrawn
 	amountBNBForBNBPool := poolBNB.AssetValueInRune(bnbStolen).QuoUint64(2)
-	runeBNB := poolBNB.BalanceRune.Add(amountBNBForBNBPool).SubUint64(353808)
+	runeBNB := poolBNB.BalanceCacao.Add(amountBNBForBNBPool).SubUint64(353808)
 	bnbPoolAsset := poolBNB.BalanceAsset.Sub(cosmos.NewUint(common.One))
 	poolBNB, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolBNB.BalanceRune.Equal(runeBNB), Equals, true, Commentf("expected %d, got %d", runeBNB.Uint64(), poolBNB.BalanceRune.Uint64()))
+	c.Assert(poolBNB.BalanceCacao.Equal(runeBNB), Equals, true, Commentf("expected %d, got %d", runeBNB.Uint64(), poolBNB.BalanceCacao.Uint64()))
 	c.Assert(poolBNB.BalanceAsset.Equal(bnbPoolAsset), Equals, true)
 
 	amountRuneForTCANPool := poolTCAN.AssetValueInRune(ygg.GetCoin(tCanAsset).Amount)
-	runeTCAN := poolTCAN.BalanceRune.Add(amountRuneForTCANPool)
+	runeTCAN := poolTCAN.BalanceCacao.Add(amountRuneForTCANPool)
 	tcanPoolAsset := poolTCAN.BalanceAsset.Sub(cosmos.NewUint(common.One).QuoUint64(2))
 	poolTCAN, err = mgr.Keeper().GetPool(ctx, tCanAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolTCAN.BalanceRune.Equal(runeTCAN), Equals, true)
+	c.Assert(poolTCAN.BalanceCacao.Equal(runeTCAN), Equals, true)
 	c.Assert(poolTCAN.BalanceAsset.Equal(tcanPoolAsset), Equals, true)
 
 	amountRuneForBTCPool := poolBTC.AssetValueInRune(ygg.GetCoin(common.BTCAsset).Amount)
-	runeBTC := poolBTC.BalanceRune.Add(amountRuneForBTCPool)
+	runeBTC := poolBTC.BalanceCacao.Add(amountRuneForBTCPool)
 	btcPoolAsset := poolBTC.BalanceAsset.Sub(ygg.GetCoin(common.BTCAsset).Amount)
 	poolBTC, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolBTC.BalanceRune.Equal(runeBTC), Equals, true, Commentf("expected %d, got %d", runeBTC.Uint64(), poolBTC.BalanceRune.Uint64()))
+	c.Assert(poolBTC.BalanceCacao.Equal(runeBTC), Equals, true, Commentf("expected %d, got %d", runeBTC.Uint64(), poolBTC.BalanceCacao.Uint64()))
 	c.Assert(poolBTC.BalanceAsset.Equal(btcPoolAsset), Equals, true, Commentf("expected %d, got %d", btcPoolAsset.Uint64(), poolBTC.BalanceAsset.Uint64()))
 
 	asgardAfterSlash := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
@@ -279,16 +279,16 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	c.Assert(subsidizePoolsWithSlashBond(ctx, ygg1.Coins, ygg1, totalRuneStolen, slashAmt, mgr), IsNil)
 
 	amountRuneForTCANPool = poolTCAN.AssetValueInRune(ygg1.GetCoin(tCanAsset).Amount)
-	runeTCAN = poolTCAN.BalanceRune.Add(amountRuneForTCANPool)
+	runeTCAN = poolTCAN.BalanceCacao.Add(amountRuneForTCANPool)
 	poolTCAN, err = mgr.Keeper().GetPool(ctx, tCanAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolTCAN.BalanceRune.Equal(runeTCAN), Equals, true)
+	c.Assert(poolTCAN.BalanceCacao.Equal(runeTCAN), Equals, true)
 
 	amountRuneForBTCPool = poolBTC.AssetValueInRune(ygg1.GetCoin(common.BTCAsset).Amount)
-	runeBTC = poolBTC.BalanceRune.Add(amountRuneForBTCPool)
+	runeBTC = poolBTC.BalanceCacao.Add(amountRuneForBTCPool)
 	poolBTC, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolBTC.BalanceRune.Equal(runeBTC), Equals, true)
+	c.Assert(poolBTC.BalanceCacao.Equal(runeBTC), Equals, true)
 
 	ygg2 := GetRandomVault()
 	ygg2.Type = YggdrasilVault
@@ -303,7 +303,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	poolETH := NewPool()
 	poolETH.Asset = common.ETHAsset
 	poolETH.BalanceAsset = cosmos.ZeroUint()
-	poolETH.BalanceRune = cosmos.NewUint(300 * common.One)
+	poolETH.BalanceCacao = cosmos.NewUint(300 * common.One)
 	poolETH.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, poolETH), IsNil)
 
@@ -316,7 +316,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	c.Assert(subsidizePoolsWithSlashBond(ctx, ygg3.Coins, ygg3, totalRuneStolen, slashAmt, mgr), IsNil)
 	poolETH, err = mgr.Keeper().GetPool(ctx, common.ETHAsset)
 	c.Assert(err, IsNil)
-	c.Assert(poolETH.BalanceRune.Equal(cosmos.NewUint(300*common.One)), Equals, true)
+	c.Assert(poolETH.BalanceCacao.Equal(cosmos.NewUint(300*common.One)), Equals, true)
 }
 
 func (s *HelperSuite) TestPausedLP(c *C) {
@@ -352,14 +352,14 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 		bp:      bp,
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
-			RuneAddress:  na.BondAddress,
+			CacaoAddress: na.BondAddress,
 			AssetAddress: GetRandomBNBAddress(),
 			Units:        cosmos.NewUint(100 * common.One),
 		},
 		pool: types.Pool{
 			Asset:        common.BNBAsset,
 			BalanceAsset: cosmos.NewUint(100 * common.One),
-			BalanceRune:  cosmos.NewUint(100 * common.One),
+			BalanceCacao: cosmos.NewUint(100 * common.One),
 			LPUnits:      cosmos.NewUint(100 * common.One),
 			Status:       PoolAvailable,
 		},
@@ -394,7 +394,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 
 	// when ygg asset in RUNE is more then bond , thorchain should slash the node account with all their bond
 	keeper1.failPool = false
-	keeper1.pool.BalanceRune = cosmos.NewUint(10 * common.One)
+	keeper1.pool.BalanceCacao = cosmos.NewUint(10 * common.One)
 	keeper1.pool.BalanceAsset = cosmos.NewUint(10 * common.One)
 	mgr.K = keeper1
 	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), IsNil)
@@ -449,7 +449,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	poolUnits := cosmos.NewUint(23789 * common.One)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = poolUnits
+	pool.BalanceCacao = poolUnits
 	pool.BalanceAsset = cosmos.NewUint(167 * common.One)
 	pool.LPUnits = poolUnits
 	pool.Status = PoolAvailable
@@ -522,7 +522,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	poolUnits := cosmos.NewUint(23789 * common.One)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = poolUnits
+	pool.BalanceCacao = poolUnits
 	pool.BalanceAsset = cosmos.NewUint(167 * common.One)
 	pool.LPUnits = poolUnits
 	pool.Status = PoolAvailable
@@ -564,7 +564,7 @@ func (s *HelperSuite) TestDollarInRune(c *C) {
 	pool := NewPool()
 	pool.Asset = busd
 	pool.Status = PoolAvailable
-	pool.BalanceRune = cosmos.NewUint(85515078103667)
+	pool.BalanceCacao = cosmos.NewUint(85515078103667)
 	pool.BalanceAsset = cosmos.NewUint(709802235538353)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -633,14 +633,14 @@ func newAddGasFeeTestHelper(c *C) addGasFeeTestHelper {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
 	poolBTC := NewPool()
 	poolBTC.Asset = common.BTCAsset
 	poolBTC.BalanceAsset = cosmos.NewUint(100 * common.One)
-	poolBTC.BalanceRune = cosmos.NewUint(100 * common.One)
+	poolBTC.BalanceCacao = cosmos.NewUint(100 * common.One)
 	poolBTC.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, poolBTC), IsNil)
 
@@ -791,7 +791,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	tx := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
 	}, "swap:BNB.BNB:"+GetRandomBNBAddress().String())
-	memo, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), tx.Memo)
+	memo, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), tx.Memo)
 	c.Assert(err, IsNil)
 	m, err := getMsgSwapFromMemo(memo.(SwapMemo), NewObservedTx(tx, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
@@ -799,7 +799,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	txAddLiquidity := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
 	}, "add:BTC.BTC:"+GetRandomBaseAddress().String())
-	memoAddExternal, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
+	memoAddExternal, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txAddLiquidity.Memo)
 	c.Assert(err, IsNil)
 	mAddExternal, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddExternal.(AddLiquidityMemo),
@@ -810,7 +810,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	txAddRUNE := common.NewTx(txID, GetRandomBaseAddress(), GetRandomBaseAddress(), common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BaseNative, cosmos.NewUint(100)),
 	}, "add:BTC.BTC:"+GetRandomBTCAddress().String())
-	memoAddRUNE, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txAddRUNE.Memo)
+	memoAddRUNE, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txAddRUNE.Memo)
 	c.Assert(err, IsNil)
 	mAddRUNE, err := getMsgAddLiquidityFromMemo(ctx,
 		memoAddRUNE.(AddLiquidityMemo),
@@ -818,12 +818,12 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 		GetRandomBech32Addr(), 0)
 	c.Assert(err, IsNil)
 
-	mgr.Keeper().SetTHORName(ctx, THORName{
+	mgr.Keeper().SetMAYAName(ctx, MAYAName{
 		Name:              "testtest",
 		ExpireBlockHeight: ctx.BlockHeight() + 1024,
 		Owner:             GetRandomBech32Addr(),
 		PreferredAsset:    common.BNBAsset,
-		Aliases: []THORNameAlias{
+		Aliases: []MAYANameAlias{
 			{
 				Chain:   common.BNBChain,
 				Address: GetRandomBNBAddress(),
@@ -833,7 +833,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	txWithThorname := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
 	}, "swap:BNB.BNB:testtest")
-	memoWithThorname, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txWithThorname.Memo)
+	memoWithThorname, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txWithThorname.Memo)
 	c.Assert(err, IsNil)
 	mWithThorname, err := getMsgSwapFromMemo(memoWithThorname.(SwapMemo), NewObservedTx(txWithThorname, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
@@ -842,7 +842,7 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 		common.NewCoins(common.NewCoin(common.BNBAsset.GetSyntheticAsset(), cosmos.NewUint(100))),
 		common.Gas{common.NewCoin(common.BNBAsset, cosmos.NewUint(100))},
 		"swap:ETH.ETH:"+GetRandomBaseAddress().String())
-	memoRedeemSynth, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), txSynth.Memo)
+	memoRedeemSynth, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), txSynth.Memo)
 	c.Assert(err, IsNil)
 	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
@@ -965,16 +965,16 @@ func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.Status = PoolAvailable
-	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
 	btcLP := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  addr,
+		CacaoAddress: addr,
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
@@ -996,64 +996,64 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.Status = PoolAvailable
-	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
 	btcLPDefaultTier := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPDefaultTier)
 
 	// test with default tier and no liquidity auction
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPDefaultTier.RuneAddress), Equals, false)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPDefaultTier.CacaoAddress), Equals, false)
 
 	mgr.Keeper().SetMimir(ctx, constants.LiquidityAuction.String(), 100)
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier1)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.RuneAddress, 1), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.CacaoAddress, 1), IsNil)
 
 	// test with tier 1 and ctx block = 50, LA = 100
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.CacaoAddress), Equals, false)
 	ctx = ctx.WithBlockHeight(101)
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier2)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.RuneAddress, 2), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.CacaoAddress, 2), IsNil)
 
 	// test with tier 2 and ctx block = 100
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, true)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.CacaoAddress), Equals, true)
 
 	btcLPTier3 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier3)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier3.RuneAddress, 3), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier3.CacaoAddress, 3), IsNil)
 
 	// Test with tier 3 and ctx block = 100
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, true)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.CacaoAddress), Equals, true)
 
 	withdrawDaysTier1 := fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
 	withdrawDaysTier2 := fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier2)
@@ -1064,13 +1064,13 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 
 	// Tier 1 days off
 	ctx = ctx.WithBlockHeight(liquidityAuction + withdrawDaysTier1*blocksPerDay + 1)
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.RuneAddress), Equals, false)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier1.CacaoAddress), Equals, false)
 	// Tier 2 days off
 	ctx = ctx.WithBlockHeight(liquidityAuction + withdrawDaysTier2*blocksPerDay + 1)
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.RuneAddress), Equals, false)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier2.CacaoAddress), Equals, false)
 	// Tier 3 days off
 	ctx = ctx.WithBlockHeight(liquidityAuction + withdrawDaysTier3*blocksPerDay + 1)
-	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.RuneAddress), Equals, false)
+	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.CacaoAddress), Equals, false)
 }
 
 func (s *HelperSuite) TestGetWithdrawLimit(c *C) {
@@ -1080,63 +1080,63 @@ func (s *HelperSuite) TestGetWithdrawLimit(c *C) {
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.Status = PoolAvailable
-	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
 	btcLPNoTier := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPNoTier)
 	// No tier, can withdraw without limit
-	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, btcLPNoTier.RuneAddress)
+	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, btcLPNoTier.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(10000))
 
 	btcLPTier1 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier1)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.RuneAddress, 1), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier1.CacaoAddress, 1), IsNil)
 	// Test tier 1 with value of WithdrawLimitTier1
-	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier1.RuneAddress)
+	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier1.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(50))
 
 	btcLPTier2 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier2)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.RuneAddress, 2), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.CacaoAddress, 2), IsNil)
 	// Test tier 2 wit value of WithdrawLimitTier2
-	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier2.RuneAddress)
+	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier2.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(150))
 
 	btcLPTier3 := LiquidityProvider{
 		Asset:        common.BTCAsset,
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(2000 * common.One),
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier3)
-	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier3.RuneAddress, 3), IsNil)
+	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier3.CacaoAddress, 3), IsNil)
 	// Test tier 3 with value of WithdrawLimitTier3
-	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier3.RuneAddress)
+	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier3.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(450))
 }
@@ -1149,7 +1149,7 @@ func (s *HelperSuite) TestPOLPoolValue(c *C) {
 
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
-	btcPool.BalanceRune = cosmos.NewUint(2000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(2000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(20 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(1600)
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
@@ -1160,25 +1160,25 @@ func (s *HelperSuite) TestPOLPoolValue(c *C) {
 	lps := LiquidityProviders{
 		{
 			Asset:             btcPool.Asset,
-			RuneAddress:       GetRandomBNBAddress(),
+			CacaoAddress:      GetRandomBNBAddress(),
 			AssetAddress:      GetRandomBTCAddress(),
 			LastAddHeight:     5,
 			Units:             btcPool.LPUnits.QuoUint64(2),
-			PendingRune:       cosmos.ZeroUint(),
+			PendingCacao:      cosmos.ZeroUint(),
 			PendingAsset:      cosmos.ZeroUint(),
 			AssetDepositValue: cosmos.ZeroUint(),
-			RuneDepositValue:  cosmos.ZeroUint(),
+			CacaoDepositValue: cosmos.ZeroUint(),
 		},
 		{
 			Asset:             btcPool.Asset,
-			RuneAddress:       polAddress,
+			CacaoAddress:      polAddress,
 			AssetAddress:      common.NoAddress,
 			LastAddHeight:     10,
 			Units:             btcPool.LPUnits.QuoUint64(2),
-			PendingRune:       cosmos.ZeroUint(),
+			PendingCacao:      cosmos.ZeroUint(),
 			PendingAsset:      cosmos.ZeroUint(),
 			AssetDepositValue: cosmos.ZeroUint(),
-			RuneDepositValue:  cosmos.ZeroUint(),
+			CacaoDepositValue: cosmos.ZeroUint(),
 		},
 	}
 	for _, lp := range lps {

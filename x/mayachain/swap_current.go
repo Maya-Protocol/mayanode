@@ -149,7 +149,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 				ctx.Logger().Error("fail to emit an outbound event for double swap", "error", err)
 			}
 		}
-		if err := keeper.AddToLiquidityFees(ctx, evt.Pool, evt.LiquidityFeeInRune); err != nil {
+		if err := keeper.AddToLiquidityFees(ctx, evt.Pool, evt.LiquidityFeeInCacao); err != nil {
 			return assetAmount, swapEvents, fmt.Errorf("fail to add to liquidity fees: %w", err)
 		}
 		telemetry.IncrCounterWithLabels(
@@ -164,7 +164,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 		)
 		telemetry.IncrCounterWithLabels(
 			[]string{"thornode", "swap", "liquidity_fee"},
-			telem(evt.LiquidityFeeInRune),
+			telem(evt.LiquidityFeeInCacao),
 			[]metrics.Label{telemetry.NewLabel("pool", evt.Pool.String())},
 		)
 	}
@@ -279,10 +279,10 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 
 	// Get our X, x, Y values
 	if source.IsBase() {
-		X = pool.BalanceRune
+		X = pool.BalanceCacao
 		Y = pool.BalanceAsset
 	} else {
-		Y = pool.BalanceRune
+		Y = pool.BalanceCacao
 		X = pool.BalanceAsset
 	}
 	x = amount
@@ -308,10 +308,10 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 	swapEvt.LiquidityFee = liquidityFee
 
 	if source.IsBase() {
-		swapEvt.LiquidityFeeInRune = pool.AssetValueInRune(liquidityFee)
+		swapEvt.LiquidityFeeInCacao = pool.AssetValueInRune(liquidityFee)
 	} else {
 		// because the output asset is RUNE , so liqualidtyFee is already in RUNE
-		swapEvt.LiquidityFeeInRune = liquidityFee
+		swapEvt.LiquidityFeeInCacao = liquidityFee
 	}
 	swapEvt.SwapSlip = swapSlip
 	swapEvt.EmitAsset = common.NewCoin(target, emitAssets)
@@ -321,29 +321,29 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 		return cosmos.ZeroUint(), evt, errSwapFailNotEnoughBalance
 	}
 
-	ctx.Logger().Info("pre swap", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits)
+	ctx.Logger().Info("pre swap", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits)
 
 	if source.IsSyntheticAsset() || target.IsSyntheticAsset() {
 		// we're doing a synth swap
 		if source.IsSyntheticAsset() {
 			// our source is a pegged asset, burn it all
-			pool.BalanceRune = common.SafeSub(pool.BalanceRune, emitAssets)
+			pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, emitAssets)
 			if err := s.burnCoins(ctx, keeper, tx.Coins); err != nil {
 				return cosmos.ZeroUint(), evt, err
 			}
 		} else {
-			pool.BalanceRune = pool.BalanceRune.Add(x)
+			pool.BalanceCacao = pool.BalanceCacao.Add(x)
 		}
 	} else {
 		if source.IsBase() {
-			pool.BalanceRune = X.Add(x)
+			pool.BalanceCacao = X.Add(x)
 			pool.BalanceAsset = common.SafeSub(Y, emitAssets)
 		} else {
 			pool.BalanceAsset = X.Add(x)
-			pool.BalanceRune = common.SafeSub(Y, emitAssets)
+			pool.BalanceCacao = common.SafeSub(Y, emitAssets)
 		}
 	}
-	ctx.Logger().Info("post swap", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
+	ctx.Logger().Info("post swap", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
 
 	if err := keeper.SetPool(ctx, pool); err != nil {
 		return cosmos.ZeroUint(), evt, fmt.Errorf("fail to set pool")

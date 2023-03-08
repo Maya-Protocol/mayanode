@@ -82,7 +82,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 			return fmt.Errorf("fail to get pool: %w", err)
 		}
 
-		if coin.Asset.IsBase() || !pool.BalanceRune.IsZero() {
+		if coin.Asset.IsBase() || !pool.BalanceCacao.IsZero() {
 			toi := TxOutItem{
 				Chain:       coin.Asset.GetChain(),
 				InHash:      tx.Tx.ID,
@@ -225,7 +225,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 				continue
 			}
 
-			pool.BalanceRune = pool.BalanceRune.Add(f.subsidiseRune)
+			pool.BalanceCacao = pool.BalanceCacao.Add(f.subsidiseRune)
 			pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, f.stolenAsset)
 
 			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
@@ -564,7 +564,7 @@ func polPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 		if pool.Asset.IsNative() {
 			continue
 		}
-		if pool.BalanceRune.IsZero() {
+		if pool.BalanceCacao.IsZero() {
 			continue
 		}
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
@@ -573,7 +573,7 @@ func polPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 		if err != nil {
 			return total, err
 		}
-		share := common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceRune)
+		share := common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceCacao)
 		total = total.Add(share.MulUint64(2))
 	}
 
@@ -942,8 +942,8 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	if err != nil {
 		return err
 	}
-	telemetry.SetGauge(telem(pol.RuneDeposited), "thornode", "pol", "rune_deposited")
-	telemetry.SetGauge(telem(pol.RuneWithdrawn), "thornode", "pol", "rune_withdrawn")
+	telemetry.SetGauge(telem(pol.CacaoDeposited), "thornode", "pol", "cacao_deposited")
+	telemetry.SetGauge(telem(pol.CacaoWithdrawn), "thornode", "pol", "rune_withdrawn")
 	telemetry.SetGauge(telemInt(pol.CurrentDeposit()), "thornode", "pol", "current_deposit")
 	polValue, err := polPoolValue(ctx, mgr)
 	if err == nil {
@@ -1026,9 +1026,9 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		labels := []metrics.Label{telemetry.NewLabel("pool", pool.Asset.String()), telemetry.NewLabel("status", pool.Status.String())}
 		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "synth"}, telem(synthSupply), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "rune"}, telem(pool.BalanceRune), labels)
+		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "rune"}, telem(pool.BalanceCacao), labels)
 		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "asset"}, telem(pool.BalanceAsset), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "pending", "rune"}, telem(pool.PendingInboundRune), labels)
+		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "pending", "rune"}, telem(pool.PendingInboundCacao), labels)
 		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "pending", "asset"}, telem(pool.PendingInboundAsset), labels)
 
 		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "units", "pool"}, telem(pool.CalcUnits(mgr.GetVersion(), synthSupply)), labels)
@@ -1038,7 +1038,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		// pricing
 		price := float32(0)
 		if !pool.BalanceAsset.IsZero() {
-			price = runeUSDPrice * telem(pool.BalanceRune) / telem(pool.BalanceAsset)
+			price = runeUSDPrice * telem(pool.BalanceCacao) / telem(pool.BalanceAsset)
 		}
 		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "price", "usd"}, price, labels)
 	}

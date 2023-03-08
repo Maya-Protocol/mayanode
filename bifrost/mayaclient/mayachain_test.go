@@ -67,8 +67,8 @@ func (s *MayachainSuite) SetUpTest(c *C) {
 			httpTestHandler(c, rw, "../../test/fixtures/endpoints/mimir/mimir.json")
 		case strings.HasPrefix(req.RequestURI, InboundAddressesEndpoint):
 			httpTestHandler(c, rw, "../../test/fixtures/endpoints/inbound_addresses/inbound_addresses.json")
-		case strings.HasPrefix(req.RequestURI, "/mayachain/thorname/"):
-			httpTestHandler(c, rw, "../../test/fixtures/endpoints/thorname/thorname.json")
+		case strings.HasPrefix(req.RequestURI, "/mayachain/mayaname/"):
+			httpTestHandler(c, rw, "../../test/fixtures/endpoints/mayaname/mayaname.json")
 		}
 	}))
 	s.cfg.ChainHost = s.server.Listener.Addr().String()
@@ -305,8 +305,8 @@ func (s *MayachainSuite) TestGetContractAddress(c *C) {
 	c.Assert(result[0].Contracts[common.ETHChain].String(), Equals, "0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44")
 }
 
-func (s *MayachainSuite) TestTHORName(c *C) {
-	result, err := s.bridge.GetTHORName("test1")
+func (s *MayachainSuite) TestMAYAName(c *C) {
+	result, err := s.bridge.GetMAYAName("test1")
 	c.Assert(err, IsNil)
 	c.Assert(result.Name, Equals, "test1")
 	c.Assert(result.ExpireBlockHeight, Equals, int64(10000))

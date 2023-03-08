@@ -184,8 +184,8 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = pool.BalanceCacao
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
@@ -263,7 +263,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	// Add missing balance from TryAddTxOutItem()
 	p, err := mgr.K.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	p.BalanceRune = p.BalanceRune.Add(cosmos.NewUint(112499))
+	p.BalanceCacao = p.BalanceCacao.Add(cosmos.NewUint(112499))
 	p.BalanceAsset = p.BalanceAsset.Sub(cosmos.NewUint(112500))
 	err = mgr.K.SetPool(ctx, p)
 	c.Assert(err, IsNil)
@@ -460,9 +460,6 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 
 	expectedBond := cosmos.NewUint(19849943750)
 
-	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
-	c.Assert(err, IsNil)
-
 	// given the outbound tx doesn't have relevant OservedTxVoter in system ,
 	// thus it should be slashed with 1.5 * the full amount of assets
 	outMsg := NewMsgOutboundTx(tx, tx.Tx.ID, helper.nodeAccount.NodeAddress)
@@ -473,11 +470,11 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expect %s, got %s", expectedBond, naBond))
 
 	// Balance shouldn't change
-	pool, err = helper.keeper.GetPool(helper.ctx, common.BNBAsset)
+	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	expectedBaseBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(1*common.One + 37500))
 	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(1*common.One + 37500))
-	c.Assert(pool.BalanceRune.Equal(expectedBaseBalance), Equals, true, Commentf("expect %s, got %s", expectedBaseBalance, pool.BalanceRune))
+	c.Assert(pool.BalanceCacao.Equal(expectedBaseBalance), Equals, true, Commentf("expect %s, got %s", expectedBaseBalance, pool.BalanceCacao))
 	c.Assert(pool.BalanceAsset.Equal(expectedAssetBalance), Equals, true, Commentf("expected %s, got %s", expectedAssetBalance, pool.BalanceAsset))
 }
 
@@ -487,8 +484,8 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	pool := NewPool()
 	pool.Asset = common.ETHAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -537,8 +534,8 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasPer
 	pool := NewPool()
 	pool.Asset = common.ETHAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -593,9 +590,9 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 	pool := NewPool()
 	pool.Asset = usdtAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.Decimals = 6
-	pool.LPUnits = pool.BalanceRune
+	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)

@@ -9,30 +9,30 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type HandlerManageTHORNameSuite struct{}
+type HandlerManageMAYANameSuite struct{}
 
-var _ = Suite(&HandlerManageTHORNameSuite{})
+var _ = Suite(&HandlerManageMAYANameSuite{})
 
-type KeeperManageTHORNameTest struct {
+type KeeperManageMAYANameTest struct {
 	keeper.Keeper
 }
 
-func NewKeeperManageTHORNameTest(k keeper.Keeper) KeeperManageTHORNameTest {
-	return KeeperManageTHORNameTest{Keeper: k}
+func NewKeeperManageMAYANameTest(k keeper.Keeper) KeeperManageMAYANameTest {
+	return KeeperManageMAYANameTest{Keeper: k}
 }
 
-func (s *HandlerManageTHORNameSuite) TestValidator(c *C) {
+func (s *HandlerManageMAYANameSuite) TestValidator(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
-	handler := NewManageTHORNameHandler(mgr)
+	handler := NewManageMAYANameHandler(mgr)
 	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))
 	addr := GetRandomBaseAddress()
 	acc, _ := addr.AccAddress()
-	name := NewTHORName("hello", 50, []THORNameAlias{{Chain: common.BASEChain, Address: addr}})
-	mgr.Keeper().SetTHORName(ctx, name)
+	name := NewMAYAName("hello", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: addr}})
+	mgr.Keeper().SetMAYAName(ctx, name)
 
 	// happy path
-	msg := NewMsgManageTHORName("I-am_the_99th_walrus+", common.BASEChain, addr, coin, 0, common.BNBAsset, acc, acc)
+	msg := NewMsgManageMAYAName("I-am_the_99th_walrus+", common.BASEChain, addr, coin, 0, common.BNBAsset, acc, acc)
 	c.Assert(handler.validate(ctx, *msg), IsNil)
 
 	// fail: name is too long
@@ -53,13 +53,13 @@ func (s *HandlerManageTHORNameSuite) TestValidator(c *C) {
 	msg.Signer = GetRandomBech32Addr()
 	c.Assert(handler.validate(ctx, *msg), NotNil)
 
-	// fail: not enough funds for new THORName
+	// fail: not enough funds for new MAYAName
 	msg.Name = "bang"
 	msg.Coin.Amount = cosmos.ZeroUint()
 	c.Assert(handler.validate(ctx, *msg), NotNil)
 }
 
-func (s *HandlerManageTHORNameSuite) TestHandler(c *C) {
+func (s *HandlerManageMAYANameSuite) TestHandler(c *C) {
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 	feePerBlock := constAccessor.GetInt64Value(constants.TNSFeePerBlock)
@@ -67,7 +67,7 @@ func (s *HandlerManageTHORNameSuite) TestHandler(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	blocksPerYear := mgr.GetConstants().GetInt64Value(constants.BlocksPerYear)
-	handler := NewManageTHORNameHandler(mgr)
+	handler := NewManageMAYANameHandler(mgr)
 	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))
 	addr := GetRandomBaseAddress()
 	acc, _ := addr.AccAddress()
@@ -77,37 +77,37 @@ func (s *HandlerManageTHORNameSuite) TestHandler(c *C) {
 	FundAccount(c, ctx, mgr.Keeper(), acc, 10*common.One)
 
 	// happy path, register new name
-	msg := NewMsgManageTHORName(tnName, common.BASEChain, addr, coin, 0, common.BaseAsset(), acc, acc)
+	msg := NewMsgManageMAYAName(tnName, common.BASEChain, addr, coin, 0, common.BaseAsset(), acc, acc)
 	_, err := handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	name, err := mgr.Keeper().GetTHORName(ctx, tnName)
+	name, err := mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
 	c.Check(name.Owner.Empty(), Equals, false)
 	c.Check(name.ExpireBlockHeight, Equals, ctx.BlockHeight()+blocksPerYear+(int64(coin.Amount.Uint64())-registrationFee)/feePerBlock)
 
 	// happy path, set alt chain address
 	bnbAddr := GetRandomBNBAddress()
-	msg = NewMsgManageTHORName(tnName, common.BNBChain, bnbAddr, coin, 0, common.BaseAsset(), acc, acc)
+	msg = NewMsgManageMAYAName(tnName, common.BNBChain, bnbAddr, coin, 0, common.BaseAsset(), acc, acc)
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	name, err = mgr.Keeper().GetTHORName(ctx, tnName)
+	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
 	c.Check(name.GetAlias(common.BNBChain).Equals(bnbAddr), Equals, true)
 
 	// happy path, update alt chain address
 	bnbAddr = GetRandomBNBAddress()
-	msg = NewMsgManageTHORName(tnName, common.BNBChain, bnbAddr, coin, 0, common.BaseAsset(), acc, acc)
+	msg = NewMsgManageMAYAName(tnName, common.BNBChain, bnbAddr, coin, 0, common.BaseAsset(), acc, acc)
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	name, err = mgr.Keeper().GetTHORName(ctx, tnName)
+	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
 	c.Check(name.GetAlias(common.BNBChain).Equals(bnbAddr), Equals, true)
 
-	// happy path, release thorname back into the wild
-	msg = NewMsgManageTHORName(tnName, common.BASEChain, addr, common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()), 1, common.BaseAsset(), acc, acc)
+	// happy path, release mayaname back into the wild
+	msg = NewMsgManageMAYAName(tnName, common.BASEChain, addr, common.NewCoin(common.BaseAsset(), cosmos.ZeroUint()), 1, common.BaseAsset(), acc, acc)
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
-	name, err = mgr.Keeper().GetTHORName(ctx, tnName)
+	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
 	c.Check(name.Owner.Empty(), Equals, true)
 	c.Check(name.ExpireBlockHeight, Equals, int64(0))

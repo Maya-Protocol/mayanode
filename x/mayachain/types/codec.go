@@ -48,7 +48,7 @@ func RegisterCodec(cdc *codec.LegacyAmino) {
 	cdc.RegisterConcrete(&MsgSend{}, "mayachain/MsgSend", nil)
 	cdc.RegisterConcrete(&MsgNodePauseChain{}, "mayachain/MsgNodePauseChain", nil)
 	cdc.RegisterConcrete(&MsgSolvency{}, "mayachain/MsgSolvency", nil)
-	cdc.RegisterConcrete(&MsgManageTHORName{}, "mayachain/MsgManageTHORName", nil)
+	cdc.RegisterConcrete(&MsgManageMAYAName{}, "mayachain/MsgManageMAYAName", nil)
 }
 
 // RegisterInterfaces register the types
@@ -82,6 +82,6 @@ func RegisterInterfaces(registry cdctypes.InterfaceRegistry) {
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgRefundTx{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSend{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgNodePauseChain{})
-	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgManageTHORName{})
+	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgManageMAYAName{})
 	registry.RegisterImplementations((*cosmos.Msg)(nil), &MsgSolvency{})
 }

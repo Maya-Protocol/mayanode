@@ -8,7 +8,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
-type ManageTHORNameMemo struct {
+type ManageMAYANameMemo struct {
 	MemoBase
 	Name           string
 	Chain          common.Chain
@@ -18,14 +18,14 @@ type ManageTHORNameMemo struct {
 	Owner          cosmos.AccAddress
 }
 
-func (m ManageTHORNameMemo) GetName() string            { return m.Name }
-func (m ManageTHORNameMemo) GetChain() common.Chain     { return m.Chain }
-func (m ManageTHORNameMemo) GetAddress() common.Address { return m.Address }
-func (m ManageTHORNameMemo) GetBlockExpire() int64      { return m.Expire }
+func (m ManageMAYANameMemo) GetName() string            { return m.Name }
+func (m ManageMAYANameMemo) GetChain() common.Chain     { return m.Chain }
+func (m ManageMAYANameMemo) GetAddress() common.Address { return m.Address }
+func (m ManageMAYANameMemo) GetBlockExpire() int64      { return m.Expire }
 
-func NewManageTHORNameMemo(name string, chain common.Chain, addr common.Address, expire int64, asset common.Asset, owner cosmos.AccAddress) ManageTHORNameMemo {
-	return ManageTHORNameMemo{
-		MemoBase:       MemoBase{TxType: TxTHORName},
+func NewManageMAYANameMemo(name string, chain common.Chain, addr common.Address, expire int64, asset common.Asset, owner cosmos.AccAddress) ManageMAYANameMemo {
+	return ManageMAYANameMemo{
+		MemoBase:       MemoBase{TxType: TxMAYAName},
 		Name:           name,
 		Chain:          chain,
 		Address:        addr,
@@ -35,7 +35,7 @@ func NewManageTHORNameMemo(name string, chain common.Chain, addr common.Address,
 	}
 }
 
-func ParseManageTHORNameMemo(parts []string) (ManageTHORNameMemo, error) {
+func ParseManageMAYANameMemo(parts []string) (ManageMAYANameMemo, error) {
 	var err error
 	var name string
 	var owner cosmos.AccAddress
@@ -43,40 +43,40 @@ func ParseManageTHORNameMemo(parts []string) (ManageTHORNameMemo, error) {
 	expire := int64(0)
 
 	if len(parts) < 4 {
-		return ManageTHORNameMemo{}, fmt.Errorf("not enough parameters")
+		return ManageMAYANameMemo{}, fmt.Errorf("not enough parameters")
 	}
 
 	name = parts[1]
 	chain, err := common.NewChain(parts[2])
 	if err != nil {
-		return ManageTHORNameMemo{}, err
+		return ManageMAYANameMemo{}, err
 	}
 
 	addr, err := common.NewAddress(parts[3])
 	if err != nil {
-		return ManageTHORNameMemo{}, err
+		return ManageMAYANameMemo{}, err
 	}
 
 	if len(parts) >= 5 {
 		owner, err = cosmos.AccAddressFromBech32(parts[4])
 		if err != nil {
-			return ManageTHORNameMemo{}, err
+			return ManageMAYANameMemo{}, err
 		}
 	}
 
 	if len(parts) >= 6 {
 		preferredAsset, err = common.NewAsset(parts[5])
 		if err != nil {
-			return ManageTHORNameMemo{}, err
+			return ManageMAYANameMemo{}, err
 		}
 	}
 
 	if len(parts) >= 7 {
 		expire, err = strconv.ParseInt(parts[6], 10, 64)
 		if err != nil {
-			return ManageTHORNameMemo{}, err
+			return ManageMAYANameMemo{}, err
 		}
 	}
 
-	return NewManageTHORNameMemo(name, chain, addr, expire, preferredAsset, owner), nil
+	return NewManageMAYANameMemo(name, chain, addr, expire, preferredAsset, owner), nil
 }

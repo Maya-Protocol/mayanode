@@ -35,15 +35,15 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 
 	}
 
-	poolRune := pool.BalanceRune
+	poolRune := pool.BalanceCacao
 	poolAsset := pool.BalanceAsset
 	originalLiquidityProviderUnits := lp.Units
 	fLiquidityProviderUnit := lp.Units
 	if lp.Units.IsZero() {
-		if !lp.PendingRune.IsZero() || !lp.PendingAsset.IsZero() {
+		if !lp.PendingCacao.IsZero() || !lp.PendingAsset.IsZero() {
 			if isLiquidityAuction(ctx, mgr.Keeper()) {
 				tier1 := mgr.GetConstants().GetInt64Value(constants.WithdrawTier1)
-				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.RuneAddress)
+				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.CacaoAddress)
 				if err != nil {
 					ctx.Logger().Error("fail to get liquidity auction tier", "error", err)
 				}
@@ -54,13 +54,13 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 			}
 
 			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
-			pool.PendingInboundRune = common.SafeSub(pool.PendingInboundRune, lp.PendingRune)
+			pool.PendingInboundCacao = common.SafeSub(pool.PendingInboundCacao, lp.PendingCacao)
 			pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
 			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to save pool pending inbound funds", "error", err)
 			}
 
-			return lp.PendingRune, cosmos.RoundToDecimal(lp.PendingAsset, pool.Decimals), cosmos.ZeroUint(), lp.Units, cosmos.ZeroUint(), nil
+			return lp.PendingCacao, cosmos.RoundToDecimal(lp.PendingAsset, pool.Decimals), cosmos.ZeroUint(), lp.Units, cosmos.ZeroUint(), nil
 		}
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errNoLiquidityUnitLeft
 	}
@@ -77,13 +77,13 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	pauseAsym, _ := mgr.Keeper().GetMimir(ctx, fmt.Sprintf("PauseAsymWithdrawal-%s", pool.Asset.GetChain()))
 	assetToWithdraw := assetToWithdrawV89(msg, lp, pauseAsym)
 
-	if pool.Status == PoolAvailable && lp.RuneDepositValue.IsZero() && lp.AssetDepositValue.IsZero() {
-		lp.RuneDepositValue = lp.RuneDepositValue.Add(common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceRune))
+	if pool.Status == PoolAvailable && lp.CacaoDepositValue.IsZero() && lp.AssetDepositValue.IsZero() {
+		lp.CacaoDepositValue = lp.CacaoDepositValue.Add(common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceCacao))
 		lp.AssetDepositValue = lp.AssetDepositValue.Add(common.GetSafeShare(lp.Units, pool.GetPoolUnits(), pool.BalanceAsset))
 	}
 
 	// calculate any impermanent loss protection or not
-	protectionRuneAmount := cosmos.ZeroUint()
+	protectionCacaoAmount := cosmos.ZeroUint()
 	extraUnits := cosmos.ZeroUint()
 	fullProtectionLine, err := mgr.Keeper().GetMimir(ctx, constants.FullImpLossProtectionBlocks.String())
 	if fullProtectionLine < 0 || err != nil {
@@ -102,16 +102,16 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 			lastAddHeight = pool.StatusSince
 		}
 		protectionBasisPoints := calcImpLossProtectionAmtV1(ctx, lastAddHeight, fullProtectionLine)
-		implProtectionRuneAmount, depositValue, redeemValue := calcImpLossV91(lp, msg.BasisPoints, protectionBasisPoints, pool)
-		ctx.Logger().Info("imp loss calculation", "deposit value", depositValue, "redeem value", redeemValue, "protection", implProtectionRuneAmount)
-		if !implProtectionRuneAmount.IsZero() {
-			protectionRuneAmount = implProtectionRuneAmount
-			_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolRune, poolAsset, implProtectionRuneAmount, cosmos.ZeroUint())
+		implProtectionCacaoAmount, depositValue, redeemValue := calcImpLossV91(lp, msg.BasisPoints, protectionBasisPoints, pool)
+		ctx.Logger().Info("imp loss calculation", "deposit value", depositValue, "redeem value", redeemValue, "protection", implProtectionCacaoAmount)
+		if !implProtectionCacaoAmount.IsZero() {
+			protectionCacaoAmount = implProtectionCacaoAmount
+			_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolRune, poolAsset, implProtectionCacaoAmount, cosmos.ZeroUint())
 			if err != nil {
 				return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
 			}
-			ctx.Logger().Info("liquidity provider granted imp loss protection", "extra provider units", extraUnits, "extra rune", implProtectionRuneAmount)
-			poolRune = poolRune.Add(implProtectionRuneAmount)
+			ctx.Logger().Info("liquidity provider granted imp loss protection", "extra provider units", extraUnits, "extra rune", implProtectionCacaoAmount)
+			poolRune = poolRune.Add(implProtectionCacaoAmount)
 			fLiquidityProviderUnit = fLiquidityProviderUnit.Add(extraUnits)
 			pool.LPUnits = pool.LPUnits.Add(extraUnits)
 		}
@@ -170,14 +170,14 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	ctx.Logger().Info("client withdraw", "RUNE", withdrawRune, "asset", withDrawAsset, "units left", unitAfter)
 	// update pool
 	pool.LPUnits = common.SafeSub(pool.LPUnits, common.SafeSub(fLiquidityProviderUnit, unitAfter))
-	pool.BalanceRune = common.SafeSub(poolRune, withdrawRune)
+	pool.BalanceCacao = common.SafeSub(poolRune, withdrawRune)
 	pool.BalanceAsset = common.SafeSub(poolAsset, withDrawAsset)
 
-	ctx.Logger().Info("pool after withdraw", "pool unit", pool.GetPoolUnits(), "balance RUNE", pool.BalanceRune, "balance asset", pool.BalanceAsset)
+	ctx.Logger().Info("pool after withdraw", "pool unit", pool.GetPoolUnits(), "balance RUNE", pool.BalanceCacao, "balance asset", pool.BalanceAsset)
 
 	lp.LastWithdrawHeight = ctx.BlockHeight()
 	maxPts := cosmos.NewUint(uint64(MaxWithdrawBasisPoints))
-	lp.RuneDepositValue = common.SafeSub(lp.RuneDepositValue, common.GetSafeShare(msg.BasisPoints, maxPts, lp.RuneDepositValue))
+	lp.CacaoDepositValue = common.SafeSub(lp.CacaoDepositValue, common.GetSafeShare(msg.BasisPoints, maxPts, lp.CacaoDepositValue))
 	lp.AssetDepositValue = common.SafeSub(lp.AssetDepositValue, common.GetSafeShare(msg.BasisPoints, maxPts, lp.AssetDepositValue))
 	lp.Units = unitAfter
 
@@ -187,7 +187,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	}
 
 	// Create a pool event if THORNode have no rune or assets
-	if pool.BalanceAsset.IsZero() || pool.BalanceRune.IsZero() {
+	if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() {
 		poolEvt := NewEventPool(pool.Asset, PoolStaged)
 		if err := mgr.EventMgr().EmitEvent(ctx, poolEvt); nil != err {
 			ctx.Logger().Error("fail to emit pool event", "error", err)
@@ -201,20 +201,20 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	if mgr.Keeper().RagnarokInProgress(ctx) {
 		mgr.Keeper().SetLiquidityProvider(ctx, lp)
 	} else {
-		if !lp.Units.Add(lp.PendingAsset).Add(lp.PendingRune).IsZero() {
+		if !lp.Units.Add(lp.PendingAsset).Add(lp.PendingCacao).IsZero() {
 			mgr.Keeper().SetLiquidityProvider(ctx, lp)
 		} else {
 			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
 		}
 	}
 	// add rune from the reserve to the asgard module, to cover imp loss protection
-	if !protectionRuneAmount.IsZero() {
-		err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), protectionRuneAmount)))
+	if !protectionCacaoAmount.IsZero() {
+		err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), protectionCacaoAmount)))
 		if err != nil {
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), ErrInternal(err, "fail to move imp loss protection rune from the reserve to asgard")
 		}
 	}
-	return withdrawRune, withDrawAsset, protectionRuneAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
+	return withdrawRune, withDrawAsset, protectionCacaoAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
 }
 
 func validateWithdrawV1(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdrawLiquidity) error {
@@ -294,10 +294,10 @@ func calcImpLossV91(lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, prote
 		coverage = ((A0 * P1) + R0) - ((A1 * P1) + R1) => ((A0 * R1/A1) + R0) - (R1 + R1)
 	*/
 	A0 := lp.AssetDepositValue
-	R0 := lp.RuneDepositValue
+	R0 := lp.CacaoDepositValue
 	poolUnits := pool.GetPoolUnits()
 	A1 := common.GetSafeShare(lp.Units, poolUnits, pool.BalanceAsset)
-	R1 := common.GetSafeShare(lp.Units, poolUnits, pool.BalanceRune)
+	R1 := common.GetSafeShare(lp.Units, poolUnits, pool.BalanceCacao)
 	if A1.IsZero() {
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint()
 	}
@@ -327,7 +327,7 @@ func calcImpLossProtectionAmtV1(ctx cosmos.Context, lastDepositHeight, target in
 
 func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
 	// This function will only be check if the lp is on the withdraw limit days or is not Ragnarök
-	if !isWithinWithdrawDaysLimit(ctx, mgr, cv, lp.RuneAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
+	if !isWithinWithdrawDaysLimit(ctx, mgr, cv, lp.CacaoAddress) || mgr.Keeper().RagnarokInProgress(ctx) || msg.Tx.Memo == "Ragnarok" {
 		return lp, nil
 	}
 
@@ -346,7 +346,7 @@ func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidit
 	}
 
 	// Get withdraw limit depending on the lp tier
-	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, lp.RuneAddress)
+	withdrawLimit, err := getWithdrawLimit(ctx, mgr, cv, lp.CacaoAddress)
 	if err != nil {
 		return lp, err
 	}
@@ -370,7 +370,7 @@ func getUintFromString(input string) cosmos.Uint {
 }
 
 func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsym int64) common.Asset {
-	if lp.RuneAddress.IsEmpty() {
+	if lp.CacaoAddress.IsEmpty() {
 		return msg.Asset
 	}
 	if lp.AssetAddress.IsEmpty() {

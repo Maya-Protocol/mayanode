@@ -144,7 +144,7 @@ func (k *TestMigrateKeeperHappyPath) GetLiquidityProviderByAssets(_ cosmos.Conte
 
 func (k *TestMigrateKeeperHappyPath) SetLiquidityProviders(ctx cosmos.Context, lps LiquidityProviders) {
 	for _, lp := range lps {
-		if lp.RuneAddress.Equals(k.lp.RuneAddress) {
+		if lp.CacaoAddress.Equals(k.lp.CacaoAddress) {
 			k.lp = lp
 			return
 		}
@@ -215,7 +215,7 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = lpUnits
+	pool.BalanceCacao = lpUnits
 	pool.LPUnits = lpUnits
 	na := GetRandomValidatorNode(NodeActive)
 	retireVault.Membership = []string{
@@ -240,7 +240,7 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
 			Units:        lpUnits,
-			RuneAddress:  common.Address(na.BondAddress.String()),
+			CacaoAddress: common.Address(na.BondAddress.String()),
 			AssetAddress: GetRandomBNBAddress(),
 		},
 	}

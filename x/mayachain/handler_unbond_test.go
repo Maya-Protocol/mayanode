@@ -266,7 +266,7 @@ func (HandlerUnBondSuite) TestUnBondHandler_Run(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.Status = PoolAvailable
-	pool.BalanceRune = cosmos.ZeroUint()
+	pool.BalanceCacao = cosmos.ZeroUint()
 	k := &TestUnBondKeeper{
 		activeNodeAccount:      activeNodeAccount,
 		failGetNodeAccount:     GetRandomValidatorNode(NodeActive),
@@ -495,7 +495,7 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 		currentPool:            pool,
 		lp: LiquidityProvider{
 			Asset:        common.BNBAsset,
-			RuneAddress:  runeAddr,
+			CacaoAddress: runeAddr,
 			AssetAddress: bnbAddr,
 			Units:        bond[0].Bond,
 		},

@@ -137,7 +137,7 @@ class Health:
             mpool = self.midgard_client.get_pool(asset)
 
             # Thorchain Coins
-            trune = Coin(RUNE, tpool["balance_rune"])
+            trune = Coin(RUNE, tpool["balance_cacao"])
             tasset = Coin(asset, tpool["balance_asset"])
             tsynth = Coin(asset, tpool["synth_supply"])
 
@@ -212,7 +212,7 @@ class Health:
 
             # Check price
             mpool_price = float(mpool["assetPrice"])
-            tpool_price = int(tpool["balance_rune"]) / int(tpool["balance_asset"])
+            tpool_price = int(tpool["balance_cacao"]) / int(tpool["balance_asset"])
             diff = get_diff(mpool_price, tpool_price)
             if diff > self.margin_err:
                 sub = abs(tpool_price - mpool_price)

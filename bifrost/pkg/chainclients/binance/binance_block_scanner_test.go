@@ -21,9 +21,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	btypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance/types"
-	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/config"
 )
 
@@ -95,7 +95,7 @@ func getMultiSendStdTx(f, t string, coins []types.Coin, memo string) (tx.StdTx, 
 	if err != nil {
 		return tx.StdTx{}, err
 	}
-	second, err := types.AccAddressFromBech32(thorchain.GetRandomBNBAddress().String())
+	second, err := types.AccAddressFromBech32(mayachain.GetRandomBNBAddress().String())
 	if err != nil {
 		return tx.StdTx{}, err
 	}
@@ -355,7 +355,7 @@ func (s *BlockScannerTestSuite) TestFromStdTx(c *C) {
 		"",
 	)
 	c.Assert(err, IsNil)
-	txhash := thorchain.GetRandomTxHash().String()
+	txhash := mayachain.GetRandomTxHash().String()
 	items, err = bs.fromStdTx(txhash, stdTx, 1)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 1)

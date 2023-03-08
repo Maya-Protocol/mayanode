@@ -206,7 +206,7 @@ func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 		return nil, swapErr
 	}
 
-	mem, err := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
+	mem, err := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
 	if err != nil {
 		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", err)
 		return nil, err
@@ -258,7 +258,7 @@ func (h SwapHandler) getTotalLiquidityRUNE(ctx cosmos.Context) (cosmos.Uint, err
 		if p.Asset.IsNative() {
 			continue
 		}
-		total = total.Add(p.BalanceRune)
+		total = total.Add(p.BalanceCacao)
 	}
 	return total, nil
 }

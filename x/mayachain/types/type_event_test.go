@@ -123,54 +123,54 @@ func (s EventSuite) TestEventGas(c *C) {
 	eg.UpsertGasPool(GasPool{
 		Asset:    common.BNBAsset,
 		AssetAmt: cosmos.NewUint(1000),
-		RuneAmt:  cosmos.ZeroUint(),
+		CacaoAmt: cosmos.ZeroUint(),
 	})
 	c.Assert(eg.Pools, HasLen, 1)
 	c.Assert(eg.Pools[0].Asset, Equals, common.BNBAsset)
-	c.Assert(eg.Pools[0].RuneAmt.Equal(cosmos.ZeroUint()), Equals, true)
+	c.Assert(eg.Pools[0].CacaoAmt.Equal(cosmos.ZeroUint()), Equals, true)
 	c.Assert(eg.Pools[0].AssetAmt.Equal(cosmos.NewUint(1000)), Equals, true)
 
 	eg.UpsertGasPool(GasPool{
 		Asset:    common.BNBAsset,
 		AssetAmt: cosmos.NewUint(1234),
-		RuneAmt:  cosmos.NewUint(1024),
+		CacaoAmt: cosmos.NewUint(1024),
 	})
 	c.Assert(eg.Pools, HasLen, 1)
 	c.Assert(eg.Pools[0].Asset, Equals, common.BNBAsset)
-	c.Assert(eg.Pools[0].RuneAmt.Equal(cosmos.NewUint(1024)), Equals, true)
+	c.Assert(eg.Pools[0].CacaoAmt.Equal(cosmos.NewUint(1024)), Equals, true)
 	c.Assert(eg.Pools[0].AssetAmt.Equal(cosmos.NewUint(2234)), Equals, true)
 
 	eg.UpsertGasPool(GasPool{
 		Asset:    common.BTCAsset,
 		AssetAmt: cosmos.NewUint(1024),
-		RuneAmt:  cosmos.ZeroUint(),
+		CacaoAmt: cosmos.ZeroUint(),
 	})
 	c.Assert(eg.Pools, HasLen, 2)
 	c.Assert(eg.Pools[1].Asset, Equals, common.BTCAsset)
 	c.Assert(eg.Pools[1].AssetAmt.Equal(cosmos.NewUint(1024)), Equals, true)
-	c.Assert(eg.Pools[1].RuneAmt.Equal(cosmos.ZeroUint()), Equals, true)
+	c.Assert(eg.Pools[1].CacaoAmt.Equal(cosmos.ZeroUint()), Equals, true)
 
 	eg.UpsertGasPool(GasPool{
 		Asset:    common.BTCAsset,
 		AssetAmt: cosmos.ZeroUint(),
-		RuneAmt:  cosmos.ZeroUint(),
+		CacaoAmt: cosmos.ZeroUint(),
 	})
 
 	c.Assert(eg.Pools, HasLen, 2)
 	c.Assert(eg.Pools[1].Asset, Equals, common.BTCAsset)
 	c.Assert(eg.Pools[1].AssetAmt.Equal(cosmos.NewUint(1024)), Equals, true)
-	c.Assert(eg.Pools[1].RuneAmt.Equal(cosmos.ZeroUint()), Equals, true)
+	c.Assert(eg.Pools[1].CacaoAmt.Equal(cosmos.ZeroUint()), Equals, true)
 
 	eg.UpsertGasPool(GasPool{
 		Asset:    common.BTCAsset,
 		AssetAmt: cosmos.ZeroUint(),
-		RuneAmt:  cosmos.NewUint(3333),
+		CacaoAmt: cosmos.NewUint(3333),
 	})
 
 	c.Assert(eg.Pools, HasLen, 2)
 	c.Assert(eg.Pools[1].Asset, Equals, common.BTCAsset)
 	c.Assert(eg.Pools[1].AssetAmt.Equal(cosmos.NewUint(1024)), Equals, true)
-	c.Assert(eg.Pools[1].RuneAmt.Equal(cosmos.NewUint(3333)), Equals, true)
+	c.Assert(eg.Pools[1].CacaoAmt.Equal(cosmos.NewUint(3333)), Equals, true)
 	events, err := eg.Events()
 	c.Check(err, IsNil)
 	c.Check(events, NotNil)

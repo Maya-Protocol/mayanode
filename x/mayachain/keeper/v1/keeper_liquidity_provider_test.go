@@ -21,17 +21,17 @@ func (s *KeeperLiquidityProviderSuite) TestLiquidityProvider(c *C) {
 
 	lp, err := k.GetLiquidityProvider(ctx, asset, GetRandomBaseAddress())
 	c.Assert(err, IsNil)
-	c.Check(lp.PendingRune, NotNil)
+	c.Check(lp.PendingCacao, NotNil)
 	c.Check(lp.Units, NotNil)
 
 	lp = LiquidityProvider{
 		Asset:        asset,
 		Units:        cosmos.NewUint(12),
-		RuneAddress:  GetRandomBaseAddress(),
+		CacaoAddress: GetRandomBaseAddress(),
 		AssetAddress: GetRandomBTCAddress(),
 	}
 	k.SetLiquidityProvider(ctx, lp)
-	lp, err = k.GetLiquidityProvider(ctx, asset, lp.RuneAddress)
+	lp, err = k.GetLiquidityProvider(ctx, asset, lp.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Check(lp.Asset.Equals(asset), Equals, true)
 	c.Check(lp.Units.Equal(cosmos.NewUint(12)), Equals, true)

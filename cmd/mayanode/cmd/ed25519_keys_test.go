@@ -19,11 +19,11 @@ type ED25519TestSuite struct{}
 var _ = Suite(&ED25519TestSuite{})
 
 func (s *ED25519TestSuite) SetUpTest(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 }
 
 func (*ED25519TestSuite) TestGetEd25519Keys(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 	mnemonic := `grape safe sound obtain bachelor festival profit iron meat moon exit garbage chapter promote noble grocery blood letter junk click mesh arm shop decorate`
 	result, err := mnemonicToEddKey(mnemonic, "")
 	c.Assert(err, IsNil)

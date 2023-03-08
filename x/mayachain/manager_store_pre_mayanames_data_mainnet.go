@@ -5,5 +5,5 @@ package mayachain
 
 import _ "embed"
 
-//go:embed preregister_thornames.json
-var preregisterTHORNames []byte
+//go:embed preregister_mayanames.json
+var preregisterMAYANames []byte

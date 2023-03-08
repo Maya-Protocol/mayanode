@@ -69,7 +69,7 @@ type Keeper interface {
 	KeeperObservedNetworkFeeVoter
 	KeeperChainContract
 	KeeperSolvencyVoter
-	KeeperTHORName
+	KeeperMAYAName
 	KeeperForgiveSlashVoter
 }
 
@@ -311,12 +311,12 @@ type KeeperSolvencyVoter interface {
 }
 
 // NewKeeper creates new instances of the thorchain Keeper
-type KeeperTHORName interface {
-	THORNameExists(ctx cosmos.Context, _ string) bool
-	GetTHORName(ctx cosmos.Context, _ string) (THORName, error)
-	SetTHORName(ctx cosmos.Context, name THORName)
-	GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator
-	DeleteTHORName(ctx cosmos.Context, _ string) error
+type KeeperMAYAName interface {
+	MAYANameExists(ctx cosmos.Context, _ string) bool
+	GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error)
+	SetMAYAName(ctx cosmos.Context, name MAYAName)
+	GetMAYANameIterator(ctx cosmos.Context) cosmos.Iterator
+	DeleteMAYAName(ctx cosmos.Context, _ string) error
 }
 
 // NewKVStore creates new instances of the thorchain Keeper

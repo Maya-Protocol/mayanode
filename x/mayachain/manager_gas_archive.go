@@ -133,7 +133,7 @@ func (gm *GasMgrV94) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 	}
 
 	// convert gas asset value into rune
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceRune.Equal(cosmos.ZeroUint()) {
+	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
 		return transactionFee
 	}
 
@@ -148,7 +148,7 @@ func (gm *GasMgrV94) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
 		return transactionFee
 	}
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceRune.Equal(cosmos.ZeroUint()) {
+	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
 		return transactionFee
 	}
 	return pool.RuneValueInAsset(fee)
@@ -165,7 +165,7 @@ func (gm *GasMgrV94) getRuneInAssetValue(ctx cosmos.Context, transactionFee cosm
 		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
 		return transactionFee
 	}
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceRune.Equal(cosmos.ZeroUint()) {
+	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
 		return transactionFee
 	}
 
@@ -278,7 +278,7 @@ func (gm *GasMgrV94) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 				ctx.Logger().Error("fail to transfer funds from reserve to asgard", "pool", gas.Asset, "error", err)
 				continue
 			}
-			pool.BalanceRune = pool.BalanceRune.Add(runeGas) // Add to the pool
+			pool.BalanceCacao = pool.BalanceCacao.Add(runeGas) // Add to the pool
 		} else {
 			// since we don't have enough in the reserve to cover the gas used,
 			// no rune is added to the pool, sorry LPs!
@@ -294,7 +294,7 @@ func (gm *GasMgrV94) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 		gasPool := GasPool{
 			Asset:    gas.Asset,
 			AssetAmt: gas.Amount,
-			RuneAmt:  runeGas,
+			CacaoAmt: runeGas,
 			Count:    gm.gasCount[gas.Asset],
 		}
 		gm.gasEvent.UpsertGasPool(gasPool)

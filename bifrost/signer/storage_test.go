@@ -15,7 +15,7 @@ type StorageSuite struct{}
 var _ = Suite(&StorageSuite{})
 
 func (s *StorageSuite) SetUpSuite(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 }
 
 func (s *StorageSuite) TestStorage(c *C) {

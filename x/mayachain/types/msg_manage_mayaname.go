@@ -5,9 +5,9 @@ import (
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
-// NewMsgManageTHORName create a new instance of MsgManageTHORName
-func NewMsgManageTHORName(name string, chain common.Chain, addr common.Address, coin common.Coin, exp int64, asset common.Asset, owner, signer cosmos.AccAddress) *MsgManageTHORName {
-	return &MsgManageTHORName{
+// NewMsgManageMAYAName create a new instance of MsgManageMAYAName
+func NewMsgManageMAYAName(name string, chain common.Chain, addr common.Address, coin common.Coin, exp int64, asset common.Asset, owner, signer cosmos.AccAddress) *MsgManageMAYAName {
+	return &MsgManageMAYAName{
 		Name:              name,
 		Chain:             chain,
 		Address:           addr,
@@ -20,13 +20,13 @@ func NewMsgManageTHORName(name string, chain common.Chain, addr common.Address, 
 }
 
 // Route should return the Route of the module
-func (m *MsgManageTHORName) Route() string { return RouterKey }
+func (m *MsgManageMAYAName) Route() string { return RouterKey }
 
 // Type should return the action
-func (m MsgManageTHORName) Type() string { return "manage_thorname" }
+func (m MsgManageMAYAName) Type() string { return "manage_mayaname" }
 
 // ValidateBasic runs stateless checks on the message
-func (m *MsgManageTHORName) ValidateBasic() error {
+func (m *MsgManageMAYAName) ValidateBasic() error {
 	// validate n
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
@@ -47,11 +47,11 @@ func (m *MsgManageTHORName) ValidateBasic() error {
 }
 
 // GetSignBytes encodes the message for signing
-func (m *MsgManageTHORName) GetSignBytes() []byte {
+func (m *MsgManageMAYAName) GetSignBytes() []byte {
 	return cosmos.MustSortJSON(ModuleCdc.MustMarshalJSON(m))
 }
 
 // GetSigners defines whose signature is required
-func (m *MsgManageTHORName) GetSigners() []cosmos.AccAddress {
+func (m *MsgManageMAYAName) GetSigners() []cosmos.AccAddress {
 	return []cosmos.AccAddress{m.Signer}
 }

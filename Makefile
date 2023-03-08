@@ -100,8 +100,8 @@ lint-ci:
 	@./scripts/trunk check --all --no-progress --monitor=false
 
 clean:
-	rm -rf ~/.thor*
-	rm -f ${GOBIN}/{generate,thornode,bifrost}
+	rm -rf ~/.maya*
+	rm -f ${GOBIN}/{generate,mayanode,bifrost}
 
 # ------------------------------ Testing ------------------------------
 
@@ -234,7 +234,7 @@ stop-mocknet-cluster:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard down -v
 
 build-mocknet-cluster:
-	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard build --no-cache
 
 ps-mocknet-cluster:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard images

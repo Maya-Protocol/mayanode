@@ -16,9 +16,9 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/x/mayachain"
@@ -39,7 +39,7 @@ type ThorchainBlockScanSuite struct {
 var _ = Suite(&ThorchainBlockScanSuite{})
 
 func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
 	ns := strconv.Itoa(time.Now().Nanosecond())
@@ -52,22 +52,22 @@ func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
 		if strings.HasPrefix(req.RequestURI, "/txs") { // nolint
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "1", "txhash": "ENULZOBGZHEKFOIBYRLLBELKFZVGXOBLTRQGTOWNDHMPZQMBLGJETOXJLHPVQIKY", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/lastblock/BNB") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock/BNB") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "chain": "BNB", "lastobservedin": "1", "lastsignedout": "1", "thorchain": "1" } }`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/lastblock") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "chain": "ThorChain", "lastobservedin": "1", "lastsignedout": "1", "thorchain": "1" } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/auth/accounts/") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "1", "result": { "value": { "account_number": "0", "sequence": "0" } } } |`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/vaults/pubkeys") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/vaults/pubkeys") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["thorpub1addwnpepqfgfxharps79pqv8fv9ndqh90smw8c3slrtrssn58ryc5g3p9sx856x07yn"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2"] } }`))
 			c.Assert(err, IsNil)
 		} else if req.RequestURI == "/block" {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "block": { "header": { "height": "1" } } } }`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/keysign") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/keysign") {
 			_, err := rw.Write([]byte(`{
 			"chains": {
 				"BNB": {
@@ -93,7 +93,7 @@ func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
 		}
 	`))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/keygen") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/keygen") {
 			_, err := rw.Write([]byte(`{
 		"height": "1",
 		"keygens": [

@@ -773,8 +773,8 @@ Pool:
 				}
 				var withdrawAddr common.Address
 				withdrawAsset := common.EmptyAsset
-				if !lp.RuneAddress.IsEmpty() {
-					withdrawAddr = lp.RuneAddress
+				if !lp.CacaoAddress.IsEmpty() {
+					withdrawAddr = lp.CacaoAddress
 					// if liquidity provider only add RUNE , then asset address will be empty
 					if lp.AssetAddress.IsEmpty() {
 						withdrawAsset = common.BaseAsset()
@@ -796,7 +796,7 @@ Pool:
 				handler := NewInternalHandler(mgr)
 				_, err = handler(ctx, withdrawMsg)
 				if err != nil {
-					ctx.Logger().Error("fail to withdraw", "liquidity provider", lp.RuneAddress, "error", err)
+					ctx.Logger().Error("fail to withdraw", "liquidity provider", lp.CacaoAddress, "error", err)
 				} else if !withdrawAsset.Equals(common.BaseAsset()) {
 					// when withdraw asset is only RUNE , then it should process more , because RUNE asset doesn't leave BASEChain
 					count++

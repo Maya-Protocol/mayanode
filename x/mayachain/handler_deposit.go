@@ -95,7 +95,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 	}
 
-	memo, _ := ParseMemoWithTHORNames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
+	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
 	if memo.IsOutbound() || memo.IsInternal() {
 		return nil, fmt.Errorf("cannot send inbound an outbound or internal transacion")
 	}
@@ -142,7 +142,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	switch memo.GetType() {
 	case TxBond, TxUnBond, TxLeave:
 		targetModule = BondName
-	case TxReserve, TxTHORName:
+	case TxReserve, TxMAYAName:
 		targetModule = ReserveName
 	default:
 		targetModule = AsgardName

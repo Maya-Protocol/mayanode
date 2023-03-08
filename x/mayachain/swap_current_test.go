@@ -37,7 +37,7 @@ func (k *TestSwapKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (thorch
 	}
 	if asset.Equals(common.BCHAsset) {
 		return thorchaintypes.Pool{
-			BalanceRune:  cosmos.NewUint(100).MulUint64(common.One),
+			BalanceCacao: cosmos.NewUint(100).MulUint64(common.One),
 			BalanceAsset: cosmos.NewUint(100).MulUint64(common.One),
 			LPUnits:      cosmos.NewUint(100).MulUint64(common.One),
 			SynthUnits:   cosmos.ZeroUint(),
@@ -46,7 +46,7 @@ func (k *TestSwapKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (thorch
 		}, nil
 	}
 	return thorchaintypes.Pool{
-		BalanceRune:  cosmos.NewUint(100).MulUint64(common.One),
+		BalanceCacao: cosmos.NewUint(100).MulUint64(common.One),
 		BalanceAsset: cosmos.NewUint(100).MulUint64(common.One),
 		LPUnits:      cosmos.NewUint(100).MulUint64(common.One),
 		SynthUnits:   cosmos.ZeroUint(),
@@ -63,10 +63,10 @@ func (k *TestSwapKeeper) GetLiquidityProvider(ctx cosmos.Context, asset common.A
 	}
 	return LiquidityProvider{
 		Asset:        asset,
-		RuneAddress:  addr,
+		CacaoAddress: addr,
 		AssetAddress: addr,
 		Units:        cosmos.NewUint(100),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 	}, nil
 }
 
@@ -391,9 +391,9 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = cosmos.NewUint(1111 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(34 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.LPUnits = pool.BalanceCacao
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
 	asgardVault := GetRandomVault()
@@ -418,7 +418,7 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		//   LUVI := sqrt(BalanceRune * BalanceAsset) / PoolUnits
 		// We calculate LUVI squared.
 		poolUnitsBefore2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-		luviBefore2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
+		luviBefore2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
 
 		// Expectations:
 		// BalanceAsset should stay the same.
@@ -432,25 +432,25 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		// where assetFee is computed from the native rune fee using the spot price implied by the pool,
 		// namely (InitialBalanceRune+swapAmt)/BalanceAsset.
 		swapAmt := cosmos.NewUint(50 * 1e8)
-		initialBalanceRune := cosmos.NewUint(1111 * 1e8)
+		initialBalanceCacao := cosmos.NewUint(1111 * 1e8)
 		initialBalanceAsset := cosmos.NewUint(34 * 1e8)
 		newBalanceAsset := initialBalanceAsset // BalanceAsset doesn't change for RUNE->Synth swap.
 		nativeRuneFee := cosmos.NewUint(2 * 1e6)
 		// The spot rate is used to convert the transaction fee.
 		assetFee := cosmos.NewUint(
 			uint64(QuoUint(nativeRuneFee.Mul(newBalanceAsset),
-				initialBalanceRune.Add(swapAmt)).RoundInt64()))
+				initialBalanceCacao.Add(swapAmt)).RoundInt64()))
 		// For synths, the pool depths are double to decrease the fee.
 		// swapResult: (swapAmt * 2*BalanceRune * 2*BalanceAsset ) / (swapAmt + 2*BalanceRune )^2
 		TWO := cosmos.NewUint(2)
-		numerator := swapAmt.Mul(TWO).Mul(initialBalanceAsset).Mul(TWO).Mul(initialBalanceRune)
-		denom := swapAmt.Add(TWO.Mul(initialBalanceRune))
+		numerator := swapAmt.Mul(TWO).Mul(initialBalanceAsset).Mul(TWO).Mul(initialBalanceCacao)
+		denom := swapAmt.Add(TWO.Mul(initialBalanceCacao))
 		denom = denom.Mul(denom)
 		swapResult := cosmos.NewUint(uint64(QuoUint(numerator, denom).TruncateInt64()))
 		runeDisbursement := cosmos.NewUint(
-			uint64(QuoUint(assetFee.Mul(initialBalanceRune.Add(swapAmt)),
+			uint64(QuoUint(assetFee.Mul(initialBalanceCacao.Add(swapAmt)),
 				newBalanceAsset.Add(assetFee)).RoundInt64()))
-		expectedRuneBalance := initialBalanceRune.Add(swapAmt).Sub(runeDisbursement)
+		expectedRuneBalance := initialBalanceCacao.Add(swapAmt).Sub(runeDisbursement)
 		expectedSynthSupply := swapResult.Sub(assetFee)
 
 		amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
@@ -466,16 +466,16 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 			Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), expectedSynthSupply.Uint64()))
 		pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 		c.Check(pool.BalanceAsset.Uint64(), Equals, newBalanceAsset.Uint64())
-		c.Check(pool.BalanceRune.Uint64(), Equals, expectedRuneBalance.Uint64(),
-			Commentf("Actual: %d Exp: %d", pool.BalanceRune.Uint64(), expectedRuneBalance.Uint64()))
-		c.Check(pool.BalanceRune.Uint64(), Equals, uint64(116098000041), Commentf("%d", pool.BalanceRune.Uint64()))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, expectedRuneBalance.Uint64(),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), expectedRuneBalance.Uint64()))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(116098000041), Commentf("%d", pool.BalanceCacao.Uint64()))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
 		// three inputs to the calculation.
 
 		poolUnitsAfter2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-		luviAfter2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
+		luviAfter2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
 		c.Check(luviBefore2.Uint64(), Equals, luviAfter2.Uint64())
 	}
 
@@ -502,23 +502,23 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		// BalanceAsset should stay the same.
 		// BalanceRune is decreased by the swap result.
 		swapAmt := cosmos.NewUint(1 * 1e8)
-		initialBalanceRune := pool.BalanceRune
+		initialBalanceCacao := pool.BalanceCacao
 		initialBalanceAsset := pool.BalanceAsset
 		// For synths, the pool depths are double to decrease the fee.
 		// swapResult: (swapAmt * 2*BalanceRune * 2*BalanceAsset ) / (swapAmt + 2*BalanceAsset )^2
 		TWO := cosmos.NewUint(2)
-		numerator := swapAmt.Mul(TWO).Mul(initialBalanceRune).Mul(TWO).Mul(initialBalanceAsset)
+		numerator := swapAmt.Mul(TWO).Mul(initialBalanceCacao).Mul(TWO).Mul(initialBalanceAsset)
 		denom := swapAmt.Add(TWO.Mul(initialBalanceAsset))
 		denom = denom.Mul(denom)
 		swapResult := cosmos.NewUint(uint64(QuoUint(numerator, denom).TruncateInt64()))
-		expBalanceRune := initialBalanceRune.Sub(swapResult)
+		expBalanceCacao := initialBalanceCacao.Sub(swapResult)
 		expBalanceAsset := initialBalanceAsset // BalanceAsset doesn't change for Synth->Rune swap.
 
 		// Check LUVI (Liquidity Unit Value Index) before and after the swap.
 		//   LUVI := sqrt(BalanceRune * BalanceAsset) / PoolUnits
 		// We calculate LUVI squared.
 		poolUnitsBefore2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-		luviBefore2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
+		luviBefore2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
 
 		amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BaseAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 		c.Assert(err, IsNil)
@@ -536,14 +536,14 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 		c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 			Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
-		c.Check(pool.BalanceRune.Uint64(), Equals, expBalanceRune.Uint64(),
-			Commentf("Actual: %d Exp: %d", pool.BalanceRune.Uint64(), expBalanceRune.Uint64()))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, expBalanceCacao.Uint64(),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), expBalanceCacao.Uint64()))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
 		// three inputs to the calculation.
 		poolUnitsAfter2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-		luviAfter2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
+		luviAfter2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
 		c.Check(luviBefore2.Uint64(), Equals, luviAfter2.Uint64())
 	}
 }
@@ -552,9 +552,9 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = cosmos.NewUint(1111 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(34 * common.One)
-	pool.LPUnits = pool.BalanceRune
+	pool.LPUnits = pool.BalanceCacao
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
 	asgardVault := GetRandomVault()
@@ -579,32 +579,32 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	// 1st swap: BNB.BNB -> Rune
 	// 1st swapResult: (swapAmt * BalanceRune * BalanceAsset ) / (swapAmt + BalanceAsset )^2
 	swapAmtAsset := cosmos.NewUint(50 * 1e8)
-	initialBalanceRune := pool.BalanceRune
+	initialBalanceCacao := pool.BalanceCacao
 	initialBalanceAsset := pool.BalanceAsset
 	expLPUnits := pool.LPUnits // Shouldn't change for a swap.
 	nativeRuneFee := cosmos.NewUint(2 * 1e6)
-	numerator := swapAmtAsset.Mul(initialBalanceRune).Mul(initialBalanceAsset)
+	numerator := swapAmtAsset.Mul(initialBalanceCacao).Mul(initialBalanceAsset)
 	denom := swapAmtAsset.Add(initialBalanceAsset)
 	denom = denom.Mul(denom)
 	swapResult1 := cosmos.NewUint(uint64(QuoUint(numerator, denom).TruncateInt64()))
-	balanceRune1 := initialBalanceRune.Sub(swapResult1)
+	balanceCacao1 := initialBalanceCacao.Sub(swapResult1)
 	balanceAsset1 := initialBalanceAsset.Add(swapAmtAsset)
 	// 2nd swap: Rune -> BNB/BNB (synth)
 	// 2nd swapResult: (swapResult1 * 2*NewBalanceRune * 2*NewBalanceAsset ) / (swapResult1 + 2*NewBalanceRune )^2
 	TWO := cosmos.NewUint(2)
-	numerator = swapResult1.Mul(TWO).Mul(balanceRune1).Mul(TWO).Mul(balanceAsset1)
-	denom = swapResult1.Add(TWO.Mul(balanceRune1))
+	numerator = swapResult1.Mul(TWO).Mul(balanceCacao1).Mul(TWO).Mul(balanceAsset1)
+	denom = swapResult1.Add(TWO.Mul(balanceCacao1))
 	denom = denom.Mul(denom)
 	swapResult2 := cosmos.NewUint(uint64(QuoUint(numerator, denom).TruncateInt64()))
-	balanceRune2 := balanceRune1.Add(swapResult1)
+	balanceCacao2 := balanceCacao1.Add(swapResult1)
 	balanceAsset2 := balanceAsset1
 	assetFee := cosmos.NewUint(
 		uint64(QuoUint(nativeRuneFee.Mul(balanceAsset2),
-			balanceRune2).RoundInt64()))
+			balanceCacao2).RoundInt64()))
 	runeDisbursement := cosmos.NewUint(
-		uint64(QuoUint(assetFee.Mul(balanceRune2),
+		uint64(QuoUint(assetFee.Mul(balanceCacao2),
 			balanceAsset2.Add(assetFee)).RoundInt64()))
-	expBalanceRune := balanceRune2.Sub(runeDisbursement) // BalanceRune after the second swap (rune->synth)
+	expBalanceCacao := balanceCacao2.Sub(runeDisbursement) // BalanceRune after the second swap (rune->synth)
 	expBalanceAsset := balanceAsset2
 
 	expectedSynthSupply := swapResult2.Sub(assetFee)
@@ -613,7 +613,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	//   LUVI := sqrt(BalanceRune * BalanceAsset) / PoolUnits
 	// We calculate LUVI squared.
 	poolUnitsBefore2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-	luviBefore2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
+	luviBefore2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
 
 	amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 	c.Assert(err, IsNil)
@@ -625,8 +625,8 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 		Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
-	c.Check(pool.BalanceRune.Uint64(), Equals, expBalanceRune.Uint64(),
-		Commentf("Actual: %d Exp: %d", pool.BalanceRune.Uint64(), expBalanceRune.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, expBalanceCacao.Uint64(),
+		Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), expBalanceCacao.Uint64()))
 	totalSynthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	c.Check(totalSynthSupply.Uint64(), Equals, expectedSynthSupply.Uint64(),
 		Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), expectedSynthSupply.Uint64()))
@@ -637,7 +637,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	// three inputs to the calculation.
 
 	poolUnitsAfter2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
-	luviAfter2 := pool.BalanceRune.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
+	luviAfter2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsAfter2)
 	c.Check(luviBefore2.Uint64(), Equals, luviAfter2.Uint64())
 
 	// emit asset is not enough to pay for fee , then pool balance should be restored
@@ -655,7 +655,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.BalanceAsset = cosmos.NewUint(common.One)
-	btcPool.BalanceRune = cosmos.NewUint(common.One * 10)
+	btcPool.BalanceCacao = cosmos.NewUint(common.One * 10)
 	btcPool.LPUnits = cosmos.NewUint(100)
 	btcPool.SynthUnits = cosmos.ZeroUint()
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
@@ -669,7 +669,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	c.Check(totalSynthSupply.Uint64(), Equals, uint64(0),
 		Commentf("%d", totalSynthSupply.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(common.One))
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(10*common.One), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(10*common.One), Commentf("%d", pool.BalanceCacao.Uint64()))
 	pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(100), Commentf("%d", pool.LPUnits.Uint64()))
 	// We don't check pool.SynthUnits to not duplicate the calculation here,

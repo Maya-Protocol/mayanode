@@ -72,12 +72,12 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		if !msg.AssetAddress.IsChain(common.BASEChain) {
 			return fmt.Errorf("asset address must be a thor address")
 		}
-		if !msg.RuneAmount.IsZero() {
+		if !msg.CacaoAmount.IsZero() {
 			return fmt.Errorf("cannot deposit rune into a vault")
 		}
 	}
 
-	if !msg.RuneAddress.IsEmpty() && !msg.RuneAddress.IsChain(common.BASEChain) {
+	if !msg.CacaoAddress.IsEmpty() && !msg.CacaoAddress.IsChain(common.BASEChain) {
 		ctx.Logger().Error("rune address must be BASEChain")
 		return errAddLiquidityFailValidation
 	}
@@ -106,7 +106,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	}
 
 	if LiquidityPools.Contains(msg.Asset) {
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.RuneAddress)
+		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.CacaoAddress)
 		if err != nil {
 			return ErrInternal(err, "failed to get LP")
 		}
@@ -143,10 +143,10 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 
 			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.RuneAddress))
+				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.CacaoAddress))
 			}
 
-			bond := liquidityBond.Add(msg.RuneAmount)
+			bond := liquidityBond.Add(msg.CacaoAmount)
 			maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 			if maxBond > 0 && err == nil {
 				maxValidatorBond := cosmos.NewUint(uint64(maxBond))
@@ -184,7 +184,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	if err != nil {
 		return ErrInternal(err, "fail to get pool")
 	}
-	totalLiquidity = totalLiquidity.Add(msg.RuneAmount)
+	totalLiquidity = totalLiquidity.Add(msg.CacaoAmount)
 	totalLiquidity = totalLiquidity.Add(pool.AssetValueInRune(msg.AssetAmount))
 	maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityRune.String())
 	if maximumLiquidityRune < 0 || err != nil {
@@ -237,7 +237,7 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 	}
 
 	if pool.IsEmpty() {
-		ctx.Logger().Info("pool doesn't exist yet, creating a new one...", "symbol", msg.Asset.String(), "creator", msg.RuneAddress)
+		ctx.Logger().Info("pool doesn't exist yet, creating a new one...", "symbol", msg.Asset.String(), "creator", msg.CacaoAddress)
 		pool.Asset = msg.Asset
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			return ErrInternal(err, "fail to save pool to key value store")
@@ -268,7 +268,7 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 		if !msg.AssetAddress.IsEmpty() && msg.AssetAmount.IsZero() {
 			stage = true
 		}
-		if !msg.RuneAddress.IsEmpty() && msg.RuneAmount.IsZero() {
+		if !msg.CacaoAddress.IsEmpty() && msg.CacaoAmount.IsZero() {
 			stage = true
 		}
 	}
@@ -277,9 +277,9 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 		return h.addLiquidity(
 			ctx,
 			msg.Asset,
-			msg.RuneAmount,
+			msg.CacaoAmount,
 			msg.AssetAmount,
-			msg.RuneAddress,
+			msg.CacaoAddress,
 			msg.AssetAddress,
 			msg.Tx,
 			stage,
@@ -288,9 +288,9 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 	}
 
 	// add liquidity has an affiliate fee, add liquidity for both the user and their affiliate
-	affiliateRune := common.GetSafeShare(msg.AffiliateBasisPoints, cosmos.NewUint(10000), msg.RuneAmount)
+	affiliateRune := common.GetSafeShare(msg.AffiliateBasisPoints, cosmos.NewUint(10000), msg.CacaoAmount)
 	affiliateAsset := common.GetSafeShare(msg.AffiliateBasisPoints, cosmos.NewUint(10000), msg.AssetAmount)
-	userRune := common.SafeSub(msg.RuneAmount, affiliateRune)
+	userRune := common.SafeSub(msg.CacaoAmount, affiliateRune)
 	userAsset := common.SafeSub(msg.AssetAmount, affiliateAsset)
 
 	err = h.addLiquidity(
@@ -298,7 +298,7 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 		msg.Asset,
 		userRune,
 		userAsset,
-		msg.RuneAddress,
+		msg.CacaoAddress,
 		msg.AssetAddress,
 		msg.Tx,
 		stage,
@@ -446,7 +446,7 @@ func calculateVaultUnitsV1(oldPoolUnits, poolAmt, addAmt cosmos.Uint) (cosmos.Ui
 
 func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	asset common.Asset,
-	addRuneAmount, addAssetAmount cosmos.Uint,
+	addCacaoAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
 	tx common.Tx,
 	stage bool,
@@ -456,7 +456,7 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	version := h.mgr.GetVersion()
 	switch {
 	case version.GTE(semver.MustParse("1.96.0")):
-		return h.addLiquidityV96(ctx, asset, addRuneAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
+		return h.addLiquidityV96(ctx, asset, addCacaoAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	default:
 		return errBadVersion
 	}
@@ -464,14 +464,14 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 
 func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 	asset common.Asset,
-	addRuneAmount, addAssetAmount cosmos.Uint,
+	addCacaoAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
 	tx common.Tx,
 	stage bool,
 	constAccessor constants.ConstantValues,
 	tier int64,
 ) error {
-	ctx.Logger().Info("liquidity provision", "asset", asset, "rune amount", addRuneAmount, "asset amount", addAssetAmount)
+	ctx.Logger().Info("liquidity provision", "asset", asset, "rune amount", addCacaoAmount, "asset amount", addAssetAmount)
 	if err := h.validateAddLiquidityMessage(ctx, h.mgr.Keeper(), asset, tx, runeAddr, assetAddr); err != nil {
 		return fmt.Errorf("add liquidity message fail validation: %w", err)
 	}
@@ -505,8 +505,8 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 	su.LastAddHeight = ctx.BlockHeight()
 	if su.Units.IsZero() {
 		if su.PendingTxID.IsEmpty() {
-			if su.RuneAddress.IsEmpty() {
-				su.RuneAddress = runeAddr
+			if su.CacaoAddress.IsEmpty() {
+				su.CacaoAddress = runeAddr
 			}
 			if su.AssetAddress.IsEmpty() {
 				su.AssetAddress = assetAddr
@@ -517,10 +517,10 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 			// new SU, by default, places the thor address to the rune address,
 			// but here we want it to be on the asset address only
 			su.AssetAddress = assetAddr
-			su.RuneAddress = common.NoAddress // no rune to add/withdraw
+			su.CacaoAddress = common.NoAddress // no rune to add/withdraw
 		} else {
 			// ensure input addresses match LP position addresses
-			if !runeAddr.Equals(su.RuneAddress) {
+			if !runeAddr.Equals(su.CacaoAddress) {
 				return errAddLiquidityMismatchAddr
 			}
 			if !assetAddr.Equals(su.AssetAddress) {
@@ -536,21 +536,21 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 	}
 
 	// get tx hashes
-	runeTxID := tx.ID
+	cacaoTxID := tx.ID
 	assetTxID := tx.ID
-	if addRuneAmount.IsZero() {
-		runeTxID = su.PendingTxID
+	if addCacaoAmount.IsZero() {
+		cacaoTxID = su.PendingTxID
 	} else {
 		assetTxID = su.PendingTxID
 	}
 
-	pendingRuneAmt := su.PendingRune.Add(addRuneAmount)
+	pendingCacaoAmt := su.PendingCacao.Add(addCacaoAmount)
 	pendingAssetAmt := su.PendingAsset.Add(addAssetAmount)
 
 	// if we have an asset address and no asset amount, put the rune pending
 	if stage && pendingAssetAmt.IsZero() {
-		pool.PendingInboundRune = pool.PendingInboundRune.Add(addRuneAmount)
-		su.PendingRune = pendingRuneAmt
+		pool.PendingInboundCacao = pool.PendingInboundCacao.Add(addCacaoAmount)
+		su.PendingCacao = pendingCacaoAmt
 		su.PendingTxID = tx.ID
 		h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
@@ -558,7 +558,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 		}
 
 		// add pending liquidity event
-		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, addRuneAmount, su.AssetAddress, cosmos.ZeroUint(), tx.ID, common.TxID(""))
+		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.CacaoAddress, addCacaoAmount, su.AssetAddress, cosmos.ZeroUint(), tx.ID, common.TxID(""))
 		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
@@ -566,7 +566,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 	}
 
 	// if we have a rune address and no rune asset, put the asset in pending
-	if stage && pendingRuneAmt.IsZero() {
+	if stage && pendingCacaoAmt.IsZero() {
 		pool.PendingInboundAsset = pool.PendingInboundAsset.Add(addAssetAmount)
 		su.PendingAsset = pendingAssetAmt
 		su.PendingTxID = tx.ID
@@ -579,7 +579,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 		if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 			tier1 := constAccessor.GetInt64Value(constants.WithdrawTier1)
 			tier3 := constAccessor.GetInt64Value(constants.WithdrawTier3)
-			oldTier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, su.RuneAddress)
+			oldTier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, su.CacaoAddress)
 			if err != nil {
 				return ErrInternal(err, "fail to get liquidity auction tier")
 			}
@@ -596,44 +596,44 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 			}
 		}
 
-		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.RuneAddress, cosmos.ZeroUint(), su.AssetAddress, addAssetAmount, common.TxID(""), tx.ID)
+		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.CacaoAddress, cosmos.ZeroUint(), su.AssetAddress, addAssetAmount, common.TxID(""), tx.ID)
 		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
 		return nil
 	}
 
-	pool.PendingInboundRune = common.SafeSub(pool.PendingInboundRune, su.PendingRune)
+	pool.PendingInboundCacao = common.SafeSub(pool.PendingInboundCacao, su.PendingCacao)
 	pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, su.PendingAsset)
 	su.PendingAsset = cosmos.ZeroUint()
-	su.PendingRune = cosmos.ZeroUint()
+	su.PendingCacao = cosmos.ZeroUint()
 	su.PendingTxID = ""
 
-	ctx.Logger().Info("pre add liquidity", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits)
-	ctx.Logger().Info("adding liquidity", "rune", addRuneAmount, "asset", addAssetAmount)
+	ctx.Logger().Info("pre add liquidity", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits)
+	ctx.Logger().Info("adding liquidity", "rune", addCacaoAmount, "asset", addAssetAmount)
 
-	balanceRune := pool.BalanceRune
+	balanceCacao := pool.BalanceCacao
 	balanceAsset := pool.BalanceAsset
 
 	oldPoolUnits := pool.GetPoolUnits()
 	var newPoolUnits, liquidityUnits cosmos.Uint
 	if asset.IsVaultAsset() {
-		pendingRuneAmt = cosmos.ZeroUint() // sanity check
+		pendingCacaoAmt = cosmos.ZeroUint() // sanity check
 		newPoolUnits, liquidityUnits = calculateVaultUnitsV1(oldPoolUnits, balanceAsset, pendingAssetAmt)
 	} else {
-		newPoolUnits, liquidityUnits, err = calculatePoolUnitsV1(oldPoolUnits, balanceRune, balanceAsset, pendingRuneAmt, pendingAssetAmt)
+		newPoolUnits, liquidityUnits, err = calculatePoolUnitsV1(oldPoolUnits, balanceCacao, balanceAsset, pendingCacaoAmt, pendingAssetAmt)
 		if err != nil {
 			return ErrInternal(err, "fail to calculate pool unit")
 		}
 	}
 	ctx.Logger().Info("current pool status", "pool units", newPoolUnits, "liquidity units", liquidityUnits)
-	poolRune := balanceRune.Add(pendingRuneAmt)
+	poolRune := balanceCacao.Add(pendingCacaoAmt)
 	poolAsset := balanceAsset.Add(pendingAssetAmt)
 	pool.LPUnits = pool.LPUnits.Add(liquidityUnits)
-	pool.BalanceRune = poolRune
+	pool.BalanceCacao = poolRune
 	pool.BalanceAsset = poolAsset
-	ctx.Logger().Info("post add liquidity", "pool", pool.Asset, "rune", pool.BalanceRune, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits, "add liquidity units", liquidityUnits)
-	if (pool.BalanceRune.IsZero() && !asset.IsVaultAsset()) || pool.BalanceAsset.IsZero() {
+	ctx.Logger().Info("post add liquidity", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "LP units", pool.LPUnits, "synth units", pool.SynthUnits, "add liquidity units", liquidityUnits)
+	if (pool.BalanceCacao.IsZero() && !asset.IsVaultAsset()) || pool.BalanceAsset.IsZero() {
 		return ErrInternal(err, "pool cannot have zero rune or asset balance")
 	}
 	if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
@@ -648,30 +648,30 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 
 	su.Units = su.Units.Add(liquidityUnits)
 	if pool.Status == PoolAvailable {
-		if su.AssetDepositValue.IsZero() && su.RuneDepositValue.IsZero() {
-			su.RuneDepositValue = common.GetSafeShare(su.Units, pool.GetPoolUnits(), pool.BalanceRune)
+		if su.AssetDepositValue.IsZero() && su.CacaoDepositValue.IsZero() {
+			su.CacaoDepositValue = common.GetSafeShare(su.Units, pool.GetPoolUnits(), pool.BalanceCacao)
 			su.AssetDepositValue = common.GetSafeShare(su.Units, pool.GetPoolUnits(), pool.BalanceAsset)
 		} else {
-			su.RuneDepositValue = su.RuneDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceRune))
+			su.CacaoDepositValue = su.CacaoDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceCacao))
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
 		}
 		// Recalculate bond provided to node if lp is bonder
 		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
 			if err != nil {
-				ctx.Logger().Error("fail to get bonded node account of LP %s", su.RuneAddress)
+				ctx.Logger().Error("fail to get bonded node account of LP %s", su.CacaoAddress)
 			}
 
 			bp, err := h.mgr.Keeper().GetBondProviders(ctx, su.NodeBondAddress)
 			if err != nil {
-				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.RuneAddress)
+				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.CacaoAddress)
 			}
 
 			addedUnits := su.Units.Sub(originalUnits)
-			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceRune)
+			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceCacao)
 			bondEvent := NewEventBond(addedBond, BondPaid, tx)
 
-			from, err := su.RuneAddress.AccAddress()
+			from, err := su.CacaoAddress.AccAddress()
 			if err != nil {
 				ctx.Logger().Error("fail to get lp account", "error", err)
 			}
@@ -696,7 +696,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 
-	evt := NewEventAddLiquidity(asset, liquidityUnits, su.RuneAddress, pendingRuneAmt, pendingAssetAmt, runeTxID, assetTxID, su.AssetAddress)
+	evt := NewEventAddLiquidity(asset, liquidityUnits, su.CacaoAddress, pendingCacaoAmt, pendingAssetAmt, cacaoTxID, assetTxID, su.AssetAddress)
 	if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 		return ErrInternal(err, "fail to emit add liquidity event")
 	}
@@ -707,21 +707,21 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 		return err
 	}
 
-	if polAddress.Equals(su.RuneAddress) {
+	if polAddress.Equals(su.CacaoAddress) {
 		pol, err := h.mgr.Keeper().GetPOL(ctx)
 		if err != nil {
 			return err
 		}
-		pol.RuneDeposited = pol.RuneDeposited.Add(pendingRuneAmt)
+		pol.CacaoDeposited = pol.CacaoDeposited.Add(pendingCacaoAmt)
 
 		if err := h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
 			return err
 		}
 
-		ctx.Logger().Info("POL deposit", "pool", pool.Asset, "rune", pendingRuneAmt)
+		ctx.Logger().Info("POL deposit", "pool", pool.Asset, "rune", pendingCacaoAmt)
 		telemetry.IncrCounterWithLabels(
 			[]string{"thornode", "pol", "pool", "rune_deposited"},
-			telem(pendingRuneAmt),
+			telem(pendingCacaoAmt),
 			[]metrics.Label{telemetry.NewLabel("pool", pool.Asset.String())},
 		)
 	}
@@ -763,7 +763,7 @@ func (h AddLiquidityHandler) getTotalLiquidityBase(ctx cosmos.Context) (cosmos.U
 		if p.Asset.IsVaultAsset() {
 			continue
 		}
-		total = total.Add(p.BalanceRune)
+		total = total.Add(p.BalanceCacao)
 	}
 	return total, nil
 }

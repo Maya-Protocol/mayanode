@@ -60,6 +60,9 @@ func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset 
 			}
 		} else {
 			pairAddress, err = FetchAddress(ctx, keeper, parts[4], asset.Chain)
+			if err != nil {
+				return WithdrawLiquidityMemo{}, err
+			}
 		}
 	}
 	return NewWithdrawLiquidityMemo(asset, withdrawalBasisPts, withdrawalAsset, pairAddress), nil

@@ -135,7 +135,7 @@ func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	m[MsgRagnarok{}.Type()] = NewRagnarokHandler(mgr)
 	m[MsgNoOp{}.Type()] = NewNoOpHandler(mgr)
 	m[MsgConsolidate{}.Type()] = NewConsolidateHandler(mgr)
-	m[MsgManageTHORName{}.Type()] = NewManageTHORNameHandler(mgr)
+	m[MsgManageMAYAName{}.Type()] = NewManageMAYANameHandler(mgr)
 	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
 	return m
 }
@@ -218,11 +218,11 @@ func getMsgUnbondFromMemo(memo UnbondMemo, tx ObservedTx, signer cosmos.AccAddre
 	return NewMsgUnBond(tx.Tx, memo.GetAccAddress(), tx.Tx.FromAddress, memo.BondProviderAddress, signer), nil
 }
 
-func getMsgManageTHORNameFromMemo(memo ManageTHORNameMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+func getMsgManageMAYANameFromMemo(memo ManageMAYANameMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	if len(tx.Tx.Coins) == 0 {
 		return nil, fmt.Errorf("transaction must have rune in it")
 	}
-	return NewMsgManageTHORName(memo.Name, memo.Chain, memo.Address, tx.Tx.Coins[0], memo.Expire, memo.PreferredAsset, memo.Owner, signer), nil
+	return NewMsgManageMAYAName(memo.Name, memo.Chain, memo.Address, tx.Tx.Coins[0], memo.Expire, memo.PreferredAsset, memo.Owner, signer), nil
 }
 
 func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
@@ -237,7 +237,7 @@ func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Ke
 }
 
 func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
-	memo, err := ParseMemoWithTHORNames(ctx, keeper, tx.Tx.Memo)
+	memo, err := ParseMemoWithMAYANames(ctx, keeper, tx.Tx.Memo)
 	if err != nil {
 		ctx.Logger().Error("fail to parse memo", "error", err)
 		return nil, err
@@ -284,8 +284,8 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 		newMsg = NewMsgNoOp(tx, signer, m.Action)
 	case ConsolidateMemo:
 		newMsg = NewMsgConsolidate(tx, signer)
-	case ManageTHORNameMemo:
-		newMsg, err = getMsgManageTHORNameFromMemo(m, tx, signer)
+	case ManageMAYANameMemo:
+		newMsg, err = getMsgManageMAYANameFromMemo(m, tx, signer)
 	case ForgiveSlashMemo:
 		newMsg, err = getMsgForgiveSlashFromMemo(m, tx, signer)
 	default:
@@ -368,7 +368,7 @@ func fuzzyAssetMatchV83(ctx cosmos.Context, keeper keeper.Keeper, origAsset comm
 	// find the deepest pool
 	winner := NewPool()
 	for _, pool := range matches {
-		if winner.BalanceRune.LT(pool.BalanceRune) {
+		if winner.BalanceCacao.LT(pool.BalanceCacao) {
 			winner = pool
 		}
 	}

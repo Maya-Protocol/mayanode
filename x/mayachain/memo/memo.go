@@ -33,7 +33,7 @@ const (
 	TxRagnarok
 	TxNoOp
 	TxConsolidate
-	TxTHORName
+	TxMAYAName
 	TxForgiveSlash
 )
 
@@ -60,9 +60,9 @@ var stringToTxTypeMap = map[string]TxType{
 	"ragnarok":    TxRagnarok,
 	"noop":        TxNoOp,
 	"consolidate": TxConsolidate,
-	"name":        TxTHORName,
-	"n":           TxTHORName,
-	"~":           TxTHORName,
+	"name":        TxMAYAName,
+	"n":           TxMAYAName,
+	"~":           TxMAYAName,
 }
 
 var txToStringMap = map[TxType]string{
@@ -82,7 +82,7 @@ var txToStringMap = map[TxType]string{
 	TxRagnarok:        "ragnarok",
 	TxNoOp:            "noop",
 	TxConsolidate:     "consolidate",
-	TxTHORName:        "thorname",
+	TxMAYAName:        "mayaname",
 	TxForgiveSlash:    "forgive_slash",
 }
 
@@ -99,7 +99,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxTHORName, TxForgiveSlash:
+	case TxAdd, TxWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxMAYAName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -271,7 +271,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	}
 }
 
-func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo string) (mem Memo, err error) {
+func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo string) (mem Memo, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panicked parsing memo(%s), err: %s", memo, r)
@@ -318,8 +318,8 @@ func ParseMemoWithTHORNames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 		return ParseNoOpMemo(parts)
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
-	case TxTHORName:
-		return ParseManageTHORNameMemo(parts)
+	case TxMAYAName:
+		return ParseManageMAYANameMemo(parts)
 	case TxForgiveSlash:
 		return ParseForgiveSlashMemo(parts)
 	default:
@@ -342,12 +342,12 @@ func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain c
 		}
 	}
 
-	if keeper.THORNameExists(ctx, parts[0]) {
-		thorname, err := keeper.GetTHORName(ctx, parts[0])
+	if keeper.MAYANameExists(ctx, parts[0]) {
+		mayaname, err := keeper.GetMAYAName(ctx, parts[0])
 		if err != nil {
 			return common.NoAddress, err
 		}
-		return thorname.GetAlias(chain), nil
+		return mayaname.GetAlias(chain), nil
 	}
 
 	return common.NoAddress, fmt.Errorf("%s is not recognizable", name)

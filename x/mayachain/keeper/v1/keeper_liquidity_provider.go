@@ -81,17 +81,17 @@ func (k KVStore) GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.U
 func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
 	record := LiquidityProvider{
 		Asset:             asset,
-		RuneAddress:       addr,
+		CacaoAddress:      addr,
 		Units:             cosmos.ZeroUint(),
-		PendingRune:       cosmos.ZeroUint(),
+		PendingCacao:      cosmos.ZeroUint(),
 		PendingAsset:      cosmos.ZeroUint(),
-		RuneDepositValue:  cosmos.ZeroUint(),
+		CacaoDepositValue: cosmos.ZeroUint(),
 		AssetDepositValue: cosmos.ZeroUint(),
 		NodeBondAddress:   nil,
 	}
 	if !addr.IsChain(common.BaseAsset().Chain) {
 		record.AssetAddress = addr
-		record.RuneAddress = common.NoAddress
+		record.CacaoAddress = common.NoAddress
 	}
 
 	_, err := k.getLiquidityProvider(ctx, k.GetKey(ctx, prefixLiquidityProvider, record.Key()), &record)
@@ -133,7 +133,7 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (c
 			return cosmos.ZeroUint(), err
 		}
 
-		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune))
+		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao))
 		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
 	}
 	return liquidity, nil

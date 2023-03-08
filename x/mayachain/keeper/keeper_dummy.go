@@ -547,13 +547,13 @@ func (k KVStoreDummy) GetSolvencyVoter(_ cosmos.Context, _ common.TxID, _ common
 	return SolvencyVoter{}, kaboom
 }
 
-func (k KVStoreDummy) THORNameExists(ctx cosmos.Context, _ string) bool { return false }
-func (k KVStoreDummy) GetTHORName(ctx cosmos.Context, _ string) (THORName, error) {
-	return THORName{}, kaboom
+func (k KVStoreDummy) MAYANameExists(ctx cosmos.Context, _ string) bool { return false }
+func (k KVStoreDummy) GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error) {
+	return MAYAName{}, kaboom
 }
-func (k KVStoreDummy) SetTHORName(ctx cosmos.Context, name THORName)          {}
-func (k KVStoreDummy) GetTHORNameIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
-func (k KVStoreDummy) DeleteTHORName(ctx cosmos.Context, _ string) error      { return kaboom }
+func (k KVStoreDummy) SetMAYAName(ctx cosmos.Context, name MAYAName)          {}
+func (k KVStoreDummy) GetMAYANameIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
+func (k KVStoreDummy) DeleteMAYAName(ctx cosmos.Context, _ string) error      { return kaboom }
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 }
 

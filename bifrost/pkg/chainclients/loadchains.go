@@ -9,6 +9,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
 
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
@@ -16,7 +17,6 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/litecoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 )

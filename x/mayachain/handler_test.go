@@ -238,7 +238,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 	c.Assert(err, IsNil)
 	lp := LiquidityProvider{
 		Asset:           asset,
-		RuneAddress:     addr,
+		CacaoAddress:    addr,
 		AssetAddress:    assetAddr,
 		Units:           bond,
 		NodeBondAddress: na.NodeAddress,
@@ -249,7 +249,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 	c.Assert(err, IsNil)
 	if pool.IsEmpty() {
 		pool = Pool{
-			BalanceRune:  bond,
+			BalanceCacao: bond,
 			BalanceAsset: bond,
 			Asset:        asset,
 			LPUnits:      bond,
@@ -257,14 +257,14 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 		}
 	} else {
 		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
-		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.BalanceCacao = pool.BalanceCacao.Add(bond)
 		pool.LPUnits = pool.LPUnits.Add(bond)
 		pool.Status = PoolAvailable
 	}
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 	k.SetLiquidityProvider(ctx, lp)
 
-	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao)
 	return lp, calcBond
 }
 
@@ -289,7 +289,7 @@ func getHandlerTestWrapper(c *C, height int64, withActiveNode, withActieBNBPool 
 		c.Assert(err, IsNil)
 		p.Asset = common.BNBAsset
 		p.Status = PoolAvailable
-		p.BalanceRune = cosmos.NewUint(100 * common.One)
+		p.BalanceCacao = cosmos.NewUint(100 * common.One)
 		p.BalanceAsset = cosmos.NewUint(100 * common.One)
 		p.LPUnits = cosmos.NewUint(100 * common.One)
 		c.Assert(mgr.Keeper().SetPool(ctx, p), IsNil)
@@ -323,16 +323,16 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.LPUnits = cosmos.NewUint(100)
 	c.Assert(w.keeper.SetPool(w.ctx, pool), IsNil)
 
 	runeAddr := GetRandomBaseAddress()
 	lp := LiquidityProvider{
 		Asset:        common.BNBAsset,
-		RuneAddress:  runeAddr,
+		CacaoAddress: runeAddr,
 		AssetAddress: GetRandomBNBAddress(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		Units:        cosmos.NewUint(100),
 	}
 	w.keeper.SetLiquidityProvider(w.ctx, lp)
@@ -344,12 +344,12 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 			common.NewCoin(common.BaseAsset(), cosmos.NewUint(1*common.One)),
 		},
 		Memo:        "withdraw:BNB.BNB",
-		FromAddress: lp.RuneAddress,
+		FromAddress: lp.CacaoAddress,
 		ToAddress:   vaultAddr,
 		Gas:         BNBGasFeeSingleton,
 	}
 
-	msg := NewMsgWithdrawLiquidity(tx, lp.RuneAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, w.activeNodeAccount.NodeAddress)
+	msg := NewMsgWithdrawLiquidity(tx, lp.CacaoAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, w.activeNodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
 
 	handler := NewInternalHandler(w.mgr)
@@ -368,7 +368,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	c.Assert(pool.IsEmpty(), Equals, false)
 	c.Check(pool.Status, Equals, PoolStaged)
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(0), Commentf("%d", pool.LPUnits.Uint64()))
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceCacao.Uint64()))
 	remainGas := uint64(37500)
 	c.Check(pool.BalanceAsset.Uint64(), Equals, remainGas, Commentf("%d", pool.BalanceAsset.Uint64())) // leave a little behind for gas
 }
@@ -378,7 +378,7 @@ func (HandlerSuite) TestRefund(c *C) {
 
 	pool := Pool{
 		Asset:        common.BNBAsset,
-		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceCacao: cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
 	}
 	c.Assert(w.keeper.SetPool(w.ctx, pool), IsNil)
@@ -504,7 +504,7 @@ func (HandlerSuite) TestGetMsgWithdrawFromMemo(c *C) {
 	c.Assert(wmsg.WithdrawAddress.String(), Equals, tx.FromAddress.String())
 
 	// pairaddress ignores origin is BASEChain
-	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzzjz3af"
+	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"
 	tx.FromAddress = GetRandomBaseAddress()
 
 	obTx = NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
@@ -634,7 +634,7 @@ func (HandlerSuite) TestGetMsgLiquidityFromMemo(c *C) {
 	msgAddLiquidity, ok := msg4.(*MsgAddLiquidity)
 	c.Assert(ok, Equals, true)
 	c.Assert(msgAddLiquidity, NotNil)
-	c.Assert(msgAddLiquidity.RuneAddress, Equals, runeAddr)
+	c.Assert(msgAddLiquidity.CacaoAddress, Equals, runeAddr)
 	c.Assert(msgAddLiquidity.AssetAddress, Equals, txin.Tx.FromAddress)
 }
 
@@ -733,37 +733,37 @@ func (s *HandlerSuite) TestFuzzyMatching(c *C) {
 	k := mgr.Keeper()
 	p1 := NewPool()
 	p1.Asset = common.BNBAsset
-	p1.BalanceRune = cosmos.NewUint(10 * common.One)
+	p1.BalanceCacao = cosmos.NewUint(10 * common.One)
 	c.Assert(k.SetPool(ctx, p1), IsNil)
 
 	// real USDT
 	p2 := NewPool()
 	p2.Asset, _ = common.NewAsset("ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	p2.BalanceRune = cosmos.NewUint(80 * common.One)
+	p2.BalanceCacao = cosmos.NewUint(80 * common.One)
 	c.Assert(k.SetPool(ctx, p2), IsNil)
 
 	// fake USDT, attempt to clone end of contract address
 	p3 := NewPool()
 	p3.Asset, _ = common.NewAsset("ETH.USDT-0XD084B83C305DAFD76AE3E1B4E1F1FE213D831EC7")
-	p3.BalanceRune = cosmos.NewUint(20 * common.One)
+	p3.BalanceCacao = cosmos.NewUint(20 * common.One)
 	c.Assert(k.SetPool(ctx, p3), IsNil)
 
 	// fake USDT, bad contract address
 	p4 := NewPool()
 	p4.Asset, _ = common.NewAsset("ETH.USDT-0XD084B83C305DAFD76AE3E1B4E1F1FE2ECCCB3988")
-	p4.BalanceRune = cosmos.NewUint(20 * common.One)
+	p4.BalanceCacao = cosmos.NewUint(20 * common.One)
 	c.Assert(k.SetPool(ctx, p4), IsNil)
 
 	// fake USDT, on different chain
 	p5 := NewPool()
 	p5.Asset, _ = common.NewAsset("BSC.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	p5.BalanceRune = cosmos.NewUint(30 * common.One)
+	p5.BalanceCacao = cosmos.NewUint(30 * common.One)
 	c.Assert(k.SetPool(ctx, p5), IsNil)
 
 	// fake USDT, right contract address, wrong ticker
 	p6 := NewPool()
 	p6.Asset, _ = common.NewAsset("ETH.UST-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	p6.BalanceRune = cosmos.NewUint(90 * common.One)
+	p6.BalanceCacao = cosmos.NewUint(90 * common.One)
 	c.Assert(k.SetPool(ctx, p6), IsNil)
 
 	result := fuzzyAssetMatch(ctx, k, p1.Asset)
@@ -791,8 +791,8 @@ func (s *HandlerSuite) TestMemoFetchAddress(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
 	baseAddr := GetRandomBaseAddress()
-	name := NewTHORName("hello", 50, []THORNameAlias{{Chain: common.BASEChain, Address: baseAddr}})
-	k.SetTHORName(ctx, name)
+	name := NewMAYAName("hello", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}})
+	k.SetMAYAName(ctx, name)
 
 	bnbAddr := GetRandomBNBAddress()
 	addr, err := FetchAddress(ctx, k, bnbAddr.String(), common.BNBChain)

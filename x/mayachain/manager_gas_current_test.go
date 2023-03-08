@@ -75,7 +75,7 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	fee = gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	c.Assert(k.SetPool(ctx, Pool{
-		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceCacao: cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
 		Asset:        common.BNBAsset,
 		Status:       PoolAvailable,
@@ -89,7 +89,7 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	fee = gasMgr.GetFee(ctx, common.BTCChain, common.BaseAsset())
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	c.Assert(k.SetPool(ctx, Pool{
-		BalanceRune:  cosmos.NewUint(100 * common.One),
+		BalanceCacao: cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
 		Asset:        common.BTCAsset,
 		Status:       PoolAvailable,
@@ -103,7 +103,7 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 
 	// change the pool balance
 	c.Assert(k.SetPool(ctx, Pool{
-		BalanceRune:  cosmos.NewUint(500 * common.One),
+		BalanceCacao: cosmos.NewUint(500 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
 		Asset:        common.BTCAsset,
 		Status:       PoolAvailable,
@@ -115,7 +115,7 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	busdAsset, err := common.NewAsset("BNB.BUSD-BD1")
 	c.Assert(err, IsNil)
 	c.Assert(k.SetPool(ctx, Pool{
-		BalanceRune:  cosmos.NewUint(500 * common.One),
+		BalanceCacao: cosmos.NewUint(500 * common.One),
 		BalanceAsset: cosmos.NewUint(500 * common.One),
 		Asset:        busdAsset,
 		Status:       PoolAvailable,
@@ -158,7 +158,7 @@ func (GasManagerTestSuiteV94) TestDifferentValidations(c *C) {
 	p := NewPool()
 	p.Asset = common.BNBAsset
 	p.BalanceAsset = cosmos.NewUint(common.One * 100)
-	p.BalanceRune = cosmos.NewUint(common.One * 100)
+	p.BalanceCacao = cosmos.NewUint(common.One * 100)
 	p.Status = PoolAvailable
 	c.Assert(helper.Keeper.SetPool(ctx, p), IsNil)
 	gasMgr.AddGasAsset(common.Gas{

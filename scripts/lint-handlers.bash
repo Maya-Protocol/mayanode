@@ -3,7 +3,7 @@
 # set -ex
 echo "Linting handlers file"
 
-handlers=$(ls -1 x/thorchain/handler_*)
+handlers=$(ls -1 x/mayachain/handler_*)
 
 for f in $handlers; do
   if [[ $f == *"_test"* ]]; then

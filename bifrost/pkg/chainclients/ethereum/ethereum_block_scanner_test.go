@@ -18,11 +18,11 @@ import (
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
+	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
-	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -38,11 +38,11 @@ type BlockScannerTestSuite struct {
 var _ = Suite(&BlockScannerTestSuite{})
 
 func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
-	thorchain.SetupConfigForTest()
+	mayachain.SetupConfigForTest()
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -62,7 +62,7 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {
 	return config.BifrostBlockScannerConfiguration{
 		RPCHost:                    rpcHost,
-		StartBlockHeight:           1, // avoids querying thorchain for block height
+		StartBlockHeight:           1, // avoids querying mayachain for block height
 		BlockScanProcessors:        1,
 		HTTPRequestTimeout:         time.Second,
 		HTTPRequestReadTimeout:     time.Second * 30,
@@ -189,7 +189,7 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	u, err := url.Parse(server.URL)
 	c.Assert(err, IsNil)
 	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -329,7 +329,7 @@ func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
 	c.Assert(err, IsNil)
 
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -562,7 +562,7 @@ func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 	storage, err := blockscanner.NewBlockScannerStorage("")
 	c.Assert(err, IsNil)
 	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
 		SignerPasswd:    "password",

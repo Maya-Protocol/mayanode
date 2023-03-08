@@ -63,7 +63,7 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 	minPoolLiquidityFee := fetchConfigInt64(ctx, mgr, constants.MinimumPoolLiquidityFee)
 	// quick func to check the validity of a pool
 	validPool := func(pool Pool) bool {
-		if pool.BalanceAsset.IsZero() || pool.BalanceRune.IsZero() || pool.BalanceRune.LT(minRuneDepth) {
+		if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() || pool.BalanceCacao.LT(minRuneDepth) {
 			return false
 		}
 		return true
@@ -111,7 +111,7 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 			}
 			// reset the pool rolling liquidity fee to zero
 			mgr.Keeper().ResetRollingPoolLiquidityFee(ctx, pool.Asset)
-			if pool.BalanceRune.LT(choppingBlock.BalanceRune) || choppingBlock.IsEmpty() {
+			if pool.BalanceCacao.LT(choppingBlock.BalanceCacao) || choppingBlock.IsEmpty() {
 				// omit pools that are gas assets from being on the chopping
 				// block, removing these pool requires a chain ragnarok, and
 				// cannot be handled individually
@@ -120,11 +120,11 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 		case PoolStaged:
 			// deduct staged pool rune fee
 			fee := cosmos.NewUint(uint64(stagedPoolCost))
-			if fee.GT(pool.BalanceRune) {
-				fee = pool.BalanceRune
+			if fee.GT(pool.BalanceCacao) {
+				fee = pool.BalanceCacao
 			}
 			if !fee.IsZero() {
-				pool.BalanceRune = common.SafeSub(pool.BalanceRune, fee)
+				pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, fee)
 				if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
 					ctx.Logger().Error("fail to save pool", "pool", pool.Asset, "err", err)
 				}
@@ -143,7 +143,7 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 			// the process of being created (race condition). We can safely
 			// assume, if a pool has asset, but no rune, it should be
 			// abandoned.
-			if pool.BalanceRune.IsZero() && !pool.BalanceAsset.IsZero() {
+			if pool.BalanceCacao.IsZero() && !pool.BalanceAsset.IsZero() {
 				// the staged pool no longer has any rune, abandon the pool
 				// and liquidity provider, and burn the asset (via zero'ing
 				// the vaults for the asset, and churning away from the
@@ -163,7 +163,7 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 				// remove asset from Vault
 				pm.removeAssetFromVault(ctx, pool.Asset, mgr)
 
-			} else if validPool(pool) && onDeck.BalanceRune.LT(pool.BalanceRune) {
+			} else if validPool(pool) && onDeck.BalanceCacao.LT(pool.BalanceCacao) {
 				onDeck = pool
 			}
 		}
@@ -173,7 +173,7 @@ func (pm *PoolMgrV95) cyclePools(ctx cosmos.Context, maxAvailablePools, minRuneP
 		// if we've hit our max available pools, and the onDeck pool is less
 		// than the chopping block pool, then we do make no changes, by
 		// resetting the variables
-		if onDeck.BalanceRune.LTE(choppingBlock.BalanceRune) {
+		if onDeck.BalanceCacao.LTE(choppingBlock.BalanceCacao) {
 			onDeck = NewPool()        // reset
 			choppingBlock = NewPool() // reset
 		}

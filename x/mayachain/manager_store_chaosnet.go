@@ -8,15 +8,15 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-func importPreRegistrationTHORNames(ctx cosmos.Context, mgr Manager) error {
+func importPreRegistrationMAYANames(ctx cosmos.Context, mgr Manager) error {
 	oneYear := fetchConfigInt64(ctx, mgr, constants.BlocksPerYear)
-	names, err := getPreRegisterTHORNames(ctx, ctx.BlockHeight()+oneYear)
+	names, err := getPreRegisterMAYANames(ctx, ctx.BlockHeight()+oneYear)
 	if err != nil {
 		return err
 	}
 
 	for _, name := range names {
-		mgr.Keeper().SetTHORName(ctx, name)
+		mgr.Keeper().SetMAYAName(ctx, name)
 	}
 	return nil
 }
@@ -28,7 +28,7 @@ func migrateStoreV96(ctx cosmos.Context, mgr Manager) {
 		}
 	}()
 
-	err := importPreRegistrationTHORNames(ctx, mgr)
+	err := importPreRegistrationMAYANames(ctx, mgr)
 	if err != nil {
 		ctx.Logger().Error("fail to migrate store to v88", "error", err)
 	}

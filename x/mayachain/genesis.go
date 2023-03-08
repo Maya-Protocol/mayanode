@@ -94,12 +94,12 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
-	for _, n := range data.THORNames {
+	for _, n := range data.MAYANames {
 		if len(n.Name) > 30 {
-			return errors.New("THORName cannot exceed 30 characters")
+			return errors.New("MAYAName cannot exceed 30 characters")
 		}
-		if !IsValidTHORNameV1(n.Name) {
-			return errors.New("invalid THORName")
+		if !IsValidMAYANameV1(n.Name) {
+			return errors.New("invalid MAYAName")
 		}
 	}
 
@@ -124,7 +124,7 @@ func DefaultGenesisState() GenesisState {
 		MsgSwaps:            make([]MsgSwap, 0),
 		NetworkFees:         make([]NetworkFee, 0),
 		ChainContracts:      make([]ChainContract, 0),
-		THORNames:           make([]THORName, 0),
+		MAYANames:           make([]MAYAName, 0),
 		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
 	}
 }
@@ -225,8 +225,8 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		keeper.SetChainContract(ctx, cc)
 	}
 
-	for _, n := range data.THORNames {
-		keeper.SetTHORName(ctx, n)
+	for _, n := range data.MAYANames {
+		keeper.SetMAYAName(ctx, n)
 	}
 
 	// Mint coins into the reserve
@@ -293,7 +293,7 @@ func getLiquidityProviders(ctx cosmos.Context, k keeper.Keeper, asset common.Ass
 	for ; iterator.Valid(); iterator.Next() {
 		var lp LiquidityProvider
 		k.Cdc().MustUnmarshal(iterator.Value(), &lp)
-		if lp.Units.IsZero() && lp.PendingRune.IsZero() && lp.PendingAsset.IsZero() {
+		if lp.Units.IsZero() && lp.PendingCacao.IsZero() && lp.PendingAsset.IsZero() {
 			continue
 		}
 		liquidityProviders = append(liquidityProviders, lp)
@@ -462,11 +462,11 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		chainContracts = append(chainContracts, cc)
 	}
 
-	names := make([]THORName, 0)
-	iterNames := k.GetTHORNameIterator(ctx)
+	names := make([]MAYAName, 0)
+	iterNames := k.GetMAYANameIterator(ctx)
 	defer iterNames.Close()
 	for ; iterNames.Valid(); iterNames.Next() {
-		var n THORName
+		var n MAYAName
 		k.Cdc().MustUnmarshal(iterNames.Value(), &n)
 		names = append(names, n)
 	}
@@ -500,7 +500,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		MsgSwaps:           swapMsgs,
 		NetworkFees:        networkFees,
 		ChainContracts:     chainContracts,
-		THORNames:          names,
+		MAYANames:          names,
 		Mimirs:             mimirs,
 		StoreVersion:       storeVersion,
 	}

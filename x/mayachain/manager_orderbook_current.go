@@ -299,21 +299,21 @@ func (ob *OrderBookV1) checkFeelessSwap(pools Pools, pair tradePair, indexRatio 
 			return false
 		}
 		one := cosmos.NewUint(common.One)
-		runeAmt := common.GetSafeShare(one, sourcePool.BalanceAsset, sourcePool.BalanceRune)
-		emit := common.GetSafeShare(runeAmt, targetPool.BalanceRune, targetPool.BalanceAsset)
+		runeAmt := common.GetSafeShare(one, sourcePool.BalanceAsset, sourcePool.BalanceCacao)
+		emit := common.GetSafeShare(runeAmt, targetPool.BalanceCacao, targetPool.BalanceAsset)
 		ratio = ob.getRatio(one, emit)
 	case pair.source.IsNativeBase():
 		pool, ok := pools.Get(pair.target.GetLayer1Asset())
 		if !ok {
 			return false
 		}
-		ratio = ob.getRatio(pool.BalanceRune, pool.BalanceAsset)
+		ratio = ob.getRatio(pool.BalanceCacao, pool.BalanceAsset)
 	case pair.target.IsNativeBase():
 		pool, ok := pools.Get(pair.source.GetLayer1Asset())
 		if !ok {
 			return false
 		}
-		ratio = ob.getRatio(pool.BalanceAsset, pool.BalanceRune)
+		ratio = ob.getRatio(pool.BalanceAsset, pool.BalanceCacao)
 	}
 	return cosmos.NewUint(indexRatio).GT(ratio)
 }
@@ -344,20 +344,20 @@ func (ob *OrderBookV1) checkWithFeeSwap(ctx cosmos.Context, pools Pools, msg Msg
 		if !ok {
 			return false
 		}
-		emit = swapper.CalcAssetEmission(sourcePool.BalanceAsset, source.Amount, sourcePool.BalanceRune)
-		emit = swapper.CalcAssetEmission(targetPool.BalanceRune, emit, targetPool.BalanceAsset)
+		emit = swapper.CalcAssetEmission(sourcePool.BalanceAsset, source.Amount, sourcePool.BalanceCacao)
+		emit = swapper.CalcAssetEmission(targetPool.BalanceCacao, emit, targetPool.BalanceAsset)
 	case source.Asset.IsNativeBase():
 		pool, ok := pools.Get(target.Asset.GetLayer1Asset())
 		if !ok {
 			return false
 		}
-		emit = swapper.CalcAssetEmission(pool.BalanceRune, source.Amount, pool.BalanceAsset)
+		emit = swapper.CalcAssetEmission(pool.BalanceCacao, source.Amount, pool.BalanceAsset)
 	case target.Asset.IsNativeBase():
 		pool, ok := pools.Get(source.Asset.GetLayer1Asset())
 		if !ok {
 			return false
 		}
-		emit = swapper.CalcAssetEmission(pool.BalanceAsset, source.Amount, pool.BalanceRune)
+		emit = swapper.CalcAssetEmission(pool.BalanceAsset, source.Amount, pool.BalanceCacao)
 	}
 
 	// txout manager has fees as well, that might fail the swap. That is NOT
@@ -640,7 +640,7 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 			poolAsset = targetAsset
 		}
 		pool := pools[poolAsset]
-		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
+		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
 		virtualDepthMult := int64(10_000)
@@ -657,7 +657,7 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
 		poolAsset = targetAsset
 		pool = pools[poolAsset]
-		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
+		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
 		virtualDepthMult = int64(10_000)
@@ -676,10 +676,10 @@ func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sou
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
 	if sourceCoin.Asset.IsBase() {
-		X = pool.BalanceRune
+		X = pool.BalanceCacao
 		Y = pool.BalanceAsset
 	} else {
-		Y = pool.BalanceRune
+		Y = pool.BalanceCacao
 		X = pool.BalanceAsset
 	}
 

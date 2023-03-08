@@ -77,7 +77,7 @@ func (HandlerDonateSuite) TestDonate(c *C) {
 	c.Assert(err, IsNil)
 	afterPool, err := w.keeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(afterPool.BalanceRune.String(), Equals, prePool.BalanceRune.Add(msg.RuneAmount).String())
+	c.Assert(afterPool.BalanceCacao.String(), Equals, prePool.BalanceCacao.Add(msg.CacaoAmount).String())
 	c.Assert(afterPool.BalanceAsset.String(), Equals, prePool.BalanceAsset.Add(msg.AssetAmount).String())
 
 	msgBan := NewMsgBan(GetRandomBech32Addr(), w.activeNodeAccount.NodeAddress)
@@ -150,7 +150,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
 	p.Status = PoolAvailable
-	p.BalanceRune = cosmos.ZeroUint()
+	p.BalanceCacao = cosmos.ZeroUint()
 	p.BalanceAsset = cosmos.ZeroUint()
 	p.LPUnits = cosmos.ZeroUint()
 	p.PendingInboundAsset = cosmos.NewUint(150 * common.One)
@@ -175,22 +175,22 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 		asset := cosmos.NewUint(uint64(i) * 10 * common.One)
 		bnbLP := LiquidityProvider{
 			Asset:        common.BNBAsset,
-			RuneAddress:  GetRandomBaseAddress(),
+			CacaoAddress: GetRandomBaseAddress(),
 			AssetAddress: GetRandomBNBAddress(),
 			PendingAsset: asset,
-			PendingRune:  cosmos.ZeroUint(),
+			PendingCacao: cosmos.ZeroUint(),
 			Units:        cosmos.ZeroUint(),
 		}
-		lpassets[bnbLP.RuneAddress] = asset.Uint64()
+		lpassets[bnbLP.CacaoAddress] = asset.Uint64()
 		testKeeper.SetLiquidityProvider(w.ctx, bnbLP)
-		lpsIdx[bnbLP.RuneAddress] = i
+		lpsIdx[bnbLP.CacaoAddress] = i
 		switch i {
 		case 1, 2:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 1)
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 1)
 		case 3, 4:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 2)
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 2)
 		case 5:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.RuneAddress, 3)
+			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 3)
 		}
 	}
 
@@ -198,9 +198,9 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 
 	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
 	for _, lp := range lps {
-		c.Assert(lp.PendingRune.IsZero(), Equals, true)
-		c.Assert(lp.PendingAsset.Uint64(), Equals, lpassets[lp.RuneAddress], Commentf("expected %d got %d", lpassets[lp.RuneAddress], lp.PendingAsset.Uint64()))
-		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.PendingCacao.IsZero(), Equals, true)
+		c.Assert(lp.PendingAsset.Uint64(), Equals, lpassets[lp.CacaoAddress], Commentf("expected %d got %d", lpassets[lp.CacaoAddress], lp.PendingAsset.Uint64()))
+		c.Assert(lp.CacaoDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.Units.IsZero(), Equals, true)
 	}
@@ -220,10 +220,10 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	totalAssetClaim := cosmos.ZeroUint()
 	totalCacaoClaim := cosmos.ZeroUint()
 	for _, lp := range lps {
-		c.Log("lp ", lpsIdx[lp.RuneAddress])
+		c.Log("lp ", lpsIdx[lp.CacaoAddress])
 		var lpClaim cosmos.Uint
 		var lpAssetClaim cosmos.Uint
-		switch lpsIdx[lp.RuneAddress] {
+		switch lpsIdx[lp.CacaoAddress] {
 		case 1:
 			// lp 1 (tier 1) = 6.66% + 33.33%*(33%*33% + 26%*10 + 20%*10) = 6.66% + 33.33%*(10.89% + 2.6% + 2%) = 6.66% + 33.33%*(15.49%) = 6.66% + 5.1% = 11.76%
 			lpClaim = cosmos.NewUint(11_88888890)
@@ -255,9 +255,9 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 		// sum of all lpClaim should be 150_00000000
 		totalCacaoClaim = totalCacaoClaim.Add(lpClaim)
 
-		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.IsZero(), Equals, true)
-		c.Assert(lp.RuneDepositValue.Uint64(), Equals, lp.Units.Uint64())
+		c.Assert(lp.CacaoDepositValue.Uint64(), Equals, lp.Units.Uint64())
 		c.Check(lp.Units.Uint64(), Equals, lpClaim.Uint64(), Commentf("expected %d got %d", lpClaim.Uint64(), lp.Units.Uint64()))
 		c.Check(lp.AssetDepositValue.Uint64(), Equals, lpAssetClaim.Uint64(), Commentf("expected %d got %d", lpAssetClaim.Uint64(), lp.AssetDepositValue.Uint64()))
 	}
@@ -268,8 +268,8 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 	p, err = testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	c.Assert(p.PendingInboundAsset.IsZero(), Equals, true)
-	c.Assert(p.BalanceRune.Uint64(), Equals, p.LPUnits.Uint64())
-	c.Assert(p.BalanceRune.Uint64(), Equals, uint64(100*common.One))
+	c.Assert(p.BalanceCacao.Uint64(), Equals, p.LPUnits.Uint64())
+	c.Assert(p.BalanceCacao.Uint64(), Equals, uint64(100*common.One))
 	c.Assert(p.BalanceAsset.Uint64(), Equals, uint64(150*common.One))
 }
 
@@ -282,7 +282,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 	p, err := testKeeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(common.One)
+	p.BalanceCacao = cosmos.NewUint(common.One)
 	p.BalanceAsset = cosmos.NewUint(common.One)
 	p.LPUnits = cosmos.NewUint(common.One)
 	p.PendingInboundAsset = cosmos.NewUint(40 * common.One)
@@ -307,10 +307,10 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 		btcLP := LiquidityProvider{
 			Asset:           common.BTCAsset,
 			NodeBondAddress: na.NodeAddress,
-			RuneAddress:     common.Address(btcProvider.BondAddress.String()),
+			CacaoAddress:    common.Address(btcProvider.BondAddress.String()),
 			AssetAddress:    GetRandomBTCAddress(),
 			PendingAsset:    cosmos.NewUint(10 * common.One),
-			PendingRune:     cosmos.ZeroUint(),
+			PendingCacao:    cosmos.ZeroUint(),
 			Units:           cosmos.ZeroUint(),
 		}
 		testKeeper.SetLiquidityProvider(w.ctx, btcLP)
@@ -320,9 +320,9 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 
 	// At the beginning we should have PendingRune, RuneDepositValue, AssetDepositValue and Units equal to zero.
 	for _, lp := range lps {
-		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
-		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.CacaoDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.Units.IsZero(), Equals, true)
 	}
@@ -337,9 +337,9 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 
 	// After we donate we should have the same values as before due the LP's aleady been bonded.
 	for _, lp := range lps {
-		c.Assert(lp.PendingRune.IsZero(), Equals, true)
+		c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)
-		c.Assert(lp.RuneDepositValue.IsZero(), Equals, true)
+		c.Assert(lp.CacaoDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.AssetDepositValue.IsZero(), Equals, true)
 		c.Assert(lp.Units.IsZero(), Equals, true)
 	}

@@ -40,7 +40,7 @@ func (mfp *MockWithdrawKeeper) GetPool(_ cosmos.Context, _ common.Asset) (Pool, 
 	}
 	if mfp.suspendedPool {
 		return Pool{
-			BalanceRune:  cosmos.ZeroUint(),
+			BalanceCacao: cosmos.ZeroUint(),
 			BalanceAsset: cosmos.ZeroUint(),
 			Asset:        common.BNBAsset,
 			LPUnits:      cosmos.ZeroUint(),
@@ -106,20 +106,20 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 		keeper:            keeper,
 		activeNodeAccount: activeNodeAccount,
 		currentPool: Pool{
-			BalanceRune:         cosmos.ZeroUint(),
+			BalanceCacao:        cosmos.ZeroUint(),
 			BalanceAsset:        cosmos.ZeroUint(),
 			Asset:               common.BNBAsset,
 			LPUnits:             cosmos.ZeroUint(),
 			SynthUnits:          cosmos.ZeroUint(),
-			PendingInboundRune:  cosmos.ZeroUint(),
+			PendingInboundCacao: cosmos.ZeroUint(),
 			PendingInboundAsset: cosmos.ZeroUint(),
 			Status:              PoolAvailable,
 		},
 		lp: LiquidityProvider{
 			Units:                     cosmos.ZeroUint(),
-			PendingRune:               cosmos.ZeroUint(),
+			PendingCacao:              cosmos.ZeroUint(),
 			PendingAsset:              cosmos.ZeroUint(),
-			RuneDepositValue:          cosmos.ZeroUint(),
+			CacaoDepositValue:         cosmos.ZeroUint(),
 			AssetDepositValue:         cosmos.ZeroUint(),
 			WithdrawCounter:           cosmos.ZeroUint(),
 			LastWithdrawCounterHeight: 0,
@@ -151,7 +151,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 
 	pol, err := k.GetPOL(ctx)
 	c.Assert(err, IsNil)
-	c.Check(pol.RuneWithdrawn.Uint64(), Equals, uint64(100*common.One))
+	c.Check(pol.CacaoWithdrawn.Uint64(), Equals, uint64(100*common.One))
 
 	// Bad version should fail
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
@@ -167,7 +167,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
 	pool.BalanceAsset = cosmos.ZeroUint()
-	pool.BalanceRune = cosmos.ZeroUint()
+	pool.BalanceCacao = cosmos.ZeroUint()
 	pool.Status = PoolAvailable
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	// Happy path , this is a round trip , first we provide liquidity, then we withdraw
@@ -190,14 +190,14 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	lp, err := keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), IsNil)
-	c.Assert(lp.PendingRune.Equal(cosmos.NewUint(common.One*100)), Equals, true)
+	c.Assert(lp.PendingCacao.Equal(cosmos.NewUint(common.One*100)), Equals, true)
 	// Stake some BTC , make sure stake finished
 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), runeAddr, btcAddress, GetRandomTx(), false, constAccessor, 0)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr)
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), IsNil)
-	c.Assert(lp.PendingRune.IsZero(), Equals, true)
+	c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 	// symmetric stake, units is measured by liquidity tokens
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
@@ -207,7 +207,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr1)
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), IsNil)
-	c.Assert(lp.PendingRune.IsZero(), Equals, true)
+	c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 	c.Assert(lp.PendingAsset.IsZero(), Equals, true)
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
@@ -228,7 +228,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
 	c.Assert(err, IsNil)
 	c.Assert(lp.Valid(), IsNil)
-	c.Assert(lp.PendingRune.IsZero(), Equals, true)
+	c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 	c.Assert(lp.PendingAsset.IsZero(), Equals, true)
 	c.Assert(lp.Units.IsZero(), Equals, false)
 
@@ -248,7 +248,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, baseAddress)
 	c.Assert(err, IsNil)
-	c.Assert(lp.PendingRune.IsZero(), Equals, true)
+	c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 	c.Assert(lp.PendingAsset.Uint64(), Equals, uint64(common.One*50))
 	c.Assert(lp.Units.IsZero(), Equals, true)
 
@@ -312,7 +312,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_mockFailScenarios(c *C) {
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
 	ctx, k := setupKeeperForTest(c)
 	currentPool := Pool{
-		BalanceRune:  cosmos.ZeroUint(),
+		BalanceCacao: cosmos.ZeroUint(),
 		BalanceAsset: cosmos.ZeroUint(),
 		Asset:        common.BNBAsset,
 		LPUnits:      cosmos.ZeroUint(),
@@ -320,7 +320,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_mockFailScenarios(c *C) {
 	}
 	lp := LiquidityProvider{
 		Units:        cosmos.ZeroUint(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		PendingAsset: cosmos.ZeroUint(),
 	}
 	testCases := []struct {
@@ -415,10 +415,10 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 	pool := Pool{
 		Asset:               asset,
 		BalanceAsset:        cosmos.NewUint(10000),
-		BalanceRune:         cosmos.NewUint(10000),
+		BalanceCacao:        cosmos.NewUint(10000),
 		LPUnits:             cosmos.NewUint(1000),
 		SynthUnits:          cosmos.ZeroUint(),
-		PendingInboundRune:  cosmos.ZeroUint(),
+		PendingInboundCacao: cosmos.ZeroUint(),
 		PendingInboundAsset: cosmos.ZeroUint(),
 		Status:              PoolAvailable,
 	}
@@ -429,7 +429,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 	lp := LiquidityProvider{
 		Asset:              asset,
 		LastAddHeight:      ctx.BlockHeight(),
-		RuneAddress:        runeAddr,
+		CacaoAddress:       runeAddr,
 		AssetAddress:       GetRandomBTCAddress(),
 		Units:              cosmos.NewUint(100),
 		LastWithdrawHeight: ctx.BlockHeight(),
@@ -439,7 +439,7 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 
 	msg := NewMsgWithdrawLiquidity(
 		GetRandomTx(),
-		lp.RuneAddress,
+		lp.CacaoAddress,
 		cosmos.NewUint(1000),
 		asset,
 		common.BaseAsset(),
@@ -501,13 +501,13 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	bnbAddr := GetRandomBNBAddress()
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = cosmos.NewUint(219911755050746)
+	pool.BalanceCacao = cosmos.NewUint(219911755050746)
 	pool.BalanceAsset = cosmos.NewUint(2189430478930)
 	pool.LPUnits = cosmos.NewUint(104756821848147)
 	pool.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	pool.Asset = common.BTCAsset
-	pool.BalanceRune = cosmos.NewUint(929514035216049)
+	pool.BalanceCacao = cosmos.NewUint(929514035216049)
 	pool.BalanceAsset = cosmos.NewUint(89025872745)
 	pool.LPUnits = cosmos.NewUint(530237037742827)
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
@@ -539,12 +539,12 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(924351713466224), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(89525872745), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(225074076800571), Commentf("%d", pool.BalanceCacao.Uint64()))
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(2189430478930), Commentf("%d", pool.BalanceAsset.Uint64()))
 
 	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, btcAddr)
@@ -590,7 +590,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
-	pool.BalanceRune = cosmos.NewUint(929514035216049)
+	pool.BalanceCacao = cosmos.NewUint(929514035216049)
 	pool.BalanceAsset = cosmos.NewUint(89025872745)
 	pool.LPUnits = cosmos.NewUint(530237037742827)
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
@@ -598,10 +598,10 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	add, err := common.NewAddress(GenesisNodes[0])
 	c.Assert(err, IsNil)
 	genesisNode := LiquidityProvider{
-		RuneAddress:       add,
+		CacaoAddress:      add,
 		AssetAddress:      common.NoAddress,
 		Asset:             common.BTCAsset,
-		RuneDepositValue:  cosmos.NewUint(100000 * common.One),
+		CacaoDepositValue: cosmos.NewUint(100000 * common.One),
 		AssetDepositValue: cosmos.ZeroUint(),
 		Units:             cosmos.NewUint(100000 * common.One),
 	}
@@ -610,7 +610,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	withdrawHandler := NewWithdrawLiquidityHandler(mgr)
 	reserveBalBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
 
-	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), genesisNode.RuneAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), activeNodeAccount.NodeAddress)
+	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), genesisNode.CacaoAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), activeNodeAccount.NodeAddress)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, IsNil)
 

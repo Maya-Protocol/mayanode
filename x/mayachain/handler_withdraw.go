@@ -87,7 +87,7 @@ func (h WithdrawLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgWithdra
 	// if it's a symmetric lp and the from address is the external
 	// chain, the lp should've sent the base address in order to withdraw
 	// otherwise it's just an asymmetric lp withdrawing
-	if !lp.RuneAddress.IsEmpty() && !msg.Tx.Chain.Equals(common.BASEChain) && !lp.RuneAddress.Equals(msg.WithdrawAddress) {
+	if !lp.CacaoAddress.IsEmpty() && !msg.Tx.Chain.Equals(common.BASEChain) && !lp.CacaoAddress.Equals(msg.WithdrawAddress) {
 		return errWithdrawLiquidityMismatchAddr
 	}
 
@@ -146,7 +146,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		evt := NewEventPendingLiquidity(
 			msg.Asset,
 			WithdrawPendingLiquidity,
-			lp.RuneAddress,
+			lp.CacaoAddress,
 			runeAmt,
 			lp.AssetAddress,
 			assetAmt,
@@ -234,25 +234,25 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 				if err != nil {
 					return nil, err
 				}
-				if lp.RuneAddress.Equals(address) {
-					lp.RuneAddress = polAddress
+				if lp.CacaoAddress.Equals(address) {
+					lp.CacaoAddress = polAddress
 					isPolTriggered = false
 					break
 				}
 			}
 		}
 
-		if err := transfer(coin, lp.RuneAddress); err != nil {
+		if err := transfer(coin, lp.CacaoAddress); err != nil {
 			return nil, err
 		}
 
 		// if its the POL withdrawing, track rune withdrawn
-		if polAddress.Equals(lp.RuneAddress) && isPolTriggered {
+		if polAddress.Equals(lp.CacaoAddress) && isPolTriggered {
 			pol, err := h.mgr.Keeper().GetPOL(ctx)
 			if err != nil {
 				return nil, err
 			}
-			pol.RuneWithdrawn = pol.RuneWithdrawn.Add(runeAmt)
+			pol.CacaoWithdrawn = pol.CacaoWithdrawn.Add(runeAmt)
 
 			if err := h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
 				return nil, err

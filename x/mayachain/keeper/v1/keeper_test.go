@@ -64,7 +64,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common
 	c.Assert(err, IsNil)
 	lp := LiquidityProvider{
 		Asset:        asset,
-		RuneAddress:  addr,
+		CacaoAddress: addr,
 		AssetAddress: assetAddr,
 		Units:        bond,
 	}
@@ -73,7 +73,7 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common
 	c.Assert(err, IsNil)
 	if pool.IsEmpty() {
 		pool = Pool{
-			BalanceRune:  bond,
+			BalanceCacao: bond,
 			BalanceAsset: bond,
 			Asset:        asset,
 			LPUnits:      bond,
@@ -81,13 +81,13 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k KVStore, asset common
 		}
 	} else {
 		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
-		pool.BalanceRune = pool.BalanceRune.Add(bond)
+		pool.BalanceCacao = pool.BalanceCacao.Add(bond)
 		pool.LPUnits = pool.LPUnits.Add(bond)
 	}
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 	k.SetLiquidityProvider(ctx, lp)
 
-	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceRune)
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao)
 	return lp, calcBond
 }
 
@@ -98,7 +98,7 @@ func SetupForDynamicInflationTest(c *C, poolBalance uint64) (cosmos.Context, KVS
 	p, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	p.Asset = common.BNBAsset
-	p.BalanceRune = cosmos.NewUint(common.One * poolBalance)
+	p.BalanceCacao = cosmos.NewUint(common.One * poolBalance)
 	p.BalanceAsset = cosmos.NewUint(common.One * common.One)
 	p.LPUnits = cosmos.NewUint(common.One * common.One)
 	p.Status = PoolAvailable

@@ -249,7 +249,7 @@ func (s *SlasherV92) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 			}
 
-			memo, _ := ParseMemoWithTHORNames(ctx, s.keeper, tx.Memo) // ignore err
+			memo, _ := ParseMemoWithMAYANames(ctx, s.keeper, tx.Memo) // ignore err
 			if memo.IsInternal() {
 				// there is a different mechanism for rescheduling outbound
 				// transactions for migration transactions
@@ -649,7 +649,7 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 				lp.Units = lp.Units.Sub(slashLPUnits)
 				polLP.Units = polLP.Units.Add(slashLPUnits)
 
-				slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, pool.Asset, lp.RuneAddress, slashLPUnits)
+				slashLiquidityEvt := types.NewEventSlashLiquidity(na.NodeAddress, pool.Asset, lp.CacaoAddress, slashLPUnits)
 
 				if err := s.eventMgr.EmitEvent(ctx, slashLiquidityEvt); err != nil {
 					ctx.Logger().Error("fail to emit slash liquidity event", "error", err)

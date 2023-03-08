@@ -59,7 +59,7 @@ func NewConstantValue010() *ConstantVals {
 			TxOutDelayRate:                     25_00000000,      // outbound rune per block rate for scheduled transactions (excluding native assets)
 			TxOutDelayMax:                      17280,            // max number of blocks a transaction can be delayed
 			MaxTxOutOffset:                     720,              // max blocks to offset a txout into a future block
-			TNSRegisterFee:                     10_00000000,      // registration fee for new THORName
+			TNSRegisterFee:                     10_00000000,      // registration fee for new MAYAName
 			TNSFeeOnSale:                       1000,             // fee for TNS sale in basis points
 			TNSFeePerBlock:                     20,               // per block cost for TNS, in rune
 			PermittedSolvencyGap:               100,              // the setting is in basis points

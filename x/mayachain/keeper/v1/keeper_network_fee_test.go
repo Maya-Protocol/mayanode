@@ -223,7 +223,7 @@ func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
 	// 50% System Income = 50,000,000 -> 90% to Reserve = 45,000,000, 10% to MayaFund = 5,000,000
 	pool, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	poolBefore := pool.BalanceRune
+	poolBefore := pool.BalanceCacao
 	reserveAmtBefore := k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
 	mayaAmtBefore := k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
 
@@ -231,7 +231,7 @@ func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
 
 	pool, err = k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(poolBefore.Add(sdk.NewUint(50_000_000))), Equals, true)
+	c.Assert(pool.BalanceCacao.Equal(poolBefore.Add(sdk.NewUint(50_000_000))), Equals, true)
 	reserveAmtAfter := k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
 	c.Assert(reserveAmtAfter.Equal(reserveAmtBefore.Add(sdk.NewIntFromUint64(45_000_000))), Equals, true)
 	mayaAmtAfter := k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
@@ -242,7 +242,7 @@ func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
 	// 50% System Income = 61,728,395 -> 90% to Reserve = 55,555,556, 10% to MayaFund = 6,172,839
 	pool, err = k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	poolBefore = pool.BalanceRune
+	poolBefore = pool.BalanceCacao
 	reserveAmtBefore = k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
 	mayaAmtBefore = k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
 
@@ -250,7 +250,7 @@ func (KeeperNetworkFeeSuite) TestdistributeDynamicInflation(c *C) {
 
 	pool, err = k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.Equal(poolBefore.Add(sdk.NewUint(61_728_395))), Equals, true)
+	c.Assert(pool.BalanceCacao.Equal(poolBefore.Add(sdk.NewUint(61_728_395))), Equals, true)
 	reserveAmtAfter = k.GetBalance(ctx, k.GetModuleAccAddress(ReserveName)).AmountOf(common.BaseNative.Native())
 	c.Assert(reserveAmtAfter.Equal(reserveAmtBefore.Add(sdk.NewIntFromUint64(55_555_556))), Equals, true)
 	mayaAmtAfter = k.GetBalance(ctx, k.GetModuleAccAddress(MayaFund)).AmountOf(common.BaseNative.Native())
@@ -264,7 +264,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 	pBNB, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	pBNB.Asset = common.BNBAsset
-	pBNB.BalanceRune = cosmos.NewUint(common.One)
+	pBNB.BalanceCacao = cosmos.NewUint(common.One)
 	pBNB.BalanceAsset = cosmos.NewUint(common.One)
 	pBNB.LPUnits = cosmos.NewUint(common.One)
 	pBNB.Status = PoolAvailable
@@ -274,7 +274,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 	pBTC, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
 	pBTC.Asset = common.BTCAsset
-	pBTC.BalanceRune = cosmos.NewUint(common.One)
+	pBTC.BalanceCacao = cosmos.NewUint(common.One)
 	pBTC.BalanceAsset = cosmos.NewUint(common.One)
 	pBTC.LPUnits = cosmos.NewUint(common.One)
 	pBTC.Status = PoolAvailable
@@ -284,14 +284,14 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 	pDOGE, err := k.GetPool(ctx, common.DOGEAsset)
 	c.Assert(err, IsNil)
 	pDOGE.Asset = common.DOGEAsset
-	pDOGE.BalanceRune = cosmos.NewUint(common.One)
+	pDOGE.BalanceCacao = cosmos.NewUint(common.One)
 	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
 	pDOGE.LPUnits = cosmos.NewUint(common.One)
 	pDOGE.Status = PoolStaged
 	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnPools
-	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune).Add(pDOGE.BalanceRune)
+	poolSum := pBNB.BalanceCacao.Add(pBTC.BalanceCacao).Add(pDOGE.BalanceCacao)
 	cacao, err := k.GetCacaoOnPools(ctx, AllPoolStatus)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)
@@ -304,7 +304,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
 	pBNB, err := k.GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	pBNB.Asset = common.BNBAsset
-	pBNB.BalanceRune = cosmos.NewUint(common.One)
+	pBNB.BalanceCacao = cosmos.NewUint(common.One)
 	pBNB.BalanceAsset = cosmos.NewUint(common.One)
 	pBNB.LPUnits = cosmos.NewUint(common.One)
 	pBNB.Status = PoolAvailable
@@ -314,7 +314,7 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
 	pBTC, err := k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
 	pBTC.Asset = common.BTCAsset
-	pBTC.BalanceRune = cosmos.NewUint(common.One)
+	pBTC.BalanceCacao = cosmos.NewUint(common.One)
 	pBTC.BalanceAsset = cosmos.NewUint(common.One)
 	pBTC.LPUnits = cosmos.NewUint(common.One)
 	pBTC.Status = PoolAvailable
@@ -324,14 +324,14 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
 	pDOGE, err := k.GetPool(ctx, common.DOGEAsset)
 	c.Assert(err, IsNil)
 	pDOGE.Asset = common.DOGEAsset
-	pDOGE.BalanceRune = cosmos.NewUint(common.One)
+	pDOGE.BalanceCacao = cosmos.NewUint(common.One)
 	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
 	pDOGE.LPUnits = cosmos.NewUint(common.One)
 	pDOGE.Status = PoolStaged
 	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnAvailablePools only for the Available pools
-	poolSum := pBNB.BalanceRune.Add(pBTC.BalanceRune)
+	poolSum := pBNB.BalanceCacao.Add(pBTC.BalanceCacao)
 	cacao, err := k.GetCacaoOnPools(ctx, PoolAvailable)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)

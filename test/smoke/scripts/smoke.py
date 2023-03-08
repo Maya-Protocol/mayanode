@@ -185,7 +185,7 @@ class Smoker:
         if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
             poolBTC = self.thorchain_state.get_pool("BTC.BTC")
-            poolBTC.balance_rune = 50000000000000
+            poolBTC.balance_cacao = 50000000000000
             poolBTC.lp_units = 50000000000005
             self.thorchain_state.set_pool(poolBTC)
 
@@ -257,7 +257,7 @@ class Smoker:
             # currently not checking rune_balance on BTC due reward
             if spool.asset != "BTC.BTC":
                 self.check_pool_attribute(
-                    spool.rune_balance, rpool["balance_rune"], rpool['asset'], "RUNE")
+                    spool.rune_balance, rpool["balance_cacao"], rpool['asset'], "RUNE")
             self.check_pool_attribute(
                 spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
             self.check_pool_attribute(

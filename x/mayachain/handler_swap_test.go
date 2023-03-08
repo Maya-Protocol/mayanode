@@ -122,7 +122,7 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pools := make(map[common.Asset]Pool)
 	pools[pool.Asset] = pool
 	keeper := &TestSwapHandleKeeper{
@@ -194,12 +194,12 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	pool = NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	// fund is not enough to pay for transaction fee
 	_, err = handler.handle(ctx, *msg)
@@ -222,7 +222,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Assert(err, IsNil)
 	poolTCAN.Asset = tCanAsset
 	poolTCAN.BalanceAsset = cosmos.NewUint(334850000)
-	poolTCAN.BalanceRune = cosmos.NewUint(2349500000)
+	poolTCAN.BalanceCacao = cosmos.NewUint(2349500000)
 	c.Assert(keeper.SetPool(ctx, poolTCAN), IsNil)
 	bnbAddr := GetRandomBNBAddress()
 	m, err := ParseMemo(mgr.GetVersion(), "swap:BNB.BNB:"+bnbAddr.String()+":121893238")
@@ -281,7 +281,7 @@ func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
 	c.Assert(err, IsNil)
 	pool.Asset = asset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(mgr.K.SetPool(ctx, pool), IsNil)
 
 	m, err := ParseMemo(mgr.GetVersion(), "=:ETH/AAVE-0X7FC66:thor1x0jkvqdh2hlpeztd5zyyk70n3efx6mhudkmnn2::thor1a427q3v96psuj4fnughdw8glt5r7j38lj7rkp8:100")
@@ -323,7 +323,7 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 
 	poolTCAN := NewPool()
@@ -331,7 +331,7 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 	c.Assert(err, IsNil)
 	poolTCAN.Asset = tCanAsset
 	poolTCAN.BalanceAsset = cosmos.NewUint(334850000)
-	poolTCAN.BalanceRune = cosmos.NewUint(2349500000)
+	poolTCAN.BalanceCacao = cosmos.NewUint(2349500000)
 	c.Assert(keeper.SetPool(ctx, poolTCAN), IsNil)
 
 	signerBNBAddr := GetRandomBNBAddress()
@@ -400,11 +400,11 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	c.Assert(err, IsNil)
 	pool.Asset = asset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(mgr.K.SetPool(ctx, pool), IsNil)
 
 	swapMemo := "swap:ETH.ETH:" + types.GetRandomETHAddress().String() + "::::2f2386f3848:" + types.GetRandomETHAddress().String()
-	m, err := ParseMemoWithTHORNames(ctx, mgr.Keeper(), swapMemo)
+	m, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), swapMemo)
 	c.Assert(err, IsNil)
 
 	txIn := NewObservedTx(

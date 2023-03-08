@@ -26,7 +26,7 @@ func (KeeperTxOutSuite) TestKeeperTxOut(c *C) {
 
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceRune = cosmos.NewUint(92419747020392)
+	pool.BalanceCacao = cosmos.NewUint(92419747020392)
 	pool.BalanceAsset = cosmos.NewUint(1402011488988)
 	err := k.SetPool(ctx, pool)
 	c.Assert(err, IsNil)

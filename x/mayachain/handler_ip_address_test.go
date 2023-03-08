@@ -76,7 +76,7 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 	btcPool := NewPool()
 	btcPool.Asset = common.BTCAsset
 	btcPool.Status = PoolAvailable
-	btcPool.BalanceRune = cosmos.NewUint(10000 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	btcPool.BalanceAsset = cosmos.NewUint(10000 * common.One)
 	btcPool.LPUnits = cosmos.NewUint(10000 * common.One)
 	c.Assert(k.SetPool(ctx, btcPool), IsNil)
@@ -84,9 +84,9 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 	btcLP := LiquidityProvider{
 		Asset:           common.BTCAsset,
 		NodeBondAddress: standByNodeAccount.NodeAddress,
-		RuneAddress:     common.Address(btcProvider.BondAddress.String()),
+		CacaoAddress:    common.Address(btcProvider.BondAddress.String()),
 		AssetAddress:    GetRandomBTCAddress(),
-		PendingRune:     cosmos.ZeroUint(),
+		PendingCacao:    cosmos.ZeroUint(),
 		Units:           cosmos.NewUint(amt * common.One),
 	}
 	k.SetLiquidityProvider(ctx, btcLP)

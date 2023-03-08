@@ -12,7 +12,7 @@ func NewMsgDonate(tx common.Tx, asset common.Asset, r, amount cosmos.Uint, signe
 	return &MsgDonate{
 		Asset:       asset,
 		AssetAmount: amount,
-		RuneAmount:  r,
+		CacaoAmount: r,
 		Tx:          tx,
 		Signer:      signer,
 	}
@@ -35,7 +35,7 @@ func (m *MsgDonate) ValidateBasic() error {
 	if m.Asset.IsBase() {
 		return cosmos.ErrUnknownRequest("asset cannot be rune")
 	}
-	if m.RuneAmount.IsZero() && m.AssetAmount.IsZero() {
+	if m.CacaoAmount.IsZero() && m.AssetAmount.IsZero() {
 		return errors.New("rune and asset amount cannot be zero")
 	}
 	if err := m.Tx.Valid(); err != nil {

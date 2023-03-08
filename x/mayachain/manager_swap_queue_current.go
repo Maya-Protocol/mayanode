@@ -216,7 +216,7 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 			nonBaseAsset = targetAsset
 		}
 		pool := pools[nonBaseAsset]
-		if pool.IsEmpty() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
+		if pool.IsEmpty() || pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
 		// synths may be redeemed on unavailable pools, score them
@@ -237,7 +237,7 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 		runeCoin := common.NewCoin(common.BaseAsset(), pool.AssetValueInRune(item.msg.Tx.Coins[0].Amount))
 		nonBaseAsset = targetAsset
 		pool = pools[nonBaseAsset]
-		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceRune.IsZero() || pool.BalanceAsset.IsZero() {
+		if pool.IsEmpty() || !pool.IsAvailable() || pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
 			continue
 		}
 		virtualDepthMult = int64(10_000)
@@ -256,10 +256,10 @@ func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, source
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
 	if sourceCoin.Asset.IsBase() {
-		X = pool.BalanceRune
+		X = pool.BalanceCacao
 		Y = pool.BalanceAsset
 	} else {
-		Y = pool.BalanceRune
+		Y = pool.BalanceCacao
 		X = pool.BalanceAsset
 	}
 

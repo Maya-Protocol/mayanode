@@ -21,14 +21,14 @@ func (s *PoolMgrV95Suite) TestEnableNextPool(c *C) {
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.Status = PoolAvailable
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
 	pool = NewPool()
 	pool.Asset = common.BTCAsset // gas pool should be enabled by default
 	pool.Status = PoolAvailable
-	pool.BalanceRune = cosmos.NewUint(50 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(50 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(50 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -37,7 +37,7 @@ func (s *PoolMgrV95Suite) TestEnableNextPool(c *C) {
 	pool = NewPool()
 	pool.Asset = ethAsset
 	pool.Status = PoolStaged
-	pool.BalanceRune = cosmos.NewUint(40 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(40 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(40 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -46,7 +46,7 @@ func (s *PoolMgrV95Suite) TestEnableNextPool(c *C) {
 	pool = NewPool()
 	pool.Asset = xmrAsset
 	pool.Status = PoolStaged
-	pool.BalanceRune = cosmos.NewUint(40 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(40 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(0 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -56,7 +56,7 @@ func (s *PoolMgrV95Suite) TestEnableNextPool(c *C) {
 	pool = NewPool()
 	pool.Asset = usdAsset
 	pool.Status = PoolStaged
-	pool.BalanceRune = cosmos.NewUint(140 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(140 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(0 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -80,7 +80,7 @@ func (s *PoolMgrV95Suite) TestEnableNextPool(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(pool.IsEmpty(), Equals, false)
 	c.Check(pool.Status, Equals, PoolStaged)
-	c.Check(pool.BalanceRune.Uint64(), Equals, uint64(30*common.One))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(30*common.One))
 }
 
 func (s *PoolMgrV95Suite) TestAbandonPool(c *C) {
@@ -91,7 +91,7 @@ func (s *PoolMgrV95Suite) TestAbandonPool(c *C) {
 	pool := NewPool()
 	pool.Asset = usdAsset
 	pool.Status = PoolStaged
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
@@ -106,10 +106,10 @@ func (s *PoolMgrV95Suite) TestAbandonPool(c *C) {
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
-		RuneAddress:  runeAddr,
+		CacaoAddress: runeAddr,
 		AssetAddress: bnbAddr,
 		Units:        cosmos.ZeroUint(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		PendingAsset: cosmos.ZeroUint(),
 	}
 	k.SetLiquidityProvider(ctx, lp)
@@ -122,7 +122,7 @@ func (s *PoolMgrV95Suite) TestAbandonPool(c *C) {
 	// check pool was deleted
 	pool, err = k.GetPool(ctx, usdAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.IsZero(), Equals, true)
+	c.Assert(pool.BalanceCacao.IsZero(), Equals, true)
 	c.Assert(pool.BalanceAsset.IsZero(), Equals, true)
 
 	// check vault remove pool asset
@@ -149,14 +149,14 @@ func (s *PoolMgrV95Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	pool := NewPool()
 	pool.Asset = usdAsset
 	pool.Status = PoolStaged
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
 	poolBNB := NewPool()
 	poolBNB.Asset = common.BNBAsset
 	poolBNB.Status = PoolAvailable
-	poolBNB.BalanceRune = cosmos.NewUint(100000 * common.One)
+	poolBNB.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	poolBNB.BalanceAsset = cosmos.NewUint(100000 * common.One)
 	c.Assert(k.SetPool(ctx, poolBNB), IsNil)
 
@@ -165,7 +165,7 @@ func (s *PoolMgrV95Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	poolLoki := NewPool()
 	poolLoki.Asset = bnbETH
 	poolLoki.Status = PoolAvailable
-	poolLoki.BalanceRune = cosmos.NewUint(100000 * common.One)
+	poolLoki.BalanceCacao = cosmos.NewUint(100000 * common.One)
 	poolLoki.BalanceAsset = cosmos.NewUint(100000 * common.One)
 	c.Assert(k.SetPool(ctx, poolLoki), IsNil)
 
@@ -180,10 +180,10 @@ func (s *PoolMgrV95Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	bnbAddr := GetRandomBNBAddress()
 	lp := LiquidityProvider{
 		Asset:        usdAsset,
-		RuneAddress:  runeAddr,
+		CacaoAddress: runeAddr,
 		AssetAddress: bnbAddr,
 		Units:        cosmos.ZeroUint(),
-		PendingRune:  cosmos.ZeroUint(),
+		PendingCacao: cosmos.ZeroUint(),
 		PendingAsset: cosmos.ZeroUint(),
 	}
 	k.SetLiquidityProvider(ctx, lp)
@@ -197,7 +197,7 @@ func (s *PoolMgrV95Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	// check pool was deleted
 	pool, err = k.GetPool(ctx, usdAsset)
 	c.Assert(err, IsNil)
-	c.Assert(pool.BalanceRune.IsZero(), Equals, true)
+	c.Assert(pool.BalanceCacao.IsZero(), Equals, true)
 	c.Assert(pool.BalanceAsset.IsZero(), Equals, true)
 
 	// check vault remove pool asset
@@ -232,7 +232,7 @@ func (s *PoolMgrV95Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
 	pool := Pool{
 		Asset:        asset,
 		BalanceAsset: cosmos.NewUint(1000 * common.One),
-		BalanceRune:  cosmos.NewUint(1000 * common.One),
+		BalanceCacao: cosmos.NewUint(1000 * common.One),
 	}
 
 	minFee := cosmos.ZeroUint()
@@ -315,12 +315,12 @@ func (s *PoolMgrV95Suite) TestRemoveLiquidityProviders(c *C) {
 		Commentf("should not have lps before adding"))
 
 	k.SetLiquidityProvider(ctx, LiquidityProvider{
-		Asset:       asset,
-		RuneAddress: GetRandomBaseAddress(),
+		Asset:        asset,
+		CacaoAddress: GetRandomBaseAddress(),
 	})
 	k.SetLiquidityProvider(ctx, LiquidityProvider{
-		Asset:       asset,
-		RuneAddress: GetRandomBaseAddress(),
+		Asset:        asset,
+		CacaoAddress: GetRandomBaseAddress(),
 	})
 	c.Assert(countLiquidityProviders(ctx, k, asset), Equals, 2,
 		Commentf("should have 2 lps after adding"))

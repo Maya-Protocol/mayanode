@@ -526,7 +526,7 @@ type TestCalcKeeper struct {
 func (k *TestCalcKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
 	pool := NewPool()
 	pool.Asset = asset
-	pool.BalanceRune = cosmos.NewUint(90527581399649)
+	pool.BalanceCacao = cosmos.NewUint(90527581399649)
 	pool.BalanceAsset = cosmos.NewUint(1402011488988)
 	return pool, nil
 }
@@ -707,7 +707,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItemInteractionWithPool(c *C) {
 	c.Assert(err, IsNil)
 	// Set unequal values for the pool balances for this test.
 	pool.BalanceAsset = cosmos.NewUint(50 * common.One)
-	pool.BalanceRune = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	err = w.keeper.SetPool(w.ctx, pool)
 	c.Assert(err, IsNil)
 
@@ -743,7 +743,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItemInteractionWithPool(c *C) {
 	//   R_1 = R_0 - R_0 * a / (A_0 + a)  // slip formula
 	//       = 100e8 - 100e8 * (20e8 - 1999887500) / (50e8 + (20e8 - 1999887500)) = 9999775005
 	c.Assert(pool.BalanceAsset.Equal(cosmos.NewUint(5000112500)), Equals, true, Commentf("%d", pool.BalanceAsset.Uint64()))
-	c.Assert(pool.BalanceRune.Equal(cosmos.NewUint(9999775005)), Equals, true, Commentf("%d", pool.BalanceRune.Uint64()))
+	c.Assert(pool.BalanceCacao.Equal(cosmos.NewUint(9999775005)), Equals, true, Commentf("%d", pool.BalanceCacao.Uint64()))
 }
 
 func (s TxOutStoreV97Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {

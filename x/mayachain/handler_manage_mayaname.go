@@ -12,36 +12,36 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-var IsValidTHORNameV1 = regexp.MustCompile(`^[a-zA-Z0-9+_-]+$`).MatchString
+var IsValidMAYANameV1 = regexp.MustCompile(`^[a-zA-Z0-9+_-]+$`).MatchString
 
-// ManageTHORNameHandler a handler to process MsgNetworkFee messages
-type ManageTHORNameHandler struct {
+// ManageMAYANameHandler a handler to process MsgNetworkFee messages
+type ManageMAYANameHandler struct {
 	mgr Manager
 }
 
-// NewManageTHORNameHandler create a new instance of network fee handler
-func NewManageTHORNameHandler(mgr Manager) ManageTHORNameHandler {
-	return ManageTHORNameHandler{mgr: mgr}
+// NewManageMAYANameHandler create a new instance of network fee handler
+func NewManageMAYANameHandler(mgr Manager) ManageMAYANameHandler {
+	return ManageMAYANameHandler{mgr: mgr}
 }
 
 // Run is the main entry point for network fee logic
-func (h ManageTHORNameHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, error) {
-	msg, ok := m.(*MsgManageTHORName)
+func (h ManageMAYANameHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, error) {
+	msg, ok := m.(*MsgManageMAYAName)
 	if !ok {
 		return nil, errInvalidMessage
 	}
 	if err := h.validate(ctx, *msg); err != nil {
-		ctx.Logger().Error("MsgManageTHORName failed validation", "error", err)
+		ctx.Logger().Error("MsgManageMAYAName failed validation", "error", err)
 		return nil, err
 	}
 	result, err := h.handle(ctx, *msg)
 	if err != nil {
-		ctx.Logger().Error("fail to process MsgManageTHORName", "error", err)
+		ctx.Logger().Error("fail to process MsgManageMAYAName", "error", err)
 	}
 	return result, err
 }
 
-func (h ManageTHORNameHandler) validate(ctx cosmos.Context, msg MsgManageTHORName) error {
+func (h ManageMAYANameHandler) validate(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	version := h.mgr.GetVersion()
 	if version.GTE(semver.MustParse("0.1.0")) {
 		return h.validateV1(ctx, msg)
@@ -49,26 +49,26 @@ func (h ManageTHORNameHandler) validate(ctx cosmos.Context, msg MsgManageTHORNam
 	return errBadVersion
 }
 
-func (h ManageTHORNameHandler) validateNameV1(n string) error {
-	// validate THORName
+func (h ManageMAYANameHandler) validateNameV1(n string) error {
+	// validate MAYAName
 	if len(n) > 30 {
-		return errors.New("THORName cannot exceed 30 characters")
+		return errors.New("MAYAName cannot exceed 30 characters")
 	}
-	if !IsValidTHORNameV1(n) {
-		return errors.New("invalid THORName")
+	if !IsValidMAYANameV1(n) {
+		return errors.New("invalid MAYAName")
 	}
 	return nil
 }
 
-func (h ManageTHORNameHandler) validateV1(ctx cosmos.Context, msg MsgManageTHORName) error {
+func (h ManageMAYANameHandler) validateV1(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
 
-	exists := h.mgr.Keeper().THORNameExists(ctx, msg.Name)
+	exists := h.mgr.Keeper().MAYANameExists(ctx, msg.Name)
 
 	if !exists {
-		// thorname doesn't appear to exist, let's validate the name
+		// mayaname doesn't appear to exist, let's validate the name
 		if err := h.validateNameV1(msg.Name); err != nil {
 			return err
 		}
@@ -77,12 +77,12 @@ func (h ManageTHORNameHandler) validateV1(ctx cosmos.Context, msg MsgManageTHORN
 			return fmt.Errorf("not enough funds")
 		}
 	} else {
-		name, err := h.mgr.Keeper().GetTHORName(ctx, msg.Name)
+		name, err := h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
 		if err != nil {
 			return err
 		}
 
-		// if this thorname is already owned, check signer has ownership. If
+		// if this mayaname is already owned, check signer has ownership. If
 		// expiration is past, allow different user to take ownership
 		if !name.Owner.Equals(msg.Signer) && ctx.BlockHeight() <= name.ExpireBlockHeight {
 			ctx.Logger().Error("no authorization", "owner", name.Owner)
@@ -98,8 +98,8 @@ func (h ManageTHORNameHandler) validateV1(ctx cosmos.Context, msg MsgManageTHORN
 	return nil
 }
 
-// handle process MsgManageTHORName
-func (h ManageTHORNameHandler) handle(ctx cosmos.Context, msg MsgManageTHORName) (*cosmos.Result, error) {
+// handle process MsgManageMAYAName
+func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	if version.GTE(semver.MustParse("0.1.0")) {
 		return h.handleV1(ctx, msg)
@@ -107,19 +107,19 @@ func (h ManageTHORNameHandler) handle(ctx cosmos.Context, msg MsgManageTHORName)
 	return nil, errBadVersion
 }
 
-// handle process MsgManageTHORName
-func (h ManageTHORNameHandler) handleV1(ctx cosmos.Context, msg MsgManageTHORName) (*cosmos.Result, error) {
+// handle process MsgManageMAYAName
+func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	var err error
 
-	enable, _ := h.mgr.Keeper().GetMimir(ctx, "THORNames")
+	enable, _ := h.mgr.Keeper().GetMimir(ctx, "MAYANames")
 	if enable == 0 {
-		return nil, fmt.Errorf("THORNames are currently disabled")
+		return nil, fmt.Errorf("MAYANames are currently disabled")
 	}
 
-	tn := THORName{Name: msg.Name, Owner: msg.Signer, PreferredAsset: common.EmptyAsset}
-	exists := h.mgr.Keeper().THORNameExists(ctx, msg.Name)
+	tn := MAYAName{Name: msg.Name, Owner: msg.Signer, PreferredAsset: common.EmptyAsset}
+	exists := h.mgr.Keeper().MAYANameExists(ctx, msg.Name)
 	if exists {
-		tn, err = h.mgr.Keeper().GetTHORName(ctx, msg.Name)
+		tn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
 		if err != nil {
 			return nil, err
 		}
@@ -130,7 +130,7 @@ func (h ManageTHORNameHandler) handleV1(ctx cosmos.Context, msg MsgManageTHORNam
 
 	// check if user is trying to extend expiration
 	if !msg.Coin.Amount.IsZero() {
-		// check that THORName is still valid, can't top up an invalid THORName
+		// check that MAYAName is still valid, can't top up an invalid MAYAName
 		if err := h.validateNameV1(msg.Name); err != nil {
 			return nil, err
 		}
@@ -167,11 +167,11 @@ func (h ManageTHORNameHandler) handleV1(ctx cosmos.Context, msg MsgManageTHORNam
 	if !msg.Owner.Empty() {
 		tn.Owner = msg.Owner // update owner
 	}
-	h.mgr.Keeper().SetTHORName(ctx, tn)
+	h.mgr.Keeper().SetMAYAName(ctx, tn)
 
-	evt := NewEventTHORName(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner)
+	evt := NewEventMAYAName(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner)
 	if err := h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
-		ctx.Logger().Error("fail to emit THORName event", "error", err)
+		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}
 
 	return &cosmos.Result{}, nil

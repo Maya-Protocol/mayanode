@@ -428,7 +428,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_AbandonYggdrasilVault(c *C) {
 	pool := NewPool()
 	pool.Asset = common.ETHAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	pool.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	FundModule(c, ctx, mgr.Keeper(), BondName, 1000)
@@ -469,7 +469,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_WhenTooMuchGasAssetLeft_LeaveShouldNot
 	pool := NewPool()
 	pool.Asset = common.ETHAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceRune = cosmos.NewUint(1000 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(1000 * common.One)
 	pool.Status = PoolAvailable
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 	FundModule(c, ctx, mgr.Keeper(), BondName, 1000)

@@ -69,6 +69,6 @@ type (
 	RagnarokWithdrawPosition = types.RagnarokWithdrawPosition
 	ChainContract            = types.ChainContract
 	SolvencyVoter            = types.SolvencyVoter
-	THORName                 = types.THORName
+	MAYAName                 = types.MAYAName
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 )

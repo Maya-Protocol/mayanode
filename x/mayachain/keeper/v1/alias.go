@@ -62,7 +62,7 @@ var (
 	NewBondProvider            = types.NewBondProvider
 	NewVault                   = types.NewVault
 	NewReserveContributor      = types.NewReserveContributor
-	NewTHORName                = types.NewTHORName
+	NewMAYAName                = types.NewMAYAName
 	GetRandomTx                = types.GetRandomTx
 	GetRandomValidatorNode     = types.GetRandomValidatorNode
 	GetRandomVaultNode         = types.GetRandomVaultNode
@@ -117,8 +117,8 @@ type (
 	TssKeygenMetric          = types.TssKeygenMetric
 	TssKeysignMetric         = types.TssKeysignMetric
 	ChainContract            = types.ChainContract
-	THORName                 = types.THORName
-	THORNameAlias            = types.THORNameAlias
+	MAYAName                 = types.MAYAName
+	MAYANameAlias            = types.MAYANameAlias
 	SolvencyVoter            = types.SolvencyVoter
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs
