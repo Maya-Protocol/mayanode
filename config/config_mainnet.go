@@ -40,12 +40,12 @@ func assertBifrostHasSeeds() {
 	seedPath := os.ExpandEnv("$HOME/.mayanode/address_book.seed")
 	fi, err := os.Stat(seedPath)
 	if os.IsNotExist(err) {
-		log.Fatal().Msg("no seed file found")
+		log.Warn().Msg("no seed file found")
 	}
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to stat seed file")
+		log.Warn().Err(err).Msg("failed to stat seed file")
 	}
 	if fi.Size() == 0 {
-		log.Fatal().Msg("seed file is empty")
+		log.Warn().Msg("seed file is empty")
 	}
 }
