@@ -38,14 +38,14 @@ func getSeedAddrs() (addrs []string) {
 func assertBifrostHasSeeds() {
 	// fail if seed file is missing or empty since bifrost will hang
 	seedPath := os.ExpandEnv("$HOME/.mayanode/address_book.seed")
-	fi, err := os.Stat(seedPath)
+	_, err := os.Stat(seedPath)
 	if os.IsNotExist(err) {
 		log.Warn().Msg("no seed file found")
 	}
 	if err != nil {
 		log.Warn().Err(err).Msg("failed to stat seed file")
 	}
-	if fi.Size() == 0 {
-		log.Warn().Msg("seed file is empty")
-	}
+	// if fi.Size() == 0 {
+	// 	log.Warn().Msg("seed file is empty")
+	// }
 }
