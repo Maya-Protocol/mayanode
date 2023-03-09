@@ -33,8 +33,8 @@ ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
 GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
 
-ADDRESS=$(echo "$SIGNER_PASSWD" | thornode keys show "$SIGNER_NAME" -a --keyring-backend file)
-JSON=$(curl -sL --fail -m 10 "$API/thorchain/node/$ADDRESS")
+ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
+JSON=$(curl -sL --fail -m 10 "$API/mayachain/node/$ADDRESS")
 
 IP=$(echo "$JSON" | jq -r ".ip_address")
 VERSION=$(echo "$JSON" | jq -r ".version")
@@ -61,14 +61,14 @@ if [ "$VALIDATOR" = "true" ]; then
   BNB_PROGRESS=$(calc_progress "$BNB_SYNC_HEIGHT" "$BNB_HEIGHT")
 
   # calculate BTC chain sync progress
-  BTC_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://thorchain:password@"$BITCOIN_ENDPOINT")
+  BTC_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$BITCOIN_ENDPOINT")
   BTC_HEIGHT=$(echo "$BTC_RESULT" | jq -r ".result.headers")
   BTC_SYNC_HEIGHT=$(echo "$BTC_RESULT" | jq -r ".result.blocks")
   BTC_PROGRESS=$(echo "$BTC_RESULT" | jq -r ".result.verificationprogress")
   BTC_PROGRESS=$(calc_progress "$BTC_SYNC_HEIGHT" "$BTC_HEIGHT" "$BTC_PROGRESS")
 
   # calculate LTC chain sync progress
-  LTC_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://thorchain:password@"$LITECOIN_ENDPOINT")
+  LTC_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$LITECOIN_ENDPOINT")
   LTC_HEIGHT=$(echo "$LTC_RESULT" | jq -r ".result.headers")
   LTC_SYNC_HEIGHT=$(echo "$LTC_RESULT" | jq -r ".result.blocks")
   LTC_PROGRESS=$(echo "$LTC_RESULT" | jq -r ".result.verificationprogress")
@@ -98,7 +98,7 @@ if [ "$VALIDATOR" = "true" ]; then
   fi
 
   # calculate BCH chain sync progress
-  BCH_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://thorchain:password@"$BITCOIN_CASH_ENDPOINT")
+  BCH_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$BITCOIN_CASH_ENDPOINT")
   BCH_HEIGHT=$(echo "$BCH_RESULT" | jq -r ".result.headers")
   BCH_SYNC_HEIGHT=$(echo "$BCH_RESULT" | jq -r ".result.blocks")
   BCH_PROGRESS=$(echo "$BCH_RESULT" | jq -r ".result.verificationprogress")
@@ -106,7 +106,7 @@ if [ "$VALIDATOR" = "true" ]; then
 
   # calculate DOGE chain sync progress
   if [ -z "$DOGECOIN_DISABLED" ]; then
-    DOGE_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://thorchain:password@"$DOGECOIN_ENDPOINT")
+    DOGE_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$DOGECOIN_ENDPOINT")
     DOGE_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.headers")
     DOGE_SYNC_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.blocks")
     DOGE_PROGRESS=$(echo "$DOGE_RESULT" | jq -r ".result.verificationprogress")
@@ -138,7 +138,9 @@ if [ "$VALIDATOR" = "true" ]; then
     # calculate THOR chain sync progress
     THOR_PEER="$THOR_HOST"
     if [ "$NET" = "mainnet" ]; then
-      THOR_PEER="https://thornode.thorchain.info"
+      THOR_PEER="https://rpc.ninerealms.com"
+    elif [ "$NET" = "stagenet" ]; then
+      THOR_PEER="https://stagenet-rpc.ninerealms.com"
     fi
     THOR_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$THORNODE_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
     THOR_HEIGHT=$(curl -sL --fail -m 10 "$THOR_PEER/status" | jq -r ".result.sync_info.latest_block_height")
@@ -184,7 +186,7 @@ if [ "$VALIDATOR" = "true" ]; then
 fi
 
 echo
-echo "API         http://$IP:1317/thorchain/doc/"
+echo "API         http://$IP:1317/mayachain/doc/"
 echo "RPC         http://$IP:$MAYANODE_PORT"
 echo "MIDGARD     http://$IP:8080/v2/doc"
 
