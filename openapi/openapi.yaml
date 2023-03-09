@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Mayanode API
-  version: 1.99.0
+  version: 1.100.0
   contact:
     email: devs@mayachain.org
   description: Mayanode REST API.
@@ -861,7 +861,6 @@ components:
         last_withdraw_counter_height:
           type: int64
           example: 60
-
 
     Coin:
       type: object

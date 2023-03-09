@@ -13,40 +13,6 @@ type GasManagerTestSuiteV94 struct{}
 
 var _ = Suite(&GasManagerTestSuiteV94{})
 
-func (GasManagerTestSuiteV94) TestGasManagerV93(c *C) {
-	ctx, mgr := setupManagerForTest(c)
-	k := mgr.K
-	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV98(constAccessor, k)
-	gasEvent := gasMgr.gasEvent
-	c.Assert(gasMgr, NotNil)
-	gasMgr.BeginBlock(mgr)
-	c.Assert(gasEvent != gasMgr.gasEvent, Equals, true)
-
-	pool := NewPool()
-	pool.Asset = common.BNBAsset
-	c.Assert(k.SetPool(ctx, pool), IsNil)
-	pool.Asset = common.BTCAsset
-	c.Assert(k.SetPool(ctx, pool), IsNil)
-
-	gasMgr.AddGasAsset(common.Gas{
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(37500)),
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(1000)),
-	}, true)
-	c.Assert(gasMgr.GetGas(), HasLen, 2)
-	gasMgr.AddGasAsset(common.Gas{
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(38500)),
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(2000)),
-	}, true)
-	c.Assert(gasMgr.GetGas(), HasLen, 2)
-	gasMgr.AddGasAsset(common.Gas{
-		common.NewCoin(common.ETHAsset, cosmos.NewUint(38500)),
-	}, true)
-	c.Assert(gasMgr.GetGas(), HasLen, 3)
-	eventMgr := newEventMgrV1()
-	gasMgr.EndBlock(ctx, k, eventMgr)
-}
-
 type gasManagerTestHelper struct {
 	keeper.Keeper
 	failGetNetwork bool
@@ -60,7 +26,7 @@ func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
 	}
 }
 
-func (GasManagerTestSuiteV94) TestGetFee(c *C) {
+func (GasManagerTestSuiteV94) TestGetFeeV100(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -69,6 +35,12 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	defaultTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
 	// when there is no network fee available, it should just get from the constants
+	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+	fee = gasMgr.GetFee(ctx, common.THORChain, common.BaseAsset())
+	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+	fee = gasMgr.GetFee(ctx, common.BASEChain, common.BaseAsset())
+	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+	fee = gasMgr.GetFee(ctx, common.THORChain, common.RUNEAsset)
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	networkFee := NewNetworkFee(common.BNBChain, 1, bnbSingleTxFee.Uint64())
 	c.Assert(k.SaveNetworkFee(ctx, common.BNBChain, networkFee), IsNil)
@@ -130,59 +102,4 @@ func (GasManagerTestSuiteV94) TestGetFee(c *C) {
 	c.Assert(k.SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
 	fee = gasMgr.GetFee(ctx, common.BTCChain, common.BTCAsset)
 	c.Assert(fee.Uint64(), Equals, uint64(150000000))
-}
-
-func (GasManagerTestSuiteV94) TestDifferentValidations(c *C) {
-	ctx, mgr := setupManagerForTest(c)
-	k := mgr.Keeper()
-	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV98(constAccessor, k)
-	gasMgr.BeginBlock(mgr)
-	helper := newGasManagerTestHelper(k)
-	eventMgr := newEventMgrV1()
-	gasMgr.EndBlock(ctx, helper, eventMgr)
-
-	helper.failGetNetwork = true
-	gasMgr.EndBlock(ctx, helper, eventMgr)
-	helper.failGetNetwork = false
-
-	helper.failGetPool = true
-	gasMgr.AddGasAsset(common.Gas{
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(37500)),
-		common.NewCoin(common.BTCAsset, cosmos.NewUint(1000)),
-		common.NewCoin(common.ETHAsset, cosmos.ZeroUint()),
-	}, true)
-	gasMgr.EndBlock(ctx, helper, eventMgr)
-	helper.failGetPool = false
-	helper.failSetPool = true
-	p := NewPool()
-	p.Asset = common.BNBAsset
-	p.BalanceAsset = cosmos.NewUint(common.One * 100)
-	p.BalanceCacao = cosmos.NewUint(common.One * 100)
-	p.Status = PoolAvailable
-	c.Assert(helper.Keeper.SetPool(ctx, p), IsNil)
-	gasMgr.AddGasAsset(common.Gas{
-		common.NewCoin(common.BNBAsset, cosmos.NewUint(37500)),
-	}, true)
-	gasMgr.EndBlock(ctx, helper, eventMgr)
-}
-
-func (GasManagerTestSuiteV94) TestGetMaxGas(c *C) {
-	ctx, k := setupKeeperForTest(c)
-	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV98(constAccessor, k)
-	gasCoin, err := gasMgr.GetMaxGas(ctx, common.BTCChain)
-	c.Assert(err, IsNil)
-	c.Assert(gasCoin.Amount.IsZero(), Equals, true)
-	networkFee := NewNetworkFee(common.BTCChain, 1000, 127)
-	c.Assert(k.SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
-	gasCoin, err = gasMgr.GetMaxGas(ctx, common.BTCChain)
-	c.Assert(err, IsNil)
-	c.Assert(gasCoin.Amount.Uint64(), Equals, uint64(127*1000*3/2))
-
-	networkFee = NewNetworkFee(common.BASEChain, 123, 127)
-	c.Assert(k.SaveNetworkFee(ctx, common.BASEChain, networkFee), IsNil)
-	gasCoin, err = gasMgr.GetMaxGas(ctx, common.BASEChain)
-	c.Assert(err, IsNil)
-	c.Assert(gasCoin.Amount.Uint64(), Equals, uint64(23431))
 }
