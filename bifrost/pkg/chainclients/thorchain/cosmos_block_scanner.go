@@ -309,7 +309,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 		fees := feeTx.GetFee()
 		mem, _ := tx.(ctypes.TxWithMemo)
 		memo := mem.GetMemo()
-		c.updateGasCache(feeTx)
+		// c.updateGasCache(feeTx)
 
 		for _, msg := range tx.GetMsgs() {
 			if msg, isMsgSend := msg.(*tcTypes.MsgSend); isMsgSend {
