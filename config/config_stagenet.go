@@ -18,7 +18,7 @@ const (
 
 func getSeedAddrs() (addrs []string) {
 	// fetch seeds
-	res, err := http.Get("https://stagenet.seed.mayachain.info")
+	res, err := http.Get("http://seed.stagenet.mayachain.info")
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get seeds")
 		return
