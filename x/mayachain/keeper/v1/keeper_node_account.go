@@ -296,7 +296,7 @@ func (k KVStore) IncNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 
 	metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
 	telemetry.IncrCounterWithLabels(
-		[]string{"thornode", "point_slash"},
+		[]string{"mayanode", "point_slash"},
 		float32(pts),
 		append(
 			metricLabels,
@@ -323,7 +323,7 @@ func (k KVStore) DecNodeAccountSlashPoints(ctx cosmos.Context, addr cosmos.AccAd
 
 	metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
 	telemetry.IncrCounterWithLabels(
-		[]string{"thornode", "point_slash_refund"},
+		[]string{"mayanode", "point_slash_refund"},
 		float32(dec),
 		append(
 			metricLabels,

@@ -153,17 +153,17 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 			return assetAmount, swapEvents, fmt.Errorf("fail to add to liquidity fees: %w", err)
 		}
 		telemetry.IncrCounterWithLabels(
-			[]string{"thornode", "swap", "count"},
+			[]string{"mayanode", "swap", "count"},
 			float32(1),
 			[]metrics.Label{telemetry.NewLabel("pool", evt.Pool.String())},
 		)
 		telemetry.IncrCounterWithLabels(
-			[]string{"thornode", "swap", "slip"},
+			[]string{"mayanode", "swap", "slip"},
 			telem(evt.SwapSlip),
 			[]metrics.Label{telemetry.NewLabel("pool", evt.Pool.String())},
 		)
 		telemetry.IncrCounterWithLabels(
-			[]string{"thornode", "swap", "liquidity_fee"},
+			[]string{"mayanode", "swap", "liquidity_fee"},
 			telem(evt.LiquidityFeeInCacao),
 			[]metrics.Label{telemetry.NewLabel("pool", evt.Pool.String())},
 		)

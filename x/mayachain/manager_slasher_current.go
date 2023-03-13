@@ -88,7 +88,7 @@ func (s *SlasherV92) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, i
 
 			slashFloat, _ := new(big.Float).SetInt(slashAmount.BigInt()).Float32()
 			telemetry.IncrCounterWithLabels(
-				[]string{"thornode", "bond_slash"},
+				[]string{"mayanode", "bond_slash"},
 				slashFloat,
 				[]metrics.Label{
 					telemetry.NewLabel("address", addr.String()),
@@ -526,7 +526,7 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 			metricLabels, _ := ctx.Context().Value(constants.CtxMetricLabels).([]metrics.Label)
 			slashAmountRuneFloat, _ := new(big.Float).SetInt(slashAmountRune.BigInt()).Float32()
 			telemetry.IncrCounterWithLabels(
-				[]string{"thornode", "bond_slash"},
+				[]string{"mayanode", "bond_slash"},
 				slashAmountRuneFloat,
 				append(
 					metricLabels,

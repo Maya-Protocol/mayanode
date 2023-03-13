@@ -260,7 +260,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 
 			ctx.Logger().Info("POL withdrawn", "pool", msg.Asset, "rune", runeAmt)
 			telemetry.IncrCounterWithLabels(
-				[]string{"thornode", "pol", "pool", "rune_withdrawn"},
+				[]string{"mayanode", "pol", "pool", "rune_withdrawn"},
 				telem(runeAmt),
 				[]metrics.Label{telemetry.NewLabel("pool", msg.Asset.String())},
 			)
@@ -277,7 +277,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 	}
 
 	telemetry.IncrCounterWithLabels(
-		[]string{"thornode", "withdraw", "implossprotection"},
+		[]string{"mayanode", "withdraw", "implossprotection"},
 		telem(impLossProtection),
 		[]metrics.Label{telemetry.NewLabel("asset", msg.Asset.String())},
 	)

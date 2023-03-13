@@ -5,32 +5,32 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
-// removeTransactions is a method used to remove a tx out item in the queue
-func removeTransactions(ctx cosmos.Context, mgr Manager, hashes ...string) {
-	for _, txID := range hashes {
-		inTxID, err := common.NewTxID(txID)
-		if err != nil {
-			ctx.Logger().Error("fail to parse tx id", "error", err, "tx_id", inTxID)
-			continue
-		}
-		voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, inTxID)
-		if err != nil {
-			ctx.Logger().Error("fail to get observed tx voter", "error", err)
-			continue
-		}
-		// all outbound action get removed
-		voter.Actions = []TxOutItem{}
-		if voter.Tx.IsEmpty() {
-			continue
-		}
-		voter.Tx.SetDone(common.BlankTxID, 0)
-		// set the tx outbound with a blank txid will mark it as down , and will be skipped in the reschedule logic
-		for idx := range voter.Txs {
-			voter.Txs[idx].SetDone(common.BlankTxID, 0)
-		}
-		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
-	}
-}
+// // removeTransactions is a method used to remove a tx out item in the queue
+// func removeTransactions(ctx cosmos.Context, mgr Manager, hashes ...string) {
+// 	for _, txID := range hashes {
+// 		inTxID, err := common.NewTxID(txID)
+// 		if err != nil {
+// 			ctx.Logger().Error("fail to parse tx id", "error", err, "tx_id", inTxID)
+// 			continue
+// 		}
+// 		voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, inTxID)
+// 		if err != nil {
+// 			ctx.Logger().Error("fail to get observed tx voter", "error", err)
+// 			continue
+// 		}
+// 		// all outbound action get removed
+// 		voter.Actions = []TxOutItem{}
+// 		if voter.Tx.IsEmpty() {
+// 			continue
+// 		}
+// 		voter.Tx.SetDone(common.BlankTxID, 0)
+// 		// set the tx outbound with a blank txid will mark it as down , and will be skipped in the reschedule logic
+// 		for idx := range voter.Txs {
+// 			voter.Txs[idx].SetDone(common.BlankTxID, 0)
+// 		}
+// 		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+// 	}
+// }
 
 // nolint
 type adhocRefundTx struct {

@@ -131,7 +131,7 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 
 	ctx.EventManager().EmitEvent(
 		cosmos.NewEvent("set_version",
-			cosmos.NewAttribute("thor_address", msg.Signer.String()),
+			cosmos.NewAttribute("maya_address", msg.Signer.String()),
 			cosmos.NewAttribute("version", msg.Version)))
 
 	return nil

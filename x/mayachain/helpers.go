@@ -932,23 +932,21 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		return err
 	}
 
-	telemetry.SetGauge(telem(network.BondRewardRune), "thornode", "network", "bond_reward_rune")
-	telemetry.SetGauge(float32(network.TotalBondUnits.Uint64()), "thornode", "network", "total_bond_units")
-	telemetry.SetGauge(telem(network.BurnedBep2Rune), "thornode", "network", "rune", "burned", "bep2")
-	telemetry.SetGauge(telem(network.BurnedErc20Rune), "thornode", "network", "rune", "burned", "erc20")
+	telemetry.SetGauge(telem(network.BondRewardRune), "mayanode", "network", "bond_reward_rune")
+	telemetry.SetGauge(float32(network.TotalBondUnits.Uint64()), "mayanode", "network", "total_bond_units")
 
 	// emit protocol owned liquidity data
 	pol, err := mgr.Keeper().GetPOL(ctx)
 	if err != nil {
 		return err
 	}
-	telemetry.SetGauge(telem(pol.CacaoDeposited), "thornode", "pol", "cacao_deposited")
-	telemetry.SetGauge(telem(pol.CacaoWithdrawn), "thornode", "pol", "rune_withdrawn")
-	telemetry.SetGauge(telemInt(pol.CurrentDeposit()), "thornode", "pol", "current_deposit")
+	telemetry.SetGauge(telem(pol.CacaoDeposited), "mayanode", "pol", "cacao_deposited")
+	telemetry.SetGauge(telem(pol.CacaoWithdrawn), "mayanode", "pol", "rune_withdrawn")
+	telemetry.SetGauge(telemInt(pol.CurrentDeposit()), "mayanode", "pol", "current_deposit")
 	polValue, err := polPoolValue(ctx, mgr)
 	if err == nil {
-		telemetry.SetGauge(telem(polValue), "thornode", "pol", "value")
-		telemetry.SetGauge(telemInt(pol.PnL(polValue)), "thornode", "pol", "pnl")
+		telemetry.SetGauge(telem(polValue), "mayanode", "pol", "value")
+		telemetry.SetGauge(telemInt(pol.PnL(polValue)), "mayanode", "pol", "pnl")
 	}
 
 	// emit module balances
@@ -959,7 +957,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			modLabel := telemetry.NewLabel("module", name)
 			denom := telemetry.NewLabel("denom", coin.Denom)
 			telemetry.SetGaugeWithLabels(
-				[]string{"thornode", "module", "balance"},
+				[]string{"mayanode", "module", "balance"},
 				telem(cosmos.NewUint(coin.Amount.Uint64())),
 				[]metrics.Label{modLabel, denom},
 			)
@@ -985,7 +983,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
 		}
 		telemetry.SetGaugeWithLabels(
-			[]string{"thornode", "node", "bond"},
+			[]string{"mayanode", "node", "bond"},
 			telem(cosmos.NewUint(nodeBond.Uint64())),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String()), telemetry.NewLabel("status", node.Status.String())},
 		)
@@ -994,7 +992,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			continue
 		}
 		telemetry.SetGaugeWithLabels(
-			[]string{"thornode", "node", "slash_points"},
+			[]string{"mayanode", "node", "slash_points"},
 			float32(pts),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String())},
 		)
@@ -1003,7 +1001,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		if pts > 0 {
 			leaveScore := age.QuoUint64(uint64(pts))
 			telemetry.SetGaugeWithLabels(
-				[]string{"thornode", "node", "leave_score"},
+				[]string{"mayanode", "node", "leave_score"},
 				float32(leaveScore.Uint64()),
 				[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String())},
 			)
@@ -1012,7 +1010,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 
 	// get 1 RUNE price in USD
 	runeUSDPrice := 1 / telem(DollarInRune(ctx, mgr))
-	telemetry.SetGauge(runeUSDPrice, "thornode", "price", "usd", "thor", "rune")
+	telemetry.SetGauge(runeUSDPrice, "mayanode", "price", "usd", "thor", "rune")
 
 	// emit pool metrics
 	pools, err := mgr.Keeper().GetPools(ctx)
@@ -1025,22 +1023,22 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		}
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		labels := []metrics.Label{telemetry.NewLabel("pool", pool.Asset.String()), telemetry.NewLabel("status", pool.Status.String())}
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "synth"}, telem(synthSupply), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "rune"}, telem(pool.BalanceCacao), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "balance", "asset"}, telem(pool.BalanceAsset), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "pending", "rune"}, telem(pool.PendingInboundCacao), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "pending", "asset"}, telem(pool.PendingInboundAsset), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "balance", "synth"}, telem(synthSupply), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "balance", "rune"}, telem(pool.BalanceCacao), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "balance", "asset"}, telem(pool.BalanceAsset), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "pending", "rune"}, telem(pool.PendingInboundCacao), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "pending", "asset"}, telem(pool.PendingInboundAsset), labels)
 
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "units", "pool"}, telem(pool.CalcUnits(mgr.GetVersion(), synthSupply)), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "units", "lp"}, telem(pool.LPUnits), labels)
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "units", "synth"}, telem(pool.SynthUnits), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "units", "pool"}, telem(pool.CalcUnits(mgr.GetVersion(), synthSupply)), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "units", "lp"}, telem(pool.LPUnits), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "units", "synth"}, telem(pool.SynthUnits), labels)
 
 		// pricing
 		price := float32(0)
 		if !pool.BalanceAsset.IsZero() {
 			price = runeUSDPrice * telem(pool.BalanceCacao) / telem(pool.BalanceAsset)
 		}
-		telemetry.SetGaugeWithLabels([]string{"thornode", "pool", "price", "usd"}, price, labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "price", "usd"}, price, labels)
 	}
 
 	// emit vault metrics
@@ -1064,7 +1062,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			}
 		}
 		labels := []metrics.Label{telemetry.NewLabel("vault_type", vault.Type.String()), telemetry.NewLabel("pubkey", vault.PubKey.String())}
-		telemetry.SetGaugeWithLabels([]string{"thornode", "vault", "total_value"}, telem(totalValue), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "vault", "total_value"}, telem(totalValue), labels)
 
 		for _, coin := range vault.Coins {
 			labels := []metrics.Label{
@@ -1072,7 +1070,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 				telemetry.NewLabel("pubkey", vault.PubKey.String()),
 				telemetry.NewLabel("asset", coin.Asset.String()),
 			}
-			telemetry.SetGaugeWithLabels([]string{"thornode", "vault", "balance"}, telem(coin.Amount), labels)
+			telemetry.SetGaugeWithLabels([]string{"mayanode", "vault", "balance"}, telem(coin.Amount), labels)
 		}
 	}
 
@@ -1128,11 +1126,11 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		}
 		query.ScheduledOutboundValue = query.ScheduledOutboundValue.Add(value)
 	}
-	telemetry.SetGauge(float32(query.Internal), "thornode", "queue", "internal")
-	telemetry.SetGauge(float32(query.Outbound), "thornode", "queue", "outbound")
-	telemetry.SetGauge(float32(query.Swap), "thornode", "queue", "swap")
-	telemetry.SetGauge(telem(query.ScheduledOutboundValue), "thornode", "queue", "scheduled", "value", "rune")
-	telemetry.SetGauge(telem(query.ScheduledOutboundValue)*runeUSDPrice, "thornode", "queue", "scheduled", "value", "usd")
+	telemetry.SetGauge(float32(query.Internal), "mayanode", "queue", "internal")
+	telemetry.SetGauge(float32(query.Outbound), "mayanode", "queue", "outbound")
+	telemetry.SetGauge(float32(query.Swap), "mayanode", "queue", "swap")
+	telemetry.SetGauge(telem(query.ScheduledOutboundValue), "mayanode", "queue", "scheduled", "value", "rune")
+	telemetry.SetGauge(telem(query.ScheduledOutboundValue)*runeUSDPrice, "mayanode", "queue", "scheduled", "value", "usd")
 
 	return nil
 }

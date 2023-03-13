@@ -300,7 +300,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 
 					slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
 					telemetry.IncrCounterWithLabels(
-						[]string{"thornode", "bond_slash"},
+						[]string{"mayanode", "bond_slash"},
 						slashFloat,
 						[]metrics.Label{
 							telemetry.NewLabel("address", na.NodeAddress.String()),

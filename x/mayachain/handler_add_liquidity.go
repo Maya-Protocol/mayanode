@@ -720,7 +720,7 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 
 		ctx.Logger().Info("POL deposit", "pool", pool.Asset, "rune", pendingCacaoAmt)
 		telemetry.IncrCounterWithLabels(
-			[]string{"thornode", "pol", "pool", "rune_deposited"},
+			[]string{"mayanode", "pol", "pool", "rune_deposited"},
 			telem(pendingCacaoAmt),
 			[]metrics.Label{telemetry.NewLabel("pool", pool.Asset.String())},
 		)

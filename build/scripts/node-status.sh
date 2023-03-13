@@ -47,7 +47,7 @@ PREFLIGHT=$(echo "$JSON" | jq -r ".preflight_status")
 
 if [ "$VALIDATOR" = "true" ]; then
   # calculate BNB chain sync progress
-  if [ -z "$LTC_DISABLED" ]; then
+  if [ -z "$BNB_DISABLED" ]; then
     NET=$(curl -sL --fail -m 10 "$BINANCE_ENDPOINT/status" | jq -r ".result.node_info.network")
     if [ "$NET" = "mainnet" ] || [ "$NET" = "stagenet" ]; then # Seeds from https://docs.binance.org/smart-chain/developer/rpc.html
       BNB_PEERS='https://dataseed1.binance.org https://dataseed2.binance.org https://dataseed3.binance.org https://dataseed4.binance.org'
@@ -112,7 +112,7 @@ if [ "$VALIDATOR" = "true" ]; then
   fi
 
   # calculate DOGE chain sync progress
-  if [ -z "$DOGECOIN_DISABLED" ]; then
+  if [ -z "$DOGE_DISABLED" ]; then
     DOGE_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$DOGECOIN_ENDPOINT")
     DOGE_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.headers")
     DOGE_SYNC_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.blocks")
@@ -171,7 +171,7 @@ fi
 MAYA_PROGRESS=$(printf "%.3f%%" "$(jq -n "$MAYA_SYNC_HEIGHT"/"$MAYA_HEIGHT"*100 2>/dev/null)" 2>/dev/null) || MAYA_PROGRESS=Error
 
 
-cat <<"EOF"
+cat <<EOF
    __  ________  _____   _  __        __   
   /  |/  /   \ \/ /   | / |/ /__  ___/ /__ 
  / /|_/ / /| |\  / /| |/    / __\/ __ / -_)
