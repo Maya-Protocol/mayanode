@@ -52,4 +52,5 @@ message GenesisState {
   repeated types.BondProviders bond_providers = 26 [(gogoproto.nullable) = false];
   types.ProtocolOwnedLiquidity POL = 27 [(gogoproto.nullable) = false];
   uint64 maya_fund = 28;
+  uint64 asgard = 29;
 }

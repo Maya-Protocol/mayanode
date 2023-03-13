@@ -830,7 +830,7 @@ func (s *QuerierSuite) TestQueryLiquidityAuctionTier(c *C) {
 		LastWithdrawCounterHeight: 19,
 	}
 	s.k.SetLiquidityProvider(s.ctx, lp)
-	s.k.SetLiquidityAuctionTier(s.ctx, address, 1)
+	c.Assert(s.k.SetLiquidityAuctionTier(s.ctx, address, 1), IsNil)
 	s.ctx = s.ctx.WithBlockHeight(21)
 
 	result, err = s.querier(s.ctx, []string{

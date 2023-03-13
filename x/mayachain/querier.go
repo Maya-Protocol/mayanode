@@ -394,8 +394,7 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		BondRewardRune:  data.BondRewardRune.String(),
 		TotalBondUnits:  data.TotalBondUnits.String(),
 		TotalReserve:    mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
-		BurnedBep2Rune:  data.BurnedBep2Rune.String(),
-		BurnedErc20Rune: data.BurnedErc20Rune.String(),
+    TotalAsgard:    mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
 	}
 
 	res, err := json.MarshalIndent(result, "", "	")

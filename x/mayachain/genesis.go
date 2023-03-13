@@ -240,6 +240,16 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		}
 	}
 
+	if data.Asgard > 0 {
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.Asgard))
+		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
+			panic(err)
+		}
+		if err := keeper.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)); err != nil {
+			panic(err)
+		}
+	}
+
 	// Mint coins into the maya fund
 	if data.MayaFund > 0 {
 		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.MayaFund))

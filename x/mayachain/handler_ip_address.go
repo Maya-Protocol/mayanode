@@ -104,13 +104,6 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	bond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
-	if err != nil {
-		return fmt.Errorf("fail to CalcNodeLiquidityBond: %w", err)
-	}
-	if cost.GT(bond) {
-		cost = bond
-	}
 	nodeAccount.IPAddress = msg.IPAddress
 	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
 	if err != nil {
@@ -118,15 +111,6 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 	}
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
-	}
-
-	// add cost to reserve
-	coin := common.NewCoin(common.BaseNative, cost)
-	if !cost.IsZero() {
-		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
-			return err
-		}
 	}
 
 	tx := common.Tx{}
@@ -139,7 +123,7 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 
 	ctx.EventManager().EmitEvent(
 		cosmos.NewEvent("set_ip_address",
-			cosmos.NewAttribute("thor_address", msg.Signer.String()),
+			cosmos.NewAttribute("maya_address", msg.Signer.String()),
 			cosmos.NewAttribute("address", msg.IPAddress)))
 
 	return nil

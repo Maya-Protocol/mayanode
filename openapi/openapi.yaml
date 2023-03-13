@@ -1407,29 +1407,24 @@ components:
         - bond_reward_rune
         - total_bond_units
         - total_reserve
-        - burned_bep_2_rune
-        - burned_erc_20_rune
+        - total_asgard
       properties:
         bond_reward_rune:
           type: string
           example: "857134475040"
-          description: total amount of RUNE awarded to node operators
+          description: total amount of cacao awarded to node operators
         total_bond_units:
           type: string
           example: "0"
-          description: total bonded RUNE
+          description: total bonded cacao
         total_reserve:
           type: string
           example: "21999180112172346"
-          description: total reserve RUNE
-        burned_bep_2_rune:
+          description: total reserve cacao
+        total_asgard:
           type: string
-          example: "674699077345087"
-          description: total of burned BEP2 RUNE
-        burned_erc_20_rune:
-          type: string
-          example: "66369401654835"
-          description: total of burned ERC20 RUNE
+          example: "21999180112172346"
+          description: total asgard cacao
 
     POLResponse:
       type: object

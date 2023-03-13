@@ -86,6 +86,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26 cacao 5090000000000
 
       reserve 22000000000000000
+      asgard 50000000000000
 
       # deploy eth contract
       deploy_eth_contract $ETH_HOST
@@ -125,7 +126,9 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_mayaname wr 5256000 maya14lkndecaw0zkzu0yq4a0qq869hrs8hh7uhvzlp maya1a427q3v96psuj4fnughdw8glt5r7j38ljfa6hh MAYA
       add_mayaname wr 5256000 maya14lkndecaw0zkzu0yq4a0qq869hrs8hh7uhvzlp thor1a427q3v96psuj4fnughdw8glt5r7j38lj7rkp8 THOR
 
-      reserve 9939950
+      reserve 993994900000000
+      # liquidity of genesis nodes
+      asgard 6000000000000
     fi
 
     if [ "$NET" = "stagenet" ]; then

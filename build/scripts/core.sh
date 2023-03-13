@@ -62,6 +62,11 @@ reserve() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
+asgard() {
+  jq --arg ASGARD "$1" '.app_state.mayachain.asgard = $ASGARD' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
 disable_mint() {
   jq '.app_state.mint = {"minter":{"annual_provisions":"0.0","inflation":"0.0"},"params":{"blocks_per_year":"5256000","goal_bonded":"0.75000000000000000","inflation_max":"0.0","inflation_min":"0.0","inflation_rate_change":"0.0","mint_denom":"cacao"}}' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
@@ -179,9 +184,9 @@ add_mayaname() {
   CHAIN=$5
 
   # Check if mayanames array exist
-  MAYANAMES=$(jq '.app_state.mayachain.mayanames' < ~/.mayanode/config/genesis.json)
+  MAYANAMES=$(jq '.app_state.mayachain.mayanames' <~/.mayanode/config/genesis.json)
   if [ -z "$MAYANAMES" ]; then
-      jq --arg NAME "$NAME" --arg EXPIRE "$EXPIRE" --arg OWNER "$OWNER" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames = [
+    jq --arg NAME "$NAME" --arg EXPIRE "$EXPIRE" --arg OWNER "$OWNER" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames = [
         {
           "name": $NAME,
           "expire_block_height": $EXPIRE,
@@ -193,7 +198,7 @@ add_mayaname() {
       ]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   else
     # Check if mayaname already exists
-    NAMECHECK=$(jq --arg NAME "$1" 'try .app_state.mayachain.mayanames[] | select(.name == $NAME) .name' < ~/.mayanode/config/genesis.json)
+    NAMECHECK=$(jq --arg NAME "$1" 'try .app_state.mayachain.mayanames[] | select(.name == $NAME) .name' <~/.mayanode/config/genesis.json)
     if [ -z "$NAMECHECK" ]; then
       jq --arg NAME "$NAME" --arg EXPIRE "$EXPIRE" --arg OWNER "$OWNER" --arg ADDRESS "$ADDRESS" --arg CHAIN "$CHAIN" '.app_state.mayachain.mayanames += [
         {
