@@ -51,8 +51,12 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_pool "BTC.BTC" 8
       # 100K cacao of bond
       add_account "$NODE_ADDRESS" cacao 1000000000
-      add_account "$NODE_ADDRESS" maya 100000000000000
+      add_account "$NODE_ADDRESS" maya 8440000000
       add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
+      
+      # founders maya tokens
+      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 100000000
+      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
 
       # local cluster accounts for genesis nodes
       CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
@@ -68,7 +72,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account "$PIG" cacao 3000000000 # pig
       add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
 
-      add_mayaname itzamna 5256000  tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
+      add_mayaname itzamna 5256000 tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
       add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
       add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
       add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tmaya1a427q3v96psuj4fnughdw8glt5r7j38lk7v2wj MAYA
@@ -99,7 +103,8 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       echo "Setting up accounts"
       add_account maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz cacao 9000000000000000
-      add_account maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz maya 10000000000
+      add_account maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz maya 8440000000
+      add_account maya1m3t5wwrpfylss8e9g3jvq5chsv2xl3uchjja6v maya 1560000000
       # genesis nodes
       add_account maya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnadknd2 cacao 1000000000
       add_account maya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czewzs47 cacao 1000000000

@@ -32,6 +32,18 @@ func (s *HandlerSendSuiteV87) TestValidate(c *C) {
 		c.Assert(err, NotNil, Commentf("cannot send to module: %s", moduleName))
 	}
 
+	founders, err := common.NewAddress(FOUNDERS)
+	c.Assert(err, IsNil)
+	foundersAcc, err := founders.AccAddress()
+	c.Assert(err, IsNil)
+	msg = MsgSend{
+		FromAddress: foundersAcc,
+		ToAddress:   addr2,
+		Amount:      cosmos.NewCoins(cosmos.NewCoin("maya", cosmos.NewInt(12))),
+	}
+	err = handler.validate(ctx, msg)
+	c.Assert(err.Error(), Equals, "cannot send maya from founders address")
+
 	// invalid msg
 	msg = MsgSend{}
 	err = handler.validate(ctx, msg)
