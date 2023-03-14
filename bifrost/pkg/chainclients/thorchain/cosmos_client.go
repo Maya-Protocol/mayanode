@@ -404,6 +404,12 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		c.logger.Err(err).Interface("coin", gasCoins[0]).Msg(err.Error())
 		return nil, err
 	}
+
+	// If gas is zero, set gas to DefaultTHORChainGas in order to pass gas validations
+	if gasCoins[0].Amount.IsZero() {
+		gasCoins[0].Amount = cosmos.NewUint(constants.DefaultTHORChainGas)
+	}
+
 	cCoin, err := fromThorchainToCosmos(gasCoins[0])
 	if err != nil {
 		err = errors.New("gas coin is not defined in cosmos_assets.go, unable to pay fee")
