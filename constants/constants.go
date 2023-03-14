@@ -36,7 +36,7 @@ const CtxMetricLabels = "metricLabels"
 const MimirKeyRegex = `^[a-zA-Z0-9-]+$`
 
 // DefaultTHORChainGas defines the default gas value when it's zero
-const DefaultTHORChainGas = 0
+const DefaultTHORChainGas = 1
 
 // ConstantVals implement ConstantValues interface
 type ConstantVals struct {
