@@ -73,14 +73,6 @@ func (b *MayachainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
 	if err != nil {
 		return noTxID, fmt.Errorf("fail to broadcast tx: %w", err)
 	}
-	fmt.Println("------------First commit:", commit)
-	if commit.Code == 1 {
-		commit, err = ctx.BroadcastTx(txBytes)
-		if err != nil {
-			return noTxID, fmt.Errorf("fail to broadcast tx: %w", err)
-		}
-	}
-	fmt.Println("------------Second commit:", commit)
 
 	b.m.GetCounter(metrics.TxToMayachainSigned).Inc()
 	// b.logger.Debug().Str("body", string(body)).Msg("broadcast response from BASEChain")
