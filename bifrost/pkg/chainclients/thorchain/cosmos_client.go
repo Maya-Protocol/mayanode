@@ -404,7 +404,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		c.logger.Err(err).Interface("coin", gasCoins[0]).Msg(err.Error())
 		return nil, err
 	}
-
+	fmt.Println("------------gasCoins:", gasCoins)
 	// If gas is zero, set gas to DefaultTHORChainGas in order to pass gas validations
 	for i := 0; i < len(gasCoins); i++ {
 		if gasCoins[i].Amount.IsZero() {
