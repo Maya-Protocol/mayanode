@@ -406,10 +406,8 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 	}
 
 	// If gas is zero, set gas to DefaultTHORChainGas in order to pass gas validations
-	for i := 0; i < len(gasCoins); i++ {
-		if gasCoins[i].Amount.IsZero() {
-			gasCoins[i].Amount = cosmos.NewUint(constants.DefaultTHORChainGas)
-		}
+	if gasCoins[0].Amount.IsZero() {
+		gasCoins[0].Amount = cosmos.NewUint(constants.DefaultTHORChainGas)
 	}
 
 	cCoin, err := fromThorchainToCosmos(gasCoins[0])
