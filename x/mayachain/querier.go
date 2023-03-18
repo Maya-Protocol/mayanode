@@ -391,10 +391,10 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		return nil, fmt.Errorf("fail to get vault: %w", err)
 	}
 	result := openapi.NetworkResponse{
-		BondRewardRune:  data.BondRewardRune.String(),
-		TotalBondUnits:  data.TotalBondUnits.String(),
-		TotalReserve:    mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
-    TotalAsgard:    mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
+		BondRewardRune: data.BondRewardRune.String(),
+		TotalBondUnits: data.TotalBondUnits.String(),
+		TotalReserve:   mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
+		TotalAsgard:    mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
 	}
 
 	res, err := json.MarshalIndent(result, "", "	")

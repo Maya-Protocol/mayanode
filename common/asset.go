@@ -129,9 +129,9 @@ func (a Asset) Native() string {
 	if a.IsBase() {
 		return "cacao"
 	}
-  if a.Equals(MayaNative) {
-    return "maya"
-  }
+	if a.Equals(MayaNative) {
+		return "maya"
+	}
 	return strings.ToLower(a.String())
 }
 

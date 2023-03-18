@@ -8,8 +8,8 @@ import (
 // NewNetwork create a new instance Network it is empty though
 func NewNetwork() Network {
 	return Network{
-		BondRewardRune:  cosmos.ZeroUint(),
-		TotalBondUnits:  cosmos.ZeroUint(),
+		BondRewardRune: cosmos.ZeroUint(),
+		TotalBondUnits: cosmos.ZeroUint(),
 	}
 }
 
