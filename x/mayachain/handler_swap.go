@@ -44,6 +44,8 @@ func (h SwapHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.101.0")):
+		return h.validateV101(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.validateV95(ctx, msg)
 	default:
@@ -51,7 +53,7 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	}
 }
 
-func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
+func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 	if err := msg.ValidateBasicV63(); err != nil {
 		return err
 	}
@@ -60,6 +62,10 @@ func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 	if isTradingHalt(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
+
+  if isLiquidityAuction(ctx, h.mgr.Keeper()) {
+    return errors.New("liquidity auction is in progress, can't process swap")
+  }
 
 	if target.IsSyntheticAsset() {
 		// the following  only applicable for chaosnet

@@ -25,6 +25,7 @@ func (s *HandlerSwapSuite) TestValidate(c *C) {
 
 	keeper := &TestSwapHandleKeeper{
 		activeNodeAccount: GetRandomValidatorNode(NodeActive),
+		mimir:             make(map[string]int64),
 	}
 
 	handler := NewSwapHandler(NewDummyMgrWithKeeper(keeper))
@@ -46,6 +47,10 @@ func (s *HandlerSwapSuite) TestValidate(c *C) {
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
+	// liquidity auction enabled
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
 	// bad aggregator reference
 	msg.Aggregator = "zzzzzz"
 	c.Assert(handler.validate(ctx, *msg), NotNil)
@@ -61,7 +66,7 @@ type TestSwapHandleKeeper struct {
 	pools             map[common.Asset]Pool
 	activeNodeAccount NodeAccount
 	synthSupply       cosmos.Uint
-	haltChain         int64
+	mimir             map[string]int64
 }
 
 func (k *TestSwapHandleKeeper) PoolExist(_ cosmos.Context, asset common.Asset) bool {
@@ -114,7 +119,7 @@ func (k *TestSwapHandleKeeper) GetTotalSupply(_ cosmos.Context, _ common.Asset) 
 }
 
 func (k *TestSwapHandleKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
-	return k.haltChain, nil
+	return k.mimir[key], nil
 }
 
 func (s *HandlerSwapSuite) TestValidation(c *C) {
@@ -165,6 +170,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 		pools:             make(map[common.Asset]Pool),
 		activeNodeAccount: GetRandomValidatorNode(NodeActive),
 		synthSupply:       cosmos.ZeroUint(),
+		mimir:             make(map[string]int64),
 	}
 	mgr.K = keeper
 	mgr.txOutStore = NewTxStoreDummy()
@@ -262,13 +268,19 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	//	msgSwap2 := NewMsgSwap(GetRandomTx(), common.Rune67CAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, GetRandomBech32Addr())
 	//	result, err = handler.Run(ctx, msgSwap2)
 	//	c.Assert(err, NotNil)
+	// When chain is in liquidity auction , swap should respect it
+	keeper.mimir["LiquidityAuction"] = 19
+	result, err = handler.Run(ctx, msgSwapFromTxIn)
+	c.Assert(err.Error(), Equals, "liquidity auction is in progress, can't process swap")
+	c.Assert(result, IsNil)
+	keeper.mimir["LiquidityAuction"] = 0
 
 	// When chain is halted , swap should respect it
-	keeper.haltChain = 1
+	keeper.mimir["HaltTrading"] = 1
 	result, err = handler.Run(ctx, msgSwapFromTxIn)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
-	keeper.haltChain = 0
+	keeper.mimir["HaltTrading"] = 0
 }
 
 func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
