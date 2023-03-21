@@ -125,9 +125,6 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	addHandler := NewAddLiquidityHandler(NewDummyMgrWithKeeper(keeper))
 	donateHandler := NewDonateHandler(NewDummyMgrWithKeeper(keeper))
-	// provide the initial minimum liquidity for the pool
-	// liquidity provider for user1
-	mayaBaseAddress := GetRandomBaseAddress()
 	// setup liquidity auction until block 20
 	keeper.SetMimir(ctx, constants.LiquidityAuction.String(), 20)
 
@@ -187,7 +184,7 @@ func (s *ThorchainSuite) TestLiquidityAuction(c *C) {
 	c.Check(pool.PendingInboundAsset.Uint64(), Equals, uint64(10*common.One)) // leave a little behind for gas
 	c.Assert(pool.LPUnits.IsZero(), Equals, true)
 
-	mayaAcc, err := mayaBaseAddress.AccAddress()
+	mayaAcc, err := cosmos.AccAddressFromBech32(ADMINS[0])
 	c.Assert(err, IsNil)
 	msgDonate := NewMsgDonate(GetRandomTx(), common.BTCAsset, cosmos.NewUint(1000000*common.One), cosmos.ZeroUint(), mayaAcc)
 	_, err = donateHandler.Run(ctx, msgDonate)

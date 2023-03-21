@@ -211,6 +211,12 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 
 	c.Assert(testKeeper.SetPool(w.ctx, p), IsNil)
 	_, err = donateHandler.Run(w.ctx, msg)
+	c.Assert(err.Error(), Equals, "only admin can donate to liquidity auction: unauthorized")
+
+	acc, err := cosmos.AccAddressFromBech32(ADMINS[0])
+	c.Assert(err, IsNil)
+	msg.Signer = acc
+	_, err = donateHandler.Run(w.ctx, msg)
 	c.Assert(err, IsNil)
 
 	lps = getLPs(c, testKeeper, w.ctx)
@@ -329,7 +335,10 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 
 	mgr := NewDummyMgrWithKeeper(testKeeper)
 	donateHandler := NewDonateHandler(mgr)
-	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.ZeroUint(), w.activeNodeAccount.NodeAddress)
+	acc, err := cosmos.AccAddressFromBech32(ADMINS[0])
+	c.Assert(err, IsNil)
+
+	msg := NewMsgDonate(GetRandomTx(), common.BNBAsset, cosmos.NewUint(10*common.One), cosmos.ZeroUint(), acc)
 	_, err = donateHandler.Run(w.ctx, msg)
 	c.Assert(err, IsNil)
 

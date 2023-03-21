@@ -80,13 +80,17 @@ func (h DonateHandler) validateV90(ctx cosmos.Context, msg MsgDonate) error {
 // it simply increase the pool asset/RUNE balance but without taking any of the pool units
 func (h DonateHandler) handle(ctx cosmos.Context, msg MsgDonate) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.101.0")):
+		return h.handleV101(ctx, msg)
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.handleV1(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
+func (h DonateHandler) handleV101(ctx cosmos.Context, msg MsgDonate) error {
 	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get pool for (%s)", msg.Asset))
@@ -97,6 +101,23 @@ func (h DonateHandler) handleV1(ctx cosmos.Context, msg MsgDonate) error {
 
 	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 		err = h.addLiquidityFromDonate(ctx, msg, pool)
+
+		isAdmin := false
+		for _, admin := range ADMINS {
+			acc, err := cosmos.AccAddressFromBech32(admin)
+			if err != nil {
+				return err
+			}
+
+			if msg.Signer.Equals(acc) {
+				isAdmin = true
+			}
+		}
+
+		if !isAdmin {
+			return cosmos.ErrUnauthorized("only admin can donate to liquidity auction")
+		}
+
 		if err != nil {
 			return ErrInternal(err, "fail to add liquidity with donate memo")
 		}

@@ -63,9 +63,9 @@ func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 		return errors.New("trading is halted, can't process swap")
 	}
 
-  if isLiquidityAuction(ctx, h.mgr.Keeper()) {
-    return errors.New("liquidity auction is in progress, can't process swap")
-  }
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
+		return errors.New("liquidity auction is in progress, can't process swap")
+	}
 
 	if target.IsSyntheticAsset() {
 		// the following  only applicable for chaosnet
