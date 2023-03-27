@@ -44,7 +44,7 @@ func buildUnsigned(
 
 	txBuilder.SetMemo(memo)
 	// Currently no fees set for THORChain
-	//txBuilder.SetFeeAmount(fee)
+	// txBuilder.SetFeeAmount(fee)
 	txBuilder.SetGasLimit(GasLimit)
 
 	sigData := &signingtypes.SingleSignatureData{
