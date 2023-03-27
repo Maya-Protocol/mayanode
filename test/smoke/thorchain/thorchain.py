@@ -149,7 +149,7 @@ class ThorchainClient(HttpClient):
         data = self.fetch("/mayachain/lastblock")
         if data is None:
             return 0
-        return int(data[0]["thorchain"])
+        return int(data[0]["mayachain"])
 
     def get_vault_address(self, chain):
         data = self.fetch("/mayachain/inbound_addresses")

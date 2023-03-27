@@ -41,7 +41,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
+		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:987fa5e6f92caefa1ea928e1fbb32077f08e1f695a9e0f0df655d55e2d52f424 \
 		make protob
 
 smoke-protob:
@@ -58,7 +58,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:b49bdd8f67c47f7c825a3894e80eb69438cf2330299e124f27eaa5dd530ce57f \
+		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:987fa5e6f92caefa1ea928e1fbb32077f08e1f695a9e0f0df655d55e2d52f424 \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):

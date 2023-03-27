@@ -36,7 +36,7 @@ services:
       NET: mocknet
       CHAIN_ID: mayachain
       SIGNER_NAME: mayachain
-      SIGNER_PASSWD: 1passw0rd1
+      SIGNER_PASSWD: password
     logging: &logging
       driver: "json-file"
       options:
@@ -151,12 +151,6 @@ services:
       BLOCK_SCANNER_BACKOFF: ${BLOCK_SCANNER_BACKOFF:-5s}
       PEER: ${PEER:-}
       BIFROST_METRICS_PPROF_ENABLED: "true"
-      BNB_DISABLED: "true"
-      LTC_DISABLED: "true"
-      DOGE_DISABLED: "true"
-      AVAX_DISABLED: "true"
-      GAIA_DISABLED: "true"
-      BCH_DISABLED: "true"
     ports:
       - 5040:5040
       - 6040:6040
@@ -446,6 +440,7 @@ services:
   # ------------------------------ bitcoin cash ------------------------------
 
   bitcoin-cash:
+    user: root
     profiles:
       - mocknet
       - mocknet-cluster
@@ -497,7 +492,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:litecoin-daemon-0.21.2.2
+    image: registry.gitlab.com/mayachain/devops/node-launcher:litecoin-daemon-0.21.1rc1 # 0.21.1rc1 is the version can be used with mocknet, 0.21.2 will fail with mocknet at block height 431
     restart: unless-stopped
     environment:
       RPC_PORT: "38443"
