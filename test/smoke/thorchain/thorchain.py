@@ -120,6 +120,8 @@ class ThorchainClient(HttpClient):
                 "burn",
             ]:
                 continue
+            if event["type"] == "rewards" and event["attributes"][0]["value"] == 'MA==':
+              continue
             self.decode_event(event)
             event = Event(event["type"], event["attributes"], block_height)
             self.events.append(event)
@@ -587,17 +589,6 @@ class ThorchainState:
         if total_provided_liquidity == 0:  # nothing provided liquidity, no rewards
             return
 
-        # calculate the block rewards based on the reserve, emission curve, and
-        # blocks in a year
-        emission_curve = 6
-        blocks_per_year = 5256000
-        block_rewards = int(
-            round(float(self.reserve) / emission_curve / blocks_per_year)
-        )
-
-        # total income made on the network
-        system_income = block_rewards + self._total_liquidity()
-
         # Targets a linear change in rewards from 0% provided liquidity, 33%
         # provided liquidity, 100% provided liquidity.
         # 0% provided liquidity: All rewards to liquidity providers, 0 to bonders
@@ -613,7 +604,13 @@ class ThorchainState:
             )
             lp_split = int(round(system_income / factor))
 
-        bond_reward = system_income - lp_split
+        xD = self.total_bonded / total_provided_liquidity
+        if xD <= 0.75:
+          bond_reward = self._total_liquidity()
+        else:
+          yD = 1 / xD
+          partD = yD * 4
+          bond_reward = partD * self._total_liquidity()
 
         # calculate if we need to move liquidity from the pools to the bonders,
         # or move bond rewards to the pools

@@ -80,7 +80,7 @@ aliases_maya = {
     "PROVIDER-1": "tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw",
     "PROVIDER-2": "tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26",
     "VAULT": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-    "SYNTH": "tmaya1j32at9pw3ftxum050f8pct7td39za60zen0spt",
+    "SYNTH": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
     "RESERVE": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
     "BOND": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
 }
