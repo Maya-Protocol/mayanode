@@ -418,7 +418,7 @@ class ThorchainState:
         pool = self.get_pool(gas_asset)
         return pool.get_rune_in_asset(self.rune_fee)
 
-    def handle_fee(self, in_tx, txs):
+    def handle_fee(self, in_tx, txs, code):
         """
         Subtract transaction fee from given transactions
         using dynamic fees calculated from averages on chains
@@ -473,7 +473,7 @@ class ThorchainState:
                         if coin.asset.is_synth:
                             if not tx.is_refund():
                                 pool.synth_balance -= asset_fee
-                            if tx.is_refund():
+                            if tx.is_refund() and code == 0:
                                 pool.synth_balance -= asset_fee
                         else:
                             pool.add(0, asset_fee)
@@ -546,7 +546,8 @@ class ThorchainState:
                                 ]
 
                         for in_coin in in_tx.coins:
-                          if not in_coin.is_cacao():
+                          if not in_coin.is_cacao() and in_coin.amount == 0:
+                            pool.add(rune_fee, 0)
                             continue
                           elif rune_fee > 0 or asset_fee > 0:
                               # add fee event
@@ -705,9 +706,9 @@ class ThorchainState:
         )
         if tx.chain == "MAYA":
             self.events.append(event)
-            out_txs = self.handle_fee(tx, out_txs)
+            out_txs = self.handle_fee(tx, out_txs, code)
         else:
-            out_txs = self.handle_fee(tx, out_txs)
+            out_txs = self.handle_fee(tx, out_txs, code)
             if len(out_txs):
                 self.events.append(event)
         
@@ -1191,7 +1192,7 @@ class ThorchainState:
             )
             self.events.append(event)
 
-        outbound = self.handle_fee(tx, out_txs)
+        outbound = self.handle_fee(tx, out_txs, 0)
         return outbound
 
     def handle_swap(self, tx):
@@ -1399,7 +1400,7 @@ class ThorchainState:
         )
         swap_events.append(event)
 
-        outbound = self.handle_fee(tx, out_txs)
+        outbound = self.handle_fee(tx, out_txs, 0)
         # emit the events
         for e in swap_events:
             self.events.append(e)
