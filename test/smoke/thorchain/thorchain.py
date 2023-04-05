@@ -545,17 +545,20 @@ class ThorchainState:
                                     Coin(gas_asset, int(fee_in_gas_asset / 2))
                                 ]
 
-                        if rune_fee > 0 or asset_fee > 0:
-                            # add fee event
-                            event = Event(
-                                "fee",
-                                [
-                                    {"tx_id": in_tx.id},
-                                    {"coins": f"{asset_fee} {coin.asset}"},
-                                    {"pool_deduct": rune_fee},
-                                ],
-                            )
-                            self.events.append(event)
+                        for in_coin in in_tx.coins:
+                          if not in_coin.is_cacao():
+                            continue
+                          elif rune_fee > 0 or asset_fee > 0:
+                              # add fee event
+                              event = Event(
+                                  "fee",
+                                  [
+                                      {"tx_id": in_tx.id},
+                                      {"coins": f"{asset_fee} {coin.asset}"},
+                                      {"pool_deduct": rune_fee},
+                                  ],
+                              )
+                              self.events.append(event)
                     if coin.amount > 0:
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
