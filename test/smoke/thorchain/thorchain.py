@@ -282,7 +282,7 @@ class ThorchainState:
             if p.asset == pool.asset:
                 if (
                     pool.asset_balance == 0 or pool.rune_balance == 0
-                ) and pool.status == "Available":
+                ) and pool.status == "Available" and pool.asset != "BTC.BTC":
                     pool.status = "Staged"
 
                     # Generate pool event with new status
