@@ -185,8 +185,9 @@ class Smoker:
         if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
             poolBTC = self.thorchain_state.get_pool("BTC.BTC")
-            poolBTC.balance_cacao = 50000000000000
+            poolBTC.rune_balance = 50000000000005
             poolBTC.lp_units = 50000000000005
+            poolBTC.status = "Available"
             self.thorchain_state.set_pool(poolBTC)
 
         self.mock_thorchain = MockThorchain(thor)
