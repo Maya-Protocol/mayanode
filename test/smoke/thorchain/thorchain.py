@@ -954,7 +954,7 @@ class ThorchainState:
             self.events.append(event)
             return []
 
-        if pool.lp_units > 0 and len(pool.liquidity_providers) == 1:
+        if pool.lp_units > 0 and len(pool.liquidity_providers) == 1 and pool.asset != "BTC.BTC":
             self.events.append(
                 Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}])
             )
