@@ -143,7 +143,7 @@ docker-gitlab-push:
 	docker push registry.gitlab.com/mayachain/mayanode:${GITREF}
 
 docker-gitlab-build:
-	docker buildx build -f build/docker/Dockerfile \
+	docker build -f build/docker/Dockerfile \
 		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/mayanode ${BRANCH} $(shell cat version)) \
 		-t registry.gitlab.com/mayachain/mayanode:${GITREF} --build-arg TAG=${BUILDTAG} .
 
