@@ -53,7 +53,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account "$NODE_ADDRESS" cacao 1000000000
       add_account "$NODE_ADDRESS" maya 8440000000
       add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
-      
+
       # founders maya tokens
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 100000000
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
@@ -89,7 +89,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       asgard 50000000000000
 
       # deploy eth contract
-      deploy_eth_contract $ETH_HOST
+      deploy_eth_contract "$ETH_HOST"
 
       # override block time for faster smoke tests
       block_time "$THOR_BLOCK_TIME"

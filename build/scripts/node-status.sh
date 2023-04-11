@@ -170,7 +170,6 @@ else
 fi
 MAYA_PROGRESS=$(printf "%.3f%%" "$(jq -n "$MAYA_SYNC_HEIGHT"/"$MAYA_HEIGHT"*100 2>/dev/null)" 2>/dev/null) || MAYA_PROGRESS=Error
 
-
 cat <<EOF
    __  ________  _____   _  __        __   
   /  |/  /   \ \/ /   | / |/ /__  ___/ /__ 
@@ -220,6 +219,7 @@ printf "%-10s %-10s %-14s %-10s\n" CHAIN SYNC BEHIND TIP
 printf "%-10s %-10s %-14s %-10s\n" MAYA "$MAYA_PROGRESS" "$(format_int $((MAYA_SYNC_HEIGHT - MAYA_HEIGHT)))" "$(format_int "$MAYA_HEIGHT")"
 [ "$VALIDATOR" = "true" ] && printf "%-10s %-10s %-14s %-10s\n" THOR "$THOR_PROGRESS" "$(format_int $((THOR_SYNC_HEIGHT - THOR_HEIGHT)))" "$(format_int "$THOR_HEIGHT")"
 [ "$VALIDATOR" = "true" ] && printf "%-10s %-10s %-14s %-10s\n" ETH "$ETH_PROGRESS" "$(format_int $((ETH_SYNC_HEIGHT - ETH_HEIGHT)))" "$(format_int "$ETH_HEIGHT")"
+[ "$VALIDATOR" = "true" ] && printf "%-18s %-10s %-14s %-10s\n" "ETH (beacon slot)" "$ETH_BEACON_PROGRESS" "$(format_int $((ETH_BEACON_SYNC_HEIGHT - ETH_BEACON_HEIGHT)))" "$(format_int "$ETH_BEACON_HEIGHT")"
 [ "$VALIDATOR" = "true" ] && printf "%-10s %-10s %-14s %-10s\n" BTC "$BTC_PROGRESS" "$(format_int $((BTC_SYNC_HEIGHT - BTC_HEIGHT)))" "$(format_int "$BTC_HEIGHT")"
 if [ "$VALIDATOR" = "true" ] && [ -z "$BNB_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" BNB "$BNB_PROGRESS" "$(format_int $((BNB_SYNC_HEIGHT - BNB_HEIGHT)))" "$(format_int "$BNB_HEIGHT")"

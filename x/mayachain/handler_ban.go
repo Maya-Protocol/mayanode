@@ -62,9 +62,10 @@ func (h BanHandler) handle(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, erro
 	switch {
 	case version.GTE(semver.MustParse("1.90.0")):
 		return h.handleV90(ctx, msg)
+	default:
+		ctx.Logger().Error(errInvalidVersion.Error())
+		return nil, errBadVersion
 	}
-	ctx.Logger().Error(errInvalidVersion.Error())
-	return nil, errBadVersion
 }
 
 func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, error) {

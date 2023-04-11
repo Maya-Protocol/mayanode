@@ -186,12 +186,16 @@ func (HandlerDonateSuite) TestDonateLiquidityAuction(c *C) {
 		lpsIdx[bnbLP.CacaoAddress] = i
 		switch i {
 		case 1, 2:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 1)
+			err = testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 1)
 		case 3, 4:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 2)
+			err = testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 2)
 		case 5:
-			testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 3)
+			err = testKeeper.SetLiquidityAuctionTier(w.ctx, bnbLP.CacaoAddress, 3)
 		}
+	}
+
+	if err != nil {
+		c.Error(err)
 	}
 
 	lps := getLPs(c, testKeeper, w.ctx)
