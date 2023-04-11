@@ -89,7 +89,7 @@ New chain is proposed in #propose-a-chain, and a new channel created under “Ch
 
 1. _Chain Client Development Period:_ Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/mayachain/mayanode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
 
-   1. All PRs should meet the public requirements set forth in [High-Level Software Requirements](#high-level-software-requirements).
+   1. All PRs should meet the public requirements set forth in [Technical Requirements and Guidelines](#technical-requirements-and-guidelines).
 
 1. _Stagenet Merge/Baking Period:_ Community devs are incentivized to test all necessary functionality as it relates to the new chain integration. Any chain on stagenet that is to be considered for Mainnet will have to go through a defined baking/hardening process set forth
 

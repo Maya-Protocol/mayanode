@@ -127,8 +127,9 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	switch {
 	case version.GTE(semver.MustParse("1.93.0")):
 		return h.handleV93(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
 func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {

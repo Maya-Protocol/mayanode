@@ -173,6 +173,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	na := GetRandomValidatorNode(NodeActive)
 	bp := NewBondProviders(na.NodeAddress)
 	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
@@ -218,6 +219,7 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
 	c.Assert(err, IsNil)
 	polLP, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BNBAsset, polAddress)
+	c.Assert(err, IsNil)
 	polLP.Units = polLP.Units.Add(slashAmt)
 	mgr.Keeper().SetLiquidityProvider(ctx, polLP)
 	mgr.Keeper().SetMimir(ctx, "POL-BNB-BNB", 1)
@@ -340,6 +342,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	na.PubKeySet.Secp256k1 = pk
 	na.Reward = cosmos.NewUint(100 * common.One)
 	acc, err := na.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
 	bp := NewBondProviders(na.NodeAddress)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
@@ -468,6 +471,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 
 	slashedLPUnits := cosmos.NewUint(587602544910)
 	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
+	c.Assert(err, IsNil)
 	polLP, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BTCAsset, polAddress)
 	c.Assert(err, IsNil)
 	c.Assert(slashedLPUnits.Uint64(), Equals, polLP.Units.Uint64(), Commentf("expected %d, got %d", slashedLPUnits.Uint64(), polLP.Units.Uint64()))
@@ -541,6 +545,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 
 	slashedLPUnits := cosmos.NewUint(587602544910)
 	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
+	c.Assert(err, IsNil)
 	polLP, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BTCAsset, polAddress)
 	c.Assert(err, IsNil)
 	c.Assert(slashedLPUnits.Uint64(), Equals, polLP.Units.Uint64(), Commentf("expected %d, got %d", slashedLPUnits.Uint64(), polLP.Units.Uint64()))

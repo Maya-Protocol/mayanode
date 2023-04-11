@@ -35,8 +35,8 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     done
 
     # create a binance wallet and bond/register
-    gen_bnb_address
-    ADDRESS=$(cat ~/.bond/address.txt)
+    # gen_bnb_address
+    # ADDRESS=$(cat ~/.bond/address.txt)
 
     # add liquidity for bond
     # until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain deposit 10000000000 cacao "add:BNB.BNB:$ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
@@ -80,10 +80,6 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
       sleep 5
     done
 
-  elif [ "$NET" = "testnet" ]; then
-    # create a binance wallet
-    gen_bnb_address
-    ADDRESS=$(cat ~/.bond/address.txt)
   else
     echo "Your MAYANode address: $NODE_ADDRESS"
     echo "Send your bond to that address"

@@ -75,6 +75,7 @@ func (h ObservedTxOutHandler) handle(ctx cosmos.Context, msg MsgObservedTxOut) (
 
 func (h ObservedTxOutHandler) preflight(ctx cosmos.Context, voter ObservedTxVoter, nas NodeAccounts, tx ObservedTx, signer cosmos.AccAddress) (ObservedTxVoter, bool) {
 	// version := h.mgr.GetVersion()
+	// trunk-ignore(golangci-lint)
 	switch {
 	default:
 		return h.preflightV89(ctx, voter, nas, tx, signer)
