@@ -289,6 +289,12 @@ class Coin(Jsonable):
         Is this coin cacao?
         """
         return self.asset.is_cacao()
+    
+    def is_btc(self):
+        """
+        Is this coin bitcoin?
+        """
+        return self.asset.is_btc()
 
     def is_zero(self):
         """

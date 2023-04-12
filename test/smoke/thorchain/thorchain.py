@@ -550,6 +550,8 @@ class ThorchainState:
                             pool.add(rune_fee, 0)
                             continue
                           elif rune_fee > 0 or asset_fee > 0:
+                              if in_coin.is_btc() and code != 0:
+                                  continue
                               # add fee event
                               event = Event(
                                   "fee",
@@ -561,6 +563,8 @@ class ThorchainState:
                               )
                               self.events.append(event)
                     if coin.amount > 0:
+                        if in_coin.is_btc() and code != 0:
+                            continue
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
 
