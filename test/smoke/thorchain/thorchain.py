@@ -469,7 +469,9 @@ class ThorchainState:
                         rune_fee = pool.get_rune_disbursement_for_asset_add(asset_fee)
                         if rune_fee > pool.rune_balance:
                             rune_fee = pool.rune_balance
-                        pool.sub(rune_fee, 0)
+                        if not (coin.is_btc() and code != 0):
+                          pool.sub(rune_fee, 0)
+
                         if coin.asset.is_synth:
                             if not tx.is_refund():
                                 pool.synth_balance -= asset_fee
