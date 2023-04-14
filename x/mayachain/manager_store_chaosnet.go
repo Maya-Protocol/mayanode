@@ -151,15 +151,6 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}
 
-	// Refund unobserved txs with no memo
-	type RefundAccount struct {
-		Address string
-		TxID    string
-		Chain   common.Chain
-		Asset   string
-		Amount  uint64
-	}
-
 	// Add LPs from unobserved txs
 	lps := []struct {
 		MayaAddress string
