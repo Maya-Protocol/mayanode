@@ -13,7 +13,7 @@ func init() {
 		ChurnInterval:         240,
 		BadValidatorRate:      2048,
 		OldValidatorRate:      2048,
-		MinimumBondInRune:     10000_00000000, // 10K rune
+		MinimumBondInCacao:    10000_00000000, // 10K rune
 		LiquidityLockUpBlocks: 0,
 		StagedPoolCost:        10_00000000,
 	}
