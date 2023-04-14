@@ -1038,6 +1038,24 @@ func (vm *validatorMgrV102) findBadActors(ctx cosmos.Context, minSlashPointsForB
 	// Find bad actor relative to age / slashpoints
 	lastChurnHeight := vm.getLastChurnHeight(ctx)
 	for _, na := range nas {
+		isGenesis := false
+		for _, genesis := range GenesisNodes {
+			add, err := common.NewAddress(genesis)
+			if err != nil {
+				return nas, err
+			}
+
+			if na.BondAddress.Equals(add) {
+				ctx.Logger().Info("skipping bad actor genesis node", "node address", na.NodeAddress)
+				isGenesis = true
+				break
+			}
+		}
+
+		if isGenesis {
+			continue
+		}
+
 		slashPts, err := vm.k.GetNodeAccountSlashPoints(ctx, na.NodeAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to get node slash points", "error", err)
@@ -1103,6 +1121,23 @@ func (vm *validatorMgrV102) findOldActor(ctx cosmos.Context) (NodeAccount, error
 	na.StatusSince = ctx.BlockHeight() // set the start status age to "now"
 	for _, n := range nas {
 		if n.StatusSince < na.StatusSince {
+			isGenesis := false
+			for _, genesis := range GenesisNodes {
+				add, err := common.NewAddress(genesis)
+				if err != nil {
+					return na, err
+				}
+
+				if na.BondAddress.Equals(add) {
+					ctx.Logger().Info("skipping old actor genesis node", "node address", na.NodeAddress)
+					isGenesis = true
+					break
+				}
+			}
+
+			if isGenesis {
+				continue
+			}
 			na = n
 		}
 	}
@@ -1125,6 +1160,24 @@ func (vm *validatorMgrV102) findLowBondActor(ctx cosmos.Context) (NodeAccount, e
 		}
 		na = nas[0]
 		for _, n := range nas {
+			isGenesis := false
+			for _, genesis := range GenesisNodes {
+				add, err := common.NewAddress(genesis)
+				if err != nil {
+					return na, err
+				}
+
+				if na.BondAddress.Equals(add) {
+					ctx.Logger().Info("skipping low bond genesis node", "node address", na.NodeAddress)
+					isGenesis = true
+					break
+				}
+			}
+
+			if isGenesis {
+				continue
+			}
+
 			nBond, err := vm.k.CalcNodeLiquidityBond(ctx, n)
 			if err != nil {
 				return na, err
@@ -1225,6 +1278,25 @@ func (vm *validatorMgrV102) findLowVersionValidators(ctx cosmos.Context, maxNode
 	nodeAccs := NodeAccounts{}
 	for _, na := range activeNodes {
 		if na.GetVersion().LT(minimumVersion) {
+			// Genesis Nodes should not be marked
+			isGenesis := false
+			for _, genesis := range GenesisNodes {
+				add, err := common.NewAddress(genesis)
+				if err != nil {
+					return nodeAccs, err
+				}
+
+				if na.BondAddress.Equals(add) {
+					ctx.Logger().Info("skipping low version genesis node", "node address", na.NodeAddress)
+					isGenesis = true
+					break
+				}
+			}
+
+			if isGenesis {
+				continue
+			}
+
 			nodeAccs = append(nodeAccs, na)
 		}
 		if len(nodeAccs) == int(maxNodesToFind) {
@@ -1433,51 +1505,4 @@ func (vm *validatorMgrV102) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 	}
 
 	return active, rotation, nil
-}
-
-// findCountToRemove - find the number of node accounts to remove
-func findCountToRemove(blockHeight int64, active NodeAccounts) (toRemove int) {
-	// count number of node accounts that are a candidate to leaving
-	var candidateCount int
-	for _, na := range active {
-		if na.LeaveScore > 0 {
-			candidateCount++
-			continue
-		}
-	}
-
-	maxRemove := findMaxAbleToLeave(len(active))
-	if len(active) > 0 {
-		if maxRemove == 0 {
-			// we can't remove any mathematically, but we always leave room for
-			// node accounts requesting to leave or are being banned
-			if active[0].ForcedToLeave || active[0].RequestedToLeave {
-				toRemove = 1
-			}
-		} else {
-			if candidateCount > maxRemove {
-				toRemove = maxRemove
-			} else {
-				toRemove = candidateCount
-			}
-		}
-	}
-	return
-}
-
-// findMaxAbleToLeave - given number of current active node account, figure out
-// the max number of individuals we can allow to leave in a single churn event
-func findMaxAbleToLeave(count int) int {
-	majority := (count * 2 / 3) + 1 // add an extra 1 to "round up" for security
-	max := count - majority
-
-	// we don't want to loose BFT by accident (only when someone leaves)
-	if count-max < 4 {
-		max = count - 4
-		if max < 0 {
-			max = 0
-		}
-	}
-
-	return max
 }
