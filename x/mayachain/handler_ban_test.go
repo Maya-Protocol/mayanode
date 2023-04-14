@@ -227,7 +227,7 @@ func (s *HandlerBanSuite) TestValidate(c *C) {
 func (s *HandlerBanSuite) TestHandle(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	minBond := constAccessor.GetInt64Value(constants.MinimumBondInRune)
+	minBond := constAccessor.GetInt64Value(constants.MinimumBondInCacao)
 
 	bond := cosmos.NewUint(uint64(minBond))
 	toBan := GetRandomValidatorNode(NodeActive)

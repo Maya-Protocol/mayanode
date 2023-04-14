@@ -31,9 +31,9 @@ func (pm *PoolMgrV95) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		if maxAvailablePools < 0 || err != nil {
 			maxAvailablePools = mgr.GetConstants().GetInt64Value(constants.MaxAvailablePools)
 		}
-		minRunePoolDepth, err := mgr.Keeper().GetMimir(ctx, constants.MinRunePoolDepth.String())
+		minRunePoolDepth, err := mgr.Keeper().GetMimir(ctx, constants.MinCacaoPoolDepth.String())
 		if minRunePoolDepth < 0 || err != nil {
-			minRunePoolDepth = mgr.GetConstants().GetInt64Value(constants.MinRunePoolDepth)
+			minRunePoolDepth = mgr.GetConstants().GetInt64Value(constants.MinCacaoPoolDepth)
 		}
 		stagedPoolCost, err := mgr.Keeper().GetMimir(ctx, constants.StagedPoolCost.String())
 		if stagedPoolCost < 0 || err != nil {

@@ -115,9 +115,9 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 
 	if !voter.HasSigned(msg.Signer) && voter.BlockHeight == 0 {
 		// take 0.1% of the minimum bond, and put it into the reserve
-		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
+		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInCacao.String())
 		if minBond < 0 || err != nil {
-			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
+			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInCacao)
 		}
 		slashAmount := cosmos.NewUint(uint64(minBond)).QuoUint64(1000)
 		if slashAmount.GT(bannerBond) {

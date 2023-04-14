@@ -128,9 +128,9 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
 	k := keeper.NewKeeper(marshaler, bk, ak, ibck, keyThorchain)
-	FundModule(c, ctx, k, ModuleName, 1000000*common.One)
-	FundModule(c, ctx, k, AsgardName, common.One)
-	FundModule(c, ctx, k, ReserveName, 10000*common.One)
+	FundModule(c, ctx, k, ModuleName, 100_000_000*common.One)
+	FundModule(c, ctx, k, AsgardName, 100*common.One)
+	FundModule(c, ctx, k, ReserveName, 1_000_000*common.One)
 	c.Assert(k.SaveNetworkFee(ctx, common.BNBChain, NetworkFee{
 		Chain:              common.BNBChain,
 		TransactionSize:    1,

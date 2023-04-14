@@ -1376,9 +1376,9 @@ func (vm *validatorMgrV102) NodeAccountPreflightCheck(ctx cosmos.Context, na Nod
 	}
 
 	// ensure we have enough rune
-	minBond, err := vm.k.GetMimir(ctx, constants.MinimumBondInRune.String())
+	minBond, err := vm.k.GetMimir(ctx, constants.MinimumBondInCacao.String())
 	if minBond < 0 || err != nil {
-		minBond = constAccessor.GetInt64Value(constants.MinimumBondInRune)
+		minBond = constAccessor.GetInt64Value(constants.MinimumBondInCacao)
 	}
 	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", naBond.Uint64(), minBond)

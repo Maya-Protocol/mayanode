@@ -78,9 +78,9 @@ func (s *SlasherV102) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, 
 				return fmt.Errorf("found account to slash for double signing, but did not have any bond to slash: %s", addr)
 			}
 			// take 5% of the minimum bond, and put it into the reserve
-			minBond, err := s.keeper.GetMimir(ctx, constants.MinimumBondInRune.String())
+			minBond, err := s.keeper.GetMimir(ctx, constants.MinimumBondInCacao.String())
 			if minBond < 0 || err != nil {
-				minBond = constAccessor.GetInt64Value(constants.MinimumBondInRune)
+				minBond = constAccessor.GetInt64Value(constants.MinimumBondInCacao)
 			}
 			slashAmount := cosmos.NewUint(uint64(minBond)).MulUint64(5).QuoUint64(100)
 			if slashAmount.GT(naBond) {

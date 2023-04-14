@@ -111,9 +111,9 @@ func (h TssHandler) validateSigner(ctx cosmos.Context, signer cosmos.AccAddress)
 		return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
 	}
 	// ensure we have enough rune
-	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
+	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInCacao.String())
 	if minBond < 0 || err != nil {
-		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
+		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInCacao)
 	}
 	if nodeSignerBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return fmt.Errorf("signer doesn't have enough rune")
