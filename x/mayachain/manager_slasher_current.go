@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
 	"strconv"
@@ -19,19 +20,19 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// SlasherV92 is v88 implementation of slasher
-type SlasherV92 struct {
+// SlasherV102 is v88 implementation of slasher
+type SlasherV102 struct {
 	keeper   keeper.Keeper
 	eventMgr EventManager
 }
 
-// newSlasherV92 create a new instance of Slasher
-func newSlasherV92(keeper keeper.Keeper, eventMgr EventManager) *SlasherV92 {
-	return &SlasherV92{keeper: keeper, eventMgr: eventMgr}
+// newSlasherV102 create a new instance of Slasher
+func newSlasherV102(keeper keeper.Keeper, eventMgr EventManager) *SlasherV102 {
+	return &SlasherV102{keeper: keeper, eventMgr: eventMgr}
 }
 
 // BeginBlock called when a new block get proposed to detect whether there are duplicate vote
-func (s *SlasherV92) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
+func (s *SlasherV102) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
 	// Iterate through any newly discovered evidence of infraction
 	// Slash any validators (and since-unbonded liquidity within the unbonding period)
 	// who contributed to valid infractions
@@ -50,7 +51,7 @@ func (s *SlasherV92) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, 
 // HandleDoubleSign - slashes a validator for signing two blocks at the same
 // block height
 // https://blog.cosmos.network/consensus-compare-casper-vs-tendermint-6df154ad56ae
-func (s *SlasherV92) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
+func (s *SlasherV102) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
 	// check if we're recent enough to slash for this behavior
 	maxAge := constAccessor.GetInt64Value(constants.DoubleSignMaxAge)
 	if (ctx.BlockHeight() - infractionHeight) > maxAge {
@@ -110,7 +111,7 @@ func (s *SlasherV92) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, i
 }
 
 // LackObserving Slash node accounts that didn't observe a single inbound txn
-func (s *SlasherV92) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+func (s *SlasherV102) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	signingTransPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 	height := ctx.BlockHeight()
 	if height < signingTransPeriod {
@@ -140,7 +141,7 @@ func (s *SlasherV92) LackObserving(ctx cosmos.Context, constAccessor constants.C
 	return nil
 }
 
-func (s *SlasherV92) slashNotObserving(ctx cosmos.Context, txHash common.TxID, constAccessor constants.ConstantValues) error {
+func (s *SlasherV102) slashNotObserving(ctx cosmos.Context, txHash common.TxID, constAccessor constants.ConstantValues) error {
 	voter, err := s.keeper.GetObservedTxInVoter(ctx, txHash)
 	if err != nil {
 		return fmt.Errorf("fail to get observe txin voter (%s): %w", txHash.String(), err)
@@ -172,7 +173,7 @@ func (s *SlasherV92) slashNotObserving(ctx cosmos.Context, txHash common.TxID, c
 	return nil
 }
 
-func (s *SlasherV92) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts, blockHeight int64, signers []cosmos.AccAddress, constAccessor constants.ConstantValues) {
+func (s *SlasherV102) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts, blockHeight int64, signers []cosmos.AccAddress, constAccessor constants.ConstantValues) {
 	for _, na := range nodes {
 		// the node is active after the tx finalised
 		if na.ActiveBlockHeight > blockHeight {
@@ -199,7 +200,7 @@ func (s *SlasherV92) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts,
 }
 
 // LackSigning slash account that fail to sign tx
-func (s *SlasherV92) LackSigning(ctx cosmos.Context, mgr Manager) error {
+func (s *SlasherV102) LackSigning(ctx cosmos.Context, mgr Manager) error {
 	var resultErr error
 	signingTransPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
 	if ctx.BlockHeight() < signingTransPeriod {
@@ -388,7 +389,7 @@ func (s *SlasherV92) LackSigning(ctx cosmos.Context, mgr Manager) error {
 }
 
 // IncSlashPoints will increase the given account's slash points
-func (s *SlasherV92) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+func (s *SlasherV102) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
 	for _, addr := range addresses {
 		if err := s.keeper.IncNodeAccountSlashPoints(ctx, addr, point); err != nil {
 			ctx.Logger().Error("fail to increase node account slash point", "error", err, "address", addr.String())
@@ -397,7 +398,7 @@ func (s *SlasherV92) IncSlashPoints(ctx cosmos.Context, point int64, addresses .
 }
 
 // DecSlashPoints will decrease the given account's slash points
-func (s *SlasherV92) DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+func (s *SlasherV102) DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
 	for _, addr := range addresses {
 		if err := s.keeper.DecNodeAccountSlashPoints(ctx, addr, point); err != nil {
 			ctx.Logger().Error("fail to decrease node account slash point", "error", err, "address", addr.String())
@@ -406,7 +407,7 @@ func (s *SlasherV92) DecSlashPoints(ctx cosmos.Context, point int64, addresses .
 }
 
 // SlashVaultToLP slashes a vault the membership's LPUnits that are bonded.
-func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
+func (s *SlasherV102) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
 	if coins.IsEmpty() {
 		return nil
 	}
@@ -586,8 +587,22 @@ func (s *SlasherV92) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, c
 // SlashNodeAccountLP slashes a node account based its LP units.
 // We take the percentage that the slash represents from the total bond
 // of the node and slash that percentage of the LP units to each of the
-// LPs that come from the relationship tree of node < bond providers < LPs.
-func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
+func (s *SlasherV102) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
+	if slash.IsZero() {
+		return cosmos.ZeroUint(), nil, nil
+	}
+
+	for _, genesis := range GenesisNodes {
+		add, err := common.NewAddress(genesis)
+		if err != nil {
+			ctx.Logger().Error("fail to process genesis node address", "error", err)
+			continue
+		}
+		if na.BondAddress.Equals(add) {
+			return cosmos.ZeroUint(), nil, nil
+		}
+	}
+
 	var slashedAmountsPerPool []types.PoolAmt
 	totalSlashed := cosmos.ZeroUint()
 	naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
@@ -602,7 +617,7 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 
 	if naBond.IsZero() {
 		ctx.Logger().Info("validator's bond is zero, can't be slashed", "node address", na.NodeAddress.String())
-		return totalSlashed, slashedAmountsPerPool, nil
+		return totalSlashed, slashedAmountsPerPool, errors.New("validator's bond is zero, can't be slashed")
 	}
 
 	if slash.GT(naBond) {
@@ -619,7 +634,8 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 	for _, b := range bp.Providers {
 		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, LiquidityPools, common.Address(b.BondAddress.String()))
 		if err != nil {
-			return totalSlashed, slashedAmountsPerPool, ErrInternal(err, fmt.Sprintf("fail to get lps for bond provider: %s", b.BondAddress))
+			ctx.Logger().Error("fail to get lps for bond provider", "error", err)
+			continue
 		}
 		// Slash correspoding lpunits proportionally to LP.
 		for _, lp := range lps {
@@ -663,7 +679,7 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 	return totalSlashed, slashedAmountsPerPool, nil
 }
 
-func (s *SlasherV92) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
+func (s *SlasherV102) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
 	outhashes := mgr.Keeper().GetObservedLink(ctx, inhash)
 	if len(outhashes) == 0 {
 		return true

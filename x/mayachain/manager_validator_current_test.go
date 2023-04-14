@@ -135,7 +135,7 @@ func (vts *ValidatorMgrV102TestSuite) TestLowerVersion(c *C) {
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNode), IsNil)
 	}
 
-	// Add 4 low version nodes
+	// Add 5 low version nodes (1 being a genesis node which shouldn't be marked)
 	activeNode1 := GetRandomValidatorNode(NodeActive)
 	activeNode1.Version = "0.4.0"
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNode1), IsNil)
@@ -146,6 +146,9 @@ func (vts *ValidatorMgrV102TestSuite) TestLowerVersion(c *C) {
 
 	activeNode3 := GetRandomValidatorNode(NodeActive)
 	activeNode3.Version = "0.4.0"
+	acc, err := cosmos.AccAddressFromBech32(GenesisNodes[0])
+	c.Assert(err, IsNil)
+	activeNode3.NodeAddress = acc
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNode3), IsNil)
 
 	activeNode4 := GetRandomValidatorNode(NodeActive)
@@ -158,12 +161,13 @@ func (vts *ValidatorMgrV102TestSuite) TestLowerVersion(c *C) {
 	lowVersionAddresses := []common.Address{activeNode1.BondAddress, activeNode2.BondAddress, activeNode3.BondAddress, activeNode4.BondAddress}
 
 	// should have marked 3 of the correct validators as low version
+	genesisAdd, err := common.NewAddress(GenesisNodes[0])
+	c.Assert(err, IsNil)
 	for _, na := range activeNas {
 
 		isCorrectNode := false
-
 		for _, addr := range lowVersionAddresses {
-			if addr == na.BondAddress {
+			if addr == na.BondAddress && !na.BondAddress.Equals(genesisAdd) {
 				isCorrectNode = true
 				break
 			}
