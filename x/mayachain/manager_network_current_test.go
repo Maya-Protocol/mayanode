@@ -12,11 +12,11 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type NetworkManagerV96TestSuite struct{}
+type NetworkManagerV102TestSuite struct{}
 
-var _ = Suite(&NetworkManagerV96TestSuite{})
+var _ = Suite(&NetworkManagerV102TestSuite{})
 
-func (s *NetworkManagerV96TestSuite) SetUpSuite(c *C) {
+func (s *NetworkManagerV102TestSuite) SetUpSuite(c *C) {
 	SetupConfigForTest()
 }
 
@@ -168,7 +168,7 @@ func (k *TestRagnarokChainKeeper) IsActiveObserver(_ cosmos.Context, _ cosmos.Ac
 	return true
 }
 
-func (s *NetworkManagerV96TestSuite) TestRagnarokChain(c *C) {
+func (s *NetworkManagerV102TestSuite) TestRagnarokChain(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 
@@ -237,7 +237,7 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokChain(c *C) {
 
 	mgr := NewDummyMgrWithKeeper(keeper)
 
-	networkMgr := newNetworkMgrV96(keeper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(keeper, mgr.TxOutStore(), mgr.EventMgr())
 
 	// the first round should just recall yggdrasil fund
 	err := networkMgr.manageChains(ctx, mgr)
@@ -273,7 +273,7 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokChain(c *C) {
 	ctx, mgr1 := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr1.Keeper())
 	mgr.K = helper
-	networkMgr1 := newNetworkMgrV96(helper, mgr1.TxOutStore(), mgr1.EventMgr())
+	networkMgr1 := newNetworkMgrV102(helper, mgr1.TxOutStore(), mgr1.EventMgr())
 	// fail to get active nodes should error out
 	helper.failToListActiveAccounts = true
 	c.Assert(networkMgr1.ragnarokChain(ctx, common.BNBChain, 1, mgr), NotNil)
@@ -290,13 +290,13 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokChain(c *C) {
 	helper.failGetPools = false
 }
 
-func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
+func (s *NetworkManagerV102TestSuite) TestUpdateNetwork(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 
 	// fail to get Network should return error
 	helper.failGetNetwork = true
@@ -323,7 +323,20 @@ func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
 	// with liquidity fee , and bonds
 	c.Assert(helper.Keeper.AddToLiquidityFees(ctx, common.BNBAsset, cosmos.NewUint(50*common.One)), IsNil)
 
+	reserveBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
+	mayaBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
+	bondBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
+
+	reserveBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
+	mayaBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
+	bondBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+
+	c.Check(reserveBalanceAfter.Sub(reserveBalanceBefore).Uint64(), Equals, uint64(5*common.One))
+	c.Check(mayaBalanceAfter.Sub(mayaBalanceBefore).Uint64(), Equals, uint64(5*common.One))
+	c.Assert(bondBalanceAfter.Sub(bondBalanceBefore).Uint64(), Equals, uint64(40*common.One))
+
 	// add bond
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
@@ -345,10 +358,10 @@ func (s *NetworkManagerV96TestSuite) TestUpdateNetwork(c *C) {
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), NotNil)
 }
 
-func (s *NetworkManagerV96TestSuite) TestCalcBlockRewards(c *C) {
-	ctx, _ := setupManagerForTest(c)
-	mgr := NewDummyMgr()
-	networkMgr := newNetworkMgrV96(keeper.KVStoreDummy{}, mgr.TxOutStore(), mgr.EventMgr())
+func (s *NetworkManagerV102TestSuite) TestCalcBlockRewards(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	mgr := NewDummyMgrWithKeeper(k)
+	networkMgr := newNetworkMgrV102(k, mgr.TxOutStore(), mgr.EventMgr())
 
 	bondR, bondShare := networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(751*common.One), cosmos.NewUint(100*common.One))
 	c.Check(bondR.Uint64(), Equals, uint64(99_60000000), Commentf("%d", bondR.Uint64()))
@@ -372,15 +385,28 @@ func (s *NetworkManagerV96TestSuite) TestCalcBlockRewards(c *C) {
 	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(2000*common.One), cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One))
 	c.Check(bondR.Uint64(), Equals, uint64(1000*common.One), Commentf("%d", bondR.Uint64()))
 	c.Check(bondShare.Uint64(), Equals, uint64(10_000), Commentf("%d", bondShare.Uint64()))
+
+	// IncentiveCurveControl mimir set to 9000 (90%)
+	networkMgr.k.SetMimir(ctx, "IncentiveCurveControl", 9000)
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(900*common.One), cosmos.NewUint(100*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(90*common.One), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(9000), Commentf("%d", bondShare.Uint64()))
+
+	// IncentiveCurveControl mimir set to 10001 (out of range)
+	// Should get 40% of the fees since 4(1-0.9) = 0.4
+	networkMgr.k.SetMimir(ctx, "IncentiveCurveControl", 10001)
+	bondR, bondShare = networkMgr.calcBlockRewards(ctx, cosmos.NewUint(1000*common.One), cosmos.NewUint(900*common.One), cosmos.NewUint(100*common.One))
+	c.Check(bondR.Uint64(), Equals, uint64(40*common.One), Commentf("%d", bondR.Uint64()))
+	c.Check(bondShare.Uint64(), Equals, uint64(4000), Commentf("%d", bondShare.Uint64()))
 }
 
-func (s *NetworkManagerV96TestSuite) TestCalcPoolDeficit(c *C) {
+func (s *NetworkManagerV102TestSuite) TestCalcPoolDeficit(c *C) {
 	pool1Fees := cosmos.NewUint(1000)
 	pool2Fees := cosmos.NewUint(3000)
 	totalFees := cosmos.NewUint(4000)
 
 	mgr := NewDummyMgr()
-	networkMgr := newNetworkMgrV96(keeper.KVStoreDummy{}, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(keeper.KVStoreDummy{}, mgr.TxOutStore(), mgr.EventMgr())
 
 	lpDeficit := cosmos.NewUint(1120)
 	amt1 := networkMgr.calcPoolDeficit(lpDeficit, totalFees, pool1Fees)
@@ -468,12 +494,12 @@ func (h *VaultManagerTestHelpKeeper) GetPools(ctx cosmos.Context) (Pools, error)
 	return h.Keeper.GetPools(ctx)
 }
 
-func (*NetworkManagerV96TestSuite) TestProcessGenesisSetup(c *C) {
+func (*NetworkManagerV102TestSuite) TestProcessGenesisSetup(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	ctx = ctx.WithBlockHeight(1)
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	// no active account
 	c.Assert(networkMgr.EndBlock(ctx, mgr), NotNil)
 
@@ -497,7 +523,7 @@ func (*NetworkManagerV96TestSuite) TestProcessGenesisSetup(c *C) {
 	helper = NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	ctx = ctx.WithBlockHeight(1)
 	mgr.K = helper
-	networkMgr = newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr = newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	helper.failToListActiveAccounts = true
 	c.Assert(networkMgr.EndBlock(ctx, mgr), NotNil)
 	helper.failToListActiveAccounts = false
@@ -516,11 +542,11 @@ func (*NetworkManagerV96TestSuite) TestProcessGenesisSetup(c *C) {
 	helper.failGetActiveAsgardVault = false
 }
 
-func (*NetworkManagerV96TestSuite) TestGetTotalActiveBond(c *C) {
+func (*NetworkManagerV102TestSuite) TestGetTotalActiveBond(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	helper.failToListActiveAccounts = true
 	bond, err := networkMgr.getTotalActiveBond(ctx)
 	c.Assert(err, NotNil)
@@ -540,11 +566,11 @@ func (*NetworkManagerV96TestSuite) TestGetTotalActiveBond(c *C) {
 	c.Assert(bond.Uint64() > 0, Equals, true)
 }
 
-func (*NetworkManagerV96TestSuite) TestGetTotalLiquidityRune(c *C) {
+func (*NetworkManagerV102TestSuite) TestGetTotalLiquidityRune(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	p := NewPool()
 	p.Asset = common.BNBAsset
 	p.BalanceCacao = cosmos.NewUint(common.One * 100)
@@ -557,11 +583,11 @@ func (*NetworkManagerV96TestSuite) TestGetTotalLiquidityRune(c *C) {
 	c.Assert(totalLiquidity.Equal(p.BalanceCacao), Equals, true)
 }
 
-func (*NetworkManagerV96TestSuite) TestPayPoolRewards(c *C) {
+func (*NetworkManagerV102TestSuite) TestPayPoolRewards(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	p := NewPool()
 	p.Asset = common.BNBAsset
 	p.BalanceCacao = cosmos.NewUint(common.One * 100)
@@ -573,11 +599,11 @@ func (*NetworkManagerV96TestSuite) TestPayPoolRewards(c *C) {
 	c.Assert(networkMgr.payPoolRewards(ctx, []cosmos.Uint{cosmos.NewUint(100 * common.One)}, Pools{p}), NotNil)
 }
 
-func (*NetworkManagerV96TestSuite) TestFindChainsToRetire(c *C) {
+func (*NetworkManagerV102TestSuite) TestFindChainsToRetire(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	// fail to get active asgard vault
 	helper.failGetActiveAsgardVault = true
 	chains, err := networkMgr.findChainsToRetire(ctx)
@@ -593,11 +619,11 @@ func (*NetworkManagerV96TestSuite) TestFindChainsToRetire(c *C) {
 	helper.failGetRetiringAsgardVault = false
 }
 
-func (*NetworkManagerV96TestSuite) TestRecallChainFunds(c *C) {
+func (*NetworkManagerV102TestSuite) TestRecallChainFunds(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 	helper.failToListActiveAccounts = true
 	c.Assert(networkMgr.RecallChainFunds(ctx, common.BNBChain, mgr, common.PubKeys{}), NotNil)
 	helper.failToListActiveAccounts = false
@@ -607,11 +633,11 @@ func (*NetworkManagerV96TestSuite) TestRecallChainFunds(c *C) {
 	helper.failGetActiveAsgardVault = false
 }
 
-func (s *NetworkManagerV96TestSuite) TestRecoverPoolDeficit(c *C) {
+func (s *NetworkManagerV102TestSuite) TestRecoverPoolDeficit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	helper := NewVaultGenesisSetupTestHelper(mgr.Keeper())
 	mgr.K = helper
-	networkMgr := newNetworkMgrV96(helper, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(helper, mgr.TxOutStore(), mgr.EventMgr())
 
 	pools := Pools{
 		Pool{
@@ -653,10 +679,10 @@ func (s *NetworkManagerV96TestSuite) TestRecoverPoolDeficit(c *C) {
 	c.Assert(pool.BalanceCacao.String(), Equals, pools[0].BalanceCacao.Sub(lpDeficit).String())
 }
 
-func (s *NetworkManagerV96TestSuite) TestSynthCycle(c *C) {
+func (s *NetworkManagerV102TestSuite) TestSynthCycle(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
-	net := newNetworkMgrV96(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
+	net := newNetworkMgrV102(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
 
 	// mint synths
 	coin := common.NewCoin(common.BTCAsset.GetSyntheticAsset(), cosmos.NewUint(10*common.One))
@@ -702,9 +728,9 @@ func (s *NetworkManagerV96TestSuite) TestSynthCycle(c *C) {
 	c.Assert(luvi.String(), Equals, "196078431372549019607", Commentf("%s", luvi.String()))
 }
 
-func (s *NetworkManagerV96TestSuite) TestCalcSynthYield(c *C) {
+func (s *NetworkManagerV102TestSuite) TestCalcSynthYield(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	net := newNetworkMgrV96(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
+	net := newNetworkMgrV102(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
 
 	// mint synths
 	coin := common.NewCoin(common.BTCAsset.GetSyntheticAsset(), cosmos.NewUint(10*common.One))
@@ -736,7 +762,7 @@ func (s *NetworkManagerV96TestSuite) TestCalcSynthYield(c *C) {
 	c.Assert(earnings.Uint64(), Equals, uint64(257142857), Commentf("%d", earnings.Uint64()))
 }
 
-func (s *NetworkManagerV96TestSuite) TestRagnarokPool(c *C) {
+func (s *NetworkManagerV102TestSuite) TestRagnarokPool(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(100000)
 	na := GetRandomValidatorNode(NodeActive)
@@ -808,7 +834,7 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokPool(c *C) {
 	k.SetLiquidityProvider(ctx, lps[0])
 	k.SetLiquidityProvider(ctx, lps[1])
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newNetworkMgrV96(k, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(k, mgr.TxOutStore(), mgr.EventMgr())
 
 	ctx = ctx.WithBlockHeight(1)
 	// block height not correct , doesn't take any actions
@@ -868,7 +894,7 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokPool(c *C) {
 	c.Assert(tempPool.Status, Equals, PoolAvailable)
 }
 
-func (s *NetworkManagerV96TestSuite) TestCleanupAsgardIndex(c *C) {
+func (s *NetworkManagerV102TestSuite) TestCleanupAsgardIndex(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	vault1 := NewVault(1024, ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	c.Assert(k.SetVault(ctx, vault1), IsNil)
@@ -879,7 +905,7 @@ func (s *NetworkManagerV96TestSuite) TestCleanupAsgardIndex(c *C) {
 	vault4 := NewVault(1024, InactiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	c.Assert(k.SetVault(ctx, vault4), IsNil)
 	mgr := NewDummyMgrWithKeeper(k)
-	networkMgr := newNetworkMgrV96(k, mgr.TxOutStore(), mgr.EventMgr())
+	networkMgr := newNetworkMgrV102(k, mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr.cleanupAsgardIndex(ctx), IsNil)
 	containsVault := func(vaults Vaults, pubKey common.PubKey) bool {
 		for _, item := range vaults {
@@ -897,10 +923,10 @@ func (s *NetworkManagerV96TestSuite) TestCleanupAsgardIndex(c *C) {
 	c.Assert(containsVault(asgards, vault4.PubKey), Equals, false)
 }
 
-func (*NetworkManagerV96TestSuite) TestPOLLiquidityAdd(c *C) {
+func (*NetworkManagerV102TestSuite) TestPOLLiquidityAdd(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
-	net := newNetworkMgrV96(mgr.Keeper(), NewTxStoreDummy(), NewDummyEventMgr())
+	net := newNetworkMgrV102(mgr.Keeper(), NewTxStoreDummy(), NewDummyEventMgr())
 	max := cosmos.NewUint(100)
 
 	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
@@ -950,10 +976,10 @@ func (*NetworkManagerV96TestSuite) TestPOLLiquidityAdd(c *C) {
 	c.Check(lp.Units.Uint64(), Equals, uint64(10), Commentf("%d", lp.Units.Uint64()))
 }
 
-func (*NetworkManagerV96TestSuite) TestPOLLiquidityWithdraw(c *C) {
+func (*NetworkManagerV102TestSuite) TestPOLLiquidityWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
-	net := newNetworkMgrV96(mgr.Keeper(), NewTxStoreDummy(), NewDummyEventMgr())
+	net := newNetworkMgrV102(mgr.Keeper(), NewTxStoreDummy(), NewDummyEventMgr())
 	max := cosmos.NewUint(100)
 
 	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
