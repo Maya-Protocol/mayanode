@@ -40,7 +40,7 @@ const (
 	MinimumBondInCacao
 	FundMigrationInterval
 	ArtificialRagnarokBlockHeight
-	MaximumLiquidityRune
+	MaximumLiquidityCacao
 	StrictBondLiquidityRatio
 	DefaultPoolStatus
 	MaxOutboundAttempts
@@ -120,7 +120,7 @@ var nameToString = map[ConstantName]string{
 	OutboundTransactionFee:             "OutboundTransactionFee",
 	NativeTransactionFee:               "NativeTransactionFee",
 	PoolCycle:                          "PoolCycle",
-	MinCacaoPoolDepth:                  "MinRunePoolDepth",
+	MinCacaoPoolDepth:                  "MinRunePoolDepth", // Can't change the string value, because we would have to account for the version change when mimir is used
 	MaxAvailablePools:                  "MaxAvailablePools",
 	StagedPoolCost:                     "StagedPoolCost",
 	KillSwitchStart:                    "KillSwitchStart",
@@ -142,11 +142,11 @@ var nameToString = map[ConstantName]string{
 	DoubleSignMaxAge:                   "DoubleSignMaxAge",
 	PauseBond:                          "PauseBond",
 	PauseUnbond:                        "PauseUnbond",
-	MinimumBondInCacao:                 "MinimumBondInCacao",
+	MinimumBondInCacao:                 "MinimumBondInRune", // Can't change the string value, because we would have to account for the version change when mimir is used
 	MaxBondProviders:                   "MaxBondProviders",
 	FundMigrationInterval:              "FundMigrationInterval",
 	ArtificialRagnarokBlockHeight:      "ArtificialRagnarokBlockHeight",
-	MaximumLiquidityRune:               "MaximumLiquidityRune",
+	MaximumLiquidityCacao:              "MaximumLiquidityRune", // Can't change the string value, because we would have to account for the version change when mimir is used
 	StrictBondLiquidityRatio:           "StrictBondLiquidityRatio",
 	DefaultPoolStatus:                  "DefaultPoolStatus",
 	MaxOutboundAttempts:                "MaxOutboundAttempts",
@@ -186,7 +186,7 @@ var nameToString = map[ConstantName]string{
 	PoolDepthForYggFundingMin:          "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion:     "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                       "MayaFundPerc",
-	MinCacaoForMayaFundDist:            "MinRuneForMayaFundDist",
+	MinCacaoForMayaFundDist:            "MinRuneForMayaFundDist", // Can't change the string value, because we would have to account for the version change when mimir is used
 	WithdrawLimitTier1:                 "WithdrawLimitTier1",
 	WithdrawLimitTier2:                 "WithdrawLimitTier2",
 	WithdrawLimitTier3:                 "WithdrawLimitTier3",

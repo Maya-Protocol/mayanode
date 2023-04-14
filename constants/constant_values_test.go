@@ -43,7 +43,7 @@ func (ConstantsTestSuite) TestConstantName_String(c *C) {
 		MinimumBondInCacao,
 		FundMigrationInterval,
 		ArtificialRagnarokBlockHeight,
-		MaximumLiquidityRune,
+		MaximumLiquidityCacao,
 		StrictBondLiquidityRatio,
 		DefaultPoolStatus,
 		MaxOutboundAttempts,

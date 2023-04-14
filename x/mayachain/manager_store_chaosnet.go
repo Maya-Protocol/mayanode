@@ -151,160 +151,13 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}
 
-	// Refund unobserved txs with no memo
-	type RefundAccount struct {
-		Address string
-		TxID    string
-		Chain   common.Chain
-		Asset   string
-		Amount  uint64
-	}
-
-	refundAccounts := []RefundAccount{
-		// Unobserved txs with no memo
-		{
-			Address: "thor1wqwwhtpej4xhes6mzrejadjrx2h3jpge67nw4s",
-			TxID:    "4354E013FE7EF16C94F13000BDC3522AFAEA7177F3B40EAFB4A43906586503A7",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1p3hcnlfdla2647rpersykfatplvhkehd26zuhd",
-			TxID:    "A24212DF5DDF0B6DA555A35EF5574AE5B7DDA26BCA8F4F3153F13B7654C4F1FF",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1s0ry4c65c7k020vgpykjfy5rkqv8d7yn6cpws2",
-			TxID:    "FD9B4114F0AB6B2EB4F5853A0FB644233A0EE41607475BA75EF71D315D0351DE",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-		// Unobserved inbounds which already have an LP position with another address
-		{
-			Address: "thor1swvnk7waj0x0rps33ujmzsxkxar207qzc9jms0",
-			TxID:    "33ED67B8FC3A668FF7492D714830AA8A7ECA1D916720A37C073B8F8F8D01F5B7",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1swvnk7waj0x0rps33ujmzsxkxar207qzc9jms0",
-			TxID:    "667434BD697A285A6CD8A98584C03493DC867E7BB1C6DB4147ED7C21B16AC054",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1tmz8mzr8pnnlggqwwtmsxjac6a3g3jlzceev70",
-			TxID:    "3664C66BF56D8BF7EF748EB5453E61FB547709D56E912E1361F1854167D55B95",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1fdl7xga4sxhwlfs48fhkgwen88003g3hlc3khr",
-			TxID:    "2EF7AFF9CA45F84F327ACE3EC598EFAED50DAC92658A400ECF42E19B55AFF0C7",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1fdl7xga4sxhwlfs48fhkgwen88003g3hlc3khr",
-			TxID:    "63E08894331CCB41725B500752240AE82AD56BE0437941F1623740CE0773D426",
-			Amount:  12300000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1fdl7xga4sxhwlfs48fhkgwen88003g3hlc3khr",
-			TxID:    "E14747AE58F3ADF7BD400D15362DB36F700AC244AEE62E4F5274C36A465331C0",
-			Amount:  11110000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1dds8773s2lsl50cs3zggqndqewg58z9z747zk9",
-			TxID:    "228A27CB1004DA4450DB18C209AF7AF7734A097656E7DF75467C435D4E0584E2",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1ws0sltg9ayyxp2777xykkqakwv2hll5ywuwkzl",
-			TxID:    "C5EAE860C97B41E01BDBE7E040F36EF9E7787B97F34D3AF6703A01A75632048B",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1tz3jkvxywsa4d2gpg8mrne4q2ast9vghn3s8mc",
-			TxID:    "6F4F9A8673D0D4DF47138778AFFF586002B7A6EDED2710D7885B7018BC14D58D",
-			Amount:  1_00000000,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-
-		{
-			Address: "thor1x0jkvqdh2hlpeztd5zyyk70n3efx6mhudkmnn2",
-			TxID:    "5C270F1B7C4B6CF11D13986507DAB80B24DD34E900E5F44FF0BD2C508F5CAB03",
-			Amount:  42_07115210,
-			Chain:   common.THORChain,
-			Asset:   "THOR.RUNE",
-		},
-	}
-
-	txOutStore := mgr.TxOutStore()
-	for _, refundAccount := range refundAccounts {
-		addr, err := common.NewAddress(refundAccount.Address)
-		if err != nil {
-			ctx.Logger().Error("fail to parse address", "error", err)
-			return
-		}
-		token, err := common.NewAsset(refundAccount.Asset)
-		if err != nil {
-			ctx.Logger().Error("fail to parse asset", "error", err)
-			return
-		}
-		refundTxID, err := common.NewTxID(refundAccount.TxID)
-		if err != nil {
-			ctx.Logger().Error("fail to parse transaction id", "error", err)
-			return
-		}
-
-		refund := TxOutItem{
-			Chain:     refundAccount.Chain,
-			ToAddress: addr,
-			Coin:      common.NewCoin(token, cosmos.NewUint(refundAccount.Amount)),
-			Memo:      NewRefundMemo(refundTxID).String(),
-			InHash:    refundTxID,
-		}
-		_, err = txOutStore.TryAddTxOutItem(ctx, mgr, refund, cosmos.ZeroUint())
-		if err != nil {
-			ctx.Logger().Error("fail to schedule refund transaction", "error", err)
-			return
-		}
-	}
-
 	// Add LPs from unobserved txs
 	lps := []struct {
 		MayaAddress string
 		ThorAddress string
 		TxID        string
 		Amount      cosmos.Uint
+		Tier        int64
 	}{
 		// users which don't have an LP position yet
 		{
@@ -312,30 +165,35 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 			ThorAddress: "thor1jzzaw44tr0cxgxaah7h2sen2ck03lllw882wn2",
 			TxID:        "73217ACF7F4061089236E29588825603FB4025E40AC5835586ED0B7959BE4A1F",
 			Amount:      cosmos.NewUint(2_00000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya15kg7dfew844rdh5esgkrdevp78yhf4fjryjcfu",
 			ThorAddress: "thor1hd9p0fllkwkgj9epe3nynr253az7uclxs4g2uw",
 			TxID:        "5594D2500BB36F70ADB4063B4D7A331DCE884D2C34373EDBD69022C33E31CD0F",
 			Amount:      cosmos.NewUint(1_00000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya17lllslx89rrxu0dh6y9ctz0aa2j82tljnuuy9s",
 			ThorAddress: "thor1vmq7vwk8t6sxg730aps5vqetm905ndtmcvdq69",
 			TxID:        "10376393CBF1C9E92CCBBDF582FFE9896FC04E82C2E9C641B4CB18A23559E43E",
 			Amount:      cosmos.NewUint(2_00000000),
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1f40wek6sj6uay6nplxpe2c6pj98c5uq78xspa4",
 			ThorAddress: "thor1f40wek6sj6uay6nplxpe2c6pj98c5uq783wdt9",
 			TxID:        "2A7297AD1EB1F1C53C90241264E78F067DE94F1C80588C208E8B7B5D86B3B9E7",
 			Amount:      cosmos.NewUint(5388_00000000),
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1j8pswr7vpf9jjmhrn0xlwvzla2f9yfxwcwtj0p",
 			ThorAddress: "thor1y9h2yk95c6uqp29xglkgyf9kqxqnu28nn6vwwz",
 			TxID:        "D5BEA6C8B3170B418ACD67B8C8A44A60CD0A66696B9B691E7A7471E393F5E8B4",
 			Amount:      cosmos.NewUint(1_00000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1k83lm2nyrd7vgl8h9xcjhwu9kr2zecauslje79",
@@ -354,30 +212,35 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 			ThorAddress: "thor1pn03td7tzsftp6xz25r5fas43dgqynpf0g639y",
 			TxID:        "A85BE46FFDD915D2074EC85C8E5B63B0407EFDD44CC6094CCC9A616A7FFB0494",
 			Amount:      cosmos.NewUint(1_00000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1s0ry4c65c7k020vgpykjfy5rkqv8d7yn60lzx6",
 			ThorAddress: "thor1s0ry4c65c7k020vgpykjfy5rkqv8d7yn6cpws2",
 			TxID:        "4A1CA0E1D87869C5083F6BBD2042BF5DA5545B01ECE9CD7922F11D8AB715B261",
 			Amount:      cosmos.NewUint(1_00000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1vwslytml73dclz0h4enc2xluf4z03esrt36n6r",
 			ThorAddress: "thor1vwslytml73dclz0h4enc2xluf4z03esrtxylvn",
 			TxID:        "237CBC3570DA3AE95D15F6E7C04A50EF3799A4106434A9A831A11BEDA8EB0FF6",
 			Amount:      cosmos.NewUint(36_00000000),
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1wlx25u0692nvxllg57tgt45h53hjsgggzlgavn",
 			ThorAddress: "thor1cjlsyrzmfpldxhmz4j3yzyc0f6dp57lhv6cm2r",
 			TxID:        "C8D1F65C6C6559D4A23E8BB47533E86CC25D8C41FA8382EC2C6FBF868953AB23",
 			Amount:      cosmos.NewUint(1_50000000),
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjwjxf6e",
 			ThorAddress: "thor1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjw9c9vf",
 			TxID:        "79A5288200EB347569B7E3707A822E72B2DB1CCD52BC035323DE2B1DC44273B3",
 			Amount:      cosmos.NewUint(499_98000000),
+			Tier:        1,
 		},
 		// users which already have an existing LP position
 		{
@@ -452,6 +315,12 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		},
 	}
 
+	pool, err := mgr.Keeper().GetPool(ctx, common.RUNEAsset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "error", err)
+		return
+	}
+
 	for _, sender := range lps {
 		address, err := common.NewAddress(sender.MayaAddress)
 		if err != nil {
@@ -465,6 +334,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 			continue
 		}
 
+		pool.PendingInboundAsset = pool.PendingInboundAsset.Add(sender.Amount)
 		lp.PendingAsset = lp.PendingAsset.Add(sender.Amount)
 		lp.LastAddHeight = ctx.BlockHeight()
 		if sender.TxID != "" {
@@ -479,10 +349,28 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		if lp.AssetAddress.IsEmpty() {
 			thorAdd, err := common.NewAddress(sender.ThorAddress)
 			if err != nil {
-				ctx.Logger().Error("fail to parse address", "error", err)
+				ctx.Logger().Error("fail to parse address", "address", sender.MayaAddress, "error", err)
 				continue
 			}
 			lp.AssetAddress = thorAdd
+		}
+
+		mgr.Keeper().SetLiquidityProvider(ctx, lp)
+		if sender.Tier != 0 {
+			if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp.CacaoAddress, sender.Tier); err != nil {
+				ctx.Logger().Error("fail to set liquidity auction tier", "address", lp.CacaoAddress, "error", err)
+				continue
+			}
+		}
+
+		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+			ctx.Logger().Error("fail to set pool", "address", pool.Asset, "error", err)
+			return
+		}
+
+		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, lp.CacaoAddress, cosmos.ZeroUint(), lp.AssetAddress, sender.Amount, common.TxID(""), common.TxID(sender.TxID))
+		if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+			continue
 		}
 	}
 
@@ -532,26 +420,6 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 
-	// TO RESERVE TXS
-	// 360209731069904 bond to reserve
-	// Update network
-	network, err := mgr.Keeper().GetNetwork(ctx)
-	if err != nil {
-		ctx.Logger().Error("fail to get network", "error", err)
-		return
-	}
-	network.BondRewardRune = cosmos.ZeroUint()
-	if err := mgr.Keeper().SetNetwork(ctx, network); err != nil {
-		ctx.Logger().Error("fail to set network", "error", err)
-		return
-	}
-
-	bondToReserve := common.NewCoin(common.BaseAsset(), cosmos.NewUint(3_602_097_31069904))
-	if err := mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(bondToReserve)); err != nil {
-		ctx.Logger().Error("fail to send bond to reserve", "error", err)
-		return
-	}
-
 	// 150214766379119 de BTC Asgard a reserve
 	// 473657580023 de ETH Asgard a reserve
 	// 24192844274670 de RUNE asgard a reserve
@@ -598,28 +466,9 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 	// FROM RESERVE TXS
 	// 8_910_000_500_00000000 from reserve to itzamna
-	reserveToItzamna := common.NewCoin(common.BaseAsset(), cosmos.NewUint(8_910_000_500_00000000))
+	reserveToItzamna := common.NewCoin(common.BaseAsset(), cosmos.NewUint(8_910_001_000_00000000))
 	if err := mgr.Keeper().SendFromModuleToAccount(ctx, ReserveName, itzamnaAcc, common.NewCoins(reserveToItzamna)); err != nil {
 		ctx.Logger().Error("fail to send reserve to itzamna", "error", err)
-		return
-	}
-
-	// 815_38461482 from reserve to USDT asgard
-	usdtPool, err := mgr.Keeper().GetPool(ctx, common.USDTAsset)
-	if err != nil {
-		ctx.Logger().Error("fail to get pool", "error", err)
-		return
-	}
-
-	usdtPool.BalanceCacao = usdtPool.BalanceCacao.Add(cosmos.NewUint(815_38461482))
-	if err := mgr.Keeper().SetPool(ctx, usdtPool); err != nil {
-		ctx.Logger().Error("fail to set pool", "error", err)
-		return
-	}
-
-	reserveToAsgard := common.NewCoin(common.BaseAsset(), cosmos.NewUint(815_38461482))
-	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserveToAsgard)); err != nil {
-		ctx.Logger().Error("fail to send reserve to asgard", "error", err)
 		return
 	}
 
