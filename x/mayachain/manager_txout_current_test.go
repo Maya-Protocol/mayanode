@@ -193,7 +193,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 		},
 		ModuleBalances{
 			Asgard:  -1000_00000000,
-			Reserve: 2000000,
+			Reserve: 20_00000000,
 		},
 	)
 
@@ -218,7 +218,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 		},
 		ModuleBalances{
 			Bond:    -1000_00000000,
-			Reserve: 2000000,
+			Reserve: 20_00000000,
 		},
 	)
 

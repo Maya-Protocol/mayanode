@@ -147,7 +147,7 @@ func (s *HandlerDepositSuite) TestDifferentValidation(c *C) {
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *HandlerDepositTestHelper, name string) {
 				c.Check(err, IsNil, Commentf(name))
 				c.Check(result, NotNil, Commentf(name))
-				coins := common.NewCoin(common.BaseNative, cosmos.NewUint(98*common.One))
+				coins := common.NewCoin(common.BaseNative, cosmos.NewUint(68*common.One))
 				coin, err := coins.Native()
 				c.Check(err, IsNil)
 				hasCoin := helper.Keeper.HasCoins(ctx, acctAddr, cosmos.NewCoins().Add(coin))
@@ -241,9 +241,9 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 }
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
-	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2000000))
-	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(1800000))
-	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(200000))
+	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
+	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(18_00000000))
+	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2_00000000))
 	acctAddr := GetRandomBech32Addr()
 	mayaAcctAddr := GetRandomBech32Addr()
 	testCases := []struct {
@@ -257,12 +257,12 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomBaseAddress()
-				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
+				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2000_00000000))
 				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), acctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {
 				c.Check(err, IsNil, Commentf(name))
-				c.Assert(cosmos.NewUint(20_00000000).Add(gasFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
+				c.Assert(cosmos.NewUint(2000_00000000).Add(gasFee.Amount).String(), Equals, balDelta.String(), Commentf(name))
 			},
 		},
 		{
@@ -270,7 +270,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 			moduleName: MayaFund,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomBaseAddress()
-				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
+				coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2000_00000000))
 				return NewMsgDeposit(common.Coins{coin}, "name:test:MAYA:"+addr.String(), mayaAcctAddr)
 			},
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint) {

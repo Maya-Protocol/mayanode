@@ -9,10 +9,10 @@ func NewConstantValue010() *ConstantVals {
 			OutboundTransactionFee:             2_000000,         // A 0.02 Rune fee on all swaps and withdrawals
 			NativeTransactionFee:               2_000000,         // A 0.02 Rune fee on all on chain txs
 			PoolCycle:                          43200,            // Make a pool available every 3 days
-			StagedPoolCost:                     10_00000000,      // amount of rune to take from a staged pool on every pool cycle
+			StagedPoolCost:                     10_00000000,      // amount of cacao to take from a staged pool on every pool cycle
 			KillSwitchStart:                    0,                // block height to start the kill switch of BEP2/ERC20 old RUNE
 			KillSwitchDuration:                 0,                // number of blocks until swith no longer works
-			MinRunePoolDepth:                   10000_00000000,   // minimum rune pool depth to be an available pool
+			MinCacaoPoolDepth:                  10000_00000000,   // minimum cacao pool depth to be an available pool
 			MaxAvailablePools:                  100,              // maximum number of available pools
 			MinimumNodesForYggdrasil:           6,                // No yggdrasil pools if THORNode have less than 6 active nodes
 			MinimumNodesForBFT:                 4,                // Minimum node count to keep network running. Below this, Ragnarök is performed.
@@ -30,11 +30,11 @@ func NewConstantValue010() *ConstantVals {
 			DoubleSignMaxAge:                   23,               // number of blocks to limit double signing a block
 			PauseBond:                          0,                // pauses the ability to bond
 			PauseUnbond:                        0,                // pauses the ability to unbond
-			MinimumBondInRune:                  10_000_00000000,  // 10k rune
+			MinimumBondInCacao:                 10_000_00000000,  // 10k cacao
 			MaxBondProviders:                   6,                // maximum number of bond providers
 			MaxOutboundAttempts:                0,                // maximum retries to reschedule a transaction
 			SlashPenalty:                       15000,            // penalty paid (in basis points) for theft of assets
-			PauseOnSlashThreshold:              100_00000000,     // number of rune to pause the network on the event a vault is slash for theft
+			PauseOnSlashThreshold:              100_00000000,     // number of cacao to pause the network on the event a vault is slash for theft
 			FailKeygenSlashPoints:              720,              // slash for 720 blocks , which equals 1 hour
 			FailKeysignSlashPoints:             2,                // slash for 2 blocks
 			LiquidityLockUpBlocks:              0,                // the number of blocks LP can withdraw after their liquidity
@@ -55,19 +55,19 @@ func NewConstantValue010() *ConstantVals {
 			MaxSynthPerAssetDepth:              3300,             // percentage (in basis points) of how many synths are allowed relative to asset depth of the related pool
 			MinSlashPointsForBadValidator:      100,              // The minimum slash point
 			FullImpLossProtectionBlocks:        1440000,          // number of blocks before a liquidity provider gets 100% impermanent loss protection
-			MinTxOutVolumeThreshold:            1000_00000000,    // total txout volume (in rune) a block needs to have to slow outbound transactions
-			TxOutDelayRate:                     25_00000000,      // outbound rune per block rate for scheduled transactions (excluding native assets)
+			MinTxOutVolumeThreshold:            1000_00000000,    // total txout volume (in cacao) a block needs to have to slow outbound transactions
+			TxOutDelayRate:                     25_00000000,      // outbound cacao per block rate for scheduled transactions (excluding native assets)
 			TxOutDelayMax:                      17280,            // max number of blocks a transaction can be delayed
 			MaxTxOutOffset:                     720,              // max blocks to offset a txout into a future block
 			TNSRegisterFee:                     10_00000000,      // registration fee for new MAYAName
 			TNSFeeOnSale:                       1000,             // fee for TNS sale in basis points
-			TNSFeePerBlock:                     20,               // per block cost for TNS, in rune
+			TNSFeePerBlock:                     20,               // per block cost for TNS, in cacao
 			PermittedSolvencyGap:               100,              // the setting is in basis points
 			ValidatorMaxRewardRatio:            1,                // the ratio to MinimumBondInRune at which validators stop receiving rewards proportional to their bond
 			PoolDepthForYggFundingMin:          500_000_00000000, // the minimum pool depth in RUNE required for ygg funding
 			MaxNodeToChurnOutForLowVersion:     1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                       10,               // The percentage for the Maya Fund when the gas is distribute
-			MinRuneForMayaFundDist:             100000000,        // The minimum amount of tokens needed to distribute on MayaFund
+			MinCacaoForMayaFundDist:            100000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:                 50,               // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                 150,              // Withdraw limit value for tier 2 (1.5%)
 			WithdrawLimitTier3:                 450,              // Withdraw limit value for tier 3 (4.5%)
@@ -81,8 +81,8 @@ func NewConstantValue010() *ConstantVals {
 			InflationPoolPercentage:            50,               // Percentage that goes to the pools for the 100% minted (50%)
 			InflationFormulaMulValue:           4000,             // Value for multiplying the dynamic inflation formula (40.00%)
 			InflationFormulaSumValue:           100,              // Value for adding the dynamic inflation formula (1.00%)
-			POLMaxNetworkDeposit:               0,                // Maximum amount of rune deposited into the pools
-			POLMaxPoolMovement:                 100,              // Maximum amount of rune to enter/exit a pool per iteration. This is in basis points of the pool rune depth
+			POLMaxNetworkDeposit:               0,                // Maximum amount of cacao deposited into the pools
+			POLMaxPoolMovement:                 100,              // Maximum amount of cacao to enter/exit a pool per iteration. This is in basis points of the pool cacao depth
 			POLSynthUtilization:                0,                // target synth utilization for POL (basis points)
 			POLBuffer:                          0,                // buffer around the POL synth utilization (basis points added to/subtracted from POLSynthUtilization basis points)
 			RagnarokProcessNumOfLPPerIteration: 200,              // the number of LP to be processed per iteration during ragnarok pool

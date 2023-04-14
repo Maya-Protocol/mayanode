@@ -91,7 +91,7 @@ func (GasManagerTestSuiteV94) TestGetFeeV98(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	synthAssetFee := gasMgr.GetFee(ctx, common.BASEChain, sBTC)
-	c.Assert(synthAssetFee.Uint64(), Equals, uint64(400000))
+	c.Assert(synthAssetFee.Uint64(), Equals, uint64(400000000), Commentf("expected %d, got %d", 400000000, synthAssetFee.Uint64()))
 
 	// when MinimumL1OutboundFeeUSD set to something higher, it should override the network fee
 	busdAsset, err := common.NewAsset("BNB.BUSD-BD1")

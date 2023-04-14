@@ -435,7 +435,7 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		initialBalanceCacao := cosmos.NewUint(1111 * 1e8)
 		initialBalanceAsset := cosmos.NewUint(34 * 1e8)
 		newBalanceAsset := initialBalanceAsset // BalanceAsset doesn't change for RUNE->Synth swap.
-		nativeRuneFee := cosmos.NewUint(2 * 1e6)
+		nativeRuneFee := cosmos.NewUint(20 * 1e8)
 		// The spot rate is used to convert the transaction fee.
 		assetFee := cosmos.NewUint(
 			uint64(QuoUint(nativeRuneFee.Mul(newBalanceAsset),
@@ -468,7 +468,7 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		c.Check(pool.BalanceAsset.Uint64(), Equals, newBalanceAsset.Uint64())
 		c.Check(pool.BalanceCacao.Uint64(), Equals, expectedRuneBalance.Uint64(),
 			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), expectedRuneBalance.Uint64()))
-		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(116098000041), Commentf("%d", pool.BalanceCacao.Uint64()))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(114133869605), Commentf("%d", pool.BalanceCacao.Uint64()))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
@@ -552,8 +552,8 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
-	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
-	pool.BalanceAsset = cosmos.NewUint(34 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(111111 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(3400 * common.One)
 	pool.LPUnits = pool.BalanceCacao
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
@@ -567,7 +567,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 		addr,
 		addr,
 		common.NewCoins(
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(5000*common.One)),
 		),
 		BNBGasFeeSingleton,
 		"",
@@ -578,11 +578,11 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	// This is a double swap, so we need to compute the expectations as a result of two swaps.
 	// 1st swap: BNB.BNB -> Rune
 	// 1st swapResult: (swapAmt * BalanceRune * BalanceAsset ) / (swapAmt + BalanceAsset )^2
-	swapAmtAsset := cosmos.NewUint(50 * 1e8)
+	swapAmtAsset := cosmos.NewUint(5000 * 1e8)
 	initialBalanceCacao := pool.BalanceCacao
 	initialBalanceAsset := pool.BalanceAsset
 	expLPUnits := pool.LPUnits // Shouldn't change for a swap.
-	nativeRuneFee := cosmos.NewUint(2 * 1e6)
+	nativeRuneFee := cosmos.NewUint(20 * 1e8)
 	numerator := swapAmtAsset.Mul(initialBalanceCacao).Mul(initialBalanceAsset)
 	denom := swapAmtAsset.Add(initialBalanceAsset)
 	denom = denom.Mul(denom)
@@ -619,7 +619,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(amount.Uint64(), Equals, swapResult2.Uint64(),
 		Commentf("Actual: %d Exp: %d", amount.Uint64(), swapResult2.Uint64()))
-	c.Check(amount.Uint64(), Equals, uint64(1985844476), Commentf("%d", amount.Uint64()))
+	c.Check(amount.Uint64(), Equals, uint64(198584447660), Commentf("%d", amount.Uint64()))
 	pool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())

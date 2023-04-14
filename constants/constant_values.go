@@ -17,7 +17,7 @@ const (
 	KillSwitchStart
 	KillSwitchDuration
 	PoolCycle
-	MinRunePoolDepth
+	MinCacaoPoolDepth
 	MaxAvailablePools
 	StagedPoolCost
 	MinimumNodesForYggdrasil
@@ -37,7 +37,7 @@ const (
 	DoubleSignMaxAge
 	PauseBond
 	PauseUnbond
-	MinimumBondInRune
+	MinimumBondInCacao
 	FundMigrationInterval
 	ArtificialRagnarokBlockHeight
 	MaximumLiquidityRune
@@ -81,7 +81,7 @@ const (
 	PoolDepthForYggFundingMin
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
-	MinRuneForMayaFundDist
+	MinCacaoForMayaFundDist
 	WithdrawLimitTier1
 	WithdrawLimitTier2
 	WithdrawLimitTier3
@@ -117,7 +117,7 @@ var nameToString = map[ConstantName]string{
 	OutboundTransactionFee:             "OutboundTransactionFee",
 	NativeTransactionFee:               "NativeTransactionFee",
 	PoolCycle:                          "PoolCycle",
-	MinRunePoolDepth:                   "MinRunePoolDepth",
+	MinCacaoPoolDepth:                  "MinRunePoolDepth",
 	MaxAvailablePools:                  "MaxAvailablePools",
 	StagedPoolCost:                     "StagedPoolCost",
 	KillSwitchStart:                    "KillSwitchStart",
@@ -139,7 +139,7 @@ var nameToString = map[ConstantName]string{
 	DoubleSignMaxAge:                   "DoubleSignMaxAge",
 	PauseBond:                          "PauseBond",
 	PauseUnbond:                        "PauseUnbond",
-	MinimumBondInRune:                  "MinimumBondInRune",
+	MinimumBondInCacao:                 "MinimumBondInRune",
 	MaxBondProviders:                   "MaxBondProviders",
 	FundMigrationInterval:              "FundMigrationInterval",
 	ArtificialRagnarokBlockHeight:      "ArtificialRagnarokBlockHeight",
@@ -183,7 +183,7 @@ var nameToString = map[ConstantName]string{
 	PoolDepthForYggFundingMin:          "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion:     "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                       "MayaFundPerc",
-	MinRuneForMayaFundDist:             "MinRuneForMayaFundDist",
+	MinCacaoForMayaFundDist:            "MinRuneForMayaFundDist",
 	WithdrawLimitTier1:                 "WithdrawLimitTier1",
 	WithdrawLimitTier2:                 "WithdrawLimitTier2",
 	WithdrawLimitTier3:                 "WithdrawLimitTier3",
@@ -232,8 +232,12 @@ type ConstantValues interface {
 
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
-	if ver.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case ver.GTE(semver.MustParse("1.102.0")):
+		return NewConstantValue102()
+	case ver.GTE(semver.MustParse("0.1.0")):
 		return NewConstantValue010()
+	default:
+		return nil
 	}
-	return nil
 }

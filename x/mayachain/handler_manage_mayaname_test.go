@@ -25,7 +25,7 @@ func (s *HandlerManageMAYANameSuite) TestValidator(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	handler := NewManageMAYANameHandler(mgr)
-	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))
+	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(1001*common.One))
 	addr := GetRandomBaseAddress()
 	acc, _ := addr.AccAddress()
 	name := NewMAYAName("hello", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: addr}})
@@ -68,7 +68,7 @@ func (s *HandlerManageMAYANameSuite) TestHandler(c *C) {
 
 	blocksPerYear := mgr.GetConstants().GetInt64Value(constants.BlocksPerYear)
 	handler := NewManageMAYANameHandler(mgr)
-	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One))
+	coin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One))
 	addr := GetRandomBaseAddress()
 	acc, _ := addr.AccAddress()
 	tnName := "hello"

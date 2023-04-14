@@ -205,7 +205,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	pool = NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
-	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 	// fund is not enough to pay for transaction fee
 	_, err = handler.handle(ctx, *msg)
@@ -213,14 +213,14 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 
 	tx = common.NewTx(txID, signerBNBAddr, signerBNBAddr,
 		common.Coins{
-			common.NewCoin(common.BaseAsset(), cosmos.NewUint(2*common.One)),
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
 		},
 		BNBGasFeeSingleton,
 		"",
 	)
-	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(2*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
+	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(200*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
 	result, err = handler.Run(ctx, msgSwapPriceProtection)
-	c.Assert(err.Error(), Equals, errors.New("emit asset 192233756 less than price limit 200000000").Error())
+	c.Assert(err.Error(), Equals, errors.New("emit asset 192233756 less than price limit 20000000000").Error())
 	c.Assert(result, IsNil)
 
 	poolTCAN := NewPool()
@@ -228,7 +228,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Assert(err, IsNil)
 	poolTCAN.Asset = tCanAsset
 	poolTCAN.BalanceAsset = cosmos.NewUint(334850000)
-	poolTCAN.BalanceCacao = cosmos.NewUint(2349500000)
+	poolTCAN.BalanceCacao = cosmos.NewUint(234950000000)
 	c.Assert(keeper.SetPool(ctx, poolTCAN), IsNil)
 	bnbAddr := GetRandomBNBAddress()
 	m, err := ParseMemo(mgr.GetVersion(), "swap:BNB.BNB:"+bnbAddr.String()+":121893238")
@@ -343,7 +343,7 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 	c.Assert(err, IsNil)
 	poolTCAN.Asset = tCanAsset
 	poolTCAN.BalanceAsset = cosmos.NewUint(334850000)
-	poolTCAN.BalanceCacao = cosmos.NewUint(2349500000)
+	poolTCAN.BalanceCacao = cosmos.NewUint(234950000000)
 	c.Assert(keeper.SetPool(ctx, poolTCAN), IsNil)
 
 	signerBNBAddr := GetRandomBNBAddress()
@@ -422,10 +422,10 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	txIn := NewObservedTx(
 		common.NewTx(GetRandomTxHash(), GetRandomBaseAddress(), GetRandomBaseAddress(),
 			common.Coins{
-				common.NewCoin(common.BaseNative, cosmos.NewUint(2000000000)),
+				common.NewCoin(common.BaseNative, cosmos.NewUint(200000000000)),
 			},
 			common.Gas{
-				common.NewCoin(common.BaseNative, cosmos.NewUint(20000000)),
+				common.NewCoin(common.BaseNative, cosmos.NewUint(2000000000)),
 			},
 			swapMemo,
 		),
