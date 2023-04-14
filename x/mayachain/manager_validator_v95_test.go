@@ -583,7 +583,7 @@ func (vts *ValidatorMgrV95TestSuite) TestWeightedBondReward(c *C) {
 	mgr := NewDummyMgrWithKeeper(k)
 	networkMgr := newValidatorMgrV95(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 	c.Assert(networkMgr, NotNil)
-	mgr.Keeper().SetMimir(ctx, "MinimumBondInRune", 100_000_00000000)
+	mgr.Keeper().SetMimir(ctx, "MinimumBondInCacao", 100_000_00000000)
 
 	// Set pool
 	pool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)

@@ -110,6 +110,8 @@ const (
 	SubsidizeReserveMultiplier
 	LiquidityAuction
 	IncentiveCurveControl
+	FullImpLossProtectionBlocksTimes4
+	ZeroImpLossProtectionBlocks
 )
 
 var nameToString = map[ConstantName]string{
@@ -140,7 +142,7 @@ var nameToString = map[ConstantName]string{
 	DoubleSignMaxAge:                   "DoubleSignMaxAge",
 	PauseBond:                          "PauseBond",
 	PauseUnbond:                        "PauseUnbond",
-	MinimumBondInCacao:                 "MinimumBondInRune",
+	MinimumBondInCacao:                 "MinimumBondInCacao",
 	MaxBondProviders:                   "MaxBondProviders",
 	FundMigrationInterval:              "FundMigrationInterval",
 	ArtificialRagnarokBlockHeight:      "ArtificialRagnarokBlockHeight",
@@ -213,6 +215,8 @@ var nameToString = map[ConstantName]string{
 	SubsidizeReserveMultiplier:         "SubsidizeReserveMultiplier",
 	LiquidityAuction:                   "LiquidityAuction",
 	IncentiveCurveControl:              "IncentiveCurveControl",
+	FullImpLossProtectionBlocksTimes4:  "FullImpLossProtectionBlocksTimes4",
+	ZeroImpLossProtectionBlocks:        "ZeroImpLossProtectionBlocks",
 }
 
 // String implement fmt.stringer
