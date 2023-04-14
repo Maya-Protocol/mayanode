@@ -186,9 +186,9 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 	}
 	totalLiquidity = totalLiquidity.Add(msg.CacaoAmount)
 	totalLiquidity = totalLiquidity.Add(pool.AssetValueInRune(msg.AssetAmount))
-	maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityRune.String())
+	maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityCacao.String())
 	if maximumLiquidityRune < 0 || err != nil {
-		maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityRune)
+		maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityCacao)
 	}
 	if maximumLiquidityRune > 0 {
 		if totalLiquidity.GT(cosmos.NewUint(uint64(maximumLiquidityRune))) {

@@ -281,7 +281,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNe
 		"add:BNB",
 	)
 	mgr.constAccessor = constants.NewDummyConstants(map[constants.ConstantName]int64{
-		constants.MaximumLiquidityRune: 600_000_00000000,
+		constants.MaximumLiquidityCacao: 600_000_00000000,
 	}, map[constants.ConstantName]bool{
 		constants.StrictBondLiquidityRatio: true,
 	}, map[constants.ConstantName]string{})
@@ -385,7 +385,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 		},
 	}
 	constAccessor := constants.NewDummyConstants(map[constants.ConstantName]int64{
-		constants.MaximumLiquidityRune: 600_000_00000000,
+		constants.MaximumLiquidityCacao: 600_000_00000000,
 	}, map[constants.ConstantName]bool{
 		constants.StrictBondLiquidityRatio: true,
 	}, map[constants.ConstantName]string{})

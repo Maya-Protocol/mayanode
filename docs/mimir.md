@@ -29,7 +29,7 @@
 
 `PauseLP`: Pauses the ability for LPs to add/remove liquidity
 `PauseLP<chain>`: Pauses the ability for LPs to add/remove liquidity, per chain
-`MaximumLiquidityRune`: Max rune capped on the pools
+`MaximumLiquidityCacao`: Max rune capped on the pools
 
 ### Impermanet Loss Protection
 
