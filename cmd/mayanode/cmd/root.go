@@ -33,6 +33,7 @@ import (
 	"gitlab.com/mayachain/mayanode/app"
 	"gitlab.com/mayachain/mayanode/app/params"
 	"gitlab.com/mayachain/mayanode/config"
+	mayalog "gitlab.com/mayachain/mayanode/log"
 
 	"gitlab.com/mayachain/mayanode/x/mayachain/client/cli"
 )
@@ -111,7 +112,7 @@ func addModuleInitFlags(startCmd *cobra.Command) {
 
 		filterModules := serverCtx.Viper.GetString("filter-modules")
 		if zw, ok := serverCtx.Logger.(server.ZeroLogWrapper); ok {
-			serverCtx.Logger = app.ThornodeLogWrapper{
+			serverCtx.Logger = mayalog.TendermintLogWrapper{
 				Logger:         zw.Logger.With().CallerWithSkipFrameCount(3).Logger(),
 				ExcludeModules: strings.Split(filterModules, ","),
 			}

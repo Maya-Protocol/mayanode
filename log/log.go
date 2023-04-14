@@ -1,4 +1,4 @@
-package app
+package log
 
 import (
 	"strings"
@@ -7,11 +7,11 @@ import (
 	tmlog "github.com/tendermint/tendermint/libs/log"
 )
 
-var _ tmlog.Logger = (*ThornodeLogWrapper)(nil)
+var _ tmlog.Logger = (*TendermintLogWrapper)(nil)
 
-// ThornodeLogWrapper provides a wrapper around a zerolog.Logger instance. It implements
+// TendermintLogWrapper provides a wrapper around a zerolog.Logger instance. It implements
 // Tendermint's Logger interface.
-type ThornodeLogWrapper struct {
+type TendermintLogWrapper struct {
 	zerolog.Logger
 	ExcludeModules []string
 }
@@ -19,30 +19,30 @@ type ThornodeLogWrapper struct {
 // Info implements Tendermint's Logger interface and logs with level INFO. A set
 // of key/value tuples may be provided to add context to the log. The number of
 // tuples must be even and the key of the tuple must be a string.
-func (z ThornodeLogWrapper) Info(msg string, keyVals ...interface{}) {
+func (z TendermintLogWrapper) Info(msg string, keyVals ...interface{}) {
 	z.Logger.Info().Fields(getLogFields(keyVals...)).Msg(msg)
 }
 
 // Error implements Tendermint's Logger interface and logs with level ERR. A set
 // of key/value tuples may be provided to add context to the log. The number of
 // tuples must be even and the key of the tuple must be a string.
-func (z ThornodeLogWrapper) Error(msg string, keyVals ...interface{}) {
+func (z TendermintLogWrapper) Error(msg string, keyVals ...interface{}) {
 	z.Logger.Error().Fields(getLogFields(keyVals...)).Msg(msg)
 }
 
 // Debug implements Tendermint's Logger interface and logs with level DEBUG. A set
 // of key/value tuples may be provided to add context to the log. The number of
 // tuples must be even and the key of the tuple must be a string.
-func (z ThornodeLogWrapper) Debug(msg string, keyVals ...interface{}) {
+func (z TendermintLogWrapper) Debug(msg string, keyVals ...interface{}) {
 	z.Logger.Debug().Fields(getLogFields(keyVals...)).Msg(msg)
 }
 
 // With returns a new wrapped logger with additional context provided by a set
 // of key/value tuples. The number of tuples must be even and the key of the
 // tuple must be a string.
-func (z ThornodeLogWrapper) With(keyVals ...interface{}) tmlog.Logger {
+func (z TendermintLogWrapper) With(keyVals ...interface{}) tmlog.Logger {
 	if len(keyVals)%2 != 0 {
-		return ThornodeLogWrapper{
+		return TendermintLogWrapper{
 			Logger:         z.Logger.With().Fields(getLogFields(keyVals...)).Logger(),
 			ExcludeModules: z.ExcludeModules,
 		}
@@ -61,14 +61,14 @@ func (z ThornodeLogWrapper) With(keyVals ...interface{}) tmlog.Logger {
 		}
 		for _, item := range z.ExcludeModules {
 			if strings.EqualFold(item, value) {
-				return ThornodeLogWrapper{
+				return TendermintLogWrapper{
 					Logger:         z.Logger.Level(zerolog.WarnLevel).With().Fields(getLogFields(keyVals...)).Logger(),
 					ExcludeModules: z.ExcludeModules,
 				}
 			}
 		}
 	}
-	return ThornodeLogWrapper{
+	return TendermintLogWrapper{
 		Logger:         z.Logger.With().Fields(getLogFields(keyVals...)).Logger(),
 		ExcludeModules: z.ExcludeModules,
 	}
