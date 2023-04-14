@@ -63,7 +63,7 @@ func NewConstantValue010() *ConstantVals {
 			TNSFeeOnSale:                       1000,             // fee for TNS sale in basis points
 			TNSFeePerBlock:                     20,               // per block cost for TNS, in cacao
 			PermittedSolvencyGap:               100,              // the setting is in basis points
-			ValidatorMaxRewardRatio:            1,                // the ratio to MinimumBondInRune at which validators stop receiving rewards proportional to their bond
+			ValidatorMaxRewardRatio:            1,                // the ratio to MinimumBondInCacao at which validators stop receiving rewards proportional to their bond
 			PoolDepthForYggFundingMin:          500_000_00000000, // the minimum pool depth in RUNE required for ygg funding
 			MaxNodeToChurnOutForLowVersion:     1,                // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                       10,               // The percentage for the Maya Fund when the gas is distribute

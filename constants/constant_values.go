@@ -140,7 +140,7 @@ var nameToString = map[ConstantName]string{
 	DoubleSignMaxAge:                   "DoubleSignMaxAge",
 	PauseBond:                          "PauseBond",
 	PauseUnbond:                        "PauseUnbond",
-	MinimumBondInCacao:                 "MinimumBondInRune",
+	MinimumBondInCacao:                 "MinimumBondInCacao",
 	MaxBondProviders:                   "MaxBondProviders",
 	FundMigrationInterval:              "FundMigrationInterval",
 	ArtificialRagnarokBlockHeight:      "ArtificialRagnarokBlockHeight",

@@ -259,7 +259,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	network, _ := keeper.GetNetwork(ctx)
 	network.BondRewardRune = cosmos.NewUint(common.One * 1000)
 	c.Assert(keeper.SetNetwork(ctx, network), IsNil)
-	keeper.SetMimir(ctx, "MinimumBondInRune", common.One*100000)
+	keeper.SetMimir(ctx, "MinimumBondInCacao", common.One*100000)
 
 	res, err = querier(ctx, path, abci.RequestQuery{})
 	c.Assert(err, IsNil)
@@ -562,7 +562,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	network, _ := s.k.GetNetwork(s.ctx)
 	network.BondRewardRune = cosmos.NewUint(common.One * 1000)
 	c.Assert(s.k.SetNetwork(s.ctx, network), IsNil)
-	s.k.SetMimir(s.ctx, "MinimumBondInRune", common.One*100000)
+	s.k.SetMimir(s.ctx, "MinimumBondInCacao", common.One*100000)
 
 	// Get first node
 	result, err = s.querier(s.ctx, []string{

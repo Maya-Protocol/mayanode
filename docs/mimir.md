@@ -53,7 +53,7 @@
 ## Node Management
 
 `MaximumBondInRune`: Sets an upper cap on how much a node can bond
-`MinimumBondInRune`: Sets a lower bound on bond for a node to be considered to be churned in
+`MinimumBondInCacao`: Sets a lower bound on bond for a node to be considered to be churned in
 
 ### Yggdrasil Management
 
