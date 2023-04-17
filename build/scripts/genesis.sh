@@ -50,26 +50,26 @@ if [ "$SEED" = "$(hostname)" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BTC.BTC" 8
       # 100K cacao of bond
-      add_account "$NODE_ADDRESS" cacao 1000000000
+      add_account "$NODE_ADDRESS" cacao 100000000000
       add_account "$NODE_ADDRESS" maya 8440000000
       add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000000 "$NODE_ADDRESS"
 
       # founders maya tokens
-      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 100000000
+      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 10000000000
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
 
       # local cluster accounts for genesis nodes
       CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
-      add_account "$CAT" cacao 300000000 # cat
+      add_account "$CAT" cacao 30000000000 # cat
       add_lp "BTC.BTC" "$CAT" "" 10000000000000 "$NODE_ADDRESS"
       DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
-      add_account "$DOG" cacao 100000000000000 # dog
+      add_account "$DOG" cacao 10000000000000000 # dog
       add_lp "BTC.BTC" "$DOG" "" 10000000000000 "$NODE_ADDRESS"
       FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
-      add_account "$FOX" cacao 3000000000 # fox
+      add_account "$FOX" cacao 300000000000 # fox
       add_lp "BTC.BTC" "$FOX" "" 10000000000000 "$NODE_ADDRESS"
       PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
-      add_account "$PIG" cacao 3000000000 # pig
+      add_account "$PIG" cacao 300000000000 # pig
       add_lp "BTC.BTC" "$PIG" "" 10000000000000 "$NODE_ADDRESS"
 
       add_mayaname itzamna 5256000 tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA

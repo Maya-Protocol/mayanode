@@ -8,7 +8,11 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-func (GasManagerTestSuiteV94) TestGasManagerV93(c *C) {
+type GasManagerTestSuiteV98 struct{}
+
+var _ = Suite(&GasManagerTestSuiteV98{})
+
+func (GasManagerTestSuiteV98) TestGasManagerV98(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.K
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -42,7 +46,7 @@ func (GasManagerTestSuiteV94) TestGasManagerV93(c *C) {
 	gasMgr.EndBlock(ctx, k, eventMgr)
 }
 
-func (GasManagerTestSuiteV94) TestGetFeeV98(c *C) {
+func (GasManagerTestSuiteV98) TestGetFeeV98(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -114,7 +118,7 @@ func (GasManagerTestSuiteV94) TestGetFeeV98(c *C) {
 	c.Assert(fee.Uint64(), Equals, uint64(150000000))
 }
 
-func (GasManagerTestSuiteV94) TestDifferentValidations(c *C) {
+func (GasManagerTestSuiteV98) TestDifferentValidations(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -149,7 +153,7 @@ func (GasManagerTestSuiteV94) TestDifferentValidations(c *C) {
 	gasMgr.EndBlock(ctx, helper, eventMgr)
 }
 
-func (GasManagerTestSuiteV94) TestGetMaxGas(c *C) {
+func (GasManagerTestSuiteV98) TestGetMaxGas(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	gasMgr := newGasMgrV98(constAccessor, k)
