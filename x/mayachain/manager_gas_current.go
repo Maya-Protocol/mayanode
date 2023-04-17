@@ -187,22 +187,30 @@ func (gm *GasMgrV103) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
 	}
 	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
-	if chain.Equals(common.BASEChain) || chain.Equals(common.THORChain) {
+	if chain.Equals(common.BASEChain) {
 		return transactionFee
 	}
-	networkFee, err := gm.keeper.GetNetworkFee(ctx, chain)
-	if err != nil {
-		ctx.Logger().Error("fail to get network fee", "error", err)
-		return transactionFee
+
+	if chain.Equals(common.THORChain) {
+		return cosmos.RoundToDecimal(
+			cosmos.NewUint(2_000000*3/2),
+			chain.GetGasAssetDecimal(),
+		)
+	} else {
+		networkFee, err := gm.keeper.GetNetworkFee(ctx, chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get network fee", "error", err)
+			return transactionFee
+		}
+		if err := networkFee.Valid(); err != nil {
+			ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
+			return transactionFee
+		}
+		return cosmos.RoundToDecimal(
+			cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
+			chain.GetGasAssetDecimal(),
+		)
 	}
-	if err := networkFee.Valid(); err != nil {
-		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
-		return transactionFee
-	}
-	return cosmos.RoundToDecimal(
-		cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
-		chain.GetGasAssetDecimal(),
-	)
 }
 
 // GetMaxGas will calculate the maximum gas fee a tx can use
