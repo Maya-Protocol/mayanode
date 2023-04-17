@@ -368,7 +368,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:gaia-daemon-8.0.1
+    image: registry.gitlab.com/thorchain/devops/node-launcher:gaia-daemon-7.0.3
     volumes:
       - "./mocknet:/mocknet"
       - "./mocknet/gaia/genesis.json:/root/.gaia/config/genesis.json"
@@ -492,7 +492,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/thorchain/devops/node-launcher:litecoin-daemon-0.21.1rc1 # 0.21.1rc1 is the version can be used with mocknet, 0.21.2 will fail with mocknet at block height 431
+    image: registry.gitlab.com/mayachain/devops/node-launcher:litecoin-daemon-0.21.1rc1 # 0.21.1rc1 is the version can be used with mocknet, 0.21.2 will fail with mocknet at block height 431
     restart: unless-stopped
     environment:
       RPC_PORT: "38443"
