@@ -565,7 +565,7 @@ class ThorchainState:
                               )
                               self.events.append(event)
                     if coin.amount > 0:
-                        if in_coin.is_btc() and code != 0:
+                        if code != 0 and in_coin.is_btc():
                             continue
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
@@ -1302,9 +1302,6 @@ class ThorchainState:
                 tx.memo,
                 id=Transaction.empty_id,
             )
-            swap_events.append(
-                Event("outbound", [{"in_tx_id": in_tx.id}, *out_tx.get_attributes()])
-            )
 
             # generate event for SWAP transaction
             event = Event(
@@ -1320,6 +1317,10 @@ class ThorchainState:
                 ],
             )
             swap_events.append(event)
+
+            swap_events.append(
+                Event("outbound", [{"in_tx_id": in_tx.id}, *out_tx.get_attributes()])
+            )
 
             # and we remove the gas on in_tx for the next event so we don't
             # have it twice
