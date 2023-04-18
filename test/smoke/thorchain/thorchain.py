@@ -1406,10 +1406,11 @@ class ThorchainState:
         )
         swap_events.append(event)
 
-        outbound = self.handle_fee(tx, out_txs, 0)
         # emit the events
         for e in swap_events:
             self.events.append(e)
+
+        outbound = self.handle_fee(tx, out_txs, 0)
         return outbound
 
     def swap(self, coin, asset):
