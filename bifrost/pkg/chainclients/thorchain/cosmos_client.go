@@ -595,7 +595,6 @@ func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
 // OnObservedTxIn update the signer cache (in case we haven't already)
 func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	m, err := memo.ParseMemo(common.LatestVersion, txIn.Memo)
-	c.logger.Info().Str("memo", m.String())
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return
