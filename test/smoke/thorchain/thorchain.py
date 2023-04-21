@@ -28,6 +28,9 @@ from chains.thorchain import Thorchain
 from tenacity import retry, stop_after_delay, wait_fixed
 
 RUNE = get_rune_asset()
+INIT_BTC_CACAO_BALANCE = 50000000005
+INIT_BTC_LP_UNITS = 50000000005
+
 SUBSCRIBE_BLOCK = {
     "jsonrpc": "2.0",
     "id": 0,
@@ -1052,7 +1055,7 @@ class ThorchainState:
         self.bch_estimate_size = 417
         self.ltc_estimate_size = 255
         self.doge_estimate_size = 417
-        if pool.lp_units == 0 and pool.synth_units() == 0:
+        if (pool.lp_units == 0 and pool.synth_units() == 0) or (pool.asset.is_btc() and pool.lp_units == INIT_BTC_LP_UNITS):
             self.btc_estimate_size = 188
         if pool.lp_units == 0 and pool.synth_units() == 0 and pool.synth_balance == 0:
             if pool.asset.is_bnb():

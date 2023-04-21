@@ -16,7 +16,7 @@ from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
 from chains.dogecoin import Dogecoin, MockDogecoin
 from chains.ethereum import Ethereum, MockEthereum
 from chains.thorchain import Thorchain, MockThorchain
-from thorchain.thorchain import ThorchainState, ThorchainClient
+from thorchain.thorchain import ThorchainState, ThorchainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
 from utils.common import Transaction, Coin, Asset, get_rune_asset
 from chains.aliases import aliases_bnb, get_alias
@@ -28,7 +28,6 @@ logging.basicConfig(
 )
 
 RUNE = get_rune_asset()
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -185,8 +184,8 @@ class Smoker:
         if RUNE.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
             poolBTC = self.thorchain_state.get_pool("BTC.BTC")
-            poolBTC.rune_balance = 50000000005
-            poolBTC.lp_units = 50000000005
+            poolBTC.rune_balance = INIT_BTC_CACAO_BALANCE
+            poolBTC.lp_units = INIT_BTC_LP_UNITS
             poolBTC.status = "Available"
             self.thorchain_state.set_pool(poolBTC)
 
