@@ -85,9 +85,9 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 	totalAmountOfMaya := k.GetTotalSupply(ctx, common.MayaNative)
 
 	// Check if we have a new mimir value
-	minMultiple, err := k.GetMimir(ctx, constants.MinRuneForMayaFundDist.String())
+	minMultiple, err := k.GetMimir(ctx, constants.MinCacaoForMayaFundDist.String())
 	if minMultiple < 0 || err != nil {
-		minMultiple = constAccessor.GetInt64Value(constants.MinRuneForMayaFundDist)
+		minMultiple = constAccessor.GetInt64Value(constants.MinCacaoForMayaFundDist)
 	}
 
 	// Distribute only if the amount of token is at least MinMultiple

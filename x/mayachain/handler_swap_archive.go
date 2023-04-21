@@ -39,9 +39,9 @@ func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 			}
 			totalLiquidityRUNE = totalLiquidityRUNE.Add(runeVal)
 		}
-		maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityRune.String())
+		maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityCacao.String())
 		if maximumLiquidityRune < 0 || err != nil {
-			maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityRune)
+			maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityCacao)
 		}
 		if maximumLiquidityRune > 0 {
 			if totalLiquidityRUNE.GT(cosmos.NewUint(uint64(maximumLiquidityRune))) {

@@ -55,6 +55,8 @@ func (smgr *StoreMgr) migrate(ctx cosmos.Context, i uint64) error {
 	switch i {
 	case 96:
 		migrateStoreV96(ctx, smgr.mgr)
+	case 102:
+		migrateStoreV102(ctx, smgr.mgr)
 	}
 
 	smgr.mgr.Keeper().SetStoreVersion(ctx, int64(i))

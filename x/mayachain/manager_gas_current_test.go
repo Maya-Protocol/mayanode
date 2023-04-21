@@ -9,9 +9,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type GasManagerTestSuiteV94 struct{}
+type GasManagerTestSuiteV103 struct{}
 
-var _ = Suite(&GasManagerTestSuiteV94{})
+var _ = Suite(&GasManagerTestSuiteV103{})
 
 type gasManagerTestHelper struct {
 	keeper.Keeper
@@ -26,22 +26,31 @@ func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
 	}
 }
 
-func (GasManagerTestSuiteV94) TestGetFeeV100(c *C) {
+func (GasManagerTestSuiteV103) TestGetFeeV103(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV98(constAccessor, k)
+	gasMgr := newGasMgrV103(constAccessor, k)
 	gasMgr.BeginBlock(mgr)
 	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	defaultTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
 	// when there is no network fee available, it should just get from the constants
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
-	fee = gasMgr.GetFee(ctx, common.THORChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	fee = gasMgr.GetFee(ctx, common.BASEChain, common.BaseAsset())
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+
+	// when chain is thorchain it should calc based on fixed 0.02 rune
 	fee = gasMgr.GetFee(ctx, common.THORChain, common.RUNEAsset)
-	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+	c.Assert(fee.Uint64(), Equals, uint64(6_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(6_000_000)))
+	c.Assert(k.SetPool(ctx, Pool{
+		BalanceCacao: cosmos.NewUint(10000 * common.One),
+		BalanceAsset: cosmos.NewUint(100 * common.One),
+		Asset:        common.RUNEAsset,
+		Status:       PoolAvailable,
+	}), IsNil)
+	fee = gasMgr.GetFee(ctx, common.THORChain, common.BaseAsset())
+	c.Assert(fee.Uint64(), Equals, uint64(6_00000000), Commentf("%d vs %d", fee.Uint64(), uint64(6_00000000)))
+	// bnb
 	networkFee := NewNetworkFee(common.BNBChain, 1, bnbSingleTxFee.Uint64())
 	c.Assert(k.SaveNetworkFee(ctx, common.BNBChain, networkFee), IsNil)
 	fee = gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
@@ -81,7 +90,7 @@ func (GasManagerTestSuiteV94) TestGetFeeV100(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	synthAssetFee := gasMgr.GetFee(ctx, common.BASEChain, sBTC)
-	c.Assert(synthAssetFee.Uint64(), Equals, uint64(400000))
+	c.Assert(synthAssetFee.Uint64(), Equals, uint64(400000000), Commentf("expected %d, got %d", 400000000, synthAssetFee.Uint64()))
 
 	// when MinimumL1OutboundFeeUSD set to something higher, it should override the network fee
 	busdAsset, err := common.NewAsset("BNB.BUSD-BD1")

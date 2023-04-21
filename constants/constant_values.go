@@ -17,7 +17,7 @@ const (
 	KillSwitchStart
 	KillSwitchDuration
 	PoolCycle
-	MinRunePoolDepth
+	MinCacaoPoolDepth
 	MaxAvailablePools
 	StagedPoolCost
 	MinimumNodesForYggdrasil
@@ -37,10 +37,10 @@ const (
 	DoubleSignMaxAge
 	PauseBond
 	PauseUnbond
-	MinimumBondInRune
+	MinimumBondInCacao
 	FundMigrationInterval
 	ArtificialRagnarokBlockHeight
-	MaximumLiquidityRune
+	MaximumLiquidityCacao
 	StrictBondLiquidityRatio
 	DefaultPoolStatus
 	MaxOutboundAttempts
@@ -81,7 +81,7 @@ const (
 	PoolDepthForYggFundingMin
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
-	MinRuneForMayaFundDist
+	MinCacaoForMayaFundDist
 	WithdrawLimitTier1
 	WithdrawLimitTier2
 	WithdrawLimitTier3
@@ -109,6 +109,9 @@ const (
 	MinimumPoolLiquidityFee
 	SubsidizeReserveMultiplier
 	LiquidityAuction
+	IncentiveCurveControl
+	FullImpLossProtectionBlocksTimes4
+	ZeroImpLossProtectionBlocks
 )
 
 var nameToString = map[ConstantName]string{
@@ -117,7 +120,7 @@ var nameToString = map[ConstantName]string{
 	OutboundTransactionFee:             "OutboundTransactionFee",
 	NativeTransactionFee:               "NativeTransactionFee",
 	PoolCycle:                          "PoolCycle",
-	MinRunePoolDepth:                   "MinRunePoolDepth",
+	MinCacaoPoolDepth:                  "MinRunePoolDepth", // Can't change the string value, because we would have to account for the version change when mimir is used
 	MaxAvailablePools:                  "MaxAvailablePools",
 	StagedPoolCost:                     "StagedPoolCost",
 	KillSwitchStart:                    "KillSwitchStart",
@@ -139,11 +142,11 @@ var nameToString = map[ConstantName]string{
 	DoubleSignMaxAge:                   "DoubleSignMaxAge",
 	PauseBond:                          "PauseBond",
 	PauseUnbond:                        "PauseUnbond",
-	MinimumBondInRune:                  "MinimumBondInRune",
+	MinimumBondInCacao:                 "MinimumBondInRune", // Can't change the string value, because we would have to account for the version change when mimir is used
 	MaxBondProviders:                   "MaxBondProviders",
 	FundMigrationInterval:              "FundMigrationInterval",
 	ArtificialRagnarokBlockHeight:      "ArtificialRagnarokBlockHeight",
-	MaximumLiquidityRune:               "MaximumLiquidityRune",
+	MaximumLiquidityCacao:              "MaximumLiquidityRune", // Can't change the string value, because we would have to account for the version change when mimir is used
 	StrictBondLiquidityRatio:           "StrictBondLiquidityRatio",
 	DefaultPoolStatus:                  "DefaultPoolStatus",
 	MaxOutboundAttempts:                "MaxOutboundAttempts",
@@ -183,7 +186,7 @@ var nameToString = map[ConstantName]string{
 	PoolDepthForYggFundingMin:          "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion:     "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                       "MayaFundPerc",
-	MinRuneForMayaFundDist:             "MinRuneForMayaFundDist",
+	MinCacaoForMayaFundDist:            "MinRuneForMayaFundDist", // Can't change the string value, because we would have to account for the version change when mimir is used
 	WithdrawLimitTier1:                 "WithdrawLimitTier1",
 	WithdrawLimitTier2:                 "WithdrawLimitTier2",
 	WithdrawLimitTier3:                 "WithdrawLimitTier3",
@@ -211,6 +214,9 @@ var nameToString = map[ConstantName]string{
 	MinimumPoolLiquidityFee:            "MinimumPoolLiquidityFee",
 	SubsidizeReserveMultiplier:         "SubsidizeReserveMultiplier",
 	LiquidityAuction:                   "LiquidityAuction",
+	IncentiveCurveControl:              "IncentiveCurveControl",
+	FullImpLossProtectionBlocksTimes4:  "FullImpLossProtectionBlocksTimes4",
+	ZeroImpLossProtectionBlocks:        "ZeroImpLossProtectionBlocks",
 }
 
 // String implement fmt.stringer
@@ -232,8 +238,12 @@ type ConstantValues interface {
 
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
-	if ver.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case ver.GTE(semver.MustParse("1.102.0")):
+		return NewConstantValue102()
+	case ver.GTE(semver.MustParse("0.1.0")):
 		return NewConstantValue010()
+	default:
+		return nil
 	}
-	return nil
 }

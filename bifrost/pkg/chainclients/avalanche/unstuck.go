@@ -9,6 +9,7 @@ import (
 	"github.com/ethereum/go-ethereum"
 	ecommon "github.com/ethereum/go-ethereum/common"
 	ecore "github.com/ethereum/go-ethereum/core"
+	"github.com/ethereum/go-ethereum/core/txpool"
 	etypes "github.com/ethereum/go-ethereum/core/types"
 
 	evmtypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
@@ -132,7 +133,7 @@ func (c *AvalancheClient) unstuckTx(vaultPubKey, hash string) error {
 	err = c.avaxScanner.ethClient.SendTransaction(ctx, broadcastTx)
 	if err != nil {
 		switch err.Error() {
-		case ecore.ErrAlreadyKnown.Error():
+		case txpool.ErrAlreadyKnown.Error():
 			break
 		case ecore.ErrNonceTooLow.Error():
 			break

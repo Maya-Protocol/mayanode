@@ -111,9 +111,9 @@ func (h TssHandler) validateSigner(ctx cosmos.Context, signer cosmos.AccAddress)
 		return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
 	}
 	// ensure we have enough rune
-	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInRune.String())
+	minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInCacao.String())
 	if minBond < 0 || err != nil {
-		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
+		minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInCacao)
 	}
 	if nodeSignerBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return fmt.Errorf("signer doesn't have enough rune")
@@ -127,8 +127,9 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	switch {
 	case version.GTE(semver.MustParse("1.93.0")):
 		return h.handleV93(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
 func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {

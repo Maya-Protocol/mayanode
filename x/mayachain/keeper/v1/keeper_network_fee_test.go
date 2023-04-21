@@ -34,7 +34,7 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
 	// Mint MayaFund
-	FundModule(c, ctx, k, MayaFund, 1)
+	FundModule(c, ctx, k, MayaFund, 100)
 
 	// Set Account for TestDistributeMayaFund
 	addr1 := GetRandomBech32Addr()
@@ -43,8 +43,8 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 	acc2 := k.accountKeeper.NewAccountWithAddress(ctx, addr2)
 
 	// In/Out values
-	amtAcc1 := (uint64)(75000000)
-	amtAcc2 := (uint64)(25000000)
+	amtAcc1 := (uint64)(7500000000)
+	amtAcc2 := (uint64)(2500000000)
 
 	// Add maya token to accounts -> acc1 = 75%, acc2 = 25%
 	FundAccountMayaToken(c, ctx, k, acc1.GetAddress(), amtAcc1)
@@ -79,9 +79,9 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 	}
 
 	// In/Out values
-	inAmt2 := (uint64)(987654300)
-	amt2Acc1 := (uint64)(675000000)
-	amt2Acc2 := (uint64)(225000000)
+	inAmt2 := (uint64)(98765430000)
+	amt2Acc1 := (uint64)(67500000000)
+	amt2Acc2 := (uint64)(22500000000)
 	outAmt2 := inAmt2 - (amt2Acc1 + amt2Acc2)
 
 	// Mint MayaFund

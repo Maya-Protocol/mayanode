@@ -139,6 +139,16 @@ func (h DonateHandler) handleV101(ctx cosmos.Context, msg MsgDonate) error {
 }
 
 func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate, pool types.Pool) error {
+	version := h.mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.102.0")):
+		return h.addLiquidityFromDonateV102(ctx, msg, pool)
+	default:
+		return h.addLiquidityFromDonateV1(ctx, msg, pool)
+	}
+}
+
+func (h DonateHandler) addLiquidityFromDonateV102(ctx cosmos.Context, msg MsgDonate, pool types.Pool) error {
 	iterator := h.mgr.Keeper().GetLiquidityProviderIterator(ctx, msg.Asset)
 	defer iterator.Close()
 
@@ -214,6 +224,7 @@ func (h DonateHandler) addLiquidityFromDonate(ctx cosmos.Context, msg MsgDonate,
 		d.lp.AssetDepositValue = common.GetSafeShare(d.claim, msg.CacaoAmount, totalPendingAsset)
 		d.lp.PendingAsset = cosmos.ZeroUint()
 		d.lp.PendingTxID = ""
+		d.lp.LastAddHeight = ctx.BlockHeight()
 		h.mgr.Keeper().SetLiquidityProvider(ctx, d.lp)
 
 		runeClaimed = runeClaimed.Add(d.claim)

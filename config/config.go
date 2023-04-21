@@ -251,7 +251,7 @@ func Init() {
 	))
 	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.block_scanner.start_block_height",
-		"THOR_START_BLOCK_HEIGHT",
+		"GAIA_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
 		"bifrost.chains.THOR.cosmos_grpc_host",
@@ -268,6 +268,10 @@ func Init() {
 	assert(viper.BindEnv(
 		"bifrost.chains.THOR.block_scanner.cosmos_grpc_tls",
 		"THOR_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.start_block_height",
+		"THOR_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv("bifrost.chains.GAIA.disabled", "GAIA_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
@@ -617,7 +621,7 @@ type BifrostTSSConfiguration struct {
 func (c BifrostTSSConfiguration) GetBootstrapPeers() ([]maddr.Multiaddr, error) {
 	var addrs []maddr.Multiaddr
 
-	for _, ip := range c.BootstrapPeers {
+	for _, ip := range resolveAddrs(c.BootstrapPeers) {
 		if len(ip) == 0 {
 			continue
 		}

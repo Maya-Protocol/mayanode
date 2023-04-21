@@ -64,7 +64,7 @@ var (
 	StoreTypeTransient           = sdk.StoreTypeTransient
 	StoreTypeIAVL                = sdk.StoreTypeIAVL
 	NewContext                   = sdk.NewContext
-
+	NewUintFromString            = sdk.NewUintFromString
 	// nolint
 	GetPubKeyFromBech32 = legacybech32.UnmarshalPubKey
 	// nolint

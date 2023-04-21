@@ -75,6 +75,9 @@ var (
 	QueryTssMetrics               = Query{Key: "tss_metric", EndpointTemplate: "/%s/metrics"}
 	QueryMAYAName                 = Query{Key: "mayaname", EndpointTemplate: "/%s/mayaname/{%s}"}
 	QueryLiquidityAuctionTier     = Query{Key: "la_tier", EndpointTemplate: "/%s/liquidity_auction_tier/{%s}/{%s}"}
+	QueryQuoteSwap                = Query{Key: "quoteswap", EndpointTemplate: "/%s/quote/swap"}
+	QueryQuoteSaverDeposit        = Query{Key: "quotesaverdeposit", EndpointTemplate: "/%s/quote/saver/deposit"}
+	QueryQuoteSaverWithdraw       = Query{Key: "quotesaverwithdraw", EndpointTemplate: "/%s/quote/saver/withdraw"}
 )
 
 // Queries all queries
@@ -121,4 +124,7 @@ var Queries = []Query{
 	QueryTssKeygenMetrics,
 	QueryMAYAName,
 	QueryLiquidityAuctionTier,
+	QueryQuoteSwap,
+	QueryQuoteSaverDeposit,
+	QueryQuoteSaverWithdraw,
 }

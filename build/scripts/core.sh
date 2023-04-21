@@ -140,7 +140,6 @@ add_account() {
   fi
 }
 
-
 add_lp() {
   ASSET=$1
   RUNE_ADDRESS=$2
@@ -217,8 +216,7 @@ add_mayaname() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
-
-# inits a thorchain with a comman separate list of usernames
+# inits a thorchain with a command separate list of usernames
 init_chain() {
   OLD_IFS=IFS
   IFS=","
@@ -246,7 +244,9 @@ set_avax_contract() {
 
 fetch_genesis() {
   echo "Fetching genesis from $1:$PORT_RPC"
-  until curl -s "$1:$PORT_RPC" &>/dev/null; do
+  until
+    curl -s "$1:$PORT_RPC" 1>/dev/null 2>&1
+  do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/genesis" | jq .result.genesis >~/.mayanode/config/genesis.json
@@ -264,7 +264,9 @@ fetch_genesis_from_seeds() {
 }
 
 fetch_node_id() {
-  until curl -s "$1:$PORT_RPC" &>/dev/null; do
+  until
+    curl -s "$1:$PORT_RPC" 1>/dev/null 2>&1
+  do
     sleep 3
   done
   curl -s "$1:$PORT_RPC/status" | jq -r .result.node_info.id
@@ -300,7 +302,7 @@ create_thor_user() {
   SIGNER_SEED_PHRASE="$3"
 
   echo "Checking if MAYANode Thor '$SIGNER_NAME' account exists"
-  echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" --keyring-backend file &>/dev/null
+  echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" --keyring-backend file 1>/dev/null 2>&1
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
     echo "Creating MAYANode Thor '$SIGNER_NAME' account"

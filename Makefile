@@ -41,7 +41,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:987fa5e6f92caefa1ea928e1fbb32077f08e1f695a9e0f0df655d55e2d52f424 \
+		registry.gitlab.com/mayachain/mayanode:builder-v4@sha256:121369778ff891e34a750876306d4ce89f5069d13959aa39a0186d54f584ed1a \
 		make protob
 
 smoke-protob:
@@ -58,7 +58,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v3@sha256:987fa5e6f92caefa1ea928e1fbb32077f08e1f695a9e0f0df655d55e2d52f424 \
+		registry.gitlab.com/mayachain/mayanode:builder-v4@sha256:121369778ff891e34a750876306d4ce89f5069d13959aa39a0186d54f584ed1a \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):
@@ -143,7 +143,7 @@ docker-gitlab-push:
 	docker push registry.gitlab.com/mayachain/mayanode:${GITREF}
 
 docker-gitlab-build:
-	docker buildx build -f build/docker/Dockerfile \
+	docker build -f build/docker/Dockerfile \
 		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/mayanode ${BRANCH} $(shell cat version)) \
 		-t registry.gitlab.com/mayachain/mayanode:${GITREF} --build-arg TAG=${BUILDTAG} .
 

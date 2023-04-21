@@ -12,9 +12,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// withdrawV91 all the asset
+// withdrawV102 all the asset
 // it returns runeAmt,assetAmount,protectionRuneAmt,units, lastWithdraw,err
-func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+func withdrawV102(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	if err := validateWithdrawV1(ctx, mgr.Keeper(), msg); err != nil {
 		ctx.Logger().Error("msg withdraw fail validation", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
@@ -35,7 +35,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 
 	}
 
-	poolRune := pool.BalanceCacao
+	poolCacao := pool.BalanceCacao
 	poolAsset := pool.BalanceAsset
 	originalLiquidityProviderUnits := lp.Units
 	fLiquidityProviderUnit := lp.Units
@@ -71,7 +71,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawWithin24Hours
 	}
 
-	ctx.Logger().Info("pool before withdraw", "pool units", pool.GetPoolUnits(), "balance RUNE", poolRune, "balance asset", poolAsset)
+	ctx.Logger().Info("pool before withdraw", "pool units", pool.GetPoolUnits(), "balance RUNE", poolCacao, "balance asset", poolAsset)
 	ctx.Logger().Info("liquidity provider before withdraw", "liquidity provider unit", fLiquidityProviderUnit)
 
 	pauseAsym, _ := mgr.Keeper().GetMimir(ctx, fmt.Sprintf("PauseAsymWithdrawal-%s", pool.Asset.GetChain()))
@@ -101,34 +101,33 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		if lastAddHeight < pool.StatusSince {
 			lastAddHeight = pool.StatusSince
 		}
-		protectionBasisPoints := calcImpLossProtectionAmtV1(ctx, lastAddHeight, fullProtectionLine)
-		implProtectionCacaoAmount, depositValue, redeemValue := calcImpLossV91(lp, msg.BasisPoints, protectionBasisPoints, pool)
+		implProtectionCacaoAmount, depositValue, redeemValue := calcImpLossV102(ctx, mgr, lastAddHeight, lp, msg.BasisPoints, fullProtectionLine, pool)
 		ctx.Logger().Info("imp loss calculation", "deposit value", depositValue, "redeem value", redeemValue, "protection", implProtectionCacaoAmount)
 		if !implProtectionCacaoAmount.IsZero() {
 			protectionCacaoAmount = implProtectionCacaoAmount
-			_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolRune, poolAsset, implProtectionCacaoAmount, cosmos.ZeroUint())
+			_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolCacao, poolAsset, implProtectionCacaoAmount, cosmos.ZeroUint())
 			if err != nil {
 				return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
 			}
 			ctx.Logger().Info("liquidity provider granted imp loss protection", "extra provider units", extraUnits, "extra rune", implProtectionCacaoAmount)
-			poolRune = poolRune.Add(implProtectionCacaoAmount)
+			poolCacao = poolCacao.Add(implProtectionCacaoAmount)
 			fLiquidityProviderUnit = fLiquidityProviderUnit.Add(extraUnits)
 			pool.LPUnits = pool.LPUnits.Add(extraUnits)
 		}
 	}
 
-	var withdrawRune, withDrawAsset, unitAfter cosmos.Uint
+	var withdrawCacao, withDrawAsset, unitAfter cosmos.Uint
 	if pool.Asset.IsVaultAsset() {
-		withdrawRune, withDrawAsset, unitAfter = calculateVaultWithdrawV1(pool.GetPoolUnits(), poolAsset, originalLiquidityProviderUnits, msg.BasisPoints)
+		withdrawCacao, withDrawAsset, unitAfter = calculateVaultWithdrawV1(pool.GetPoolUnits(), poolAsset, originalLiquidityProviderUnits, msg.BasisPoints)
 	} else {
-		withdrawRune, withDrawAsset, unitAfter, err = calculateWithdrawV91(pool.GetPoolUnits(), poolRune, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
+		withdrawCacao, withDrawAsset, unitAfter, err = calculateWithdrawV102(pool.GetPoolUnits(), poolCacao, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
 		if err != nil {
 			ctx.Logger().Error("fail to withdraw", "error", err)
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail
 		}
 	}
 	if !pool.Asset.IsVaultAsset() {
-		if (withdrawRune.Equal(poolRune) && !withDrawAsset.Equal(poolAsset)) || (!withdrawRune.Equal(poolRune) && withDrawAsset.Equal(poolAsset)) {
+		if (withdrawCacao.Equal(poolCacao) && !withDrawAsset.Equal(poolAsset)) || (!withdrawCacao.Equal(poolCacao) && withDrawAsset.Equal(poolAsset)) {
 			ctx.Logger().Error("fail to withdraw: cannot withdraw 100% of only one side of the pool")
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail
 		}
@@ -167,10 +166,10 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		}
 	}
 
-	ctx.Logger().Info("client withdraw", "RUNE", withdrawRune, "asset", withDrawAsset, "units left", unitAfter)
+	ctx.Logger().Info("client withdraw", "RUNE", withdrawCacao, "asset", withDrawAsset, "units left", unitAfter)
 	// update pool
 	pool.LPUnits = common.SafeSub(pool.LPUnits, common.SafeSub(fLiquidityProviderUnit, unitAfter))
-	pool.BalanceCacao = common.SafeSub(poolRune, withdrawRune)
+	pool.BalanceCacao = common.SafeSub(poolCacao, withdrawCacao)
 	pool.BalanceAsset = common.SafeSub(poolAsset, withDrawAsset)
 
 	ctx.Logger().Info("pool after withdraw", "pool unit", pool.GetPoolUnits(), "balance RUNE", pool.BalanceCacao, "balance asset", pool.BalanceAsset)
@@ -214,7 +213,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), ErrInternal(err, "fail to move imp loss protection rune from the reserve to asgard")
 		}
 	}
-	return withdrawRune, withDrawAsset, protectionCacaoAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
+	return withdrawCacao, withDrawAsset, protectionCacaoAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
 }
 
 func validateWithdrawV1(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdrawLiquidity) error {
@@ -251,7 +250,7 @@ func calculateVaultWithdrawV1(vaultUnits, assetAmt, lpUnits, withdrawBasisPoints
 	return cosmos.ZeroUint(), withdrawAsset, unitAfter
 }
 
-func calculateWithdrawV91(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+func calculateWithdrawV102(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	if poolUnits.IsZero() {
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("poolUnits can't be zero")
 	}
@@ -282,8 +281,8 @@ func calculateWithdrawV91(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, w
 	return cosmos.ZeroUint(), calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolAsset), unitAfter, nil
 }
 
-// calcImpLossV91 if there needs to add some imp loss protection, in rune
-func calcImpLossV91(lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, protectionBasisPoints int64, pool Pool) (cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+// calcImpLossV102 if there needs to add some imp loss protection, in rune
+func calcImpLossV102(ctx sdk.Context, mgr Manager, lastAddHeight int64, lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, fullProtectionLine int64, pool Pool) (cosmos.Uint, cosmos.Uint, cosmos.Uint) {
 	/*
 		A0 = assetDepositValue; R0 = runeDepositValue;
 
@@ -308,21 +307,55 @@ func calcImpLossV91(lp LiquidityProvider, withdrawBasisPoints cosmos.Uint, prote
 	// taking withdrawBasisPoints, calculate how much of the coverage the user should receives
 	coverage = common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(10000), coverage)
 
+	/* Check current ratio vs the one when add was done. If current is bigger, meaning:
+		        ASSET decreases in price relative to CACAO
+						              OR
+		        CACAO increases in price relative to ASSET
+	   the fullProtectionLine is multiply by 4 so it goes from 100 to 400 days
+	*/
+	prevAssetDec := cosmos.NewDec(A0.BigInt().Int64())
+	prevCACAODec := cosmos.NewDec(R0.BigInt().Int64())
+	currentAssetDec := cosmos.NewDec(A1.BigInt().Int64())
+	currentCACAODec := cosmos.NewDec(R1.BigInt().Int64())
+
+	if prevAssetDec.IsZero() || currentAssetDec.IsZero() {
+		ctx.Logger().Info("calcImpLossV102: prevAssetInt or currentAssetInt is zero")
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint()
+	}
+
+	prevRatio := prevCACAODec.Quo(prevAssetDec)
+	currRatio := currentCACAODec.Quo(currentAssetDec)
+
+	if currRatio.LTE(prevRatio) {
+		fullProtectionLineTimes4, err := mgr.Keeper().GetMimir(ctx, constants.FullImpLossProtectionBlocksTimes4.String())
+		if err != nil || fullProtectionLineTimes4 < 0 {
+			fullProtectionLineTimes4 = mgr.GetConstants().GetInt64Value(constants.FullImpLossProtectionBlocksTimes4)
+		}
+		fullProtectionLine = fullProtectionLineTimes4
+	}
+
+	protectionBasisPoints := calcImpLossProtectionAmtV2(ctx, mgr, lastAddHeight, fullProtectionLine)
+
 	// taking protection basis points, calculate how much of the coverage the user actually receives
 	result := coverage.MulUint64(uint64(protectionBasisPoints)).QuoUint64(10000)
 	return result, depositValue, redeemValue
 }
 
 // calculate percentage (in basis points) of the amount of impermanent loss protection
-func calcImpLossProtectionAmtV1(ctx cosmos.Context, lastDepositHeight, target int64) int64 {
+func calcImpLossProtectionAmtV2(ctx cosmos.Context, mgr Manager, lastDepositHeight, target int64) int64 {
 	age := ctx.BlockHeight() - lastDepositHeight
-	if age < 17280 { // set minimum age to 1 day (17280 blocks)
+	zeroILPBlocks, err := mgr.Keeper().GetMimir(ctx, constants.ZeroImpLossProtectionBlocks.String())
+	if err != nil || zeroILPBlocks < 0 {
+		zeroILPBlocks = mgr.GetConstants().GetInt64Value(constants.ZeroImpLossProtectionBlocks)
+	}
+
+	if age < zeroILPBlocks { // set minimum age to ZeroImpLossProtectionBlocks
 		return 0
 	}
 	if age >= target {
 		return 10000
 	}
-	return (age * 10000) / target
+	return ((age - zeroILPBlocks) * 10000) / (target - zeroILPBlocks)
 }
 
 func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidity, cv constants.ConstantValues, lp types.LiquidityProvider) (types.LiquidityProvider, error) {
@@ -362,11 +395,6 @@ func checkWithdrawLimit(ctx cosmos.Context, mgr Manager, msg MsgWithdrawLiquidit
 	}
 
 	return lp, nil
-}
-
-func getUintFromString(input string) cosmos.Uint {
-	result, _ := cosmos.ParseUint(input)
-	return result
 }
 
 func assetToWithdrawV89(msg MsgWithdrawLiquidity, lp LiquidityProvider, pauseAsym int64) common.Asset {

@@ -88,9 +88,9 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	na := nodeAccs[ctx.BlockHeight()%int64(len(nodeAccs))]
 
 	// check that we have enough bond
-	minBond, err := ymgr.keeper.GetMimir(ctx, constants.MinimumBondInRune.String())
+	minBond, err := ymgr.keeper.GetMimir(ctx, constants.MinimumBondInCacao.String())
 	if minBond < 0 || err != nil {
-		minBond = mgr.GetConstants().GetInt64Value(constants.MinimumBondInRune)
+		minBond = mgr.GetConstants().GetInt64Value(constants.MinimumBondInCacao)
 	}
 
 	naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)

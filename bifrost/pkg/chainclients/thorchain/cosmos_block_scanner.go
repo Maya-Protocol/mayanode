@@ -52,7 +52,7 @@ const (
 	GasPriceResolution = uint64(100000000) // rune per gas unit
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
-	GasLimit = 2000000
+	GasLimit = 4000000
 
 	// GasCacheTransactions is the number of transactions over which we compute an average
 	// (mean) gas price to use for outbound transactions. Note that only transactions

@@ -216,7 +216,9 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	msg.AssetAmount = cosmos.NewUint(100 * common.One)
 
 	_, err = addHandler.Run(ctx, msg)
+	c.Assert(err, IsNil)
 	pol, err := mgr.Keeper().GetPOL(ctx)
+	c.Assert(err, IsNil)
 	midLiquidityPool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	c.Assert(midLiquidityPool.PendingInboundAsset.String(), Equals, "10000000000")
@@ -233,6 +235,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler(c *C) {
 	msg.AssetAmount = cosmos.NewUint(100 * common.One)
 
 	_, err = addHandler.Run(ctx, msg)
+	c.Assert(err, IsNil)
 	midLiquidityPool, err = mgr.Keeper().GetPool(ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
 	c.Check(pol.CacaoDeposited.Uint64(), Equals, uint64(100*common.One))
@@ -278,7 +281,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNe
 		"add:BNB",
 	)
 	mgr.constAccessor = constants.NewDummyConstants(map[constants.ConstantName]int64{
-		constants.MaximumLiquidityRune: 600_000_00000000,
+		constants.MaximumLiquidityCacao: 600_000_00000000,
 	}, map[constants.ConstantName]bool{
 		constants.StrictBondLiquidityRatio: true,
 	}, map[constants.ConstantName]string{})
@@ -382,7 +385,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 		},
 	}
 	constAccessor := constants.NewDummyConstants(map[constants.ConstantName]int64{
-		constants.MaximumLiquidityRune: 600_000_00000000,
+		constants.MaximumLiquidityCacao: 600_000_00000000,
 	}, map[constants.ConstantName]bool{
 		constants.StrictBondLiquidityRatio: true,
 	}, map[constants.ConstantName]string{})
@@ -984,6 +987,7 @@ func (HandlerAddLiquiditySuite) TestLiquidityNodeValidate(c *C) {
 
 	// genesis node shouldn't be able to add
 	genesis, err := cosmos.AccAddressFromBech32(GenesisNodes[0])
+	c.Assert(err, IsNil)
 	lp.NodeBondAddress = genesis
 	mgr.Keeper().SetLiquidityProvider(ctx, lp)
 
