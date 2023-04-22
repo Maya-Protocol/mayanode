@@ -4,6 +4,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/cosmos/cosmos-sdk/client"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
@@ -19,6 +20,8 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 )
+
+const defaultMaxMsgSize = 1024 * 1024 * 1024 // 1GB
 
 // buildUnsigned takes a MsgSend and other parameters and returns a txBuilder
 // It can be used to simulateTx or as the input to signMsg before BraodcastTx
@@ -92,6 +95,20 @@ func fromThorchainToCosmos(coin common.Coin) (cosmos.Coin, error) {
 	return cosmos.NewCoin(asset.CosmosDenom, ctypes.NewIntFromBigInt(amount)), nil
 }
 
+func parseEnvMaxMsgSize(envVar string) (int, error) {
+	maxMsgSizeEnv := os.Getenv(envVar)
+	if maxMsgSizeEnv == "" {
+		return defaultMaxMsgSize, nil
+	}
+
+	parsed, err := strconv.Atoi(maxMsgSizeEnv)
+	if err != nil {
+		return defaultMaxMsgSize, err
+	}
+
+	return parsed, nil
+}
+
 // Bifrost only supports an "RPCHost" in its configuration.
 // We also need to access GRPC for Cosmos chains
 func getGRPCConn(host string, tls bool) (*grpc.ClientConn, error) {
@@ -107,7 +124,12 @@ func getGRPCConn(host string, tls bool) (*grpc.ClientConn, error) {
 		creds = insecure.NewCredentials()
 	}
 
-	return grpc.Dial(host, grpc.WithTransportCredentials(creds))
+	maxMsgSize, err := parseEnvMaxMsgSize("THOR_GRPC_MAX_MSG_SIZE")
+	if err != nil {
+		return &grpc.ClientConn{}, fmt.Errorf("unable to parse THOR_GRPC_MAX_MSG_SIZE: %w", err)
+	}
+
+	return grpc.Dial(host, grpc.WithTransportCredentials(creds), grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(maxMsgSize)))
 }
 
 func unmarshalJSONToPb(filePath string, msg proto.Message) error {
