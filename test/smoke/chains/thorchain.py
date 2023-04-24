@@ -135,7 +135,7 @@ class MockThorchain(HttpClient):
             if not isinstance(txn.coins, list):
                 txn.coins = [txn.coins]
             wallet = self.wallets[txn.from_address]
-            txn.gas = [Coin("MAYA.CACAO", 2000000)]
+            txn.gas = [Coin("MAYA.CACAO", 2000000000)]
             if txn.from_address in get_aliases():
                 txn.from_address = get_alias_address(txn.chain, txn.from_address)
             if txn.to_address in get_aliases():

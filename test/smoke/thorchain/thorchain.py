@@ -200,7 +200,7 @@ class ThorchainState:
     A complete implementation of the thorchain logic/behavior
     """
 
-    rune_fee = 2000000
+    rune_fee = 2000000000
     synth_multiplier = 2
 
     def __init__(self):
@@ -468,7 +468,6 @@ class ThorchainState:
                             asset_fee = pool.get_rune_in_asset(rune_fee)
                         if coin.amount <= asset_fee:
                             asset_fee = coin.amount
-
                         rune_fee = pool.get_rune_disbursement_for_asset_add(asset_fee)
                         if rune_fee > pool.rune_balance:
                             rune_fee = pool.rune_balance
@@ -618,13 +617,14 @@ class ThorchainState:
             lp_split = int(round(system_income / factor))
 
         xD = self.total_bonded / total_provided_liquidity
+        rewards_liquidity = int(self._total_liquidity() * 0.8)
         if xD <= 0.75:
-          bond_reward = self._total_liquidity()
+          bond_reward = rewards_liquidity
         else:
           yD = 1 / xD
           partD = yD * 4
-          bond_reward = partD * self._total_liquidity()
-
+          bond_reward = partD * rewards_liquidity
+        
         # calculate if we need to move liquidity from the pools to the bonders,
         # or move bond rewards to the pools
         pool_reward = 0
