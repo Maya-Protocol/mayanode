@@ -484,7 +484,7 @@ class ThorchainState:
                         self.set_pool(pool)
 
                         coin.amount -= asset_fee
-                        if coin.asset.is_btc() and not asset_fee == 0:
+                        if coin.asset.is_btc() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
                             gap = int(asset_fee / 2) - self.btc_estimate_size * int(
                                 self.btc_tx_rate * 3 / 2
@@ -494,7 +494,7 @@ class ThorchainState:
                             else:
                                 tx.gas = tx.max_gas
 
-                        if coin.asset.is_bch() and not asset_fee == 0:
+                        if coin.asset.is_bch() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
                             gap = int(asset_fee / 2) - self.bch_estimate_size * int(
                                 self.bch_tx_rate * 3 / 2
@@ -504,7 +504,7 @@ class ThorchainState:
                             else:
                                 tx.gas = tx.max_gas
 
-                        if coin.asset.is_ltc() and not asset_fee == 0:
+                        if coin.asset.is_ltc() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
                             gap = int(asset_fee / 2) - self.ltc_estimate_size * int(
                                 self.ltc_tx_rate * 3 / 2
@@ -514,7 +514,7 @@ class ThorchainState:
                             else:
                                 tx.gas = tx.max_gas
 
-                        if coin.asset.is_doge() and not asset_fee == 0:
+                        if coin.asset.is_doge() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
                             gap = int(asset_fee / 2) - self.doge_estimate_size * int(
                                 self.doge_tx_rate * 3 / 2
@@ -524,7 +524,7 @@ class ThorchainState:
                             else:
                                 tx.gas = tx.max_gas
 
-                        if coin.asset.is_gaia() and not asset_fee == 0:
+                        if coin.asset.is_gaia() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             asset_fee = int(asset_fee / 100) * 100
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
 
@@ -617,7 +617,18 @@ class ThorchainState:
             lp_split = int(round(system_income / factor))
 
         xD = self.total_bonded / total_provided_liquidity
-        rewards_liquidity = int(self._total_liquidity() * 0.8)
+        part = float(1000)
+        total = float(10000)
+        allocation = float(self._total_liquidity())
+        ten_perc_liquidity = allocation/(total/part)
+        round_down = 0
+
+        # Round down decimals
+        if (ten_perc_liquidity % 1) >= 0.6:
+            round_down = 1
+            
+        ten_perc_liquidity = int(ten_perc_liquidity) + round_down
+        rewards_liquidity = self._total_liquidity() - int(ten_perc_liquidity * 2)
         if xD <= 0.75:
           bond_reward = rewards_liquidity
         else:
