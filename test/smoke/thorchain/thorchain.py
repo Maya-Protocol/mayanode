@@ -550,9 +550,8 @@ class ThorchainState:
                                 ]
 
                         for in_coin in in_tx.coins:
-                          if not in_coin.is_cacao() and in_coin.amount == 0:
+                          if not in_coin.is_cacao() and in_coin.amount == 0 and code != 0 and not in_coin.asset.is_btc():
                             pool.add(rune_fee, 0)
-                            continue
                           elif rune_fee > 0 or asset_fee > 0:
                               if in_coin.is_btc() and code != 0:
                                   continue
