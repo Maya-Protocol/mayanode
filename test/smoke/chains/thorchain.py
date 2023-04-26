@@ -177,15 +177,15 @@ class Thorchain(GenericChain):
 
         # seeding the users, these seeds are established in build/scripts/genesis.sh
         acct = Account("tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9")
-        acct.add(Coin(self.coin, 5000000000000))
+        acct.add(Coin(self.coin, 500000000000000))
         self.set_account(acct)
 
         acct = Account("tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw")
-        acct.add(Coin(self.coin, 25000000000100))
+        acct.add(Coin(self.coin, 2500000000000100))
         self.set_account(acct)
 
         acct = Account("tmaya1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsk2n26")
-        acct.add(Coin(self.coin, 5090000000000))
+        acct.add(Coin(self.coin, 509000000000000))
         self.set_account(acct)
 
     @classmethod
