@@ -623,7 +623,7 @@ class ThorchainState:
         round_down = 0
 
         # Round down decimals
-        if (ten_perc_liquidity % 1) >= 0.6:
+        if (ten_perc_liquidity % 1) >= 0.55:
             round_down = 1
             
         ten_perc_liquidity = int(ten_perc_liquidity) + round_down
