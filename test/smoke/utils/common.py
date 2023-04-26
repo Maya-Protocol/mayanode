@@ -61,6 +61,10 @@ def get_diff(current, previous):
     except ZeroDivisionError:
         return float("inf")
 
+def round_up(in_value, thshold):
+  if (in_value % 1) >= thshold:
+    return int(in_value + 1)
+  return int(in_value)
 
 class HttpClient:
     """

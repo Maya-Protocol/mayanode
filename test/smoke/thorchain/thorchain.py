@@ -14,6 +14,7 @@ from utils.common import (
     HttpClient,
     Jsonable,
     get_rune_asset,
+    round_up,
 )
 
 from chains.aliases import get_alias, get_alias_address, get_aliases
@@ -620,13 +621,7 @@ class ThorchainState:
         total = float(10000)
         allocation = float(self._total_liquidity())
         ten_perc_liquidity = allocation/(total/part)
-        round_down = 0
-
-        # Round down decimals
-        if (ten_perc_liquidity % 1) >= 0.55:
-            round_down = 1
-            
-        ten_perc_liquidity = int(ten_perc_liquidity) + round_down
+        ten_perc_liquidity = round_up(ten_perc_liquidity, 0.55)
         rewards_liquidity = self._total_liquidity() - int(ten_perc_liquidity * 2)
         if xD <= 0.75:
           bond_reward = rewards_liquidity
@@ -1505,7 +1500,8 @@ class ThorchainState:
         :returns: (int) liquidity fee
 
         """
-        return int(float((x**2) * Y) / float((x + X) ** 2))
+        liquidity_fee = float((x**2) * Y) / float((x + X) ** 2)
+        return round_up(liquidity_fee, 0.99)
 
     def _calc_swap_slip(self, X, x):
         """
