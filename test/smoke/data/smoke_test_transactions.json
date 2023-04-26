@@ -295,7 +295,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -308,7 +308,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 100000000000
+                "amount": 10000000000000
             }
         ],
         "gas": null
@@ -334,7 +334,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 1000000000
+                "amount": 100000000000
             }
         ],
         "gas": null
@@ -360,7 +360,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 1000000000
+                "amount": 100000000000
             }
         ],
         "gas": null
@@ -386,7 +386,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 100000000000
+                "amount": 10000000000000
             }
         ],
         "gas": null
@@ -399,7 +399,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -451,7 +451,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 100000000000
+                "amount": 10000000000000
             }
         ],
         "gas": null
@@ -555,7 +555,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -581,7 +581,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -607,7 +607,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -633,7 +633,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -672,7 +672,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -724,7 +724,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -737,7 +737,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 30000000000
+                "amount": 3000000000000
             }
         ],
         "gas": null
@@ -776,7 +776,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 5000000000
+                "amount": 500000000000
             }
         ],
         "gas": null
@@ -802,7 +802,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 200000000
+                "amount": 20000000000
             }
         ],
         "gas": null
@@ -815,7 +815,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 200000000
+                "amount": 20000000000
             }
         ],
         "gas": null
@@ -958,7 +958,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -984,7 +984,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 50000000000
+                "amount": 5000000000000
             }
         ],
         "gas": null
@@ -1066,7 +1066,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 100001000
+                "amount": 10000100000
             }
         ],
         "gas": null
@@ -1079,7 +1079,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 10000000000
+                "amount": 1000000000000
             }
         ],
         "gas": null
@@ -1092,7 +1092,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 10000000000
+                "amount": 1000000000000
             }
         ],
         "gas": null
@@ -1183,7 +1183,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 10000000000
+                "amount": 1000000000000
             }
         ],
         "gas": null
@@ -1196,7 +1196,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 10000000000
+                "amount": 1000000000000
             }
         ],
         "gas": null
@@ -1235,7 +1235,7 @@
         "coins": [
             {
                 "asset": "MAYA.CACAO",
-                "amount": 5000000000
+                "amount": 500000000000
             }
         ],
         "gas": null
