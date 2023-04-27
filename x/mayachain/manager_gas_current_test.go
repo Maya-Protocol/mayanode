@@ -9,9 +9,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type GasManagerTestSuiteV103 struct{}
+type GasManagerTestSuiteV104 struct{}
 
-var _ = Suite(&GasManagerTestSuiteV103{})
+var _ = Suite(&GasManagerTestSuiteV104{})
 
 type gasManagerTestHelper struct {
 	keeper.Keeper
@@ -26,11 +26,11 @@ func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
 	}
 }
 
-func (GasManagerTestSuiteV103) TestGetFeeV103(c *C) {
+func (GasManagerTestSuiteV104) TestGetFeeV104(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV103(constAccessor, k)
+	gasMgr := newGasMgrV104(constAccessor, k)
 	gasMgr.BeginBlock(mgr)
 	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	defaultTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
