@@ -53,7 +53,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account "$NODE_ADDRESS" cacao 100000000000
       add_account "$NODE_ADDRESS" maya 8440000000
       add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000 "$NODE_ADDRESS"
-      
+
       # founders maya tokens
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 10000000000
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
