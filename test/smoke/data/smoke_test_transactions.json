@@ -529,7 +529,7 @@
         "coins": [
             {
                 "asset": "BTC/BTC",
-                "amount": 1000000
+                "amount": 10000000
             }
         ],
         "gas": null
@@ -542,7 +542,7 @@
         "coins": [
             {
                 "asset": "BTC/BTC",
-                "amount": 1000000
+                "amount": 10000000
             }
         ],
         "gas": null
