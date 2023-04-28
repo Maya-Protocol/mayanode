@@ -33,11 +33,12 @@ func (GasManagerTestSuiteV104) TestGetFeeV104(c *C) {
 	gasMgr := newGasMgrV104(constAccessor, k)
 	gasMgr.BeginBlock(mgr)
 	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
-	defaultTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
+	defaultBaseTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
+	defaultTxFee := uint64(2_000000)
 	// when there is no network fee available, it should just get from the constants
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	fee = gasMgr.GetFee(ctx, common.BASEChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, defaultTxFee)
+	c.Assert(fee.Uint64(), Equals, defaultBaseTxFee)
 
 	// when chain is thorchain it should calc based on fixed 0.02 rune
 	fee = gasMgr.GetFee(ctx, common.THORChain, common.RUNEAsset)

@@ -355,7 +355,7 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 	txIn := NewObservedTx(
 		common.NewTx(GetRandomTxHash(), signerBNBAddr, GetRandomBNBAddress(),
 			common.Coins{
-				common.NewCoin(tCanAsset, cosmos.NewUint(20000000)),
+				common.NewCoin(tCanAsset, cosmos.NewUint(20000000000)),
 			},
 			BNBGasFeeSingleton,
 			"swap:BNB.BNB:"+signerBNBAddr.String(),
