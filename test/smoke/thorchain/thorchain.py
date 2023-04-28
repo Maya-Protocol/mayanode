@@ -566,9 +566,7 @@ class ThorchainState:
                                   ],
                               )
                               self.events.append(event)
-                    if coin.amount > 0:
-                        if code != 0 and in_coin.is_btc():
-                            continue
+                    if coin.amount > 0 and not (code != 0 and in_coin.is_btc()):
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
 
