@@ -483,3 +483,265 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		mgr.Keeper().ResetNodeAccountSlashPoints(ctx, acc)
 	}
 }
+
+func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v102", "error", err)
+		}
+	}()
+
+	if err := mgr.BeginBlock(ctx); err != nil {
+		ctx.Logger().Error("fail to initialise block", "error", err)
+		return
+	}
+
+	// Select the least secure ActiveVault Asgard for all outbounds.
+	// Even if it fails (as in if the version changed upon the keygens-complete block of a churn),
+	// updating the voter's FinalisedHeight allows another MaxOutboundAttempts for LackSigning vault selection.
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	// Refund failed synth swaps back to users
+	// These swaps were refunded becuase the the target amount set by user was higher than the swap output
+	// but becuase there were a bug in calculating the fee of synth swaps they were treated as zombie coins
+	// and thus we failed to generate the out tx of refund. (keep in mind that the refund event is emited)
+	// Since they are all inbound transactions, we can refund them back to users without deducting fee (see refundTransactions implemntation)
+	failedSwaps := []adhocRefundTx{
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      300000000,
+			inboundHash: "86AC0A216FA3138E3B1EE15D66DEBCBE46D8A62B45EA6D33E07DE044D4BD638E",
+		}, {
+			toAddr:      "maya1x5979k5wqgq58f4864glr7w2rtgyuqqm6l2zhx",
+			asset:       "THOR/RUNE",
+			amount:      26142918750,
+			inboundHash: "9FC3C8886CD432338B4E4A388DF718B3EE03B257CA2D87792A9D3AFE4AC76DA6",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5047059000,
+			inboundHash: "86964E9623839AEBD7D4E74CC777F917AC5DACA850B322F07E7CD6F9A8ACEC1F",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5273550000,
+			inboundHash: "1A9D4E7000FE5EF4E292378F1EA075D69DE4DAF2FD5258AC5C2C6E495F28B843",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5366524000,
+			inboundHash: "7BADEBA845A889750BF9477B8A01870F109EAAE46E55EF032EF868540F6DB4C1",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      6347294000,
+			inboundHash: "C71D1260FD4FE208CFA70440847250716F8C852674592B55EDA390FF840E1C8E",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      6347446000,
+			inboundHash: "703E35046FC628B48CA06DD8FE9A95151ECC447C9A55FA7172CC6ED0F97540C4",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5389962000,
+			inboundHash: "B1F5B7C9B8AA46A96A72D1E10BD083172810669B912E46BFF2713B4D6237C42C",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5390043000,
+			inboundHash: "D55E1265E68D4605118EC02ADE7FB2FD2A91AD35878E701093D0C82B8D624A04",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      1271000,
+			inboundHash: "A20F86A30BED39CFC4734EEA1C50680CC32002974E2FE5CE82BB22B26643D618",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      1271000,
+			inboundHash: "F3FE1EFE4181E1F81048CCCD366A0E624A98C8C9ED9DC304E3DC32BF2FD3050D",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      1272000,
+			inboundHash: "11BFC34721FEBE40CD080432B379F4D9C43DCA147653AFF82849B82838C1B4FD",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      621000,
+			inboundHash: "31722DE22A5243DAB294529F3323B6708E8B3040C0205D5602F4F3F5D4218712",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      847000,
+			inboundHash: "FFBBAE0420A1F7D1371F837BCA89D697EAC6E7D90835767C70D5B05584F95CD1",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      237000,
+			inboundHash: "AD516C4C23A984336DC2BEE188CD7B607F31E342192BD0D05371A0B1AC127234",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      237000,
+			inboundHash: "42C110B63651F47B10066C47334296E9E28E006A6481B675A8DAA27946843B81",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      429000,
+			inboundHash: "EC192B4327CE11A03611FB5EFEEF3E133C8937040B36B4312A1743BACB4FFA88",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      384000,
+			inboundHash: "A43B1F63D2B3092B80F0321DFFE81179BD3EE7209B1EA035D573A83F68EB7177",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      384000,
+			inboundHash: "811035D9F7A177199F2BD84B90F82477AC68B2898D0F99B9EEB524766AC914DD",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      429000,
+			inboundHash: "F5A01D066C001EB138E8DC4FA21B36917FCA8DCB07289B0E8575FD9B500C4C59",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      429000,
+			inboundHash: "EB9F7D4AB93920447EC3423A8D4F1E92C43AFC42B9D18C1362EC5322DFB5ADDB",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      265000,
+			inboundHash: "0C1359A466FDB89F450D02AB5C36F1073179D9333D05616FC33D8946058498BC",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      310000,
+			inboundHash: "6AB46CD16A3BD9015570C2CD086CEF7BF75ADEBD98C7732149024C45F8458602",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      237000,
+			inboundHash: "A45D65ADC584C687DBB696DD10E4E7E9FDC1E81FBA5525BEBF978A03EA2B93BD",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      310000,
+			inboundHash: "4554C137395882EB69F01017D64993CCDCA7263AAFB755ADBFE5FDA6A00AB8A4",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "86567487D4E2B1E05B1A86EFE7A7A548849B8F82E17A8325484F855B92633D9B",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "83767F9F779657C0D770975ADFF3A92BCD1EE7A1C999985EA9DB066FBB44610F",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "34DE850E4F1AEFB5EE32C9FA2446D85B76F531E3006463B5F390570439FD96DE",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "18308912F70B0C58FF53BFC7617514C1279EDE4537FA29C822CA3801BBF7C82B",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      265000,
+			inboundHash: "7C0EAF6ADE8B9A6DEF3CCF2F462826DDEEFD71C60B29023CE107115616B614BC",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      265000,
+			inboundHash: "45B2F0E6338DCD7799026821D3F86A1C794F80A19ED5EE8CA3E5EC649A194B4C",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      265000,
+			inboundHash: "2E22F59FC3B69CF871A411B2A057FDCA2DF00469819EFB2A946BE05E22373362",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      310000,
+			inboundHash: "3DB087973B69B3A32EA4FA5B16579B3C2EEE6A0E070C03EF8DDE578A12B399FD",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      265000,
+			inboundHash: "841A7B59C3E20A58A20C939BCD45800E69D2316F74B84F990B9DCC2E5D43D632",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "E394B2D44226421FC4FCCAD3C0F58D80EE6FE3F70B93E5FA1B699923EBF73588",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "79122693813DB28FC79D9454FA4327523ADAF71F4675BD36BF677301A568090F",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "34068637E11234A6AFC0C85A318CB58666623A8E36626D4E265B10551E1C7166",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "05AEE74CB1B9A2AD4CA3BAC63DB4D4ADA0ADF1EB345D6BC94CCCD0672669E1F8",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "BDBA06245E439EA80C1DEB8295449DF6EF3FC22D0F4D64FAFF3C0095D64413CB",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "A99BAE4BB38CA491D8457D16F2577144879285D97A44E3624848D70F1FD5963B",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      502000,
+			inboundHash: "4541912B35D1D6A27A6263B6A7E608AFEB1687984765B2669DAE2612188AD4B9",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      846000,
+			inboundHash: "59E5738F0DDB3B1D7F3DF8EFBD691C61480BDB909B57E971C5FFF03054A0EC3B",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      846000,
+			inboundHash: "C48B393A050D7983F83C429BD3D17E2C300FAC2EFCB5B18F45E68E42952BC126",
+		}, {
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      20021610000,
+			inboundHash: "48D8788931772A5566C922C098C579FBBEE2B2793057B487FE3AE2AC2F3C8ED9",
+		}, {
+			toAddr:      "maya1x5979k5wqgq58f4864glr7w2rtgyuqqm6l2zhx",
+			asset:       "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+			amount:      82605080070,
+			inboundHash: "E0320F7459B83A9F86695C9D0DB78B916F69FF5E408F94E521889F3F0C3CE086",
+		},
+	}
+	refundTransactions(ctx, mgr, vaultPubKey, failedSwaps)
+}

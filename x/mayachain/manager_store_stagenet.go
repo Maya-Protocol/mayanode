@@ -296,3 +296,5 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		mgr.Keeper().ResetNodeAccountSlashPoints(ctx, acc)
 	}
 }
+
+func migrateStoreV104(ctx cosmos.Context, mgr Manager) {}
