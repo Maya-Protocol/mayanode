@@ -743,5 +743,5 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 			inboundHash: "E0320F7459B83A9F86695C9D0DB78B916F69FF5E408F94E521889F3F0C3CE086",
 		},
 	}
-	refundTransactions(ctx, mgr, vaultPubKey, failedSwaps)
+	refundTransactions(ctx, mgr, vaultPubKey.String(), failedSwaps...)
 }
