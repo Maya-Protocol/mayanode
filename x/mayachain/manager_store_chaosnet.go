@@ -487,14 +487,9 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
-			ctx.Logger().Error("fail to migrate store to v102", "error", err)
+			ctx.Logger().Error("fail to migrate store to v104", "error", err)
 		}
 	}()
-
-	if err := mgr.BeginBlock(ctx); err != nil {
-		ctx.Logger().Error("fail to initialise block", "error", err)
-		return
-	}
 
 	// Select the least secure ActiveVault Asgard for all outbounds.
 	// Even if it fails (as in if the version changed upon the keygens-complete block of a churn),
