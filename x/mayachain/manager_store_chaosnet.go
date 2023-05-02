@@ -511,10 +511,10 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	vaultPubKey := activeAsgards[0].PubKey
 
 	// Refund failed synth swaps back to users
-	// These swaps were refunded becuase the the target amount set by user was higher than the swap output
-	// but becuase there were a bug in calculating the fee of synth swaps they were treated as zombie coins
-	// and thus we failed to generate the out tx of refund. (keep in mind that the refund event is emited)
-	// Since they are all inbound transactions, we can refund them back to users without deducting fee (see refundTransactions implemntation)
+	// These swaps were refunded because the target amount set by user was higher than the swap output
+	// but because there were a bug in calculating the fee of synth swaps they were treated as zombie coins,
+	// and thus we failed to generate the out tx of refund. (keep in mind that the refund event is emitted)
+	// Since they are all inbound transactions, we can refund them back to users without deducting fee (see refundTransactions implementation)
 	failedSwaps := []adhocRefundTx{
 		{
 			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
