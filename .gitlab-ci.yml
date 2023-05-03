@@ -134,9 +134,9 @@ smoke-test:
   tags:
     - mayachain
   cache: {}
-  image: docker:20.10.10
+  image: docker:20.10.12
   services:
-    - name: docker:20.10.10-dind
+    - name: docker:20.10.12-dind
       alias: docker
       command: ["--tls=false"]
   artifacts:
