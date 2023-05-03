@@ -136,7 +136,9 @@ smoke-test:
   cache: {}
   image: docker:20.10.10
   services:
-    - docker:20.10.10-dind
+    - name: docker:20.10.10-dind
+      alias: docker
+      command: ["--tls=false"]
   artifacts:
     when: on_failure
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
