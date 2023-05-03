@@ -739,4 +739,128 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 		},
 	}
 	refundTransactions(ctx, mgr, vaultPubKey.String(), failedSwaps...)
+
+	// 1st user tier fix
+	// User with address "maya1dy6c9tmu7qgpd6cw2unumew3sknduwx7s0myr6" and "maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e" which had
+	// should have been allocated an amount during the cacao donation in the last store migration but seems that
+	// there was a problem with the migration and the amount was not allocated. So we change his/her tier to 1
+	// and allocate the attribution amount manually from reserve.
+	// The changes are as the following:
+	// 1. Change Tier from 0 -> 1
+	// 2. Overwrite LP Units from 0 -> 38089_5898484080 LP Units
+	// 3. Pending Asset from 3210_34000000 -> 0
+	// 4. Asset Deposit Value from 0 -> 3273_80071698
+	// 5. Cacao Deposit Value from 0 -> 38089_5898484080 (Same as LP Units)
+	// 6. Move 38827_9343263458 CACAO from Reserve to Asgard module (CACAO deposit value + Change difference between asset deposit value and pending asset with CACAO denom)
+	// 7. Increase by 38827_9343263458 the CACAO on Asgard Pool for RUNE (CACAO deposit value + Change difference between asset deposit value and pending asset with CACAO denom)
+	// 8. Increase by 38089_5898484080 the LP UNITS on Asgard Pool for RUNE
+	// 9. Move 3210_34000000 Asset from Pending_Asset in Asgard Pool for RUNE to Balance_Asset in Asgard Pool for RUNE
+	// 10. Emit Add Liquidity Event
+	addr1, err := common.NewAddress("maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e")
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return
+	}
+	lp1, err := mgr.Keeper().GetLiquidityProvider(ctx, common.RUNEAsset, addr1)
+	if err != nil {
+		ctx.Logger().Error("fail to get liquidity provider", "error", err)
+		return
+	}
+	lp1.Units = cosmos.NewUint(38089_5898484080)
+	lp1.PendingAsset = cosmos.ZeroUint()
+	lp1.AssetDepositValue = cosmos.NewUint(3273_80071698)
+	lp1.CacaoDepositValue = cosmos.NewUint(38089_5898484080)
+	mgr.Keeper().SetLiquidityProvider(ctx, lp1)
+	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp1.CacaoAddress, 1); err != nil {
+		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
+	}
+
+	reserve2Asgard1 := common.NewCoin(common.BaseAsset(), cosmos.NewUint(38827_9343263458))
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard1)); err != nil {
+		ctx.Logger().Error("fail to send reserve to asgard", "error", err)
+		return
+	}
+	pool, err := mgr.Keeper().GetPool(ctx, common.RUNEAsset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "error", err)
+		return
+	}
+	addedCacao1 := cosmos.NewUint(38827_9343263458)
+	pool.BalanceCacao = pool.BalanceCacao.Add(addedCacao1)
+	addedLPUnits := cosmos.NewUint(38089_5898484080)
+	pool.LPUnits = pool.LPUnits.Add(addedLPUnits)
+	pendingAsset2Balance := cosmos.NewUint(3210_34000000)
+	pool.PendingInboundAsset = pool.PendingInboundAsset.Sub(pendingAsset2Balance)
+	pool.BalanceAsset = pool.BalanceAsset.Add(pendingAsset2Balance)
+	evt1 := NewEventAddLiquidity(
+		pool.Asset,
+		addedLPUnits,
+		lp1.CacaoAddress,
+		addedCacao1,
+		pendingAsset2Balance,
+		common.TxID(""),
+		common.TxID(""),
+		lp1.AssetAddress,
+	)
+
+	// 2nd user tier fix
+	// 1. Change Tier from 3 -> 1
+	// 2. Increase Asset Deposit Value from 333_46986565 to 507_5548724869
+	// 3. Increase Cacao Deposit Value from 3879_8117483183 to 5905_23327161991
+	// 4. Increase LP UNITS from 3879_8117483183 to 5905_23327161991
+	// 5. Move 4050_84304660322 CACAO from Reserve module to Asgard module (twice as much on purpose, to account for asset side, will be armed away)
+	// 6. Increase in 4050_84304660322 CACAO the balance_cacao of Asgard Pool for RUNE (twice as much on purpose, to account for asset side, will be arbed away)
+	// 7. Increase by 2025_4215233016 the LP UNITS on Asgard Pool for RUNE
+	// 8. Emit Add Liquidity Event
+	addr2, err := common.NewAddress("maya1jwq4zu4v3tfktwemwh2lwwnlu3nvvrhuhs6k0h")
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return
+	}
+	lp2, err := mgr.Keeper().GetLiquidityProvider(ctx, common.RUNEAsset, addr2)
+	if err != nil {
+		ctx.Logger().Error("fail to get liquidity provider", "error", err)
+		return
+	}
+	lp2.AssetDepositValue = cosmos.NewUint(507_5548724869)
+	lp2.CacaoDepositValue = cosmos.NewUint(5905_23327161991)
+	lp2.Units = cosmos.NewUint(5905_23327161991)
+	mgr.Keeper().SetLiquidityProvider(ctx, lp2)
+	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 1); err != nil {
+		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
+	}
+
+	reserve2Asgard2 := common.NewCoin(common.BaseAsset(), cosmos.NewUint(4050_84304660322))
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard2)); err != nil {
+		ctx.Logger().Error("fail to send reserve to asgard", "error", err)
+		return
+	}
+	addedCacao2 := cosmos.NewUint(4050_84304660322)
+	pool.BalanceCacao = pool.BalanceCacao.Add(addedCacao2)
+	addedLPUnits2 := cosmos.NewUint(2025_4215233016)
+	pool.LPUnits = pool.LPUnits.Add(addedLPUnits2)
+	evt2 := NewEventAddLiquidity(
+		pool.Asset,
+		addedLPUnits2,
+		lp2.CacaoAddress,
+		addedCacao2,
+		cosmos.ZeroUint(),
+		common.TxID(""),
+		common.TxID(""),
+		common.Address(""),
+	)
+
+	err = mgr.Keeper().SetPool(ctx, pool)
+	if err != nil {
+		ctx.Logger().Error("fail to set pool", "error", err)
+		return
+	}
+	if err := mgr.EventMgr().EmitEvent(ctx, evt1); err != nil {
+		ctx.Logger().Error("fail to emit event", "error", err)
+		return
+	}
+	if err := mgr.EventMgr().EmitEvent(ctx, evt2); err != nil {
+		ctx.Logger().Error("fail to emit event", "error", err)
+		return
+	}
 }
