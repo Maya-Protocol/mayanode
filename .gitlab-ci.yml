@@ -134,9 +134,9 @@ smoke-test:
   tags:
     - mayachain
   cache: {}
-  image: docker:20.10.12
+  image: docker:20.10.10
   services:
-    - docker:20.10.12-dind
+    - docker:20.10.10-dind
   artifacts:
     when: on_failure
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
