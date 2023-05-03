@@ -134,9 +134,10 @@ smoke-test:
   tags:
     - mayachain
   cache: {}
-  image: docker:20.10.12
+  image: docker:20.10.10
   services:
-    - docker:20.10.12-dind
+    - name: docker:20.10.10-dind
+      alias: docker
   artifacts:
     when: on_failure
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
@@ -155,9 +156,10 @@ smoke-test:
     GAIA_BLOCK_TIME: 0.8s
     BLOCK_SCANNER_BACKOFF: 0.8s
     ETH_BLOCK_TIME: "1"
-    DOCKER_TLS_CERTDIR: "/etc/docker"
+    DOCKER_HOST: tcp://docker:2736
+    DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR"
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   before_script:
     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
     - apk -U add git make protoc
