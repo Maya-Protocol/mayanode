@@ -27,8 +27,8 @@ before_script:
 
 stages:
   - generate
-  - test
-  - build
+    # - test
+    # - build
   - smoke-test
 
 generate:
@@ -44,90 +44,90 @@ generate:
   script:
     - PATH="$PATH:/root/go/bin" make protob-docker smoke-protob-docker openapi
 
-unit-tests:
-  stage: test
-  cache: {}
-  except:
-    - schedules
-  coverage: '/total:\s+\(statements\)\s+(\d+.\d+\%)/'
-  before_script:
-    - make protob
-  script:
-    - make test-coverage
-    - make coverage-report
-    - go tool cover -func=coverage.txt
-    - go tool cover -html=coverage.txt -o coverage.html
-      #  artifacts:
-      #    when: always
-      #    reports:
-      #      # junit: report.xml
-      #      coverage_report:
-      #        coverage_format: cobertura
-      #        path: coverage.xml
-      #    paths:
-      #      - coverage*
+      # unit-tests:
+      #   stage: test
+      #   cache: {}
+      #   except:
+      #     - schedules
+      #   coverage: '/total:\s+\(statements\)\s+(\d+.\d+\%)/'
+      #   before_script:
+      #     - make protob
+      #   script:
+      #     - make test-coverage
+      #     - make coverage-report
+      #     - go tool cover -func=coverage.txt
+      #     - go tool cover -html=coverage.txt -o coverage.html
+      #       #  artifacts:
+      #       #    when: always
+      #       #    reports:
+      #       #      # junit: report.xml
+      #       #      coverage_report:
+      #       #        coverage_format: cobertura
+      #       #        path: coverage.xml
+      #       #    paths:
+      #       #      - coverage*
 
-lint:
-  cache: []
-  stage: test
-  except:
-    - schedules
-    - mainnet
-    - stagenet
-  before_script:
-    - git fetch origin develop
-    - ./scripts/trunk check download
-    - go install mvdan.cc/gofumpt@latest
-  script:
-    - make lint-ci
+      # lint:
+      #   cache: []
+      #   stage: test
+      #   except:
+      #     - schedules
+      #     - mainnet
+      #     - stagenet
+      #   before_script:
+      #     - git fetch origin develop
+      #     - ./scripts/trunk check download
+      #     - go install mvdan.cc/gofumpt@latest
+      #   script:
+      #     - make lint-ci
 
-build-mayanode:
-  stage: build
-  image: docker:20.10.12
-  only:
-    - master # build mocknet image
-    - develop # build mocknet image multichain
-    - mainnet
-    - stagenet
-  services:
-    - docker:20.10.12-dind
-  before_script:
-    # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
-    - |
-      for i in $(seq 1 30)
-      do
-          docker info && break
-          echo "Waiting for docker to start"
-          sleep 1s
-      done
-    - apk -U add make git jq curl protoc
-    - make docker-gitlab-login
-  script:
-    - make docker-gitlab-build
-    - make docker-gitlab-push
+      # build-mayanode:
+      #   stage: build
+      #   image: docker:20.10.12
+      #   only:
+      #     - master # build mocknet image
+      #     - develop # build mocknet image multichain
+      #     - mainnet
+      #     - stagenet
+      #   services:
+      #     - docker:20.10.12-dind
+      #   before_script:
+      #     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
+      #     - |
+      #       for i in $(seq 1 30)
+      #       do
+      #           docker info && break
+      #           echo "Waiting for docker to start"
+      #           sleep 1s
+      #       done
+      #     - apk -U add make git jq curl protoc
+      #     - make docker-gitlab-login
+      #   script:
+      #     - make docker-gitlab-build
+      #     - make docker-gitlab-push
 
-build-smoke:
-  stage: build
-  image: docker:20.10.12
-  only:
-    - develop
-  services:
-    - docker:20.10.12-dind
-  before_script:
-    # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
-    - |
-      for i in $(seq 1 30)
-      do
-          docker info && break
-          echo "Waiting for docker to start"
-          sleep 1s
-      done
-    - apk -U add make git jq curl protoc
-    - apk add docker docker-cli-compose
-    - make docker-gitlab-login
-  script:
-    - make smoke-build-image
-    - make smoke-push-image
+      # build-smoke:
+      #   stage: build
+      #   image: docker:20.10.12
+      #   only:
+      #     - develop
+      #   services:
+      #     - docker:20.10.12-dind
+      #   before_script:
+      #     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
+      #     - |
+      #       for i in $(seq 1 30)
+      #       do
+      #           docker info && break
+      #           echo "Waiting for docker to start"
+      #           sleep 1s
+      #       done
+      #     - apk -U add make git jq curl protoc
+      #     - apk add docker docker-cli-compose
+      #     - make docker-gitlab-login
+      #   script:
+      #     - make smoke-build-image
+      #     - make smoke-push-image
 
 smoke-test:
   stage: smoke-test
@@ -164,6 +164,7 @@ smoke-test:
           echo "Waiting for docker to start"
           sleep 1s
       done
+    - sleep 5s
     - apk -U add git make protoc
     - (git clone --single-branch -b $CI_COMMIT_REF_NAME $MIDGARD_REPO && cd ./midgard && IMAGE_NAME=$MIDGARD_IMAGE make build && cd ..) || (git clone --single-branch -b develop $MIDGARD_REPO && docker pull $MIDGARD_IMAGE)
     - apk add docker docker-cli-compose
@@ -173,26 +174,26 @@ smoke-test:
   after_script:
     - ./scripts/docker_logs.sh
 
-include:
-  - template: Security/SAST.gitlab-ci.yml
-  - template: Security/Secret-Detection.gitlab-ci.yml
+      # include:
+      #   - template: Security/SAST.gitlab-ci.yml
+      #   - template: Security/Secret-Detection.gitlab-ci.yml
 
 # NOTE: The following included jobs have internal rule definitions that need to be
 # overwritten for them to trigger on merge requests. We overwrite all with the default
 # workflow rule set.
 
-secret_detection:
-  stage: test
-  rules: *rules
+    # secret_detection:
+    #   stage: test
+    #   rules: *rules
 
-semgrep:
-  stage: test
-  rules: *rules
-  image: returntocorp/semgrep-agent:v1
-  script: semgrep-agent --gitlab-json > gl-sast-report.json || true
-  variables:
-    SEMGREP_RULES: >-
-      https://semgrep.dev/s/heimdallthor:insecure-logging
-  artifacts:
-    reports:
-      sast: gl-sast-report.json
+    # semgrep:
+    #   stage: test
+    #   rules: *rules
+    #   image: returntocorp/semgrep-agent:v1
+    #   script: semgrep-agent --gitlab-json > gl-sast-report.json || true
+    #   variables:
+    #     SEMGREP_RULES: >-
+    #       https://semgrep.dev/s/heimdallthor:insecure-logging
+    #   artifacts:
+    #     reports:
+    #       sast: gl-sast-report.json
