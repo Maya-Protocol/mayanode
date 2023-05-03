@@ -131,6 +131,8 @@ build-smoke:
 
 smoke-test:
   stage: smoke-test
+  tags:
+    - mayachain
   cache: {}
   image: docker:20.10.12
   services:
