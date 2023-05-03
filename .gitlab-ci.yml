@@ -155,7 +155,9 @@ smoke-test:
     GAIA_BLOCK_TIME: 0.8s
     BLOCK_SCANNER_BACKOFF: 0.8s
     ETH_BLOCK_TIME: "1"
-    DOCKER_TLS_CERTDIR: "/etc/docker/ca.pem"
+    DOCKER_TLS_CERTDIR: "/etc/docker"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR"
   before_script:
     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
     - apk -U add git make protoc
