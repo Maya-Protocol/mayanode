@@ -157,10 +157,10 @@ smoke-test:
     GAIA_BLOCK_TIME: 0.8s
     BLOCK_SCANNER_BACKOFF: 0.8s
     ETH_BLOCK_TIME: "1"
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_VERIFY: 0
+    DOCKER_CERT_PATH: ""
   before_script:
     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_520701742
     - until docker info; do sleep 1; done
