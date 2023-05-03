@@ -138,6 +138,7 @@ smoke-test:
   services:
     - name: docker:20.10.10-dind
       alias: docker
+      command: ["--tls=false"]
   artifacts:
     when: on_failure
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
@@ -156,7 +157,7 @@ smoke-test:
     GAIA_BLOCK_TIME: 0.8s
     BLOCK_SCANNER_BACKOFF: 0.8s
     ETH_BLOCK_TIME: "1"
-    DOCKER_HOST: tcp://docker:2736
+    DOCKER_HOST: tcp://docker:2376
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_TLS_VERIFY: 1
     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
