@@ -40,7 +40,7 @@ func (m *MsgWithdrawLiquidity) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("pool asset cannot be empty")
 	}
 	if m.Asset.IsBase() {
-		return cosmos.ErrUnknownRequest("asset cannot be rune")
+		return cosmos.ErrUnknownRequest("asset cannot be cacao")
 	}
 	if m.WithdrawAddress.IsEmpty() {
 		return cosmos.ErrUnknownRequest("address cannot be empty")

@@ -18,7 +18,7 @@ func (m *MsgAddLiquidity) ValidateBasic() error {
 	}
 	// There is no dedicate pool for RUNE, because every pool will have RUNE, that's by design
 	if m.Asset.IsBase() {
-		return cosmos.ErrUnknownRequest("asset cannot be rune")
+		return cosmos.ErrUnknownRequest("asset cannot be cacao")
 	}
 	// test scenario we get two coins, but none are rune, invalid liquidity provider
 	if len(m.Tx.Coins) == 2 && (m.AssetAmount.IsZero() || m.CacaoAmount.IsZero()) {

@@ -2,12 +2,12 @@ import time
 import base64
 import hashlib
 
-from utils.common import Coin, HttpClient, get_rune_asset, Asset
+from utils.common import Coin, HttpClient, get_cacao_asset, Asset
 from utils.segwit_addr import address_from_public_key
 from chains.aliases import aliases_bnb, get_aliases, get_alias_address
 from chains.chain import GenericChain
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class BinanceApi(HttpClient):
@@ -117,10 +117,10 @@ class MockBinance(HttpClient):
                 if asset:
                     chain = asset.get_chain()
                 if is_synth:
-                    chain = RUNE.get_chain()
+                    chain = CACAO.get_chain()
                 if txn.memo.startswith("ADD"):
                     if asset and txn.chain == asset.get_chain():
-                        chain = RUNE.get_chain()
+                        chain = CACAO.get_chain()
                 addr = get_alias_address(chain, alias)
                 txn.memo = txn.memo.replace(alias, addr)
 

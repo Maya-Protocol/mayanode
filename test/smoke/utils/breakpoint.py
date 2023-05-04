@@ -1,6 +1,6 @@
-from utils.common import get_rune_asset
+from utils.common import get_cacao_asset
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class Breakpoint:
@@ -38,7 +38,7 @@ class Breakpoint:
         for pool in self.thorchain.pools:
             snap["POOL." + str(pool.asset)] = {
                 str(pool.asset): int(pool.asset_balance),
-                RUNE: int(pool.rune_balance),
+                CACAO: int(pool.cacao_balance),
             }
 
         return snap

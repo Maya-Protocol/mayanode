@@ -6,7 +6,7 @@ import threading
 from bitcointx import select_chain_params
 from bitcointx.wallet import CBitcoinRegtestKey
 from litecointx.wallet import P2WPKHLitecoinRegtestAddress
-from utils.common import Coin, HttpClient, get_rune_asset, Asset
+from utils.common import Coin, HttpClient, get_cacao_asset, Asset
 from decimal import Decimal, getcontext
 from chains.aliases import aliases_ltc, get_aliases, get_alias_address
 from chains.chain import GenericChain
@@ -14,7 +14,7 @@ from tenacity import retry, stop_after_delay, wait_fixed
 
 getcontext().prec = 8
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class MockLitecoin(HttpClient):
@@ -182,9 +182,9 @@ class MockLitecoin(HttpClient):
             asset = txn.get_asset_from_memo()
             if asset:
                 chain = asset.get_chain()
-            # we use RUNE BNB address to identify a cross chain liqudity provision
+            # we use CACAO BNB address to identify a cross chain liqudity provision
             if txn.memo.startswith("ADD") or is_synth:
-                chain = RUNE.get_chain()
+                chain = CACAO.get_chain()
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
@@ -231,16 +231,16 @@ class Litecoin(GenericChain):
     name = "Litecoin"
     chain = "LTC"
     coin = Asset("LTC.LTC")
-    rune_fee = 2000000
+    cacao_fee = 2000000
 
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to RUNE thorchain fee
-        1 RUNE / 2 in LTC value
+        Calculate gas according to CACAO thorchain fee
+        1 CACAO / 2 in LTC value
         """
         if pool is None:
             return Coin(cls.coin, MockLitecoin.default_gas)
 
-        ltc_amount = pool.get_rune_in_asset(int(cls.rune_fee / 2))
+        ltc_amount = pool.get_cacao_in_asset(int(cls.cacao_fee / 2))
         return Coin(cls.coin, ltc_amount)

@@ -7,12 +7,12 @@ from utils.common import (
     Transaction,
     Coin,
     get_share,
-    get_rune_asset,
-    DEFAULT_RUNE_ASSET,
+    get_cacao_asset,
+    DEFAULT_CACAO_ASSET,
 )
 from chains.binance import Binance
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class TestAsset(unittest.TestCase):
@@ -21,10 +21,10 @@ class TestAsset(unittest.TestCase):
         self.assertEqual(asset, "BNB.BNB")
         asset = Asset("BNB")
         self.assertEqual(asset, "MAYA.BNB")
-        asset = Asset(RUNE)
-        self.assertEqual(asset, RUNE)
-        asset = Asset(RUNE)
-        self.assertEqual(asset, RUNE)
+        asset = Asset(CACAO)
+        self.assertEqual(asset, CACAO)
+        asset = Asset(CACAO)
+        self.assertEqual(asset, CACAO)
         asset = Asset("BNB.LOK-3C0")
         self.assertEqual(asset, "BNB.LOK-3C0")
 
@@ -38,15 +38,15 @@ class TestAsset(unittest.TestCase):
     def test_get_symbol(self):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset.get_symbol(), "BNB")
-        asset = Asset(RUNE)
-        self.assertEqual(asset.get_symbol(), RUNE.get_symbol())
+        asset = Asset(CACAO)
+        self.assertEqual(asset.get_symbol(), CACAO.get_symbol())
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.get_symbol(), "LOK-3C0")
 
     def test_get_ticker(self):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset.get_ticker(), "BNB")
-        asset = Asset(RUNE)
+        asset = Asset(CACAO)
         self.assertEqual(asset.get_ticker(), "CACAO")
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.get_ticker(), "LOK")
@@ -54,18 +54,18 @@ class TestAsset(unittest.TestCase):
     def test_get_chain(self):
         asset = Asset("BNB.BNB")
         self.assertEqual(asset.get_chain(), "BNB")
-        asset = Asset(RUNE)
-        self.assertEqual(asset.get_chain(), RUNE.get_chain())
+        asset = Asset(CACAO)
+        self.assertEqual(asset.get_chain(), CACAO.get_chain())
         asset = Asset("LOK-3C0")
         self.assertEqual(asset.get_chain(), "MAYA")
 
     def test_is_cacao(self):
         asset = Asset("BNB.BNB")
-        self.assertEqual(asset.is_rune(), False)
-        asset = Asset(RUNE)
+        self.assertEqual(asset.is_cacao(), False)
+        asset = Asset(CACAO)
         self.assertEqual(asset.is_cacao(), True)
         asset = Asset("LOK-3C0")
-        self.assertEqual(asset.is_rune(), False)
+        self.assertEqual(asset.is_cacao(), False)
         asset = Asset("CACAO")
         self.assertEqual(asset.is_cacao(), True)
 
@@ -74,8 +74,8 @@ class TestAsset(unittest.TestCase):
         self.assertEqual(asset.to_json(), json.dumps("BNB.BNB"))
         asset = Asset("BNB.LOK-3C0")
         self.assertEqual(asset.to_json(), json.dumps("BNB.LOK-3C0"))
-        asset = Asset(RUNE)
-        self.assertEqual(asset.to_json(), json.dumps(RUNE))
+        asset = Asset(CACAO)
+        self.assertEqual(asset.to_json(), json.dumps(CACAO))
 
 
 class TestCoin(unittest.TestCase):
@@ -86,21 +86,21 @@ class TestCoin(unittest.TestCase):
         coin = Coin("BNB.BNB")
         self.assertEqual(coin.asset, "BNB.BNB")
         self.assertEqual(coin.amount, 0)
-        coin = Coin(RUNE, 1000000)
+        coin = Coin(CACAO, 1000000)
         self.assertEqual(coin.amount, 1000000)
-        self.assertEqual(coin.asset, RUNE)
+        self.assertEqual(coin.asset, CACAO)
 
-        coin = Coin(RUNE, 400_000 * 100000000)
+        coin = Coin(CACAO, 400_000 * 100000000)
         c = coin.__dict__
         self.assertEqual(c["amount"], 400_000 * 100000000)
-        self.assertEqual(c["asset"], RUNE)
+        self.assertEqual(c["asset"], CACAO)
 
     def test_is_zero(self):
         coin = Coin("BNB.BNB", 100)
         self.assertEqual(coin.is_zero(), False)
         coin = Coin("BNB.BNB")
         self.assertEqual(coin.is_zero(), True)
-        coin = Coin(RUNE, 0)
+        coin = Coin(CACAO, 0)
         self.assertEqual(coin.is_zero(), True)
 
     def test_eq(self):
@@ -111,7 +111,7 @@ class TestCoin(unittest.TestCase):
         coin2 = Coin("BNB.BNB", 100)
         self.assertEqual(coin1, coin2)
         coin1 = Coin("BNB.LOK-3C0", 100)
-        coin2 = Coin(RUNE, 100)
+        coin2 = Coin(CACAO, 100)
         self.assertNotEqual(coin1, coin2)
         coin1 = Coin("BNB.LOK-3C0", 100)
         coin2 = Coin("BNB.LOK-3C0", 100)
@@ -119,66 +119,66 @@ class TestCoin(unittest.TestCase):
         coin1 = Coin("LOK-3C0", 200)
         coin2 = Coin("LOK-3C0", 200)
         self.assertEqual(coin1, coin2)
-        coin1 = Coin("RUNE")
-        coin2 = Coin("RUNE")
+        coin1 = Coin("CACAO")
+        coin2 = Coin("CACAO")
         self.assertEqual(coin1, coin2)
         # check list equality
-        list1 = [Coin("RUNE", 100), Coin("RUNE", 100)]
-        list2 = [Coin("RUNE", 100), Coin("RUNE", 100)]
+        list1 = [Coin("CACAO", 100), Coin("CACAO", 100)]
+        list2 = [Coin("CACAO", 100), Coin("CACAO", 100)]
         self.assertEqual(list1, list2)
-        list1 = [Coin("RUNE", 100), Coin("RUNE", 100)]
-        list2 = [Coin("RUNE", 10), Coin("RUNE", 100)]
+        list1 = [Coin("CACAO", 100), Coin("CACAO", 100)]
+        list2 = [Coin("CACAO", 10), Coin("CACAO", 100)]
         self.assertNotEqual(list1, list2)
         # list not sorted are NOT equal
-        list1 = [Coin("RUNE", 100), Coin("BNB.BNB", 200)]
-        list2 = [Coin("BNB.BNB", 200), Coin("RUNE", 100)]
+        list1 = [Coin("CACAO", 100), Coin("BNB.BNB", 200)]
+        list2 = [Coin("BNB.BNB", 200), Coin("CACAO", 100)]
         self.assertNotEqual(list1, list2)
         self.assertEqual(sorted(list1), sorted(list2))
         # check sets
-        list1 = [Coin("RUNE", 100), Coin("RUNE", 100)]
+        list1 = [Coin("CACAO", 100), Coin("CACAO", 100)]
         self.assertEqual(len(set(list1)), 1)
-        list1 = [Coin("RUNE", 100), Coin("RUNE", 10)]
+        list1 = [Coin("CACAO", 100), Coin("CACAO", 10)]
         self.assertEqual(len(set(list1)), 2)
 
     def test_is_cacao(self):
         coin = Coin("BNB.BNB")
-        self.assertEqual(coin.is_rune(), False)
-        coin = Coin(RUNE)
+        self.assertEqual(coin.is_cacao(), False)
+        coin = Coin(CACAO)
         self.assertEqual(coin.is_cacao(), True)
         coin = Coin("LOK-3C0")
-        self.assertEqual(coin.is_rune(), False)
+        self.assertEqual(coin.is_cacao(), False)
         coin = Coin("CACAO")
         self.assertEqual(coin.is_cacao(), True)
 
     def test_to_binance_fmt(self):
         coin = Coin("BNB.BNB")
         self.assertEqual(coin.to_binance_fmt(), {"denom": "BNB", "amount": 0})
-        coin = Coin("RUNE", 1000000)
-        self.assertEqual(coin.to_binance_fmt(), {"denom": "RUNE", "amount": 1000000})
+        coin = Coin("CACAO", 1000000)
+        self.assertEqual(coin.to_binance_fmt(), {"denom": "CACAO", "amount": 1000000})
         coin = Coin("LOK-3C0", 1000000)
         self.assertEqual(coin.to_binance_fmt(), {"denom": "LOK-3C0", "amount": 1000000})
 
     def test_str(self):
         coin = Coin("BNB.BNB")
         self.assertEqual(str(coin), "0.00000000 BNB.BNB")
-        coin = Coin(RUNE, 1000000)
-        self.assertEqual(str(coin), "0.01000000 " + RUNE)
+        coin = Coin(CACAO, 1000000)
+        self.assertEqual(str(coin), "0.01000000 " + CACAO)
         coin = Coin("BNB.LOK-3C0", 1000000)
         self.assertEqual(str(coin), "0.01000000 BNB.LOK-3C0")
 
     def test_repr(self):
         coin = Coin("BNB.BNB")
         self.assertEqual(repr(coin), "<Coin 0.00000000 BNB.BNB>")
-        coin = Coin(RUNE, 1000000)
-        self.assertEqual(repr(coin), f"<Coin 0.01000000 {RUNE}>")
+        coin = Coin(CACAO, 1000000)
+        self.assertEqual(repr(coin), f"<Coin 0.01000000 {CACAO}>")
         coin = Coin("BNB.LOK-3C0", 1000000)
         self.assertEqual(repr(coin), "<Coin 0.01000000 BNB.LOK-3C0>")
 
     def test_to_json(self):
         coin = Coin("BNB.BNB")
         self.assertEqual(coin.to_json(), '{"asset": "BNB.BNB", "amount": 0}')
-        coin = Coin(RUNE, 1000000)
-        self.assertEqual(coin.to_json(), '{"asset": "' + RUNE + '", "amount": 1000000}')
+        coin = Coin(CACAO, 1000000)
+        self.assertEqual(coin.to_json(), '{"asset": "' + CACAO + '", "amount": 1000000}')
         coin = Coin("BNB.LOK-3C0", 1000000)
         self.assertEqual(coin.to_json(), '{"asset": "BNB.LOK-3C0", "amount": 1000000}')
 
@@ -191,11 +191,11 @@ class TestCoin(unittest.TestCase):
         self.assertEqual(coin.asset, "BNB.BNB")
         self.assertEqual(coin.amount, 1000)
         value = {
-            "asset": RUNE,
+            "asset": CACAO,
             "amount": "1000",
         }
         coin = Coin.from_data(value)
-        self.assertEqual(coin.asset, RUNE)
+        self.assertEqual(coin.asset, CACAO)
         self.assertEqual(coin.amount, 1000)
 
 
@@ -214,10 +214,10 @@ class TestTransaction(unittest.TestCase):
         self.assertEqual(txn.coins[0].asset, "BNB.BNB")
         self.assertEqual(txn.coins[0].amount, 100)
         self.assertEqual(txn.memo, "MEMO")
-        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(RUNE, 1000000000)]
+        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(CACAO, 1000000000)]
         self.assertEqual(txn.coins[0].asset, "BNB.BNB")
         self.assertEqual(txn.coins[0].amount, 1000000000)
-        self.assertEqual(txn.coins[1].asset, RUNE)
+        self.assertEqual(txn.coins[1].asset, CACAO)
         self.assertEqual(txn.coins[1].amount, 1000000000)
 
     def test_str(self):
@@ -229,11 +229,11 @@ class TestTransaction(unittest.TestCase):
             "MEMO",
         )
         self.assertEqual(str(txn), "      USER => VAULT      [MEMO] 0.00000100 BNB.BNB")
-        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(RUNE, 1000000000)]
+        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(CACAO, 1000000000)]
         self.assertEqual(
             str(txn),
             "      USER => VAULT      [MEMO] 10.00000000 BNB.BNB"
-            f", 10.00000000 {RUNE}",
+            f", 10.00000000 {CACAO}",
         )
         txn.coins = None
         self.assertEqual(
@@ -258,11 +258,11 @@ class TestTransaction(unittest.TestCase):
             repr(txn),
             "<Tx       USER => VAULT      [MEMO] [<Coin 0.00000100 BNB.BNB>]>",
         )
-        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(RUNE, 1000000000)]
+        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(CACAO, 1000000000)]
         self.assertEqual(
             repr(txn),
             "<Tx       USER => VAULT      [MEMO] [<Coin 10.00000000 BNB.BNB>,"
-            f" <Coin 10.00000000 {RUNE}>]>",
+            f" <Coin 10.00000000 {CACAO}>]>",
         )
         txn.coins = None
         self.assertEqual(repr(txn), "<Tx       USER => VAULT      [MEMO] No Coins>")
@@ -350,21 +350,21 @@ class TestTransaction(unittest.TestCase):
         self.assertNotEqual(tx1, tx2)
         # we dont ignore different assets though
         tx1.memo = "ADD:BNB"
-        tx2.memo = "ADD:RUNE"
+        tx2.memo = "ADD:CACAO"
         self.assertNotEqual(tx1, tx2)
         tx2.memo = "ADD:BNB"
         self.assertEqual(tx1, tx2)
         tx2.coins = [Coin("BNB.BNB", 100)]
         self.assertEqual(tx1, tx2)
-        tx2.coins = [Coin("BNB.BNB", 100), Coin("RUNE", 100)]
+        tx2.coins = [Coin("BNB.BNB", 100), Coin("CACAO", 100)]
         self.assertNotEqual(tx1, tx2)
         # different list of coins not equal
-        tx1.coins = [Coin("RUNE", 200), Coin("RUNE", 100)]
-        tx2.coins = [Coin("BNB.BNB", 100), Coin("RUNE", 200)]
+        tx1.coins = [Coin("CACAO", 200), Coin("CACAO", 100)]
+        tx2.coins = [Coin("BNB.BNB", 100), Coin("CACAO", 200)]
         self.assertNotEqual(tx1, tx2)
         # coins different order tx are still equal
-        tx1.coins = [Coin("RUNE", 200), Coin("BNB.BNB", 100)]
-        tx2.coins = [Coin("BNB.BNB", 100), Coin("RUNE", 200)]
+        tx1.coins = [Coin("CACAO", 200), Coin("BNB.BNB", 100)]
+        tx2.coins = [Coin("BNB.BNB", 100), Coin("CACAO", 200)]
         self.assertEqual(tx1, tx2)
         # we ignore from / to address for equality
         tx1.to_address = "VAULT1"
@@ -390,22 +390,22 @@ class TestTransaction(unittest.TestCase):
         # check sort list of transactions get sorted by smallest coin
         # check list of 1 coin
         # descending order in list1
-        tx1.coins = [Coin("RUNE", 200)]
+        tx1.coins = [Coin("CACAO", 200)]
         tx2.coins = [Coin("BNB.BNB", 100)]
         # ascrending order in list2
         tx3.coins = [Coin("BNB.BNB", 100)]
-        tx4.coins = [Coin("RUNE", 200)]
+        tx4.coins = [Coin("CACAO", 200)]
         self.assertNotEqual(list1, list2)
         self.assertEqual(sorted(list1), list2)
         self.assertEqual(sorted(list1), sorted(list2))
 
         # check list of > 1 coin
         # descending order in list1
-        tx1.coins = [Coin("RUNE", 200), Coin("BNB.BNB", 300)]
+        tx1.coins = [Coin("CACAO", 200), Coin("BNB.BNB", 300)]
         tx2.coins = [Coin("BNB.BNB", 100), Coin("LOK-3C0", 500)]
         # ascrending order in list2
         tx3.coins = [Coin("BNB.BNB", 100), Coin("LOK-3C0", 500)]
-        tx4.coins = [Coin("RUNE", 200), Coin("BNB.BNB", 300)]
+        tx4.coins = [Coin("CACAO", 200), Coin("BNB.BNB", 300)]
         self.assertNotEqual(list1, list2)
         self.assertEqual(sorted(list1), list2)
         self.assertEqual(sorted(list1), sorted(list2))
@@ -441,7 +441,7 @@ class TestTransaction(unittest.TestCase):
             txn.custom_hash(pubkey),
             "3B2624E03C79DEC01E16303143DFC145DD4870F9AE522926F6694A8FAF5C948C",
         )
-        if DEFAULT_RUNE_ASSET == RUNE:
+        if DEFAULT_CACAO_ASSET == CACAO:
             self.assertEqual(
                 txn.custom_hash(pubkey),
                 "3B2624E03C79DEC01E16303143DFC145DD4870F9AE522926F6694A8FAF5C948C",
@@ -462,14 +462,14 @@ class TestTransaction(unittest.TestCase):
             '[{"asset": "BNB.BNB", "amount": 100}], "gas": null, '
             '"max_gas": null, "fee": null}',
         )
-        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(RUNE, 1000000000)]
+        txn.coins = [Coin("BNB.BNB", 1000000000), Coin(CACAO, 1000000000)]
         self.assertEqual(
             txn.to_json(),
             '{"id": "TODO", "chain": "BNB", "from_address": "USER", '
             '"to_address": "VAULT", "memo": "ADD:BNB", "coins": ['
             '{"asset": "BNB.BNB", "amount": 1000000000}, '
             '{"asset": "'
-            + RUNE
+            + CACAO
             + '", "amount": 1000000000}], "gas": null, "max_gas": null, '
             '"fee": null}',
         )
@@ -496,7 +496,7 @@ class TestTransaction(unittest.TestCase):
             "to_address": "VAULT",
             "coins": [
                 {"asset": "BNB.BNB", "amount": 1000},
-                {"asset": RUNE, "amount": "1000"},
+                {"asset": CACAO, "amount": "1000"},
             ],
             "memo": "ADD:BNB.BNB",
         }
@@ -507,7 +507,7 @@ class TestTransaction(unittest.TestCase):
         self.assertEqual(txn.memo, "ADD:BNB.BNB")
         self.assertEqual(txn.coins[0].asset, "BNB.BNB")
         self.assertEqual(txn.coins[0].amount, 1000)
-        self.assertEqual(txn.coins[1].asset, RUNE)
+        self.assertEqual(txn.coins[1].asset, CACAO)
         self.assertEqual(txn.coins[1].amount, 1000)
         self.assertEqual(txn.gas, None)
         value["coins"] = None

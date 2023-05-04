@@ -8,38 +8,38 @@ from thorchain.thorchain import (
 from chains.binance import Binance
 from chains.thorchain import Thorchain
 
-from utils.common import Transaction, Coin, get_rune_asset
+from utils.common import Transaction, Coin, get_cacao_asset
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class TestThorchainState(unittest.TestCase):
-    def test_get_rune_fee(self):
+    def test_get_cacao_fee(self):
         # no network fees defined
-        # default to 1 RUNE
+        # default to 1 CACAO
         thorchain = ThorchainState()
-        rune_fee = thorchain.get_rune_fee("BNB")
-        self.assertEqual(rune_fee, 2000000)
+        cacao_fee = thorchain.get_cacao_fee("BNB")
+        self.assertEqual(cacao_fee, 2000000)
 
         # happy path
         thorchain.network_fees = {"BNB": 37500}
         thorchain.pools = [Pool("BNB.BNB", 50 * Coin.ONE, 50 * Coin.ONE)]
-        rune_fee = thorchain.get_rune_fee("BNB")
-        self.assertEqual(rune_fee, 112500)
+        cacao_fee = thorchain.get_cacao_fee("BNB")
+        self.assertEqual(cacao_fee, 112500)
 
         thorchain.network_fees = {"BTC": 1}
         thorchain.pools = [Pool("BTC.BTC", 50 * Coin.ONE, 50 * Coin.ONE)]
-        rune_fee = thorchain.get_rune_fee("BTC")
-        self.assertEqual(rune_fee, 3)
+        cacao_fee = thorchain.get_cacao_fee("BTC")
+        self.assertEqual(cacao_fee, 3)
 
         thorchain.network_fees = {"ETH": 1}
         thorchain.pools = [Pool("ETH.ETH", 50 * Coin.ONE, 50 * Coin.ONE)]
-        rune_fee = thorchain.get_rune_fee("ETH")
-        self.assertEqual(rune_fee, 3)
+        cacao_fee = thorchain.get_cacao_fee("ETH")
+        self.assertEqual(cacao_fee, 3)
 
     def test_get_gas(self):
         # no network fees defined
-        # default to 1 RUNE
+        # default to 1 CACAO
         thorchain = ThorchainState()
         gas = thorchain.get_gas("BTC", {})
         self.assertEqual(gas, Coin("BTC.BTC", 0))
@@ -59,7 +59,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 10 * Coin.ONE)],
+            [Coin(CACAO, 10 * Coin.ONE)],
             "SWAP:BNB.BNB",
         )
 
@@ -68,7 +68,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.reserve, 1348821)
 
     def test_swap_bep2(self):
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -80,7 +80,7 @@ class TestThorchainState(unittest.TestCase):
             "PROVIDER-1",
             "VAULT",
             [Coin("BNB.BNB", 10 * Coin.ONE)],
-            "SWAP:BNB.RUNE-67C",
+            "SWAP:BNB.CACAO-67C",
         )
 
         outbound = thorchain.handle(tx)
@@ -97,14 +97,14 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 10 * Coin.ONE)],
+            [Coin(CACAO, 10 * Coin.ONE)],
             "SWAP:BNB.BNB",
         )
 
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "REFUND:TODO")
-        self.assertEqual(outbound[0].coins[0], Coin(RUNE, 9 * Coin.ONE))
+        self.assertEqual(outbound[0].coins[0], Coin(CACAO, 9 * Coin.ONE))
 
         # check refund event generated for swap with no pool
         expected_events += [
@@ -112,7 +112,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "100000000 BNB.RUNE-67C"},
+                    {"coins": "100000000 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -188,50 +188,50 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with zero return, refunds and doesn't change pools
-        tx.coins = [Coin(RUNE, 1)]
+        tx.coins = [Coin(CACAO, 1)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with zero return
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": f"1 {RUNE}"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": f"1 {CACAO}"}, {"pool_deduct": "0"}],
             ),
         ]
         self.assertEqual(events, expected_events)
 
         # swap with zero return, not enough coin to pay fee so no refund
-        tx.coins = [Coin(RUNE, 1)]
+        tx.coins = [Coin(CACAO, 1)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with zero return
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": f"1 {RUNE}"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": f"1 {CACAO}"}, {"pool_deduct": "0"}],
             ),
         ]
         self.assertEqual(events, expected_events)
 
         # swap with limit
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB::999999999999999999999"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "REFUND:TODO")
-        self.assertEqual(outbound[0].coins[0], Coin(RUNE, 499843242))
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(outbound[0].coins[0], Coin(CACAO, 499843242))
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with limit
         reason = "emit asset 305749416 less than price limit 999999999999999999999"
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": f"156753 {RUNE}"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": f"156753 {CACAO}"}, {"pool_deduct": "0"}],
             ),
             Event(
                 "refund",
@@ -241,7 +241,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with custom address
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB:NOMNOM:"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
@@ -274,7 +274,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # refund swap when address is a different network
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB:BNBNOMNOM"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
@@ -284,7 +284,7 @@ class TestThorchainState(unittest.TestCase):
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": f"182792 {RUNE}"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": f"182792 {CACAO}"}, {"pool_deduct": "0"}],
             ),
             Event(
                 "refund",
@@ -326,10 +326,10 @@ class TestThorchainState(unittest.TestCase):
                 [
                     {"in_tx_id": tx.id},
                     {"id": Transaction.empty_id},
-                    {"chain": RUNE.get_chain()},
+                    {"chain": CACAO.get_chain()},
                     {"from": "PROVIDER-1"},
                     {"to": "VAULT"},
-                    {"coin": f"694444444 {RUNE}"},
+                    {"coin": f"694444444 {CACAO}"},
                     {"memo": "SWAP:BNB.LOK-3C0"},
                 ],
             ),
@@ -341,7 +341,7 @@ class TestThorchainState(unittest.TestCase):
                     {"swap_slip": "1667"},
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_cacao": "138888888"},
-                    {"emit_asset": "694444444 BNB.RUNE-67C"},
+                    {"emit_asset": "694444444 BNB.CACAO-67C"},
                     *tx.get_attributes(),
                 ],
             ),
@@ -355,10 +355,10 @@ class TestThorchainState(unittest.TestCase):
                     {"liquidity_fee_in_cacao": "105998077"},
                     {"emit_asset": "457911696 BNB.LOK-3C0"},
                     {"id": "TODO"},
-                    {"chain": RUNE.get_chain()},
+                    {"chain": CACAO.get_chain()},
                     {"from": "PROVIDER-1"},
                     {"to": "VAULT"},
-                    {"coin": f"694444444 {RUNE}"},
+                    {"coin": f"694444444 {CACAO}"},
                     {"memo": "SWAP:BNB.LOK-3C0"},
                 ],
             ),
@@ -366,7 +366,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
     def test_swap_native(self):
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
 
         thorchain = ThorchainState()
@@ -378,14 +378,14 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 10 * Coin.ONE)],
+            [Coin(CACAO, 10 * Coin.ONE)],
             "SWAP:BNB.BNB",
         )
 
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 1)
 
-        # check refund event generated for swap with native RUNE
+        # check refund event generated for swap with native CACAO
         expected_events = [
             Event(
                 "refund",
@@ -482,10 +482,10 @@ class TestThorchainState(unittest.TestCase):
 
         # swap with zero return, refunds and doesn't change pools
         tx.chain = "MAYA"
-        tx.coins = [Coin(RUNE, 1)]
+        tx.coins = [Coin(CACAO, 1)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with zero return
         expected_events += [
@@ -501,7 +501,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -509,10 +509,10 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with zero return, not enough coin to pay fee so no refund
-        tx.coins = [Coin(RUNE, 1)]
+        tx.coins = [Coin(CACAO, 1)]
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with zero return
         expected_events += [
@@ -528,7 +528,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -536,13 +536,13 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with limit
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB::999999999999999999999"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "REFUND:TODO")
-        self.assertEqual(outbound[0].coins, [Coin(RUNE, 498000000)])
-        self.assertEqual(thorchain.pools[0].rune_balance, 5999686468)
+        self.assertEqual(outbound[0].coins, [Coin(CACAO, 498000000)])
+        self.assertEqual(thorchain.pools[0].cacao_balance, 5999686468)
 
         # check refund event generated for swap with limit
         reason = "emit asset 305749416 less than price limit 999999999999999999999"
@@ -555,7 +555,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"2000000 {RUNE}"},
+                    {"coins": f"2000000 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -563,7 +563,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with custom address
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB:NOMNOM:"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
@@ -596,7 +596,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # refund swap when address is a different network
-        tx.coins = [Coin(RUNE, 500000000)]
+        tx.coins = [Coin(CACAO, 500000000)]
         tx.memo = "SWAP:BNB.BNB:BNBNOMNOM"
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 1)
@@ -616,7 +616,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"2000000 {RUNE}"},
+                    {"coins": f"2000000 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -653,10 +653,10 @@ class TestThorchainState(unittest.TestCase):
                 [
                     {"in_tx_id": tx.id},
                     {"id": Transaction.empty_id},
-                    {"chain": RUNE.get_chain()},
+                    {"chain": CACAO.get_chain()},
                     {"from": "PROVIDER-1"},
                     {"to": "VAULT"},
-                    {"coin": f"694444444 {RUNE}"},
+                    {"coin": f"694444444 {CACAO}"},
                     {"memo": "SWAP:BNB.LOK-3C0"},
                 ],
             ),
@@ -685,7 +685,7 @@ class TestThorchainState(unittest.TestCase):
                     {"chain": "BNB"},
                     {"from": "PROVIDER-1"},
                     {"to": "VAULT"},
-                    {"coin": f"694444444 {RUNE}"},
+                    {"coin": f"694444444 {CACAO}"},
                     {"memo": "SWAP:BNB.LOK-3C0"},
                 ],
             ),
@@ -693,7 +693,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
     def test_donate_bep2(self):
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -703,7 +703,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "DONATE:BNB.BNB",
         )
 
@@ -721,7 +721,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "DONATE:",
         )
         outbound = thorchain.handle(tx)
@@ -741,7 +741,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37443813 BNB.RUNE-67C"},
+                    {"coins": "37443813 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -757,7 +757,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "DONATE:BNB.TCAN-014",
         )
         outbound = thorchain.handle(tx)
@@ -777,7 +777,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37387711 BNB.RUNE-67C"},
+                    {"coins": "37387711 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -788,18 +788,18 @@ class TestThorchainState(unittest.TestCase):
         ]
         self.assertEqual(thorchain.events, expected_events)
 
-        # cannot add with rune in memo
+        # cannot add with cacao in memo
         tx = Transaction(
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
-            f"DONATE:{RUNE}",
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
+            f"DONATE:{CACAO}",
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 2)
 
-        # check refund event generated for add with rune in memo
+        # check refund event generated for add with cacao in memo
         expected_events += [
             Event(
                 "fee",
@@ -813,7 +813,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37331755 BNB.RUNE-67C"},
+                    {"coins": "37331755 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -831,7 +831,7 @@ class TestThorchainState(unittest.TestCase):
             "VAULT",
             [
                 Coin("BNB.BNB", 150000000),
-                Coin(RUNE, 50000000000),
+                Coin(CACAO, 50000000000),
                 Coin("BNB-LOK-3C0", 30000000000),
             ],
             "DONATE:BNB.BNB",
@@ -853,7 +853,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37275925 BNB.RUNE-67C"},
+                    {"coins": "37275925 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -869,7 +869,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_donate_native(self):
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -878,7 +878,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "DONATE:BNB.BNB",
         )
         outbound = thorchain.handle(tx)
@@ -907,14 +907,14 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_reserve_bep2(self):
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         tx = Transaction(
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "RESERVE",
         )
 
@@ -937,14 +937,14 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_reserve_native(self):
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
         thorchain = ThorchainState()
         tx = Transaction(
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "RESERVE",
         )
 
@@ -966,7 +966,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_gas_bep2(self):
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -975,7 +975,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
 
@@ -983,7 +983,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(outbound, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 50000000000)
+        self.assertEqual(pool.cacao_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1013,7 +1013,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "",
         )
         outbound = thorchain.handle(tx)
@@ -1033,7 +1033,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37443813 BNB.RUNE-67C"},
+                    {"coins": "37443813 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1068,7 +1068,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_gas_native(self):
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
         thorchain = ThorchainState()
         thorchain.network_fees = {"BNB": 37500}
@@ -1077,7 +1077,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
 
@@ -1096,7 +1096,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(outbound, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 50000000000)
+        self.assertEqual(pool.cacao_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1139,7 +1139,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "",
         )
         outbound = thorchain.handle(tx)
@@ -1194,7 +1194,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
     def test_liquidity_provider_bep2(self):
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -1204,7 +1204,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
 
@@ -1212,7 +1212,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(outbound, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 50000000000)
+        self.assertEqual(pool.cacao_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1242,7 +1242,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "",
         )
         outbound = thorchain.handle(tx)
@@ -1262,7 +1262,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37443813 BNB.RUNE-67C"},
+                    {"coins": "37443813 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1282,7 +1282,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "ADD:",
         )
         outbound = thorchain.handle(tx)
@@ -1302,7 +1302,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37387711 BNB.RUNE-67C"},
+                    {"coins": "37387711 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1318,7 +1318,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
             "ADD:BNB.TCAN-014",
         )
         outbound = thorchain.handle(tx)
@@ -1338,7 +1338,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37331755 BNB.RUNE-67C"},
+                    {"coins": "37331755 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1353,18 +1353,18 @@ class TestThorchainState(unittest.TestCase):
         ]
         self.assertEqual(thorchain.events, expected_events)
 
-        # cannot provide liquidity with rune in memo
+        # cannot provide liquidity with cacao in memo
         tx = Transaction(
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 150000000), Coin(RUNE, 50000000000)],
-            "ADD:" + RUNE,
+            [Coin("BNB.BNB", 150000000), Coin(CACAO, 50000000000)],
+            "ADD:" + CACAO,
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 2)
 
-        # check refund event generated for provider with rune in memo
+        # check refund event generated for provider with cacao in memo
         expected_events += [
             Event(
                 "fee",
@@ -1378,7 +1378,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37275925 BNB.RUNE-67C"},
+                    {"coins": "37275925 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1386,7 +1386,7 @@ class TestThorchainState(unittest.TestCase):
                 "refund",
                 [
                     {"code": "105"},
-                    {"reason": "asset cannot be rune: unknown request"},
+                    {"reason": "asset cannot be cacao: unknown request"},
                     *tx.get_attributes(),
                 ],
             ),
@@ -1400,7 +1400,7 @@ class TestThorchainState(unittest.TestCase):
             "VAULT",
             [
                 Coin("BNB.BNB", 150000000),
-                Coin(RUNE, 50000000000),
+                Coin(CACAO, 50000000000),
                 Coin("BNB-LOK-3C0", 30000000000),
             ],
             "ADD:BNB.BNB:PROVIDER-1",
@@ -1422,7 +1422,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "37220220 BNB.RUNE-67C"},
+                    {"coins": "37220220 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1472,7 +1472,7 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 10000000000)],
+            [Coin(CACAO, 10000000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
         outbound = thorchain.handle(tx)
@@ -1499,14 +1499,14 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 30000000000), Coin("BNB.BNB", 90000000)],
+            [Coin(CACAO, 30000000000), Coin("BNB.BNB", 90000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
 
         # check event generated for successful provide liquidity
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             expected_events += [
                 Event(
                     "add_liquidity",
@@ -1524,7 +1524,7 @@ class TestThorchainState(unittest.TestCase):
             self.assertEqual(thorchain.events, expected_events)
 
     def test_liquidity_provider_native(self):
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
 
         thorchain = ThorchainState()
@@ -1534,7 +1534,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
 
@@ -1553,7 +1553,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(outbound, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 50000000000)
+        self.assertEqual(pool.cacao_balance, 50000000000)
         self.assertEqual(pool.asset_balance, 150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1596,7 +1596,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 50000000000)],
+            [Coin(CACAO, 50000000000)],
             "",
         )
         outbound = thorchain.handle(tx)
@@ -1656,7 +1656,7 @@ class TestThorchainState(unittest.TestCase):
 
     def test_withdraw_bep2(self):
 
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             return
 
         thorchain = ThorchainState()
@@ -1668,14 +1668,14 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin("BNB.BNB", 1.5 * Coin.ONE), Coin(RUNE, 500 * Coin.ONE)],
+            [Coin("BNB.BNB", 1.5 * Coin.ONE), Coin(CACAO, 500 * Coin.ONE)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
         outbounds = thorchain.handle(tx)
         self.assertEqual(outbounds, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 55000000000)
+        self.assertEqual(pool.cacao_balance, 55000000000)
         self.assertEqual(pool.asset_balance, 5150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1702,16 +1702,16 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB:100",
         )
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 2)
         self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 51387500))
-        self.assertEqual(outbounds[1].coins[0], Coin(RUNE, 548798597))
+        self.assertEqual(outbounds[1].coins[0], Coin(CACAO, 548798597))
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 54448798570)
+        self.assertEqual(pool.cacao_balance, 54448798570)
         self.assertEqual(pool.asset_balance, 5098612500)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 49500000000)
@@ -1731,7 +1731,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "1201403 BNB.RUNE-67C"},
+                    {"coins": "1201403 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1752,7 +1752,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
         # should error without a refund
-        # but because 1 RUNE is not enough to pay the fee
+        # but because 1 CACAO is not enough to pay the fee
         # nothing is returned
         tx.memo = "WITHDRAW:"
         outbound = thorchain.handle(tx)
@@ -1762,7 +1762,7 @@ class TestThorchainState(unittest.TestCase):
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": "1 BNB.RUNE-67C"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": "1 BNB.CACAO-67C"}, {"pool_deduct": "0"}],
             )
         ]
         self.assertEqual(thorchain.events, expected_events)
@@ -1777,7 +1777,7 @@ class TestThorchainState(unittest.TestCase):
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": "1 BNB.RUNE-67C"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": "1 BNB.CACAO-67C"}, {"pool_deduct": "0"}],
             )
         ]
         self.assertEqual(thorchain.events, expected_events)
@@ -1790,7 +1790,7 @@ class TestThorchainState(unittest.TestCase):
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": "1 BNB.RUNE-67C"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": "1 BNB.CACAO-67C"}, {"pool_deduct": "0"}],
             )
         ]
         self.assertEqual(thorchain.events, expected_events)
@@ -1800,16 +1800,16 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB",
         )
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 2)
-        self.assertEqual(outbounds[0].coins[0], Coin(RUNE, 54348798544))
+        self.assertEqual(outbounds[0].coins[0], Coin(CACAO, 54348798544))
         self.assertEqual(outbounds[1].coins[0], Coin("BNB.BNB", 5098537500))
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 0)
+        self.assertEqual(pool.cacao_balance, 0)
         self.assertEqual(pool.asset_balance, 75000)
         self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 0)
         self.assertEqual(pool.lp_units, 0)
@@ -1821,7 +1821,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "100000000 BNB.RUNE-67C"},
+                    {"coins": "100000000 BNB.CACAO-67C"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1846,14 +1846,14 @@ class TestThorchainState(unittest.TestCase):
             Binance.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB",
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 0)
+        self.assertEqual(pool.cacao_balance, 0)
         self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 0)
         self.assertEqual(pool.lp_units, 0)
         self.assertEqual(pool.asset_balance, 75000)
@@ -1862,7 +1862,7 @@ class TestThorchainState(unittest.TestCase):
         expected_events += [
             Event(
                 "fee",
-                [{"tx_id": "TODO"}, {"coins": "1 BNB.RUNE-67C"}, {"pool_deduct": "0"}],
+                [{"tx_id": "TODO"}, {"coins": "1 BNB.CACAO-67C"}, {"pool_deduct": "0"}],
             ),
         ]
         self.assertEqual(thorchain.events, expected_events)
@@ -1870,9 +1870,9 @@ class TestThorchainState(unittest.TestCase):
     def test_withdraw_native(self):
 
         # check event generated for successful stake
-        # only if BNB.RUNE-67C as with native RUNE it would
+        # only if BNB.CACAO-67C as with native CACAO it would
         # be a cross chain stake and no event on first stake
-        if RUNE.get_chain() == "BNB":
+        if CACAO.get_chain() == "BNB":
             return
 
         thorchain = ThorchainState()
@@ -1884,7 +1884,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 500 * Coin.ONE)],
+            [Coin(CACAO, 500 * Coin.ONE)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
         outbounds = thorchain.handle(tx)
@@ -1900,7 +1900,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(outbounds, [])
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 55000000000)
+        self.assertEqual(pool.cacao_balance, 55000000000)
         self.assertEqual(pool.asset_balance, 5150000000)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 50000000000)
@@ -1941,16 +1941,16 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB:100",
         )
         outbounds = thorchain.handle(tx)
         self.assertEqual(len(outbounds), 2)
-        self.assertEqual(outbounds[1].coins[0], Coin(RUNE, 548000000))
+        self.assertEqual(outbounds[1].coins[0], Coin(CACAO, 548000000))
         self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 51387500))
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 54448798570)
+        self.assertEqual(pool.cacao_balance, 54448798570)
         self.assertEqual(pool.asset_balance, 5098612500)
         self.assertEqual(pool.get_liquidity_provider(
             "PROVIDER-1").units, 49500000000)
@@ -1991,7 +1991,7 @@ class TestThorchainState(unittest.TestCase):
         self.assertEqual(thorchain.events, expected_events)
 
         # should error without a refund
-        # but because 1 RUNE is not enough to pay the fee
+        # but because 1 CACAO is not enough to pay the fee
         # nothing is returned
         tx.memo = "WITHDRAW:"
         outbound = thorchain.handle(tx)
@@ -2007,7 +2007,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2030,7 +2030,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2051,7 +2051,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2063,7 +2063,7 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB",
         )
         outbounds = thorchain.handle(tx)
@@ -2073,7 +2073,7 @@ class TestThorchainState(unittest.TestCase):
                          Coin("MAYA.CACAO", 54446798570))
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 0)
+        self.assertEqual(pool.cacao_balance, 0)
         self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 0)
         self.assertEqual(pool.lp_units, 0)
         self.assertEqual(pool.asset_balance, 37500)
@@ -2110,14 +2110,14 @@ class TestThorchainState(unittest.TestCase):
             Thorchain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(RUNE, 1)],
+            [Coin(CACAO, 1)],
             "WITHDRAW:BNB.BNB",
         )
         outbound = thorchain.handle(tx)
         self.assertEqual(len(outbound), 0)
 
         pool = thorchain.get_pool("BNB.BNB")
-        self.assertEqual(pool.rune_balance, 0)
+        self.assertEqual(pool.cacao_balance, 0)
         self.assertEqual(pool.get_liquidity_provider("PROVIDER-1").units, 0)
         self.assertEqual(pool.lp_units, 0)
         self.assertEqual(pool.asset_balance, 37500)
@@ -2136,7 +2136,7 @@ class TestThorchainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"1 {RUNE}"},
+                    {"coins": f"1 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2146,10 +2146,10 @@ class TestThorchainState(unittest.TestCase):
     def test_withdraw_calc(self):
         pool = Pool("BNB.BNB", 112928660551, 257196272)
         pool.lp_units = 44611997190
-        after, withdraw_rune, withdraw_asset = pool._calc_withdraw_units(
+        after, withdraw_cacao, withdraw_asset = pool._calc_withdraw_units(
             25075000000, 5000
         )
-        self.assertEqual(withdraw_rune, 31736823519)
+        self.assertEqual(withdraw_cacao, 31736823519)
         self.assertEqual(withdraw_asset, 72280966)
         self.assertEqual(after, 12537500000)
 
@@ -2180,12 +2180,12 @@ class TestThorchainState(unittest.TestCase):
         slip = thorchain._calc_swap_slip(94405967833, 10000000000)
         self.assertEqual(slip, 958)
 
-    def test_get_asset_in_rune(self):
+    def test_get_asset_in_cacao(self):
         pool = Pool("BNB.BNB", 49900000000, 150225000)
-        self.assertEqual(pool.get_asset_in_rune(75000), 24912631)
+        self.assertEqual(pool.get_asset_in_cacao(75000), 24912631)
 
         pool = Pool("BNB.BNB", 49824912631, 150450902)
-        self.assertEqual(pool.get_asset_in_rune(75000), 24837794)
+        self.assertEqual(pool.get_asset_in_cacao(75000), 24837794)
 
     def test_get_asset_fee(self):
         pool = Pool("BNB.BNB", 49900000000, 150225000)
@@ -2197,20 +2197,20 @@ class TestThorchainState(unittest.TestCase):
         thorchain.pools.append(Pool("BNB.LOKI", 50000000000, 100))
         thorchain.reserve = 40001517380253
 
-        # test minus rune from pools and add to bond rewards (too much rewards to pools)
+        # test minus cacao from pools and add to bond rewards (too much rewards to pools)
         thorchain.liquidity["BNB.BNB"] = 105668
         thorchain.handle_rewards()
-        self.assertEqual(thorchain.pools[0].rune_balance, 94382515079)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 94382515079)
 
         # test no swaps this block (no rewards)
         thorchain.handle_rewards()
-        self.assertEqual(thorchain.pools[0].rune_balance, 94382515079)
+        self.assertEqual(thorchain.pools[0].cacao_balance, 94382515079)
 
-        # test add rune to pools (not enough funds to pools)
+        # test add cacao to pools (not enough funds to pools)
         thorchain.liquidity["BNB.LOKI"] = 103
         thorchain.total_bonded = 5000000000000
         thorchain.handle_rewards()
-        self.assertEqual(thorchain.pools[1].rune_balance, 50001232837)
+        self.assertEqual(thorchain.pools[1].cacao_balance, 50001232837)
 
 
 class TestEvent(unittest.TestCase):
@@ -2332,7 +2332,7 @@ class TestEvent(unittest.TestCase):
                 {"chain": "BNB"},
                 {"from": "tbnb1zge452mgjg9508edxqfpzfl3sfc7vakf2mprqj"},
                 {"to": "tbnb189az9plcke2c00vns0zfmllfpfdw67dtv25kgx"},
-                {"coin": "500000000 BNB.RUNE-67C"},
+                {"coin": "500000000 BNB.CACAO-67C"},
                 {"memo": "REFUND:FAAFF"},
             ],
         )
@@ -2357,7 +2357,7 @@ class TestEvent(unittest.TestCase):
                 {"chain": "BNB"},
                 {"from": "tbnb1zge452mgjg9508edxqfpzfl3sfc7vakf2mprqj"},
                 {"to": "tbnb189az9plcke2c00vns0zfmllfpfdw67dtv25kgx"},
-                {"coin": "500000000 BNB.RUNE-67C"},
+                {"coin": "500000000 BNB.CACAO-67C"},
                 {"memo": "REFUND:FAAFF"},
             ],
         )

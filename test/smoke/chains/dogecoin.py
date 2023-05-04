@@ -6,7 +6,7 @@ import threading
 from bitcointx import select_chain_params
 from bitcointx.wallet import CBitcoinRegtestKey
 from dogecointx.wallet import P2PKHDogecoinRegtestAddress
-from utils.common import Coin, HttpClient, get_rune_asset, Asset
+from utils.common import Coin, HttpClient, get_cacao_asset, Asset
 from decimal import Decimal, getcontext
 from chains.aliases import aliases_doge, get_aliases, get_alias_address
 from chains.chain import GenericChain
@@ -14,7 +14,7 @@ from tenacity import retry, stop_after_delay, wait_fixed
 
 getcontext().prec = 8
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class MockDogecoin(HttpClient):
@@ -199,9 +199,9 @@ class MockDogecoin(HttpClient):
             asset = txn.get_asset_from_memo()
             if asset:
                 chain = asset.get_chain()
-            # we use RUNE BNB address to identify a cross chain liqudity provision
+            # we use CACAO BNB address to identify a cross chain liqudity provision
             if txn.memo.startswith("ADD"):
-                chain = RUNE.get_chain()
+                chain = CACAO.get_chain()
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
@@ -248,16 +248,16 @@ class Dogecoin(GenericChain):
     name = "Dogecoin"
     chain = "DOGE"
     coin = Asset("DOGE.DOGE")
-    rune_fee = 2000000
+    cacao_fee = 2000000
 
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to RUNE thorchain fee
-        1 RUNE / 2 in DOGE value
+        Calculate gas according to CACAO thorchain fee
+        1 CACAO / 2 in DOGE value
         """
         if pool is None:
             return Coin(cls.coin, MockDogecoin.default_gas)
 
-        doge_amount = pool.get_rune_in_asset(int(cls.rune_fee / 2))
+        doge_amount = pool.get_cacao_in_asset(int(cls.cacao_fee / 2))
         return Coin(cls.coin, doge_amount)

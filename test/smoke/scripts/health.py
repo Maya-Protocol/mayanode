@@ -9,7 +9,7 @@ from chains.binance import MockBinance, BinanceApi
 from chains.account import Account
 from thorchain.thorchain import ThorchainClient
 from thorchain.midgard import MidgardClient
-from utils.common import Coin, get_rune_asset, get_diff
+from utils.common import Coin, get_cacao_asset, get_diff
 from utils.segwit_addr import decode_address
 
 # Init logging
@@ -20,7 +20,7 @@ logging.basicConfig(
 
 getcontext().prec = 20
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 def main():
@@ -137,22 +137,22 @@ class Health:
             mpool = self.midgard_client.get_pool(asset)
 
             # Thorchain Coins
-            trune = Coin(RUNE, tpool["balance_cacao"])
+            tcacao = Coin(CACAO, tpool["balance_cacao"])
             tasset = Coin(asset, tpool["balance_asset"])
             tsynth = Coin(asset, tpool["synth_supply"])
 
             # Midgard Coins
-            mrune = Coin(RUNE, mpool["runeDepth"])
+            mcacao = Coin(CACAO, mpool["cacaoDepth"])
             masset = Coin(asset, mpool["assetDepth"])
             msynth = Coin(asset, mpool["synthSupply"])
 
             # Check balances
-            diff = get_diff(trune.amount, mrune.amount)
+            diff = get_diff(tcacao.amount, mcacao.amount)
             if diff > self.margin_err:
-                sub = abs(trune - mrune)
+                sub = abs(tcacao - mcacao)
                 self.error(
-                    f"Midgard   [{asset:15}] RUNE "
-                    f" [T]{trune.str_amt()} != [M]{mrune.str_amt()}"
+                    f"Midgard   [{asset:15}] CACAO "
+                    f" [T]{tcacao.str_amt()} != [M]{mcacao.str_amt()}"
                     f" [DIFF] {str(round(diff, 5))}% ({sub:0,.0f})"
                 )
 

@@ -12,11 +12,11 @@ from thornode_proto.common import Asset as Asset_pb
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 
-DEFAULT_RUNE_ASSET = "MAYA.CACAO"
+DEFAULT_CACAO_ASSET = "MAYA.CACAO"
 
 
-def get_rune_asset():
-    return Asset(os.environ.get("RUNE", DEFAULT_RUNE_ASSET))
+def get_cacao_asset():
+    return Asset(os.environ.get("CACAO", DEFAULT_CACAO_ASSET))
 
 
 def requests_retry_session(
@@ -191,11 +191,11 @@ class Asset(str, Jsonable):
         """
         return self.get_chain() == "ETH" and not self.get_symbol().startswith("ETH")
 
-    def is_rune(self):
+    def is_cacao(self):
         """
-        Is this asset rune?
+        Is this asset cacao?
         """
-        return self.get_symbol().startswith("RUNE")
+        return self.get_symbol().startswith("CACAO")
 
     def get_symbol(self):
         """
@@ -288,11 +288,11 @@ class Coin(Jsonable):
             self.asset = Asset(asset)
         self.amount = int(amount)
 
-    def is_rune(self):
+    def is_cacao(self):
         """
-        Is this coin rune?
+        Is this coin cacao?
         """
-        return self.asset.is_rune()
+        return self.asset.is_cacao()
 
     def is_cacao(self):
         """

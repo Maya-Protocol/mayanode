@@ -15,9 +15,9 @@ from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
 from thorchain.thorchain import ThorchainState, Event
 from utils.breakpoint import Breakpoint
-from utils.common import Transaction, get_rune_asset, DEFAULT_RUNE_ASSET
+from utils.common import Transaction, get_cacao_asset, DEFAULT_CACAO_ASSET
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 # Init logging
 logging.basicConfig(
     format="%(levelname).1s[%(asctime)s] %(message)s",
@@ -32,7 +32,7 @@ def get_balance(idx):
     file = "data/smoke_test_balances.json"
     with open(file) as f:
         contents = f.read()
-        contents = contents.replace(DEFAULT_RUNE_ASSET, RUNE)
+        contents = contents.replace(DEFAULT_CACAO_ASSET, CACAO)
         balances = json.loads(contents)
         for bal in balances:
             if idx == bal["TX"]:
@@ -46,7 +46,7 @@ def get_events():
     file = "data/smoke_test_events.json"
     with open(file) as f:
         contents = f.read()
-        contents = contents.replace(DEFAULT_RUNE_ASSET, RUNE)
+        contents = contents.replace(DEFAULT_CACAO_ASSET, CACAO)
         events = json.loads(contents)
         return [Event(e["type"], e["attributes"]) for e in events]
     raise Exception("could not load events")

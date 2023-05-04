@@ -3,9 +3,9 @@ import unittest
 from chains.account import Account
 from chains.binance import Binance
 
-from utils.common import Transaction, Coin, get_rune_asset
+from utils.common import Transaction, Coin, get_cacao_asset
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 class TestAccount(unittest.TestCase):
@@ -13,13 +13,13 @@ class TestAccount(unittest.TestCase):
         acct = Account("tbnbA")
         acct.add(Coin("BNB.BNB", 25))
         self.assertEqual(acct.get("BNB.BNB"), 25)
-        acct.add([Coin("BNB.BNB", 20), Coin(RUNE, 100)])
+        acct.add([Coin("BNB.BNB", 20), Coin(CACAO, 100)])
         self.assertEqual(acct.get("BNB.BNB"), 45)
-        self.assertEqual(acct.get(RUNE), 100)
+        self.assertEqual(acct.get(CACAO), 100)
 
-        acct.sub([Coin("BNB.BNB", 20), Coin(RUNE, 100)])
+        acct.sub([Coin("BNB.BNB", 20), Coin(CACAO, 100)])
         self.assertEqual(acct.get("BNB.BNB"), 25)
-        self.assertEqual(acct.get(RUNE), 0)
+        self.assertEqual(acct.get(CACAO), 0)
 
 
 class TestBinance(unittest.TestCase):
@@ -40,7 +40,7 @@ class TestBinance(unittest.TestCase):
             Binance.chain,
             "USER",
             "VAULT",
-            [Coin("BNB.BNB", 0), Coin("RUNE", 0)],
+            [Coin("BNB.BNB", 0), Coin("CACAO", 0)],
             "MEMO",
         )
         self.assertEqual(

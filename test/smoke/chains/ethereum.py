@@ -5,11 +5,11 @@ import requests
 from web3 import Web3, HTTPProvider
 from web3.middleware import geth_poa_middleware
 from eth_keys import KeyAPI
-from utils.common import Coin, get_rune_asset, Asset
+from utils.common import Coin, get_cacao_asset, Asset
 from chains.aliases import aliases_eth, get_aliases, get_alias_address
 from chains.chain import GenericChain
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 def calculate_gas(msg):
@@ -170,9 +170,9 @@ class MockEthereum:
             asset = txn.get_asset_from_memo()
             if asset:
                 chain = asset.get_chain()
-            # we use RUNE BNB address to identify a cross chain liqudity provision
+            # we use CACAO BNB address to identify a cross chain liqudity provision
             if txn.memo.startswith(self.stake) or is_synth:
-                chain = RUNE.get_chain()
+                chain = CACAO.get_chain()
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
@@ -259,7 +259,7 @@ class Ethereum(GenericChain):
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to RUNE thorchain fee
+        Calculate gas according to CACAO thorchain fee
         """
         gas = 39540
         if txn.gas is not None and txn.gas[0].asset.is_eth():

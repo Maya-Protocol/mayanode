@@ -7,7 +7,7 @@ from tqdm import tqdm
 
 from chains.binance import MockBinance
 from thorchain.thorchain import ThorchainState, ThorchainClient
-from utils.common import Transaction, Coin, get_rune_asset
+from utils.common import Transaction, Coin, get_cacao_asset
 from chains.aliases import get_alias
 
 # Init logging
@@ -16,7 +16,7 @@ logging.basicConfig(
     level=os.environ.get("LOGLEVEL", "INFO"),
 )
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 def main():
@@ -91,7 +91,7 @@ class Benchie:
                 get_alias("BNB", "PROVIDER-1"),
                 [
                     Coin("BNB.BNB", self.num * 100 * Coin.ONE),
-                    Coin(RUNE, self.num * 100 * Coin.ONE),
+                    Coin(CACAO, self.num * 100 * Coin.ONE),
                 ],
             )
         )
@@ -104,7 +104,7 @@ class Benchie:
                 get_alias("BNB", "USER-1"),
                 [
                     Coin("BNB.BNB", self.num * 100 * Coin.ONE),
-                    Coin(RUNE, self.num * 100 * Coin.ONE),
+                    Coin(CACAO, self.num * 100 * Coin.ONE),
                 ],
             )
         )
@@ -118,7 +118,7 @@ class Benchie:
                     get_alias("BNB", "VAULT"),
                     [
                         Coin("BNB.BNB", self.num * 100 * Coin.ONE),
-                        Coin(RUNE, self.num * 100 * Coin.ONE),
+                        Coin(CACAO, self.num * 100 * Coin.ONE),
                     ],
                     memo="ADD:BNB.BNB",
                 )
@@ -133,12 +133,12 @@ class Benchie:
         for x in range(0, self.num):
             if self.tx_type == "add":
                 coins = [
-                    Coin(RUNE, 10 * Coin.ONE),
+                    Coin(CACAO, 10 * Coin.ONE),
                     Coin("BNB.BNB", 10 * Coin.ONE),
                 ]
             elif self.tx_type == "swap":
                 coins = [
-                    Coin(RUNE, 10 * Coin.ONE),
+                    Coin(CACAO, 10 * Coin.ONE),
                 ]
             txns.append(
                 Transaction(

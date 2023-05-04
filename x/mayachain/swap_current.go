@@ -129,7 +129,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 	}
 	if target.IsBase() {
 		if assetAmount.LTE(transactionFee) {
-			return cosmos.ZeroUint(), swapEvents, fmt.Errorf("output RUNE (%s) is not enough to pay transaction fee", assetAmount)
+			return cosmos.ZeroUint(), swapEvents, fmt.Errorf("output CACAO (%s) is not enough to pay transaction fee", assetAmount)
 		}
 	}
 	// emit asset is zero

@@ -414,7 +414,7 @@
                 "code": "108"
             },
             {
-                "reason": "output RUNE (5999) is not enough to pay transaction fee"
+                "reason": "output CACAO (5999) is not enough to pay transaction fee"
             },
             {
                 "id": "TODO"
@@ -1899,7 +1899,7 @@
                 "code": "105"
             },
             {
-                "reason": "asset cannot be rune: unknown request"
+                "reason": "asset cannot be cacao: unknown request"
             },
             {
                 "id": "TODO"

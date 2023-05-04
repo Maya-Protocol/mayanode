@@ -18,7 +18,7 @@ from chains.ethereum import Ethereum, MockEthereum
 from chains.thorchain import Thorchain, MockThorchain
 from thorchain.thorchain import ThorchainState, ThorchainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
-from utils.common import Transaction, Coin, Asset, get_rune_asset
+from utils.common import Transaction, Coin, Asset, get_cacao_asset
 from chains.aliases import aliases_bnb, get_alias
 
 # Init logging
@@ -27,7 +27,7 @@ logging.basicConfig(
     level=os.environ.get("LOGLEVEL", "INFO"),
 )
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 def main():
     parser = argparse.ArgumentParser()
@@ -181,10 +181,10 @@ class Smoker:
         raw_pubkey = decode_address(pubkey)[5:]
 
         self.thorchain_state.set_vault_pubkey(pubkey)
-        if RUNE.get_chain() == "MAYA":
+        if CACAO.get_chain() == "MAYA":
             self.thorchain_state.reserve = 22000000000000000
             poolBTC = self.thorchain_state.get_pool("BTC.BTC")
-            poolBTC.rune_balance = INIT_BTC_CACAO_BALANCE
+            poolBTC.cacao_balance = INIT_BTC_CACAO_BALANCE
             poolBTC.lp_units = INIT_BTC_LP_UNITS
             poolBTC.status = "Available"
             self.thorchain_state.set_pool(poolBTC)
@@ -254,10 +254,10 @@ class Smoker:
         real_pools = self.thorchain_client.get_pools()
         for rpool in real_pools:
             spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
-            # currently not checking rune_balance on BTC due reward
+            # currently not checking cacao_balance on BTC due reward
             if spool.asset != "BTC.BTC":
                 self.check_pool_attribute(
-                    spool.rune_balance, rpool["balance_cacao"], rpool['asset'], "RUNE")
+                    spool.cacao_balance, rpool["balance_cacao"], rpool['asset'], "CACAO")
             self.check_pool_attribute(
                 spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
             self.check_pool_attribute(
@@ -656,7 +656,7 @@ class Smoker:
             )
             self.check_ethereum()
 
-            if RUNE.get_chain() == "MAYA":
+            if CACAO.get_chain() == "MAYA":
                 self.check_chain(self.thorchain, self.mock_thorchain, None)
 
             if self.readyToCheckHealth:

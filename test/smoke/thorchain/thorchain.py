@@ -13,7 +13,7 @@ from utils.common import (
     get_share,
     HttpClient,
     Jsonable,
-    get_rune_asset,
+    get_cacao_asset,
     round_up,
 )
 
@@ -28,7 +28,7 @@ from chains.binance import Binance
 from chains.thorchain import Thorchain
 from tenacity import retry, stop_after_delay, wait_fixed
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 INIT_BTC_CACAO_BALANCE = 50000000005
 INIT_BTC_LP_UNITS = 50000000005
 
@@ -201,7 +201,7 @@ class ThorchainState:
     A complete implementation of the thorchain logic/behavior
     """
 
-    rune_fee = 2000000000
+    cacao_fee = 2000000000
     synth_multiplier = 2
 
     def __init__(self):
@@ -285,7 +285,7 @@ class ThorchainState:
         for i, p in enumerate(self.pools):
             if p.asset == pool.asset:
                 if (
-                    pool.asset_balance == 0 or pool.rune_balance == 0
+                    pool.asset_balance == 0 or pool.cacao_balance == 0
                 ) and pool.status == "Available" and pool.asset != "BTC.BTC":
                     pool.status = "Staged"
 
@@ -333,11 +333,11 @@ class ThorchainState:
 
         for asset, gas in gas_coins.items():
             pool = self.get_pool(gas.asset)
-            # figure out how much rune is an equal amount to gas.amount
-            cacao_amt = pool.get_asset_in_rune(gas.amount)
-            self.reserve -= cacao_amt  # take rune from the reserve
+            # figure out how much cacao is an equal amount to gas.amount
+            cacao_amt = pool.get_asset_in_cacao(gas.amount)
+            self.reserve -= cacao_amt  # take cacao from the reserve
 
-            pool.add(cacao_amt, 0)  # replenish gas costs with rune
+            pool.add(cacao_amt, 0)  # replenish gas costs with cacao
             pool.sub(0, gas.amount)  # subtract gas from pool
             self.set_pool(pool)
             # add gas event
@@ -378,8 +378,8 @@ class ThorchainState:
 
     def get_max_gas(self, chain):
         if chain == "MAYA":
-            return Coin(RUNE, self.rune_fee)
-        rune_fee = self.get_rune_fee(chain)
+            return Coin(CACAO, self.cacao_fee)
+        cacao_fee = self.get_cacao_fee(chain)
         gas_asset = self.get_gas_asset(chain)
         pool = self.get_pool(gas_asset)
         if chain == "BTC":
@@ -394,23 +394,23 @@ class ThorchainState:
             amount = int(self.gaia_tx_rate * 3 / 2) * self.gaia_estimate_size
             amount = int(amount / 100) * 100  # round GAIA to 6 digits max
         if chain == "BNB":
-            amount = pool.get_rune_in_asset(int(rune_fee / 3))
+            amount = pool.get_cacao_in_asset(int(cacao_fee / 3))
         return Coin(gas_asset, amount)
 
-    def get_rune_fee(self, chain):
+    def get_cacao_fee(self, chain):
         if chain not in self.network_fees:
-            return self.rune_fee
+            return self.cacao_fee
         chain_fee = self.network_fees[chain]
         if chain_fee == 0:
-            return self.rune_fee
+            return self.cacao_fee
         gas_asset = self.get_gas_asset(chain)
         pool = self.get_pool(gas_asset)
-        if pool.asset_balance == 0 or pool.rune_balance == 0:
-            return self.rune_fee
+        if pool.asset_balance == 0 or pool.cacao_balance == 0:
+            return self.cacao_fee
         chain_fee = chain_fee * 3
         if chain == "GAIA":
             chain_fee = int(chain_fee / 100) * 100
-        return pool.get_asset_in_rune(chain_fee)
+        return pool.get_asset_in_cacao(chain_fee)
 
     def get_asset_fee(self, chain):
         if chain in self.network_fees:
@@ -420,7 +420,7 @@ class ThorchainState:
             return asset_fee
         gas_asset = self.get_gas_asset(chain)
         pool = self.get_pool(gas_asset)
-        return pool.get_rune_in_asset(self.rune_fee)
+        return pool.get_cacao_in_asset(self.cacao_fee)
 
     def handle_fee(self, in_tx, txs, code):
         """
@@ -432,48 +432,48 @@ class ThorchainState:
             txs = [txs]
 
         for tx in txs:
-            # fee amount in rune value
-            rune_fee = self.get_rune_fee(tx.chain)
+            # fee amount in cacao value
+            cacao_fee = self.get_cacao_fee(tx.chain)
             if not tx.gas:
                 tx.gas = [self.get_gas(tx.chain, in_tx)]
 
             for coin in tx.coins:
                 if coin.is_cacao():
-                    if coin.amount <= rune_fee:
-                        rune_fee = coin.amount
-                    coin.amount -= rune_fee
+                    if coin.amount <= cacao_fee:
+                        cacao_fee = coin.amount
+                    coin.amount -= cacao_fee
                     if coin.amount > 0:
                         outbounds.append(tx)
-                    if rune_fee > 0:
+                    if cacao_fee > 0:
                         # add fee event
                         event = Event(
                             "fee",
                             [
                                 {"tx_id": in_tx.id},
-                                {"coins": f"{rune_fee} {coin.asset}"},
+                                {"coins": f"{cacao_fee} {coin.asset}"},
                                 {"pool_deduct": 0},
                             ],
                         )
                         self.events.append(event)
-                        tx.fee = Coin(coin.asset, rune_fee)
+                        tx.fee = Coin(coin.asset, cacao_fee)
 
                 else:
                     pool = self.get_pool(coin.asset)
                     asset_fee = 0
                     if pool.status == "Staged":
-                        rune_fee = 0
+                        cacao_fee = 0
                     else:
                         if coin.asset == self.get_gas_asset(tx.chain):
                             asset_fee = self.get_asset_fee(tx.chain)
                         else:
-                            asset_fee = pool.get_rune_in_asset(rune_fee)
+                            asset_fee = pool.get_cacao_in_asset(cacao_fee)
                         if coin.amount <= asset_fee:
                             asset_fee = coin.amount
-                        rune_fee = pool.get_rune_disbursement_for_asset_add(asset_fee)
-                        if rune_fee > pool.rune_balance:
-                            rune_fee = pool.rune_balance
+                        cacao_fee = pool.get_cacao_disbursement_for_asset_add(asset_fee)
+                        if cacao_fee > pool.cacao_balance:
+                            cacao_fee = pool.cacao_balance
                         if not (coin.is_btc() and code != 0):
-                          pool.sub(rune_fee, 0)
+                          pool.sub(cacao_fee, 0)
 
                         if coin.asset.is_synth:
                             if not tx.is_refund():
@@ -552,8 +552,8 @@ class ThorchainState:
 
                         for in_coin in in_tx.coins:
                           if not in_coin.is_cacao() and in_coin.amount == 0 and code != 0 and not in_coin.asset.is_btc():
-                            pool.add(rune_fee, 0)
-                          elif rune_fee > 0 or asset_fee > 0:
+                            pool.add(cacao_fee, 0)
+                          elif cacao_fee > 0 or asset_fee > 0:
                               if in_coin.is_btc() and code != 0:
                                   continue
                               # add fee event
@@ -562,7 +562,7 @@ class ThorchainState:
                                   [
                                       {"tx_id": in_tx.id},
                                       {"coins": f"{asset_fee} {coin.asset}"},
-                                      {"pool_deduct": rune_fee},
+                                      {"pool_deduct": cacao_fee},
                                   ],
                               )
                               self.events.append(event)
@@ -571,7 +571,7 @@ class ThorchainState:
                         outbounds.append(tx)
 
                 # add to the reserve
-                self.reserve += rune_fee
+                self.reserve += cacao_fee
         return outbounds
 
     def _total_liquidity(self):
@@ -594,7 +594,7 @@ class ThorchainState:
         # TODO: skip non-available pools
         total_provided_liquidity = 0
         for pool in self.pools:
-            total_provided_liquidity += pool.rune_balance
+            total_provided_liquidity += pool.cacao_balance
 
         if total_provided_liquidity == 0:  # nothing provided liquidity, no rewards
             return
@@ -653,7 +653,7 @@ class ThorchainState:
                 for key, value in self.liquidity.items():
                     share = get_share(value, self._total_liquidity(), pool_reward)
                     pool = self.get_pool(key)
-                    pool.rune_balance += share
+                    pool.cacao_balance += share
                     self.set_pool(pool)
 
                     # Append pool reward to event
@@ -666,7 +666,7 @@ class ThorchainState:
                 pool = self.get_pool(key)
                 if share == 0:
                     continue
-                pool.rune_balance -= share
+                pool.cacao_balance -= share
                 self.reserve += share
                 self.set_pool(pool)
 
@@ -687,16 +687,16 @@ class ThorchainState:
         for coin in tx.coins:
             # check we have gas liquidity
             chain = coin.asset.get_chain()
-            if chain != RUNE.get_chain():
+            if chain != CACAO.get_chain():
                 gas_asset = self.get_gas_asset(coin.asset.get_chain())
                 pool = self.get_pool(gas_asset)
-                if pool.rune_balance == 0:
+                if pool.cacao_balance == 0:
                     continue
 
-            # check if refund against empty pool rune balance
+            # check if refund against empty pool cacao balance
             # we swallow the tx cause we wont be able to figure out fee
             pool = self.get_pool(coin.asset)
-            if not coin.is_cacao() and pool.rune_balance == 0:
+            if not coin.is_cacao() and pool.cacao_balance == 0:
                 continue
 
             out_txs.append(
@@ -779,7 +779,7 @@ class ThorchainState:
         out_txs = []
 
         if tx.chain == "MAYA":
-            self.reserve += self.rune_fee
+            self.reserve += self.cacao_fee
         if tx.memo.startswith("ADD:"):
             out_txs = self.handle_add_liquidity(tx)
         elif tx.memo.startswith("DONATE:"):
@@ -800,7 +800,7 @@ class ThorchainState:
 
     def handle_reserve(self, tx):
         """
-        Add rune to the reserve
+        Add cacao to the reserve
         MEMO: RESERVE
         """
         amount = 0
@@ -836,7 +836,7 @@ class ThorchainState:
 
         asset = Asset(parts[1])
 
-        # check that we have one rune and one asset
+        # check that we have one cacao and one asset
         if len(tx.coins) > 2:
             # FIXME real world message
             return self.refund(tx, 105, "refund reason message")
@@ -879,15 +879,15 @@ class ThorchainState:
 
         asset = Asset(parts[1])
 
-        # cant have rune memo
+        # cant have cacao memo
         if asset.is_cacao():
-            return self.refund(tx, 105, "asset cannot be rune: unknown request")
+            return self.refund(tx, 105, "asset cannot be cacao: unknown request")
 
         # cant have synth asset
         if asset.is_synth:
             return self.refund(tx, 1, "fail to validate add liquidity")
 
-        # check that we have one rune and one asset
+        # check that we have one cacao and one asset
         if len(tx.coins) > 2:
             # FIXME real world message
             return self.refund(tx, 105, "refund reason message")
@@ -912,14 +912,14 @@ class ThorchainState:
                 orig_asset_amt = coin.amount
 
         # check address to provider to from memo
-        if tx.chain == RUNE.get_chain():
+        if tx.chain == CACAO.get_chain():
             cacao_address = tx.from_address
             asset_address = None
         else:
             cacao_address = None
             asset_address = tx.from_address
         if len(parts) > 2:
-            if tx.chain != RUNE.get_chain():
+            if tx.chain != CACAO.get_chain():
                 cacao_address = parts[2]
             else:
                 asset_address = parts[2]
@@ -984,13 +984,13 @@ class ThorchainState:
             ],
         )
         if pending_txid:
-            if tx.chain == RUNE.get_chain():
+            if tx.chain == CACAO.get_chain():
                 event.attributes.append(
                     {f"{pool.asset.get_chain()}_txid": pending_txid or ""}
                 )
             else:
                 event.attributes.append(
-                    {f"{RUNE.get_chain()}_txid": pending_txid or ""}
+                    {f"{CACAO.get_chain()}_txid": pending_txid or ""}
                 )
         self.events.append(event)
 
@@ -1020,7 +1020,7 @@ class ThorchainState:
 
         asset = Asset(parts[1])
 
-        # add any rune to the reserve
+        # add any cacao to the reserve
         for coin in tx.coins:
             if coin.asset.is_cacao():
                 self.reserve += coin.amount
@@ -1043,9 +1043,9 @@ class ThorchainState:
             dynamic_fee = int(round(self.get_asset_fee(chain) / 2))
         else:
             dynamic_fee = int(
-                round(pool.get_rune_in_asset(self.get_rune_fee(chain)) / 2)
+                round(pool.get_cacao_in_asset(self.get_cacao_fee(chain)) / 2)
             )
-        tx_rune_gas = self.get_gas(RUNE.get_chain(), tx)
+        tx_cacao_gas = self.get_gas(CACAO.get_chain(), tx)
         withdraw_units, cacao_amt, asset_amt = pool.withdraw(
             tx.from_address, withdraw_basis_points
         )
@@ -1063,7 +1063,7 @@ class ThorchainState:
         if pool.lp_units == 0 and pool.synth_units() == 0 and pool.synth_balance == 0:
             if pool.asset.is_bnb():
                 gas_amt = gas.amount
-                if RUNE.get_chain() == "BNB":
+                if CACAO.get_chain() == "BNB":
                     gas_amt *= 2
                 outbound_asset_amt -= gas_amt
                 emit_asset -= gas_amt
@@ -1164,12 +1164,12 @@ class ThorchainState:
                 max_gas=[Coin(gas.asset, dynamic_fee)],
             ),
             Transaction(
-                RUNE.get_chain(),
+                CACAO.get_chain(),
                 tx.to_address,
                 tx.from_address,
-                [Coin(RUNE, cacao_amt)],
+                [Coin(CACAO, cacao_amt)],
                 f"OUT:{tx.id.upper()}",
-                gas=[tx_rune_gas],
+                gas=[tx_cacao_gas],
             ),
         ]
 
@@ -1270,9 +1270,9 @@ class ThorchainState:
         in_tx = tx
 
         # check if we have enough to cover the fee
-        rune_fee = self.get_rune_fee(target.get_chain())
+        cacao_fee = self.get_cacao_fee(target.get_chain())
         in_coin = in_tx.coins[0]
-        if in_coin.is_cacao() and in_coin.amount <= rune_fee:
+        if in_coin.is_cacao() and in_coin.amount <= cacao_fee:
             return self.refund(tx, 108, "fail swap, not enough fee")
 
         swap_events = []
@@ -1284,11 +1284,11 @@ class ThorchainState:
                 return self.refund(tx, 108, "fail swap, invalid balance")
 
             emit, liquidity_fee, liquidity_fee_in_cacao, swap_slip, pool = self.swap(
-                tx.coins[0], RUNE
+                tx.coins[0], CACAO
             )
 
             # check if we have enough to cover the fee
-            if emit.is_cacao() and emit.amount <= rune_fee:
+            if emit.is_cacao() and emit.amount <= cacao_fee:
                 return self.refund(tx, 108, "fail swap, not enough fee")
 
             if str(pool.asset) not in self.liquidity:
@@ -1334,17 +1334,17 @@ class ThorchainState:
 
             self.set_pool(pool)
             in_tx.coins[0] = emit
-            source = RUNE
+            source = CACAO
 
-        # set asset to non-rune asset
+        # set asset to non-cacao asset
         asset = source
         if asset.is_cacao():
             asset = target
 
         # check if we have enough to cover the fee
-        rune_fee = self.get_rune_fee(target.get_chain())
+        cacao_fee = self.get_cacao_fee(target.get_chain())
         in_coin = in_tx.coins[0]
-        if in_coin.is_cacao() and in_coin.amount <= rune_fee:
+        if in_coin.is_cacao() and in_coin.amount <= cacao_fee:
             return self.refund(tx, 108, "fail swap, not enough fee")
 
         pool = self.get_pool(asset)
@@ -1361,11 +1361,11 @@ class ThorchainState:
         pools.append(pool)
 
         # check if we have enough to cover the fee
-        if emit.is_cacao() and emit.amount <= rune_fee:
+        if emit.is_cacao() and emit.amount <= cacao_fee:
             return self.refund(
                 tx,
                 108,
-                f"output RUNE ({emit.amount}) is not enough to pay transaction fee",
+                f"output CACAO ({emit.amount}) is not enough to pay transaction fee",
             )
 
         # check emit is non-zero and is not less than the target trade
@@ -1429,7 +1429,7 @@ class ThorchainState:
         :returns: list of events
             - emit (int) - number of coins to be emitted for the swap
             - liquidity_fee (int) - liquidity fee
-            - liquidity_fee_in_cacao (int) - liquidity fee in rune
+            - liquidity_fee_in_cacao (int) - liquidity fee in cacao
             - swap_slip (int) - trade slip
             - pool (Pool) - pool with new values
 
@@ -1439,11 +1439,11 @@ class ThorchainState:
 
         pool = self.get_pool(asset)
         if coin.is_cacao():
-            X = pool.rune_balance
+            X = pool.cacao_balance
             Y = pool.asset_balance
         else:
             X = pool.asset_balance
-            Y = pool.rune_balance
+            Y = pool.cacao_balance
 
         if asset.is_synth:
             X = X * self.synth_multiplier
@@ -1455,12 +1455,12 @@ class ThorchainState:
         if asset.chain == Gaia.chain:
             emit = int(emit / 100) * 100
 
-        # calculate the liquidity fee (in rune)
+        # calculate the liquidity fee (in cacao)
         liquidity_fee = self._calc_liquidity_fee(X, x, Y)
 
         liquidity_fee_in_cacao = liquidity_fee
         if coin.is_cacao():
-            liquidity_fee_in_cacao = pool.get_asset_in_rune(liquidity_fee)
+            liquidity_fee_in_cacao = pool.get_asset_in_cacao(liquidity_fee)
 
         # calculate trade slip
         swap_slip = self._calc_swap_slip(X, x)
@@ -1483,7 +1483,7 @@ class ThorchainState:
             else:
                 new_pool.add(0, x)
             new_pool.sub(emit, 0)
-            emit = Coin(RUNE, emit)
+            emit = Coin(CACAO, emit)
 
         return emit, liquidity_fee, liquidity_fee_in_cacao, swap_slip, new_pool
 
@@ -1579,62 +1579,62 @@ class Pool(Jsonable):
             self.asset = Asset(asset)
         else:
             self.asset = asset
-        self.rune_balance = cacao_amt
+        self.cacao_balance = cacao_amt
         self.asset_balance = asset_amt
         self.synth_balance = 0
         self.lp_units = 0
         self.liquidity_providers = []
         self.status = status
 
-    def get_asset_in_rune(self, val):
+    def get_asset_in_cacao(self, val):
         """
-        Get an equal amount of given value in rune
+        Get an equal amount of given value in cacao
         """
         if self.is_zero():
             return 0
 
-        return get_share(self.rune_balance, self.asset_balance, val)
+        return get_share(self.cacao_balance, self.asset_balance, val)
 
-    def get_rune_in_asset(self, val):
+    def get_cacao_in_asset(self, val):
         """
         Get an equal amount of given value in asset
         """
         if self.is_zero():
             return 0
 
-        amount = get_share(self.asset_balance, self.rune_balance, val)
+        amount = get_share(self.asset_balance, self.cacao_balance, val)
         if self.asset.chain == Gaia.chain:
             amount = int(amount / 100) * 100
         return amount
 
-    def get_rune_disbursement_for_asset_add(self, val):
+    def get_cacao_disbursement_for_asset_add(self, val):
         """
-        Get the equivalent amount of rune for a given amount of asset added to
+        Get the equivalent amount of cacao for a given amount of asset added to
         the pool, taking slip into account. When this amount is withdrawn from
         the pool, the constant product of depths rule is preserved.
         """
         if self.is_zero():
             return 0
 
-        return get_share(self.rune_balance, self.asset_balance + val, val)
+        return get_share(self.cacao_balance, self.asset_balance + val, val)
 
     def get_asset_fee(self):
         """
-        Calculates how much asset we need to pay for the 1 rune transaction fee
+        Calculates how much asset we need to pay for the 1 cacao transaction fee
         """
         if self.is_zero():
             return 0
 
-        return self.get_rune_in_asset(2000000)
+        return self.get_cacao_in_asset(2000000)
 
     def sub(self, cacao_amt, asset_amt):
         """
         Subtracts from pool
         """
-        self.rune_balance -= cacao_amt
+        self.cacao_balance -= cacao_amt
         self.asset_balance -= asset_amt
 
-        if self.asset_balance < 0 or self.rune_balance < 0:
+        if self.asset_balance < 0 or self.cacao_balance < 0:
             logging.error(f"Overdrawn pool: {self}")
             raise Exception("insufficient funds")
 
@@ -1642,14 +1642,14 @@ class Pool(Jsonable):
         """
         Add to pool
         """
-        self.rune_balance += cacao_amt
+        self.cacao_balance += cacao_amt
         self.asset_balance += asset_amt
 
     def is_zero(self):
         """
         Check if pool has zero balance
         """
-        return self.rune_balance == 0 and self.asset_balance == 0
+        return self.cacao_balance == 0 and self.asset_balance == 0
 
     def synth_units(self):
         """
@@ -1701,7 +1701,7 @@ class Pool(Jsonable):
         self, cacao_address, asset_address, cacao_amt, asset_amt, asset, txid
     ):
         """
-        add liquidity rune/asset for an address
+        add liquidity cacao/asset for an address
         """
         fetch_address = asset_address
         if cacao_address != "":
@@ -1726,7 +1726,7 @@ class Pool(Jsonable):
         lp.pending_cacao = 0
         lp.pending_asset = 0
         units = self._calc_liquidity_units(
-            self.rune_balance,
+            self.cacao_balance,
             self.asset_balance,
             cacao_amt,
             asset_amt,
@@ -1735,7 +1735,7 @@ class Pool(Jsonable):
         self.add(cacao_amt, asset_amt)
         self.lp_units += units
         lp.units += units
-        lp.rune_deposit_value += get_share(units, self.lp_units, self.rune_balance)
+        lp.cacao_deposit_value += get_share(units, self.lp_units, self.cacao_balance)
         lp.asset_deposit_value += get_share(units, self.lp_units, self.asset_balance)
         self.set_liquidity_provider(lp)
         return units, cacao_amt, asset_amt, lp.pending_tx
@@ -1755,7 +1755,7 @@ class Pool(Jsonable):
         if self.asset.chain == Gaia.chain:
             asset_amt = int(asset_amt / 100) * 100
         lp.units -= units
-        lp.rune_deposit_value -= get_share(units, self.lp_units, self.rune_balance)
+        lp.cacao_deposit_value -= get_share(units, self.lp_units, self.cacao_balance)
         lp.asset_deposit_value -= get_share(units, self.lp_units, self.asset_balance)
         self.set_liquidity_provider(lp)
         self.lp_units -= units
@@ -1767,9 +1767,9 @@ class Pool(Jsonable):
         Calculate liquidity provider units
         slipAdjustment = (1 - ABS((R a - r A)/((r + R) (a + A))))
         units = ((P (a R + A r))/(2 A R))*slidAdjustment
-        R = pool rune balance after
+        R = pool cacao balance after
         A = pool asset balance after
-        r = provided rune
+        r = provided cacao
         a = provided asset
         """
         P = self.pool_units()
@@ -1785,11 +1785,11 @@ class Pool(Jsonable):
 
     def _calc_withdraw_units(self, lp_units, withdraw_basis_points):
         """
-        Calculate amount of rune/asset to withdraw
-        Returns liquidity provider units, rune amount, asset amount
+        Calculate amount of cacao/asset to withdraw
+        Returns liquidity provider units, cacao amount, asset amount
         """
         units_to_claim = get_share(withdraw_basis_points, 10000, lp_units)
-        withdraw_rune = get_share(units_to_claim, self.pool_units(), self.rune_balance)
+        withdraw_cacao = get_share(units_to_claim, self.pool_units(), self.cacao_balance)
         withdraw_asset = get_share(
             units_to_claim, self.pool_units(), self.asset_balance
         )
@@ -1797,21 +1797,21 @@ class Pool(Jsonable):
         if units_after < 0:
             logging.error(f"Overdrawn liquidity provider units: {self}")
             raise Exception("Overdrawn liquidity provider units")
-        return units_to_claim, withdraw_rune, withdraw_asset
+        return units_to_claim, withdraw_cacao, withdraw_asset
 
     def __repr__(self):
-        return "<Pool %s Rune: %d | Asset: %d>" % (
+        return "<Pool %s Cacao: %d | Asset: %d>" % (
             self.asset,
-            self.rune_balance,
+            self.cacao_balance,
             self.asset_balance,
         )
 
     def __str__(self):
         return (
-            "Pool %s Rune: %d | Asset: %d | Units: %s | Synth Units: %s | Synth: %s"
+            "Pool %s Cacao: %d | Asset: %d | Units: %s | Synth Units: %s | Synth: %s"
             % (
                 self.asset,
-                self.rune_balance,
+                self.cacao_balance,
                 self.asset_balance,
                 self.lp_units,
                 self.synth_units(),
@@ -1827,7 +1827,7 @@ class LiquidityProvider(Jsonable):
         self.pending_cacao = 0
         self.pending_asset = 0
         self.pending_tx = None
-        self.rune_deposit_value = 0
+        self.cacao_deposit_value = 0
         self.asset_deposit_value = 0
         self.cacao_address = None
         self.asset_address = None

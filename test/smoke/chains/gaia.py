@@ -15,11 +15,11 @@ from terra_sdk.core.bank import MsgSend
 from terra_sdk.client.lcd.api.tx import CreateTxOptions
 
 from utils.segwit_addr import address_from_public_key
-from utils.common import Coin, HttpClient, get_rune_asset, Asset
+from utils.common import Coin, HttpClient, get_cacao_asset, Asset
 from chains.aliases import aliases_gaia, get_aliases, get_alias_address
 from chains.chain import GenericChain
 
-RUNE = get_rune_asset()
+CACAO = get_cacao_asset()
 
 
 # wallet helper functions
@@ -253,9 +253,9 @@ class MockGaia(HttpClient):
             asset = txn.get_asset_from_memo()
             if asset:
                 chain = asset.get_chain()
-            # we use RUNE BNB address to identify a cross chain liqudity provision
+            # we use CACAO BNB address to identify a cross chain liqudity provision
             if txn.memo.startswith("ADD") or is_synth:
-                chain = RUNE.get_chain()
+                chain = CACAO.get_chain()
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
@@ -285,11 +285,11 @@ class Gaia(GenericChain):
     name = "Gaia"
     chain = "GAIA"
     coin = Asset("GAIA.ATOM")
-    rune_fee = 2000000
+    cacao_fee = 2000000
 
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to RUNE thorchain fee
+        Calculate gas according to CACAO thorchain fee
         """
         return Coin(cls.coin, 2000000)

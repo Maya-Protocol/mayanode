@@ -33,7 +33,7 @@ func (m *MsgDonate) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("donate asset cannot be empty")
 	}
 	if m.Asset.IsBase() {
-		return cosmos.ErrUnknownRequest("asset cannot be rune")
+		return cosmos.ErrUnknownRequest("asset cannot be cacao")
 	}
 	if m.CacaoAmount.IsZero() && m.AssetAmount.IsZero() {
 		return errors.New("rune and asset amount cannot be zero")
