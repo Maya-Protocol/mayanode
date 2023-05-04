@@ -44,11 +44,11 @@ def privkey_to_address(privkey):
     return address_from_public_key(pubkey)
 
 
-# override mnemonickey class from Terra to get a thor address
+# override mnemonickey class from Terra to get a maya address
 class MnemonicKey(TerraMnemonicKey):
     @property
     def acc_address(self) -> AccAddress:
-        """Thorchain Bech32 account address.
+        """Mayachain Bech32 account address.
         Default derivation via :data:`public_key` is provided.
 
         Raises:
@@ -63,7 +63,7 @@ class MnemonicKey(TerraMnemonicKey):
 
     @property
     def acc_pubkey(self) -> AccPubKey:
-        """Thorchain Bech32 account pubkey.
+        """Mayachain Bech32 account pubkey.
         Default derivation via :data:`public_key` is provided.
         Raises:
             ValueError: if Key was not initialized with proper public key
@@ -290,6 +290,6 @@ class Gaia(GenericChain):
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to CACAO thorchain fee
+        Calculate gas according to CACAO mayachain fee
         """
         return Coin(cls.coin, 2000000)

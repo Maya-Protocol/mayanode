@@ -47,11 +47,11 @@ def privkey_to_address(privkey):
     return address_from_public_key(pubkey)
 
 
-# override mnemonickey class from Terra to get a thor address
+# override mnemonickey class from Terra to get a maya address
 class MnemonicKey(TerraMnemonicKey):
     @property
     def acc_address(self) -> AccAddress:
-        """Thorchain Bech32 account address.
+        """Mayachain Bech32 account address.
         Default derivation via :data:`public_key` is provided.
 
         Raises:
@@ -66,7 +66,7 @@ class MnemonicKey(TerraMnemonicKey):
 
     @property
     def acc_pubkey(self) -> AccPubKey:
-        """Thorchain Bech32 account pubkey.
+        """Mayachain Bech32 account pubkey.
         Default derivation via :data:`public_key` is provided.
         Raises:
             ValueError: if Key was not initialized with proper public key
@@ -78,9 +78,9 @@ class MnemonicKey(TerraMnemonicKey):
         return AccPubKey(get_bech("tmayapub", self.raw_pubkey.hex()))
 
 
-class MockThorchain(HttpClient):
+class MockMayachain(HttpClient):
     """
-    A local simple implementation of thorchain chain
+    A local simple implementation of mayachain chain
     """
 
     chain = "MAYA"
@@ -113,7 +113,7 @@ class MockThorchain(HttpClient):
 
     def get_balance(self, address, asset=Asset("MAYA.CACAO")):
         """
-        Get THOR balance for an address
+        Get MAYA balance for an address
         """
         if "VAULT" == get_alias("MAYA", address):
             balance = self.fetch("/mayachain/balance/module/asgard")
@@ -163,9 +163,9 @@ class MockThorchain(HttpClient):
             txn.id = result.txhash
 
 
-class Thorchain(GenericChain):
+class Mayachain(GenericChain):
     """
-    A local simple implementation of thorchain chain
+    A local simple implementation of mayachain chain
     """
 
     name = "MAYAChain"

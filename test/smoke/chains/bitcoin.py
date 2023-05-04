@@ -235,7 +235,7 @@ class Bitcoin(GenericChain):
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to CACAO thorchain fee
+        Calculate gas according to CACAO mayachain fee
         1 CACAO / 2 in BTC value
         """
         if pool is None:

@@ -6,7 +6,7 @@ from typing import Any
 
 from bech32 import bech32_decode, convertbits
 
-from thornode_proto.types import MsgDeposit as MsgDeposit_pb
+from mayanode_proto.types import MsgDeposit as MsgDeposit_pb
 
 from utils.common import Coins
 from terra_sdk.core.msg import Msg
@@ -18,7 +18,7 @@ import attr
 
 @attr.s
 class MsgDeposit(Msg):
-    """Deposit native assets on thorchain from ``signer`` to
+    """Deposit native assets on mayachain from ``signer`` to
      asgard module with ``coins`` and ``memo``.
     Args:
         coins (Coins): coins to deposit
@@ -26,7 +26,7 @@ class MsgDeposit(Msg):
         signer (Coins): signer
     """
 
-    type_amino = "thorchain/MsgDeposit"
+    type_amino = "mayachain/MsgDeposit"
     """"""
     type_url = "/types.MsgDeposit"
     """"""

@@ -8,13 +8,13 @@ class Breakpoint:
     This takes a snapshot picture of the chain(s) and generates json
     """
 
-    def __init__(self, thorchain, bnb):
+    def __init__(self, mayachain, bnb):
         self.bnb = bnb
-        self.thorchain = thorchain
+        self.mayachain = mayachain
 
     def snapshot(self, txID, out):
         """
-        Generate a snapshot picture of the bnb and thorchain balances to
+        Generate a snapshot picture of the bnb and mayachain balances to
         compare
         """
         snap = {
@@ -35,7 +35,7 @@ class Breakpoint:
             for coin in acct.balances:
                 snap[name][str(coin.asset)] = coin.amount
 
-        for pool in self.thorchain.pools:
+        for pool in self.mayachain.pools:
             snap["POOL." + str(pool.asset)] = {
                 str(pool.asset): int(pool.asset_balance),
                 CACAO: int(pool.cacao_balance),

@@ -6,8 +6,8 @@ import hashlib
 
 from decimal import Decimal, getcontext
 
-from thornode_proto.common import Coin as Coin_pb
-from thornode_proto.common import Asset as Asset_pb
+from mayanode_proto.common import Coin as Coin_pb
+from mayanode_proto.common import Asset as Asset_pb
 
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
@@ -312,10 +312,10 @@ class Coin(Jsonable):
         """
         return self.amount == 0
 
-    def to_thorchain_fmt(self):
+    def to_mayachain_fmt(self):
         """
         Convert the class to an dictionary, specifically in a format for
-        thorchain
+        mayachain
         """
         return {
             "asset": self.asset,
@@ -492,7 +492,7 @@ class Transaction(Jsonable):
     def __eq__(self, other):
         """
         Check transaction equals another one
-        Ignore from to address fields because our thorchain state
+        Ignore from to address fields because our mayachain state
         doesn't know the "real" addresses yet
         """
         coins = self.coins or []

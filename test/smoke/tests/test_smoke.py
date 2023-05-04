@@ -13,7 +13,7 @@ from chains.dogecoin import Dogecoin
 from chains.gaia import Gaia
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
-from thorchain.thorchain import ThorchainState, Event
+from mayachain.mayachain import MayachainState, Event
 from utils.breakpoint import Breakpoint
 from utils.common import Transaction, get_cacao_asset, DEFAULT_CACAO_ASSET
 
@@ -73,8 +73,8 @@ class TestSmoke(unittest.TestCase):
         gaia = Gaia()  # init local gaia chain
         bch = BitcoinCash()  # init local bitcoin cash chain
         eth = Ethereum()  # init local ethereum chain
-        thorchain = ThorchainState()  # init local thorchain
-        thorchain.network_fees = {  # init fixed network fees
+        mayachain = MayachainState()  # init local mayachain
+        mayachain.network_fees = {  # init fixed network fees
             "BNB": 37500,
             "BTC": 10000,
             "LTC": 10000,
@@ -108,7 +108,7 @@ class TestSmoke(unittest.TestCase):
                 bch.transfer(txn)  # send transfer on bitcoin cash chain
             if txn.chain == Ethereum.chain:
                 eth.transfer(txn)  # send transfer on ethereum chain
-                # convert the coin amount to thorchain amount which is 1e8
+                # convert the coin amount to mayachain amount which is 1e8
                 for idx, c in enumerate(txn.coins):
                     txn.coins[idx].amount = c.amount / 1e10
                 for idx, c in enumerate(txn.gas):
@@ -116,7 +116,7 @@ class TestSmoke(unittest.TestCase):
 
             if txn.memo == "SEED":
                 continue
-            outbounds = thorchain.handle(txn)  # process transaction in thorchain
+            outbounds = mayachain.handle(txn)  # process transaction in mayachain
 
             for txn in outbounds:
                 if txn.chain == Binance.chain:
@@ -140,7 +140,7 @@ class TestSmoke(unittest.TestCase):
                     temp_txn.fee.amount = temp_txn.fee.amount * 1e10
                     eth.transfer(temp_txn)  # send outbound txns back to Ethereum
 
-            thorchain.handle_rewards()
+            mayachain.handle_rewards()
 
             bnb_out = []
             for out in outbounds:
@@ -170,16 +170,16 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "ETH":
                     eth_out.append(out)
-            thorchain.handle_gas(bnb_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(btc_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(ltc_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(doge_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(gaia_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(bch_out)  # subtract gas from pool(s)
-            thorchain.handle_gas(eth_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(bnb_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(ltc_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(doge_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(gaia_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(bch_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(eth_out)  # subtract gas from pool(s)
 
-            # generated a snapshop picture of thorchain and bnb
-            snap = Breakpoint(thorchain, bnb).snapshot(i, len(outbounds))
+            # generated a snapshop picture of mayachain and bnb
+            snap = Breakpoint(mayachain, bnb).snapshot(i, len(outbounds))
             snaps.append(snap)
             expected = get_balance(i)  # get the expected balance from json file
 
@@ -212,14 +212,14 @@ class TestSmoke(unittest.TestCase):
 
         if export_events:
             with open(export_events, "w") as fp:
-                json.dump(thorchain.events, fp, default=lambda x: x.__dict__, indent=4)
+                json.dump(mayachain.events, fp, default=lambda x: x.__dict__, indent=4)
 
         # check events against expected
         expected_events = get_events()
-        for event, expected_event in zip(thorchain.events, expected_events):
+        for event, expected_event in zip(mayachain.events, expected_events):
             if event != expected_event:
                 logging.error(
-                    f"Event Thorchain {event} \n   !="
+                    f"Event Mayachain {event} \n   !="
                     f"  \nEvent Expected {expected_event}"
                 )
 

@@ -15,8 +15,8 @@ from chains.litecoin import Litecoin, MockLitecoin
 from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
 from chains.dogecoin import Dogecoin, MockDogecoin
 from chains.ethereum import Ethereum, MockEthereum
-from chains.thorchain import Thorchain, MockThorchain
-from thorchain.thorchain import ThorchainState, ThorchainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
+from chains.mayachain import Mayachain, MockMayachain
+from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
 from utils.common import Transaction, Coin, Asset, get_cacao_asset
 from chains.aliases import aliases_bnb, get_alias
@@ -67,7 +67,7 @@ def main():
         help="Localnet ethereum server",
     )
     parser.add_argument(
-        "--thorchain", default="http://localhost:1317", help="Thorchain API url"
+        "--mayachain", default="http://localhost:1317", help="Mayachain API url"
     )
     parser.add_argument(
         "--midgard", default="http://localhost:8080", help="Midgard API url"
@@ -110,7 +110,7 @@ def main():
         txns = json.load(f)
 
     health = Health(
-        args.thorchain, args.midgard, args.binance, fast_fail=args.fast_fail
+        args.mayachain, args.midgard, args.binance, fast_fail=args.fast_fail
     )
 
     smoker = Smoker(
@@ -121,7 +121,7 @@ def main():
         args.litecoin,
         args.dogecoin,
         args.ethereum,
-        args.thorchain,
+        args.mayachain,
         health,
         txns,
         args.generate_balances,
@@ -150,7 +150,7 @@ class Smoker:
         ltc,
         doge,
         eth,
-        thor,
+        maya,
         health,
         txns,
         gen_balances=False,
@@ -167,29 +167,29 @@ class Smoker:
         self.litecoin = Litecoin()
         self.dogecoin = Dogecoin()
         self.ethereum = Ethereum()
-        self.thorchain = Thorchain()
-        self.thorchain_state = ThorchainState()
+        self.mayachain = Mayachain()
+        self.mayachain_state = MayachainState()
 
         self.health = health
 
         self.txns = txns
 
-        self.thorchain_client = ThorchainClient(thor, enable_websocket=True)
-        pubkey = self.thorchain_client.get_vault_pubkey()
+        self.mayachain_client = MayachainClient(maya, enable_websocket=True)
+        pubkey = self.mayachain_client.get_vault_pubkey()
         # extract pubkey from bech32 encoded pubkey
         # removing first 5 bytes used by amino encoding
         raw_pubkey = decode_address(pubkey)[5:]
 
-        self.thorchain_state.set_vault_pubkey(pubkey)
+        self.mayachain_state.set_vault_pubkey(pubkey)
         if CACAO.get_chain() == "MAYA":
-            self.thorchain_state.reserve = 22000000000000000
-            poolBTC = self.thorchain_state.get_pool("BTC.BTC")
+            self.mayachain_state.reserve = 22000000000000000
+            poolBTC = self.mayachain_state.get_pool("BTC.BTC")
             poolBTC.cacao_balance = INIT_BTC_CACAO_BALANCE
             poolBTC.lp_units = INIT_BTC_LP_UNITS
             poolBTC.status = "Available"
-            self.thorchain_state.set_pool(poolBTC)
+            self.mayachain_state.set_pool(poolBTC)
 
-        self.mock_thorchain = MockThorchain(thor)
+        self.mock_mayachain = MockMayachain(maya)
 
         # setup bitcoin
         self.mock_bitcoin = MockBitcoin(btc)
@@ -231,7 +231,7 @@ class Smoker:
         self.bitcoin_reorg = bitcoin_reorg
         self.ethereum_reorg = ethereum_reorg
         self.bootstrap_only = bootstrap_only
-        self.thorchain_client.events = []
+        self.mayachain_client.events = []
         self.exit = 0
         self.readyToCheckHealth = False
 
@@ -251,9 +251,9 @@ class Smoker:
 
     def check_pools(self):
         # compare simulation pools vs real pools
-        real_pools = self.thorchain_client.get_pools()
+        real_pools = self.mayachain_client.get_pools()
         for rpool in real_pools:
-            spool = self.thorchain_state.get_pool(Asset(rpool["asset"]))
+            spool = self.mayachain_state.get_pool(Asset(rpool["asset"]))
             # currently not checking cacao_balance on BTC due reward
             if spool.asset != "BTC.BTC":
                 self.check_pool_attribute(
@@ -295,7 +295,7 @@ class Smoker:
             if name == "MASTER":
                 continue  # don't care to compare MASTER account
             if name == "VAULT" and chain.chain == "MAYA":
-                continue  # don't care about vault for thorchain
+                continue  # don't care about vault for mayachain
             mock_coins = mock.get_balance(addr)
             for mock_coin in mock_coins:
                 sim_coin = sim_acct.get(mock_coin.asset)
@@ -312,7 +312,7 @@ class Smoker:
             if name == "MASTER":
                 continue  # don't care to compare MASTER account
             if name == "VAULT" and chain.chain == "MAYA":
-                continue  # don't care about vault for thorchain
+                continue  # don't care about vault for mayachain
             mock_coin = Coin(chain.coin, mock.get_balance(addr))
             sim_coin = Coin(chain.coin, sim_acct.get(chain.coin))
             # dont raise error on reorg balance being invalidated
@@ -349,13 +349,13 @@ class Smoker:
 
     def check_vaults(self, block_height):
         # check vault data
-        vdata = self.thorchain_client.get_vault_data(block_height)
-        if int(vdata["total_reserve"]) != self.thorchain_state.reserve:
-            sim = self.thorchain_state.reserve
+        vdata = self.mayachain_client.get_vault_data(block_height)
+        if int(vdata["total_reserve"]) != self.mayachain_state.reserve:
+            sim = self.mayachain_state.reserve
             real = vdata["total_reserve"]
             self.error(f"Mismatching reserves: {sim} != {real}")
-        if int(vdata["bond_reward_rune"]) != self.thorchain_state.bond_reward:
-            sim = self.thorchain_state.bond_reward
+        if int(vdata["bond_reward_rune"]) != self.mayachain_state.bond_reward:
+            sim = self.mayachain_state.bond_reward
             real = vdata["bond_reward_rune"]
             self.error(f"Mismatching bond reward: {sim} != {real}")
 
@@ -393,8 +393,8 @@ class Smoker:
             return self.mock_ethereum.transfer(txn)
         if txn.chain == Gaia.chain:
             return self.mock_gaia.transfer(txn)
-        if txn.chain == MockThorchain.chain:
-            return self.mock_thorchain.transfer(txn)
+        if txn.chain == MockMayachain.chain:
+            return self.mock_mayachain.transfer(txn)
 
     def broadcast_simulator(self, txn):
         """
@@ -415,13 +415,13 @@ class Smoker:
         if txn.chain == Ethereum.chain:
             tx_copy = deepcopy(txn)
             return self.ethereum.transfer(tx_copy)
-        if txn.chain == Thorchain.chain:
-            return self.thorchain.transfer(txn)
+        if txn.chain == Mayachain.chain:
+            return self.mayachain.transfer(txn)
 
     def set_network_fees(self):
         """
         Retrieve network fees on chain for each txn
-        and update thorchain state
+        and update mayachain state
         """
         btc = self.mock_bitcoin.block_stats
         bch = self.mock_bitcoin_cash.block_stats
@@ -437,22 +437,22 @@ class Smoker:
             "DOGE": doge["tx_size"] * doge["tx_rate"],
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
         }
-        self.thorchain_state.set_network_fees(fees)
-        self.thorchain_state.set_btc_tx_rate(btc["tx_rate"])
-        self.thorchain_state.set_bch_tx_rate(bch["tx_rate"])
-        self.thorchain_state.set_ltc_tx_rate(ltc["tx_rate"])
-        self.thorchain_state.set_doge_tx_rate(doge["tx_rate"])
-        self.thorchain_state.set_gaia_tx_rate(gaia["tx_rate"])
+        self.mayachain_state.set_network_fees(fees)
+        self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
+        self.mayachain_state.set_bch_tx_rate(bch["tx_rate"])
+        self.mayachain_state.set_ltc_tx_rate(ltc["tx_rate"])
+        self.mayachain_state.set_doge_tx_rate(doge["tx_rate"])
+        self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
 
     def sim_trigger_tx(self, txn):
-        # process transaction in thorchain
+        # process transaction in mayachain
         self.set_network_fees()
         if txn.chain == Ethereum.chain:
             for idx, coin in enumerate(txn.coins):
                 txn.coins[idx].amount = int(coin.amount / 1e10)
             for idx, c in enumerate(txn.gas):
                 txn.gas[idx].amount = int(c.amount / 1e10)
-        outbounds = self.thorchain_state.handle(txn)
+        outbounds = self.mayachain_state.handle(txn)
 
         for outbound in outbounds:
             out = deepcopy(outbound)
@@ -468,21 +468,21 @@ class Smoker:
         return outbounds
 
     def sim_catch_up(self, txn):
-        # At this point, we can assume that the transaction on real thorchain
+        # At this point, we can assume that the transaction on real mayachain
         # has already occurred, and we can now play "catch up" in our simulated
-        # thorchain state
+        # mayachain state
 
         outbounds = []
         processed = False
         processed_events = False
         pending_txs = 0
         block_height = None
-        old_events = self.thorchain_state.events
+        old_events = self.mayachain_state.events
         old_event_count = len(old_events)
 
         for x in range(0, 200):  # 200 attempts
-            events = deepcopy(self.thorchain_client.events)
-            sim_events = self.thorchain_state.events
+            events = deepcopy(self.mayachain_client.events)
+            sim_events = self.mayachain_state.events
             count_events = len(events) - len(old_events)
 
             if count_events >= 0 and processed:
@@ -508,10 +508,10 @@ class Smoker:
                             count += 1
                             if count >= int(evt_t.get("transaction_count")):
                                 break
-                    self.thorchain_state.handle_gas(todo)
+                    self.mayachain_state.handle_gas(todo)
 
                 elif evt_t.type == "rewards":
-                    self.thorchain_state.handle_rewards()
+                    self.mayachain_state.handle_rewards()
                     block_height = evt_t.height
 
                 elif evt_t.type == "outbound" and pending_txs > 0:
@@ -520,7 +520,7 @@ class Smoker:
                         coin_o = out.coins_str()
                         coin_e = evt_t.get("coin")
                         if coin_o == coin_e:
-                            self.thorchain_state.generate_outbound_events(txn, [
+                            self.mayachain_state.generate_outbound_events(txn, [
                                                                           out])
                             pending_txs -= 1
                         elif out.coins[0].asset in coin_e:
@@ -534,7 +534,7 @@ class Smoker:
                             continue
 
                         # this races too much, so we just use event amounts in some cases
-                        self.thorchain_state.generate_scheduled_outbound_events(
+                        self.mayachain_state.generate_scheduled_outbound_events(
                             txn,
                             evt_t,
                             out,
@@ -603,7 +603,7 @@ class Smoker:
                         f"Block to invalidate {current_height} {block_hash}")
 
                 # now we processed some btc txs and we invalidate an older block
-                # to make those txs not valid anymore and test thornode reaction
+                # to make those txs not valid anymore and test mayanode reaction
                 if i == 18 or i == 28:
                     self.mock_bitcoin.invalidate_block(block_hash)
                     logging.info("Reorg triggered")
@@ -618,7 +618,7 @@ class Smoker:
                         f"Block to invalidate {current_height} {block_hash}")
 
                 # now we processed some eth txs and we invalidate an older block
-                # to make those txs not valid anymore and test thornode reaction
+                # to make those txs not valid anymore and test mayanode reaction
                 if i == 18 or i == 28:
                     self.mock_ethereum.set_block(current_height)
                     logging.info("Reorg triggered")
@@ -657,7 +657,7 @@ class Smoker:
             self.check_ethereum()
 
             if CACAO.get_chain() == "MAYA":
-                self.check_chain(self.thorchain, self.mock_thorchain, None)
+                self.check_chain(self.mayachain, self.mock_mayachain, None)
 
             if self.readyToCheckHealth:
               self.run_health()

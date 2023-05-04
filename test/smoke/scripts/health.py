@@ -7,8 +7,8 @@ from decimal import Decimal, getcontext
 
 from chains.binance import MockBinance, BinanceApi
 from chains.account import Account
-from thorchain.thorchain import ThorchainClient
-from thorchain.midgard import MidgardClient
+from mayachain.mayachain import MayachainClient
+from mayachain.midgard import MidgardClient
 from utils.common import Coin, get_cacao_asset, get_diff
 from utils.segwit_addr import decode_address
 
@@ -26,7 +26,7 @@ CACAO = get_cacao_asset()
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--thorchain", default="http://localhost:1317", help="Thorchain API url"
+        "--mayachain", default="http://localhost:1317", help="Mayachain API url"
     )
     parser.add_argument(
         "--midgard", default="http://localhost:8080", help="Midgard API url"
@@ -45,7 +45,7 @@ def main():
     args = parser.parse_args()
 
     health = Health(
-        args.thorchain,
+        args.mayachain,
         args.midgard,
         args.binance,
         args.check_balance,
@@ -63,7 +63,7 @@ def main():
 class Health:
     def __init__(
         self,
-        thor,
+        maya,
         midgard,
         binance,
         check_balance=True,
@@ -71,9 +71,9 @@ class Health:
         binance_api=None,
         fast_fail=False,
     ):
-        self.thorchain_client = ThorchainClient(thor)
-        self.thorchain_pools = []
-        self.thorchain_asgard_vaults = []
+        self.mayachain_client = MayachainClient(maya)
+        self.mayachain_pools = []
+        self.mayachain_asgard_vaults = []
 
         self.midgard_client = MidgardClient(midgard)
         self.midgard_pools = []
@@ -89,7 +89,7 @@ class Health:
     def run(self):
         """Run health checks
 
-        - check pools state between midgard and thorchain
+        - check pools state between midgard and mayachain
 
         """
         self.check_pools()
@@ -107,14 +107,14 @@ class Health:
             logging.error(err)
 
     def retrieve_vaults(self):
-        """Retrieve vault data from THORChain APIs."""
-        self.thorchain_asgards = self.thorchain_client.get_asgard_vaults()
-        for vault in self.thorchain_asgards:
+        """Retrieve vault data from MAYAChain APIs."""
+        self.mayachain_asgards = self.mayachain_client.get_asgard_vaults()
+        for vault in self.mayachain_asgards:
             if vault["coins"]:
                 vault["coins"] = [Coin.from_data(c) for c in vault["coins"]]
 
-        self.thorchain_yggdrasils = self.thorchain_client.get_yggdrasil_vaults()
-        for vault in self.thorchain_yggdrasils:
+        self.mayachain_yggdrasils = self.mayachain_client.get_yggdrasil_vaults()
+        for vault in self.mayachain_yggdrasils:
             if vault["coins"]:
                 vault["coins"] = [Coin.from_data(c) for c in vault["coins"]]
 
@@ -130,13 +130,13 @@ class Health:
                     self.binance_accounts.append(account)
 
     def check_pools(self):
-        """Check pools state between Midgard and Thorchain APIs."""
-        self.thorchain_pools = self.thorchain_client.get_pools()
-        for tpool in self.thorchain_pools:
+        """Check pools state between Midgard and Mayachain APIs."""
+        self.mayachain_pools = self.mayachain_client.get_pools()
+        for tpool in self.mayachain_pools:
             asset = tpool["asset"]
             mpool = self.midgard_client.get_pool(asset)
 
-            # Thorchain Coins
+            # Mayachain Coins
             tcacao = Coin(CACAO, tpool["balance_cacao"])
             tasset = Coin(asset, tpool["balance_asset"])
             tsynth = Coin(asset, tpool["synth_supply"])
@@ -276,12 +276,12 @@ class Health:
 
     def check_asgard_vaults(self):
         """Check Asgard vaults balances against Binance balances."""
-        for vault in self.thorchain_asgards:
+        for vault in self.mayachain_asgards:
             self.check_binance_account(vault, "Asgard   ")
 
     def check_yggdrasil_vaults(self):
         """Check Yggdrasil vaults balances against Binance balances."""
-        for vault in self.thorchain_yggdrasils:
+        for vault in self.mayachain_yggdrasils:
             self.check_binance_account(vault, "Yggdrasil")
 
 

@@ -6,7 +6,7 @@ import sys
 from tqdm import tqdm
 
 from chains.binance import MockBinance
-from thorchain.thorchain import ThorchainState, ThorchainClient
+from mayachain.mayachain import MayachainState, MayachainClient
 from utils.common import Transaction, Coin, get_cacao_asset
 from chains.aliases import get_alias
 
@@ -25,12 +25,12 @@ def main():
         "--binance", default="http://localhost:26660", help="Mock binance server"
     )
     parser.add_argument(
-        "--thorchain", default="http://localhost:1317", help="Thorchain API url"
+        "--mayachain", default="http://localhost:1317", help="Mayachain API url"
     )
     parser.add_argument(
-        "--thorchain-websocket",
+        "--mayachain-websocket",
         default="ws://localhost:26657/websocket",
-        help="Thorchain Websocket url",
+        help="Mayachain Websocket url",
     )
     parser.add_argument(
         "--tx-type",
@@ -43,7 +43,7 @@ def main():
     args = parser.parse_args()
 
     benchie = Benchie(
-        args.binance, args.thorchain, args.tx_type, args.num, args.thorchain_websocket
+        args.binance, args.mayachain, args.tx_type, args.num, args.mayachain_websocket
     )
     try:
         benchie.run()
@@ -53,14 +53,14 @@ def main():
 
 
 class Benchie:
-    def __init__(self, bnb, thor, tx_type, num, thor_ws=None):
-        self.thorchain = ThorchainState()
+    def __init__(self, bnb, maya, tx_type, num, maya_ws=None):
+        self.mayachain = MayachainState()
 
-        self.thorchain_client = ThorchainClient(thor, thor_ws)
-        vault_address = self.thorchain_client.get_vault_address("BNB")
-        vault_pubkey = self.thorchain_client.get_vault_pubkey()
+        self.mayachain_client = MayachainClient(maya, maya_ws)
+        vault_address = self.mayachain_client.get_vault_address("BNB")
+        vault_pubkey = self.mayachain_client.get_vault_pubkey()
 
-        self.thorchain.set_vault_pubkey(vault_pubkey)
+        self.mayachain.set_vault_pubkey(vault_pubkey)
 
         self.mock_binance = MockBinance(bnb)
         self.mock_binance.set_vault_address(vault_address)
@@ -71,7 +71,7 @@ class Benchie:
             logging.error("invalid tx type: " + self.tx_type)
             os.exit(1)
 
-        time.sleep(5)  # give thorchain extra time to start the blockchain
+        time.sleep(5)  # give mayachain extra time to start the blockchain
 
     def error(self, err):
         self.exit = 1
@@ -124,7 +124,7 @@ class Benchie:
                 )
             )
 
-        time.sleep(5)  # give thorchain extra time to start the blockchain
+        time.sleep(5)  # give mayachain extra time to start the blockchain
 
         logging.info("<<< done.")
         logging.info(">>> compiling transactions...")
@@ -155,14 +155,14 @@ class Benchie:
         self.mock_binance.transfer(txns)
         logging.info("<<< done.")
 
-        logging.info(">>> timing for thorchain...")
-        start_block_height = self.thorchain_client.get_block_height()
+        logging.info(">>> timing for mayachain...")
+        start_block_height = self.mayachain_client.get_block_height()
         t1 = time.time()
         completed = 0
 
         pbar = tqdm(total=self.num)
         while completed < self.num:
-            events = self.thorchain_client.events
+            events = self.mayachain_client.events
             if len(events) == 0:
                 time.sleep(1)
                 continue
@@ -172,7 +172,7 @@ class Benchie:
         pbar.close()
 
         t2 = time.time()
-        end_block_height = self.thorchain_client.get_block_height()
+        end_block_height = self.mayachain_client.get_block_height()
         total_time = t2 - t1
         total_blocks = end_block_height - start_block_height
         logging.info("<<< done.")

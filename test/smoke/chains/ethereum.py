@@ -259,7 +259,7 @@ class Ethereum(GenericChain):
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
-        Calculate gas according to CACAO thorchain fee
+        Calculate gas according to CACAO mayachain fee
         """
         gas = 39540
         if txn.gas is not None and txn.gas[0].asset.is_eth():
