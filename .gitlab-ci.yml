@@ -168,26 +168,26 @@ smoke-test:
   after_script:
     - ./scripts/docker_logs.sh
 
-      # include:
-      #   - template: Security/SAST.gitlab-ci.yml
-      #   - template: Security/Secret-Detection.gitlab-ci.yml
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
 
 # NOTE: The following included jobs have internal rule definitions that need to be
 # overwritten for them to trigger on merge requests. We overwrite all with the default
 # workflow rule set.
 
-    # secret_detection:
-    #   stage: test
-    #   rules: *rules
+secret_detection:
+  stage: test
+  rules: *rules
 
-    # semgrep:
-    #   stage: test
-    #   rules: *rules
-    #   image: returntocorp/semgrep-agent:v1
-    #   script: semgrep-agent --gitlab-json > gl-sast-report.json || true
-    #   variables:
-    #     SEMGREP_RULES: >-
-    #       https://semgrep.dev/s/heimdallthor:insecure-logging
-    #   artifacts:
-    #     reports:
-    #       sast: gl-sast-report.json
+semgrep:
+  stage: test
+  rules: *rules
+  image: returntocorp/semgrep-agent:v1
+  script: semgrep-agent --gitlab-json > gl-sast-report.json || true
+  variables:
+    SEMGREP_RULES: >-
+      https://semgrep.dev/s/heimdallthor:insecure-logging
+  artifacts:
+    reports:
+      sast: gl-sast-report.json
