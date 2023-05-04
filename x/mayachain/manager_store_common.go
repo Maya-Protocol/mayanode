@@ -36,23 +36,13 @@ func removeTransactions(ctx cosmos.Context, mgr Manager, hashes ...string) {
 type adhocRefundTx struct {
 	inboundHash string
 	toAddr      string
-	amount      float64
+	amount      uint64
 	asset       string
 }
 
 // refundTransactions is design to use store migration to refund adhoc transactions
 // nolint
 func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefundTxes ...adhocRefundTx) {
-	defer func() {
-		if err := recover(); err != nil {
-			ctx.Logger().Error("fail to schedule refund BNB transactions", "error", err)
-		}
-	}()
-
-	if err := mgr.BeginBlock(ctx); err != nil {
-		ctx.Logger().Error("fail to initialise block", "error", err)
-		return
-	}
 	asgardPubKey, err := common.NewPubKey(pubKey)
 	if err != nil {
 		ctx.Logger().Error("fail to parse pub key", "error", err, "pubkey", pubKey)
@@ -74,7 +64,7 @@ func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefun
 			ctx.Logger().Error("fail to parse asset", "asset", item.asset, "error", err)
 			continue
 		}
-		coin := common.NewCoin(asset, cosmos.NewUint(uint64(item.amount*common.One)))
+		coin := common.NewCoin(asset, cosmos.NewUint(item.amount))
 		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, coin.Asset.GetChain())
 		if err != nil {
 			ctx.Logger().Error("fail to get max gas", "error", err)

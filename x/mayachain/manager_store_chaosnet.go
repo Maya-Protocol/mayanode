@@ -491,6 +491,11 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}()
 
+	if err := mgr.BeginBlock(ctx); err != nil {
+		ctx.Logger().Error("fail to initialise block", "error", err)
+		return
+	}
+
 	// Select the least secure ActiveVault Asgard for all outbounds.
 	// Even if it fails (as in if the version changed upon the keygens-complete block of a churn),
 	// updating the voter's FinalisedHeight allows another MaxOutboundAttempts for LackSigning vault selection.
