@@ -124,6 +124,7 @@ build-smoke:
       done
     - apk -U add make git jq curl protoc
     - apk add docker docker-cli-compose
+    - apk add docker docker-cli-buildx
     - make docker-gitlab-login
   script:
     - make smoke-build-image
