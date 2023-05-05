@@ -7,21 +7,9 @@ export SIGNER_PASSWD="${SIGNER_PASSWD:=password}"
 
 . "$(dirname "$0")/core.sh"
 
-# auto populate seeds for fullnode if unprovided
-if [ -z "$SEEDS" ]; then
-  if [ "$NET" = "mainnet" ]; then
-    SEEDS=$(curl -s https://seed.thorchain.info/ | jq -r '. | join(",")')
-  elif [ "$NET" = "testnet" ]; then
-    SEEDS=$(curl -s https://testnet.seed.thorchain.info/ | jq -r '. | join(",")')
-  elif [ "$NET" = "stagenet" ]; then
-    SEEDS="stagenet.mayachain.info"
-  fi
-fi
-
 if [ ! -f ~/.mayanode/config/genesis.json ]; then
   init_chain
-
-  fetch_genesis_from_seeds "$SEEDS"
+  rm -rf ~/.mayanode/config/genesis.json # set in mayanode render-config
 fi
 
 # render tendermint and cosmos configuration files
