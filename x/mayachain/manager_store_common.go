@@ -87,6 +87,7 @@ func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefun
 			continue
 		}
 		voter.OutboundHeight = ctx.BlockHeight()
+		voter.Actions = append(voter.Actions, toi)
 		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
 
 		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi); err != nil {
