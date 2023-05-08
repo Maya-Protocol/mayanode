@@ -491,11 +491,6 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}()
 
-	if err := mgr.BeginBlock(ctx); err != nil {
-		ctx.Logger().Error("fail to initialise block", "error", err)
-		return
-	}
-
 	// Select the least secure ActiveVault Asgard for all outbounds.
 	// Even if it fails (as in if the version changed upon the keygens-complete block of a churn),
 	// updating the voter's FinalisedHeight allows another MaxOutboundAttempts for LackSigning vault selection.
@@ -811,8 +806,8 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	// 2nd user tier fix
 	// 1. Change Tier from 3 -> 1
 	// 2. Increase Asset Deposit Value from 333_46986565 to 507_5548724869
-	// 3. Increase Cacao Deposit Value from 3879_8117483183 to 5905_23327161991
-	// 4. Increase LP UNITS from 3879_8117483183 to 5905_23327161991
+	// 3. Increase Cacao Deposit Value from 3879_8117483183 to 5905_2332716199
+	// 4. Increase LP UNITS from 3879_8117483183 to 5905_2332716199
 	// 5. Move 4050_84304660322 CACAO from Reserve module to Asgard module (twice as much on purpose, to account for asset side, will be armed away)
 	// 6. Increase in 4050_84304660322 CACAO the balance_cacao of Asgard Pool for RUNE (twice as much on purpose, to account for asset side, will be arbed away)
 	// 7. Increase by 2025_4215233016 the LP UNITS on Asgard Pool for RUNE
@@ -828,8 +823,8 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 	lp2.AssetDepositValue = cosmos.NewUint(507_5548724869)
-	lp2.CacaoDepositValue = cosmos.NewUint(5905_23327161991)
-	lp2.Units = cosmos.NewUint(5905_23327161991)
+	lp2.CacaoDepositValue = cosmos.NewUint(5905_2332716199)
+	lp2.Units = cosmos.NewUint(5905_2332716199)
 	mgr.Keeper().SetLiquidityProvider(ctx, lp2)
 	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 1); err != nil {
 		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
