@@ -145,7 +145,9 @@ func (HandlerWithdrawSuite) TestWithdrawHandler(c *C) {
 	// let's just withdraw
 	withdrawHandler := NewWithdrawLiquidityHandler(NewDummyMgrWithKeeper(k))
 
-	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), runeAddr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
+	tx := GetRandomTx()
+	tx.Chain = common.BASEChain
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, runeAddr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, IsNil)
 
@@ -213,7 +215,9 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 
 	// let's withdraw the RUNE we just staked
 	withdrawHandler := NewWithdrawLiquidityHandler(NewDummyMgrWithKeeper(keeper))
-	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), runeAddr1, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
+	tx := GetRandomTx()
+	tx.Chain = common.BASEChain
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, runeAddr1, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, runeAddr1)
@@ -253,10 +257,10 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.Units.IsZero(), Equals, true)
 
 	// sym lp withrawing assymetrically
-	tx := GetRandomTx()
+	tx = GetRandomTx()
 	tx.FromAddress = btcAddress1
 	tx.Chain = common.BTCChain
-	msgWithdraw = NewMsgWithdrawLiquidity(GetRandomTx(), baseAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BTCAsset, activeNodeAccount.NodeAddress)
+	msgWithdraw = NewMsgWithdrawLiquidity(tx, baseAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BTCAsset, activeNodeAccount.NodeAddress)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, IsNil)
 	lp, err = keeper.GetLiquidityProvider(ctx, common.BTCAsset, btcAddress1)
@@ -299,6 +303,43 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_Validation(c *C) {
 			name:           "withdraw basis point is larger than 10000 should fail",
 			msg:            NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBaseAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints+100)), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress),
 			expectedResult: errWithdrawFailValidation,
+		},
+		{
+			name: "withdraw from external asset with maya address mismatch should fail",
+			msg: func(ctx cosmos.Context, k keeper.Keeper) *MsgWithdrawLiquidity {
+				lp := LiquidityProvider{
+					Asset:        common.BNBAsset,
+					CacaoAddress: GetRandomBaseAddress(),
+					AssetAddress: GetRandomBNBAddress(),
+				}
+
+				tx := GetRandomTx()
+				tx.Chain = common.BNBChain
+				tx.FromAddress = lp.AssetAddress
+
+				k.SetLiquidityProvider(ctx, lp)
+				lp, _ = k.GetLiquidityProvider(ctx, common.BNBAsset, lp.CacaoAddress)
+				return NewMsgWithdrawLiquidity(tx, GetRandomBaseAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress)
+			}(ctx, k),
+			expectedResult: errWithdrawLiquidityMismatchAddr,
+		},
+		{
+			name: "withdraw from external asset with asset address mismatch should fail",
+			msg: func(ctx cosmos.Context, k keeper.Keeper) *MsgWithdrawLiquidity {
+				lp := LiquidityProvider{
+					Asset:        common.BNBAsset,
+					CacaoAddress: GetRandomBaseAddress(),
+					AssetAddress: GetRandomBNBAddress(),
+				}
+				k.SetLiquidityProvider(ctx, lp)
+
+				tx := GetRandomTx()
+				tx.Chain = common.BNBChain
+				tx.FromAddress = GetRandomBNBAddress()
+
+				return NewMsgWithdrawLiquidity(tx, lp.CacaoAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, GetRandomValidatorNode(NodeActive).NodeAddress)
+			}(ctx, k),
+			expectedResult: errWithdrawLiquidityMismatchAddr,
 		},
 	}
 	for _, tc := range testCases {
@@ -374,7 +415,9 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_mockFailScenarios(c *C) {
 
 	for _, tc := range testCases {
 		withdrawHandler := NewWithdrawLiquidityHandler(NewDummyMgrWithKeeper(tc.k))
-		msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), GetRandomBaseAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
+		tx := GetRandomTx()
+		tx.Chain = common.BASEChain
+		msgWithdraw := NewMsgWithdrawLiquidity(tx, GetRandomBaseAddress(), cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BNBAsset, common.EmptyAsset, activeNodeAccount.NodeAddress)
 		_, err := withdrawHandler.Run(ctx, msgWithdraw)
 		c.Assert(errors.Is(err, tc.expectedResult), Equals, true, Commentf(tc.name))
 	}
@@ -437,8 +480,10 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 	c.Assert(lp.Valid(), IsNil)
 	keeper.SetLiquidityProvider(ctx, lp)
 
+	tx := GetRandomTx()
+	tx.Chain = common.BASEChain
 	msg := NewMsgWithdrawLiquidity(
-		GetRandomTx(),
+		tx,
 		lp.CacaoAddress,
 		cosmos.NewUint(1000),
 		asset,
@@ -610,7 +655,10 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	withdrawHandler := NewWithdrawLiquidityHandler(mgr)
 	reserveBalBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
 
-	msgWithdraw := NewMsgWithdrawLiquidity(GetRandomTx(), genesisNode.CacaoAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), activeNodeAccount.NodeAddress)
+	tx := GetRandomTx()
+	tx.FromAddress = genesisNode.CacaoAddress
+	tx.Chain = common.BASEChain
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, genesisNode.CacaoAddress, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), activeNodeAccount.NodeAddress)
 	_, err = withdrawHandler.Run(ctx, msgWithdraw)
 	c.Assert(err, IsNil)
 

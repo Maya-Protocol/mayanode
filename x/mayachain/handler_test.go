@@ -337,6 +337,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	}
 	w.keeper.SetLiquidityProvider(w.ctx, lp)
 
+	// sym withdrawal from external chain
 	tx := common.Tx{
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
@@ -344,7 +345,7 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 			common.NewCoin(common.BaseAsset(), cosmos.NewUint(1*common.One)),
 		},
 		Memo:        "withdraw:BNB.BNB",
-		FromAddress: lp.CacaoAddress,
+		FromAddress: lp.AssetAddress,
 		ToAddress:   vaultAddr,
 		Gas:         BNBGasFeeSingleton,
 	}
