@@ -254,10 +254,8 @@ class Smoker:
         real_pools = self.mayachain_client.get_pools()
         for rpool in real_pools:
             spool = self.mayachain_state.get_pool(Asset(rpool["asset"]))
-            # currently not checking cacao_balance on BTC due reward
-            if spool.asset != "BTC.BTC":
-                self.check_pool_attribute(
-                    spool.cacao_balance, rpool["balance_cacao"], rpool['asset'], "CACAO")
+            self.check_pool_attribute(
+                spool.cacao_balance, rpool["balance_cacao"], rpool['asset'], "CACAO")
             self.check_pool_attribute(
                 spool.asset_balance, rpool["balance_asset"], rpool['asset'], "ASSET")
             self.check_pool_attribute(

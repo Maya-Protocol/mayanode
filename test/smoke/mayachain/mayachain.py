@@ -14,7 +14,7 @@ from utils.common import (
     HttpClient,
     Jsonable,
     get_cacao_asset,
-    round_up,
+    round_bankers,
 )
 
 from chains.aliases import get_alias, get_alias_address, get_aliases
@@ -472,16 +472,11 @@ class MayachainState:
                         cacao_fee = pool.get_cacao_disbursement_for_asset_add(asset_fee)
                         if cacao_fee > pool.cacao_balance:
                             cacao_fee = pool.cacao_balance
-                        if not (coin.is_btc() and code != 0):
-                          pool.sub(cacao_fee, 0)
-
+                        pool.sub(cacao_fee, 0)
                         if coin.asset.is_synth:
-                            if not tx.is_refund():
-                                pool.synth_balance -= asset_fee
-                            if tx.is_refund() and code == 0:
-                                pool.synth_balance -= asset_fee
+                          pool.synth_balance -= asset_fee
                         else:
-                            pool.add(0, asset_fee)
+                          pool.add(0, asset_fee)
                         self.set_pool(pool)
 
                         coin.amount -= asset_fee
@@ -550,23 +545,18 @@ class MayachainState:
                                     Coin(gas_asset, int(fee_in_gas_asset / 2))
                                 ]
 
-                        for in_coin in in_tx.coins:
-                          if not in_coin.is_cacao() and in_coin.amount == 0 and code != 0 and not in_coin.asset.is_btc():
-                            pool.add(cacao_fee, 0)
-                          elif cacao_fee > 0 or asset_fee > 0:
-                              if in_coin.is_btc() and code != 0:
-                                  continue
-                              # add fee event
-                              event = Event(
-                                  "fee",
-                                  [
-                                      {"tx_id": in_tx.id},
-                                      {"coins": f"{asset_fee} {coin.asset}"},
-                                      {"pool_deduct": cacao_fee},
-                                  ],
-                              )
-                              self.events.append(event)
-                    if coin.amount > 0 and not (code != 0 and in_coin.is_btc()):
+                        if (cacao_fee > 0 or asset_fee > 0):
+                          # add fee event
+                          event = Event(
+                              "fee",
+                              [
+                                  {"tx_id": in_tx.id},
+                                  {"coins": f"{asset_fee} {coin.asset}"},
+                                  {"pool_deduct": cacao_fee},
+                              ],
+                          )
+                          self.events.append(event)
+                    if coin.amount > 0:
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
 
@@ -583,12 +573,26 @@ class MayachainState:
             total += value
         return total
 
+    def _total_bonded(self):
+        total_bonded = 0
+        for pool in self.pools:
+            if pool.asset.is_btc():
+                total_bonded = round_bankers(pool.cacao_balance * 10000000000 / pool.lp_units, 0.5)
+                if pool.asset_balance > 0:
+                    total_bonded = 2 * total_bonded
+            # TODO:  Rather than the hardcoded starting BTC.BTC pool node units, build them into the genesis?
+            # Note, bond providers with false 'Bonded' are not counted.
+            # Also note that this total_bonded may not yet fully match the Go totalBonded.
+        return total_bonded
+
     def handle_rewards(self):
         """
         Calculate block rewards
         """
         if self.reserve == 0:
             return
+            
+        total_bonded = self._total_bonded()
 
         # get the total provided liquidity
         # TODO: skip non-available pools
@@ -599,27 +603,12 @@ class MayachainState:
         if total_provided_liquidity == 0:  # nothing provided liquidity, no rewards
             return
 
-        # Targets a linear change in rewards from 0% provided liquidity, 33%
-        # provided liquidity, 100% provided liquidity.
-        # 0% provided liquidity: All rewards to liquidity providers, 0 to bonders
-        # 33% provided liquidity: 33% to liquidity providers
-        # 100% provided liquidity: All rewards to Bonders, 0 to liquidity providers
-
-        lp_split = 0
-        # Zero payments to liquidity providers when provided liquidity == bonded
-        if total_provided_liquidity < self.total_bonded:
-            # (y + x) / (y - x)
-            factor = float(self.total_bonded + total_provided_liquidity) / float(
-                self.total_bonded
-            )
-            lp_split = int(round(system_income / factor))
-
-        xD = self.total_bonded / total_provided_liquidity
+        xD = total_bonded / total_provided_liquidity
         part = float(1000)
         total = float(10000)
         allocation = float(self._total_liquidity())
         ten_perc_liquidity = allocation/(total/part)
-        ten_perc_liquidity = round_up(ten_perc_liquidity, 0.55)
+        ten_perc_liquidity = round_bankers(ten_perc_liquidity, 0.5)
         rewards_liquidity = self._total_liquidity() - int(ten_perc_liquidity * 2)
         if xD <= 0.75:
           bond_reward = rewards_liquidity
@@ -632,6 +621,7 @@ class MayachainState:
         # or move bond rewards to the pools
         pool_reward = 0
         lp_deficit = 0
+        lp_split = rewards_liquidity - bond_reward
         if lp_split >= self._total_liquidity():
             pool_reward = lp_split - self._total_liquidity()
         else:
@@ -1499,7 +1489,7 @@ class MayachainState:
 
         """
         liquidity_fee = float((x**2) * Y) / float((x + X) ** 2)
-        return round_up(liquidity_fee, 0.99)
+        return round_bankers(liquidity_fee, 0.99)
 
     def _calc_swap_slip(self, X, x):
         """
