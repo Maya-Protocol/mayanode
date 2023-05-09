@@ -566,8 +566,9 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 		if txIn.Finalised {
 			height += txIn.ConfirmationRequired
 		}
+		// Strip out empty Gas in particular, as even one empty Gas will make a MsgObservedTxIn for instance fail validation.
 		tx := stypes.NewObservedTx(
-			common.NewTx(txID, sender, to, item.Coins.NoneEmpty(), item.Gas, item.Memo),
+			common.NewTx(txID, sender, to, item.Coins.NoneEmpty(), item.Gas.NoneEmpty(), item.Memo),
 			height,
 			item.ObservedVaultPubKey,
 			item.BlockHeight+txIn.ConfirmationRequired)
