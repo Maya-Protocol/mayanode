@@ -61,10 +61,18 @@ def get_diff(current, previous):
     except ZeroDivisionError:
         return float("inf")
 
-def round_up(in_value, thshold):
-  if (in_value % 1) >= thshold:
-    return int(in_value + 1)
-  return int(in_value)
+def round_bankers(in_value, thshold):
+  in_value_int = int(in_value)
+  in_value_int_up = in_value_int + 1
+
+  if (in_value % 1) < thshold:
+    return in_value_int
+  elif (in_value % 1) > thshold:
+    return in_value_int_up
+  # If matching, banker's rounding (to the nearest even number) from Cosmos-SDK chopPrecisionAndRound.
+  if (in_value_int % 2) == 0:
+    return in_value_int
+  return in_value_int_up
 
 class HttpClient:
     """

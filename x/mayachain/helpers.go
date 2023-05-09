@@ -31,6 +31,8 @@ var WhitelistedArbs = []string{ // treasury addresses
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.104.0")):
+		return refundTxV104(ctx, tx, mgr, refundCode, refundReason, nativeRuneModuleName)
 	case version.GTE(semver.MustParse("0.47.0")):
 		return refundTxV47(ctx, tx, mgr, refundCode, refundReason, nativeRuneModuleName)
 	default:
@@ -38,7 +40,7 @@ func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32,
 	}
 }
 
-func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	// If THORNode recognize one of the coins, and therefore able to refund
 	// withholding fees, refund all coins.
 
@@ -77,7 +79,7 @@ func refundTxV47(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint
 		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
 			continue
 		}
-		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
+		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
 		if err != nil {
 			return fmt.Errorf("fail to get pool: %w", err)
 		}
