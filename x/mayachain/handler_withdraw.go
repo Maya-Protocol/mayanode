@@ -78,16 +78,24 @@ func (h WithdrawLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgWithdra
 		return fmt.Errorf("unable to withdraw liquidity while chain is halted or paused LP actions")
 	}
 
-	// If liquidity provider is a bond provider. disallow withdraw until unbonded.
 	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
 	if err != nil {
 		return multierror.Append(errFailGetLiquidityProvider, err)
+	}
+
+	// If it's a symmetric LP withdrawing from external chain, match the pair address unless it's ragnarok
+	if !msg.Tx.Chain.Equals(common.BASEChain) && msg.WithdrawAddress.IsChain(common.BASEChain) && !msg.Tx.ID.Equals(common.BlankTxID) {
+		// asymmetric LP trying symetric withdraw from external chain
+		if !lp.AssetAddress.Equals(msg.Tx.FromAddress) {
+			return errWithdrawLiquidityMismatchAddr
+		}
 	}
 
 	// if it's a symmetric lp and the from address is the external
 	// chain, the lp should've sent the base address in order to withdraw
 	// otherwise it's just an asymmetric lp withdrawing
 	if !lp.CacaoAddress.IsEmpty() && !msg.Tx.Chain.Equals(common.BASEChain) && !lp.CacaoAddress.Equals(msg.WithdrawAddress) {
+		ctx.Logger().Error("fail to process msg withdraw", "error", errWithdrawLiquidityMismatchAddr)
 		return errWithdrawLiquidityMismatchAddr
 	}
 
