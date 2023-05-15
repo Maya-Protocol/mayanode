@@ -23,13 +23,13 @@ type KeyGen struct {
 	logger         zerolog.Logger
 	client         *http.Client
 	server         *tss.TssServer
-	bridge         *mayaclient.MayachainBridge
+	bridge         mayaclient.MayachainBridge
 	currentVersion semver.Version
 	lastCheck      time.Time
 }
 
 // NewTssKeyGen create a new instance of TssKeyGen which will look after TSS key stuff
-func NewTssKeyGen(keys *mayaclient.Keys, server *tss.TssServer, bridge *mayaclient.MayachainBridge) (*KeyGen, error) {
+func NewTssKeyGen(keys *mayaclient.Keys, server *tss.TssServer, bridge mayaclient.MayachainBridge) (*KeyGen, error) {
 	if keys == nil {
 		return nil, fmt.Errorf("keys is nil")
 	}
@@ -101,6 +101,7 @@ func (kg *KeyGen) GenerateNewKey(keygenBlockHeight int64, pKeys common.PubKeys) 
 	blame := types.Blame{
 		FailReason: resp.Blame.FailReason,
 		IsUnicast:  resp.Blame.IsUnicast,
+		Round:      resp.Blame.Round,
 		BlameNodes: make([]types.Node, len(resp.Blame.BlameNodes)),
 	}
 	for i, n := range resp.Blame.BlameNodes {

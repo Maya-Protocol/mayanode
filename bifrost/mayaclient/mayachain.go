@@ -56,8 +56,8 @@ const (
 	MAYANameEndpoint         = "/mayachain/mayaname/%s"
 )
 
-// MayachainBridge will be used to send tx to BASEChain
-type MayachainBridge struct {
+// mayachainBridge will be used to send tx to MAYAChain
+type mayachainBridge struct {
 	logger        zerolog.Logger
 	cfg           config.BifrostClientConfiguration
 	keys          *Keys
@@ -73,8 +73,41 @@ type MayachainBridge struct {
 	lastMayachainBlockHeight int64
 }
 
+type MayachainBridge interface {
+	EnsureNodeWhitelisted() error
+	EnsureNodeWhitelistedWithTimeout() error
+	FetchNodeStatus() (stypes.NodeStatus, error)
+	GetAsgards() (stypes.Vaults, error)
+	GetConfig() config.BifrostClientConfiguration
+	GetConstants() (map[string]int64, error)
+	GetContext() client.Context
+	GetContractAddress() ([]PubKeyContractAddressPair, error)
+	GetErrataMsg(txID common.TxID, chain common.Chain) sdk.Msg
+	GetKeygenStdTx(poolPubKey common.PubKey, blame stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64) (sdk.Msg, error)
+	GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error)
+	GetMimir(key string) (int64, error)
+	GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error)
+	GetPools() (stypes.Pools, error)
+	GetPubKeys() ([]PubKeyContractAddressPair, error)
+	GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg
+	GetMAYAName(name string) (stypes.MAYAName, error)
+	GetMayachainVersion() (semver.Version, error)
+	IsCatchingUp() (bool, error)
+	PostKeysignFailure(blame stypes.Blame, height int64, memo string, coins common.Coins, pubkey common.PubKey) (common.TxID, error)
+	PostNetworkFee(height int64, chain common.Chain, transactionSize, transactionRate uint64) (common.TxID, error)
+	RagnarokInProgress() (bool, error)
+	WaitToCatchUp() error
+	GetBlockHeight() (int64, error)
+	GetLastObservedInHeight(chain common.Chain) (int64, error)
+	GetLastSignedOutHeight(chain common.Chain) (int64, error)
+	Broadcast(msgs ...sdk.Msg) (common.TxID, error)
+	GetKeysign(blockHeight int64, pk string) (types.TxOut, error)
+	GetNodeAccount(string) (*stypes.NodeAccount, error)
+	GetKeygenBlock(int64, string) (stypes.KeygenBlock, error)
+}
+
 // NewMayachainBridge create a new instance of MayachainBridge
-func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metrics, k *Keys) (*MayachainBridge, error) {
+func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metrics, k *Keys) (MayachainBridge, error) {
 	// main module logger
 	logger := log.With().Str("module", "mayachain_client").Logger()
 
@@ -88,7 +121,7 @@ func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metric
 	httpClient := retryablehttp.NewClient()
 	httpClient.Logger = nil
 
-	return &MayachainBridge{
+	return &mayachainBridge{
 		logger:        logger,
 		cfg:           cfg,
 		keys:          k,
@@ -117,7 +150,7 @@ func MakeLegacyCodec() *codec.LegacyAmino {
 }
 
 // GetContext return a valid context with all relevant values set
-func (b *MayachainBridge) GetContext() client.Context {
+func (b *mayachainBridge) GetContext() client.Context {
 	ctx := client.Context{}
 	ctx = ctx.WithKeyring(b.keys.GetKeybase())
 	ctx = ctx.WithChainID(string(b.cfg.ChainID))
@@ -146,12 +179,12 @@ func (b *MayachainBridge) GetContext() client.Context {
 	return ctx
 }
 
-func (b *MayachainBridge) getWithPath(path string) ([]byte, int, error) {
-	return b.get(b.getThorChainURL(path))
+func (b *mayachainBridge) getWithPath(path string) ([]byte, int, error) {
+	return b.get(b.getMayaChainURL(path))
 }
 
 // get handle all the low level http GET calls using retryablehttp.MayachainBridge
-func (b *MayachainBridge) get(url string) ([]byte, int, error) {
+func (b *mayachainBridge) get(url string) ([]byte, int, error) {
 	resp, err := b.httpClient.Get(url)
 	if err != nil {
 		b.errCounter.WithLabelValues("fail_get_from_mayachain", "").Inc()
@@ -174,8 +207,8 @@ func (b *MayachainBridge) get(url string) ([]byte, int, error) {
 	return buf, resp.StatusCode, nil
 }
 
-// getThorChainURL with the given path
-func (b *MayachainBridge) getThorChainURL(path string) string {
+// getMayaChainURL with the given path
+func (b *mayachainBridge) getMayaChainURL(path string) string {
 	uri := url.URL{
 		Scheme: "http",
 		Host:   b.cfg.ChainHost,
@@ -185,7 +218,7 @@ func (b *MayachainBridge) getThorChainURL(path string) string {
 }
 
 // getAccountNumberAndSequenceNumber returns account and Sequence number required to post into mayachain
-func (b *MayachainBridge) getAccountNumberAndSequenceNumber() (uint64, uint64, error) {
+func (b *mayachainBridge) getAccountNumberAndSequenceNumber() (uint64, uint64, error) {
 	path := fmt.Sprintf("%s/%s", AuthAccountEndpoint, b.keys.GetSignerInfo().GetAddress())
 
 	body, _, err := b.getWithPath(path)
@@ -203,16 +236,21 @@ func (b *MayachainBridge) getAccountNumberAndSequenceNumber() (uint64, uint64, e
 }
 
 // GetConfig return the configuration
-func (b *MayachainBridge) GetConfig() config.BifrostClientConfiguration {
+func (b *mayachainBridge) GetConfig() config.BifrostClientConfiguration {
 	return b.cfg
 }
 
-// PostKeysignFailure generate and  post a keysign fail tx to thorchan
-func (b *MayachainBridge) PostKeysignFailure(blame stypes.Blame, height int64, memo string, coins common.Coins, pubkey common.PubKey) (common.TxID, error) {
+// PostKeysignFailure generate and  post a keysign fail tx to mayachan
+func (b *mayachainBridge) PostKeysignFailure(blame stypes.Blame, height int64, memo string, coins common.Coins, pubkey common.PubKey) (common.TxID, error) {
 	start := time.Now()
 	defer func() {
 		b.m.GetHistograms(metrics.SignToMayachainDuration).Observe(time.Since(start).Seconds())
 	}()
+
+	if blame.IsEmpty() {
+		// MsgTssKeysignFail will fail validation if having no FailReason.
+		blame.FailReason = "no fail reason available"
+	}
 	msg, err := stypes.NewMsgTssKeysignFail(height, blame, memo, coins, b.keys.GetSignerInfo().GetAddress(), pubkey)
 	if err != nil {
 		return common.BlankTxID, fmt.Errorf("fail to create keysign fail message: %w", err)
@@ -221,12 +259,12 @@ func (b *MayachainBridge) PostKeysignFailure(blame stypes.Blame, height int64, m
 }
 
 // GetErrataMsg get errata tx from params
-func (b *MayachainBridge) GetErrataMsg(txID common.TxID, chain common.Chain) sdk.Msg {
+func (b *mayachainBridge) GetErrataMsg(txID common.TxID, chain common.Chain) sdk.Msg {
 	return stypes.NewMsgErrataTx(txID, chain, b.keys.GetSignerInfo().GetAddress())
 }
 
 // GetSolvencyMsg create MsgSolvency from the given parameters
-func (b *MayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg {
+func (b *mayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg {
 	// To prevent different MsgSolvency ID incompatibility between nodes with different coin-observation histories,
 	// only report coins for which the amounts are not currently 0.
 	coins = coins.NoneEmpty()
@@ -239,12 +277,12 @@ func (b *MayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKe
 }
 
 // GetKeygenStdTx get keygen tx from params
-func (b *MayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, blame stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64) (sdk.Msg, error) {
+func (b *mayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, blame stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64) (sdk.Msg, error) {
 	return stypes.NewMsgTssPool(inputPks.Strings(), poolPubKey, keygenType, height, blame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime)
 }
 
 // GetObservationsStdTx get observations tx from txIns
-func (b *MayachainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error) {
+func (b *mayachainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error) {
 	if len(txIns) == 0 {
 		return nil, nil
 	}
@@ -287,7 +325,7 @@ func (b *MayachainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosm
 }
 
 // EnsureNodeWhitelistedWithTimeout check node is whitelisted with timeout retry
-func (b *MayachainBridge) EnsureNodeWhitelistedWithTimeout() error {
+func (b *mayachainBridge) EnsureNodeWhitelistedWithTimeout() error {
 	for {
 		select {
 		case <-time.After(time.Hour):
@@ -305,7 +343,7 @@ func (b *MayachainBridge) EnsureNodeWhitelistedWithTimeout() error {
 }
 
 // EnsureNodeWhitelisted will call to mayachain to check whether the observer had been whitelist or not
-func (b *MayachainBridge) EnsureNodeWhitelisted() error {
+func (b *mayachainBridge) EnsureNodeWhitelisted() error {
 	status, err := b.FetchNodeStatus()
 	if err != nil {
 		return fmt.Errorf("failed to get node status: %w", err)
@@ -317,7 +355,7 @@ func (b *MayachainBridge) EnsureNodeWhitelisted() error {
 }
 
 // FetchNodeStatus get current node status from mayachain
-func (b *MayachainBridge) FetchNodeStatus() (stypes.NodeStatus, error) {
+func (b *mayachainBridge) FetchNodeStatus() (stypes.NodeStatus, error) {
 	bepAddr := b.keys.GetSignerInfo().GetAddress().String()
 	if len(bepAddr) == 0 {
 		return stypes.NodeStatus_Unknown, errors.New("bep address is empty")
@@ -330,7 +368,7 @@ func (b *MayachainBridge) FetchNodeStatus() (stypes.NodeStatus, error) {
 }
 
 // GetKeysignParty call into mayachain to get the node accounts that should be join together to sign the message
-func (b *MayachainBridge) GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error) {
+func (b *mayachainBridge) GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error) {
 	p := fmt.Sprintf(SignerMembershipEndpoint, vaultPubKey.String())
 	result, _, err := b.getWithPath(p)
 	if err != nil {
@@ -345,7 +383,7 @@ func (b *MayachainBridge) GetKeysignParty(vaultPubKey common.PubKey) (common.Pub
 
 // IsCatchingUp returns bool for if mayachain is catching up to the rest of the
 // nodes. Returns yes, if it is, false if it is caught up.
-func (b *MayachainBridge) IsCatchingUp() (bool, error) {
+func (b *mayachainBridge) IsCatchingUp() (bool, error) {
 	uri := url.URL{
 		Scheme: "http",
 		Host:   b.cfg.ChainRPC,
@@ -372,7 +410,7 @@ func (b *MayachainBridge) IsCatchingUp() (bool, error) {
 }
 
 // WaitToCatchUp wait for mayachain to catch up
-func (b *MayachainBridge) WaitToCatchUp() error {
+func (b *mayachainBridge) WaitToCatchUp() error {
 	for {
 		yes, err := b.IsCatchingUp()
 		if err != nil {
@@ -388,7 +426,7 @@ func (b *MayachainBridge) WaitToCatchUp() error {
 }
 
 // GetAsgards retrieve all the asgard vaults from mayachain
-func (b *MayachainBridge) GetAsgards() (stypes.Vaults, error) {
+func (b *mayachainBridge) GetAsgards() (stypes.Vaults, error) {
 	buf, s, err := b.getWithPath(AsgardVault)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgard vaults: %w", err)
@@ -404,7 +442,7 @@ func (b *MayachainBridge) GetAsgards() (stypes.Vaults, error) {
 }
 
 // GetPubKeys retrieve asgard vaults and yggdrasil vaults , and it's relevant smart contracts
-func (b *MayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
+func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	buf, s, err := b.getWithPath(PubKeysEndpoint)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgard vaults: %w", err)
@@ -431,8 +469,8 @@ func (b *MayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	return addressPairs, nil
 }
 
-// PostNetworkFee send network fee message to THORNode
-func (b *MayachainBridge) PostNetworkFee(height int64, chain common.Chain, transactionSize, transactionRate uint64) (common.TxID, error) {
+// PostNetworkFee send network fee message to MAYANode
+func (b *mayachainBridge) PostNetworkFee(height int64, chain common.Chain, transactionSize, transactionRate uint64) (common.TxID, error) {
 	nodeStatus, err := b.FetchNodeStatus()
 	if err != nil {
 		return common.BlankTxID, fmt.Errorf("failed to get node status: %w", err)
@@ -449,8 +487,8 @@ func (b *MayachainBridge) PostNetworkFee(height int64, chain common.Chain, trans
 	return b.Broadcast(msg)
 }
 
-// GetConstants from thornode
-func (b *MayachainBridge) GetConstants() (map[string]int64, error) {
+// GetConstants from mayanode
+func (b *mayachainBridge) GetConstants() (map[string]int64, error) {
 	var result struct {
 		Int64Values map[string]int64 `json:"int_64_values"`
 	}
@@ -468,7 +506,7 @@ func (b *MayachainBridge) GetConstants() (map[string]int64, error) {
 }
 
 // RagnarokInProgress is to query mayachain to check whether ragnarok had been triggered
-func (b *MayachainBridge) RagnarokInProgress() (bool, error) {
+func (b *mayachainBridge) RagnarokInProgress() (bool, error) {
 	buf, s, err := b.getWithPath(RagnarokEndpoint)
 	if err != nil {
 		return false, fmt.Errorf("fail to get ragnarok status: %w", err)
@@ -484,7 +522,7 @@ func (b *MayachainBridge) RagnarokInProgress() (bool, error) {
 }
 
 // GetMayachainVersion retrieve mayachain version
-func (b *MayachainBridge) GetMayachainVersion() (semver.Version, error) {
+func (b *mayachainBridge) GetMayachainVersion() (semver.Version, error) {
 	buf, s, err := b.getWithPath(ChainVersionEndpoint)
 	if err != nil {
 		return semver.Version{}, fmt.Errorf("fail to get BASEChain version: %w", err)
@@ -500,7 +538,7 @@ func (b *MayachainBridge) GetMayachainVersion() (semver.Version, error) {
 }
 
 // GetMimir - get mimir settings
-func (b *MayachainBridge) GetMimir(key string) (int64, error) {
+func (b *mayachainBridge) GetMimir(key string) (int64, error) {
 	buf, s, err := b.getWithPath(MimirEndpoint + "/key/" + key)
 	if err != nil {
 		return 0, fmt.Errorf("fail to get mimir: %w", err)
@@ -522,7 +560,7 @@ type PubKeyContractAddressPair struct {
 }
 
 // GetContractAddress retrieve the contract address from asgard
-func (b *MayachainBridge) GetContractAddress() ([]PubKeyContractAddressPair, error) {
+func (b *mayachainBridge) GetContractAddress() ([]PubKeyContractAddressPair, error) {
 	buf, s, err := b.getWithPath(InboundAddressesEndpoint)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get inbound addresses: %w", err)
@@ -563,8 +601,8 @@ func (b *MayachainBridge) GetContractAddress() ([]PubKeyContractAddressPair, err
 	return result, nil
 }
 
-// GetPools get pools from BASEChain
-func (b *MayachainBridge) GetPools() (stypes.Pools, error) {
+// GetPools get pools from MAYAChain
+func (b *mayachainBridge) GetPools() (stypes.Pools, error) {
 	buf, s, err := b.getWithPath(PoolsEndpoint)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get pools addresses: %w", err)
@@ -579,8 +617,8 @@ func (b *MayachainBridge) GetPools() (stypes.Pools, error) {
 	return pools, nil
 }
 
-// GetMAYAName get MAYAName from BASEChain
-func (b *MayachainBridge) GetMAYAName(name string) (stypes.MAYAName, error) {
+// GetMAYAName get MAYAName from MAYAChain
+func (b *mayachainBridge) GetMAYAName(name string) (stypes.MAYAName, error) {
 	p := fmt.Sprintf(MAYANameEndpoint, name)
 	buf, s, err := b.getWithPath(p)
 	if err != nil {

@@ -18,8 +18,8 @@ type QueryKeysign struct {
 	Signature string      `json:"signature"`
 }
 
-// GetKeysign retrieves txout from this block height from mayachain
-func (b *MayachainBridge) GetKeysign(blockHeight int64, pk string) (types.TxOut, error) {
+// GetKeysign retrieves txout from this block height from thorchain
+func (b *mayachainBridge) GetKeysign(blockHeight int64, pk string) (types.TxOut, error) {
 	path := fmt.Sprintf("%s/%d/%s", KeysignEndpoint, blockHeight, pk)
 	body, status, err := b.getWithPath(path)
 	if err != nil {

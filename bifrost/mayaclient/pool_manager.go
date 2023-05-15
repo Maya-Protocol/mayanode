@@ -21,7 +21,7 @@ type PoolManager interface {
 
 // PoolMgr implement PoolManager interface
 type PoolMgr struct {
-	bridge    *MayachainBridge
+	bridge    MayachainBridge
 	logger    zerolog.Logger
 	lastCheck time.Time
 	lock      *sync.Mutex
@@ -29,7 +29,7 @@ type PoolMgr struct {
 }
 
 // NewPoolMgr create a new instance of PoolMgr
-func NewPoolMgr(bridge *MayachainBridge) *PoolMgr {
+func NewPoolMgr(bridge MayachainBridge) *PoolMgr {
 	return &PoolMgr{
 		bridge: bridge,
 		logger: log.With().Str("module", "pool_mgr").Logger(),

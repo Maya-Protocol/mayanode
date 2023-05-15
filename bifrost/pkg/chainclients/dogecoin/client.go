@@ -67,7 +67,7 @@ type Client struct {
 	blockScanner            *blockscanner.BlockScanner
 	temporalStorage         *utxo.TemporalStorage
 	ksWrapper               *KeySignWrapper
-	bridge                  *mayaclient.MayachainBridge
+	bridge                  mayaclient.MayachainBridge
 	globalErrataQueue       chan<- types.ErrataBlock
 	globalSolvencyQueue     chan<- types.Solvency
 	nodePubKey              common.PubKey
@@ -87,7 +87,7 @@ type Client struct {
 }
 
 // NewClient generates a new Client
-func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, bridge *mayaclient.MayachainBridge, m *metrics.Metrics) (*Client, error) {
+func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, bridge mayaclient.MayachainBridge, m *metrics.Metrics) (*Client, error) {
 	client, err := rpcclient.New(&rpcclient.ConnConfig{
 		Host:         cfg.RPCHost,
 		User:         cfg.UserName,

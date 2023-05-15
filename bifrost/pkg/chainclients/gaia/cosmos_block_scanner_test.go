@@ -64,7 +64,7 @@ func (m *MockFeeTx) FeeGranter() ctypes.AccAddress {
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	keys   *mayaclient.Keys
 }
 

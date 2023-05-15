@@ -42,7 +42,7 @@ type Observer struct {
 	globalSolvencyQueue chan types.Solvency
 	m                   *metrics.Metrics
 	errCounter          *prometheus.CounterVec
-	mayachainBridge     *mayaclient.MayachainBridge
+	mayachainBridge     mayaclient.MayachainBridge
 	storage             *ObserverStorage
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr
 }
@@ -50,7 +50,7 @@ type Observer struct {
 // NewObserver create a new instance of Observer for chain
 func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 	chains map[common.Chain]chainclients.ChainClient,
-	thorchainBridge *mayaclient.MayachainBridge,
+	mayachainBridge mayaclient.MayachainBridge,
 	m *metrics.Metrics, dataPath string,
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr,
 ) (*Observer, error) {
@@ -73,7 +73,7 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 		globalErrataQueue:   make(chan types.ErrataBlock),
 		globalSolvencyQueue: make(chan types.Solvency),
 		errCounter:          m.GetCounterVec(metrics.ObserverError),
-		mayachainBridge:     thorchainBridge,
+		mayachainBridge:     mayachainBridge,
 		storage:             storage,
 		tssKeysignMetricMgr: tssKeysignMetricMgr,
 	}, nil
@@ -330,8 +330,8 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 // given that Bifrost have to filter out those txes
 // the logic has to be here as BASEChain is chain agnostic , customer can swap from BTC/ETH to BNB
 func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInItem) (txs []types.TxInItem) {
-	// finds the destination address, and supports MAYANames
-	fetchAddr := func(memo string, bridge *mayaclient.MayachainBridge) common.Address {
+	// finds the destination address, and supports THORNames
+	fetchAddr := func(memo string, bridge mayaclient.MayachainBridge) common.Address {
 		m, err := mem.ParseMemo(common.LatestVersion, memo)
 		if err != nil {
 			o.logger.Error().Err(err).Msgf("Unable to parse memo: %s", memo)

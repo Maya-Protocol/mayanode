@@ -28,7 +28,7 @@ var m *metrics.Metrics
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	cfg    config.BifrostClientConfiguration
 	keys   *mayaclient.Keys
 }

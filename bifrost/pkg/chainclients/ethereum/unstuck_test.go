@@ -24,7 +24,7 @@ import (
 
 type UnstuckTestSuite struct {
 	thorKeys *mayaclient.Keys
-	bridge   *mayaclient.MayachainBridge
+	bridge   mayaclient.MayachainBridge
 	m        *metrics.Metrics
 	server   *httptest.Server
 }

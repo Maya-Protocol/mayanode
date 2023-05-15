@@ -3,6 +3,8 @@ package tss
 import (
 	"fmt"
 
+	tssMessages "gitlab.com/thorchain/tss/go-tss/messages"
+
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -20,5 +22,9 @@ func NewKeysignError(blame types.Blame) KeysignError {
 
 // Error implement error interface
 func (k KeysignError) Error() string {
-	return fmt.Sprintf("fail to complete TSS keysign,reason:%s, culprit:%+v", k.Blame.FailReason, k.Blame.BlameNodes)
+	return fmt.Sprintf("fail to complete TSS keysign, reason:%s, round:%s, culprit:%+v", k.Blame.FailReason, k.Blame.Round, k.Blame.BlameNodes)
+}
+
+func (k KeysignError) IsRound7() bool {
+	return k.Blame.Round == tssMessages.KEYSIGN7
 }

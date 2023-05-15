@@ -93,6 +93,7 @@ func NewConstantValue102() *ConstantVals {
 			MinimumL1OutboundFeeUSD:            1,                   // Minimum fee in USD to charge for LP swap, default to $0.01 , nodes need to vote it to a larger value
 			MinimumPoolLiquidityFee:            0,                   // Minimum liquidity fee made by the pool,active pool fail to meet this within a PoolCycle will be demoted
 			SubsidizeReserveMultiplier:         100,                 // Multiplier for the needed reserve amount to subsidize pools
+			AllowWideBlame:                     0,                   // Allow multiple nodes to be blamed disregarding the majority that it represents
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

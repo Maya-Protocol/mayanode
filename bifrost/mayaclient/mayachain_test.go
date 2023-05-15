@@ -25,7 +25,7 @@ func TestPackage(t *testing.T) { TestingT(t) }
 type MayachainSuite struct {
 	server             *httptest.Server
 	cfg                config.BifrostClientConfiguration
-	bridge             *MayachainBridge
+	bridge             *mayachainBridge
 	authAccountFixture string
 	nodeAccountFixture string
 }
@@ -75,7 +75,10 @@ func (s *MayachainSuite) SetUpTest(c *C) {
 	s.cfg.ChainRPC = s.server.Listener.Addr().String()
 
 	var err error
-	s.bridge, err = NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd))
+	bridge, err := NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd))
+	var ok bool
+	s.bridge, ok = bridge.(*mayachainBridge)
+	c.Assert(ok, Equals, true)
 	s.bridge.httpClient.RetryMax = 1 // fail fast
 	c.Assert(err, IsNil)
 	c.Assert(s.bridge, NotNil)
@@ -86,7 +89,7 @@ func (s *MayachainSuite) TearDownTest(c *C) {
 }
 
 func (s *MayachainSuite) TestGetThorChainURL(c *C) {
-	uri := s.bridge.getThorChainURL("")
+	uri := s.bridge.getMayaChainURL("")
 	c.Assert(uri, Equals, "http://"+s.server.Listener.Addr().String())
 }
 

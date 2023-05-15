@@ -88,15 +88,15 @@ func main() {
 
 	k := mayaclient.NewKeysWithKeybase(kb, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	// thorchain bridge
-	thorchainBridge, err := mayaclient.NewMayachainBridge(cfg.MayaChain, m, k)
+	mayachainBridge, err := mayaclient.NewMayachainBridge(cfg.MayaChain, m, k)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create new thorchain bridge")
 	}
-	if err := thorchainBridge.EnsureNodeWhitelistedWithTimeout(); err != nil {
+	if err := mayachainBridge.EnsureNodeWhitelistedWithTimeout(); err != nil {
 		log.Fatal().Err(err).Msg("node account is not whitelisted, can't start")
 	}
 	// PubKey Manager
-	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(thorchainBridge, m)
+	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(mayachainBridge, m)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create pubkey manager")
 	}
@@ -172,14 +172,14 @@ func main() {
 			chainCfg.BlockScanner.RPCHost = fmt.Sprintf("http://%s", chainCfg.BlockScanner.RPCHost)
 		}
 	}
-	poolMgr := mayaclient.NewPoolMgr(thorchainBridge)
-	chains := chainclients.LoadChains(k, cfg.Chains, tssIns, thorchainBridge, m, pubkeyMgr, poolMgr)
+	poolMgr := mayaclient.NewPoolMgr(mayachainBridge)
+	chains := chainclients.LoadChains(k, cfg.Chains, tssIns, mayachainBridge, m, pubkeyMgr, poolMgr)
 	if len(chains) == 0 {
 		log.Fatal().Msg("fail to load any chains")
 	}
 	tssKeysignMetricMgr := metrics.NewTssKeysignMetricMgr()
 	// start signer
-	sign, err := signer.NewSigner(cfg.Signer, thorchainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr)
+	sign, err := signer.NewSigner(cfg.Signer, mayachainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create instance of signer")
 	}
@@ -188,7 +188,7 @@ func main() {
 	}
 
 	// start observer
-	obs, err := observer.NewObserver(pubkeyMgr, chains, thorchainBridge, m, cfg.Chains[tcommon.BTCChain].BlockScanner.DBPath, tssKeysignMetricMgr)
+	obs, err := observer.NewObserver(pubkeyMgr, chains, mayachainBridge, m, cfg.Chains[tcommon.BTCChain].BlockScanner.DBPath, tssKeysignMetricMgr)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create observer")
 	}

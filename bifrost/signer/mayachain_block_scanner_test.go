@@ -30,7 +30,7 @@ func Test(t *testing.T) { TestingT(t) }
 type ThorchainBlockScanSuite struct {
 	thordir  string
 	thorKeys *mayaclient.Keys
-	bridge   *mayaclient.MayachainBridge
+	bridge   mayaclient.MayachainBridge
 	m        *metrics.Metrics
 	storage  *SignerStore
 	rpcHost  string

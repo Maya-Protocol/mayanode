@@ -76,7 +76,7 @@ type CosmosBlockScanner struct {
 	txService        *rpcclient.HTTP
 	tmService        tmservice.ServiceClient
 	grpc             *grpc.ClientConn
-	bridge           *mayaclient.MayachainBridge
+	bridge           mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
 
 	// feeCache contains a rolling window of suggested gas fees which are computed as the
@@ -90,7 +90,7 @@ type CosmosBlockScanner struct {
 // NewCosmosBlockScanner create a new instance of BlockScan
 func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
-	bridge *mayaclient.MayachainBridge,
+	bridge mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	solvencyReporter SolvencyReporter,
 ) (*CosmosBlockScanner, error) {
