@@ -40,7 +40,7 @@ import (
 type LitecoinSignerSuite struct {
 	client *Client
 	server *httptest.Server
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	cfg    config.BifrostChainConfiguration
 	m      *metrics.Metrics
 	db     *leveldb.DB
@@ -189,20 +189,20 @@ func (s *LitecoinSignerSuite) TestSignTx(c *C) {
 		OutHash: "",
 	}
 	// incorrect chain should return an error
-	result, err := s.client.SignTx(txOutItem, 1)
+	result, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
 	// invalid pubkey should return an error
 	txOutItem.Chain = common.LTCChain
 	txOutItem.VaultPubKey = common.PubKey("helloworld")
-	result, err = s.client.SignTx(txOutItem, 2)
+	result, _, err = s.client.SignTx(txOutItem, 2)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
 	// invalid to address should return an error
 	txOutItem.VaultPubKey = types2.GetRandomPubKey()
-	result, err = s.client.SignTx(txOutItem, 3)
+	result, _, err = s.client.SignTx(txOutItem, 3)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
@@ -211,7 +211,7 @@ func (s *LitecoinSignerSuite) TestSignTx(c *C) {
 	txOutItem.ToAddress = addr
 
 	// nothing to sign , because there is not enough UTXO
-	result, err = s.client.SignTx(txOutItem, 4)
+	result, _, err = s.client.SignTx(txOutItem, 4)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 }
@@ -251,7 +251,7 @@ func (s *LitecoinSignerSuite) TestSignTxHappyPathWithPrivateKey(c *C) {
 	fmt.Println(vaultPubKey)
 	c.Assert(err, IsNil)
 	txOutItem.VaultPubKey = vaultPubKey
-	buf, err := s.client.SignTx(txOutItem, 1)
+	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 }
@@ -289,12 +289,12 @@ func (s *LitecoinSignerSuite) TestSignTxWithoutPredefinedMaxGas(c *C) {
 	vaultPubKey, err := GetBech32AccountPubKey(pkey)
 	c.Assert(err, IsNil)
 	txOutItem.VaultPubKey = vaultPubKey
-	buf, err := s.client.SignTx(txOutItem, 1)
+	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 
 	c.Assert(s.client.temporalStorage.UpsertTransactionFee(0.001, 10), IsNil)
-	buf, err = s.client.SignTx(txOutItem, 1)
+	buf, _, err = s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 }
@@ -327,7 +327,7 @@ func (s *LitecoinSignerSuite) TestSignTxWithTSS(c *C) {
 		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
 	blockMeta.AddCustomerTransaction(txHash)
 	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
-	buf, err := s.client.SignTx(txOutItem, 1)
+	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 }
@@ -412,7 +412,7 @@ func (s *LitecoinSignerSuite) TestSignAddressPubKeyShouldFail(c *C) {
 	fmt.Println(vaultPubKey)
 	c.Assert(err, IsNil)
 	txOutItem.VaultPubKey = vaultPubKey
-	buf, err := s.client.SignTx(txOutItem, 1)
+	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, IsNil)
 }
@@ -449,7 +449,7 @@ func (s *LitecoinSignerSuite) TestToAddressCanNotRoundTripShouldBlock(c *C) {
 	c.Assert(err, IsNil)
 	txOutItem.VaultPubKey = vaultPubKey
 	// The transaction will not signed, but ignored instead
-	buf, err := s.client.SignTx(txOutItem, 1)
+	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, IsNil)
 }

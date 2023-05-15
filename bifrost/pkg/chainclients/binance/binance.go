@@ -53,7 +53,7 @@ type Binance struct {
 	accts                   *BinanceMetaDataStore
 	tssKeyManager           *tss.KeySign
 	localKeyManager         *keyManager
-	thorchainBridge         *mayaclient.MayachainBridge
+	mayachainBridge         mayaclient.MayachainBridge
 	storage                 *blockscanner.BlockScannerStorage
 	blockScanner            *blockscanner.BlockScanner
 	bnbScanner              *BinanceBlockScanner
@@ -65,8 +65,8 @@ type Binance struct {
 }
 
 // NewBinance create new instance of binance client
-func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, thorchainBridge *mayaclient.MayachainBridge, m *metrics.Metrics) (*Binance, error) {
-	tssKm, err := tss.NewKeySign(server, thorchainBridge)
+func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, server *tssp.TssServer, mayachainBridge mayaclient.MayachainBridge, m *metrics.Metrics) (*Binance, error) {
+	tssKm, err := tss.NewKeySign(server, mayachainBridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create tss signer: %w", err)
 	}
@@ -84,7 +84,7 @@ func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration,
 	if err != nil {
 		return nil, fmt.Errorf("fail to get pub key: %w", err)
 	}
-	if thorchainBridge == nil {
+	if mayachainBridge == nil {
 		return nil, errors.New("thorchain bridge is nil")
 	}
 	localKm := &keyManager{
@@ -101,7 +101,7 @@ func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration,
 		client:          &http.Client{},
 		tssKeyManager:   tssKm,
 		localKeyManager: localKm,
-		thorchainBridge: thorchainBridge,
+		mayachainBridge: mayachainBridge,
 		stopchan:        make(chan struct{}),
 		wg:              &sync.WaitGroup{},
 	}
@@ -120,12 +120,12 @@ func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration,
 		return nil, fmt.Errorf("fail to create scan storage: %w", err)
 	}
 
-	b.bnbScanner, err = NewBinanceBlockScanner(b.cfg.BlockScanner, b.storage, b.isTestNet, b.thorchainBridge, m, b.ReportSolvency)
+	b.bnbScanner, err = NewBinanceBlockScanner(b.cfg.BlockScanner, b.storage, b.isTestNet, b.mayachainBridge, m, b.ReportSolvency)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create block scanner: %w", err)
 	}
 
-	b.blockScanner, err = blockscanner.NewBlockScanner(b.cfg.BlockScanner, b.storage, m, b.thorchainBridge, b.bnbScanner)
+	b.blockScanner, err = blockscanner.NewBlockScanner(b.cfg.BlockScanner, b.storage, m, b.mayachainBridge, b.bnbScanner)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create block scanner: %w", err)
 	}
@@ -144,7 +144,7 @@ func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan 
 	b.blockScanner.Start(globalTxsQueue)
 	b.wg.Add(1)
 	// Binance has 300ms block time , which is way faster than BASEChain block time , thus , discover block height in solvency runner should be more aggressive
-	go runners.SolvencyCheckRunner(b.GetChain(), b, b.thorchainBridge, b.stopchan, b.wg, b.GetConfig().BlockScanner.BlockHeightDiscoverBackoff)
+	go runners.SolvencyCheckRunner(b.GetChain(), b, b.mayachainBridge, b.stopchan, b.wg, b.GetConfig().BlockScanner.BlockHeightDiscoverBackoff)
 }
 
 // Stop Binance chain client
@@ -295,21 +295,21 @@ func (b *Binance) checkAccountMemoFlag(addr string) bool {
 }
 
 // SignTx sign the the given TxArrayItem
-func (b *Binance) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, error) {
+func (b *Binance) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []byte, error) {
 	var payload []msg.Transfer
 	if b.signerCacheManager.HasSigned(tx.CacheHash()) {
 		b.logger.Info().Msgf("transaction(%+v), signed before , ignore", tx)
-		return nil, nil
+		return nil, nil, nil
 	}
 	toAddr, err := types.AccAddressFromBech32(tx.ToAddress.String())
 	if err != nil {
 		b.logger.Error().Err(err).Msgf("fail to parse account address(%s)", tx.ToAddress.String())
 		// if we fail to parse the to address , then we log an error and move on
-		return nil, nil
+		return nil, nil, nil
 	}
 	if b.checkAccountMemoFlag(toAddr.String()) {
 		b.logger.Info().Msgf("address: %s has memo flag set , ignore tx", tx.ToAddress)
-		return nil, nil
+		return nil, nil, nil
 	}
 	var gasCoin common.Coins
 
@@ -340,31 +340,42 @@ func (b *Binance) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, er
 
 	if len(payload) == 0 {
 		b.logger.Error().Msg("payload is empty , this should not happen")
-		return nil, nil
+		return nil, nil, nil
 	}
 	fromAddr := b.GetAddress(tx.VaultPubKey)
 	sendMsg := b.parseTx(fromAddr, payload)
 	if err := sendMsg.ValidateBasic(); err != nil {
-		return nil, fmt.Errorf("invalid send msg: %w", err)
+		return nil, nil, fmt.Errorf("invalid send msg: %w", err)
 	}
 
 	currentHeight, err := b.bnbScanner.GetHeight()
 	if err != nil {
 		b.logger.Error().Err(err).Msg("fail to get current binance block height")
-		return nil, err
+		return nil, nil, err
 	}
-	meta := b.accts.Get(tx.VaultPubKey)
-	if currentHeight > meta.BlockHeight {
-		acc, err := b.GetAccount(tx.VaultPubKey, nil)
-		if err != nil {
-			return nil, fmt.Errorf("fail to get account info: %w", err)
+
+	// the metadata is stored as the transaction checkpoint, if it is set deserialize it
+	// so we only retry with the same account number and sequence to avoid double spend
+	meta := BinanceMetadata{}
+	if tx.Checkpoint != nil {
+		if err := json.Unmarshal(tx.Checkpoint, &meta); err != nil {
+			b.logger.Error().Err(err).Msg("fail to unmarshal checkpoint")
+			return nil, nil, err
 		}
-		meta = BinanceMetadata{
-			AccountNumber: acc.AccountNumber,
-			SeqNumber:     acc.Sequence,
-			BlockHeight:   currentHeight,
+	} else {
+		meta = b.accts.Get(tx.VaultPubKey)
+		if currentHeight > meta.BlockHeight {
+			acc, err := b.GetAccount(tx.VaultPubKey, nil)
+			if err != nil {
+				return nil, nil, fmt.Errorf("fail to get account info: %w", err)
+			}
+			meta = BinanceMetadata{
+				AccountNumber: acc.AccountNumber,
+				SeqNumber:     acc.Sequence,
+				BlockHeight:   currentHeight,
+			}
+			b.accts.Set(tx.VaultPubKey, meta)
 		}
-		b.accts.Set(tx.VaultPubKey, meta)
 	}
 	b.logger.Info().Int64("account_number", meta.AccountNumber).Int64("sequence_number", meta.SeqNumber).Int64("block height", meta.BlockHeight).Msg("account info")
 	signMsg := btx.StdSignMsg{
@@ -375,19 +386,26 @@ func (b *Binance) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, er
 		Sequence:      meta.SeqNumber,
 		AccountNumber: meta.AccountNumber,
 	}
+
+	// serialize the checkpoint for later
+	checkpointBytes, err := json.Marshal(meta)
+	if err != nil {
+		return nil, nil, fmt.Errorf("fail to marshal checkpoint: %w", err)
+	}
+
 	rawBz, err := b.signMsg(signMsg, fromAddr, tx.VaultPubKey, thorchainHeight, tx)
 	if err != nil {
-		return nil, fmt.Errorf("fail to sign message: %w", err)
+		return nil, checkpointBytes, fmt.Errorf("fail to sign message: %w", err)
 	}
 
 	if len(rawBz) == 0 {
 		b.logger.Warn().Msg("this should not happen, the message is empty")
 		// the transaction was already signed
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	hexTx := []byte(hex.EncodeToString(rawBz))
-	return hexTx, nil
+	return hexTx, nil, nil
 }
 
 func (b *Binance) sign(signMsg btx.StdSignMsg, poolPubKey common.PubKey) ([]byte, error) {
@@ -410,7 +428,7 @@ func (b *Binance) signMsg(signMsg btx.StdSignMsg, from string, poolPubKey common
 			return nil, err
 		}
 		// fail to sign a message , forward keysign failure to BASEChain , so the relevant party can be blamed
-		txID, errPostKeysignFail := b.thorchainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, txOutItem.Memo, txOutItem.Coins, poolPubKey)
+		txID, errPostKeysignFail := b.mayachainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, txOutItem.Memo, txOutItem.Coins, poolPubKey)
 		if errPostKeysignFail != nil {
 			b.logger.Error().Err(errPostKeysignFail).Msg("fail to post keysign failure to thorchain")
 			return nil, multierror.Append(err, errPostKeysignFail)
@@ -592,7 +610,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 		return nil
 	}
 
-	asgardVaults, err := b.thorchainBridge.GetAsgards()
+	asgardVaults, err := b.mayachainBridge.GetAsgards()
 	if err != nil {
 		return fmt.Errorf("fail to get asgards,err: %w", err)
 	}

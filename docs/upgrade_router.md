@@ -28,10 +28,10 @@ https://gitlab.com/thorchain/ethereum/eth-router , if you need to make changes t
 Before router upgrade , make sure you already make relevant changes in thornode repo. Replace `<chain>` in the below variables with the lowercase, shortened chain identifer (e.g. `eth`, `avax`).
 
 - New router has been deployed , and the router address has been updated. `ethOldRouter` is your current router address, `ethNewRouter` is your new router address
-  - [Mocknet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/thorchain/router_upgrade_info_mocknet.go)
-  - [Testnet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/thorchain/router_upgrade_info_testnet.go)
-  - [Stagenet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/thorchain/router_upgrade_info_stagenet.go)
-  - [Chaosnet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/thorchain/router_upgrade_info.go)
+  - [Mocknet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/mayachain/router_upgrade_info_mocknet.go)
+  - [Testnet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/mayachain/router_upgrade_info_testnet.go)
+  - [Stagenet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/mayachain/router_upgrade_info_stagenet.go)
+  - [Chaosnet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/mayachain/router_upgrade_info.go)
 
 Before upgrade , make sure the network is healthy , all active nodes / standby nodes are online. If some nodes are not healthy , bifrost are not online it will cause the node's vault in a bad state
 

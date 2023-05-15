@@ -7,8 +7,8 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// GetNodeAccount retrieves node account for this address from mayachain
-func (b *MayachainBridge) GetNodeAccount(thorAddr string) (*types.NodeAccount, error) {
+// GetNodeAccount retrieves node account for this address from thorchain
+func (b *mayachainBridge) GetNodeAccount(thorAddr string) (*types.NodeAccount, error) {
 	path := fmt.Sprintf("%s/%s", NodeAccountEndpoint, thorAddr)
 	body, _, err := b.getWithPath(path)
 	if err != nil {

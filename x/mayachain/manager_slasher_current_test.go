@@ -14,9 +14,9 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-type SlashingV102Suite struct{}
+type SlashingV104Suite struct{}
 
-var _ = Suite(&SlashingV102Suite{})
+var _ = Suite(&SlashingV104Suite{})
 
 type TestSlashingLackKeeper struct {
 	keeper.KVStoreDummy
@@ -161,11 +161,11 @@ type TestDoubleSlashKeeper struct {
 	slashPoints map[string]int64
 }
 
-func (s *SlashingV102Suite) SetUpSuite(_ *C) {
+func (s *SlashingV104Suite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
 
-func (s *SlashingV102Suite) TestObservingSlashing(c *C) {
+func (s *SlashingV104Suite) TestObservingSlashing(c *C) {
 	var err error
 	ctx, k := setupKeeperForTest(c)
 	naActiveAfterTx := GetRandomValidatorNode(NodeActive)
@@ -206,7 +206,7 @@ func (s *SlashingV102Suite) TestObservingSlashing(c *C) {
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
 
-	slasher := newSlasherV102(k, NewDummyEventMgr())
+	slasher := newSlasherV104(k, NewDummyEventMgr())
 	// should slash na2 only
 	lackOfObservationPenalty := constAccessor.GetInt64Value(constants.LackOfObservationPenalty)
 	err = slasher.LackObserving(ctx, constAccessor)
@@ -242,7 +242,7 @@ func (s *SlashingV102Suite) TestObservingSlashing(c *C) {
 	c.Assert(slashPoint, Equals, lackOfObservationPenalty)
 }
 
-func (s *SlashingV102Suite) TestLackObservingErrors(c *C) {
+func (s *SlashingV104Suite) TestLackObservingErrors(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	nas := NodeAccounts{
@@ -256,12 +256,12 @@ func (s *SlashingV102Suite) TestLackObservingErrors(c *C) {
 	}
 	ver := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(ver)
-	slasher := newSlasherV102(keeper, NewDummyEventMgr())
+	slasher := newSlasherV104(keeper, NewDummyEventMgr())
 	err := slasher.LackObserving(ctx, constAccessor)
 	c.Assert(err, IsNil)
 }
 
-func (s *SlashingV102Suite) TestNodeSignSlashErrors(c *C) {
+func (s *SlashingV104Suite) TestNodeSignSlashErrors(c *C) {
 	testCases := []struct {
 		name        string
 		condition   func(keeper *TestSlashingLackKeeper)
@@ -354,7 +354,7 @@ func (s *SlashingV102Suite) TestNodeSignSlashErrors(c *C) {
 		}
 		signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 		ctx = ctx.WithBlockHeight(3 + signingTransactionPeriod)
-		slasher := newSlasherV102(keeper, NewDummyEventMgr())
+		slasher := newSlasherV104(keeper, NewDummyEventMgr())
 		item.condition(keeper)
 		if item.shouldError {
 			c.Assert(slasher.LackSigning(ctx, NewDummyMgr()), NotNil)
@@ -364,7 +364,7 @@ func (s *SlashingV102Suite) TestNodeSignSlashErrors(c *C) {
 	}
 }
 
-func (s *SlashingV102Suite) TestNotSigningSlash(c *C) {
+func (s *SlashingV104Suite) TestNotSigningSlash(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(201) // set blockheight
 	txOutStore := NewTxStoreDummy()
@@ -413,7 +413,7 @@ func (s *SlashingV102Suite) TestNotSigningSlash(c *C) {
 	ctx = ctx.WithBlockHeight(3 + signingTransactionPeriod)
 	mgr := NewDummyMgr()
 	mgr.txOutStore = txOutStore
-	slasher := newSlasherV102(keeper, NewDummyEventMgr())
+	slasher := newSlasherV104(keeper, NewDummyEventMgr())
 	c.Assert(slasher.LackSigning(ctx, mgr), IsNil)
 
 	c.Check(keeper.slashPts[na.NodeAddress.String()], Equals, int64(600), Commentf("%+v\n", na))
@@ -429,7 +429,7 @@ func (s *SlashingV102Suite) TestNotSigningSlash(c *C) {
 	c.Assert(keeper.txOut.TxArray[0].OutHash.IsEmpty(), Equals, false)
 }
 
-func (s *SlashingV102Suite) TestNewSlasher(c *C) {
+func (s *SlashingV104Suite) TestNewSlasher(c *C) {
 	nas := NodeAccounts{
 		GetRandomValidatorNode(NodeActive),
 		GetRandomValidatorNode(NodeActive),
@@ -439,11 +439,11 @@ func (s *SlashingV102Suite) TestNewSlasher(c *C) {
 		addrs:    []cosmos.AccAddress{nas[0].NodeAddress},
 		slashPts: make(map[string]int64),
 	}
-	slasher := newSlasherV102(keeper, NewDummyEventMgr())
+	slasher := newSlasherV104(keeper, NewDummyEventMgr())
 	c.Assert(slasher, NotNil)
 }
 
-func (s *SlashingV102Suite) TestDoubleSign(c *C) {
+func (s *SlashingV104Suite) TestDoubleSign(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 
@@ -463,7 +463,7 @@ func (s *SlashingV102Suite) TestDoubleSign(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(prevNodeBond.Equal(naBond.MulUint64(2)), Equals, true, Commentf("%d", prevNodeBond))
 
-	slasher := newSlasherV102(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV104(mgr.Keeper(), mgr.EventMgr())
 
 	pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
 	c.Assert(err, IsNil)
@@ -477,7 +477,7 @@ func (s *SlashingV102Suite) TestDoubleSign(c *C) {
 	c.Assert(calcNodeBond.LT(prevNodeBond), Equals, true, Commentf("%d", calcNodeBond))
 }
 
-func (s *SlashingV102Suite) TestIncreaseDecreaseSlashPoints(c *C) {
+func (s *SlashingV104Suite) TestIncreaseDecreaseSlashPoints(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 
 	na := GetRandomValidatorNode(NodeActive)
@@ -501,16 +501,16 @@ func (s *SlashingV102Suite) TestIncreaseDecreaseSlashPoints(c *C) {
 		network:     NewNetwork(),
 		slashPoints: make(map[string]int64),
 	}
-	slasher := newSlasherV102(keeper, NewDummyEventMgr())
+	slasher := newSlasherV104(keeper, NewDummyEventMgr())
 	addr := GetRandomBech32Addr()
 	slasher.IncSlashPoints(ctx, 1, addr)
 	slasher.DecSlashPoints(ctx, 1, addr)
 	c.Assert(keeper.slashPoints[addr.String()], Equals, int64(0))
 }
 
-func (s *SlashingV102Suite) TestSlashVault(c *C) {
+func (s *SlashingV104Suite) TestSlashVault(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	slasher := newSlasherV102(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV104(mgr.Keeper(), mgr.EventMgr())
 	// when coins are empty , it should return nil
 	c.Assert(slasher.SlashVaultToLP(ctx, GetRandomPubKey(), common.NewCoins(), mgr, true), IsNil)
 
@@ -690,13 +690,13 @@ func (k *TestSlashNodeAccountLPKeeper) GetLiquidityProvider(ctx cosmos.Context, 
 	return k.Keeper.GetLiquidityProvider(ctx, asset, lpAddr)
 }
 
-func (s *SlashingV102Suite) TestSlashNodeAccountLP(c *C) {
+func (s *SlashingV104Suite) TestSlashNodeAccountLP(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	keeper := &TestSlashNodeAccountLPKeeper{
 		Keeper: mgr.Keeper(),
 	}
 
-	slasher := newSlasherV102(keeper, mgr.EventMgr())
+	slasher := newSlasherV104(keeper, mgr.EventMgr())
 	// when slash is zero
 	amt, poolAmts, err := slasher.SlashNodeAccountLP(ctx, GetRandomValidatorNode(NodeActive), cosmos.ZeroUint())
 	c.Assert(err, IsNil)
@@ -822,9 +822,9 @@ func (s *SlashingV102Suite) TestSlashNodeAccountLP(c *C) {
 	c.Assert(lp.Units.Uint64(), Equals, uint64(8_50000000), Commentf("expected %d, got %d", 7*common.One, lp.Units.Uint64()))
 }
 
-func (s *SlashingV102Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
+func (s *SlashingV104Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	slasher := newSlasherV102(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV104(mgr.Keeper(), mgr.EventMgr())
 
 	// create a node
 	node := GetRandomValidatorNode(NodeActive)
@@ -951,7 +951,7 @@ func (s *SlashingV102Suite) TestNetworkShouldNotSlashMorethanVaultAmount(c *C) {
 	c.Assert(err, IsNil)
 }
 
-func (s *SlashingV102Suite) TestNeedsNewVault(c *C) {
+func (s *SlashingV104Suite) TestNeedsNewVault(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	inhash := GetRandomTxHash()
@@ -970,7 +970,7 @@ func (s *SlashingV102Suite) TestNeedsNewVault(c *C) {
 	mgr.Keeper().SetObservedTxOutVoter(ctx, voter)
 
 	mgr.Keeper().SetObservedLink(ctx, inhash, outhash)
-	slasher := newSlasherV102(mgr.Keeper(), mgr.EventMgr())
+	slasher := newSlasherV104(mgr.Keeper(), mgr.EventMgr())
 
 	c.Check(slasher.needsNewVault(ctx, mgr, 10, 300, 1, inhash, pk), Equals, false)
 	ctx = ctx.WithBlockHeight(600)

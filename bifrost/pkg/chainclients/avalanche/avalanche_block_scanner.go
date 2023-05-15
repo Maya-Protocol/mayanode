@@ -76,7 +76,7 @@ type AvalancheScanner struct {
 	ethClient            *ethclient.Client
 	ethRpc               *evm.EthRPC
 	blockMetaAccessor    evm.BlockMetaAccessor
-	bridge               *mayaclient.MayachainBridge
+	bridge               mayaclient.MayachainBridge
 	pubkeyMgr            pubkeymanager.PubKeyValidator
 	eipSigner            etypes.Signer
 	currentBlockHeight   int64
@@ -99,7 +99,7 @@ func NewAVAXScanner(cfg config.BifrostBlockScannerConfiguration,
 	chainID *big.Int,
 	ethClient *ethclient.Client,
 	ethRpc *evm.EthRPC,
-	bridge *mayaclient.MayachainBridge,
+	bridge mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
 	solvencyReporter SolvencyReporter,

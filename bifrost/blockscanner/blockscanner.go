@@ -47,13 +47,13 @@ type BlockScanner struct {
 	previousBlock   int64
 	globalTxsQueue  chan types.TxIn
 	errorCounter    *prometheus.CounterVec
-	thorchainBridge *mayaclient.MayachainBridge
+	mayachainBridge mayaclient.MayachainBridge
 	chainScanner    BlockScannerFetcher
 	healthy         bool // status of scanner, if last attempt to scan a block was successful or not
 }
 
 // NewBlockScanner create a new instance of BlockScanner
-func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, thorchainBridge *mayaclient.MayachainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
+func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage ScannerStorage, m *metrics.Metrics, mayachainBridge mayaclient.MayachainBridge, chainScanner BlockScannerFetcher) (*BlockScanner, error) {
 	var err error
 	if scannerStorage == nil {
 		return nil, errors.New("scannerStorage is nil")
@@ -61,7 +61,7 @@ func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage
 	if m == nil {
 		return nil, errors.New("metrics instance is nil")
 	}
-	if thorchainBridge == nil {
+	if mayachainBridge == nil {
 		return nil, errors.New("thorchain bridge is nil")
 	}
 
@@ -75,7 +75,7 @@ func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage
 		scannerStorage:  scannerStorage,
 		metrics:         m,
 		errorCounter:    m.GetCounterVec(metrics.CommonBlockScannerError),
-		thorchainBridge: thorchainBridge,
+		mayachainBridge: mayachainBridge,
 		chainScanner:    chainScanner,
 		healthy:         false,
 	}
@@ -147,17 +147,17 @@ func (b *BlockScanner) isChainPaused() bool {
 	var haltHeight, solvencyHaltHeight, nodeHaltHeight, thorHeight int64
 
 	// Check if chain has been halted via mimir
-	haltHeight, err := b.thorchainBridge.GetMimir(fmt.Sprintf("Halt%sChain", b.cfg.ChainID))
+	haltHeight, err := b.mayachainBridge.GetMimir(fmt.Sprintf("Halt%sChain", b.cfg.ChainID))
 	if err != nil {
 		b.logger.Error().Err(err).Msgf("fail to get mimir setting %s", fmt.Sprintf("Halt%sChain", b.cfg.ChainID))
 	}
 	// Check if chain has been halted by auto solvency checks
-	solvencyHaltHeight, err = b.thorchainBridge.GetMimir(fmt.Sprintf("SolvencyHalt%sChain", b.cfg.ChainID))
+	solvencyHaltHeight, err = b.mayachainBridge.GetMimir(fmt.Sprintf("SolvencyHalt%sChain", b.cfg.ChainID))
 	if err != nil {
 		b.logger.Error().Err(err).Msgf("fail to get mimir %s", fmt.Sprintf("SolvencyHalt%sChain", b.cfg.ChainID))
 	}
 	// Check if all chains halted globally
-	globalHaltHeight, err := b.thorchainBridge.GetMimir("HaltChainGlobal")
+	globalHaltHeight, err := b.mayachainBridge.GetMimir("HaltChainGlobal")
 	if err != nil {
 		b.logger.Error().Err(err).Msg("fail to get mimir setting HaltChainGlobal")
 	}
@@ -165,11 +165,11 @@ func (b *BlockScanner) isChainPaused() bool {
 		haltHeight = globalHaltHeight
 	}
 	// Check if a node paused all chains
-	nodeHaltHeight, err = b.thorchainBridge.GetMimir("NodePauseChainGlobal")
+	nodeHaltHeight, err = b.mayachainBridge.GetMimir("NodePauseChainGlobal")
 	if err != nil {
 		b.logger.Error().Err(err).Msg("fail to get mimir setting NodePauseChainGlobal")
 	}
-	thorHeight, err = b.thorchainBridge.GetBlockHeight()
+	thorHeight, err = b.mayachainBridge.GetBlockHeight()
 	if err != nil {
 		b.logger.Error().Err(err).Msg("fail to get BASEChain block height")
 	}
@@ -279,15 +279,15 @@ func (b *BlockScanner) FetchLastHeight() (int64, error) {
 	}
 	// 2. attempt to find the height from thorchain
 	// wait for thorchain to be caught up first
-	if err := b.thorchainBridge.WaitToCatchUp(); err != nil {
+	if err := b.mayachainBridge.WaitToCatchUp(); err != nil {
 		return 0, err
 	}
-	if b.thorchainBridge != nil {
+	if b.mayachainBridge != nil {
 		var height int64
 		if b.cfg.ChainID.Equals(common.BASEChain) {
-			height, _ = b.thorchainBridge.GetBlockHeight()
+			height, _ = b.mayachainBridge.GetBlockHeight()
 		} else {
-			height, _ = b.thorchainBridge.GetLastObservedInHeight(b.cfg.ChainID)
+			height, _ = b.mayachainBridge.GetLastObservedInHeight(b.cfg.ChainID)
 		}
 		if height > 0 {
 			return height, nil

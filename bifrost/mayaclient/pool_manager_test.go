@@ -13,7 +13,7 @@ import (
 
 type PoolManagerTestSuite struct {
 	server *httptest.Server
-	bridge *MayachainBridge
+	bridge *mayachainBridge
 }
 
 var _ = Suite(&PoolManagerTestSuite{})
@@ -30,7 +30,9 @@ func (s *PoolManagerTestSuite) SetUpSuite(c *C) {
 	cfg.ChainRPC = s.server.Listener.Addr().String()
 	bridge, err := NewMayachainBridge(cfg, GetMetricForTest(c), NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd))
 	c.Assert(err, IsNil)
-	s.bridge = bridge
+	var ok bool
+	s.bridge, ok = bridge.(*mayachainBridge)
+	c.Assert(ok, Equals, true)
 	s.bridge.httpClient.RetryMax = 1 // fail fast
 	c.Assert(err, IsNil)
 	c.Assert(s.bridge, NotNil)

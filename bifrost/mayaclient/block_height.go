@@ -11,7 +11,7 @@ import (
 )
 
 // GetLastObservedInHeight returns the lastobservedin value for the chain past in
-func (b *MayachainBridge) GetLastObservedInHeight(chain common.Chain) (int64, error) {
+func (b *mayachainBridge) GetLastObservedInHeight(chain common.Chain) (int64, error) {
 	lastblock, err := b.getLastBlock(chain)
 	if err != nil {
 		return 0, fmt.Errorf("failed to GetLastObservedInHeight: %w", err)
@@ -25,7 +25,7 @@ func (b *MayachainBridge) GetLastObservedInHeight(chain common.Chain) (int64, er
 }
 
 // GetLastSignedOutHeight returns the lastsignedout value for mayachain
-func (b *MayachainBridge) GetLastSignedOutHeight(chain common.Chain) (int64, error) {
+func (b *mayachainBridge) GetLastSignedOutHeight(chain common.Chain) (int64, error) {
 	lastblock, err := b.getLastBlock(chain)
 	if err != nil {
 		return 0, fmt.Errorf("failed to GetLastSignedOutHeight: %w", err)
@@ -39,7 +39,7 @@ func (b *MayachainBridge) GetLastSignedOutHeight(chain common.Chain) (int64, err
 }
 
 // GetBlockHeight returns the current height for mayachain blocks
-func (b *MayachainBridge) GetBlockHeight() (int64, error) {
+func (b *mayachainBridge) GetBlockHeight() (int64, error) {
 	if time.Since(b.lastBlockHeightCheck) < constants.MayachainBlockTime && b.lastMayachainBlockHeight > 0 {
 		return b.lastMayachainBlockHeight, nil
 	}
@@ -56,7 +56,7 @@ func (b *MayachainBridge) GetBlockHeight() (int64, error) {
 }
 
 // getLastBlock calls the /lastblock/{chain} endpoint and Unmarshal's into the QueryResLastBlockHeights type
-func (b *MayachainBridge) getLastBlock(chain common.Chain) ([]types.QueryResLastBlockHeights, error) {
+func (b *mayachainBridge) getLastBlock(chain common.Chain) ([]types.QueryResLastBlockHeights, error) {
 	path := LastBlockEndpoint
 	if !chain.IsEmpty() {
 		path = fmt.Sprintf("%s/%s", path, chain.String())

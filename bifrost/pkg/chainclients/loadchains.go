@@ -25,7 +25,7 @@ import (
 func LoadChains(thorKeys *mayaclient.Keys,
 	cfg map[common.Chain]config.BifrostChainConfiguration,
 	server *tss.TssServer,
-	thorchainBridge *mayaclient.MayachainBridge,
+	mayachainBridge mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubKeyValidator pubkeymanager.PubKeyValidator,
 	poolMgr mayaclient.PoolManager,
@@ -40,21 +40,21 @@ func LoadChains(thorKeys *mayaclient.Keys,
 		}
 		switch chain.ChainID {
 		case common.BNBChain:
-			bnb, err := binance.NewBinance(thorKeys, chain, server, thorchainBridge, m)
+			bnb, err := binance.NewBinance(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
 			chains[common.BNBChain] = bnb
 		case common.ETHChain:
-			eth, err := ethereum.NewClient(thorKeys, chain, server, thorchainBridge, m, pubKeyValidator, poolMgr)
+			eth, err := ethereum.NewClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
 			chains[common.ETHChain] = eth
 		case common.BTCChain:
-			btc, err := bitcoin.NewClient(thorKeys, chain, server, thorchainBridge, m)
+			btc, err := bitcoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
@@ -62,7 +62,7 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			pubKeyValidator.RegisterCallback(btc.RegisterPublicKey)
 			chains[common.BTCChain] = btc
 		case common.BCHChain:
-			bch, err := bitcoincash.NewClient(thorKeys, chain, server, thorchainBridge, m)
+			bch, err := bitcoincash.NewClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
@@ -70,7 +70,7 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			pubKeyValidator.RegisterCallback(bch.RegisterPublicKey)
 			chains[common.BCHChain] = bch
 		case common.LTCChain:
-			ltc, err := litecoin.NewClient(thorKeys, chain, server, thorchainBridge, m)
+			ltc, err := litecoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
@@ -78,7 +78,7 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			pubKeyValidator.RegisterCallback(ltc.RegisterPublicKey)
 			chains[common.LTCChain] = ltc
 		case common.DOGEChain:
-			doge, err := dogecoin.NewClient(thorKeys, chain, server, thorchainBridge, m)
+			doge, err := dogecoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
@@ -87,21 +87,21 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			chains[common.DOGEChain] = doge
 		case common.THORChain:
 			logger.Debug().Msg("Loading THORCHAIN")
-			thor, err := thorchain.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
+			thor, err := thorchain.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
 			chains[common.THORChain] = thor
 		case common.AVAXChain:
-			avax, err := avalanche.NewAvalancheClient(thorKeys, chain, server, thorchainBridge, m, pubKeyValidator, poolMgr)
+			avax, err := avalanche.NewAvalancheClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue
 			}
 			chains[common.AVAXChain] = avax
 		case common.GAIAChain:
-			gaia, err := gaia.NewCosmosClient(thorKeys, chain, server, thorchainBridge, m)
+			gaia, err := gaia.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 			if err != nil {
 				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
 				continue

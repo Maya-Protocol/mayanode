@@ -77,7 +77,7 @@ type CosmosBlockScanner struct {
 	txService        *rpcclient.HTTP
 	tmService        tmservice.ServiceClient
 	grpc             *grpc.ClientConn
-	bridge           *mayaclient.MayachainBridge
+	bridge           mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
 
 	// feeCache contains a rolling window of suggested gas fees which are computed as the
@@ -91,7 +91,7 @@ type CosmosBlockScanner struct {
 // NewCosmosBlockScanner create a new instance of BlockScan
 func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	scanStorage blockscanner.ScannerStorage,
-	bridge *mayaclient.MayachainBridge,
+	bridge mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	solvencyReporter SolvencyReporter,
 ) (*CosmosBlockScanner, error) {
@@ -108,8 +108,7 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	// We also need to access GRPC for Cosmos chains
 
 	// Registry for decoding txs
-	context := bridge.GetContext()
-	registry := context.InterfaceRegistry
+	registry := bridge.GetContext().InterfaceRegistry
 
 	// Thorchain's MsgSend can be decoded as a ctypes.Msg,
 	// Necessary when using the TxDecoder to decode the transaction bytes from Tendermint.

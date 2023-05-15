@@ -29,7 +29,7 @@ import (
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	keys   *mayaclient.Keys
 }
 

@@ -39,7 +39,7 @@ func TestPackage(t *testing.T) { TestingT(t) }
 type BitcoinCashSuite struct {
 	client *Client
 	server *httptest.Server
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	cfg    config.BifrostChainConfiguration
 	m      *metrics.Metrics
 	keys   *mayaclient.Keys
@@ -139,7 +139,7 @@ func (s *BitcoinCashSuite) SetUpTest(c *C) {
 			}
 		} else if strings.HasPrefix(req.RequestURI, "/thorchain/node/") {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
-		} else if req.RequestURI == "/thorchain/lastblock" {
+		} else if req.RequestURI == "/mayachain/lastblock" {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/bch.json")
 		} else if strings.HasPrefix(req.RequestURI, "/auth/accounts/") {
 			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "0", "result": { "value": { "account_number": "0", "sequence": "0" } } } }`))

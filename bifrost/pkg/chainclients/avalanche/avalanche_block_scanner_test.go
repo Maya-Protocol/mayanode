@@ -77,7 +77,7 @@ func CreateBlock(height int) (*etypes.Header, error) {
 
 type BlockScannerTestSuite struct {
 	m      *metrics.Metrics
-	bridge *mayaclient.MayachainBridge
+	bridge mayaclient.MayachainBridge
 	keys   *mayaclient.Keys
 }
 

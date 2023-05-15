@@ -333,6 +333,8 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
+	case version.GTE(semver.MustParse("1.104.0")):
+		return newTxOutStorageV104(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.99.0")):
 		return newTxOutStorageV97(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.95.0")):
@@ -408,6 +410,8 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.104.0")):
+		return newSlasherV104(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.102.0")):
 		return newSlasherV102(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.92.0")):

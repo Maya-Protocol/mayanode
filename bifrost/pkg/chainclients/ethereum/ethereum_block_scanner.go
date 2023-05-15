@@ -72,7 +72,7 @@ type ETHScanner struct {
 	vaultABI             *abi.ABI
 	erc20ABI             *abi.ABI
 	tokens               *LevelDBTokenMeta
-	bridge               *mayaclient.MayachainBridge
+	bridge               mayaclient.MayachainBridge
 	pubkeyMgr            pubkeymanager.PubKeyValidator
 	eipSigner            etypes.Signer
 	currentBlockHeight   int64
@@ -91,7 +91,7 @@ func NewETHScanner(cfg config.BifrostBlockScannerConfiguration,
 	storage blockscanner.ScannerStorage,
 	chainID *big.Int,
 	client *ethclient.Client,
-	bridge *mayaclient.MayachainBridge,
+	bridge mayaclient.MayachainBridge,
 	m *metrics.Metrics,
 	pubkeyMgr pubkeymanager.PubKeyValidator,
 	solvencyReporter SolvencyReporter,

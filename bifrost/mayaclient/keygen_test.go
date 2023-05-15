@@ -15,7 +15,7 @@ import (
 
 type KeygenSuite struct {
 	server  *httptest.Server
-	bridge  *MayachainBridge
+	bridge  *mayachainBridge
 	cfg     config.BifrostClientConfiguration
 	fixture string
 	kb      ckeys.Keyring
@@ -33,7 +33,10 @@ func (s *KeygenSuite) SetUpSuite(c *C) {
 	s.cfg, _, s.kb = SetupMayachainForTest(c)
 	s.cfg.ChainHost = s.server.Listener.Addr().String()
 	var err error
-	s.bridge, err = NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(s.kb, s.cfg.SignerName, s.cfg.SignerPasswd))
+	bridge, err := NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(s.kb, s.cfg.SignerName, s.cfg.SignerPasswd))
+	var ok bool
+	s.bridge, ok = bridge.(*mayachainBridge)
+	c.Assert(ok, Equals, true)
 	s.bridge.httpClient.RetryMax = 1
 	c.Assert(err, IsNil)
 	c.Assert(s.bridge, NotNil)

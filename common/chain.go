@@ -7,6 +7,7 @@ import (
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/cosmos/cosmos-sdk/types"
 	dogchaincfg "github.com/eager7/dogd/chaincfg"
+	"github.com/hashicorp/go-multierror"
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 
@@ -33,7 +34,6 @@ var (
 
 type SigningAlgo string
 
-// Chain is an alias of string , represent a block chain
 type Chain string
 
 // Chains represent a slice of Chain
@@ -335,6 +335,33 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 	default:
 		return 0
 	}
+}
+
+func (c Chain) InboundNotes() string {
+	switch c {
+	case BTCChain, LTCChain, BCHChain, DOGEChain:
+		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
+	case ETHChain, AVAXChain:
+		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."
+	case BNBChain, GAIAChain, THORChain:
+		return "Transfer the inbound_address the asset with the memo. Do not use multi-in, multi-out transactions."
+	default:
+		return ""
+	}
+}
+
+func NewChains(raw []string) (Chains, error) {
+	var returnErr error
+	var chains Chains
+	for _, c := range raw {
+		chain, err := NewChain(c)
+		if err == nil {
+			chains = append(chains, chain)
+		} else {
+			returnErr = multierror.Append(returnErr, err)
+		}
+	}
+	return chains, returnErr
 }
 
 // Has check whether chain c is in the list

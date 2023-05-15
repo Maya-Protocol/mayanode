@@ -12,7 +12,7 @@ import (
 
 type NodeAccountSuite struct {
 	server  *httptest.Server
-	bridge  *MayachainBridge
+	bridge  *mayachainBridge
 	cfg     config.BifrostClientConfiguration
 	fixture string
 }
@@ -30,7 +30,10 @@ func (s *NodeAccountSuite) SetUpSuite(c *C) {
 	s.cfg = cfg
 	s.cfg.ChainHost = s.server.Listener.Addr().String()
 	var err error
-	s.bridge, err = NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd))
+	bridge, err := NewMayachainBridge(s.cfg, GetMetricForTest(c), NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd))
+	var ok bool
+	s.bridge, ok = bridge.(*mayachainBridge)
+	c.Assert(ok, Equals, true)
 	s.bridge.httpClient.RetryMax = 1
 	c.Assert(err, IsNil)
 	c.Assert(s.bridge, NotNil)

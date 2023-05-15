@@ -15,8 +15,8 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-// Broadcast Broadcasts tx to mayachain
-func (b *MayachainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
+// Broadcast Broadcasts tx to thorchain
+func (b *mayachainBridge) Broadcast(msgs ...stypes.Msg) (common.TxID, error) {
 	b.broadcastLock.Lock()
 	defer b.broadcastLock.Unlock()
 

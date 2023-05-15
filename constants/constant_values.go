@@ -112,6 +112,7 @@ const (
 	IncentiveCurveControl
 	FullImpLossProtectionBlocksTimes4
 	ZeroImpLossProtectionBlocks
+	AllowWideBlame
 )
 
 var nameToString = map[ConstantName]string{
@@ -217,6 +218,7 @@ var nameToString = map[ConstantName]string{
 	IncentiveCurveControl:              "IncentiveCurveControl",
 	FullImpLossProtectionBlocksTimes4:  "FullImpLossProtectionBlocksTimes4",
 	ZeroImpLossProtectionBlocks:        "ZeroImpLossProtectionBlocks",
+	AllowWideBlame:                     "AllowWideBlame",
 }
 
 // String implement fmt.stringer
