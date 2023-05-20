@@ -93,14 +93,6 @@ func (h WithdrawLiquidityHandler) validateV104(ctx cosmos.Context, msg MsgWithdr
 		}
 	}
 
-	// if it's a symmetric lp and the from address is the external
-	// chain, the lp should've sent the base address in order to withdraw
-	// otherwise it's just an asymmetric lp withdrawing
-	if !lp.CacaoAddress.IsEmpty() && !msg.Tx.Chain.Equals(common.BASEChain) && !lp.CacaoAddress.Equals(msg.WithdrawAddress) {
-		ctx.Logger().Error("fail to process msg withdraw", "error", errWithdrawLiquidityMismatchAddr)
-		return errWithdrawLiquidityMismatchAddr
-	}
-
 	// only allows to withdraw bond provider when we're in ragnarok
 	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
 		return fmt.Errorf("unable to withdraw while bonded")
