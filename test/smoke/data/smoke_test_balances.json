@@ -66,7 +66,7 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         }
     },
     {
@@ -92,7 +92,7 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
@@ -122,11 +122,11 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -152,11 +152,11 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 0,
@@ -186,15 +186,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -220,15 +220,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -254,15 +254,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 149998000227
+            "MAYA.CACAO": 14998000286626
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -288,15 +288,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250000000,
-            "MAYA.CACAO": 149997994227
+            "MAYA.CACAO": 14997999686706
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -322,15 +322,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 250075000,
-            "MAYA.CACAO": 149953004954
+            "MAYA.CACAO": 14993501299165
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -356,15 +356,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "MAYA.CACAO": 149951005036
+            "MAYA.CACAO": 14991501561542
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -390,15 +390,15 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "MAYA.CACAO": 149951005036
+            "MAYA.CACAO": 14991501561542
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 0,
@@ -428,19 +428,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "MAYA.CACAO": 149951005036
+            "MAYA.CACAO": 14991501561542
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 250000000,
-            "MAYA.CACAO": 100000000000
+            "MAYA.CACAO": 10000000000000
         }
     },
     {
@@ -466,19 +466,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "MAYA.CACAO": 117154493576
+            "MAYA.CACAO": 11712637557594
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 250000000,
-            "MAYA.CACAO": 132794511575
+            "MAYA.CACAO": 13276864295755
         }
     },
     {
@@ -504,19 +504,19 @@
         },
         "POOL.BNB.BNB": {
             "BNB.BNB": 350075000,
-            "MAYA.CACAO": 117154493576
+            "MAYA.CACAO": 11712637557594
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 132786238044
+            "MAYA.CACAO": 13276037103783
         }
     },
     {
@@ -530,7 +530,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 664140674,
+            "BNB.BNB": 664141272,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -538,23 +538,23 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 335671826
+            "BNB.BNB": 335671228
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 335671826,
-            "MAYA.CACAO": 122420022094
+            "BNB.BNB": 335671228,
+            "MAYA.CACAO": 12239087949471
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 127493349272
+            "MAYA.CACAO": 12746851332953
         }
     },
     {
@@ -568,7 +568,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -576,23 +576,23 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122411436215
+            "MAYA.CACAO": 12238759023814
         }
     },
     {
@@ -606,7 +606,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -614,23 +614,23 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122409436161
+            "MAYA.CACAO": 12236759348471
         }
     },
     {
@@ -644,7 +644,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -652,23 +652,23 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         }
     },
     {
@@ -682,7 +682,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -690,23 +690,23 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
@@ -724,7 +724,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -732,27 +732,27 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -766,7 +766,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -774,27 +774,27 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 0,
@@ -812,7 +812,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -820,31 +820,31 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -858,7 +858,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -866,31 +866,31 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -908,7 +908,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -916,35 +916,35 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -958,7 +958,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -966,35 +966,35 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
@@ -1012,7 +1012,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676873970,
+            "BNB.BNB": 676875056,
             "BNB.LOK-3C0": 80000000000
         },
         "PROVIDER-2": {
@@ -1020,39 +1020,39 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030
+            "BNB.BNB": 322899944
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1066,7 +1066,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676836470,
+            "BNB.BNB": 676837556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1074,40 +1074,40 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030,
+            "BNB.BNB": 322899944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
@@ -1125,7 +1125,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676836470,
+            "BNB.BNB": 676837556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1133,44 +1133,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322901030,
+            "BNB.BNB": 322899944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322901030,
-            "MAYA.CACAO": 127472318645
+            "BNB.BNB": 322899944,
+            "MAYA.CACAO": 12744219298021
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1184,7 +1184,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676836470,
+            "BNB.BNB": 676837556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1192,44 +1192,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 322976030,
+            "BNB.BNB": 322974944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 322976030,
-            "MAYA.CACAO": 127442715895
+            "BNB.BNB": 322974944,
+            "MAYA.CACAO": 12741259712678
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1243,7 +1243,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676836470,
+            "BNB.BNB": 676837556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1251,44 +1251,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 323051030,
+            "BNB.BNB": 323049944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 323051030,
-            "MAYA.CACAO": 127413126891
+            "BNB.BNB": 323049944,
+            "MAYA.CACAO": 12738301501622
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1302,7 +1302,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1310,44 +1310,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 323126030,
+            "BNB.BNB": 323124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 323126030,
-            "MAYA.CACAO": 127383551623
+            "BNB.BNB": 323124944,
+            "MAYA.CACAO": 12735344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1361,7 +1361,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1369,44 +1369,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 323126030,
+            "BNB.BNB": 323124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 323126030,
-            "MAYA.CACAO": 127383551623
+            "BNB.BNB": 323124944,
+            "MAYA.CACAO": 12735344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1420,7 +1420,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1428,44 +1428,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 323126030,
+            "BNB.BNB": 323124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 323126030,
-            "MAYA.CACAO": 127383551623
+            "BNB.BNB": 323124944,
+            "MAYA.CACAO": 12735344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1479,7 +1479,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1487,44 +1487,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 353126030,
+            "BNB.BNB": 353124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 353126030,
-            "MAYA.CACAO": 157383551623
+            "BNB.BNB": 353124944,
+            "MAYA.CACAO": 15735344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1538,7 +1538,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1546,44 +1546,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 443126030,
+            "BNB.BNB": 443124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 353126030,
-            "MAYA.CACAO": 157383551623
+            "BNB.BNB": 353124944,
+            "MAYA.CACAO": 15735344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1597,7 +1597,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1605,44 +1605,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 443126030,
+            "BNB.BNB": 443124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 353126030,
-            "MAYA.CACAO": 162383551623
+            "BNB.BNB": 353124944,
+            "MAYA.CACAO": 16235344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1656,7 +1656,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1664,44 +1664,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 473126030,
+            "BNB.BNB": 473124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 383126030,
-            "MAYA.CACAO": 162383551623
+            "BNB.BNB": 383124944,
+            "MAYA.CACAO": 16235344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1715,7 +1715,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1723,44 +1723,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 473126030,
+            "BNB.BNB": 473124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 383126030,
-            "MAYA.CACAO": 162383551623
+            "BNB.BNB": 383124944,
+            "MAYA.CACAO": 16235344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1774,7 +1774,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1782,44 +1782,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 473126030,
+            "BNB.BNB": 473124944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 383126030,
-            "MAYA.CACAO": 162383551623
+            "BNB.BNB": 383124944,
+            "MAYA.CACAO": 16235344663896
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1833,7 +1833,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1841,44 +1841,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 473201030,
+            "BNB.BNB": 473199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 383201030,
-            "MAYA.CACAO": 162351768405
+            "BNB.BNB": 383199944,
+            "MAYA.CACAO": 16232166922288
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240772851,
-            "MAYA.CACAO": 122407436140
+            "MAYA.CACAO": 12234759695015
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1892,7 +1892,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1900,44 +1900,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 973201030,
+            "BNB.BNB": 973199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 883201030,
-            "MAYA.CACAO": 122473658877
+            "BNB.BNB": 883199944,
+            "MAYA.CACAO": 12245096783363
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 196161622,
-            "MAYA.CACAO": 162273135140
+            "BTC.BTC": 196154741,
+            "MAYA.CACAO": 16220589251891
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -1951,7 +1951,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -1959,44 +1959,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 973201030,
+            "BNB.BNB": 973199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 883201030,
-            "MAYA.CACAO": 122473658877
+            "BNB.BNB": 883199944,
+            "MAYA.CACAO": 12245096783363
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2010,7 +2010,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2018,44 +2018,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1073201030,
+            "BNB.BNB": 1073199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 983201030,
-            "MAYA.CACAO": 111283980351
+            "BNB.BNB": 983199944,
+            "MAYA.CACAO": 11126335149209
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 138704023312,
-            "MAYA.CACAO": 12189677208
+            "DOGE.DOGE": 138702282834,
+            "MAYA.CACAO": 1218761502350
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2069,7 +2069,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2077,44 +2077,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1073201030,
+            "BNB.BNB": 1073199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 983201030,
-            "MAYA.CACAO": 111283980351
+            "BNB.BNB": 983199944,
+            "MAYA.CACAO": 11126335149209
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
             "GAIA.ATOM": 150000000000,
-            "MAYA.CACAO": 1000000000
+            "MAYA.CACAO": 100000000000
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2128,7 +2128,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2136,44 +2136,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1173201030,
+            "BNB.BNB": 1173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1083201030,
-            "MAYA.CACAO": 101958808434
+            "BNB.BNB": 1083199944,
+            "MAYA.CACAO": 10193989979759
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 136879465300,
-            "MAYA.CACAO": 10325167391
+            "GAIA.ATOM": 136877513400,
+            "MAYA.CACAO": 1032344716923
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2187,7 +2187,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2195,44 +2195,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1173201030,
+            "BNB.BNB": 1173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1083201030,
-            "MAYA.CACAO": 101958808434
+            "BNB.BNB": 1083199944,
+            "MAYA.CACAO": 10193989979759
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2246,7 +2246,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2254,44 +2254,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1673201030,
+            "BNB.BNB": 1673199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1583201030,
-            "MAYA.CACAO": 79927936167
+            "BNB.BNB": 1583199944,
+            "MAYA.CACAO": 7991310510145
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
             "LTC.LTC": 150000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2305,7 +2305,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2313,44 +2313,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 123796107,
-            "MAYA.CACAO": 64571663198
+            "LTC.LTC": 123798771,
+            "MAYA.CACAO": 6456896358896
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2364,7 +2364,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2372,44 +2372,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2423,7 +2423,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2431,44 +2431,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 30075528,
-            "MAYA.CACAO": 99747310638
+            "MAYA.CACAO": 9974731063783
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2482,7 +2482,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2490,44 +2490,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 45075528,
-            "MAYA.CACAO": 77599843321
+            "MAYA.CACAO": 7759984332011
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 400000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2541,7 +2541,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2549,44 +2549,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 118168948,
-            "MAYA.CACAO": 72021727732
+            "BCH.BCH": 118171237,
+            "MAYA.CACAO": 7201765085509
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "MAYA.CACAO": 77874664918
+            "MAYA.CACAO": 7787466491706
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 301007108,
-            "MAYA.CACAO": 99665420526
+            "MAYA.CACAO": 9966542052555
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2600,7 +2600,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2608,44 +2608,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "MAYA.CACAO": 77874664918
+            "MAYA.CACAO": 7787466491706
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 301007108,
-            "MAYA.CACAO": 99665420526
+            "MAYA.CACAO": 9966542052555
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2659,7 +2659,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2667,44 +2667,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 44915892,
-            "MAYA.CACAO": 77874664918
+            "MAYA.CACAO": 7787466491706
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 316007108,
-            "MAYA.CACAO": 95159133910
+            "MAYA.CACAO": 9515913390903
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2718,7 +2718,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2726,44 +2726,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40499795,
-            "MAYA.CACAO": 69955949667
+            "MAYA.CACAO": 6995594966584
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 316007108,
-            "MAYA.CACAO": 95159133910
+            "MAYA.CACAO": 9515913390903
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2777,7 +2777,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2785,44 +2785,44 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173201030,
+            "BNB.BNB": 2173199944,
             "BNB.LOK-3C0": 40000000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083201030,
-            "MAYA.CACAO": 65348447120
+            "BNB.BNB": 2083199944,
+            "MAYA.CACAO": 6533631615890
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2836,7 +2836,7 @@
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2844,45 +2844,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2173276030,
+            "BNB.BNB": 2173274944,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2083276030,
-            "MAYA.CACAO": 65346094490
+            "BNB.BNB": 2083274944,
+            "MAYA.CACAO": 6533396396442
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2892,11 +2892,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 902555861,
+            "BNB.BNB": 902556448,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2904,45 +2904,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 2170172669,
+            "BNB.BNB": 2170170996,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 2080172669,
-            "MAYA.CACAO": 65443735830
+            "BNB.BNB": 2080170996,
+            "MAYA.CACAO": 6543160573934
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -2952,11 +2952,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1141621288,
+            "BNB.BNB": 1141654266,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -2964,45 +2964,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1931069742,
+            "BNB.BNB": 1931035678,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1841069742,
-            "MAYA.CACAO": 75440662434
+            "BNB.BNB": 1841035678,
+            "MAYA.CACAO": 7542853277985
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3012,11 +3012,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3024,45 +3024,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 197661622,
-            "MAYA.CACAO": 161051033801
+            "BTC.BTC": 197654741,
+            "MAYA.CACAO": 16098425539030
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3072,11 +3072,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3084,45 +3084,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 148704023312,
-            "MAYA.CACAO": 11425074510
+            "DOGE.DOGE": 148702282834,
+            "MAYA.CACAO": 1142313337426
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3132,11 +3132,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3144,45 +3144,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 146879465300,
-            "MAYA.CACAO": 9670058891
+            "GAIA.ATOM": 146877513400,
+            "MAYA.CACAO": 966843974423
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3192,11 +3192,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3204,45 +3204,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 119668948,
-            "MAYA.CACAO": 71130281370
+            "BCH.BCH": 119671237,
+            "MAYA.CACAO": 7112627178733
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3252,11 +3252,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3264,45 +3264,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 125296107,
-            "MAYA.CACAO": 63807888857
+            "LTC.LTC": 125298771,
+            "MAYA.CACAO": 6380523722036
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3312,11 +3312,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1331768361,
+            "BNB.BNB": 1331821252,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3324,45 +3324,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1740885169,
+            "BNB.BNB": 1740831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1650885169,
-            "MAYA.CACAO": 85436780806
+            "BNB.BNB": 1650831192,
+            "MAYA.CACAO": 8542465157579
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3372,11 +3372,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321730861,
+            "BNB.BNB": 1321783752,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 676686470,
+            "BNB.BNB": 676687556,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3384,45 +3384,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1750885169,
+            "BNB.BNB": 1750831192,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1660885169,
-            "MAYA.CACAO": 84925472877
+            "BNB.BNB": 1660831192,
+            "MAYA.CACAO": 8491339972074
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3432,11 +3432,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321730861,
+            "BNB.BNB": 1321783752,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 833109180,
+            "BNB.BNB": 833122745,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3444,45 +3444,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1594424959,
+            "BNB.BNB": 1594358503,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1504424959,
-            "MAYA.CACAO": 94920740505
+            "BNB.BNB": 1504358503,
+            "MAYA.CACAO": 9490866774118
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3492,11 +3492,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321730861,
+            "BNB.BNB": 1321783752,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3504,45 +3504,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1464779358,
+            "BNB.BNB": 1464705278,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1374779358,
-            "MAYA.CACAO": 104915016559
+            "BNB.BNB": 1374705278,
+            "MAYA.CACAO": 10490294414536
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3552,11 +3552,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321580861,
+            "BNB.BNB": 1321633752,
             "BNB.LOK-3C0": 150000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3564,45 +3564,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1464854358,
+            "BNB.BNB": 1464780278,
             "BNB.LOK-3C0": 40000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1374854358,
-            "MAYA.CACAO": 104909293238
+            "BNB.BNB": 1374780278,
+            "MAYA.CACAO": 10489722117404
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 40000000000,
-            "MAYA.CACAO": 50000000000
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -3612,11 +3612,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321543361,
+            "BNB.BNB": 1321596252,
             "BNB.LOK-3C0": 145000000000
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3624,45 +3624,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1464854358,
+            "BNB.BNB": 1464780278,
             "BNB.LOK-3C0": 45000000000,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1374854358,
-            "MAYA.CACAO": 104909293238
+            "BNB.BNB": 1374780278,
+            "MAYA.CACAO": 10489722117404
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 45000000000,
-            "MAYA.CACAO": 45061728396
+            "MAYA.CACAO": 4506172839507
         }
     },
     {
@@ -3672,11 +3672,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1321543361,
-            "BNB.LOK-3C0": 149038537638
+            "BNB.BNB": 1321596252,
+            "BNB.LOK-3C0": 149038538067
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3684,45 +3684,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1464816858,
-            "BNB.LOK-3C0": 40961462362,
+            "BNB.BNB": 1464742778,
+            "BNB.LOK-3C0": 40961461933,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1374816858,
-            "MAYA.CACAO": 104912154704
+            "BNB.BNB": 1374742778,
+            "MAYA.CACAO": 10490008246457
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
-            "BNB.LOK-3C0": 40961462362,
-            "MAYA.CACAO": 50053145471
+            "BNB.LOK-3C0": 40961461933,
+            "MAYA.CACAO": 5005314599450
         }
     },
     {
@@ -3732,11 +3732,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1379487549,
-            "BNB.LOK-3C0": 144038537638
+            "BNB.BNB": 1379543405,
+            "BNB.LOK-3C0": 144038538067
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3744,45 +3744,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1406797670,
-            "BNB.LOK-3C0": 45961462362,
+            "BNB.BNB": 1406720625,
+            "BNB.LOK-3C0": 45961461933,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1316797670,
-            "MAYA.CACAO": 109758666631
+            "BNB.BNB": 1316720625,
+            "MAYA.CACAO": 10974659480469
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
-            "BNB.LOK-3C0": 45961462362,
-            "MAYA.CACAO": 45200381645
+            "BNB.LOK-3C0": 45961461933,
+            "MAYA.CACAO": 4520038207715
         }
     },
     {
@@ -3792,11 +3792,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 962717281,
+            "BNB.BNB": 962738470,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3804,45 +3804,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 1411760170,
-            "BNB.LOK-3C0": 45557767369,
+            "BNB.BNB": 1411683125,
+            "BNB.LOK-3C0": 45557787528,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 1321760170,
-            "MAYA.CACAO": 109348152246
+            "BNB.BNB": 1321683125,
+            "MAYA.CACAO": 10933610173367
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
-            "BNB.LOK-3C0": 45557767369,
-            "MAYA.CACAO": 45604693592
+            "BNB.LOK-3C0": 45557787528,
+            "MAYA.CACAO": 4560467303152
         }
     },
     {
@@ -3852,11 +3852,11 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 1521793205,
+            "BNB.BNB": 1521795976,
             "BNB.LOK-3C0": 40000000000
         },
         "PROVIDER-2": {
@@ -3864,45 +3864,45 @@
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 852646746,
-            "BNB.LOK-3C0": 45557767369,
+            "BNB.BNB": 852588119,
+            "BNB.LOK-3C0": 45557787528,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 762646746,
-            "MAYA.CACAO": 63080740956
+            "BNB.BNB": 762588119,
+            "MAYA.CACAO": 6307261611006
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
-            "BNB.LOK-3C0": 45557767369,
-            "MAYA.CACAO": 45604693592
+            "BNB.LOK-3C0": 45557787528,
+            "MAYA.CACAO": 4560467303152
         }
     },
     {
@@ -3912,53 +3912,53 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 1521793205,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 1521795976,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 852609246,
+            "BNB.BNB": 852550619,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 762609246,
-            "MAYA.CACAO": 63083842691
+            "BNB.BNB": 762550619,
+            "MAYA.CACAO": 6307571768356
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
@@ -3972,53 +3972,53 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 16818630402
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1681443115341
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40340123,
-            "MAYA.CACAO": 70231753690
+            "MAYA.CACAO": 7023175368892
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 285524940,
-            "MAYA.CACAO": 85307713488
+            "MAYA.CACAO": 8530771348744
         },
         "POOL.BNB.LOK-3C0": {
             "BNB.LOK-3C0": 0,
@@ -4032,49 +4032,49 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 16818630402
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1681443115341
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 40205663,
-            "MAYA.CACAO": 70465847215
+            "MAYA.CACAO": 7046584721414
         },
         "POOL.ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": {
             "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A": 0,
@@ -4092,45 +4092,45 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 16818630402
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1681443115341
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4152,45 +4152,45 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 146176453945
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14611119656548
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4212,45 +4212,45 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 179435709,
-            "MAYA.CACAO": 130225272133
+            "BTC.BTC": 179423759,
+            "MAYA.CACAO": 14433649847311
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4272,45 +4272,45 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
-            "DOGE.DOGE": 133833635981,
-            "MAYA.CACAO": 10282565906
+            "DOGE.DOGE": 133832069551,
+            "MAYA.CACAO": 1028081888455
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 4236501,
-            "MAYA.CACAO": 3052864464
+            "BTC.BTC": 14106821,
+            "MAYA.CACAO": 1132402501182
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4332,45 +4332,45 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
             "MAYA.CACAO": 0
         },
         "POOL.GAIA.ATOM": {
-            "GAIA.ATOM": 132191578800,
-            "MAYA.CACAO": 8703049052
+            "GAIA.ATOM": 132189822100,
+            "MAYA.CACAO": 870159182022
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 4236501,
-            "MAYA.CACAO": 3052864464
+            "BTC.BTC": 14106821,
+            "MAYA.CACAO": 1132402501182
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4392,25 +4392,25 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
@@ -4421,16 +4421,16 @@
             "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 4236501,
-            "MAYA.CACAO": 3052864464
+            "BTC.BTC": 14106821,
+            "MAYA.CACAO": 1132402501182
         },
         "POOL.BCH.BCH": {
-            "BCH.BCH": 107717053,
-            "MAYA.CACAO": 64008337352
+            "BCH.BCH": 107719113,
+            "MAYA.CACAO": 6400472940037
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4452,25 +4452,25 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
@@ -4481,16 +4481,16 @@
             "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 4236501,
-            "MAYA.CACAO": 3052864464
+            "BTC.BTC": 14106821,
+            "MAYA.CACAO": 1132402501182
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
             "MAYA.CACAO": 0
         },
         "POOL.LTC.LTC": {
-            "LTC.LTC": 112781496,
-            "MAYA.CACAO": 57419461121
+            "LTC.LTC": 112783894,
+            "MAYA.CACAO": 5741707512740
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 0,
@@ -4512,25 +4512,25 @@
             "BNB.BNB": 1000000000
         },
         "USER-1": {
-            "BNB.BNB": 1374450049,
-            "BNB.LOK-3C0": 144442232631
+            "BNB.BNB": 1374505905,
+            "BNB.LOK-3C0": 144442212472
         },
         "PROVIDER-1": {
-            "BNB.BNB": 2080897569,
-            "BNB.LOK-3C0": 85557767369
+            "BNB.BNB": 2080881922,
+            "BNB.LOK-3C0": 85557787528
         },
         "PROVIDER-2": {
             "BNB.BNB": 49587500,
             "BNB.LOK-3C0": 10000000000
         },
         "VAULT": {
-            "BNB.BNB": 293467382,
+            "BNB.BNB": 293427173,
             "BNB.LOK-3C0": 0,
             "BNB.TCAN-014": 1000000
         },
         "POOL.BNB.BNB": {
-            "BNB.BNB": 203467382,
-            "MAYA.CACAO": 14049881413
+            "BNB.BNB": 203427173,
+            "MAYA.CACAO": 1404592538179
         },
         "POOL.DOGE.DOGE": {
             "DOGE.DOGE": 0,
@@ -4541,8 +4541,8 @@
             "MAYA.CACAO": 0
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 4236501,
-            "MAYA.CACAO": 3052864464
+            "BTC.BTC": 14106821,
+            "MAYA.CACAO": 1132402501182
         },
         "POOL.BCH.BCH": {
             "BCH.BCH": 0,
