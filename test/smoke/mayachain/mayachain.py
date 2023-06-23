@@ -577,9 +577,12 @@ class MayachainState:
         total_bonded = 0
         for pool in self.pools:
             if pool.asset.is_btc():
-                total_bonded = round_bankers(pool.cacao_balance * 10000000000 / pool.lp_units, 0.5)
-                if pool.asset_balance > 0:
-                    total_bonded = 2 * total_bonded
+                if pool.lp_units != 0:
+                    total_bonded = round_bankers(pool.cacao_balance * 10000000000 / pool.lp_units, 0.5)
+                    if pool.asset_balance > 0:
+                        total_bonded = 2 * total_bonded
+                else:
+                    total_bonded = 0
             # TODO:  Rather than the hardcoded starting BTC.BTC pool node units, build them into the genesis?
             # Note, bond providers with false 'Bonded' are not counted.
             # Also note that this total_bonded may not yet fully match the Go totalBonded.

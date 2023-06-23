@@ -19,7 +19,7 @@ class TestMayachainState(unittest.TestCase):
         # default to 1 CACAO
         mayachain = MayachainState()
         cacao_fee = mayachain.get_cacao_fee("BNB")
-        self.assertEqual(cacao_fee, 2000000)
+        self.assertEqual(cacao_fee, 2000000000)
 
         # happy path
         mayachain.network_fees = {"BNB": 37500}
@@ -378,7 +378,7 @@ class TestMayachainState(unittest.TestCase):
             Mayachain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(CACAO, 10 * Coin.ONE)],
+            [Coin(CACAO, 1000 * Coin.ONE)],
             "SWAP:BNB.BNB",
         )
 
@@ -399,10 +399,10 @@ class TestMayachainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 MAYA.CACAO"},
+                    {"coins": "2000000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
-            ),
+            )
         ]
         self.assertEqual(events, expected_events)
 
@@ -418,28 +418,28 @@ class TestMayachainState(unittest.TestCase):
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "OUT:TODO")
-        self.assertEqual(outbound[0].coins[0], Coin("BNB.BNB", 694331944))
+        self.assertEqual(outbound[0].coins[0], Coin("BNB.BNB", 226644869))
 
         # check swap event generated for successful swap
         expected_events += [
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": "112500 BNB.BNB"},
-                    {"pool_deduct": "156770"},
-                ],
-            ),
             Event(
                 "swap",
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1667"},
-                    {"liquidity_fee": "138888888"},
-                    {"liquidity_fee_in_cacao": "138888888"},
-                    {"emit_asset": "694444444 BNB.BNB"},
+                    {"swap_slip": "9524"},
+                    {"liquidity_fee": "4535147392"},
+                    {"liquidity_fee_in_cacao": "4535147392"},
+                    {"emit_asset": "226757369 BNB.BNB"},
                     *tx.get_attributes(),
+                ],
+            ),
+            Event(
+                "fee",
+                [
+                    {"tx_id": "TODO"},
+                    {"coins": "112500 BNB.BNB"},
+                    {"pool_deduct": "2474674"},
                 ],
             ),
         ]
@@ -451,8 +451,8 @@ class TestMayachainState(unittest.TestCase):
                     Coin("BNB.LOK-3C0", 1000000000)]
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 2)
-        self.assertEqual(outbound[0].coins[0], Coin("BNB.BNB", 999887500))
-        self.assertEqual(outbound[1].coins[0], Coin("BNB.LOK-3C0", 999843242))
+        self.assertEqual(outbound[0].coins[0], Coin("BNB.LOK-3C0", 997525501))
+        self.assertEqual(outbound[1].coins[0], Coin("BNB.BNB", 999887500))
 
         # check refund event generated for swap with two coins
         reason = "not expecting multiple coins in a swap: unknown request"
@@ -462,15 +462,15 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"tx_id": "TODO"},
                     {"coins": "112500 BNB.BNB"},
-                    {"pool_deduct": "156762"},
+                    {"pool_deduct": "2474558"},
                 ],
             ),
             Event(
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "156758 BNB.LOK-3C0"},
-                    {"pool_deduct": "156753"},
+                    {"coins": "2474499 BNB.LOK-3C0"},
+                    {"pool_deduct": "2473275"},
                 ],
             ),
             Event(
@@ -485,7 +485,7 @@ class TestMayachainState(unittest.TestCase):
         tx.coins = [Coin(CACAO, 1)]
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(mayachain.pools[0].cacao_balance, 5999686468)
+        self.assertEqual(mayachain.pools[0].cacao_balance, 104995050768)
 
         # check refund event generated for swap with zero return
         expected_events += [
@@ -512,7 +512,7 @@ class TestMayachainState(unittest.TestCase):
         tx.coins = [Coin(CACAO, 1)]
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 0)
-        self.assertEqual(mayachain.pools[0].cacao_balance, 5999686468)
+        self.assertEqual(mayachain.pools[0].cacao_balance, 104995050768)
 
         # check refund event generated for swap with zero return
         expected_events += [
@@ -536,16 +536,16 @@ class TestMayachainState(unittest.TestCase):
         self.assertEqual(events, expected_events)
 
         # swap with limit
-        tx.coins = [Coin(CACAO, 500000000)]
+        tx.coins = [Coin(CACAO, 50000000000)]
         tx.memo = "SWAP:BNB.BNB::999999999999999999999"
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 1)
         self.assertEqual(outbound[0].memo, "REFUND:TODO")
-        self.assertEqual(outbound[0].coins, [Coin(CACAO, 498000000)])
-        self.assertEqual(mayachain.pools[0].cacao_balance, 5999686468)
+        self.assertEqual(outbound[0].coins, [Coin(CACAO, 48000000000)])
+        self.assertEqual(mayachain.pools[0].cacao_balance, 104995050768)
 
         # check refund event generated for swap with limit
-        reason = "emit asset 305749416 less than price limit 999999999999999999999"
+        reason = "emit asset 1043126918 less than price limit 999999999999999999999"
         expected_events += [
             Event(
                 "refund",
@@ -555,7 +555,7 @@ class TestMayachainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"2000000 {CACAO}"},
+                    {"coins": f"2000000000 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -573,30 +573,30 @@ class TestMayachainState(unittest.TestCase):
         # check swap event generated for successful swap
         expected_events += [
             Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": "112500 BNB.BNB"},
-                    {"pool_deduct": "182797"},
-                ],
-            ),
-            Event(
                 "swap",
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "769"},
-                    {"liquidity_fee": "25480449"},
-                    {"liquidity_fee_in_cacao": "35504528"},
-                    {"emit_asset": "305749416 BNB.BNB"},
+                    {"swap_slip": "47"},
+                    {"liquidity_fee": "107228"},
+                    {"liquidity_fee_in_cacao": "2358539"},
+                    {"emit_asset": "22516902 BNB.BNB"},
                     *tx.get_attributes(),
+                ],
+            ),
+            Event(
+                "fee",
+                [
+                    {"tx_id": "TODO"},
+                    {"coins": "112500 BNB.BNB"},
+                    {"pool_deduct": "2498008"},
                 ],
             ),
         ]
         self.assertEqual(events, expected_events)
 
         # refund swap when address is a different network
-        tx.coins = [Coin(CACAO, 500000000)]
+        tx.coins = [Coin(CACAO, 50000000000)]
         tx.memo = "SWAP:BNB.BNB:BNBNOMNOM"
         outbound = mayachain.handle(tx)
         self.assertEqual(len(outbound), 1)
@@ -616,7 +616,7 @@ class TestMayachainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": f"2000000 {CACAO}"},
+                    {"coins": f"2000000000 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -641,11 +641,15 @@ class TestMayachainState(unittest.TestCase):
         # check 2 swap events generated for double swap
         expected_events += [
             Event(
-                "fee",
+                "swap",
                 [
-                    {"tx_id": "TODO"},
-                    {"coins": "63294 BNB.LOK-3C0"},
-                    {"pool_deduct": "80728"},
+                    {"pool": "BNB.BNB"},
+                    {"swap_target": "0"},
+                    {"swap_slip": "1667"},
+                    {"liquidity_fee": "138888888"},
+                    {"liquidity_fee_in_cacao": "138888888"},
+                    {"emit_asset": "694444444 MAYA.CACAO"},
+                    *tx.get_attributes(),
                 ],
             ),
             Event(
@@ -663,18 +667,6 @@ class TestMayachainState(unittest.TestCase):
             Event(
                 "swap",
                 [
-                    {"pool": "BNB.BNB"},
-                    {"swap_target": "0"},
-                    {"swap_slip": "1667"},
-                    {"liquidity_fee": "138888888"},
-                    {"liquidity_fee_in_cacao": "138888888"},
-                    {"emit_asset": "694444444 MAYA.CACAO"},
-                    *tx.get_attributes(),
-                ],
-            ),
-            Event(
-                "swap",
-                [
                     {"pool": "BNB.LOK-3C0"},
                     {"swap_target": "0"},
                     {"swap_slip": "1220"},
@@ -687,6 +679,14 @@ class TestMayachainState(unittest.TestCase):
                     {"to": "VAULT"},
                     {"coin": f"694444444 {CACAO}"},
                     {"memo": "SWAP:BNB.LOK-3C0"},
+                ],
+            ),
+            Event(
+                "fee",
+                [
+                    {"tx_id": "TODO"},
+                    {"coins": "63294 BNB.LOK-3C0"},
+                    {"pool_deduct": "80728"},
                 ],
             ),
         ]
@@ -950,7 +950,7 @@ class TestMayachainState(unittest.TestCase):
 
         outbound = mayachain.handle(tx)
         self.assertEqual(outbound, [])
-        self.assertEqual(mayachain.reserve, 50002000000)
+        self.assertEqual(mayachain.reserve, 52000000000)
 
         # check event generated for successful reserve
         expected_events = [
@@ -1616,7 +1616,7 @@ class TestMayachainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 MAYA.CACAO"},
+                    {"coins": "2000000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -1884,7 +1884,7 @@ class TestMayachainState(unittest.TestCase):
             Mayachain.chain,
             "PROVIDER-1",
             "VAULT",
-            [Coin(CACAO, 500 * Coin.ONE)],
+            [Coin(CACAO, 54950 * Coin.ONE)],
             "ADD:BNB.BNB:PROVIDER-1",
         )
         outbounds = mayachain.handle(tx)
@@ -1900,11 +1900,11 @@ class TestMayachainState(unittest.TestCase):
         self.assertEqual(outbounds, [])
 
         pool = mayachain.get_pool("BNB.BNB")
-        self.assertEqual(pool.cacao_balance, 55000000000)
+        self.assertEqual(pool.cacao_balance, 5500000000000)
         self.assertEqual(pool.asset_balance, 5150000000)
         self.assertEqual(pool.get_liquidity_provider(
-            "PROVIDER-1").units, 50000000000)
-        self.assertEqual(pool.lp_units, 50000000000)
+            "PROVIDER-1").units, 5495000000000)
+        self.assertEqual(pool.lp_units, 5495000000000)
 
         expected_events = [
             Event(
@@ -1913,7 +1913,7 @@ class TestMayachainState(unittest.TestCase):
                     {"pool": pool.asset},
                     {"type": "add"},
                     {"cacao_address": tx.from_address},
-                    {"cacao_amount": 50000000000},
+                    {"cacao_amount": 5495000000000},
                     {"asset_amount": 0},
                     {"asset_address": "PROVIDER-1"},
                     {"MAYA_txid": tx.id},
@@ -1925,9 +1925,9 @@ class TestMayachainState(unittest.TestCase):
                 "add_liquidity",
                 [
                     {"pool": pool.asset},
-                    {"liquidity_provider_units": "50000000000"},
+                    {"liquidity_provider_units": "5495000000000"},
                     {"cacao_address": "PROVIDER-1"},
-                    {"cacao_amount": "50000000000"},
+                    {"cacao_amount": "5495000000000"},
                     {"asset_amount": "150000000"},
                     {"asset_address": "PROVIDER-1"},
                     {"BNB_txid": "TODO"},
@@ -1946,15 +1946,15 @@ class TestMayachainState(unittest.TestCase):
         )
         outbounds = mayachain.handle(tx)
         self.assertEqual(len(outbounds), 2)
-        self.assertEqual(outbounds[1].coins[0], Coin(CACAO, 548000000))
-        self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 51387500))
+        self.assertEqual(outbounds[0].coins[0], Coin(CACAO, 53000000000))
+        self.assertEqual(outbounds[1].coins[0], Coin("BNB.BNB", 51387500))
 
         pool = mayachain.get_pool("BNB.BNB")
-        self.assertEqual(pool.cacao_balance, 54448798570)
+        self.assertEqual(pool.cacao_balance, 5444879857020)
         self.assertEqual(pool.asset_balance, 5098612500)
         self.assertEqual(pool.get_liquidity_provider(
-            "PROVIDER-1").units, 49500000000)
-        self.assertEqual(pool.lp_units, 49500000000)
+            "PROVIDER-1").units, 5440050000000)
+        self.assertEqual(pool.lp_units, 5440050000000)
 
         # check event generated for successful withdraw
         expected_events += [
@@ -1962,11 +1962,11 @@ class TestMayachainState(unittest.TestCase):
                 "withdraw",
                 [
                     {"pool": "BNB.BNB"},
-                    {"liquidity_provider_units": "500000000"},
+                    {"liquidity_provider_units": "54950000000"},
                     {"basis_points": "100"},
                     {"asymmetry": "0.000000000000000000"},
                     {"emit_asset": "51500000"},
-                    {"emit_cacao": "550000000"},
+                    {"emit_cacao": "55000000000"},
                     {"imp_loss_protection": "0"},
                     *tx.get_attributes(),
                 ],
@@ -1976,14 +1976,14 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"tx_id": "TODO"},
                     {"coins": "112500 BNB.BNB"},
-                    {"pool_deduct": "1201430"},
+                    {"pool_deduct": "120142980"},
                 ],
             ),
             Event(
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 MAYA.CACAO"},
+                    {"coins": "2000000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2070,7 +2070,7 @@ class TestMayachainState(unittest.TestCase):
         self.assertEqual(len(outbounds), 2)
         self.assertEqual(outbounds[0].coins[0], Coin("BNB.BNB", 5098575000))
         self.assertEqual(outbounds[1].coins[0],
-                         Coin("MAYA.CACAO", 54446798570))
+                         Coin("MAYA.CACAO", 5442879857020))
 
         pool = mayachain.get_pool("BNB.BNB")
         self.assertEqual(pool.cacao_balance, 0)
@@ -2085,11 +2085,11 @@ class TestMayachainState(unittest.TestCase):
                 "withdraw",
                 [
                     {"pool": "BNB.BNB"},
-                    {"liquidity_provider_units": "49500000000"},
+                    {"liquidity_provider_units": "5440050000000"},
                     {"basis_points": "10000"},
                     {"asymmetry": "0.000000000000000000"},
                     {"emit_asset": "5098575000"},
-                    {"emit_cacao": "54448798570"},
+                    {"emit_cacao": "5444879857020"},
                     {"imp_loss_protection": "0"},
                     *tx.get_attributes(),
                 ],
@@ -2098,7 +2098,7 @@ class TestMayachainState(unittest.TestCase):
                 "fee",
                 [
                     {"tx_id": "TODO"},
-                    {"coins": "2000000 MAYA.CACAO"},
+                    {"coins": "2000000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
                 ],
             ),
@@ -2210,7 +2210,7 @@ class TestMayachainState(unittest.TestCase):
         mayachain.liquidity["BNB.LOKI"] = 103
         mayachain.total_bonded = 5000000000000
         mayachain.handle_rewards()
-        self.assertEqual(mayachain.pools[1].cacao_balance, 50001232837)
+        self.assertEqual(mayachain.pools[1].cacao_balance, 49999999897)
 
 
 class TestEvent(unittest.TestCase):
