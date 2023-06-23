@@ -182,7 +182,8 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 	liquidityBond := cosmos.ZeroUint()
 	lps := LiquidityProviders{}
 	if b := bp.Get(from); len(bp.Providers) == 0 || !b.IsEmpty() && !b.HasBonded() {
-		lps, err = h.mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, msg.BondAddress)
+		liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+		lps, err = h.mgr.Keeper().GetLiquidityProviderByAssets(ctx, liquidityPools, msg.BondAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get lps for signer: %s", msg.NodeAddress))
 		}

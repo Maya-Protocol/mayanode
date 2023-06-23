@@ -39,5 +39,4 @@ func (MsgUnBondSuite) TestMsgUnBond(c *C) {
 	c.Assert(NewMsgUnBond(txin, nodeAddr, bondAddr, providerAddr, signerAddr, common.BNBAsset, cosmos.ZeroUint()).ValidateBasic(), NotNil)
 	c.Assert(NewMsgUnBond(txin, nodeAddr, bondAddr, nil, signerAddr, common.BNBAsset, cosmos.ZeroUint()).ValidateBasic(), IsNil)
 	c.Assert(NewMsgUnBond(txin, nodeAddr, bondAddr, nil, signerAddr, common.EmptyAsset, cosmos.NewUint(1000)).ValidateBasic(), NotNil)
-	c.Assert(NewMsgUnBond(txin, nodeAddr, bondAddr, nil, signerAddr, common.ATOMAsset, cosmos.NewUint(1000)).ValidateBasic(), NotNil)
 }

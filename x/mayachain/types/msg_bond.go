@@ -67,12 +67,7 @@ func (m *MsgBond) ValidateBasic() error {
 	if m.Asset.IsEmpty() && !m.Units.IsZero() {
 		return cosmos.ErrUnknownRequest("cannot set units without asset")
 	}
-	// TODO: Remove hardcoded list of valid pools and put it in Mimir
-	if !m.Asset.IsEmpty() {
-		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
-			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
-		}
-	}
+
 	return nil
 }
 

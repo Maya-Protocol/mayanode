@@ -994,7 +994,9 @@ func (s *HelperSuite) TestRemoveBondAddress(c *C) {
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLP)
 
 	c.Assert(removeBondAddress(ctx, mgr, addr), IsNil)
-	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, addr)
+
+	liquidityPools := GetLiquidityPools(mgr.GetVersion())
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, liquidityPools, addr)
 	c.Assert(err, IsNil)
 
 	for _, liquidityProvider := range liquidityProviders {

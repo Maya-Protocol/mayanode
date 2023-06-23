@@ -364,9 +364,6 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 
 func (s *ThorchainSuite) TestRagnarok(c *C) {
 	SetupConfigForTest()
-	LiquidityPools = common.Assets{
-		common.ETHAsset,
-	}
 	var err error
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(10)
