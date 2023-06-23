@@ -119,9 +119,42 @@ func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.
 	return liquidityProviders, nil
 }
 
-// CalcLPLiquidityBond returns the liquidity value of the LP in rune
-func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
+// CalcLPLiquidityBond returns the liquidity value of the LP bonded to the specified node in rune
+func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
 	liquidity := cosmos.ZeroUint()
+	lps, err := k.GetLiquidityProviderByAssets(ctx, LiquidityPools, bondAddr)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	for _, lp := range lps {
+		units := cosmos.ZeroUint()
+		// If the deprecated NodeBondAddress field is set, all the liquidity on this LP in bonded to the node
+		if !lp.NodeBondAddress.Empty() && lp.NodeBondAddress.Equals(nodeAddr) {
+			units = lp.Units
+		} else {
+			// Otherwise, find the node in the list of bonded nodes and calculate the share of liquidity bonded to this specific node
+			for _, bond := range lp.BondedNodes {
+				if bond.NodeAddress.Equals(nodeAddr) {
+					units = bond.Units
+					break
+				}
+			}
+		}
+
+		pool, err := k.GetPool(ctx, lp.Asset)
+		if err != nil {
+			return cosmos.ZeroUint(), err
+		}
+		liquidity = liquidity.Add(common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao))
+		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
+	}
+	return liquidity, nil
+}
+
+// CalcTotalBondableLiquidity returns the total liquidity of the LP in rune that is bonded or can be bonded to nodes.
+func (k KVStore) CalcTotalBondableLiquidity(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
+	totalLiquidity := cosmos.ZeroUint()
 	lps, err := k.GetLiquidityProviderByAssets(ctx, LiquidityPools, addr)
 	if err != nil {
 		return cosmos.ZeroUint(), err
@@ -133,10 +166,11 @@ func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (c
 			return cosmos.ZeroUint(), err
 		}
 
-		liquidity = liquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao))
-		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
+		totalLiquidity = totalLiquidity.Add(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao))
+		totalLiquidity = totalLiquidity.Add(pool.AssetValueInRune(common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceAsset)))
 	}
-	return liquidity, nil
+
+	return totalLiquidity, nil
 }
 
 // SetLiquidityProvider save the liquidity provider to kv store

@@ -3,7 +3,10 @@ package mayachain
 import (
 	"fmt"
 
+	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // EmitEventItem define the method all event need to implement
@@ -62,4 +65,18 @@ func (m *EventMgrV1) EmitFeeEvent(ctx cosmos.Context, feeEvent *EventFee) error 
 	}
 	ctx.EventManager().EmitEvents(events)
 	return nil
+}
+
+// EmitBondEvent emit a bond event through event manager taking version into account
+func (m *EventMgrV1) EmitBondEvent(ctx cosmos.Context, mgr Manager, asset common.Asset, amount cosmos.Uint, bondType types.BondType, txIn common.Tx) error {
+	var bondEvent EmitEventItem
+	version := mgr.GetVersion()
+
+	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		bondEvent = NewEventBondV105(asset, amount, bondType, txIn)
+	default:
+		bondEvent = NewEventBond(amount, bondType, txIn)
+	}
+	return m.EmitEvent(ctx, bondEvent)
 }

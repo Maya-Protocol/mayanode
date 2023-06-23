@@ -269,7 +269,7 @@ func (HandlerLeaveSuite) TestLeaveDifferentValidations(c *C) {
 			messageProvider: func(ctx cosmos.Context, helper *LeaveHandlerTestHelper) cosmos.Msg {
 				nodeAccount := GetRandomValidatorNode(NodeStandby)
 				activeNodeAccount := GetRandomValidatorNode(NodeActive)
-				SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BTCAsset, nodeAccount.BondAddress, activeNodeAccount, cosmos.NewUint(100*common.One))
+				SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 				bp := NewBondProviders(nodeAccount.NodeAddress)
 				acc, err := nodeAccount.BondAddress.AccAddress()
 				c.Assert(err, IsNil)

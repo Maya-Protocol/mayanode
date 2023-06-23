@@ -170,7 +170,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 
 	// Calc the liquidity POL has on liquidity pools. Since these are the pools
 	// we slashed the liquidity to the nodes
-	polLiquidity, err := mgr.Keeper().CalcLPLiquidityBond(ctx, polAddress)
+	polLiquidity, err := mgr.Keeper().CalcTotalBondableLiquidity(ctx, polAddress)
 	if err != nil {
 		return err
 	}
@@ -347,9 +347,19 @@ func getTotalYggValueInRune(ctx cosmos.Context, keeper keeper.Keeper, ygg Vault)
 	return yggRune, nil
 }
 
-func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBond(
+	ctx cosmos.Context,
+	tx common.Tx,
+	acc cosmos.AccAddress,
+	asset common.Asset,
+	units cosmos.Uint,
+	nodeAcc *NodeAccount,
+	mgr Manager,
+) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return refundBondV105(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.92.0")):
 		return refundBondV92(ctx, tx, acc, nodeAcc, mgr)
 	default:
@@ -357,7 +367,15 @@ func refundBond(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc
 	}
 }
 
-func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, nodeAcc *NodeAccount, mgr Manager) error {
+func refundBondV105(
+	ctx cosmos.Context,
+	tx common.Tx,
+	acc cosmos.AccAddress,
+	asset common.Asset,
+	units cosmos.Uint,
+	nodeAcc *NodeAccount,
+	mgr Manager,
+) error {
 	if nodeAcc.Status == NodeActive {
 		ctx.Logger().Info("node still active, cannot refund bond", "node address", nodeAcc.NodeAddress, "node pub key", nodeAcc.PubKeySet.Secp256k1)
 		return nil
@@ -419,47 +437,87 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 	provider := bp.Get(acc)
 
-	nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, *nodeAcc)
-	if err != nil {
-		return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond (%s)", nodeAcc.NodeAddress))
-	}
-
-	providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()))
-	if err != nil {
-		return ErrInternal(err, "fail to get bond provider liquidity")
-	}
-
-	if !provider.IsEmpty() && !nodeBond.IsZero() && !providerBond.IsZero() {
-
-		bp.Unbond(provider.BondAddress)
-
-		toAddress, err := common.NewAddress(provider.BondAddress.String())
-		if err != nil {
-			return fmt.Errorf("fail to parse bond address: %w", err)
+	assets := []common.Asset{asset}
+	if asset.IsEmpty() {
+		if !units.IsZero() {
+			return fmt.Errorf("units must be zero when asset is empty")
 		}
 
-		// calculate rewards for bond provider
-		//  Rewards * (ProviderBond / NodeBond)
-		if !nodeAcc.Reward.IsZero() {
-			bondRewards := common.GetSafeShare(providerBond, nodeBond, nodeAcc.Reward)
-			nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
+		// if asset is empty, it means we are refunding all the bonds
+		assets = LiquidityPools
+	}
 
-			// refund bond
-			txOutItem := TxOutItem{
-				Chain:      common.BaseAsset().Chain,
-				ToAddress:  toAddress,
-				InHash:     tx.ID,
-				Coin:       common.NewCoin(common.BaseAsset(), bondRewards),
-				ModuleName: BondName,
+	if !provider.IsEmpty() && !nodeBond.IsZero() {
+		lps, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, assets, common.Address(acc.String()))
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider %s, %s", acc, asset))
+		}
+		totalWithdrawnBondInCacao := cosmos.ZeroUint()
+		for _, lp := range lps {
+			withdrawUnits := units
+			if withdrawUnits.IsZero() || withdrawUnits.GT(lp.Units) {
+				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
-			_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem, cosmos.ZeroUint())
+
+			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
 			if err != nil {
-				return fmt.Errorf("fail to add outbound tx: %w", err)
+				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
 			}
 
-			bondEvent := NewEventBond(bondRewards, BondReturned, tx)
-			if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-				ctx.Logger().Error("fail to emit bond event", "error", err)
+			totalWithdrawnBondInCacao = totalWithdrawnBondInCacao.Add(withdrawnBondInCacao)
+			lp.Unbond(nodeAcc.NodeAddress, withdrawUnits)
+
+			mgr.Keeper().SetLiquidityProvider(ctx, lp)
+
+			// emit bond returned event
+			fakeTx := common.Tx{}
+			fakeTx.ID = common.BlankTxID
+			fakeTx.FromAddress = nodeAcc.BondAddress
+			fakeTx.ToAddress = common.Address(acc.String())
+			unbondEvent := NewEventBondV105(lp.Asset, withdrawUnits, BondReturned, tx)
+			if err := mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
+				ctx.Logger().Error("fail to emit unbond event", "error", err)
+			}
+		}
+
+		if !totalWithdrawnBondInCacao.IsZero() {
+			// If we are unbonding all of the units, remove the bond provider
+			totalLPBonded, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
+			if err != nil {
+				return fmt.Errorf("fail to calc lp liquidity bond: %w", err)
+			}
+			if totalLPBonded.Equal(totalWithdrawnBondInCacao) {
+				bp.Unbond(provider.BondAddress)
+			}
+
+			// calculate rewards for bond provider
+			// Rewards * (withdrawnBondInCACAO / NodeBond)
+			if !nodeAcc.Reward.IsZero() {
+				toAddress, err := common.NewAddress(provider.BondAddress.String())
+				if err != nil {
+					return fmt.Errorf("fail to parse bond address: %w", err)
+				}
+
+				bondRewards := common.GetSafeShare(totalWithdrawnBondInCacao, nodeBond, nodeAcc.Reward)
+				nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
+
+				// refund bond rewards
+				txOutItem := TxOutItem{
+					Chain:      common.BaseAsset().Chain,
+					ToAddress:  toAddress,
+					InHash:     tx.ID,
+					Coin:       common.NewCoin(common.BaseAsset(), bondRewards),
+					ModuleName: BondName,
+				}
+				_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem, cosmos.ZeroUint())
+				if err != nil {
+					return fmt.Errorf("fail to add outbound tx: %w", err)
+				}
+
+				bondEvent := NewEventBondV105(common.BaseNative, bondRewards, BondReturned, tx)
+				if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+					ctx.Logger().Error("fail to emit bond event", "error", err)
+				}
 			}
 		}
 	}
@@ -496,8 +554,7 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 		fakeTx := common.Tx{}
 		fakeTx.ID = common.BlankTxID
 		fakeTx.FromAddress = nodeAcc.BondAddress
-		bondEvent := NewEventBond(slashRune, BondCost, fakeTx)
-		if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+		if err := mgr.EventMgr().EmitBondEvent(ctx, mgr, common.BaseNative, slashRune, BondCost, fakeTx); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
 	}
@@ -1273,4 +1330,19 @@ func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) 
 	mgr.Keeper().SetLiquidityProviders(ctx, liquidityProviders)
 
 	return nil
+}
+
+func calcLiquidityInCacao(ctx cosmos.Context, mgr Manager, asset common.Asset, units cosmos.Uint) (cosmos.Uint, error) {
+	pool, err := mgr.Keeper().GetPool(ctx, asset)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+
+	if pool.LPUnits.LT(units) {
+		return cosmos.ZeroUint(), fmt.Errorf("pool doesn't have enough LP units")
+	}
+
+	liquidity := common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao)
+	liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
+	return liquidity, nil
 }

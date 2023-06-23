@@ -130,7 +130,7 @@ func newTssHandlerTestHelper(c *C) tssHandlerTestHelper {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, nodeReadyBond)
+	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, nodeAccount.BondAddress, nodeReady, nodeReadyBond)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeperHelper.SetNodeAccount(ctx, nodeReady), IsNil)
 	keygenBlock := NewKeygenBlock(ctx.BlockHeight())

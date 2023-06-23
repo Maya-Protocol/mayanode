@@ -316,8 +316,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 				tx := common.Tx{}
 				tx.ID = common.BlankTxID
 				tx.FromAddress = na.BondAddress
-				bondEvent := NewEventBond(totalSlash, BondCost, tx)
-				if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+				if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
 					return nil, fmt.Errorf("fail to emit bond event: %w", err)
 				}
 

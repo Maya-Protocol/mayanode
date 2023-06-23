@@ -131,8 +131,7 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.FromAddress = banner.BondAddress
-		bondEvent := NewEventBond(slashedAmount, BondCost, tx)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, slashedAmount, BondCost, tx); err != nil {
 			return nil, fmt.Errorf("fail to emit bond event: %w", err)
 		}
 	}

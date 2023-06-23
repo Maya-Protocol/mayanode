@@ -228,3 +228,13 @@ func BaseAsset() Asset {
 func (a Asset) MimirString() string {
 	return a.Chain.String() + "-" + a.Symbol.String()
 }
+
+// GetAsset returns true if the asset exists in the list of assets
+func ContainsAsset(asset Asset, assets []Asset) bool {
+	for _, a := range assets {
+		if a.Equals(asset) {
+			return true
+		}
+	}
+	return false
+}

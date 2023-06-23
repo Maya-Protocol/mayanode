@@ -286,6 +286,33 @@ func (m *EventBond) Events() (cosmos.Events, error) {
 	return cosmos.Events{evt}, nil
 }
 
+// NewEventBond create a new Bond Events
+func NewEventBondV105(asset common.Asset, amount cosmos.Uint, bondType BondType, txIn common.Tx) *EventBondV105 {
+	return &EventBondV105{
+		Amount:   amount,
+		BondType: bondType,
+		TxIn:     txIn,
+		Asset:    asset,
+	}
+}
+
+// Type return bond event Type
+func (m *EventBondV105) Type() string {
+	return BondEventType
+}
+
+// Events return all the event attributes
+func (m *EventBondV105) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("amount", m.Amount.String()),
+		cosmos.NewAttribute("bond_type", string(m.BondType)))
+	if !m.Asset.IsEmpty() {
+		evt = evt.AppendAttributes(cosmos.NewAttribute("asset", m.Asset.String()))
+	}
+	evt = evt.AppendAttributes(m.TxIn.ToAttributes()...)
+	return cosmos.Events{evt}, nil
+}
+
 // NewEventGas create a new EventGas instance
 func NewEventGas() *EventGas {
 	return &EventGas{

@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Mayanode API
-  version: 1.104.0
+  version: 1.105.0
   contact:
     email: devs@mayachain.org
   description: Mayanode REST API.
@@ -940,6 +940,7 @@ components:
         - cacao_deposit_value
         - asset_deposit_value
         - withdraw_counter
+        - bonded_nodes
       properties:
         asset:
           type: string
@@ -978,6 +979,7 @@ components:
           example: "0"
         node_bond_address:
           type: string
+          deprecated: true
           example: "maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
         withdraw_counter:
           type: string
@@ -985,6 +987,23 @@ components:
         last_withdraw_counter_height:
           type: int64
           example: 60
+        bonded_nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/LPBondedNode"
+
+    LPBondedNode:
+      type: object
+      required:
+        - node_address
+        - units
+      properties:
+        node_address:
+          type: string
+          example: "maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt"
+        units:
+          type: string
+          example: "1000000000"
 
     Coin:
       type: object

@@ -47,6 +47,8 @@ func (h WithdrawLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return h.validateV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.104.0")):
 		return h.validateV104(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -56,7 +58,7 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	}
 }
 
-func (h WithdrawLiquidityHandler) validateV104(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
+func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return errWithdrawFailValidation
 	}
@@ -93,17 +95,14 @@ func (h WithdrawLiquidityHandler) validateV104(ctx cosmos.Context, msg MsgWithdr
 		}
 	}
 
-	// only allows to withdraw bond provider when we're in ragnarok
-	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
-		return fmt.Errorf("unable to withdraw while bonded")
-	}
-
 	return nil
 }
 
 func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.handleV95(ctx, msg)
 	default:
@@ -111,16 +110,10 @@ func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiqu
 	}
 }
 
-func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
+func (h WithdrawLiquidityHandler) handleV105(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
 	if err != nil {
 		return nil, multierror.Append(errFailGetLiquidityProvider, err)
-	}
-
-	// If Liquidity Provider is a bond provider, disallow withdraw.
-	// First, it must be unbonded.
-	if lp.IsLiquidityBondProvider() && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
-		return nil, multierror.Append(errWithdrawFailIsBonderValidation)
 	}
 
 	runeAmt, assetAmt, impLossProtection, units, gasAsset, err := withdraw(ctx, msg, h.mgr)

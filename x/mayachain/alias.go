@@ -117,6 +117,7 @@ var (
 	NewEventWithdraw               = types.NewEventWithdraw
 	NewEventRefund                 = types.NewEventRefund
 	NewEventBond                   = types.NewEventBond
+	NewEventBondV105               = types.NewEventBondV105
 	NewEventSwitch                 = types.NewEventSwitch
 	NewEventSwitchV87              = types.NewEventSwitchV87
 	NewEventGas                    = types.NewEventGas
@@ -256,6 +257,7 @@ type (
 	Pool                           = types.Pool
 	Pools                          = types.Pools
 	LiquidityProvider              = types.LiquidityProvider
+	LPBondedNode                   = types.LPBondedNode
 	LiquidityProviders             = types.LiquidityProviders
 	ObservedTxs                    = types.ObservedTxs
 	ObservedTx                     = types.ObservedTx
@@ -296,6 +298,7 @@ type (
 	EventPool                      = types.EventPool
 	EventRefund                    = types.EventRefund
 	EventBond                      = types.EventBond
+	EventBondV105                  = types.EventBondV105
 	EventFee                       = types.EventFee
 	EventSlash                     = types.EventSlash
 	EventOutbound                  = types.EventOutbound

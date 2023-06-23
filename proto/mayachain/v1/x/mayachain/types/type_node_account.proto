@@ -50,7 +50,7 @@ message NodeAccount {
 message BondProvider {
   option (gogoproto.stringer) = true;
   bytes bond_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
-  bool bonded = 3;
+  bool bonded = 3 [deprecated = true];
 }
 
 message BondProviders {

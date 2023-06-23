@@ -17,6 +17,7 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	kv1 "gitlab.com/mayachain/mayanode/x/mayachain/keeper/v1"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const (
@@ -63,6 +64,7 @@ type EventManager interface {
 	EmitGasEvent(ctx cosmos.Context, gasEvent *EventGas) error
 	EmitSwapEvent(ctx cosmos.Context, swap *EventSwap) error
 	EmitFeeEvent(ctx cosmos.Context, feeEvent *EventFee) error
+	EmitBondEvent(ctx cosmos.Context, mgr Manager, asset common.Asset, amount cosmos.Uint, bondType types.BondType, txIn common.Tx) error
 }
 
 // TxOutStore define the method required for TxOutStore
@@ -410,6 +412,8 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return newSlasherV105(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.104.0")):
 		return newSlasherV104(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.102.0")):

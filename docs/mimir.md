@@ -84,6 +84,7 @@
 `KillSwitchStart`: Block height to start to kill BEP2 and ERC20 RUNE
 `KillSwitchDuration`: Duration (in blocks) until switching is deprecated
 `MinimumPoolLiquidityFee`: Minimum liquidity fee an active pool should accumulate to avoid being demoted, set to 0 to disable demote pool based on liquidity fee
+`MaximumLPBondedNodes`: Maximum number of nodes that each lp can bond units to, set to 0 to disable the restriction
 
 ## Miscellaneous
 

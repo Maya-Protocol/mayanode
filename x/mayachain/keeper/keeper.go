@@ -104,7 +104,8 @@ type KeeperLiquidityProvider interface {
 	SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error
 	RemoveLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider)
 	GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint
-	CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)
+	CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error)
+	CalcTotalBondableLiquidity(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error)
 }
 
 type KeeperNodeAccount interface {

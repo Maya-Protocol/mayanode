@@ -564,9 +564,9 @@ func (s *SlashingV102Suite) TestSlashVault(c *C) {
 	c.Assert(expectedBond.Uint64(), Equals, calcNodeBond.Uint64(), Commentf("expected %d, got %d", expectedBond.Uint64(), calcNodeBond.Uint64()))
 
 	// Test without pol withdraw (asgard not setup so no toi)
-	polAddres, err := mgr.Keeper().GetModuleAddress(ReserveName)
+	polAddress, err := mgr.Keeper().GetModuleAddress(ReserveName)
 	c.Assert(err, IsNil)
-	polLP, err := mgr.Keeper().CalcLPLiquidityBond(ctx, polAddres)
+	polLP, err := mgr.Keeper().CalcTotalBondableLiquidity(ctx, polAddress)
 	c.Assert(err, IsNil)
 	c.Assert(polLP.Uint64(), Equals, slash.Uint64(), Commentf("expected %d, got %d", slash.Sub(stolen.Amount).Uint64(), polLP.Uint64()))
 
@@ -621,7 +621,7 @@ func (s *SlashingV102Suite) TestSlashVault(c *C) {
 
 	slashed := cosmos.NewUint(400_000 * common.One).Sub(nodeBondAfterSlash).Sub(node1BondAfterSlash)
 	// Test without pol withdraw (asgard not setup so no toi)
-	polLP, err = mgr.Keeper().CalcLPLiquidityBond(ctx, polAddres)
+	polLP, err = mgr.Keeper().CalcTotalBondableLiquidity(ctx, polAddress)
 	c.Assert(err, IsNil)
 	c.Assert(polLP.Uint64(), Equals, slashed.Uint64(), Commentf("expected %d, got %d", slashed.Uint64(), polLP.Uint64()))
 

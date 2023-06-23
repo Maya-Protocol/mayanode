@@ -535,7 +535,7 @@ func (HandlerSuite) TestGetMsgBondFromMemo(c *C) {
 	tx.Coins = common.Coins{
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
-	tx.Memo = "bond:" + GetRandomBech32Addr().String()
+	tx.Memo = fmt.Sprintf("bond:%s:%d:%s", common.BNBAsset, 1000, GetRandomBech32Addr().String())
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
 	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
 	c.Assert(err, IsNil)
