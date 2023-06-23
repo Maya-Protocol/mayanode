@@ -110,6 +110,8 @@ fi
 # render tendermint and cosmos configuration files
 thornode render-config
 
+cp /mocknet/app.toml ~/.thornode/config/app.toml
+
 export SIGNER_NAME
 export SIGNER_PASSWD
 exec "$@"
