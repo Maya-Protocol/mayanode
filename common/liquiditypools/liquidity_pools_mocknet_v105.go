@@ -1,14 +1,15 @@
 //go:build mocknet
 // +build mocknet
 
-package types
+package liquiditypools
 
 import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-var LiquidityPools = common.Assets{
+var LiquidityPoolsV105 = common.Assets{
 	common.BTCAsset,
 	common.BNBAsset,
+	common.RUNEAsset,
 	common.ETHAsset,
 }

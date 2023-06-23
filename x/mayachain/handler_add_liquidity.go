@@ -105,7 +105,8 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
-	if LiquidityPools.Contains(msg.Asset) {
+	liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+	if liquidityPools.Contains(msg.Asset) {
 		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.CacaoAddress)
 		if err != nil {
 			return ErrInternal(err, "failed to get LP")

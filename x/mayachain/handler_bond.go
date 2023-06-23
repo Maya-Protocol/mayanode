@@ -169,6 +169,11 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 				)
 			}
 		}
+
+		liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+		if found := common.ContainsAsset(msg.Asset, liquidityPools); !found {
+			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		}
 	}
 
 	return nil

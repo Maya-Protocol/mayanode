@@ -281,7 +281,8 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 
 	// These is where nodes where slashed so we will take
 	// the 1 from the 1.5X, withdraw it and send it to the pool
-	for _, asset := range LiquidityPools {
+	liquidityPools := GetLiquidityPools(mgr.GetVersion())
+	for _, asset := range liquidityPools {
 		// The POL key for the ETH.ETH pool would be POL-ETH-ETH .
 		key := "POL-" + asset.MimirString()
 		val, err := mgr.Keeper().GetMimir(ctx, key)
@@ -444,7 +445,8 @@ func refundBondV105(
 		}
 
 		// if asset is empty, it means we are refunding all the bonds
-		assets = LiquidityPools
+		liquidityPools := GetLiquidityPools(mgr.GetVersion())
+		assets = liquidityPools
 	}
 
 	if !provider.IsEmpty() && !nodeBond.IsZero() {
@@ -1321,7 +1323,8 @@ func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, com
 }
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
-	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, LiquidityPools, address)
+	liquidityPools := GetLiquidityPools(mgr.GetVersion())
+	liquidityProviders, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, liquidityPools, address)
 	if err != nil {
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
 	}

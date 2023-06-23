@@ -750,7 +750,8 @@ Pool:
 		}
 
 		// withdraw liquidity pools on the back 10 nths
-		for _, liquidityPool := range LiquidityPools {
+		liquidityPools := GetLiquidityPools(mgr.GetVersion())
+		for _, liquidityPool := range liquidityPools {
 			if nth <= 10 && pool.Asset.Equals(liquidityPool) {
 				continue Pool
 			}

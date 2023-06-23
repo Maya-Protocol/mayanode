@@ -121,6 +121,11 @@ func (h UnBondHandler) validateV105(ctx cosmos.Context, msg MsgUnBond) error {
 		if bonded.LT(msg.Units) {
 			return cosmos.ErrUnknownRequest(fmt.Sprintf("request unbond units %s is more than bonded units(%s)", msg.Units, bonded))
 		}
+
+		liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+		if found := common.ContainsAsset(msg.Asset, liquidityPools); !found {
+			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		}
 	}
 
 	return nil

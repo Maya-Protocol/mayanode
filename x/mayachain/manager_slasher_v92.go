@@ -616,8 +616,9 @@ func (s *SlasherV92) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slas
 	}
 
 	// It will be at least the length of providers
+	liquidityPools := GetLiquidityPools(s.keeper.GetVersion())
 	for _, b := range bp.Providers {
-		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, LiquidityPools, common.Address(b.BondAddress.String()))
+		lps, err := s.keeper.GetLiquidityProviderByAssets(ctx, liquidityPools, common.Address(b.BondAddress.String()))
 		if err != nil {
 			return totalSlashed, slashedAmountsPerPool, ErrInternal(err, fmt.Sprintf("fail to get lps for bond provider: %s", b.BondAddress))
 		}

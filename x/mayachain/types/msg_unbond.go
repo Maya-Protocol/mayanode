@@ -57,11 +57,7 @@ func (m *MsgUnBond) ValidateBasic() error {
 	if m.Asset.IsEmpty() && !m.Units.IsZero() {
 		return cosmos.ErrUnknownRequest("asset cannot be empty when units is not zero")
 	}
-	if !m.Asset.IsEmpty() {
-		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
-			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
-		}
-	}
+
 	return nil
 }
 
@@ -89,11 +85,7 @@ func (m *MsgUnBond) ValidateBasicV88() error {
 	if m.Asset.IsEmpty() && !m.Units.IsZero() {
 		return cosmos.ErrUnknownRequest("asset cannot be empty when units is not zero")
 	}
-	if !m.Asset.IsEmpty() {
-		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
-			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
-		}
-	}
+
 	return nil
 }
 

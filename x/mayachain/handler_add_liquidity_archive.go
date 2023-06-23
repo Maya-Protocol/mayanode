@@ -204,7 +204,8 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
 		}
 		// Recalculate bond provided to node if lp is bonder
-		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
+		liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+		if liquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
 			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
 			if err != nil {
 				ctx.Logger().Error("fail to get bonded node account of LP %s", su.CacaoAddress)
