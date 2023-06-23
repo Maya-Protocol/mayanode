@@ -864,3 +864,144 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 }
+
+// migrateStoreV105 is complementory migration to migration v104
+// it will refund another 17 failed synth swaps txs back to users
+func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v105", "error", err)
+		}
+	}()
+
+	// Select the least secure ActiveVault Asgard for all outbounds.
+	// Even if it fails (as in if the version changed upon the keygens-complete block of a churn),
+	// updating the voter's FinalisedHeight allows another MaxOutboundAttempts for LackSigning vault selection.
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	// Refund failed synth swaps back to users
+	// These swaps were refunded because the target amount set by user was higher than the swap output
+	// but because there were a bug in calculating the fee of synth swaps they were treated as zombie coins,
+	// and thus we failed to generate the out tx of refund. (keep in mind that the refund event is emitted)
+	// Since they are all inbound transactions, we can refund them back to users without deducting fee (see refundTransactions implementation)
+	failedSwaps := []adhocRefundTx{
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      6175167000,
+			inboundHash: "8EECEE5C27795B96E8465D3234DEC050219AC591D899D038D2F11A1EFCE00E72",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      1271000,
+			inboundHash: "E31EBA09AA7E64DE5F1209656956286C4883196B0E85A075764600ABC57ACDB6",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      384000,
+			inboundHash: "6777B04215485FC495A88FA5D76C1873E250756FFF5E23577CA3CEEB4E042B0C",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      384000,
+			inboundHash: "E34798700D6034A3D8C82F80E7FCC4AC0F68574FCB7FD018EFA7E90A2594A44F",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      384000,
+			inboundHash: "2D129E0E58A762263272DB2548B432912E995F2A09CFF4A6C06A4DF8534290C7",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      846000,
+			inboundHash: "0172C67339320D14E477DCEB64F9FC4FABEE67DF233F08A81EB4D061F1820AC1",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "BTC/BTC",
+			amount:      846000,
+			inboundHash: "86E8363E44B4EF0B32A894FD3011AC6AB8EC7AAE3EA2F65ACD8D0D15DB1299C7",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5314334000,
+			inboundHash: "DBBDA76A5315F25787041BF95A65FC19BD2464B637BA9ED322CD8A52C1CE447E",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5927862000,
+			inboundHash: "8D40B6E45B676638764FB38A998FAD782514AF2DDDB840A809A6CB65C854DF70",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      8527629000,
+			inboundHash: "A860164DFDC3B0E76B871FF93A509B80736486B622AE59D0EE77ECE5F0E39D6A",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      8527450000,
+			inboundHash: "3B99680D1927C6A3D909B964378443E8D5C71F9DA2A3E7FF4AFF16C7B6E08FA5",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      20123240000,
+			inboundHash: "53BA8317F50DFB97FF30235BA479F3E3F78E29FEFA90BB2C113891F121D79C04",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      7565885000,
+			inboundHash: "DD862F71E427F5DE280F2CAA49E007B77A1B64E30896AA93B1EC782374CDAB04",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      20107080000,
+			inboundHash: "62D7648EC776A7B68FFAB23844EB5AA2C967F7E7CA97379E03607682B312B33E",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "THOR/RUNE",
+			amount:      20103040000,
+			inboundHash: "BD90238148001ADF4B485D98D549AB472F5AC1881E8F67DBA70CC5C80E979803",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5252251000,
+			inboundHash: "D028821B72FD5A37C092771FF9F5039C7A7E04FFDDEF8793A0FFE0BD73156733",
+		},
+		{
+			toAddr:      "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc",
+			asset:       "ETH/USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+			amount:      5060695000,
+			inboundHash: "89266DF89E689C79DE4ACCB7312FEC85CE57CF92852A222228C3388F6FBDDA57",
+		},
+		{
+			toAddr:      "maya1x5979k5wqgq58f4864glr7w2rtgyuqqm6l2zhx",
+			asset:       "THOR/RUNE",
+			amount:      72494713125,
+			inboundHash: "8671D17BFD6040531470C89D0412116EE2909396BB6C54E037535DFD529E67D2",
+		},
+	}
+	refundTransactions(ctx, mgr, vaultPubKey.String(), failedSwaps...)
+}
