@@ -15,6 +15,7 @@ bifrost:
       - BNB
       - BTC
       - DOGE
+      - DASH
       - ETH
       - GAIA
       - LTC
@@ -100,6 +101,12 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: DOGE
+    dash:
+      <<: *default-chain
+      chain_id: DASH
+      block_scanner:
+        <<: *default-block-scanner
+        chain_id: DASH
     gaia:
       <<: *default-chain
       chain_id: GAIA

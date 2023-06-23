@@ -10,6 +10,7 @@ from chains.binance import Binance
 from chains.bitcoin import Bitcoin
 from chains.litecoin import Litecoin
 from chains.dogecoin import Dogecoin
+from chains.dash import Dash
 from chains.gaia import Gaia
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
@@ -70,6 +71,7 @@ class TestSmoke(unittest.TestCase):
         btc = Bitcoin()  # init local bitcoin chain
         ltc = Litecoin()  # init local litecoin chain
         doge = Dogecoin()  # init local dogecoin chain
+        dash = Dash()  # init local dash chain
         gaia = Gaia()  # init local gaia chain
         bch = BitcoinCash()  # init local bitcoin cash chain
         eth = Ethereum()  # init local ethereum chain
@@ -80,6 +82,7 @@ class TestSmoke(unittest.TestCase):
             "LTC": 10000,
             "BCH": 10000,
             "DOGE": 10000,
+            "DASH": 10000,
             "GAIA": 20000,
             "ETH": 65000,
         }
@@ -102,6 +105,8 @@ class TestSmoke(unittest.TestCase):
                 ltc.transfer(txn)  # send transfer on litecoin chain
             if txn.chain == Dogecoin.chain:
                 doge.transfer(txn)  # send transfer on dogecoin chain
+            if txn.chain == Dash.chain:
+                dash.transfer(txn)  # send transfer on dash chain
             if txn.chain == Gaia.chain:
                 gaia.transfer(txn)  # send transfer on gaia chain
             if txn.chain == BitcoinCash.chain:
@@ -127,6 +132,8 @@ class TestSmoke(unittest.TestCase):
                     ltc.transfer(txn)  # send outbound txns back to Litecoin
                 if txn.chain == Dogecoin.chain:
                     doge.transfer(txn)  # send outbound txns back to Dogecoin
+                if txn.chain == Dash.chain:
+                    dash.transfer(txn)  # send outbound txns back to Dash
                 if txn.chain == Gaia.chain:
                     gaia.transfer(txn)  # send outbound txns back to Gaia
                 if txn.chain == BitcoinCash.chain:
@@ -158,6 +165,10 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "DOGE":
                     doge_out.append(out)
+            dash_out = []
+            for out in outbounds:
+                if out.coins[0].asset.get_chain() == "DASH":
+                    dash_out.append(out)
             gaia_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "GAIA":
@@ -174,6 +185,7 @@ class TestSmoke(unittest.TestCase):
             mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
             mayachain.handle_gas(ltc_out)  # subtract gas from pool(s)
             mayachain.handle_gas(doge_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(dash_out)  # subtract gas from pool(s)
             mayachain.handle_gas(gaia_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bch_out)  # subtract gas from pool(s)
             mayachain.handle_gas(eth_out)  # subtract gas from pool(s)

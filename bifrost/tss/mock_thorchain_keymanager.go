@@ -12,37 +12,37 @@ import (
 )
 
 // MockThorchainKeymanager is to mock the TSS , so as we could test it
-type MockThorchainKeyManager struct{}
+type MockMayachainKeyManager struct{}
 
-func (k *MockThorchainKeyManager) Sign(tx.StdSignMsg) ([]byte, error) {
+func (k *MockMayachainKeyManager) Sign(tx.StdSignMsg) ([]byte, error) {
 	return nil, nil
 }
 
-func (k *MockThorchainKeyManager) GetPrivKey() crypto.PrivKey {
+func (k *MockMayachainKeyManager) GetPrivKey() crypto.PrivKey {
 	return nil
 }
 
-func (k *MockThorchainKeyManager) GetAddr() ctypes.AccAddress {
+func (k *MockMayachainKeyManager) GetAddr() ctypes.AccAddress {
 	return nil
 }
 
-func (k *MockThorchainKeyManager) ExportAsMnemonic() (string, error) {
+func (k *MockMayachainKeyManager) ExportAsMnemonic() (string, error) {
 	return "", nil
 }
 
-func (k *MockThorchainKeyManager) ExportAsPrivateKey() (string, error) {
+func (k *MockMayachainKeyManager) ExportAsPrivateKey() (string, error) {
 	return "", nil
 }
 
-func (k *MockThorchainKeyManager) ExportAsKeyStore(password string) (*keys.EncryptedKeyJSON, error) {
+func (k *MockMayachainKeyManager) ExportAsKeyStore(password string) (*keys.EncryptedKeyJSON, error) {
 	return nil, nil
 }
 
-func (k *MockThorchainKeyManager) SignWithPool(msg tx.StdSignMsg, poolPubKey common.PubKey) ([]byte, error) {
+func (k *MockMayachainKeyManager) SignWithPool(msg tx.StdSignMsg, poolPubKey common.PubKey) ([]byte, error) {
 	return nil, nil
 }
 
-func (k *MockThorchainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]byte, []byte, error) {
+func (k *MockMayachainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]byte, []byte, error) {
 	// this is the key we are using to test TSS keysign result in BTC chain
 	// tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q
 	if poolPubKey == "tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q" {
@@ -66,6 +66,12 @@ func (k *MockThorchainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]b
 			return sig, nil, err
 		case "isIqvmEs/otDI3NC2C8zFr1DGu3k/p8g/1RdlE0KzBI=":
 			sig, err := getSignature("Nkb9ZFkPpSi1i/GaJe6FkMZmx1IH2oDtnr0jGsycBF8=", "ZAQ0qbPtPtdAin5HVOMmMO6oJxwWT4T0GvqpeyGG168=")
+			return sig, nil, err
+		case "CpmfPxDQ7ELrAU4NsJ/9Bn6iqxHFqmqma7jxPUI0/Hk=":
+			sig, err := getSignature("LgNsk6Fa588SunfG/PJlq/A9sZVzS7W0KBepvpEHuXE=", "UPV4LmfKyq0KdRoU563nwSkJIWTqCtt8VyKEVVRxX+I=")
+			return sig, nil, err
+		case "lrXGZ98PjMwkCVYLYHkBuWYJxCxc8lRHR0pkz/xNgeg=":
+			sig, err := getSignature("FZ/zJ8UI2z7nhBCp8/YTdvkVgk6xVj0FfZV79ZEr+q8=", "J9u9gp+1tnZsS8evDsLhvq21v89bB92FvP5PDD+2WTk=")
 			return sig, nil, err
 		default:
 			sig, err := getSignature("gVxKdVgWR+4OZLxFAu5uWWOPCxhGPqFtQAyVujqSuh8=", "JXPU4Li4spnonssxJS52r/hEBwt1iPFlvjwu8ZOe+F0=")

@@ -145,6 +145,32 @@
         "gas": null
     },
     {
+        "chain": "DASH",
+        "from_address": "MASTER",
+        "to_address": "USER-1",
+        "memo": "SEED",
+        "coins": [
+            {
+                "asset": "DASH.DASH",
+                "amount": 2000000000
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "DASH",
+        "from_address": "MASTER",
+        "to_address": "PROVIDER-1",
+        "memo": "SEED",
+        "coins": [
+            {
+                "asset": "DASH.DASH",
+                "amount": 20000000000
+            }
+        ],
+        "gas": null
+    },
+    {
         "chain": "BTC",
         "from_address": "MASTER",
         "to_address": "PROVIDER-2",
@@ -374,6 +400,32 @@
             {
                 "asset": "GAIA.ATOM",
                 "amount": 150000000000
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "MAYA",
+        "from_address": "PROVIDER-1",
+        "to_address": "VAULT",
+        "memo": "ADD:DASH.DASH:PROVIDER-1",
+        "coins": [
+            {
+                "asset": "MAYA.CACAO",
+                "amount": 100000000000
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "DASH",
+        "from_address": "PROVIDER-1",
+        "to_address": "VAULT",
+        "memo": "ADD:DASH.DASH:PROVIDER-1",
+        "coins": [
+            {
+                "asset": "DASH.DASH",
+                "amount": 15000000000
             }
         ],
         "gas": null
@@ -915,6 +967,32 @@
         "chain": "BNB",
         "from_address": "USER-1",
         "to_address": "VAULT",
+        "memo": "SWAP:DASH.DASH:USER-1",
+        "coins": [
+            {
+                "asset": "BNB.BNB",
+                "amount": 100000000
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "DASH",
+        "from_address": "USER-1",
+        "to_address": "VAULT",
+        "memo": "SWAP:MAYA.CACAO:USER-1",
+        "coins": [
+            {
+                "asset": "DASH.DASH",
+                "amount": 1000000000
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "BNB",
+        "from_address": "USER-1",
+        "to_address": "VAULT",
         "memo": "SWAP:BCH.BCH:USER-1",
         "coins": [
             {
@@ -1115,6 +1193,19 @@
         "from_address": "PROVIDER-1",
         "to_address": "VAULT",
         "memo": "WITHDRAW:DOGE.DOGE:1000",
+        "coins": [
+            {
+                "asset": "MAYA.CACAO",
+                "amount": 1
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "MAYA",
+        "from_address": "PROVIDER-1",
+        "to_address": "VAULT",
+        "memo": "WITHDRAW:DASH.DASH:100",
         "coins": [
             {
                 "asset": "MAYA.CACAO",
@@ -1375,6 +1466,19 @@
         "from_address": "PROVIDER-1",
         "to_address": "VAULT",
         "memo": "WITHDRAW:DOGE.DOGE",
+        "coins": [
+            {
+                "asset": "MAYA.CACAO",
+                "amount": 1
+            }
+        ],
+        "gas": null
+    },
+    {
+        "chain": "MAYA",
+        "from_address": "PROVIDER-1",
+        "to_address": "VAULT",
+        "memo": "WITHDRAW:DASH.DASH",
         "coins": [
             {
                 "asset": "MAYA.CACAO",

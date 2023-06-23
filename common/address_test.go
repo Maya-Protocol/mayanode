@@ -23,6 +23,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BNBChain), Equals, MainNet)
 
@@ -34,6 +35,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BNBChain), Equals, TestNet)
 
@@ -84,6 +86,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), THORChain), Equals, MainNet)
 	addr, err = NewAddress("tthor1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auf9mv4h")
@@ -95,6 +98,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BTCChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), THORChain), Equals, TestNet)
 
@@ -109,6 +113,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	// wrong length
 	_, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635aaaaaaaaa")
@@ -129,6 +134,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -142,6 +148,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
@@ -155,6 +162,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -167,6 +175,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -179,6 +188,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -191,6 +201,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
@@ -203,6 +214,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -215,6 +227,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -228,6 +241,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -241,6 +255,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -254,6 +269,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -266,6 +282,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, true)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -279,6 +296,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -292,6 +310,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -305,6 +324,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
@@ -318,6 +338,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
@@ -331,6 +352,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
@@ -344,6 +366,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 	addr, err = NewAddress("bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh")
@@ -355,6 +378,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MockNet)
 
@@ -368,6 +392,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 
 	// bch tests
@@ -381,6 +406,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
 	c.Check(addr.IsChain(LTCChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BCHChain), Equals, TestNet)
 
@@ -394,6 +420,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BNBChain), Equals, false)
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, MainNet)
 
@@ -406,6 +433,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BNBChain), Equals, false)
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, TestNet)
 
@@ -418,6 +446,31 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BNBChain), Equals, false)
 	c.Check(addr.IsChain(THORChain), Equals, false)
 	c.Check(addr.IsChain(BASEChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, false)
 	c.Check(addr.IsChain(DOGEChain), Equals, true)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, MockNet)
+
+	addr, err = NewAddress("XnaAwMFdebTu1W51q59zf2dzAT3MQRoWSB")
+	c.Check(err, IsNil)
+	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(LTCChain), Equals, false)
+	c.Check(addr.IsChain(BTCChain), Equals, false)
+	c.Check(addr.IsChain(ETHChain), Equals, false)
+	c.Check(addr.IsChain(BNBChain), Equals, false)
+	c.Check(addr.IsChain(THORChain), Equals, false)
+	c.Check(addr.IsChain(DOGEChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DASHChain), Equals, MainNet)
+
+	addr, err = NewAddress("yYCmxJL5697yMEzZPvUPh44LSjXitgWyBc")
+	c.Check(err, IsNil)
+	c.Check(addr.IsChain(BCHChain), Equals, false)
+	c.Check(addr.IsChain(LTCChain), Equals, false)
+	c.Check(addr.IsChain(BTCChain), Equals, false)
+	c.Check(addr.IsChain(ETHChain), Equals, false)
+	c.Check(addr.IsChain(BNBChain), Equals, false)
+	c.Check(addr.IsChain(THORChain), Equals, false)
+	c.Check(addr.IsChain(DOGEChain), Equals, false)
+	c.Check(addr.IsChain(DASHChain), Equals, true)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DASHChain), Equals, TestNet)
 }

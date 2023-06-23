@@ -9,6 +9,7 @@ import (
 	dogchaincfg "github.com/eager7/dogd/chaincfg"
 	"github.com/hashicorp/go-multierror"
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
+	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -21,6 +22,7 @@ var (
 	BTCChain   = Chain("BTC")
 	LTCChain   = Chain("LTC")
 	BCHChain   = Chain("BCH")
+	DASHChain  = Chain("DASH")
 	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
@@ -131,6 +133,8 @@ func (c Chain) GetGasAsset() Asset {
 		return LTCAsset
 	case BCHChain:
 		return BCHAsset
+	case DASHChain:
+		return DASHAsset
 	case DOGEChain:
 		return DOGEAsset
 	case ETHChain:
@@ -192,6 +196,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return chaincfg.RegressionNetParams.Bech32HRPSegwit
 		case LTCChain:
 			return ltcchaincfg.RegressionNetParams.Bech32HRPSegwit
+		case DASHChain:
+			return dashchaincfg.RegressionNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.RegressionNetParams.Bech32HRPSegwit
 		}
@@ -214,6 +220,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return chaincfg.TestNet3Params.Bech32HRPSegwit
 		case LTCChain:
 			return ltcchaincfg.TestNet4Params.Bech32HRPSegwit
+		case DASHChain:
+			return dashchaincfg.TestNet3Params.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.TestNet3Params.Bech32HRPSegwit
 		}
@@ -235,6 +243,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return chaincfg.MainNetParams.Bech32HRPSegwit
 		case LTCChain:
 			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
+		case DASHChain:
+			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.MainNetParams.Bech32HRPSegwit
 		}
@@ -256,6 +266,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return chaincfg.MainNetParams.Bech32HRPSegwit
 		case LTCChain:
 			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
+		case DASHChain:
+			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.MainNetParams.Bech32HRPSegwit
 		}

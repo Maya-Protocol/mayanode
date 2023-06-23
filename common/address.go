@@ -16,6 +16,8 @@ import (
 	"github.com/gcash/bchutil"
 	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	"github.com/ltcsuite/ltcutil"
+	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
+	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -88,6 +90,24 @@ func NewAddress(address string) (Address, error) {
 
 	// Check BCH address formats with mocknet
 	_, err = bchutil.DecodeAddress(address, &bchchaincfg.RegressionNetParams)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with mainnet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.MainNetParams)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with testnet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.TestNet3Params)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with mocknet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.RegressionNetParams)
 	if err == nil {
 		return Address(address), nil
 	}
@@ -297,6 +317,23 @@ func (addr Address) IsChain(chain Chain) bool {
 			return true
 		}
 		return false
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
 	case DOGEChain:
 		// Check mainnet other formats
 		_, err := dogutil.DecodeAddress(addr.String(), &dogchaincfg.MainNetParams)
@@ -320,7 +357,7 @@ func (addr Address) IsChain(chain Chain) bool {
 }
 
 func (addr Address) GetChain() Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DOGEChain, BASEChain, GAIAChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, BASEChain, GAIAChain, AVAXChain} {
 		if addr.IsChain(chain) {
 			return chain
 		}
@@ -429,6 +466,22 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 		}
 		// Check mocknet / regression other formats
 		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
+		if err == nil {
+			return MockNet
+		}
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return MainNet
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return TestNet
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
 		if err == nil {
 			return MockNet
 		}

@@ -46,7 +46,7 @@ func (s *ETHKeysignWrapperTestSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	pk, err := common.NewPubKeyFromCrypto(temp)
 	c.Assert(err, IsNil)
-	keyMgr := &tss.MockThorchainKeyManager{}
+	keyMgr := &tss.MockMayachainKeyManager{}
 	ethPrivateKey, err := getETHPrivateKey(privateKey)
 	c.Assert(err, IsNil)
 	c.Assert(ethPrivateKey, NotNil)

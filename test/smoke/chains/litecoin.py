@@ -41,6 +41,7 @@ class MockLitecoin(HttpClient):
         super().__init__(base_url)
 
         select_chain_params("litecoin/regtest")
+        self.wait_for_node()
         self.create_wallet()
         for key in self.private_keys:
             seckey = CBitcoinRegtestKey.from_secret_bytes(

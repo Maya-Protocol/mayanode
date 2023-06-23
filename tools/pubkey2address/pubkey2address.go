@@ -53,6 +53,7 @@ func main() {
 		common.BTCChain,
 		common.ETHChain,
 		common.BASEChain,
+		common.DASHChain,
 	}
 
 	for _, chain := range chains {

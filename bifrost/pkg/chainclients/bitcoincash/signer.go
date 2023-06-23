@@ -345,7 +345,7 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 
 // SignTx builds and signs the outbound transaction. Returns the signed transaction, a
 // serialized checkpoint on error, and an error.
-func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []byte, error) {
+func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []byte, error) {
 	if !tx.Chain.Equals(common.BCHChain) {
 		return nil, nil, errors.New("not BCH chain")
 	}
@@ -435,7 +435,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []b
 		wg.Add(1)
 		go func(i int, amount int64) {
 			defer wg.Done()
-			if err := c.signUTXO(redeemTx, tx, amount, sourceScript, i, thorchainHeight); err != nil {
+			if err := c.signUTXO(redeemTx, tx, amount, sourceScript, i, mayachainHeight); err != nil {
 				if nil == utxoErr {
 					utxoErr = err
 				} else {
@@ -446,7 +446,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []b
 	}
 	wg.Wait()
 	if utxoErr != nil {
-		err = utxo.PostKeysignFailure(c.bridge, tx, c.logger, thorchainHeight, utxoErr)
+		err = utxo.PostKeysignFailure(c.bridge, tx, c.logger, mayachainHeight, utxoErr)
 		return nil, checkpointBytes, fmt.Errorf("fail to sign the message: %w", err)
 	}
 	finalSize := redeemTx.SerializeSize()
@@ -459,7 +459,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []b
 	return signedTx.Bytes(), nil, nil
 }
 
-func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int64, sourceScript []byte, idx int, thorchainHeight int64) error {
+func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int64, sourceScript []byte, idx int, mayachainHeight int64) error {
 	signable := c.ksWrapper.GetSignable(tx.VaultPubKey)
 	sigHashType := txscript.SigHashAll
 	sig, err := txscript.RawTxInECDSASignature(redeemTx, idx, sourceScript, sigHashType, signable, amount)
@@ -471,13 +471,13 @@ func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int6
 				return fmt.Errorf("fail to sign UTXO: %w", err)
 			}
 
-			// key sign error forward the keysign blame to thorchain
-			txID, err := c.bridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
+			// key sign error forward the keysign blame to mayachain
+			txID, err := c.bridge.PostKeysignFailure(keysignError.Blame, mayachainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 			if err != nil {
-				c.logger.Error().Err(err).Msg("fail to post keysign failure to thorchain")
+				c.logger.Error().Err(err).Msg("fail to post keysign failure to mayachain")
 				return fmt.Errorf("fail to post keysign failure to BASEChain: %w", err)
 			}
-			c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to thorchain")
+			c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to mayachain")
 		}
 		return fmt.Errorf("fail to get witness: %w", err)
 	}

@@ -5,6 +5,7 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/avalanche"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
@@ -93,6 +94,14 @@ func LoadChains(thorKeys *mayaclient.Keys,
 				continue
 			}
 			chains[common.THORChain] = thor
+		case common.DASHChain:
+			dashClient, err := dash.NewClient(thorKeys, chain, server, mayachainBridge, m)
+			if err != nil {
+				logger.Fatal().Err(err).Str("chain_id", chain.ChainID.String()).Msg("fail to load chain")
+				continue
+			}
+			pubKeyValidator.RegisterCallback(dashClient.RegisterPublicKey)
+			chains[common.DASHChain] = dashClient
 		case common.AVAXChain:
 			avax, err := avalanche.NewAvalancheClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 			if err != nil {

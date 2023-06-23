@@ -21,6 +21,7 @@ from chains.aliases import get_alias, get_alias_address, get_aliases
 from chains.bitcoin import Bitcoin
 from chains.litecoin import Litecoin
 from chains.dogecoin import Dogecoin
+from chains.dash import Dash
 from chains.gaia import Gaia
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
@@ -125,7 +126,7 @@ class MayachainClient(HttpClient):
             ]:
                 continue
             if event["type"] == "rewards" and event["attributes"][0]["value"] == 'MA==':
-              continue
+                continue
             self.decode_event(event)
             event = Event(event["type"], event["attributes"], block_height)
             self.events.append(event)
@@ -217,11 +218,13 @@ class MayachainState:
         self.bch_estimate_size = 269
         self.ltc_estimate_size = 188
         self.doge_estimate_size = 269
+        self.dash_estimate_size = 304
         self.gaia_estimate_size = 1
         self.btc_tx_rate = 0
         self.bch_tx_rate = 0
         self.ltc_tx_rate = 0
         self.doge_tx_rate = 0
+        self.dash_tx_rate = 0
         self.gaia_tx_rate = 0
 
     def set_btc_tx_rate(self, tx_rate):
@@ -247,6 +250,12 @@ class MayachainState:
         Set median DOGE tx rate , used to calculate gas
         """
         self.doge_tx_rate = tx_rate
+
+    def set_dash_tx_rate(self, tx_rate):
+        """
+        Set median DASH tx rate , used to calculate gas
+        """
+        self.dash_tx_rate = tx_rate
 
     def set_gaia_tx_rate(self, tx_rate):
         """
@@ -291,7 +300,8 @@ class MayachainState:
 
                     # Generate pool event with new status
                     event = Event(
-                        "pool", [{"pool": pool.asset}, {"pool_status": pool.status}]
+                        "pool", [{"pool": pool.asset}, {
+                            "pool_status": pool.status}]
                     )
                     self.events.append(event)
 
@@ -318,6 +328,7 @@ class MayachainState:
                 or tx.gas[0].asset.is_bch()
                 or tx.gas[0].asset.is_ltc()
                 or tx.gas[0].asset.is_doge()
+                or tx.gas[0].asset.is_dash()
             ):
                 gases = tx.max_gas
 
@@ -365,6 +376,8 @@ class MayachainState:
             return Litecoin.coin
         if chain == "DOGE":
             return Dogecoin.coin
+        if chain == "DASH":
+            return Dash.coin
         if chain == "GAIA":
             return Gaia.coin
         if chain == "ETH":
@@ -390,6 +403,8 @@ class MayachainState:
             amount = int(self.ltc_tx_rate * 3 / 2) * self.ltc_estimate_size
         if chain == "DOGE":
             amount = int(self.doge_tx_rate * 3 / 2) * self.doge_estimate_size
+        if chain == "DASH":
+            amount = int(self.dash_tx_rate * 3 / 2) * self.dash_estimate_size
         if chain == "GAIA":
             amount = int(self.gaia_tx_rate * 3 / 2) * self.gaia_estimate_size
             amount = int(amount / 100) * 100  # round GAIA to 6 digits max
@@ -469,14 +484,15 @@ class MayachainState:
                             asset_fee = pool.get_cacao_in_asset(cacao_fee)
                         if coin.amount <= asset_fee:
                             asset_fee = coin.amount
-                        cacao_fee = pool.get_cacao_disbursement_for_asset_add(asset_fee)
+                        cacao_fee = pool.get_cacao_disbursement_for_asset_add(
+                            asset_fee)
                         if cacao_fee > pool.cacao_balance:
                             cacao_fee = pool.cacao_balance
                         pool.sub(cacao_fee, 0)
                         if coin.asset.is_synth:
-                          pool.synth_balance -= asset_fee
+                            pool.synth_balance -= asset_fee
                         else:
-                          pool.add(0, asset_fee)
+                            pool.add(0, asset_fee)
                         self.set_pool(pool)
 
                         coin.amount -= asset_fee
@@ -520,11 +536,22 @@ class MayachainState:
                             else:
                                 tx.gas = tx.max_gas
 
+                        if coin.asset.is_dash() and not coin.asset.is_synth_asset() and not asset_fee == 0:
+                            tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
+                            gap = int(asset_fee / 2) - self.dash_estimate_size * int(
+                                self.dash_tx_rate * 3 / 2
+                            )
+                            if gap > 0:
+                                coin.amount += gap
+                            else:
+                                tx.gas = tx.max_gas
+
                         if coin.asset.is_gaia() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             asset_fee = int(asset_fee / 100) * 100
                             tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
 
-                            tx.max_gas[0].amount = int(tx.max_gas[0].amount / 100) * 100
+                            tx.max_gas[0].amount = int(
+                                tx.max_gas[0].amount / 100) * 100
                             gap = int(asset_fee / 2) - self.gaia_estimate_size * int(
                                 self.gaia_tx_rate * 3 / 2
                             )
@@ -536,7 +563,8 @@ class MayachainState:
 
                         if coin.asset.get_chain() == "ETH" and not asset_fee == 0:
                             if coin.asset.is_eth():
-                                tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
+                                tx.max_gas = [
+                                    Coin(coin.asset, int(asset_fee / 2))]
 
                             elif coin.asset.is_erc():
                                 fee_in_gas_asset = self.get_asset_fee(tx.chain)
@@ -546,16 +574,16 @@ class MayachainState:
                                 ]
 
                         if (cacao_fee > 0 or asset_fee > 0):
-                          # add fee event
-                          event = Event(
-                              "fee",
-                              [
-                                  {"tx_id": in_tx.id},
-                                  {"coins": f"{asset_fee} {coin.asset}"},
-                                  {"pool_deduct": cacao_fee},
-                              ],
-                          )
-                          self.events.append(event)
+                            # add fee event
+                            event = Event(
+                                "fee",
+                                [
+                                    {"tx_id": in_tx.id},
+                                    {"coins": f"{asset_fee} {coin.asset}"},
+                                    {"pool_deduct": cacao_fee},
+                                ],
+                            )
+                            self.events.append(event)
                     if coin.amount > 0:
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
@@ -594,7 +622,7 @@ class MayachainState:
         """
         if self.reserve == 0:
             return
-            
+
         total_bonded = self._total_bonded()
 
         # get the total provided liquidity
@@ -614,12 +642,12 @@ class MayachainState:
         ten_perc_liquidity = round_bankers(ten_perc_liquidity, 0.5)
         rewards_liquidity = self._total_liquidity() - int(ten_perc_liquidity * 2)
         if xD <= 0.75:
-          bond_reward = rewards_liquidity
+            bond_reward = rewards_liquidity
         else:
-          yD = 1 / xD
-          partD = yD * 4
-          bond_reward = partD * rewards_liquidity
-        
+            yD = 1 / xD
+            partD = yD * 4
+            bond_reward = partD * rewards_liquidity
+
         # calculate if we need to move liquidity from the pools to the bonders,
         # or move bond rewards to the pools
         pool_reward = 0
@@ -644,7 +672,8 @@ class MayachainState:
             # TODO: subtract any remaining gas, from the pool rewards
             if self._total_liquidity() > 0:
                 for key, value in self.liquidity.items():
-                    share = get_share(value, self._total_liquidity(), pool_reward)
+                    share = get_share(
+                        value, self._total_liquidity(), pool_reward)
                     pool = self.get_pool(key)
                     pool.cacao_balance += share
                     self.set_pool(pool)
@@ -716,7 +745,7 @@ class MayachainState:
             out_txs = self.handle_fee(tx, out_txs, code)
             if len(out_txs):
                 self.events.append(event)
-        
+
         return out_txs
 
     def generate_scheduled_outbound_events(self, in_tx, evt, outbound):
@@ -749,7 +778,8 @@ class MayachainState:
         Generate outbound events for txs
         """
         for tx in txs:
-            event = Event("outbound", [{"in_tx_id": in_tx.id}, *tx.get_attributes()])
+            event = Event(
+                "outbound", [{"in_tx_id": in_tx.id}, *tx.get_attributes()])
             self.events.append(event)
 
     def order_outbound_txs(self, txs):
@@ -961,7 +991,8 @@ class MayachainState:
 
         if pool.lp_units > 0 and len(pool.liquidity_providers) == 1 and pool.asset != "BTC.BTC":
             self.events.append(
-                Event("pool", [{"pool": pool.asset}, {"pool_status": "Available"}])
+                Event("pool", [{"pool": pool.asset},
+                      {"pool_status": "Available"}])
             )
         # generate event for liquidity provision transaction
         event = Event(
@@ -1051,6 +1082,8 @@ class MayachainState:
         self.bch_estimate_size = 417
         self.ltc_estimate_size = 255
         self.doge_estimate_size = 417
+        self.dash_estimate_size = 451
+
         if (pool.lp_units == 0 and pool.synth_units() == 0) or (pool.asset.is_btc() and pool.lp_units == INIT_BTC_LP_UNITS):
             self.btc_estimate_size = 188
         if pool.lp_units == 0 and pool.synth_units() == 0 and pool.synth_balance == 0:
@@ -1114,6 +1147,19 @@ class MayachainState:
                 emit_asset -= dynamic_fee
                 estimate_gas_asset = (
                     int(self.doge_tx_rate * 3 / 2) * self.doge_estimate_size
+                )
+                gas = Coin(gas.asset, estimate_gas_asset)
+                outbound_asset_amt -= int(estimate_gas_asset)
+                pool.asset_balance += dynamic_fee
+                asset_amt -= dynamic_fee
+            elif pool.asset.is_dash():
+                # the last withdraw tx , it need to spend everything
+                # usually it is only 1 UTXO left
+                self.dash_estimate_size = 304
+                # left enough gas asset otherwise it will get into negative
+                emit_asset -= dynamic_fee
+                estimate_gas_asset = (
+                    int(self.dash_tx_rate * 3 / 2) * self.dash_estimate_size
                 )
                 gas = Coin(gas.asset, estimate_gas_asset)
                 outbound_asset_amt -= int(estimate_gas_asset)
@@ -1318,7 +1364,8 @@ class MayachainState:
             swap_events.append(event)
 
             swap_events.append(
-                Event("outbound", [{"in_tx_id": in_tx.id}, *out_tx.get_attributes()])
+                Event("outbound", [{"in_tx_id": in_tx.id},
+                      *out_tx.get_attributes()])
             )
 
             # and we remove the gas on in_tx for the next event so we don't
@@ -1381,7 +1428,8 @@ class MayachainState:
             if target.is_synth:
                 from_address = get_alias_address(target.get_chain(), "SYNTH")
             else:
-                from_address = get_alias_address(target.get_chain(), from_alias)
+                from_address = get_alias_address(
+                    target.get_chain(), from_alias)
 
         out_txs = [
             Transaction(
@@ -1541,7 +1589,8 @@ class Event(Jsonable):
         return f"Event {self.type} | {attrs}"
 
     def __hash__(self):
-        attrs = deepcopy(sorted(self.attributes, key=lambda x: sorted(x.items())))
+        attrs = deepcopy(
+            sorted(self.attributes, key=lambda x: sorted(x.items())))
         for attr in attrs:
             for key, value in attr.items():
                 if value is not None:
@@ -1728,8 +1777,10 @@ class Pool(Jsonable):
         self.add(cacao_amt, asset_amt)
         self.lp_units += units
         lp.units += units
-        lp.cacao_deposit_value += get_share(units, self.lp_units, self.cacao_balance)
-        lp.asset_deposit_value += get_share(units, self.lp_units, self.asset_balance)
+        lp.cacao_deposit_value += get_share(units,
+                                            self.lp_units, self.cacao_balance)
+        lp.asset_deposit_value += get_share(units,
+                                            self.lp_units, self.asset_balance)
         self.set_liquidity_provider(lp)
         return units, cacao_amt, asset_amt, lp.pending_tx
 
@@ -1738,7 +1789,8 @@ class Pool(Jsonable):
         Withdraw from an address with given withdraw basis points
         """
         if withdraw_basis_points > 10000 or withdraw_basis_points < 0:
-            raise Exception("withdraw basis points should be between 0 - 10,000")
+            raise Exception(
+                "withdraw basis points should be between 0 - 10,000")
 
         lp = self.get_liquidity_provider(address)
         units, cacao_amt, asset_amt = self._calc_withdraw_units(
@@ -1748,8 +1800,10 @@ class Pool(Jsonable):
         if self.asset.chain == Gaia.chain:
             asset_amt = int(asset_amt / 100) * 100
         lp.units -= units
-        lp.cacao_deposit_value -= get_share(units, self.lp_units, self.cacao_balance)
-        lp.asset_deposit_value -= get_share(units, self.lp_units, self.asset_balance)
+        lp.cacao_deposit_value -= get_share(units,
+                                            self.lp_units, self.cacao_balance)
+        lp.asset_deposit_value -= get_share(units,
+                                            self.lp_units, self.asset_balance)
         self.set_liquidity_provider(lp)
         self.lp_units -= units
         self.sub(cacao_amt, asset_amt)
@@ -1782,7 +1836,8 @@ class Pool(Jsonable):
         Returns liquidity provider units, cacao amount, asset amount
         """
         units_to_claim = get_share(withdraw_basis_points, 10000, lp_units)
-        withdraw_cacao = get_share(units_to_claim, self.pool_units(), self.cacao_balance)
+        withdraw_cacao = get_share(
+            units_to_claim, self.pool_units(), self.cacao_balance)
         withdraw_asset = get_share(
             units_to_claim, self.pool_units(), self.asset_balance
         )

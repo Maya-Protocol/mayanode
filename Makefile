@@ -34,7 +34,7 @@ all: lint install
 
 # ------------------------------ Generate ------------------------------
 
-SMOKE_PROTO_DIR=test/smoke/thornode_proto
+SMOKE_PROTO_DIR=test/smoke/mayanode_proto
 
 protob:
 	@./scripts/protocgen.sh
@@ -159,8 +159,7 @@ smoke-unit-test:
 		sh -c 'python -m unittest tests/test_*'
 
 smoke-build-image:
-	@docker pull registry.gitlab.com/mayachain/mayanode:smoke || true
-	@docker buildx build --cache-from registry.gitlab.com/mayachain/mayanode:smoke \
+	@docker buildx build \
 		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/mayanode:smoke \
 		./test/smoke
 

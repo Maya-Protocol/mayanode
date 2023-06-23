@@ -125,6 +125,7 @@ services:
       - binance
       - bitcoin
       - bitcoin-cash
+      - dash
       - dogecoin
       - ethereum
       - litecoin
@@ -138,6 +139,7 @@ services:
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DOGE_HOST: ${DOGE_HOST:-dogecoin:18332}
+      DASH_HOST: ${DASH_HOST:-dash:19898}
       BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
@@ -173,7 +175,7 @@ services:
     image: registry.gitlab.com/mayachain/midgard:develop
     restart: unless-stopped
     environment:
-      MIDGARD_THORCHAIN_THOR_NODE_URL: http://mayanode:1317/thorchain
+      MIDGARD_THORCHAIN_THOR_NODE_URL: http://mayanode:1317/mayachain
       MIDGARD_THORCHAIN_TENDERMINT_URL: http://mayanode:26657/websocket
       MIDGARD_TIMESCALE_HOST: midgard-db
       MIDGARD_THORCHAIN_LAST_CHAIN_BACKOFF: ${THOR_BLOCK_TIME:-5s}
@@ -428,7 +430,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-24.0.1
+    image: registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-24.1
     restart: unless-stopped
     environment:
       BLOCK_TIME: ${BLOCK_TIME:-1}
@@ -466,6 +468,20 @@ services:
       BLOCK_TIME: ${BLOCK_TIME:-1}
     ports:
       - 18332:18332
+    entrypoint: "/scripts/entrypoint-mock.sh"
+
+  # ------------------------------ dash ------------------------------
+
+  dash:
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
+    restart: unless-stopped
+    environment:
+      BLOCK_TIME: ${BLOCK_TIME:-1}
+    ports:
+      - 19898:19898
     entrypoint: "/scripts/entrypoint-mock.sh"
 
   # ------------------------------ ethereum ------------------------------

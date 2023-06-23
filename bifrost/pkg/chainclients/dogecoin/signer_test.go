@@ -313,7 +313,7 @@ func (s *DogecoinSignerSuite) TestSignTxWithTSS(c *C) {
 		OutHash: "",
 	}
 
-	thorKeyManager := &tss.MockThorchainKeyManager{}
+	thorKeyManager := &tss.MockMayachainKeyManager{}
 	s.client.ksWrapper, err = NewKeySignWrapper(s.client.privateKey, thorKeyManager)
 	txHash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
 	c.Assert(err, IsNil)

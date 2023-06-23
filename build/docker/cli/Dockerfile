@@ -2,6 +2,7 @@ FROM registry.gitlab.com/thorchain/devops/node-launcher:bitcoin-daemon-22.0 as b
 FROM registry.gitlab.com/thorchain/devops/node-launcher:bitcoin-cash-daemon-24.0.0 as bitcoin-cash
 FROM registry.gitlab.com/thorchain/devops/node-launcher:dogecoin-daemon-1.14.5 as dogecoin
 FROM registry.gitlab.com/thorchain/devops/node-launcher:litecoin-daemon-0.18.1 as litecoin
+FROM registry.gitlab.com/thorchain/devops/node-launcher:dash-daemon-0.17.0.3 as dash
 
 FROM golang:1.20 AS build
 
@@ -17,6 +18,7 @@ COPY --from=bitcoin /usr/local/bin/bitcoin-cli /usr/local/bin/bitcoin-cli
 COPY --from=bitcoin-cash /usr/local/bin/bitcoin-cli /usr/local/bin/bitcoin-cash-cli
 COPY --from=dogecoin /usr/local/bin/dogecoin-cli /usr/local/bin/dogecoin-cli
 COPY --from=litecoin /usr/local/bin/litecoin-cli /usr/local/bin/litecoin-cli
+COPY --from=dash /usr/local/bin/dash-cli /usr/local/bin/dash-cli
 
 WORKDIR /app
 COPY go.mod go.sum ./

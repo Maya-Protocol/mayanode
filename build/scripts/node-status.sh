@@ -28,6 +28,7 @@ BITCOIN_ENDPOINT="${BTC_HOST:-bitcoin-daemon:${BITCOIN_DAEMON_SERVICE_PORT_RPC:-
 LITECOIN_ENDPOINT="${LTC_HOST:-litecoin-daemon:${LITECOIN_DAEMON_SERVICE_PORT_RPC:-9332}}"
 BITCOIN_CASH_ENDPOINT="${BCH_HOST:-bitcoin-cash-daemon:${BITCOIN_CASH_DAEMON_SERVICE_PORT_RPC:-8332}}"
 DOGECOIN_ENDPOINT="${DOGE_HOST:-dogecoin-daemon:${DOGECOIN_DAEMON_SERVICE_PORT_RPC:-22555}}"
+DASH_ENDPOINT="${DASH_HOST:-dash-daemon:${DASH_DAEMON_SERVICE_PORT_RPC:-9998}}"
 ETHEREUM_ENDPOINT="${ETH_HOST:-http://ethereum-daemon:${ETHEREUM_DAEMON_SERVICE_PORT_RPC:-8545}}"
 ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
 GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
@@ -118,6 +119,15 @@ if [ "$VALIDATOR" = "true" ]; then
     DOGE_SYNC_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.blocks")
     DOGE_PROGRESS=$(echo "$DOGE_RESULT" | jq -r ".result.verificationprogress")
     DOGE_PROGRESS=$(calc_progress "$DOGE_SYNC_HEIGHT" "$DOGE_HEIGHT" "$DOGE_PROGRESS")
+  fi
+
+  # calculate DASH chain sync progress
+  if [ -z "$DASH_DISABLED" ]; then
+    DASH_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$DASH_ENDPOINT")
+    DASH_HEIGHT=$(echo "$DASH_RESULT" | jq -r ".result.headers")
+    DASH_SYNC_HEIGHT=$(echo "$DASH_RESULT" | jq -r ".result.blocks")
+    DASH_PROGRESS=$(echo "$DASH_RESULT" | jq -r ".result.verificationprogress")
+    DASH_PROGRESS=$(calc_progress "$DASH_SYNC_HEIGHT" "$DASH_HEIGHT" "$DASH_PROGRESS")
   fi
 
   # calculate Gaia chain sync progress
@@ -211,6 +221,8 @@ BCH_HEIGHT=${BCH_HEIGHT:=0}
 BCH_SYNC_HEIGHT=${BCH_SYNC_HEIGHT:=0}
 DOGE_HEIGHT=${DOGE_HEIGHT:=0}
 DOGE_SYNC_HEIGHT=${DOGE_SYNC_HEIGHT:=0}
+DASH_HEIGHT=${DASH_HEIGHT:=0}
+DASH_SYNC_HEIGHT=${DASH_SYNC_HEIGHT:=0}
 GAIA_HEIGHT=${GAIA_HEIGHT:=0}
 GAIA_SYNC_HEIGHT=${GAIA_SYNC_HEIGHT:=0}
 
@@ -232,6 +244,9 @@ if [ "$VALIDATOR" = "true" ] && [ -z "$BCH_DISABLED" ]; then
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$DOGE_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" DOGE "$DOGE_PROGRESS" "$(format_int $((DOGE_SYNC_HEIGHT - DOGE_HEIGHT)))" "$(format_int "$DOGE_HEIGHT")"
+fi
+if [ "$VALIDATOR" = "true" ] && [ -z "$DASH_DISABLED" ]; then
+  printf "%-10s %-10s %-14s %-10s\n" DASH "$DASH_PROGRESS" "$(format_int $((DASH_SYNC_HEIGHT - DASH_HEIGHT)))" "$(format_int "$DASH_HEIGHT")"
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$GAIA_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" GAIA "$GAIA_PROGRESS" "$(format_int $((GAIA_SYNC_HEIGHT - GAIA_HEIGHT)))" "$(format_int "$GAIA_HEIGHT")"
