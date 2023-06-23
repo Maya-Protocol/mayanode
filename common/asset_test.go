@@ -50,6 +50,15 @@ func (s AssetSuite) TestAsset(c *C) {
 	asset, err = NewAsset("ETH.CACAO-0x3155ba85d5f96b2d030a4966af206230e46849cb")
 	c.Assert(err, IsNil)
 
+	// DASH test
+	asset, err = NewAsset("dash.dash")
+	c.Assert(err, IsNil)
+	c.Check(asset.Chain.Equals(DASHChain), Equals, true)
+	c.Check(asset.Equals(DASHAsset), Equals, true)
+	c.Check(asset.IsBase(), Equals, false)
+	c.Check(asset.IsEmpty(), Equals, false)
+	c.Check(asset.String(), Equals, "DASH.DASH")
+
 	// DOGE test
 	asset, err = NewAsset("doge.doge")
 	c.Assert(err, IsNil)

@@ -178,6 +178,9 @@ var (
 	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
 	GetRandomLTCAddress            = types.GetRandomLTCAddress
+	GetRandomBCHAddress            = types.GetRandomBCHAddress
+	GetRandomDASHAddress           = types.GetRandomDASHAddress
+	GetRandomDOGEAddress           = types.GetRandomDOGEAddress
 	GetRandomTxHash                = types.GetRandomTxHash
 	GetRandomBech32Addr            = types.GetRandomBech32Addr
 	GetRandomBech32ConsensusPubKey = types.GetRandomBech32ConsensusPubKey

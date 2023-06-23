@@ -19,10 +19,10 @@ CHAIN_ID=${CHAIN_ID:=thorchain}
 
 # this is required as it need to run thornode init, otherwise tendermint related command doesn't work
 if [ "$SEED" = "$(hostname)" ]; then
-  if [ ! -f ~/.mayanode/config/priv_validator_key.json ]; then
+  if [ ! -f ~/.thornode/config/priv_validator_key.json ]; then
     init_chain
     # remove the original generate genesis file, as below will init chain again
-    rm -rf ~/.mayanode/config/genesis.json
+    rm -rf ~/.thornode/config/genesis.json
   fi
 fi
 
@@ -35,7 +35,7 @@ VERSION=$(fetch_version)
 
 if [ "$SEED" = "$(hostname)" ]; then
   echo "Setting THORNode as genesis"
-  if [ ! -f ~/.mayanode/config/genesis.json ]; then
+  if [ ! -f ~/.thornode/config/genesis.json ]; then
     # add ourselves to the genesis state
     NODE_IP_ADDRESS=${EXTERNAL_IP:=$(curl -s http://whatismyip.akamai.com)}
 
@@ -88,14 +88,14 @@ if [ "$SEED" = "$(hostname)" ]; then
     fi
 
     echo "Genesis content"
-    cat ~/.mayanode/config/genesis.json
+    cat ~/.thornode/config/genesis.json
     thornode validate-genesis --trace
   fi
 fi
 
 # setup peer connection, typically only used for some mocknet configurations
 if [ "$SEED" != "$(hostname)" ]; then
-  if [ ! -f ~/.mayanode/config/genesis.json ]; then
+  if [ ! -f ~/.thornode/config/genesis.json ]; then
     echo "Setting THORNode as peer not genesis"
 
     init_chain "$NODE_ADDRESS"
@@ -103,7 +103,7 @@ if [ "$SEED" != "$(hostname)" ]; then
     echo "NODE ID: $NODE_ID"
     export THOR_TENDERMINT_P2P_PERSISTENT_PEERS="$NODE_ID@$SEED:$PORT_P2P"
 
-    cat ~/.mayanode/config/genesis.json
+    cat ~/.thornode/config/genesis.json
   fi
 fi
 

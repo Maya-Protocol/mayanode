@@ -419,7 +419,7 @@ func (c *Client) processReorg(block *btcjson.GetBlockVerboseTxResult) ([]types.T
 // it will read through all the block meta data from local storage , and go through all the UTXOs.
 // For each UTXO , it will send a RPC request to bitcoin chain , double check whether the TX exist or not
 // if the tx still exist , then it is all good, if a transaction previous we detected , however doesn't exist anymore , that means
-// the transaction had been removed from chain,  chain client should report to thorchain
+// the transaction had been removed from chain,  chain client should report to mayachain
 func (c *Client) reConfirmTx() ([]int64, error) {
 	blockMetas, err := c.temporalStorage.GetBlockMetas()
 	if err != nil {
@@ -1195,7 +1195,7 @@ func (c *Client) GetConfirmationCount(txIn types.TxIn) int64 {
 	return confirm
 }
 
-// ConfirmationCountReady will be called by observer before send the txIn to thorchain
+// ConfirmationCountReady will be called by observer before send the txIn to mayachain
 // confirmation counting is on block level , refer to https://medium.com/coinmonks/1confvalue-a-simple-pow-confirmation-rule-of-thumb-a8d9c6c483dd for detail
 func (c *Client) ConfirmationCountReady(txIn types.TxIn) bool {
 	if len(txIn.TxArray) == 0 {

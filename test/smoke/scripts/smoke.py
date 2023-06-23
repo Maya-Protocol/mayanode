@@ -14,6 +14,7 @@ from chains.bitcoin import Bitcoin, MockBitcoin
 from chains.litecoin import Litecoin, MockLitecoin
 from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
 from chains.dogecoin import Dogecoin, MockDogecoin
+from chains.dash import Dash, MockDash
 from chains.ethereum import Ethereum, MockEthereum
 from chains.mayachain import Mayachain, MockMayachain
 from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
@@ -28,6 +29,7 @@ logging.basicConfig(
 )
 
 CACAO = get_cacao_asset()
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -60,6 +62,11 @@ def main():
         "--dogecoin",
         default="http://mayachain:password@localhost:18332",
         help="Regtest dogecoin server",
+    )
+    parser.add_argument(
+        "--dash",
+        default="http://mayachain:password@localhost:19898",
+        help="Regtest dash server",
     )
     parser.add_argument(
         "--ethereum",
@@ -120,6 +127,7 @@ def main():
         args.bitcoin_cash,
         args.litecoin,
         args.dogecoin,
+        args.dash,
         args.ethereum,
         args.mayachain,
         health,
@@ -149,6 +157,7 @@ class Smoker:
         bch,
         ltc,
         doge,
+        dash,
         eth,
         maya,
         health,
@@ -166,6 +175,7 @@ class Smoker:
         self.bitcoin_cash = BitcoinCash()
         self.litecoin = Litecoin()
         self.dogecoin = Dogecoin()
+        self.dash = Dash()
         self.ethereum = Ethereum()
         self.mayachain = Mayachain()
         self.mayachain_state = MayachainState()
@@ -211,6 +221,11 @@ class Smoker:
         self.mock_dogecoin = MockDogecoin(doge)
         dogecoin_address = MockDogecoin.get_address_from_pubkey(raw_pubkey)
         self.mock_dogecoin.set_vault_address(dogecoin_address)
+
+        # setup dash
+        self.mock_dash = MockDash(dash)
+        dash_address = MockDash.get_address_from_pubkey(raw_pubkey)
+        self.mock_dash.set_vault_address(dash_address)
 
         # setup ethereum
         self.mock_ethereum = MockEthereum(eth)
@@ -387,6 +402,8 @@ class Smoker:
             return self.mock_litecoin.transfer(txn)
         if txn.chain == Dogecoin.chain:
             return self.mock_dogecoin.transfer(txn)
+        if txn.chain == Dash.chain:
+            return self.mock_dash.transfer(txn)
         if txn.chain == Ethereum.chain:
             return self.mock_ethereum.transfer(txn)
         if txn.chain == Gaia.chain:
@@ -410,6 +427,8 @@ class Smoker:
             return self.litecoin.transfer(txn)
         if txn.chain == Dogecoin.chain:
             return self.dogecoin.transfer(txn)
+        if txn.chain == Dash.chain:
+            return self.dash.transfer(txn)
         if txn.chain == Ethereum.chain:
             tx_copy = deepcopy(txn)
             return self.ethereum.transfer(tx_copy)
@@ -425,6 +444,7 @@ class Smoker:
         bch = self.mock_bitcoin_cash.block_stats
         ltc = self.mock_litecoin.block_stats
         doge = self.mock_dogecoin.block_stats
+        dash = self.mock_dash.block_stats
         gaia = self.mock_gaia.block_stats
         fees = {
             "BNB": self.mock_binance.singleton_gas,
@@ -434,12 +454,14 @@ class Smoker:
             "BCH": bch["tx_size"] * bch["tx_rate"],
             "DOGE": doge["tx_size"] * doge["tx_rate"],
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
+            "DASH": dash["tx_size"] * dash["tx_rate"],
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
         self.mayachain_state.set_bch_tx_rate(bch["tx_rate"])
         self.mayachain_state.set_ltc_tx_rate(ltc["tx_rate"])
         self.mayachain_state.set_doge_tx_rate(doge["tx_rate"])
+        self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
         self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
 
     def sim_trigger_tx(self, txn):
@@ -629,7 +651,7 @@ class Smoker:
             if txn.memo == "SEED":
                 continue
             elif txn.memo == "ADD":
-              self.readyToCheckHealth = True
+                self.readyToCheckHealth = True
 
             outbounds, block_height, events, sim_events = self.sim_catch_up(
                 txn)
@@ -647,6 +669,7 @@ class Smoker:
                              self.bitcoin_reorg)
             self.check_chain(self.litecoin, self.mock_litecoin,
                              self.bitcoin_reorg)
+            self.check_chain(self.dash, self.mock_dash, self.bitcoin_reorg)
             self.check_chain(self.dogecoin, self.mock_dogecoin,
                              self.bitcoin_reorg)
             self.check_chain(
@@ -658,7 +681,7 @@ class Smoker:
                 self.check_chain(self.mayachain, self.mock_mayachain, None)
 
             if self.readyToCheckHealth:
-              self.run_health()
+                self.run_health()
 
             self.log_result(txn, outbounds)
 

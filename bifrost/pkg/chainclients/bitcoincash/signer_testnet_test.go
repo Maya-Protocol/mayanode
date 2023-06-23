@@ -20,14 +20,14 @@ func (s *BitcoinCashSignerSuite) TestGetChainCfg(c *C) {
 }
 
 func (s *BitcoinCashSignerSuite) TestSignTxWithTSS(c *C) {
-	pubkey, err := common.NewPubKey("tthorpub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp5rql6vn")
+	pubkey, err := common.NewPubKey("tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q")
 	c.Assert(err, IsNil)
 	addr, err := pubkey.GetAddress(common.BCHChain)
 	c.Assert(err, IsNil)
 	txOutItem := stypes.TxOutItem{
 		Chain:       common.BCHChain,
 		ToAddress:   addr,
-		VaultPubKey: "tthorpub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp5rql6vn",
+		VaultPubKey: "tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q",
 		Coins: common.Coins{
 			common.NewCoin(common.BCHAsset, cosmos.NewUint(10)),
 		},
@@ -37,7 +37,7 @@ func (s *BitcoinCashSignerSuite) TestSignTxWithTSS(c *C) {
 		InHash:  "",
 		OutHash: "",
 	}
-	thorKeyManager := &tss.MockThorchainKeyManager{}
+	thorKeyManager := &tss.MockMayachainKeyManager{}
 	s.client.ksWrapper, err = NewKeySignWrapper(s.client.privateKey, thorKeyManager)
 	txHash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
 	c.Assert(err, IsNil)

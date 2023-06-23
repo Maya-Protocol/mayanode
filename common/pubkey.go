@@ -6,6 +6,9 @@ import (
 	"sort"
 	"strings"
 
+	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
+	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
+
 	secp256k1 "github.com/btcsuite/btcd/btcec"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
@@ -151,6 +154,25 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		addr, err := ltcutil.NewAddressWitnessPubKeyHash(pk.Address().Bytes(), net)
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
+		}
+		return NewAddress(addr.String())
+	case DASHChain:
+		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
+		if err != nil {
+			return NoAddress, err
+		}
+		var net *dashchaincfg.Params
+		switch chainNetwork {
+		case MockNet:
+			net = &dashchaincfg.RegressionNetParams
+		case TestNet:
+			net = &dashchaincfg.TestNet3Params
+		case MainNet, StageNet:
+			net = &dashchaincfg.MainNetParams
+		}
+		addr, err := dashutil.NewAddressPubKeyHash(pk.Address().Bytes(), net)
+		if err != nil {
+			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
 		return NewAddress(addr.String())
 	case DOGEChain:

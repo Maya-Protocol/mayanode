@@ -190,6 +190,18 @@ func Init() {
 		"DOGE_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.DASH.rpc_host",
+		"DASH_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.DASH.block_scanner.rpc_host",
+		"DASH_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.DASH.block_scanner.start_block_height",
+		"DASH_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.rpc_host",
 		"GAIA_HOST",
 	))
@@ -278,6 +290,7 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.BCH.disabled", "BCH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.DOGE.disabled", "DOGE_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.DASH.disabled", "DASH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.LTC.disabled", "LTC_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ETH.block_scanner.suggested_fee_version", "ETH_SUGGESTED_FEE_VERSION"))

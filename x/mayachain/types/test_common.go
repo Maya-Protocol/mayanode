@@ -181,6 +181,12 @@ func GetRandomLTCAddress() common.Address {
 	return addr
 }
 
+func GetRandomDASHAddress() common.Address {
+	pubKey := GetRandomPubKey()
+	addr, _ := pubKey.GetAddress(common.DASHChain)
+	return addr
+}
+
 func GetRandomDOGEAddress() common.Address {
 	pubKey := GetRandomPubKey()
 	addr, _ := pubKey.GetAddress(common.DOGEChain)

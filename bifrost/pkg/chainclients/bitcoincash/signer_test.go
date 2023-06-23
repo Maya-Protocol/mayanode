@@ -22,7 +22,7 @@ import (
 	"github.com/gcash/bchd/chaincfg"
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/storage"
-	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
+	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
@@ -65,7 +65,7 @@ func (s *BitcoinCashSignerSuite) SetUpTest(c *C) {
 		DisableTLS:  true,
 		HTTPostMode: true,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight: 1, // avoids querying thorchain for block height
+			StartBlockHeight: 1, // avoids querying mayachain for block height
 		},
 	}
 	ns := strconv.Itoa(time.Now().Nanosecond())
@@ -75,7 +75,7 @@ func (s *BitcoinCashSignerSuite) SetUpTest(c *C) {
 
 	thordir := filepath.Join(os.TempDir(), ns, ".thorcli")
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       "localhost",
 		SignerName:      bob,
 		SignerPasswd:    password,
@@ -83,12 +83,12 @@ func (s *BitcoinCashSignerSuite) SetUpTest(c *C) {
 	}
 
 	s.server = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		if req.RequestURI == "/thorchain/vaults/tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q/signers" { // nolint
+		if req.RequestURI == "/mayachain/vaults/tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q/signers" { // nolint
 			_, err := rw.Write([]byte("[]"))
 			c.Assert(err, IsNil)
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/vaults") && strings.HasSuffix(req.RequestURI, "/signers") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/vaults") && strings.HasSuffix(req.RequestURI, "/signers") {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/tss/keysign_party.json")
-		} else if req.RequestURI == "/thorchain/version" {
+		} else if req.RequestURI == "/mayachain/version" {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/version/version.json")
 		} else {
 			r := struct {
@@ -313,7 +313,7 @@ func (s *BitcoinCashSignerSuite) TestSignTxWithTSS(c *C) {
 		InHash:  "",
 		OutHash: "",
 	}
-	thorKeyManager := &tss.MockThorchainKeyManager{}
+	thorKeyManager := &tss.MockMayachainKeyManager{}
 	s.client.ksWrapper, err = NewKeySignWrapper(s.client.privateKey, thorKeyManager)
 	txHash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
 	c.Assert(err, IsNil)

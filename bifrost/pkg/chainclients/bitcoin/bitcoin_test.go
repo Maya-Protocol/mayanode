@@ -15,7 +15,7 @@ import (
 	"github.com/btcsuite/btcd/btcjson"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
-	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
+	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
@@ -84,7 +84,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 		DisableTLS:  true,
 		HTTPostMode: true,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight: 1, // avoids querying thorchain for block height
+			StartBlockHeight: 1, // avoids querying mayachain for block height
 		},
 	}
 	ns := strconv.Itoa(time.Now().Nanosecond())
@@ -93,7 +93,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 
 	thordir := filepath.Join(os.TempDir(), ns, ".thorcli")
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       "localhost",
 		SignerName:      bob,
 		SignerPasswd:    password,
@@ -140,7 +140,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 				_, err := rw.Write([]byte(`{ "result": null, "error": null, "id": 1 }`))
 				c.Assert(err, IsNil)
 			}
-		} else if strings.HasPrefix(req.RequestURI, "/thorchain/node/") {
+		} else if strings.HasPrefix(req.RequestURI, "/mayachain/node/") {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		} else if req.RequestURI == "/mayachain/lastblock" {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/btc.json")
@@ -152,7 +152,7 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, mayaclient.AsgardVault) {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/asgard.json")
-		} else if req.RequestURI == "/thorchain/mimir/key/MaxUTXOsToSpend" {
+		} else if req.RequestURI == "/mayachain/mimir/key/MaxUTXOsToSpend" {
 			_, err := rw.Write([]byte(`-1`))
 			c.Assert(err, IsNil)
 		}

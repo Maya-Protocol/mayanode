@@ -175,6 +175,12 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("DOGE")
 
+    def is_dash(self):
+        """
+        Is this asset dash?
+        """
+        return self.get_symbol().startswith("DASH")
+
     def is_eth(self):
         """
         Is this asset eth?

@@ -43,6 +43,15 @@ aliases_doge = {
     "VAULT": "",
 }
 
+aliases_dash = {
+  "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
+  "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
+  "USER-1": "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
+  "PROVIDER-1": "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
+  "PROVIDER-2": "yZmg4bdi9oeN1b1UrkUYFCtMEiXUoSazYy",
+  "VAULT": "",
+}
+
 aliases_bnb = {
     "MASTER": "tbnb1ht7v08hv2lhtmk8y7szl2hjexqryc3hcldlztl",
     "CONTRIB": "tbnb1lltanv67yztkpt5czw4ajsmg94dlqnnhrq7zqm",
@@ -121,6 +130,8 @@ def get_alias_address(chain, alias):
         return aliases_ltc[alias]
     if chain == "DOGE":
         return aliases_doge[alias]
+    if chain == "DASH":
+        return aliases_dash[alias]
     if chain == "ETH":
         return aliases_eth[alias]
     if chain == "THOR":
@@ -143,6 +154,8 @@ def get_alias(chain, addr):
         aliases = aliases_bch
     if chain == "DOGE":
         aliases = aliases_doge
+    if chain == "DASH":
+        aliases = aliases_dash
     if chain == "ETH":
         aliases = aliases_eth
     if chain == "THOR":
