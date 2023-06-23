@@ -455,6 +455,8 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 ) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return h.addLiquidityV105(ctx, asset, addCacaoAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.addLiquidityV96(ctx, asset, addCacaoAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	default:
@@ -462,7 +464,7 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	}
 }
 
-func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
+func (h AddLiquidityHandler) addLiquidityV105(ctx cosmos.Context,
 	asset common.Asset,
 	addCacaoAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
@@ -654,43 +656,6 @@ func (h AddLiquidityHandler) addLiquidityV96(ctx cosmos.Context,
 		} else {
 			su.CacaoDepositValue = su.CacaoDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceCacao))
 			su.AssetDepositValue = su.AssetDepositValue.Add(common.GetSafeShare(liquidityUnits, pool.GetPoolUnits(), pool.BalanceAsset))
-		}
-		// Recalculate bond provided to node if lp is bonder
-		if LiquidityPools.Contains(pool.Asset) && !su.NodeBondAddress.Empty() {
-			na, err := h.mgr.Keeper().GetNodeAccount(ctx, su.NodeBondAddress)
-			if err != nil {
-				ctx.Logger().Error("fail to get bonded node account of LP %s", su.CacaoAddress)
-			}
-
-			bp, err := h.mgr.Keeper().GetBondProviders(ctx, su.NodeBondAddress)
-			if err != nil {
-				ctx.Logger().Error("fail to get bonded providers for node account of LP %s", su.CacaoAddress)
-			}
-
-			addedUnits := su.Units.Sub(originalUnits)
-			addedBond := common.GetSafeShare(addedUnits, pool.LPUnits, pool.BalanceCacao)
-			bondEvent := NewEventBond(addedBond, BondPaid, tx)
-
-			from, err := su.CacaoAddress.AccAddress()
-			if err != nil {
-				ctx.Logger().Error("fail to get lp account", "error", err)
-			}
-
-			if bp.Has(from) {
-				bp.BondLiquidity(from)
-			}
-
-			if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-				ctx.Logger().Error("fail to emit bond event", "error", err)
-			}
-
-			if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to save node account(%s)", na.String()))
-			}
-
-			if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
-			}
 		}
 	}
 

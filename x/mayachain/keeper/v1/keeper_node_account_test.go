@@ -22,7 +22,9 @@ func (s *KeeperNodeAccountSuite) TestNodeAccount(c *C) {
 	bp1 := NewBondProviders(na1.NodeAddress)
 	bp1.Providers = append(bp1.Providers, NewBondProvider(acc1))
 	bp1.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na1.BondAddress, cosmos.NewUint(100*common.One))
+	lp, _ := SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na1.BondAddress, cosmos.NewUint(100*common.One))
+	lp.Bond(na1.NodeAddress, cosmos.NewUint(100*common.One))
+	k.SetLiquidityProvider(ctx, lp)
 
 	na2 := GetRandomValidatorNode(NodeStandby)
 	acc2, err := na1.BondAddress.AccAddress()
@@ -30,7 +32,9 @@ func (s *KeeperNodeAccountSuite) TestNodeAccount(c *C) {
 	bp2 := NewBondProviders(na2.NodeAddress)
 	bp2.Providers = append(bp2.Providers, NewBondProvider(acc2))
 	bp2.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na2.BondAddress, cosmos.NewUint(100*common.One))
+	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na2.BondAddress, cosmos.NewUint(100*common.One))
+	lp.Bond(na2.NodeAddress, cosmos.NewUint(100*common.One))
+	k.SetLiquidityProvider(ctx, lp)
 
 	na3 := GetRandomVaultNode(NodeActive)
 	acc3, err := na1.BondAddress.AccAddress()
@@ -38,7 +42,9 @@ func (s *KeeperNodeAccountSuite) TestNodeAccount(c *C) {
 	bp3 := NewBondProviders(na3.NodeAddress)
 	bp3.Providers = append(bp3.Providers, NewBondProvider(acc3))
 	bp3.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na3.BondAddress, cosmos.NewUint(100*common.One))
+	lp, _ = SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na3.BondAddress, cosmos.NewUint(100*common.One))
+	lp.Bond(na2.NodeAddress, cosmos.NewUint(100*common.One))
+	k.SetLiquidityProvider(ctx, lp)
 
 	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
 	c.Assert(k.SetBondProviders(ctx, bp1), IsNil)

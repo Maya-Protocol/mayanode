@@ -117,12 +117,12 @@ func (k *TestHelpersKeeper) CalcNodeLiquidityBond(_ cosmos.Context, na NodeAccou
 	return cosmos.ZeroUint(), nil
 }
 
-func (k *TestRefundBondKeeper) CalcLPLiquidityBond(_ cosmos.Context, addr common.Address) (cosmos.Uint, error) {
+func (k *TestRefundBondKeeper) CalcLPLiquidityBond(_ cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
 	var lp LiquidityProvider
-	switch addr.String() {
+	switch bondAddr.String() {
 	case k.lp.CacaoAddress.String():
 		lp = k.lp
-	case addr.String():
+	case bondAddr.String():
 		lp = k.polLP
 	default:
 		lp = k.lp
@@ -368,20 +368,22 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 		},
 	}
 	mgr := NewDummyMgrWithKeeper(keeper1)
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.BNBAsset, cosmos.NewUint(100*common.One), &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.BNBAsset, cosmos.ZeroUint(), &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.EmptyAsset, cosmos.ZeroUint(), &na, mgr), IsNil)
 
 	// fail to get vault should return an error
 	na.UpdateStatus(NodeStandby, ctx.BlockHeight())
 	keeper1.na = na
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.EmptyAsset, cosmos.ZeroUint(), &na, mgr), NotNil)
 
 	// if the vault is not a yggdrasil pool , it should return an error
 	ygg := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	ygg.Coins = common.Coins{}
 	keeper1.ygg = ygg
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.EmptyAsset, cosmos.ZeroUint(), &na, mgr), NotNil)
 
 	// fail to get pool should fail
 	ygg = NewVault(ctx.BlockHeight(), ActiveVault, YggdrasilVault, pk, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
@@ -393,16 +395,23 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	mgr.K = keeper1
 	mgr.slasher = BlankSlasherManager{}
 	keeper1.failPool = true
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), NotNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.BNBAsset, cosmos.NewUint(100*common.One), &na, mgr), NotNil)
 
 	// when ygg asset in RUNE is more then bond , thorchain should slash the node account with all their bond
 	keeper1.failPool = false
 	keeper1.pool.BalanceCacao = cosmos.NewUint(10 * common.One)
 	keeper1.pool.BalanceAsset = cosmos.NewUint(10 * common.One)
 	mgr.K = keeper1
-	c.Assert(refundBond(ctx, tx, na.NodeAddress, &na, mgr), IsNil)
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.BNBAsset, cosmos.NewUint(100*common.One), &na, mgr), IsNil)
 	// make sure no tx has been generated for refund
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 0)
+
+	// return error when asset is empty but units is not zero
+	c.Assert(refundBond(ctx, tx, na.NodeAddress, common.EmptyAsset, cosmos.NewUint(1), &na, mgr), NotNil)
+	// make sure no tx has been generated for refund
+	items, err = mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
 	c.Check(items, HasLen, 0)
 }
@@ -463,7 +472,7 @@ func (s *HelperSuite) TestRefundBondHappyPath(c *C) {
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(standByNode.BondAddress.String())
 	c.Assert(err, IsNil)
-	err = refundBond(ctx, tx, standByNode.NodeAddress, &standByNode, mgr)
+	err = refundBond(ctx, tx, standByNode.NodeAddress, common.BNBAsset, poolUnits, &standByNode, mgr)
 	c.Assert(err, IsNil)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
@@ -537,7 +546,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	tx := GetRandomTx()
 	tx.FromAddress, _ = common.NewAddress(standByNode.BondAddress.String())
 	c.Assert(err, IsNil)
-	err = refundBond(ctx, tx, standByNode.NodeAddress, &standByNode, mgr)
+	err = refundBond(ctx, tx, standByNode.NodeAddress, common.BTCAsset, naBond, &standByNode, mgr)
 	c.Assert(err, IsNil)
 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
@@ -548,7 +557,7 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	c.Assert(err, IsNil)
 	polLP, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BTCAsset, polAddress)
 	c.Assert(err, IsNil)
-	c.Assert(slashedLPUnits.Uint64(), Equals, polLP.Units.Uint64(), Commentf("expected %d, got %d", slashedLPUnits.Uint64(), polLP.Units.Uint64()))
+	c.Assert(polLP.Units.Uint64(), Equals, slashedLPUnits.Uint64(), Commentf("expected %d, got %d", slashedLPUnits.Uint64(), polLP.Units.Uint64()))
 	// we have pool units equal rune balance we can avoid calculating slash to units
 	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.BTCAsset, standByNode.BondAddress)
 	c.Assert(err, IsNil)

@@ -6,7 +6,16 @@ import (
 )
 
 // NewMsgBond create new MsgBond message
-func NewMsgBond(txin common.Tx, nodeAddr cosmos.AccAddress, amount cosmos.Uint, bondAddress common.Address, provider, signer cosmos.AccAddress, operatorFee int64) *MsgBond {
+func NewMsgBond(
+	txin common.Tx,
+	nodeAddr cosmos.AccAddress,
+	amount cosmos.Uint,
+	bondAddress common.Address,
+	provider, signer cosmos.AccAddress,
+	operatorFee int64,
+	asset common.Asset,
+	units cosmos.Uint,
+) *MsgBond {
 	return &MsgBond{
 		TxIn:                txin,
 		NodeAddress:         nodeAddr,
@@ -15,6 +24,8 @@ func NewMsgBond(txin common.Tx, nodeAddr cosmos.AccAddress, amount cosmos.Uint, 
 		BondProviderAddress: provider,
 		Signer:              signer,
 		OperatorFee:         operatorFee,
+		Asset:               asset,
+		Units:               units,
 	}
 }
 
@@ -26,6 +37,47 @@ func (m MsgBond) Type() string { return "bond" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgBond) ValidateBasic() error {
+	if m.NodeAddress.Empty() {
+		return cosmos.ErrInvalidAddress("node address cannot be empty")
+	}
+	if m.Amount.IsZero() {
+		return cosmos.ErrUnknownRequest("amount cannot be zero")
+	}
+	if m.BondAddress.IsEmpty() {
+		return cosmos.ErrInvalidAddress("bond address cannot be empty")
+	}
+	if err := m.TxIn.Valid(); err != nil {
+		return cosmos.ErrUnknownRequest(err.Error())
+	}
+	if len(m.TxIn.Coins) > 1 {
+		return cosmos.ErrUnknownRequest("cannot bond more than one coin")
+	}
+	if len(m.TxIn.Coins) == 0 {
+		return cosmos.ErrUnknownRequest("must send bond msg with at least one rune")
+	}
+	if !m.TxIn.Coins[0].Asset.IsNativeBase() {
+		return cosmos.ErrUnknownRequest("cannot bond non-native rune asset")
+	}
+	if m.Signer.Empty() {
+		return cosmos.ErrInvalidAddress("empty signer address")
+	}
+	if m.OperatorFee < -1 || m.OperatorFee > 10000 {
+		return cosmos.ErrUnknownRequest("operator fee must be 0-10000")
+	}
+	if m.Asset.IsEmpty() && !m.Units.IsZero() {
+		return cosmos.ErrUnknownRequest("cannot set units without asset")
+	}
+	// TODO: Remove hardcoded list of valid pools and put it in Mimir
+	if !m.Asset.IsEmpty() {
+		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
+			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		}
+	}
+	return nil
+}
+
+// ValidateBasicV96 runs stateless checks on the message
+func (m *MsgBond) ValidateBasicV96() error {
 	if m.NodeAddress.Empty() {
 		return cosmos.ErrInvalidAddress("node address cannot be empty")
 	}

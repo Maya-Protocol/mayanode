@@ -6,13 +6,23 @@ import (
 )
 
 // NewMsgUnBond create new MsgUnBond message
-func NewMsgUnBond(txin common.Tx, nodeAddr cosmos.AccAddress, bondAddress common.Address, provider, signer cosmos.AccAddress) *MsgUnBond {
+func NewMsgUnBond(
+	txin common.Tx,
+	nodeAddr cosmos.AccAddress,
+	bondAddress common.Address,
+	provider,
+	signer cosmos.AccAddress,
+	asset common.Asset,
+	units cosmos.Uint,
+) *MsgUnBond {
 	return &MsgUnBond{
 		TxIn:                txin,
 		NodeAddress:         nodeAddr,
 		BondAddress:         bondAddress,
 		BondProviderAddress: provider,
 		Signer:              signer,
+		Asset:               asset,
+		Units:               units,
 	}
 }
 
@@ -40,6 +50,49 @@ func (m *MsgUnBond) ValidateBasic() error {
 	}
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress("empty signer address")
+	}
+	if !m.BondProviderAddress.Empty() && !m.Asset.IsEmpty() {
+		return cosmos.ErrUnknownRequest("bond provider address and asset cannot be set at the same time")
+	}
+	if m.Asset.IsEmpty() && !m.Units.IsZero() {
+		return cosmos.ErrUnknownRequest("asset cannot be empty when units is not zero")
+	}
+	if !m.Asset.IsEmpty() {
+		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
+			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		}
+	}
+	return nil
+}
+
+func (m *MsgUnBond) ValidateBasicV88() error {
+	if m.NodeAddress.Empty() {
+		return cosmos.ErrInvalidAddress("node address cannot be empty")
+	}
+	if m.BondAddress.IsEmpty() {
+		return cosmos.ErrInvalidAddress("bond address cannot be empty")
+	}
+	// here we can't call m.TxIn.Valid , because we allow user to send unbond request without any coins in it
+	// m.TxIn.Valid will reject this kind request , which result unbond to fail
+	if m.TxIn.ID.IsEmpty() {
+		return cosmos.ErrUnknownRequest("tx id cannot be empty")
+	}
+	if m.TxIn.FromAddress.IsEmpty() {
+		return cosmos.ErrInvalidAddress("tx from address cannot be empty")
+	}
+	if m.Signer.Empty() {
+		return cosmos.ErrInvalidAddress("empty signer address")
+	}
+	if !m.BondProviderAddress.Empty() && !m.Asset.IsEmpty() {
+		return cosmos.ErrUnknownRequest("bond provider address and asset cannot be set at the same time")
+	}
+	if m.Asset.IsEmpty() && !m.Units.IsZero() {
+		return cosmos.ErrUnknownRequest("asset cannot be empty when units is not zero")
+	}
+	if !m.Asset.IsEmpty() {
+		if found := common.ContainsAsset(m.Asset, LiquidityPools); !found {
+			return cosmos.ErrUnknownRequest("asset is not in valid liquidity pools list")
+		}
 	}
 	return nil
 }

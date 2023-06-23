@@ -12,10 +12,10 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// withdrawV102 all the asset
+// withdrawV105 all the asset
 // it returns runeAmt,assetAmount,protectionRuneAmt,units, lastWithdraw,err
-func withdrawV102(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
-	if err := validateWithdrawV1(ctx, mgr.Keeper(), msg); err != nil {
+func withdrawV105(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+	if err := validateWithdrawV105(ctx, mgr.Keeper(), msg); err != nil {
 		ctx.Logger().Error("msg withdraw fail validation", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
 	}
@@ -216,7 +216,7 @@ func withdrawV102(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 	return withdrawCacao, withDrawAsset, protectionCacaoAmount, common.SafeSub(originalLiquidityProviderUnits, unitAfter), gasAsset, nil
 }
 
-func validateWithdrawV1(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdrawLiquidity) error {
+func validateWithdrawV105(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdrawLiquidity) error {
 	if msg.WithdrawAddress.IsEmpty() {
 		return errors.New("empty withdraw address")
 	}
@@ -236,6 +236,17 @@ func validateWithdrawV1(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithdra
 		// pool doesn't exist
 		return fmt.Errorf("pool-%s doesn't exist", msg.Asset)
 	}
+
+	lp, err := keeper.GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
+	if err != nil {
+		return fmt.Errorf("fail to get liquidity provider: %w", err)
+	}
+	unitsToClaim := common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(MaxWithdrawBasisPoints), lp.Units)
+	remainingUnits := lp.GetRemainingUnits()
+	if unitsToClaim.GT(remainingUnits) {
+		return fmt.Errorf("some units are bonded, withdrawing %s basis points exceeds remaining %s units", msg.BasisPoints, remainingUnits)
+	}
+
 	return nil
 }
 

@@ -116,8 +116,7 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 	tx := common.Tx{}
 	tx.ID = common.BlankTxID
 	tx.FromAddress = nodeAccount.BondAddress
-	bondEvent := NewEventBond(cost, BondCost, tx)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+	if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 		return fmt.Errorf("fail to emit bond event: %w", err)
 	}
 

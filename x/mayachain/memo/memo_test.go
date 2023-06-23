@@ -154,6 +154,14 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
 
+	addr1 := types.GetRandomBaseAddress()
+	addr2 := types.GetRandomBaseAddress()
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("unbond:%s:%s", addr1.String(), addr2.String()))
+	c.Check(err, IsNil)
+	c.Check(memo.IsType(TxUnbond), Equals, true)
+	c.Check(memo.GetAsset().String(), Equals, common.EmptyAsset.String())
+	c.Check(memo.GetAccAddress().String(), Equals, addr1.String())
+
 	// unhappy paths
 	_, err = ParseMemoWithMAYANames(ctx, k, "")
 	c.Assert(err, NotNil)
@@ -243,19 +251,34 @@ func (s *MemoSuite) TestParse(c *C) {
 
 	whiteListAddr := types.GetRandomBech32Addr()
 	bondProvider := types.GetRandomBech32Addr()
-	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("BOND:%s:%s", whiteListAddr, bondProvider))
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("BOND:%s:1000:%s:%s", common.BNBAsset.String(), whiteListAddr, bondProvider))
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxBond), Equals, true)
+	c.Assert(memo.GetAsset().String(), Equals, common.BNBAsset.String())
+	c.Assert(memo.GetAmount().Equal(cosmos.NewUint(1000)), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	mem, err := ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String()})
+	mem, err := ParseBondMemo(k.GetVersion(), []string{"BOND", common.BTCAsset.String(), "1000", whiteListAddr.String(), bondProvider.String()})
 	c.Assert(err, IsNil)
+	c.Assert(mem.Asset.String(), Equals, common.BTCAsset.String())
+	c.Assert(mem.Units.Equal(cosmos.NewUint(1000)), Equals, true)
+	c.Assert(mem.NodeAddress.String(), Equals, whiteListAddr.String())
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(-1))
-	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String(), "0"})
+	// Bond as invite
+	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String()})
 	c.Assert(err, IsNil)
+	c.Assert(mem.Asset.String(), Equals, common.EmptyAsset.String())
+	c.Assert(mem.Units.Equal(cosmos.ZeroUint()), Equals, true)
+	c.Assert(mem.NodeAddress.String(), Equals, whiteListAddr.String())
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
-	c.Assert(mem.NodeOperatorFee, Equals, int64(0))
+	c.Assert(mem.NodeOperatorFee, Equals, int64(-1))
 	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String(), "1000"})
+	c.Assert(err, IsNil)
+	c.Assert(mem.Asset.String(), Equals, common.EmptyAsset.String())
+	c.Assert(mem.Units.Equal(cosmos.NewUint(0)), Equals, true)
+	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
+	c.Assert(mem.NodeOperatorFee, Equals, int64(1000))
+	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", common.ETHAsset.String(), "1000", whiteListAddr.String(), bondProvider.String(), "1000"})
 	c.Assert(err, IsNil)
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(1000))
@@ -377,6 +400,8 @@ func (s *MemoSuite) TestParse(c *C) {
 	_, err = ParseMemoWithMAYANames(ctx, k, "switch:what") // invalid address
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithMAYANames(ctx, k, "whatever") // not support
+	c.Assert(err, NotNil)
+	_, err = ParseMemoWithMAYANames(ctx, k, "unbond") // not enough parameter
 	c.Assert(err, NotNil)
 }
 

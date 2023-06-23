@@ -565,7 +565,11 @@ func (k KVStoreDummy) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) 
 	return cosmos.ZeroUint(), nil
 }
 
-func (k KVStoreDummy) CalcLPLiquidityBond(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
+func (k KVStoreDummy) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), nil
+}
+
+func (k KVStoreDummy) CalcTotalBondableLiquidity(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	return cosmos.ZeroUint(), nil
 }
 

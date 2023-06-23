@@ -170,8 +170,7 @@ func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.ToAddress = common.Address(nodeAccount.String())
-		bondEvent := NewEventBond(cost, BondCost, tx)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 			return err
 		}

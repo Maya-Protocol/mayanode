@@ -215,6 +215,14 @@ func (EventSuite) TestEventBond(c *C) {
 	c.Check(events, NotNil)
 }
 
+func (EventSuite) TestEventBondV105(c *C) {
+	e := NewEventBondV105(common.BNBAsset, cosmos.NewUint(100), BondType_bond_paid, GetRandomTx())
+	c.Check(e.Type(), Equals, "bond")
+	events, err := e.Events()
+	c.Check(err, IsNil)
+	c.Check(events, NotNil)
+}
+
 func (EventSuite) TestEventReserve(c *C) {
 	e := NewEventReserve(ReserveContributor{
 		Address: GetRandomBNBAddress(),

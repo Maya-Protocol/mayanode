@@ -523,8 +523,7 @@ func (vm *validatorMgrV102) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 	tx := common.Tx{}
 	tx.ID = common.BlankTxID
 	tx.ToAddress = na.BondAddress
-	bondEvent := NewEventBond(reward, BondReward, tx)
-	if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+	if err := mgr.EventMgr().EmitBondEvent(ctx, mgr, common.BaseNative, reward, BondReward, tx); err != nil {
 		return fmt.Errorf("fail to emit bond event: %w", err)
 	}
 
