@@ -33,12 +33,13 @@ import (
 )
 
 type DashSignerSuite struct {
-	client *Client
-	server *httptest.Server
-	bridge mayaclient.MayachainBridge
-	cfg    config.BifrostChainConfiguration
-	m      *metrics.Metrics
-	db     *leveldb.DB
+	client     *Client
+	server     *httptest.Server
+	bridge     mayaclient.MayachainBridge
+	cfg        config.BifrostChainConfiguration
+	m          *metrics.Metrics
+	db         *leveldb.DB
+	httpMocker *dashHttpMocker
 }
 
 var _ = Suite(&DashSignerSuite{})
@@ -74,7 +75,8 @@ func (s *DashSignerSuite) SetUpTest(c *C) {
 	c.Assert(err, IsNil)
 	mayaKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 
-	s.server = httptest.NewServer(mockHttpResponses(c))
+	s.httpMocker = &dashHttpMocker{}
+	s.server = httptest.NewServer(s.httpMocker.mockHttpResponses(c))
 
 	s.cfg.RPCHost = s.server.Listener.Addr().String()
 	cfg.ChainHost = s.server.Listener.Addr().String()

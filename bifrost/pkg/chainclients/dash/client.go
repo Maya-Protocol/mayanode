@@ -1,7 +1,6 @@
 package dash
 
 import (
-	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -38,17 +37,14 @@ import (
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 	"go.uber.org/atomic"
-	"golang.org/x/sync/errgroup"
-	"golang.org/x/sync/semaphore"
 )
 
 const (
-	BlockCacheSize        = 1440
-	MaximumConfirmation   = 99999999
-	DefaultCoinbaseValue  = 1000
-	MaxAsgardAddresses    = 100
-	EstimateAverageTxSize = 304
-	MaxMempoolScanPerTry  = 500
+	MaximumConfirmation           = 99999999
+	DefaultCoinbaseValue          = 1000
+	MaxAsgardAddresses            = 100
+	EstimateAverageTxSize         = 304
+	RpcErrorBlockHeightOutOfRange = "Block height out of range"
 )
 
 // Client implements the bifrost ChainClient for Dash.
@@ -92,6 +88,15 @@ type Client struct {
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
 	lastSolvencyCheckHeight int64
+	chainlocks              *ChainlockStats
+}
+
+type ChainlockStats struct {
+	first              int64
+	latest             int64
+	scanInitialBackoff time.Duration
+	scanBackoff        time.Duration
+	scanBackoffUntil   time.Time
 }
 
 func NewClient(
@@ -162,7 +167,12 @@ func NewClient(
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
+		chainlocks: &ChainlockStats{
+			scanInitialBackoff: time.Second * 6,
+		},
 	}
+
+	c.chainlocks.scanBackoff = c.chainlocks.scanInitialBackoff
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -193,6 +203,16 @@ func NewClient(
 	}
 	c.signerCacheManager = signerCacheManager
 
+	blockchainInfo, err := client.GetBlockChainInfo()
+	if err != nil {
+		return nil, fmt.Errorf("failed to determine chainlock start height from blockchain info, err: %w", err)
+	}
+	if dip0008, ok := blockchainInfo.Bip9SoftForks["dip0008"]; ok {
+		c.chainlocks.first = int64(dip0008.Since)
+	} else {
+		return nil, fmt.Errorf("expected chainlock information to be present in blockchain info")
+	}
+
 	c.updateNetworkInfo()
 
 	return c, nil
@@ -222,8 +242,95 @@ func (c *Client) GetChain() common.Chain {
 	return common.DASHChain
 }
 
-func (c *Client) GetHeight() (int64, error) {
-	return c.client.GetBlockCount()
+func (c *Client) findLastChainlockedBlockFrom(height int64) (lastChainlockedBlockHeight int64, err error) {
+	nextHeight := height
+	maxSearchRange := int64(1000)
+	for {
+		if height-nextHeight > maxSearchRange {
+			err = fmt.Errorf("unable to find a clainlocked block within the previous %d blocks of the target block %d", maxSearchRange, height)
+			return
+		}
+		block, err2 := c.getBlock(nextHeight)
+		if err2 != nil {
+			err = err2
+			return
+		}
+		if block.Chainlock {
+			lastChainlockedBlockHeight = nextHeight
+			return
+		}
+		nextHeight--
+	}
+}
+
+func (c *Client) findNextChainlockedBlockFrom(height int64) (nextChainlockedBlockHeight int64, err error) {
+	if time.Now().Before(c.chainlocks.scanBackoffUntil) {
+		return c.chainlocks.latest, nil
+	}
+	nextHeight := height + 1
+	for {
+		block, err2 := c.getBlock(nextHeight)
+		if err2 != nil && strings.Contains(err2.Error(), RpcErrorBlockHeightOutOfRange) && nextHeight-height > 1 {
+			// The node might be following an orphan chain, and blocks are being considered which have not yet been chainlocked.
+			// We exponentially backoff rpc queries to give the network time to resolve and return our cached version in the meantime.
+			c.chainlocks.scanBackoffUntil = time.Now().Add(c.chainlocks.scanBackoff)
+			c.chainlocks.scanBackoff *= 2
+			return height, nil
+		}
+		if err2 != nil {
+			err = err2
+			return
+		}
+		if block.Chainlock {
+			c.chainlocks.scanBackoffUntil = time.Time{}
+			c.chainlocks.scanBackoff = c.chainlocks.scanInitialBackoff
+			nextChainlockedBlockHeight = nextHeight
+			return
+		}
+		nextHeight++
+	}
+}
+
+// GetHeight returns the height of the most permanent block the node has reached so far.
+// When Dash blocks are chainlocked, they are immutable and therefore completely reliable.
+// We only want to recognise transactions from chainlocked blocks.
+func (c *Client) GetHeight() (height int64, err error) {
+	nodeHeight, err := c.client.GetBlockCount()
+	if err != nil {
+		return
+	}
+
+	switch {
+	case nodeHeight < c.chainlocks.first:
+		height = nodeHeight
+
+	case c.chainlocks.latest == 0:
+		latestChainlockHeight, err2 := c.findLastChainlockedBlockFrom(nodeHeight)
+		if err2 != nil {
+			err = err2
+			return
+		}
+		c.chainlocks.latest = latestChainlockHeight
+		height = latestChainlockHeight
+
+	case nodeHeight == c.chainlocks.latest:
+		height = nodeHeight
+
+	default:
+		nextChainlockHeight, err2 := c.findNextChainlockedBlockFrom(c.chainlocks.latest)
+		if err2 != nil {
+			if strings.Contains(err2.Error(), RpcErrorBlockHeightOutOfRange) {
+				height = c.chainlocks.latest
+				return
+			}
+			err = err2
+			return
+		}
+		c.chainlocks.latest = nextChainlockHeight
+		height = nextChainlockHeight
+	}
+
+	return
 }
 
 func (c *Client) IsBlockScannerHealthy() bool {
@@ -248,9 +355,7 @@ func (c *Client) getUTXOs(minConfirm, maximumConfirm int, pkey common.PubKey) ([
 	if err != nil {
 		return nil, fmt.Errorf("fail to decode DASH address(%s): %w", dashAddress.String(), err)
 	}
-	return c.client.ListUnspentMinMaxAddresses(minConfirm, maximumConfirm, []dashutil.Address{
-		addr,
-	})
+	return c.client.ListUnspentMinMaxAddresses(minConfirm, maximumConfirm, []dashutil.Address{addr})
 }
 
 func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account, error) {
@@ -386,92 +491,9 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	}
 }
 
-func (c *Client) removeFromMemPoolCache(hash string) {
-	if err := c.temporalStorage.UntrackMempoolTx(hash); err != nil {
-		c.logger.Err(err).Msgf("fail to remove %s from mempool cache", hash)
-	}
-}
-
-func (c *Client) tryAddToMemPoolCache(hash string) bool {
-	exist, err := c.temporalStorage.TrackMempoolTx(hash)
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to add mempool hash to key value store")
-	}
-	return exist
-}
-
-func (c *Client) getMemPool(height int64) (types.TxIn, error) {
-	hashes, err := c.client.GetRawMempool()
-	if err != nil {
-		return types.TxIn{}, fmt.Errorf("fail to get tx hashes from mempool: %w", err)
-	}
-	txIn := types.TxIn{
-		Chain:   c.GetChain(),
-		MemPool: true,
-	}
-	maxWorker := c.cfg.ParallelMempoolScan
-	if maxWorker == 0 {
-		// set default worker to 5
-		maxWorker = 5
-	}
-	sem := semaphore.NewWeighted(int64(maxWorker))
-	g, _ := errgroup.WithContext(context.Background())
-	total := 0
-	lock := &sync.Mutex{}
-	for _, h := range hashes {
-		// this hash had been processed before , ignore it
-		if !c.tryAddToMemPoolCache(h.String()) {
-			c.logger.Debug().Msgf("%s had been processed , ignore", h.String())
-			continue
-		}
-		// closure
-		txHash := h
-		g.Go(func() error {
-			ctx := context.Background()
-			if err := sem.Acquire(ctx, 1); err != nil {
-				return fmt.Errorf("fail to acquire semaphore: %w", err)
-			}
-			defer sem.Release(1)
-			c.logger.Debug().Msgf("process hash %s", txHash.String())
-			result, err := c.client.GetRawTransactionVerbose(txHash)
-			if err != nil {
-				// if the client fail to get the transaction , it could be the transaction removed , of the local node fail to
-				// respond with the transaction, it is safe to ignore it , and continue with the rest
-				c.logger.Err(err).Msgf("fail to get raw transaction verbose with hash(%s)", txHash.String())
-				return nil
-			}
-			txInItem, err := c.getTxIn(result, height)
-			if err != nil {
-				c.logger.Error().Err(err).Msg("fail to get TxInItem")
-				return nil
-			}
-			if txInItem.IsEmpty() {
-				return nil
-			}
-			if txInItem.Coins.IsEmpty() {
-				return nil
-			}
-			lock.Lock()
-			defer lock.Unlock()
-			txIn.TxArray = append(txIn.TxArray, txInItem)
-			return nil
-		})
-		total++
-		// even it didn't finish scan all the mempool tx, but still yield here , so as block scanner can continue to scan a committed block
-		if total >= MaxMempoolScanPerTry {
-			break
-		}
-	}
-	if err := g.Wait(); err != nil {
-		c.logger.Err(err).Msgf("fail to scan mempool")
-	}
-	txIn.Count = strconv.Itoa(len(txIn.TxArray))
-	return txIn, nil
-}
-
 // FetchMemPool retrieves txs from mempool
-func (c *Client) FetchMemPool(height int64) (types.TxIn, error) {
-	return c.getMemPool(height)
+func (c *Client) FetchMemPool(_ int64) (types.TxIn, error) {
+	return types.TxIn{}, nil
 }
 
 // FetchTxs retrieves txs for a block height
@@ -509,14 +531,6 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 	if err := c.temporalStorage.SaveBlockMeta(block.Height, blockMeta); err != nil {
 		return txIn, fmt.Errorf("fail to save block meta into storage: %w", err)
 	}
-	pruneHeight := height - BlockCacheSize
-	if pruneHeight > 0 {
-		defer func() {
-			if err := c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
-				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
-			}
-		}()
-	}
 
 	txInBlock, err := c.extractTxs(block)
 	if err != nil {
@@ -541,19 +555,6 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 		go c.consolidateUTXOs()
 	}
 	return txIn, nil
-}
-
-func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
-	if blockMeta == nil {
-		return true
-	}
-	for _, tx := range blockMeta.SelfTransactions {
-		if result, err := c.client.GetMempoolEntry(tx); err == nil && result != nil {
-			c.logger.Info().Msgf("tx: %s still in mempool , block can't be deleted", tx)
-			return false
-		}
-	}
-	return true
 }
 
 func (c *Client) updateNetworkInfo() {
@@ -606,18 +607,7 @@ func (c *Client) getBlock(height int64) (block *btcjson.GetBlockVerboseTxResult,
 	if err != nil {
 		return
 	}
-	block, err = c.client.GetBlockVerboseTx(hash)
-	if err != nil {
-		return
-	}
-	switch common.GetCurrentChainNetwork() {
-	case common.MainNet, common.StageNet:
-		if !block.Chainlock {
-			err = fmt.Errorf("fail to get block, ignoring block without chainlock on mainnet")
-			return
-		}
-	}
-	return
+	return c.client.GetBlockVerboseTx(hash)
 }
 
 func (c *Client) isValidUTXO(hexPubKey string) bool {
@@ -717,8 +707,6 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 	var txItems []types.TxInItem
 	for _, tx := range block.Tx {
 		tx := tx
-		// mempool transaction get committed to block , thus remove it from mempool cache
-		c.removeFromMemPoolCache(tx.Txid)
 		txInItem, err := c.getTxIn(&tx, block.Height)
 		if err != nil {
 			c.logger.Err(err).Msg("fail to get TxInItem")
@@ -1025,10 +1013,6 @@ func (c *Client) GetConfirmationCount(txIn types.TxIn) int64 {
 	if len(txIn.TxArray) == 0 {
 		return 0
 	}
-	// MemPool items doesn't need confirmation
-	if txIn.MemPool {
-		return 0
-	}
 	blockHeight := txIn.TxArray[0].BlockHeight
 	rawBlock, err := c.getBlock(blockHeight)
 	if err != nil {
@@ -1047,19 +1031,9 @@ func (c *Client) GetConfirmationCount(txIn types.TxIn) int64 {
 	return confirm
 }
 
-func (c *Client) ConfirmationCountReady(txIn types.TxIn) bool {
-	if len(txIn.TxArray) == 0 {
-		return true
-	}
-	// MemPool items doesn't need confirmation
-	if txIn.MemPool {
-		return true
-	}
-	blockHeight := txIn.TxArray[0].BlockHeight
-	confirm := txIn.ConfirmationRequired
-	c.logger.Info().Msgf("confirmation required: %d", confirm)
-	// every tx in txIn already have at least 1 confirmation
-	return (c.currentBlockHeight.Load() - blockHeight) >= confirm
+func (c *Client) ConfirmationCountReady(_ types.TxIn) bool {
+	// By this point all the txIn transactions should have been chainlocked already.
+	return true
 }
 
 func (c *Client) getVaultSignerLock(vaultPubKey string) *sync.Mutex {

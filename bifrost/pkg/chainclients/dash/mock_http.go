@@ -3,6 +3,7 @@ package dash
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/ioutil"
 	"net/http"
 	"strings"
@@ -11,10 +12,32 @@ import (
 	. "gopkg.in/check.v1"
 )
 
+type dashHttpMocker struct {
+	overrides    map[string]http.HandlerFunc
+	requestCount int
+}
+
 type jsonmap map[string]interface{}
 
-func mockHttpResponses(c *C) http.HandlerFunc {
+func (m *dashHttpMocker) reset() {
+	m.overrides = nil
+	m.requestCount = 0
+}
+
+func (m *dashHttpMocker) overrideHandler(method string, handler http.HandlerFunc) {
+	if m.overrides == nil {
+		m.overrides = make(map[string]http.HandlerFunc)
+	}
+	if handler == nil {
+		delete(m.overrides, method)
+	} else {
+		m.overrides[method] = handler
+	}
+}
+
+func (m *dashHttpMocker) mockHttpResponses(c *C) http.HandlerFunc {
 	return func(rw http.ResponseWriter, req *http.Request) {
+		m.requestCount++
 		fixture := func(path string) {
 			content, err := ioutil.ReadFile("../../../../test/fixtures" + path)
 			if err != nil {
@@ -25,14 +48,25 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 				c.Fatal(err)
 			}
 		}
-
 		mockDashNodeResponse := func() {
 			r := struct {
 				Method string        `json:"method"`
 				Params []interface{} `json:"params"`
 			}{}
-			err := json.NewDecoder(req.Body).Decode(&r)
+
+			reqBody, _ := io.ReadAll(req.Body)
+			req.Body = io.NopCloser(strings.NewReader(string(reqBody)))
+			err := json.NewDecoder(io.NopCloser(strings.NewReader(string(reqBody)))).Decode(&r)
 			c.Assert(err, IsNil)
+
+			if m.overrides != nil {
+				if handler, hasOverride := m.overrides[r.Method]; hasOverride {
+					rw.Header().Set("Content-Type", "application/json")
+					handler(rw, req)
+					return
+				}
+			}
+
 			switch r.Method {
 			case "createwallet":
 				fixture("/dash/createwallet.json")
@@ -82,6 +116,8 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 				fixture("/dash/estimatesmartfee.json")
 			case "listunspent":
 				fixture("/dash/listunspent.json")
+			case "getblockchaininfo":
+				fixture("/dash/blockchaininfo.json")
 			default:
 				c.Fatalf("Dash node response for method '%s' has not been mocked.", r.Method)
 			}
@@ -91,6 +127,10 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 			switch {
 			case req.RequestURI == "/mayachain/lastblock":
 				fixture("/endpoints/lastblock/dash.json")
+
+			case req.RequestURI == "/mayachain/mimir/key/MaxUTXOsToSpend":
+				_, err := rw.Write([]byte(`-1`))
+				c.Assert(err, IsNil)
 
 			case req.RequestURI == "/txs":
 				response, _ := json.Marshal(jsonmap{
