@@ -91,69 +91,70 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	s.keys = thorKeys
 }
 
-func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
-	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
-	blockScanner := CosmosBlockScanner{cfg: cfg}
-
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 1)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
-
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit / 2,
-		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 2)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
-
-	// two blocks at half fee should average to 75% of last
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
-	})
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit,
-		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 1500000))
-
-	// skip transactions with multiple coins
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit,
-		fee: ctypes.Coins{
-			ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
-			ctypes.NewCoin("deletethis", ctypes.NewInt(1000000)),
-		},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
-
-	// skip transactions with zero fee
-	blockScanner.updateGasCache(&MockFeeTx{
-		gas: GasLimit,
-		fee: ctypes.Coins{
-			ctypes.NewCoin("rune", ctypes.NewInt(0)),
-		},
-	})
-	c.Check(len(blockScanner.feeCache), Equals, 4)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
-
-	// ensure we only cache the transaction limit number of blocks
-	for i := 0; i < GasCacheTransactions; i++ {
-		blockScanner.updateGasCache(&MockFeeTx{
-			gas: GasLimit,
-			fee: ctypes.Coins{
-				ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
-			},
-		})
-	}
-	c.Check(len(blockScanner.feeCache), Equals, GasCacheTransactions)
-	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
-}
+// TC has a fixed fee
+// func (s *BlockScannerTestSuite) TestCalculateAverageGasFees(c *C) {
+// 	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
+// 	blockScanner := CosmosBlockScanner{cfg: cfg}
+//
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit / 2,
+// 		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
+// 	})
+// 	c.Check(len(blockScanner.feeCache), Equals, 1)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
+//
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit / 2,
+// 		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
+// 	})
+// 	c.Check(len(blockScanner.feeCache), Equals, 2)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(2000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 2000000))
+//
+// 	// two blocks at half fee should average to 75% of last
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit,
+// 		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
+// 	})
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit,
+// 		fee: ctypes.Coins{ctypes.NewCoin("rune", ctypes.NewInt(1000000))},
+// 	})
+// 	c.Check(len(blockScanner.feeCache), Equals, 4)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 1500000))
+//
+// 	// skip transactions with multiple coins
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit,
+// 		fee: ctypes.Coins{
+// 			ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
+// 			ctypes.NewCoin("deletethis", ctypes.NewInt(1000000)),
+// 		},
+// 	})
+// 	c.Check(len(blockScanner.feeCache), Equals, 4)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
+//
+// 	// skip transactions with zero fee
+// 	blockScanner.updateGasCache(&MockFeeTx{
+// 		gas: GasLimit,
+// 		fee: ctypes.Coins{
+// 			ctypes.NewCoin("rune", ctypes.NewInt(0)),
+// 		},
+// 	})
+// 	c.Check(len(blockScanner.feeCache), Equals, 4)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1500000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
+//
+// 	// ensure we only cache the transaction limit number of blocks
+// 	for i := 0; i < GasCacheTransactions; i++ {
+// 		blockScanner.updateGasCache(&MockFeeTx{
+// 			gas: GasLimit,
+// 			fee: ctypes.Coins{
+// 				ctypes.NewCoin("rune", ctypes.NewInt(1000000)),
+// 			},
+// 		})
+// 	}
+// 	c.Check(len(blockScanner.feeCache), Equals, GasCacheTransactions)
+// 	c.Check(blockScanner.averageFee().Uint64(), Equals, uint64(1000000), Commentf("expected %s, got %d", blockScanner.averageFee().String(), 15000))
+// }
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
