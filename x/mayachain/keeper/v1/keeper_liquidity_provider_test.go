@@ -1,6 +1,7 @@
 package keeperv1
 
 import (
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -77,10 +78,23 @@ func (s *KeeperLiquidityProviderSuite) TestCalcLPLiquidityBond(c *C) {
 
 	fakeNa := GetRandomValidatorNode(NodeActive)
 
-	// Check backward compatibility with the deprecated "NodeBondAddress" field
 	addr1 := GetRandomBaseAddress()
 	lp1, _ := SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, addr1, cosmos.NewUint(100))
 	na1 := GetRandomValidatorNode(NodeActive)
+
+	// Check v1 calculation and independency of the node address
+	k.SetVersion(semver.MustParse("1.104.0"))
+
+	bond, err := k.CalcLPLiquidityBond(ctx, addr1, na1.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(bond.Uint64(), Equals, uint64(200))
+
+	bond, err = k.CalcLPLiquidityBond(ctx, addr1, fakeNa.NodeAddress)
+	c.Assert(err, IsNil)
+	c.Assert(bond.Uint64(), Equals, uint64(200))
+
+	// Check backward compatibility with the deprecated "NodeBondAddress" field
+	k.SetVersion(semver.MustParse("1.105.0"))
 	lp1.NodeBondAddress = na1.NodeAddress
 	k.SetLiquidityProvider(ctx, lp1)
 
@@ -88,7 +102,7 @@ func (s *KeeperLiquidityProviderSuite) TestCalcLPLiquidityBond(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(tl.Uint64(), Equals, uint64(200))
 
-	bond, err := k.CalcLPLiquidityBond(ctx, addr1, na1.NodeAddress)
+	bond, err = k.CalcLPLiquidityBond(ctx, addr1, na1.NodeAddress)
 	c.Assert(err, IsNil)
 	c.Assert(bond.Uint64(), Equals, uint64(200))
 
