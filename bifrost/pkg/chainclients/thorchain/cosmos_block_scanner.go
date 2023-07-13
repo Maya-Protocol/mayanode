@@ -52,7 +52,7 @@ const (
 	GasPriceResolution = uint64(100000000) // rune per gas unit
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
-	GasLimit = 4000000
+	GasLimit = 6000000
 
 	// GasCacheTransactions is the number of transactions over which we compute an average
 	// (mean) gas price to use for outbound transactions. Note that only transactions
@@ -186,44 +186,45 @@ func (c *CosmosBlockScanner) GetBlock(height int64) (*tmtypes.Block, error) {
 	return resultBlock.Block, nil
 }
 
-func (c *CosmosBlockScanner) updateGasCache(tx ctypes.FeeTx) {
-	fees := tx.GetFee()
-
-	// only consider transactions that have a single fee
-	if len(fees) != 1 {
-		return
-	}
-
-	// only consider transactions with fee paid in rune
-	coin, err := fromCosmosToThorchain(fees[0])
-	if err != nil || !coin.Asset.Equals(c.cfg.ChainID.GetGasAsset()) {
-		return
-	}
-
-	// sanity check to ensure fee is non-zero
-	err = coin.Valid()
-	if err != nil {
-		c.logger.Err(err).Interface("fees", fees).Msg("transaction with zero fee")
-		return
-	}
-
-	if tx.GetGas() == 0 {
-		c.logger.Err(err).Interface("tx", tx).Msg("transaction with zero gas")
-		return
-	}
-
-	// add the fee to our cache
-	amount := coin.Amount.Mul(ctypes.NewUint(GasPriceFactor)) // multiply to handle price < 1
-	price := amount.Quo(ctypes.NewUint(tx.GetGas()))          // divide by gas to get the price
-	fee := price.Mul(ctypes.NewUint(GasLimit))                // tx fee for default gas limit
-	fee = fee.Quo(ctypes.NewUint(GasPriceFactor))             // unroll the multiple
-	c.feeCache = append(c.feeCache, fee)
-
-	// truncate gas prices older than our max cached transactions
-	if len(c.feeCache) > GasCacheTransactions {
-		c.feeCache = c.feeCache[(len(c.feeCache) - GasCacheTransactions):]
-	}
-}
+// TC has a fixed fee
+// func (c *CosmosBlockScanner) updateGasCache(tx ctypes.FeeTx) {
+// 	fees := tx.GetFee()
+//
+// 	// only consider transactions that have a single fee
+// 	if len(fees) != 1 {
+// 		return
+// 	}
+//
+// 	// only consider transactions with fee paid in rune
+// 	coin, err := fromCosmosToThorchain(fees[0])
+// 	if err != nil || !coin.Asset.Equals(c.cfg.ChainID.GetGasAsset()) {
+// 		return
+// 	}
+//
+// 	// sanity check to ensure fee is non-zero
+// 	err = coin.Valid()
+// 	if err != nil {
+// 		c.logger.Err(err).Interface("fees", fees).Msg("transaction with zero fee")
+// 		return
+// 	}
+//
+// 	if tx.GetGas() == 0 {
+// 		c.logger.Err(err).Interface("tx", tx).Msg("transaction with zero gas")
+// 		return
+// 	}
+//
+// 	// add the fee to our cache
+// 	amount := coin.Amount.Mul(ctypes.NewUint(GasPriceFactor)) // multiply to handle price < 1
+// 	price := amount.Quo(ctypes.NewUint(tx.GetGas()))          // divide by gas to get the price
+// 	fee := price.Mul(ctypes.NewUint(GasLimit))                // tx fee for default gas limit
+// 	fee = fee.Quo(ctypes.NewUint(GasPriceFactor))             // unroll the multiple
+// 	c.feeCache = append(c.feeCache, fee)
+//
+// 	// truncate gas prices older than our max cached transactions
+// 	if len(c.feeCache) > GasCacheTransactions {
+// 		c.feeCache = c.feeCache[(len(c.feeCache) - GasCacheTransactions):]
+// 	}
+// }
 
 func (c *CosmosBlockScanner) averageFee() ctypes.Uint {
 	if len(c.feeCache) == 0 {
