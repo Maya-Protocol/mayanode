@@ -119,11 +119,19 @@ func (k KVStore) GetLiquidityProviderByAssets(ctx cosmos.Context, assets common.
 	return liquidityProviders, nil
 }
 
-// CalcLPLiquidityBond returns the liquidity value of the LP bonded to the specified node in rune
 func (k KVStore) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
+	version := k.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return k.calcLPLiquidityBondV105(ctx, bondAddr, nodeAddr)
+	default:
+		return k.calcLPLiquidityBondV1(ctx, bondAddr)
+	}
+}
+
+func (k KVStore) calcLPLiquidityBondV105(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
 	liquidity := cosmos.ZeroUint()
-	liquidityPools := GetLiquidityPools(k.GetVersion())
-	lps, err := k.GetLiquidityProviderByAssets(ctx, liquidityPools, bondAddr)
+	lps, err := k.GetLiquidityProviderByAssets(ctx, GetLiquidityPools(k.GetVersion()), bondAddr)
 	if err != nil {
 		return cosmos.ZeroUint(), err
 	}

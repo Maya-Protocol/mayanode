@@ -1,16 +1,15 @@
-//go:build !testnet && !mocknet && !stagenet
-// +build !testnet,!mocknet,!stagenet
-
-// go:build !testnet && !mocknet && !stagenet
 package mayachain
 
-import "gitlab.com/mayachain/mayanode/common"
+import (
+	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/common"
+)
 
-// Supported chains for mainnet
-var SUPPORT_CHAINS = common.Chains{
-	common.BASEChain,
-	common.BTCChain,
-	common.DASHChain,
-	common.ETHChain,
-	common.THORChain,
+func GetSupportChains(version semver.Version) common.Chains {
+	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return SUPPORT_CHAINS_V105
+	default:
+		return SUPPORT_CHAINS_V104
+	}
 }

@@ -49,8 +49,6 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	switch {
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.validateV105(ctx, msg)
-	case version.GTE(semver.MustParse("1.104.0")):
-		return h.validateV104(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.validateV96(ctx, msg)
 	default:
