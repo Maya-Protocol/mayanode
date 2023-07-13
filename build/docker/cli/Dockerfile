@@ -2,7 +2,7 @@ FROM registry.gitlab.com/thorchain/devops/node-launcher:bitcoin-daemon-22.0 as b
 FROM registry.gitlab.com/thorchain/devops/node-launcher:bitcoin-cash-daemon-24.0.0 as bitcoin-cash
 FROM registry.gitlab.com/thorchain/devops/node-launcher:dogecoin-daemon-1.14.5 as dogecoin
 FROM registry.gitlab.com/thorchain/devops/node-launcher:litecoin-daemon-0.18.1 as litecoin
-FROM registry.gitlab.com/thorchain/devops/node-launcher:dash-daemon-0.17.0.3 as dash
+FROM registry.gitlab.com/thorchain/devops/node-launcher:dash-daemon-0.19.2 as dash
 
 FROM golang:1.20 AS build
 

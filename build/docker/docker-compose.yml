@@ -125,7 +125,7 @@ services:
       - binance
       - bitcoin
       - bitcoin-cash
-      - dash
+      - dash1
       - dogecoin
       - ethereum
       - litecoin
@@ -139,7 +139,7 @@ services:
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DOGE_HOST: ${DOGE_HOST:-dogecoin:18332}
-      DASH_HOST: ${DASH_HOST:-dash:19898}
+      DASH_HOST: ${DASH_HOST:-dash1:19898}
       BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
@@ -472,17 +472,56 @@ services:
 
   # ------------------------------ dash ------------------------------
 
-  dash:
+  dash1:
     profiles:
+      - dash
       - mocknet
       - mocknet-cluster
+    container_name: dash1
+    hostname: dash1
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
-    restart: unless-stopped
     environment:
       BLOCK_TIME: ${BLOCK_TIME:-1}
+    entrypoint: "/scripts/entrypoint-regtest-genesis.sh"
     ports:
-      - 19898:19898
-    entrypoint: "/scripts/entrypoint-mock.sh"
+      - "19898:19898"
+      - "28332:28332"
+
+  dash2:
+    profiles:
+      - dash
+      - mocknet
+      - mocknet-cluster
+    container_name: dash2
+    hostname: dash2
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
+    environment:
+      BLOCK_TIME: ${BLOCK_TIME:-1}
+    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
+
+  dash3:
+    profiles:
+      - dash
+      - mocknet
+      - mocknet-cluster
+    container_name: dash3
+    hostname: dash3
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
+    environment:
+      BLOCK_TIME: ${BLOCK_TIME:-1}
+    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
+
+  dash4:
+    profiles:
+      - dash
+      - mocknet
+      - mocknet-cluster
+    container_name: dash4
+    hostname: dash4
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
+    environment:
+      BLOCK_TIME: ${BLOCK_TIME:-1}
+    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------
 
