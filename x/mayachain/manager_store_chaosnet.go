@@ -1004,4 +1004,25 @@ func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
 		},
 	}
 	refundTransactions(ctx, mgr, vaultPubKey.String(), failedSwaps...)
+
+	// Refunding USDT coins that mistakenly got sent to the vault (mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq) by "transfer" txs back to user
+	// transaction hashes are: 0xda4306037c838dcaed92775ecd515441e4a932b1bcbeef1199bf37a29274575d and 0xa6d765192856e982deae51bfc817f612c30344402ca72fbe526e8c534b91d048 on eth mainnet
+	maxGas, err := mgr.GasMgr().GetMaxGas(ctx, common.ETHChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get max gas", "error", err)
+		return
+	}
+	toi := TxOutItem{
+		Chain:       common.ETHChain,
+		InHash:      common.BlankTxID,
+		ToAddress:   common.Address("0x2510d455bF4a9b829C0CfD579543918D793F7762"),
+		Coin:        common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
+		MaxGas:      common.Gas{maxGas},
+		GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, common.ETHChain).Uint64()),
+		VaultPubKey: common.PubKey("mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq"),
+	}
+	if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi); err != nil {
+		ctx.Logger().Error("fail to save tx out item for refund transfers", "error", err)
+		return
+	}
 }
