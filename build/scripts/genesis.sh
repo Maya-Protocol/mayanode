@@ -133,8 +133,8 @@ if [ "$SEED" = "$(hostname)" ]; then
 
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
-      add_pool "BNB.BNB" 8
-      add_lp "BNB.BNB" "$NODE_ADDRESS" "" 1000000000000 "$NODE_ADDRESS"
+      add_pool "BTC.BTC" 8
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 1000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 9000000000000000
@@ -145,10 +145,10 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0 cacao 1000000000
       add_account smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5 cacao 1000000000
 
-      add_lp "BNB.BNB" "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq" "" 10000000000000 "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq"
-      add_lp "BNB.BNB" "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk" "" 10000000000000 "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk"
-      add_lp "BNB.BNB" "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0" "" 10000000000000 "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0"
-      add_lp "BNB.BNB" "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5" "" 10000000000000 "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5"
+      add_lp "BTC.BTC" "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq" "" 10000000000000 "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq"
+      add_lp "BTC.BTC" "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk" "" 10000000000000 "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk"
+      add_lp "BTC.BTC" "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0" "" 10000000000000 "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0"
+      add_lp "BTC.BTC" "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5" "" 10000000000000 "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5"
 
       reserve 994996000000000
     fi
