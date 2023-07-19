@@ -1,9 +1,6 @@
 package dash
 
 import (
-	"fmt"
-	"io"
-	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -13,7 +10,6 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
-	"github.com/tidwall/gjson"
 	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	"gitlab.com/mayachain/dashd-go/btcjson"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
@@ -36,12 +32,11 @@ const (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 type DashSuite struct {
-	client     *Client
-	server     *httptest.Server
-	bridge     mayaclient.MayachainBridge
-	cfg        config.BifrostChainConfiguration
-	m          *metrics.Metrics
-	httpMocker *dashHttpMocker
+	client *Client
+	server *httptest.Server
+	bridge mayaclient.MayachainBridge
+	cfg    config.BifrostChainConfiguration
+	m      *metrics.Metrics
 }
 
 var _ = Suite(
@@ -98,8 +93,7 @@ func (s *DashSuite) SetUpTest(c *C) {
 	mayaKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
 	c.Assert(err, IsNil)
 
-	s.httpMocker = &dashHttpMocker{}
-	s.server = httptest.NewServer(s.httpMocker.mockHttpResponses(c))
+	s.server = httptest.NewServer(mockHttpResponses(c))
 	cfg.ChainHost = s.server.Listener.Addr().String()
 	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, mayaKeys)
 	c.Assert(err, IsNil)
@@ -569,7 +563,7 @@ func (s *DashSuite) TestGetAddress(c *C) {
 func (s *DashSuite) TestGetHeight(c *C) {
 	height, err := s.client.GetHeight()
 	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(1500000))
+	c.Assert(height, Equals, int64(1906205))
 }
 
 func (s *DashSuite) TestGetAccount(c *C) {
@@ -673,152 +667,6 @@ func (s *DashSuite) TestOnObservedTxIn(c *C) {
 	blockMeta, err = s.client.temporalStorage.GetBlockMeta(3)
 	c.Assert(err, IsNil)
 	c.Assert(blockMeta, NotNil)
-}
-
-func (s *DashSuite) TestGetHeightReturnsOnlyChainlockedBlocks(c *C) {
-	// Let's assume the following block history:
-	// Block 1: Chainlocks not implemented.
-	// Block 2: Chainlocks implemented, chainlocked.
-	// Block 3: Not chainlocked.
-	// Block 4: Not chainlocked.
-	// Block 5: Chainlocked.
-	// Block 6+: Not chainlocked, potential orphan chain.
-
-	mockResponses := map[string]string{
-		"blockchaininfo": `{"result": {"bip9_softforks": {"dip0008": {"since": 2}}}}`,
-		"blocknotfound":  `{"result":null,"error":{"code":-8,"message":"Block height out of range"}}`,
-		"block1":         `{"result": {"hash": "1", "height": 1, "chainlock": false}}`,
-		"block2":         `{"result": {"hash": "2", "height": 2, "chainlock": true}}`,
-		"block3":         `{"result": {"hash": "3", "height": 3, "chainlock": false}}`,
-		"block4":         `{"result": {"hash": "4", "height": 4, "chainlock": false}}`,
-		"block5":         `{"result": {"hash": "5", "height": 5, "chainlock": true}}`,
-		"block6":         `{"result": {"hash": "6", "height": 6, "chainlock": false}}`,
-		"block7":         `{"result": {"hash": "7", "height": 7, "chainlock": false}}`,
-		"block8":         `{"result": {"hash": "8", "height": 8, "chainlock": false}}`,
-	}
-
-	s.httpMocker.reset()
-	mockNodeHeight := -1
-	s.client.chainlocks.first = 2
-
-	s.httpMocker.overrideHandler("blockchaininfo", func(rw http.ResponseWriter, req *http.Request) {
-		_, _ = rw.Write([]byte(mockResponses["blockchaininfo"]))
-	})
-
-	s.httpMocker.overrideHandler("getblockcount", func(rw http.ResponseWriter, req *http.Request) {
-		_, _ = rw.Write([]byte(fmt.Sprintf(`{"result": %d, "error": null}`, mockNodeHeight)))
-	})
-
-	s.httpMocker.overrideHandler("getblockhash", func(rw http.ResponseWriter, req *http.Request) {
-		reqJsn, _ := io.ReadAll(req.Body)
-		height := gjson.ParseBytes(reqJsn).Get("params.0").Int()
-		if height > int64(mockNodeHeight) {
-			_, _ = rw.Write([]byte(mockResponses["blocknotfound"]))
-			return
-		}
-		_, _ = rw.Write([]byte(fmt.Sprintf(`{"result": "%d"}`, height)))
-	})
-
-	s.httpMocker.overrideHandler("getblock", func(rw http.ResponseWriter, req *http.Request) {
-		reqJsn, _ := io.ReadAll(req.Body)
-		height := gjson.ParseBytes(reqJsn).Get("params.0").Int()
-		_, _ = rw.Write([]byte(mockResponses[fmt.Sprintf("block%d", height)]))
-	})
-
-	// Situation 1:
-	// The node block height is less than the chainlock activation DIP.
-
-	mockNodeHeight = 1
-	height, err := s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(1))
-	c.Assert(s.httpMocker.requestCount, Equals, 1)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(0))
-
-	// Situation 2:
-	// The node block height is at the latest chainlocked block.
-
-	s.client.chainlocks.latest = 0
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 2
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(2))
-	c.Assert(s.httpMocker.requestCount, Equals, 3)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(2))
-
-	// The subsequent time GetHeight is called and the node has a new block, it should try and walk the descendant chain
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 3
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(2))
-	c.Assert(s.httpMocker.requestCount, Equals, 4)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(2))
-
-	// When we reach a new chainlocked block, it should cache and return that height.
-	// We need to reset the backoff here as we're sending test requests quickly.
-	s.client.chainlocks.scanBackoffUntil = time.Time{}
-	s.client.chainlocks.scanBackoff = s.client.chainlocks.scanInitialBackoff
-	mockNodeHeight = 5
-	s.httpMocker.requestCount = 0
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(5))
-	c.Assert(s.httpMocker.requestCount, Equals, 7)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(5))
-
-	// Situation 3:
-	// The node block height is at the latest block, but the latest chainlocked block is 2 blocks behind.
-
-	s.client.chainlocks.latest = 0
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 4
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(2))
-	c.Assert(s.httpMocker.requestCount, Equals, 7)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(2))
-
-	// Situation 4:
-	// The node is progressing past the last chainlocked block, potentially down an orphan chain.
-	// We should be exponentially backing off the search for the next chainlocked block.
-
-	s.client.chainlocks.latest = 0
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 7
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(5))
-	c.Assert(s.httpMocker.requestCount, Equals, 7)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(5))
-
-	s.httpMocker.requestCount = 0
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(5))
-	c.Assert(s.httpMocker.requestCount, Equals, 6)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(5))
-
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 8
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(5))
-	c.Assert(s.httpMocker.requestCount, Equals, 1) // <-- only 1 request
-	c.Assert(s.client.chainlocks.latest, Equals, int64(5))
-
-	// Check it resumes querying the node after the backoff duration
-	s.client.chainlocks.scanBackoffUntil = s.client.chainlocks.scanBackoffUntil.Add(-s.client.chainlocks.scanInitialBackoff)
-	s.httpMocker.requestCount = 0
-	mockNodeHeight = 8
-	height, err = s.client.GetHeight()
-	c.Assert(err, IsNil)
-	c.Assert(height, Equals, int64(5))
-	c.Assert(s.httpMocker.requestCount, Equals, 8)
-	c.Assert(s.client.chainlocks.latest, Equals, int64(5))
-
-	s.httpMocker.reset()
 }
 
 func (s *DashSuite) TestConfirmationCountReady(c *C) {

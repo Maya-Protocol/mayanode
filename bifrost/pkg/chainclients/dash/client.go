@@ -88,15 +88,6 @@ type Client struct {
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
 	lastSolvencyCheckHeight int64
-	chainlocks              *ChainlockStats
-}
-
-type ChainlockStats struct {
-	first              int64
-	latest             int64
-	scanInitialBackoff time.Duration
-	scanBackoff        time.Duration
-	scanBackoffUntil   time.Time
 }
 
 func NewClient(
@@ -167,12 +158,7 @@ func NewClient(
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
-		chainlocks: &ChainlockStats{
-			scanInitialBackoff: time.Second * 6,
-		},
 	}
-
-	c.chainlocks.scanBackoff = c.chainlocks.scanInitialBackoff
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -202,17 +188,6 @@ func NewClient(
 		return nil, fmt.Errorf("fail to create signer cache manager,err: %w", err)
 	}
 	c.signerCacheManager = signerCacheManager
-
-	blockchainInfo, err := client.GetBlockChainInfo()
-	if err != nil {
-		return nil, fmt.Errorf("failed to determine chainlock start height from blockchain info, err: %w", err)
-	}
-	if dip0008, ok := blockchainInfo.Bip9SoftForks["dip0008"]; ok {
-		c.chainlocks.first = int64(dip0008.Since)
-	} else {
-		return nil, fmt.Errorf("expected chainlock information to be present in blockchain info")
-	}
-
 	c.updateNetworkInfo()
 
 	return c, nil
@@ -242,93 +217,16 @@ func (c *Client) GetChain() common.Chain {
 	return common.DASHChain
 }
 
-func (c *Client) findLastChainlockedBlockFrom(height int64) (lastChainlockedBlockHeight int64, err error) {
-	nextHeight := height
-	maxSearchRange := int64(1000)
-	for {
-		if height-nextHeight > maxSearchRange {
-			err = fmt.Errorf("unable to find a clainlocked block within the previous %d blocks of the target block %d", maxSearchRange, height)
-			return
-		}
-		block, err2 := c.getBlock(nextHeight)
-		if err2 != nil {
-			err = err2
-			return
-		}
-		if block.Chainlock {
-			lastChainlockedBlockHeight = nextHeight
-			return
-		}
-		nextHeight--
-	}
-}
-
-func (c *Client) findNextChainlockedBlockFrom(height int64) (nextChainlockedBlockHeight int64, err error) {
-	if time.Now().Before(c.chainlocks.scanBackoffUntil) {
-		return c.chainlocks.latest, nil
-	}
-	nextHeight := height + 1
-	for {
-		block, err2 := c.getBlock(nextHeight)
-		if err2 != nil && strings.Contains(err2.Error(), RpcErrorBlockHeightOutOfRange) && nextHeight-height > 1 {
-			// The node might be following an orphan chain, and blocks are being considered which have not yet been chainlocked.
-			// We exponentially backoff rpc queries to give the network time to resolve and return our cached version in the meantime.
-			c.chainlocks.scanBackoffUntil = time.Now().Add(c.chainlocks.scanBackoff)
-			c.chainlocks.scanBackoff *= 2
-			return height, nil
-		}
-		if err2 != nil {
-			err = err2
-			return
-		}
-		if block.Chainlock {
-			c.chainlocks.scanBackoffUntil = time.Time{}
-			c.chainlocks.scanBackoff = c.chainlocks.scanInitialBackoff
-			nextChainlockedBlockHeight = nextHeight
-			return
-		}
-		nextHeight++
-	}
-}
-
 // GetHeight returns the height of the most permanent block the node has reached so far.
 // When Dash blocks are chainlocked, they are immutable and therefore completely reliable.
 // We only want to recognise transactions from chainlocked blocks.
 func (c *Client) GetHeight() (height int64, err error) {
-	nodeHeight, err := c.client.GetBlockCount()
+	bestChainlock, err := c.client.GetBestChainlock()
 	if err != nil {
 		return
 	}
 
-	switch {
-	case nodeHeight < c.chainlocks.first:
-		height = nodeHeight
-
-	case c.chainlocks.latest == 0:
-		latestChainlockHeight, err2 := c.findLastChainlockedBlockFrom(nodeHeight)
-		if err2 != nil {
-			err = err2
-			return
-		}
-		c.chainlocks.latest = latestChainlockHeight
-		height = latestChainlockHeight
-
-	case nodeHeight == c.chainlocks.latest:
-		height = nodeHeight
-
-	default:
-		nextChainlockHeight, err2 := c.findNextChainlockedBlockFrom(c.chainlocks.latest)
-		if err2 != nil {
-			if strings.Contains(err2.Error(), RpcErrorBlockHeightOutOfRange) {
-				height = c.chainlocks.latest
-				return
-			}
-			err = err2
-			return
-		}
-		c.chainlocks.latest = nextChainlockHeight
-		height = nextChainlockHeight
-	}
+	height = bestChainlock.Height
 
 	return
 }
@@ -766,12 +664,6 @@ func (c *Client) ignoreTx(tx *btcjson.TxRawResult) (shouldIngore bool, ignoreRea
 	}
 	if tx.Vin[0].Txid == "" {
 		return true, "missing txid"
-	}
-	switch common.GetCurrentChainNetwork() {
-	case common.MainNet, common.StageNet:
-		if !tx.ChainLock {
-			return true, "tx not within chainlock"
-		}
 	}
 
 	countWithOutput := 0
