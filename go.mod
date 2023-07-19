@@ -44,7 +44,7 @@ require (
 	github.com/tendermint/go-amino v0.16.0
 	github.com/tendermint/tendermint v0.34.21
 	github.com/tendermint/tm-db v0.6.6
-	gitlab.com/mayachain/dashd-go v0.26.0
+	gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c
 	gitlab.com/thorchain/bifrost/bchd-txscript v0.0.0-20210123055555-abb86a2e300a
 	gitlab.com/thorchain/bifrost/dogd-txscript v0.0.0-20210210114734-b88bfb72ff40
 	gitlab.com/thorchain/bifrost/ltcd-txscript v0.0.0-20210123055845-c0f9cad51f13
@@ -275,15 +275,7 @@ require (
 	golang.org/x/mod v0.10.0 // indirect
 )
 
-require (
-	github.com/tidwall/gjson v1.14.4
-	gitlab.com/mayachain/binance-sdk v1.2.2
-)
-
-require (
-	github.com/tidwall/match v1.1.1 // indirect
-	github.com/tidwall/pretty v1.2.1 // indirect
-)
+require gitlab.com/mayachain/binance-sdk v1.2.2
 
 replace (
 	github.com/agl/ed25519 => github.com/binance-chain/edwards25519 v0.0.0-20200305024217-f36fc4b53d43
