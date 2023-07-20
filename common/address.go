@@ -473,7 +473,7 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 		// Check mainnet other formats
 		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
 		if err == nil {
-			return MainNet
+			return mainNetPredicate()
 		}
 		// Check testnet other formats
 		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
