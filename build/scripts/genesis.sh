@@ -140,15 +140,21 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 9000000000000000
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya 10000000000
       # genesis nodes
-      add_account smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq cacao 1000000000
-      add_account smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk cacao 1000000000
-      add_account smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0 cacao 1000000000
-      add_account smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5 cacao 1000000000
+      add_account smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx cacao 1000000000
+      add_account smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w cacao 1000000000
+      add_account smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k cacao 1000000000
+      add_account smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09 cacao 1000000000
+      add_account smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd cacao 1000000000
+      add_account smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg cacao 1000000000
+      add_account smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt cacao 1000000000
 
-      add_lp "BTC.BTC" "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq" "" 10000000000000 "smaya10sy79jhw9hw9sqwdgu0k4mw4qawzl7czdh7xrq"
-      add_lp "BTC.BTC" "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk" "" 10000000000000 "smaya1gv85v0jvc0rsjunku3qxempax6kmrg5j5wm6dk"
-      add_lp "BTC.BTC" "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0" "" 10000000000000 "smaya1vm43yk3jq0evzn2u6a97mh2k9x4xf5mz4rk7u0"
-      add_lp "BTC.BTC" "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5" "" 10000000000000 "smaya1q3jj8n8pkvl2kjv3pajdyju4hp92cmxnf529m5"
+      add_lp "BTC.BTC" "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx" "" 10000000000000 "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx"
+      add_lp "BTC.BTC" "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w" "" 10000000000000 "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"
+      add_lp "BTC.BTC" "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k" "" 10000000000000 "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k"
+      add_lp "BTC.BTC" "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09" "" 10000000000000 "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09"
+      add_lp "BTC.BTC" "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd" "" 10000000000000 "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd"
+      add_lp "BTC.BTC" "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg" "" 10000000000000 "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg"
+      add_lp "BTC.BTC" "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt" "" 10000000000000 "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt"
 
       reserve 994996000000000
     fi
