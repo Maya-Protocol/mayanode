@@ -67,10 +67,24 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 }
 
 func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
-	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltTHORChain")
-	if err != nil {
-		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
+	version := h.mgr.GetVersion()
+	var haltHeight int64
+	var err error
+
+	// FIXME Remove when a more critical change in handler_deposit.go is made
+	switch {
+	case version.GTE(semver.MustParse(("1.105.0"))):
+		haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltMAYAChain")
+		if err != nil {
+			return nil, fmt.Errorf("failed to get mimir setting: %w", err)
+		}
+	default:
+		haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltTHORChain")
+		if err != nil {
+			return nil, fmt.Errorf("failed to get mimir setting: %w", err)
+		}
 	}
+
 	if haltHeight > 0 && ctx.BlockHeight() > haltHeight {
 		return nil, fmt.Errorf("mimir has halted MAYAChain transactions")
 	}
