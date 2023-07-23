@@ -89,13 +89,17 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 func (h VersionHandler) handle(ctx cosmos.Context, msg MsgSetVersion) error {
 	ctx.Logger().Info("handleMsgSetVersion request", "Version:", msg.Version)
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.57.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return h.handleV105(ctx, msg)
+	case version.GTE(semver.MustParse("0.57.0")):
 		return h.handleV57(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
+func (h VersionHandler) handleV105(ctx cosmos.Context, msg MsgSetVersion) error {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		return cosmos.ErrUnauthorized(fmt.Errorf("unable to find account(%s):%w", msg.Signer, err).Error())
@@ -123,7 +127,7 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 	coin := common.NewCoin(common.BaseNative, cost)
 	if !cost.IsZero() {
 		// cost has been deducted from node account's bond , thus just send the cost from bond to reserve
-		if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
+		if err := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("unable to send gas to reserve", "error", err)
 			return err
 		}

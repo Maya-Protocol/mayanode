@@ -95,13 +95,17 @@ func (h SetNodeKeysHandler) validateV64(ctx cosmos.Context, msg MsgSetNodeKeys) 
 func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
 	ctx.Logger().Info("handleMsgSetNodeKeys request")
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.57.0")) {
+	switch {
+	case version.GTE(semver.MustParse("0.105.0")):
+		return h.handleV105(ctx, msg)
+	case version.GTE(semver.MustParse("0.57.0")):
 		return h.handleV57(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
-func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
+func (h SetNodeKeysHandler) handleV105(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
@@ -112,27 +116,20 @@ func (h SetNodeKeysHandler) handleV57(ctx cosmos.Context, msg MsgSetNodeKeys) (*
 	if err != nil || c < 0 {
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
-	cost := cosmos.NewUint(uint64(c))
 
-	// Here make sure THORNode don't change the node account's bond
+	cost := cosmos.NewUint(uint64(c))
+	if !cost.IsZero() {
+		err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
+		if err != nil {
+			return nil, fmt.Errorf("fail to send from signer to Reserve: %w", err)
+		}
+	}
+
 	nodeAccount.UpdateStatus(NodeStandby, ctx.BlockHeight())
 	nodeAccount.PubKeySet = msg.PubKeySetSet
-	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
-	if err != nil {
-		return nil, fmt.Errorf("fail to send from signer to Reserve: %w", err)
-	}
 	nodeAccount.ValidatorConsPubKey = msg.ValidatorConsPubKey
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return nil, fmt.Errorf("fail to save node account: %w", err)
-	}
-
-	// add 10 bond to reserve
-	coin := common.NewCoin(common.BaseNative, cost)
-	if !cost.IsZero() {
-		if err := h.mgr.Keeper().SendFromModuleToModule(ctx, BondName, ReserveName, common.NewCoins(coin)); err != nil {
-			ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
-			return nil, err
-		}
 	}
 
 	tx := common.Tx{}
