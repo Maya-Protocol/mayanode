@@ -85,14 +85,18 @@ func (h IPAddressHandler) validateV1(ctx cosmos.Context, msg MsgSetIPAddress) er
 func (h IPAddressHandler) handle(ctx cosmos.Context, msg MsgSetIPAddress) error {
 	ctx.Logger().Info("handleMsgSetIPAddress request", "ip address", msg.IPAddress)
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.57.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.105.0")):
+		return h.handleV105(ctx, msg)
+	case version.GTE(semver.MustParse("0.57.0")):
 		return h.handleV57(ctx, msg)
+	default:
+		ctx.Logger().Error(errInvalidVersion.Error())
+		return errBadVersion
 	}
-	ctx.Logger().Error(errInvalidVersion.Error())
-	return errBadVersion
 }
 
-func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) error {
+func (h IPAddressHandler) handleV105(ctx cosmos.Context, msg MsgSetIPAddress) error {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
@@ -104,11 +108,14 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
 	cost := cosmos.NewUint(uint64(c))
-	nodeAccount.IPAddress = msg.IPAddress
-	err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
-	if err != nil {
-		return fmt.Errorf("fail to send from signer to Reserve: %w", err)
+	if !cost.IsZero() {
+		err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
+		if err != nil {
+			return fmt.Errorf("fail to send from signer to Reserve: %w", err)
+		}
 	}
+
+	nodeAccount.IPAddress = msg.IPAddress
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
 	}
