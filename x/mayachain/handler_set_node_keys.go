@@ -96,7 +96,7 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	ctx.Logger().Info("handleMsgSetNodeKeys request")
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("0.105.0")):
+	case version.GTE(semver.MustParse("1.105.0")):
 		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("0.57.0")):
 		return h.handleV57(ctx, msg)
