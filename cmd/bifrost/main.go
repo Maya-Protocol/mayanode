@@ -173,7 +173,7 @@ func main() {
 		}
 	}
 	poolMgr := mayaclient.NewPoolMgr(mayachainBridge)
-	chains := chainclients.LoadChains(k, cfg.Chains, tssIns, mayachainBridge, m, pubkeyMgr, poolMgr)
+	chains, restart := chainclients.LoadChains(k, cfg.Chains, tssIns, mayachainBridge, m, pubkeyMgr, poolMgr)
 	if len(chains) == 0 {
 		log.Fatal().Msg("fail to load any chains")
 	}
@@ -199,7 +199,10 @@ func main() {
 	// wait....
 	ch := make(chan os.Signal, 1)
 	signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
-	<-ch
+	select {
+	case <-ch:
+	case <-restart:
+	}
 	log.Info().Msg("stop signal received")
 
 	// stop observer

@@ -56,6 +56,7 @@ bifrost:
   chains:
     bnb:
       chain_id: BNB
+      disabled: true
       block_scanner: &default-block-scanner
         chain_id: BNB
         enforce_block_height: false
@@ -68,6 +69,7 @@ bifrost:
         max_http_request_retry: 10
         db_path: /var/data/bifrost/observer
     btc: &default-chain
+      disabled: false
       chain_id: BTC
       username: mayachain
       password: password
@@ -90,6 +92,7 @@ bifrost:
     avax:
       <<: *default-chain
       chain_id: AVAX
+      disabled: true
       block_scanner:
         <<: *default-block-scanner
         concurrency: 1
@@ -98,6 +101,7 @@ bifrost:
     doge:
       <<: *default-chain
       chain_id: DOGE
+      disabled: true
       block_scanner:
         <<: *default-block-scanner
         chain_id: DOGE
@@ -110,6 +114,7 @@ bifrost:
     gaia:
       <<: *default-chain
       chain_id: GAIA
+      disabled: true
       block_scanner:
         <<: *default-block-scanner
         chain_id: GAIA
@@ -122,12 +127,14 @@ bifrost:
     ltc:
       <<: *default-chain
       chain_id: LTC
+      disabled: true
       block_scanner:
         <<: *default-block-scanner
         chain_id: LTC
     bch:
       <<: *default-chain
       chain_id: BCH
+      disabled: true
       block_scanner:
         <<: *default-block-scanner
         chain_id: BCH
