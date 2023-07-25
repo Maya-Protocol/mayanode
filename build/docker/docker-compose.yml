@@ -136,19 +136,25 @@ services:
       CHAIN_API: mayanode:1317
       CHAIN_RPC: mayanode:26657
       MAYANODE_SERVICE_PORT_RPC: 26657
+      AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
+      AVAX_DISABLED: false
+      BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
+      BCH_DISABLED: false
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
+      BNB_DISABLED: false
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DOGE_HOST: ${DOGE_HOST:-dogecoin:18332}
+      DOGE_DISABLED: false
       DASH_HOST: ${DASH_HOST:-dash1:19898}
-      BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
-      LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
+      GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
+      GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
+      GAIA_DISABLED: false
+      LTC_HOST: ${LTC_HOST:-litecoin:38443}
+      LTC_DISABLED: false
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
-      AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
-      GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
-      GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
       THOR_BLOCK_TIME: ${THOR_BLOCK_TIME:-5s}
       BLOCK_SCANNER_BACKOFF: ${BLOCK_SCANNER_BACKOFF:-5s}
       PEER: ${PEER:-}
