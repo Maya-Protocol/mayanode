@@ -7,11 +7,12 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// GasMgrV104 implement GasManager interface which will store the gas related events happened in thorchain to memory
+// GasMgrV106 implement GasManager interface which will store the gas related events happened in thorchain to memory
 // emit GasEvent per block if there are any
-type GasMgrV104 struct {
+type GasMgrV106 struct {
 	gasEvent          *EventGas
 	gas               common.Gas
 	gasCount          map[common.Asset]int64
@@ -20,9 +21,9 @@ type GasMgrV104 struct {
 	mgr               Manager
 }
 
-// newGasMgrV104 create a new instance of GasMgrV104
-func newGasMgrV104(constantsAccessor constants.ConstantValues, k keeper.Keeper) *GasMgrV104 {
-	return &GasMgrV104{
+// newGasMgrV106 create a new instance of GasMgrV106
+func newGasMgrV106(constantsAccessor constants.ConstantValues, k keeper.Keeper) *GasMgrV106 {
+	return &GasMgrV106{
 		gasEvent:          NewEventGas(),
 		gas:               common.Gas{},
 		gasCount:          make(map[common.Asset]int64),
@@ -31,20 +32,20 @@ func newGasMgrV104(constantsAccessor constants.ConstantValues, k keeper.Keeper) 
 	}
 }
 
-func (gm *GasMgrV104) reset() {
+func (gm *GasMgrV106) reset() {
 	gm.gasEvent = NewEventGas()
 	gm.gas = common.Gas{}
 	gm.gasCount = make(map[common.Asset]int64)
 }
 
 // BeginBlock need to be called when a new block get created , update the internal EventGas to new one
-func (gm *GasMgrV104) BeginBlock(mgr Manager) {
+func (gm *GasMgrV106) BeginBlock(mgr Manager) {
 	gm.mgr = mgr
 	gm.reset()
 }
 
 // AddGasAsset to the EventGas
-func (gm *GasMgrV104) AddGasAsset(gas common.Gas, increaseTxCount bool) {
+func (gm *GasMgrV106) AddGasAsset(gas common.Gas, increaseTxCount bool) {
 	gm.gas = gm.gas.Add(gas)
 	if !increaseTxCount {
 		return
@@ -55,13 +56,13 @@ func (gm *GasMgrV104) AddGasAsset(gas common.Gas, increaseTxCount bool) {
 }
 
 // GetGas return gas
-func (gm *GasMgrV104) GetGas() common.Gas {
+func (gm *GasMgrV106) GetGas() common.Gas {
 	return gm.gas
 }
 
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
 // the return value is the amount of fee in RUNE
-func (gm *GasMgrV104) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
+func (gm *GasMgrV106) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
 	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
 	if outboundTxFee < 0 || err != nil {
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
@@ -121,12 +122,22 @@ func (gm *GasMgrV104) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 
 			minAsset = pool.RuneValueInAsset(minOutboundInRune)
 		}
-		// Fee is calculated based on the network fee observed in previous block
-		// THORNode is going to charge 3 times the fee it takes to send out the tx
-		// 1.5 * fee will goes to vault
-		// 1.5 * fee will become the max gas used to send out the tx
+		network, err := gm.keeper.GetNetwork(ctx)
+		if err != nil {
+			ctx.Logger().Error("fail to get network data", "error", err)
+		}
+
+		targetOutboundFeeSurplus := gm.mgr.GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
+		maxMultiplierBasisPoints := gm.mgr.GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
+		minMultiplierBasisPoints := gm.mgr.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
+
+		// Calculate outbound fee based on current fee multiplier
+		chainBaseFee := networkFee.TransactionSize * networkFee.TransactionFeeRate
+		feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(network.OutboundGasSpentCacao), cosmos.NewUint(network.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
+		finalFee := common.GetUncappedShare(cosmos.NewUint(chainBaseFee), cosmos.NewUint(10_000), feeMultiplierBps)
+
 		fee = cosmos.RoundToDecimal(
-			cosmos.NewUint(networkFee.TransactionSize*networkFee.TransactionFeeRate*3),
+			finalFee,
 			pool.Decimals,
 		)
 
@@ -164,9 +175,29 @@ func (gm *GasMgrV104) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	return pool.RuneValueInAsset(fee)
 }
 
+// CalcOutboundFeeMultiplier returns the current outbound fee multiplier based on current and target outbound fee surplus
+func (gm *GasMgrV106) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint {
+	// Sanity check
+	if targetSurplusRune.Equal(cosmos.ZeroUint()) {
+		ctx.Logger().Error("target gas surplus is zero")
+		return maxMultiplier
+	}
+	if minMultiplier.GT(maxMultiplier) {
+		ctx.Logger().Error("min multiplier greater than max multiplier", "minMultiplier", minMultiplier, "maxMultiplier", maxMultiplier)
+		return cosmos.NewUint(30_000) // should never happen, return old default
+	}
+
+	// Find current surplus (gas withheld from user - gas spent by the reserve)
+	surplusRune := common.SafeSub(gasWithheldRune, gasSpentRune)
+
+	// How many BPs to reduce the multiplier
+	multiplierReducedBps := common.GetSafeShare(surplusRune, targetSurplusRune, common.SafeSub(maxMultiplier, minMultiplier))
+	return common.SafeSub(maxMultiplier, multiplierReducedBps)
+}
+
 // getRuneInAssetValue convert the transaction fee to asset value , when the given asset is synthetic , it will need to get
 // the layer1 asset first , and then use the pool to convert
-func (gm *GasMgrV104) getRuneInAssetValue(ctx cosmos.Context, transactionFee cosmos.Uint, asset common.Asset) cosmos.Uint {
+func (gm *GasMgrV106) getRuneInAssetValue(ctx cosmos.Context, transactionFee cosmos.Uint, asset common.Asset) cosmos.Uint {
 	if asset.IsSyntheticAsset() {
 		asset = asset.GetLayer1Asset()
 	}
@@ -183,7 +214,7 @@ func (gm *GasMgrV104) getRuneInAssetValue(ctx cosmos.Context, transactionFee cos
 }
 
 // GetGasRate return the gas rate
-func (gm *GasMgrV104) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint {
+func (gm *GasMgrV106) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint {
 	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
 	if outboundTxFee < 0 || err != nil {
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
@@ -215,8 +246,20 @@ func (gm *GasMgrV104) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 	}
 }
 
+func (gm *GasMgrV106) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
+	outboundTxFee := fetchConfigInt64(ctx, gm.mgr, constants.OutboundTransactionFee)
+
+	if chain.Equals(common.BASEChain) {
+		return types.NewNetworkFee(chain, 1, uint64(outboundTxFee)), nil
+	} else if chain.Equals(common.THORChain) {
+		return types.NewNetworkFee(chain, 1, 6_000_000), nil
+	}
+
+	return gm.keeper.GetNetworkFee(ctx, chain)
+}
+
 // GetMaxGas will calculate the maximum gas fee a tx can use
-func (gm *GasMgrV104) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error) {
+func (gm *GasMgrV106) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error) {
 	gasAsset := chain.GetGasAsset()
 	var amount cosmos.Uint
 
@@ -237,12 +280,12 @@ func (gm *GasMgrV104) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 }
 
 // SubGas will subtract the gas from the gas manager
-func (gm *GasMgrV104) SubGas(gas common.Gas) {
+func (gm *GasMgrV106) SubGas(gas common.Gas) {
 	gm.gas = gm.gas.Sub(gas)
 }
 
 // EndBlock emit the events
-func (gm *GasMgrV104) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
+func (gm *GasMgrV106) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
 	gm.ProcessGas(ctx, keeper)
 
 	blocksPerDay := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
@@ -259,13 +302,14 @@ func (gm *GasMgrV104) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventMa
 	gm.reset() // do not remove, will cause consensus failures
 }
 
-// ProcessGas to subsidise the pool with RUNE for the gas they have spent
-func (gm *GasMgrV104) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
+// ProcessGas to subsidise the pool with CACAO for the gas they have spent
+func (gm *GasMgrV106) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 	if keeper.RagnarokInProgress(ctx) {
 		// ragnarok is in progress , stop
 		return
 	}
-	vault, err := keeper.GetNetwork(ctx)
+
+	network, err := keeper.GetNetwork(ctx)
 	if err != nil {
 		ctx.Logger().Error("fail to get network data", "error", err)
 		return
@@ -285,22 +329,23 @@ func (gm *GasMgrV104) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 			ctx.Logger().Error("invalid pool", "pool", gas.Asset, "error", err)
 			continue
 		}
-		runeGas := pool.AssetValueInRune(gas.Amount) // Convert to Rune (gas will never be RUNE)
-		if runeGas.IsZero() {
+		cacaoGas := pool.AssetValueInRune(gas.Amount) // Convert to CACAO (gas will never be CACAO)
+		if cacaoGas.IsZero() {
 			continue
 		}
-		// If Rune owed now exceeds the Total Reserve, return it all
-		if runeGas.LT(keeper.GetRuneBalanceOfModule(ctx, ReserveName)) {
-			coin := common.NewCoin(common.BaseNative, runeGas)
+		// If Cacao owed now exceeds the Total Reserve, return it all
+		if cacaoGas.LT(keeper.GetRuneBalanceOfModule(ctx, ReserveName)) {
+			coin := common.NewCoin(common.BaseNative, cacaoGas)
 			if err := keeper.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from reserve to asgard", "pool", gas.Asset, "error", err)
 				continue
 			}
-			pool.BalanceCacao = pool.BalanceCacao.Add(runeGas) // Add to the pool
+			pool.BalanceCacao = pool.BalanceCacao.Add(cacaoGas) // Add to the pool
+			network.OutboundGasSpentCacao += cacaoGas.Uint64()  // Add $CACAO spent on gas by the reserve
 		} else {
 			// since we don't have enough in the reserve to cover the gas used,
-			// no rune is added to the pool, sorry LPs!
-			runeGas = cosmos.ZeroUint()
+			// no cacao is added to the pool, sorry LPs!
+			cacaoGas = cosmos.ZeroUint()
 		}
 		pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, gas.Amount)
 
@@ -312,13 +357,13 @@ func (gm *GasMgrV104) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 		gasPool := GasPool{
 			Asset:    gas.Asset,
 			AssetAmt: gas.Amount,
-			CacaoAmt: runeGas,
+			CacaoAmt: cacaoGas,
 			Count:    gm.gasCount[gas.Asset],
 		}
 		gm.gasEvent.UpsertGasPool(gasPool)
 	}
 
-	if err := keeper.SetNetwork(ctx, vault); err != nil {
+	if err := keeper.SetNetwork(ctx, network); err != nil {
 		ctx.Logger().Error("fail to set network data", "error", err)
 	}
 }

@@ -398,11 +398,19 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		ctx.Logger().Error("fail to get vault", "error", err)
 		return nil, fmt.Errorf("fail to get vault: %w", err)
 	}
+	targetOutboundFeeSurplus := mgr.GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
+	maxMultiplierBasisPoints := mgr.GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
+	minMultiplierBasisPoints := mgr.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
+	outboundFeeMultiplier := mgr.gasMgr.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(data.OutboundGasSpentCacao), cosmos.NewUint(data.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
+
 	result := openapi.NetworkResponse{
-		BondRewardRune: data.BondRewardRune.String(),
-		TotalBondUnits: data.TotalBondUnits.String(),
-		TotalReserve:   mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
-		TotalAsgard:    mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
+		BondRewardRune:        data.BondRewardRune.String(),
+		TotalBondUnits:        data.TotalBondUnits.String(),
+		TotalReserve:          mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
+		TotalAsgard:           mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
+		GasSpentCacao:         cosmos.NewUint(data.OutboundGasSpentCacao).String(),
+		GasWithheldCacao:      cosmos.NewUint(data.OutboundGasWithheldCacao).String(),
+		OutboundFeeMultiplier: wrapString(outboundFeeMultiplier.String()),
 	}
 
 	res, err := json.MarshalIndent(result, "", "	")
@@ -464,11 +472,17 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		chains = common.Chains{common.BaseAsset().Chain}
 	}
 
+	isGlobalTradingHalt := isGlobalTradingHalted(ctx, mgr)
+
 	for _, chain := range chains {
 		// tx send to thorchain doesn't need an address , thus here skip it
 		if chain == common.BASEChain {
 			continue
 		}
+
+		isChainTradingPaused := isChainTradingHalted(ctx, mgr, chain)
+		isChainLpPaused := isLPPaused(ctx, chain, mgr)
+
 		vaultAddress, err := vault.PubKey.GetAddress(chain)
 		if err != nil {
 			ctx.Logger().Error("fail to get address for chain", "error", err)
@@ -476,18 +490,35 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		}
 		cc := vault.GetContract(chain)
 		gasRate := mgr.GasMgr().GetGasRate(ctx, chain)
+		networkFeeInfo, err := mgr.GasMgr().GetNetworkFee(ctx, chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get network fee info", "error", err)
+			return nil, fmt.Errorf("fail to get network fee info: %w", err)
+		}
+
 		// because THORNode is using 1e8, while GWei in ETH is in 1e9, thus the minimum THORNode can represent is 10Gwei
 		// here convert the gas rate to Gwei , so api user don't need to convert it , make it easier for people to understand
 		if chain.IsEVM() {
 			gasRate = gasRate.MulUint64(10)
 		}
+		// Retrieve the value the network charges for outbound fees for this chain
+		// Note: If calculating the outbound fee of a non-gas asset outbound, the returned value must be converted to CACAO,
+		// then to the non-gas asset using the pool depths. That will be the value deducted from the non-gas asset outbound amount
+		outboundFee := mgr.GasMgr().GetFee(ctx, chain, chain.GetGasAsset())
+
 		addr := openapi.InboundAddress{
-			Chain:   wrapString(chain.String()),
-			PubKey:  wrapString(vault.PubKey.String()),
-			Address: wrapString(vaultAddress.String()),
-			Router:  wrapString(cc.Router.String()),
-			Halted:  isGlobalTradingHalted(ctx, mgr) || isChainTradingHalted(ctx, mgr, chain),
-			GasRate: wrapString(gasRate.String()),
+			Chain:                wrapString(chain.String()),
+			PubKey:               wrapString(vault.PubKey.String()),
+			Address:              wrapString(vaultAddress.String()),
+			Router:               wrapString(cc.Router.String()),
+			Halted:               isGlobalTradingHalt || isChainTradingPaused,
+			GlobalTradingPaused:  &isGlobalTradingHalt,
+			ChainTradingPaused:   &isChainTradingPaused,
+			ChainLpActionsPaused: &isChainLpPaused,
+			GasRate:              wrapString(gasRate.String()),
+			GasRateUnits:         wrapString(chain.GetGasUnits()),
+			OutboundTxSize:       wrapString(cosmos.NewUint(networkFeeInfo.TransactionSize).String()),
+			OutboundFee:          wrapString(outboundFee.String()),
 		}
 
 		resp = append(resp, addr)

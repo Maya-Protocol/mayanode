@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // GasMgrV103 implement GasManager interface which will store the gas related events happened in thorchain to memory
@@ -213,6 +214,10 @@ func (gm *GasMgrV103) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 	}
 }
 
+func (gm *GasMgrV103) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
+	return types.NetworkFee{}, nil
+}
+
 // GetMaxGas will calculate the maximum gas fee a tx can use
 func (gm *GasMgrV103) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error) {
 	gasAsset := chain.GetGasAsset()
@@ -319,4 +324,8 @@ func (gm *GasMgrV103) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 	if err := keeper.SetNetwork(ctx, vault); err != nil {
 		ctx.Logger().Error("fail to set network data", "error", err)
 	}
+}
+
+func (gm *GasMgrV103) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint {
+	return cosmos.ZeroUint()
 }

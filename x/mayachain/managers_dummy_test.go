@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
@@ -60,15 +61,25 @@ func NewDummyMgr() *DummyMgr {
 
 func (m DummyMgr) GetVersion() semver.Version             { return GetCurrentVersion() }
 func (m DummyMgr) GetConstants() constants.ConstantValues { return m.constAccessor }
-func (m DummyMgr) Keeper() keeper.Keeper                  { return m.K }
-func (m DummyMgr) GasMgr() GasManager                     { return m.gasMgr }
-func (m DummyMgr) EventMgr() EventManager                 { return m.eventMgr }
-func (m DummyMgr) TxOutStore() TxOutStore                 { return m.txOutStore }
-func (m DummyMgr) NetworkMgr() NetworkManager             { return m.networkMgr }
-func (m DummyMgr) ValidatorMgr() ValidatorManager         { return m.validatorMgr }
-func (m DummyMgr) ObMgr() ObserverManager                 { return m.obMgr }
-func (m DummyMgr) PoolMgr() PoolManager                   { return m.poolMgr }
-func (m DummyMgr) SwapQ() SwapQueue                       { return m.swapQ }
-func (m DummyMgr) Slasher() Slasher                       { return m.slasher }
-func (m DummyMgr) YggManager() YggManager                 { return m.yggManager }
-func (m DummyMgr) OrderBookMgr() OrderBook                { return m.orderBook }
+func (m DummyMgr) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	val, err := m.Keeper().GetMimir(ctx, key.String())
+	if val < 0 || err != nil {
+		val = m.constAccessor.GetInt64Value(key)
+		if err != nil {
+			ctx.Logger().Error("fail to get mimir", "key", key.String(), "error", err)
+		}
+	}
+	return val
+}
+func (m DummyMgr) Keeper() keeper.Keeper          { return m.K }
+func (m DummyMgr) GasMgr() GasManager             { return m.gasMgr }
+func (m DummyMgr) EventMgr() EventManager         { return m.eventMgr }
+func (m DummyMgr) TxOutStore() TxOutStore         { return m.txOutStore }
+func (m DummyMgr) NetworkMgr() NetworkManager     { return m.networkMgr }
+func (m DummyMgr) ValidatorMgr() ValidatorManager { return m.validatorMgr }
+func (m DummyMgr) ObMgr() ObserverManager         { return m.obMgr }
+func (m DummyMgr) PoolMgr() PoolManager           { return m.poolMgr }
+func (m DummyMgr) SwapQ() SwapQueue               { return m.swapQ }
+func (m DummyMgr) Slasher() Slasher               { return m.slasher }
+func (m DummyMgr) YggManager() YggManager         { return m.yggManager }
+func (m DummyMgr) OrderBookMgr() OrderBook        { return m.orderBook }

@@ -30,6 +30,7 @@ var ErrNotEnoughToPayFee = errors.New("not enough asset to pay for fees")
 // Manager is an interface to define all the required methods
 type Manager interface {
 	GetConstants() constants.ConstantValues
+	GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64
 	GetVersion() semver.Version
 	Keeper() keeper.Keeper
 	GasMgr() GasManager
@@ -53,9 +54,11 @@ type GasManager interface {
 	ProcessGas(ctx cosmos.Context, keeper keeper.Keeper)
 	GetGas() common.Gas
 	GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint
+	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
 	GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error)
 	GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint
 	SubGas(gas common.Gas)
+	CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint
 }
 
 // EventManager define methods need to be support to manage events
@@ -179,6 +182,17 @@ func (mgr *Mgrs) GetVersion() semver.Version {
 
 func (mgr *Mgrs) GetConstants() constants.ConstantValues {
 	return mgr.constAccessor
+}
+
+func (mgr *Mgrs) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	val, err := mgr.Keeper().GetMimir(ctx, key.String())
+	if val < 0 || err != nil {
+		val = mgr.constAccessor.GetInt64Value(key)
+		if err != nil {
+			ctx.Logger().Error("fail to get mimir", "key", key.String(), "error", err)
+		}
+	}
+	return val
 }
 
 // BeginBlock detect whether there are new version available, if it is available then create a new version of Mgr
@@ -308,6 +322,8 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
+	case version.GTE(semver.MustParse("1.106.0")):
+		return newGasMgrV106(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.104.0")):
 		return newGasMgrV104(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.103.0")):
@@ -335,6 +351,8 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
+	case version.GTE(semver.MustParse("1.106.0")):
+		return newTxOutStorageV106(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.104.0")):
 		return newTxOutStorageV104(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.99.0")):

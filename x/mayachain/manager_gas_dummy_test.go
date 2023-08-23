@@ -4,6 +4,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 type DummyGasManager struct{}
@@ -24,6 +25,10 @@ func (m *DummyGasManager) GetFee(ctx cosmos.Context, chain common.Chain, _ commo
 	return cosmos.ZeroUint()
 }
 
+func (gm *DummyGasManager) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
+	return types.NetworkFee{}, nil
+}
+
 func (m *DummyGasManager) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error) {
 	if chain.Equals(common.BNBChain) {
 		return common.NewCoin(common.BNBAsset, bnbSingleTxFee), nil
@@ -36,4 +41,8 @@ func (m *DummyGasManager) GetMaxGas(ctx cosmos.Context, chain common.Chain) (com
 
 func (m *DummyGasManager) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint {
 	return cosmos.OneUint()
+}
+
+func (m *DummyGasManager) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint {
+	return cosmos.ZeroUint()
 }

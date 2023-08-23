@@ -50,7 +50,7 @@ def get_share(part, total, alloc):
     if total == 0 or part == 0:
         return 0
     getcontext().prec = 18
-    return int(round(Decimal(alloc) / (Decimal(total) / Decimal(part))))
+    return round_bankers(Decimal(alloc) / (Decimal(total) / Decimal(part)), 0.5000001)
 
 
 def get_diff(current, previous):
@@ -198,6 +198,12 @@ class Asset(str, Jsonable):
         Is this asset gaia chain?
         """
         return self.get_chain() == "GAIA"
+    
+    def is_maya(self):
+        """
+        Is this asset mayachain chain?
+        """
+        return self.get_chain() == "MAYA"
 
     def is_erc(self):
         """

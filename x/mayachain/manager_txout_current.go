@@ -14,17 +14,17 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-// TxOutStorageV104 is going to manage all the outgoing tx
-type TxOutStorageV104 struct {
+// TxOutStorageV106 is going to manage all the outgoing tx
+type TxOutStorageV106 struct {
 	keeper        keeper.Keeper
 	constAccessor constants.ConstantValues
 	eventMgr      EventManager
 	gasManager    GasManager
 }
 
-// newTxOutStorageV104 will create a new instance of TxOutStore.
-func newTxOutStorageV104(keeper keeper.Keeper, constAccessor constants.ConstantValues, eventMgr EventManager, gasManager GasManager) *TxOutStorageV104 {
-	return &TxOutStorageV104{
+// newTxOutStorageV106 will create a new instance of TxOutStore.
+func newTxOutStorageV106(keeper keeper.Keeper, constAccessor constants.ConstantValues, eventMgr EventManager, gasManager GasManager) *TxOutStorageV106 {
+	return &TxOutStorageV106{
 		keeper:        keeper,
 		eventMgr:      eventMgr,
 		constAccessor: constAccessor,
@@ -32,7 +32,7 @@ func newTxOutStorageV104(keeper keeper.Keeper, constAccessor constants.ConstantV
 	}
 }
 
-func (tos *TxOutStorageV104) EndBlock(ctx cosmos.Context, mgr Manager) error {
+func (tos *TxOutStorageV106) EndBlock(ctx cosmos.Context, mgr Manager) error {
 	// update the max gas for all outbounds in this block. This can be useful
 	// if an outbound transaction was scheduled into the future, and the gas
 	// for that blockchain changes in that time span. This avoids the need to
@@ -77,12 +77,12 @@ func (tos *TxOutStorageV104) EndBlock(ctx cosmos.Context, mgr Manager) error {
 }
 
 // GetBlockOut read the TxOut from kv store
-func (tos *TxOutStorageV104) GetBlockOut(ctx cosmos.Context) (*TxOut, error) {
+func (tos *TxOutStorageV106) GetBlockOut(ctx cosmos.Context) (*TxOut, error) {
 	return tos.keeper.GetTxOut(ctx, ctx.BlockHeight())
 }
 
 // GetOutboundItems read all the outbound item from kv store
-func (tos *TxOutStorageV104) GetOutboundItems(ctx cosmos.Context) ([]TxOutItem, error) {
+func (tos *TxOutStorageV106) GetOutboundItems(ctx cosmos.Context) ([]TxOutItem, error) {
 	block, err := tos.keeper.GetTxOut(ctx, ctx.BlockHeight())
 	if block == nil {
 		return nil, nil
@@ -91,7 +91,7 @@ func (tos *TxOutStorageV104) GetOutboundItems(ctx cosmos.Context) ([]TxOutItem, 
 }
 
 // GetOutboundItemByToAddress read all the outbound items filter by the given to address
-func (tos *TxOutStorageV104) GetOutboundItemByToAddress(ctx cosmos.Context, to common.Address) []TxOutItem {
+func (tos *TxOutStorageV106) GetOutboundItemByToAddress(ctx cosmos.Context, to common.Address) []TxOutItem {
 	filterItems := make([]TxOutItem, 0)
 	items, _ := tos.GetOutboundItems(ctx)
 	for _, item := range items {
@@ -103,15 +103,15 @@ func (tos *TxOutStorageV104) GetOutboundItemByToAddress(ctx cosmos.Context, to c
 }
 
 // ClearOutboundItems remove all the tx out items , mostly used for test
-func (tos *TxOutStorageV104) ClearOutboundItems(ctx cosmos.Context) {
+func (tos *TxOutStorageV106) ClearOutboundItems(ctx cosmos.Context) {
 	_ = tos.keeper.ClearTxOut(ctx, ctx.BlockHeight())
 }
 
 // TryAddTxOutItem add an outbound tx to block
 // return bool indicate whether the transaction had been added successful or not
 // return error indicate error
-func (tos *TxOutStorageV104) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error) {
-	outputs, err := tos.prepareTxOutItem(ctx, toi)
+func (tos *TxOutStorageV106) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error) {
+	outputs, totalOutboundFeeCacao, err := tos.prepareTxOutItem(ctx, toi)
 	if err != nil {
 		return false, fmt.Errorf("fail to prepare outbound tx: %w", err)
 	}
@@ -175,12 +175,27 @@ func (tos *TxOutStorageV104) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, to
 			return false, err
 		}
 	}
+
+	// Add total outbound fee to the OutboundGasWithheldRune. totalOutboundFeeCacao will be 0 if these are Migration outbounds
+	// Don't count outbounds on MAYAChain ($CACAO and Synths)
+	if !totalOutboundFeeCacao.IsZero() && !toi.Chain.IsBASEChain() {
+		network, err := tos.keeper.GetNetwork(ctx)
+		if err != nil {
+			ctx.Logger().Error("fail to get network data", "error", err)
+		} else {
+			network.OutboundGasWithheldCacao += totalOutboundFeeCacao.Uint64()
+			if err := tos.keeper.SetNetwork(ctx, network); err != nil {
+				ctx.Logger().Error("fail to set network data", "error", err)
+			}
+		}
+	}
+
 	return true, nil
 }
 
 // UnSafeAddTxOutItem - blindly adds a tx out, skipping vault selection, transaction
 // fee deduction, etc
-func (tos *TxOutStorageV104) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {
+func (tos *TxOutStorageV106) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {
 	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
 	// so here convert the legacy address to new format
 	if toi.Chain.Equals(common.BCHChain) {
@@ -196,7 +211,7 @@ func (tos *TxOutStorageV104) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager,
 	return tos.addToBlockOut(ctx, mgr, toi, ctx.BlockHeight())
 }
 
-func (tos *TxOutStorageV104) discoverOutbounds(ctx cosmos.Context, transactionFeeAsset cosmos.Uint, maxGasAsset common.Coin, toi TxOutItem, vaults Vaults) ([]TxOutItem, cosmos.Uint) {
+func (tos *TxOutStorageV106) discoverOutbounds(ctx cosmos.Context, transactionFeeAsset cosmos.Uint, maxGasAsset common.Coin, toi TxOutItem, vaults Vaults) ([]TxOutItem, cosmos.Uint) {
 	var outputs []TxOutItem
 	for _, vault := range vaults {
 
@@ -247,7 +262,7 @@ func (tos *TxOutStorageV104) discoverOutbounds(ctx cosmos.Context, transactionFe
 // 2. choose an appropriate vault(s) to send from (ygg first, active asgard, then retiring asgard)
 // 3. deduct transaction fee, keep in mind, only take transaction fee when active nodes are  more then minimumBFT
 // return list of outbound transactions
-func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) ([]TxOutItem, error) {
+func (tos *TxOutStorageV106) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) ([]TxOutItem, cosmos.Uint, error) {
 	var outputs []TxOutItem
 	var remaining cosmos.Uint
 
@@ -260,10 +275,10 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		toi.InHash = common.BlankTxID
 	}
 	if toi.ToAddress.IsEmpty() {
-		return outputs, fmt.Errorf("empty to address, can't send out")
+		return outputs, cosmos.ZeroUint(), fmt.Errorf("empty to address, can't send out")
 	}
 	if !toi.ToAddress.IsChain(toi.Chain) {
-		return outputs, fmt.Errorf("to address(%s), is not of chain(%s)", toi.ToAddress, toi.Chain)
+		return outputs, cosmos.ZeroUint(), fmt.Errorf("to address(%s), is not of chain(%s)", toi.ToAddress, toi.Chain)
 	}
 
 	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
@@ -271,10 +286,10 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	if toi.Chain.Equals(common.BCHChain) {
 		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress)
 		if err != nil {
-			return outputs, fmt.Errorf("fail to convert BCH address to new format: %w", err)
+			return outputs, cosmos.ZeroUint(), fmt.Errorf("fail to convert BCH address to new format: %w", err)
 		}
 		if newBCHAddress.IsEmpty() {
-			return outputs, fmt.Errorf("empty to address , can't send out")
+			return outputs, cosmos.ZeroUint(), fmt.Errorf("empty to address , can't send out")
 		}
 		toi.ToAddress = newBCHAddress
 	}
@@ -282,7 +297,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	// ensure amount is rounded to appropriate decimals
 	toiPool, err := tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset())
 	if err != nil {
-		return nil, fmt.Errorf("fail to get pool for txout manager: %w", err)
+		return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get pool for txout manager: %w", err)
 	}
 
 	signingTransactionPeriod := tos.constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
@@ -318,7 +333,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			if len(activeNodeAccounts) > 0 {
 				voter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
 				if err != nil {
-					return nil, fmt.Errorf("fail to get observed tx voter: %w", err)
+					return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get observed tx voter: %w", err)
 				}
 				tx := voter.GetTx(activeNodeAccounts)
 
@@ -326,7 +341,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 				// vault that BASEChain can used to send out fund
 				yggs, err = tos.collectYggdrasilPools(ctx, tx, toi.Chain.GetGasAsset())
 				if err != nil {
-					return nil, fmt.Errorf("fail to collect yggdrasil pool: %w", err)
+					return nil, cosmos.ZeroUint(), fmt.Errorf("fail to collect yggdrasil pool: %w", err)
 				}
 				for i := range yggs {
 					// deduct the value of any assigned pending outbounds
@@ -387,7 +402,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 			// Check we found enough funds to satisfy the request, error if we didn't
 			if !remaining.IsZero() {
-				return nil, fmt.Errorf("insufficient funds for outbound request: %s %s remaining", toi.ToAddress.String(), remaining.String())
+				return nil, cosmos.ZeroUint(), fmt.Errorf("insufficient funds for outbound request: %s %s remaining", toi.ToAddress.String(), remaining.String())
 			}
 		}
 	}
@@ -399,14 +414,14 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		if outputs[i].MaxGas.IsEmpty() {
 			maxGasCoin, err := tos.gasManager.GetMaxGas(ctx, outputs[i].Chain)
 			if err != nil {
-				return nil, fmt.Errorf("fail to get max gas coin: %w", err)
+				return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get max gas coin: %w", err)
 			}
 			outputs[i].MaxGas = common.Gas{
 				maxGasCoin,
 			}
 			// THOR/MAYA Chain doesn't need to have max gas
 			if outputs[i].MaxGas.IsEmpty() && !outputs[i].Chain.Equals(common.BASEChain) && !outputs[i].Chain.Equals(common.THORChain) {
-				return nil, fmt.Errorf("max gas cannot be empty: %s", outputs[i].MaxGas)
+				return nil, cosmos.ZeroUint(), fmt.Errorf("max gas cannot be empty: %s", outputs[i].MaxGas)
 			}
 			outputs[i].GasRate = int64(tos.gasManager.GetGasRate(ctx, outputs[i].Chain).Uint64())
 		}
@@ -430,7 +445,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 					pool, err = tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset()) // Get pool
 					if err != nil {
 						// the error is already logged within kvstore
-						return nil, fmt.Errorf("fail to get pool: %w", err)
+						return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get pool: %w", err)
 					}
 				}
 
@@ -508,7 +523,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 					continue
 				}
 				if inboundMemo.IsType(TxWithdraw) {
-					return nil, errors.New("tx out item has zero coin")
+					return nil, cosmos.ZeroUint(), errors.New("tx out item has zero coin")
 				}
 			}
 			continue
@@ -521,7 +536,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			// increment out number of out tx for this in tx
 			voter, err := tos.keeper.GetObservedTxInVoter(ctx, outputs[i].InHash)
 			if err != nil {
-				return nil, fmt.Errorf("fail to get observed tx voter: %w", err)
+				return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get observed tx voter: %w", err)
 			}
 			voter.FinalisedHeight = ctx.BlockHeight()
 			voter.Actions = append(voter.Actions, outputs[i])
@@ -533,7 +548,7 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 	if !pool.IsEmpty() {
 		if err := tos.keeper.SetPool(ctx, pool); err != nil { // Set Pool
-			return nil, fmt.Errorf("fail to save pool: %w", err)
+			return nil, cosmos.ZeroUint(), fmt.Errorf("fail to save pool: %w", err)
 		}
 	}
 	for _, feeEvent := range feeEvents {
@@ -553,10 +568,10 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		}
 	}
 
-	return finalOutput, nil
+	return finalOutput, finalRuneFee, nil
 }
 
-func (tos *TxOutStorageV104) addToBlockOut(ctx cosmos.Context, mgr Manager, item TxOutItem, outboundHeight int64) error {
+func (tos *TxOutStorageV106) addToBlockOut(ctx cosmos.Context, mgr Manager, item TxOutItem, outboundHeight int64) error {
 	// if we're sending native assets, transfer them now and return
 	if item.Chain.IsBASEChain() {
 		return tos.nativeTxOut(ctx, mgr, item)
@@ -581,7 +596,7 @@ func (tos *TxOutStorageV104) addToBlockOut(ctx cosmos.Context, mgr Manager, item
 	return tos.keeper.AppendTxOut(ctx, outboundHeight, item)
 }
 
-func (tos *TxOutStorageV104) CalcTxOutHeight(ctx cosmos.Context, version semver.Version, toi TxOutItem) (int64, error) {
+func (tos *TxOutStorageV106) CalcTxOutHeight(ctx cosmos.Context, version semver.Version, toi TxOutItem) (int64, error) {
 	// non-outbound transactions are skipped. This is so this code does not
 	// affect internal transactions (ie consolidation and migrate txs)
 	memo, _ := ParseMemo(version, toi.Memo) // ignore err
@@ -680,7 +695,7 @@ func (tos *TxOutStorageV104) CalcTxOutHeight(ctx cosmos.Context, version semver.
 	return targetBlock, nil
 }
 
-func (tos *TxOutStorageV104) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {
+func (tos *TxOutStorageV106) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {
 	addr, err := cosmos.AccAddressFromBech32(toi.ToAddress.String())
 	if err != nil {
 		return err
@@ -769,7 +784,7 @@ func (tos *TxOutStorageV104) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 }
 
 // collectYggdrasilPools is to get all the yggdrasil vaults , that THORChain can used to send out fund
-func (tos *TxOutStorageV104) collectYggdrasilPools(ctx cosmos.Context, tx ObservedTx, gasAsset common.Asset) (Vaults, error) {
+func (tos *TxOutStorageV106) collectYggdrasilPools(ctx cosmos.Context, tx ObservedTx, gasAsset common.Asset) (Vaults, error) {
 	// collect yggdrasil pools
 	var vaults Vaults
 	iterator := tos.keeper.GetVaultIterator(ctx)
@@ -822,7 +837,7 @@ func (tos *TxOutStorageV104) collectYggdrasilPools(ctx cosmos.Context, tx Observ
 }
 
 // getPendingOutbounds only deduct the delayed outbound , it doesn't need to consider already scheduled but not sent outbound
-func (tos *TxOutStorageV104) getPendingOutbounds(ctx cosmos.Context, asset common.Asset) []TxOutItem {
+func (tos *TxOutStorageV106) getPendingOutbounds(ctx cosmos.Context, asset common.Asset) []TxOutItem {
 	// There is no need to go back SigningTransactionPeriod blocks to check pending outbound , as the logic is already in place
 	// in keeper_vault.go SortBySecurity
 	startHeight := ctx.BlockHeight()
@@ -863,7 +878,7 @@ func (tos *TxOutStorageV104) getPendingOutbounds(ctx cosmos.Context, asset commo
 	return outbounds
 }
 
-func (tos *TxOutStorageV104) deductVaultPendingOutbounds(vault Vault, pendingOutbounds []TxOutItem) Vault {
+func (tos *TxOutStorageV106) deductVaultPendingOutbounds(vault Vault, pendingOutbounds []TxOutItem) Vault {
 	for _, txOutItem := range pendingOutbounds {
 		if !txOutItem.VaultPubKey.Equals(vault.PubKey) {
 			continue
