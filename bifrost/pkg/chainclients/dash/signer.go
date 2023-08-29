@@ -22,6 +22,7 @@ import (
 	"gitlab.com/mayachain/dashd-go/wire"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
+	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
@@ -461,7 +462,22 @@ func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int6
 	signable := c.keySignWrapper.GetSignable(tx.VaultPubKey)
 	sig, err := RawTxInSignatureUsingSignable(redeemTx, idx, sourceScript, dashtxscript.SigHashAll, signable)
 	if err != nil {
-		return fmt.Errorf("fail to sign tx: %w", err)
+		var keysignError tss.KeysignError
+		if errors.As(err, &keysignError) {
+			if len(keysignError.Blame.BlameNodes) == 0 {
+				// TSS doesn't know which node to blame
+				return fmt.Errorf("fail to sign UTXO: %w", err)
+			}
+
+			// key sign error forward the keysign blame to mayachain
+			txID, err := c.bridge.PostKeysignFailure(keysignError.Blame, mayachainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
+			if err != nil {
+				c.logger.Error().Err(err).Msg("fail to post keysign failure to mayachain")
+				return fmt.Errorf("fail to post keysign failure to BASEChain: %w", err)
+			}
+			c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to mayachain")
+		}
+		return fmt.Errorf("fail to get witness: %w", err)
 	}
 
 	pkData := signable.GetPubKey().SerializeCompressed()
