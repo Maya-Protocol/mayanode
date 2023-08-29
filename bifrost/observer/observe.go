@@ -164,13 +164,7 @@ func (o *Observer) sendDeck() {
 		} else {
 			// here all the tx either don't need confirmation counting or it already have enough
 			o.logger.Debug().Msgf("Chunkifying and sending to tc %s", deck.Chain.String())
-			for _, tx := range deck.TxArray {
-				o.logger.Debug().Msgf("TX is %s %s %s", tx.Sender, tx.To, tx.Memo)
-			}
 			result := o.chunkifyAndSendToThorchain(deck, chainClient, true)
-			for _, tx := range result.TxArray {
-				o.logger.Debug().Msgf("RESULT TX is %s %s %s", tx.Sender, tx.To, tx.Memo)
-			}
 			if len(result.TxArray) > 0 {
 				newTxIn.TxArray = append(newTxIn.TxArray, result.TxArray...)
 			}
@@ -183,7 +177,6 @@ func (o *Observer) sendDeck() {
 	// filtered , but didn't send to thorchain yet, save to key value store
 	// bifrost will trap exit signal , and when exit get triggered , it will call sendToDeck before it actually quit
 	// thus it is fine to save the deck txin from here
-	o.logger.Debug().Msg("Setting ondeck")
 	if err := o.storage.SetOnDeckTxs(newDeck); err != nil {
 		o.logger.Error().Err(err).Msg("fail to save ondeck tx to key value store")
 	}
@@ -232,9 +225,6 @@ func (o *Observer) processTxIns() {
 			found := false
 			o.logger.Debug().Int("onDeck", len(o.onDeck))
 			for i, in := range o.onDeck {
-				if txIn.Chain.Equals(common.BASEChain) {
-					o.logger.Debug().Msg("chain is TC")
-				}
 				if in.Chain != txIn.Chain {
 					o.logger.Debug().Msg("skipping due to chain")
 					continue
@@ -492,11 +482,6 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	if err != nil {
 		return fmt.Errorf("fail to convert txin to thorchain txin: %w", err)
 	}
-	if len(txs) > 0 {
-		o.logger.Debug().Msgf("Sending following txs %s from chain %s", txs[0].String(), txs[0].Tx.Chain.String())
-	} else {
-		o.logger.Debug().Msg("No txs to send")
-	}
 
 	msgs, err := o.mayachainBridge.GetObservationsStdTx(txs)
 	if err != nil {
@@ -505,7 +490,6 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 	if len(msgs) == 0 {
 		return nil
 	}
-	o.logger.Debug().Msgf("Sending following msgs %s", msgs[0].String())
 	bf := backoff.NewExponentialBackOff()
 	bf.MaxElapsedTime = constants.MayachainBlockTime
 	return backoff.Retry(func() error {
