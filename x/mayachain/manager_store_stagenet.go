@@ -298,5 +298,5 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func migrateStoreV104(ctx cosmos.Context, mgr Manager) {}
-
 func migrateStoreV105(ctx cosmos.Context, mgr Manager) {}
+func migrateStoreV106(ctx cosmos.Context, mgr Manager) {}
