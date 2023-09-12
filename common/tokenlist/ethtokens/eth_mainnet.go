@@ -12,3 +12,6 @@ var ETHTokenListRawV93 []byte
 
 //go:embed eth_mainnet_V95.json
 var ETHTokenListRawV95 []byte
+
+//go:embed eth_mainnet_V106.json
+var ETHTokenListRawV106 []byte
