@@ -176,7 +176,7 @@ elif [ "$SEEDS" != "" ]; then
   done
   IFS=$OLD_IFS
 else
-  MAYA_HEIGHT=$MAYA_SYNC_HEIGHT
+  MAYA_HEIGHT=$(curl -sL --fail -m 10 "https://mayanode.mayachain.info/blocks/latest" | jq -r ".block.header.height")
 fi
 MAYA_PROGRESS=$(printf "%.3f%%" "$(jq -n "$MAYA_SYNC_HEIGHT"/"$MAYA_HEIGHT"*100 2>/dev/null)" 2>/dev/null) || MAYA_PROGRESS=Error
 
