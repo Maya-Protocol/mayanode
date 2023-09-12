@@ -1130,4 +1130,69 @@ func migrateStoreV106(ctx cosmos.Context, mgr *Mgrs) {
 			continue
 		}
 	}
+
+	// Send node rewards to each of the bond providers
+	type providerReward struct {
+		Provider string
+		Amount   uint64
+	}
+
+	rewards := []providerReward{
+		{Provider: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", Amount: 27727_7226000606},
+		{Provider: "maya1tndazzezsfka2wgqm52e5neej9q8jqrxv47h7m", Amount: 5298_8905701016},
+		{Provider: "maya13yseu9un5f9gwqgzshjqvsqrxew0hhgm3wjh4l", Amount: 318_5469177912},
+		{Provider: "maya1rzr9m407svj4jmc6rsxzsg75cx7gm3lsyyttyj", Amount: 1857_4794818020},
+		{Provider: "maya1g70v5r9ujxrwewdn3w44pmqcygx49dx7ne82vr", Amount: 2841_3226310891},
+		{Provider: "maya1a7gg93dgwlulsrqf6qtage985ujhpu068zllw7", Amount: 348_6034764209},
+		{Provider: "maya1zvfwm65cmp9hufk3g800f7d2ejx7slrl4mgh07", Amount: 7803_7630550052},
+		{Provider: "maya14udggus78e9hh2my7uxnn0l470dp9yj5u35l00", Amount: 399_8764937105},
+		{Provider: "maya1v7gqc98d7d2sugsw5p4pshv0mm24mfmzgmj64n", Amount: 5992_3775801240},
+		{Provider: "maya1qsynvzys9l63f0ljgr7vk028n4yk0eyvjakn80", Amount: 3000_6158005970},
+		{Provider: "maya1fex4zs3psv8crn6dhx4y7kwwpuag3e6a3e4tc0", Amount: 330_8698303993},
+		{Provider: "maya1gekecuwh3njjefpyk96lgjqhyg9mr6ry99nsjh", Amount: 65_5279824954},
+		{Provider: "maya1j42xpqgfdyagr57pxkxgmryzdfy2z4l65mjzf9", Amount: 91_4013210909},
+		{Provider: "maya1v7adg32vxmhhhmul98j23ut3ryr8r93sat4gkw", Amount: 159_4375777734},
+		{Provider: "maya17lz0x3a58ew6qfc23ts68z7axyj7n8ymwqyxxh", Amount: 21_5222490083},
+		{Provider: "maya189r94lmqg3hf6flgjdmjkemneruma38hugxqj5", Amount: 120_0202887348},
+		{Provider: "maya14alj79vk3vfejtgjrgdjv38e23dd3vmrukqryx", Amount: 1288_7423785536},
+		{Provider: "maya1qq30ur49s9fs2srkt6vfxq5hdl5q8f6e652q4y", Amount: 328_5224134319},
+		{Provider: "maya109xtpvrzd3gmgjhrjzxjtkqg0veskh2jpg69p8", Amount: 53104058},
+		{Provider: "maya1ay4u99j6mv7rtwl4nnv7er7fs67vpyrrangxl9", Amount: 136_4851533017},
+		{Provider: "maya1q9v6r2g8lznw7ljp2tyv8wp8q2hrr37ms7trth", Amount: 25_2293461748},
+		{Provider: "maya183frtejj5ay6wg5h5z9nll46z57hh35t3q8ssv", Amount: 728_4610283867},
+		{Provider: "maya17pxhjm53l3du57wck0pr8jfjm38kx4xmyjw3em", Amount: 151_4680330032},
+		{Provider: "maya1m0cza4vpan5sgtkz9yjsncl50e34k244c9wjct", Amount: 102_8997967973},
+		{Provider: "maya1s2yw6uqyyaut3da8rrxtkufmy4pvysm93usc4j", Amount: 5_9299403199},
+		{Provider: "maya1cpjhj27r04zz36gt5enl2jrhumhkc7eg4aqrk5", Amount: 99_7375922070},
+		{Provider: "maya1hh03993slyvggmvdl7q4xperg5n7l86pufhkwr", Amount: 1090_1452789657},
+		{Provider: "maya17cyy84n4x94upey4gg2cx0wtc3hf4uzuqsmyhh", Amount: 262_9731534176},
+		{Provider: "maya18h4dzee602madsllymve86up6xj0s2n2tlwslm", Amount: 244_5755098764},
+		{Provider: "maya192ynka6qjuprdfe040ynnlrzf26nyg38vckr2s", Amount: 73_7255366477},
+		{Provider: "maya1guh3n0c84quc7szq9twmlxk9tk9fac3mmpeftt", Amount: 42_0294703033},
+		{Provider: "maya1wgwrnw63tn7gxmh5j5eg057ey4ddeemzm4ws8w", Amount: 323_9881527618},
+		{Provider: "maya13w6dqa772ndgpfv05sae7l4sue08eqcd8layc8", Amount: 12_1691150829},
+		{Provider: "maya1xq3eaf70pdw4wl8esn0kyuxpnunprs05tgppzu", Amount: 44_4895759293},
+		{Provider: "maya1y8a0lgl8r6pfwzu7apal07f75cquznvzl5kmea", Amount: 147_3384200708},
+		{Provider: "maya1s89srqv03vuz9pacrtsdedqcdxjlkpsnxl8e8g", Amount: 417_2670401686},
+		{Provider: "maya1fert275f6afn8hnjypzhq75f9vrwfy3uej2492", Amount: 62_6298239658},
+		{Provider: "maya1lghvak02n32tlrgm4xvj9zmjr4s7fwx8wyethm", Amount: 14_5557440690},
+		{Provider: "maya15n93tthvzldqykev5cs4l3utqhg8v0m2tn22z7", Amount: 10_0852951238},
+		{Provider: "maya1smu8qs5dqrxuvqkyf5v9zrf7pa94gm7e2naq9v", Amount: 2_7552253200},
+		{Provider: "maya1u40lr4a2fm9eftwj05wxx3v3nwejw4s7st8ufs", Amount: 417_2670401686},
+		{Provider: "maya16f8kzx474xwu9rr9ah4mxrny5rq2nhy0yjkrme", Amount: 19_0164365924},
+		{Provider: "maya1f5um8t8d68pk2np2vklpsxcnu799k5h4lj2667", Amount: 20_5120846911},
+		{Provider: "maya1mfw8c2agx7tmdxt5ez3qsqfmyslagxny0sl7w8", Amount: 37_2591628642},
+		{Provider: "maya1jzpntepl8ukadpejf5m2fccy6vygssn6llw98l", Amount: 36_5232494929},
+		{Provider: "maya1gnl3j76rglvw3yfttl5vpgryl2gd6y9y2kmuld", Amount: 5_6707515898},
+	}
+
+	for _, reward := range rewards {
+		providerAcc, err := cosmos.AccAddressFromBech32(reward.Provider)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address: %s", reward.Provider, "error", err)
+			if err := mgr.Keeper().SendFromModuleToAccount(ctx, BondName, providerAcc, common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(reward.Amount)))); err != nil {
+				ctx.Logger().Error("fail to send provider reward: %s", reward.Provider, "error", err)
+			}
+		}
+	}
 }
