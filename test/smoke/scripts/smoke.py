@@ -454,7 +454,7 @@ class Smoker:
             "BCH": bch["tx_size"] * bch["tx_rate"],
             "DOGE": doge["tx_size"] * doge["tx_rate"],
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
-            "DASH": dash["tx_size"] * dash["tx_rate"],
+            "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])

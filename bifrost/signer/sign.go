@@ -163,10 +163,10 @@ func (s *Signer) signTransactions() {
 		case <-s.stopChan:
 			return
 		default:
-			// When BASEChain is catching up , bifrost might get stale data from thornode , thus it shall pause signing
+			// When BASEChain is catching up , bifrost might get stale data from mayanode , thus it shall pause signing
 			catchingUp, err := s.mayachainBridge.IsCatchingUp()
 			if err != nil {
-				s.logger.Error().Err(err).Msg("fail to get thorchain sync status")
+				s.logger.Error().Err(err).Msg("fail to get mayachain sync status")
 				time.Sleep(constants.MayachainBlockTime)
 				break // this will break select
 			}
@@ -434,7 +434,7 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, error) {
 	}
 
 	if len(tx.ToAddress) == 0 {
-		s.logger.Info().Msg("To address is empty, THORNode don't know where to send the fund , ignore")
+		s.logger.Info().Msg("To address is empty, MAYANode don't know where to send the fund , ignore")
 		return nil, nil // return nil and discard item
 	}
 

@@ -40,11 +40,10 @@ import (
 )
 
 const (
-	MaximumConfirmation           = 99999999
-	DefaultCoinbaseValue          = 1000
-	MaxAsgardAddresses            = 100
-	EstimateAverageTxSize         = 304
-	RpcErrorBlockHeightOutOfRange = "Block height out of range"
+	MaximumConfirmation   = 99999999
+	DefaultCoinbaseValue  = 1000
+	MaxAsgardAddresses    = 100
+	EstimateAverageTxSize = 451 // assuming 2 vins and 3 vouts (2 standard, 1 memo)
 )
 
 // Client implements the bifrost ChainClient for Dash.
@@ -470,28 +469,10 @@ func (c *Client) updateNetworkInfo() {
 }
 
 func (c *Client) sendNetworkFee(height int64) error {
-	result, err := c.client.GetBlockStats(height, nil)
-	if err != nil {
-		return fmt.Errorf("fail to get block stats")
-	}
-	// fee rate and tx size should not be 0
-	if result.AverageFeeRate == 0 {
-		return nil
-	}
-	feeRate := result.AverageFeeRate
-	if EstimateAverageTxSize*uint64(feeRate) < c.minRelayFeeSats {
-		feeRate = int64(c.minRelayFeeSats) / EstimateAverageTxSize
-		if uint64(feeRate)*EstimateAverageTxSize < c.minRelayFeeSats {
-			feeRate++
-		}
-	}
-
-	c.m.GetGauge(metrics.GasPrice(common.DASHChain)).Set(float64(feeRate))
-	if c.lastFeeRate != uint64(feeRate) {
-		c.m.GetCounter(metrics.GasPriceChange(common.DASHChain)).Inc()
-	}
-
+	feeRate := EstimatedDashGasRate
 	c.lastFeeRate = uint64(feeRate)
+	c.m.GetGauge(metrics.GasPrice(common.DASHChain)).Set(float64(feeRate))
+
 	txid, err := c.bridge.PostNetworkFee(height, common.DASHChain, uint64(EstimateAverageTxSize), uint64(feeRate))
 	if err != nil {
 		return fmt.Errorf("fail to post network fee to thornode: %w", err)

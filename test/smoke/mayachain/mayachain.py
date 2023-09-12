@@ -204,7 +204,7 @@ class MayachainState:
 
     cacao_fee = 2000000000
     synth_multiplier = 2
-    target_surplus = 10_000_00000000 # target outbound fee surplus
+    target_surplus = 10_000_00000000  # target outbound fee surplus
 
     def __init__(self):
         self.pools = []
@@ -221,7 +221,7 @@ class MayachainState:
         self.bch_estimate_size = 269
         self.ltc_estimate_size = 188
         self.doge_estimate_size = 269
-        self.dash_estimate_size = 304
+        self.dash_estimate_size = 180
         self.gaia_estimate_size = 1
         self.btc_tx_rate = 0
         self.bch_tx_rate = 0
@@ -354,7 +354,7 @@ class MayachainState:
             # only append gas spent if it's not a native MAYAChain asset
             if not asset.is_maya():
                 self.gas_spent_cacao += cacao_amt
-            
+
             pool.add(cacao_amt, 0)  # replenish gas costs with cacao
             pool.sub(0, gas.amount)  # subtract gas from pool
             self.set_pool(pool)
@@ -449,7 +449,8 @@ class MayachainState:
     def get_asset_fee(self, chain):
         if chain in self.network_fees:
             multiplier_bps = self._calc_outbound_fee_multiplier()
-            asset_fee = get_share(multiplier_bps, 10_000, self.network_fees[chain])
+            asset_fee = get_share(multiplier_bps, 10_000,
+                                  self.network_fees[chain])
             if chain == "GAIA":
                 asset_fee = int(asset_fee / 100) * 100
             return asset_fee
@@ -517,7 +518,8 @@ class MayachainState:
 
                         coin.amount -= asset_fee
                         if coin.asset.is_btc() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["BTC"] * 3/2))]
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["BTC"] * 3/2))]
                             btc_max_gas = self.get_max_gas("BTC")
                             gap = tx.max_gas[0].amount - btc_max_gas.amount
                             if gap > 0:
@@ -526,7 +528,8 @@ class MayachainState:
                                 tx.gas = tx.max_gas
 
                         if coin.asset.is_bch() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["BCH"] * 3/2))]
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["BCH"] * 3/2))]
                             bch_max_gas = self.get_max_gas("BCH")
                             gap = tx.max_gas[0].amount - bch_max_gas.amount
                             if gap > 0:
@@ -535,7 +538,8 @@ class MayachainState:
                                 tx.gas = tx.max_gas
 
                         if coin.asset.is_ltc() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["LTC"] * 3/2))]
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["LTC"] * 3/2))]
                             ltc_max_gas = self.get_max_gas("LTC")
                             gap = tx.max_gas[0].amount - ltc_max_gas.amount
                             if gap > 0:
@@ -544,7 +548,8 @@ class MayachainState:
                                 tx.gas = tx.max_gas
 
                         if coin.asset.is_doge() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["DOGE"] * 3/2))]
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["DOGE"] * 3/2))]
                             doge_max_gas = self.get_max_gas("DOGE")
                             gap = tx.max_gas[0].amount - doge_max_gas.amount
                             if gap > 0:
@@ -553,7 +558,8 @@ class MayachainState:
                                 tx.gas = tx.max_gas
 
                         if coin.asset.is_dash() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["DASH"] * 3/2))]
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["DASH"] * 3/2))]
                             dash_max_gas = self.get_max_gas("DASH")
                             gap = tx.max_gas[0].amount - dash_max_gas.amount
                             if gap > 0:
@@ -561,8 +567,9 @@ class MayachainState:
                             else:
                                 tx.gas = tx.max_gas
 
-                        if coin.asset.is_gaia()  and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["GAIA"] * 3/2))]
+                        if coin.asset.is_gaia() and not coin.asset.is_synth_asset() and not asset_fee == 0:
+                            tx.max_gas = [Coin(coin.asset, int(
+                                self.network_fees["GAIA"] * 3/2))]
 
                             tx.max_gas[0].amount = int(
                                 tx.max_gas[0].amount / 100) * 100
@@ -576,7 +583,8 @@ class MayachainState:
 
                         if coin.asset.get_chain() == "ETH" and not asset_fee == 0:
                             if coin.asset.is_eth():
-                                tx.max_gas = [Coin(coin.asset, int(self.network_fees["ETH"] * 3/2))]
+                                tx.max_gas = [Coin(coin.asset, int(
+                                    self.network_fees["ETH"] * 3/2))]
 
                             elif coin.asset.is_erc():
                                 fee_in_gas_asset = self.get_asset_fee(tx.chain)
@@ -622,7 +630,8 @@ class MayachainState:
         for pool in self.pools:
             if pool.asset.is_btc():
                 if pool.lp_units != 0:
-                    total_bonded = round_bankers(pool.cacao_balance * 10000000000 / pool.lp_units, 0.5)
+                    total_bonded = round_bankers(
+                        pool.cacao_balance * 10000000000 / pool.lp_units, 0.5)
                     if pool.asset_balance > 0:
                         total_bonded = 2 * total_bonded
                 else:
@@ -1099,7 +1108,7 @@ class MayachainState:
         self.bch_estimate_size = 417
         self.ltc_estimate_size = 255
         self.doge_estimate_size = 417
-        self.dash_estimate_size = 451
+        self.dash_estimate_size = 278
 
         if (pool.lp_units == 0 and pool.synth_units() == 0) or (pool.asset.is_btc() and pool.lp_units == INIT_BTC_LP_UNITS):
             self.btc_estimate_size = 188
@@ -1172,7 +1181,7 @@ class MayachainState:
             elif pool.asset.is_dash():
                 # the last withdraw tx , it need to spend everything
                 # usually it is only 1 UTXO left
-                self.dash_estimate_size = 304
+                self.dash_estimate_size = 180
                 # left enough gas asset otherwise it will get into negative
                 emit_asset -= dynamic_fee
                 estimate_gas_asset = (
@@ -1327,7 +1336,7 @@ class MayachainState:
 
         # check if we have enough to cover the fee
         cacao_fee = self.get_cacao_fee(target.get_chain())
-        
+
         in_coin = in_tx.coins[0]
         if in_coin.is_cacao() and in_coin.amount <= cacao_fee:
             return self.refund(tx, 108, "fail swap, not enough fee")

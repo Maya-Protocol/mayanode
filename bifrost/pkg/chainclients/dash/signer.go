@@ -31,8 +31,7 @@ import (
 )
 
 const (
-	// SatsPervBytes it should be enough , this one will only be used if signer can't find any previous UTXO , and fee info from local storage.
-	SatsPervBytes = 25
+	EstimatedDashGasRate = 8
 	// MinUTXOConfirmation UTXO that has less confirmation then this will not be spent , unless it is yggdrasil
 	MinUTXOConfirmation        = 1
 	defaultMaxDASHFeeRate      = btcutil.SatoshiPerBitcoin * 10
@@ -58,29 +57,8 @@ func (c *Client) getChainCfg() *chaincfg.Params {
 	return nil
 }
 
-func (c *Client) getGasCoin(tx stypes.TxOutItem, vSize int64) common.Coin {
-	gasRate := tx.GasRate
-	// if the gas rate is zero , then try to get from last transaction fee
-	if gasRate == 0 {
-		fee, vBytes, err := c.temporalStorage.GetTransactionFee()
-		if err != nil {
-			c.logger.Error().Err(err).Msg("fail to get previous transaction fee from local storage")
-			return common.NewCoin(common.DASHAsset, cosmos.NewUint(uint64(vSize*gasRate)))
-		}
-		if fee != 0.0 && vSize != 0 {
-			amt, err := btcutil.NewAmount(fee)
-			if err != nil {
-				c.logger.Err(err).Msg("fail to convert amount from float64 to int64")
-			} else {
-				gasRate = int64(amt) / int64(vBytes) // sats per vbyte
-			}
-		}
-	}
-	// still empty , default to 25
-	if gasRate == 0 {
-		gasRate = int64(SatsPervBytes)
-	}
-	return common.NewCoin(common.DASHAsset, cosmos.NewUint(uint64(gasRate*vSize)))
+func (c *Client) getGasCoin(vSize int64) common.Coin {
+	return common.NewCoin(common.DASHAsset, cosmos.NewUint(uint64(EstimatedDashGasRate*vSize)))
 }
 
 // isYggdrasil - when the pubkey and node pubkey is the same that means it is signing from yggdrasil
@@ -121,7 +99,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, total float64) ([]btcjson.
 		return utxos[i].TxID < utxos[j].TxID
 	})
 	var toSpend float64
-	minUTXOAmt := btcutil.Amount(minSpendableUTXOAmountSats).ToBTC()
+	minUTXOAmt := btcutil.Amount(c.chain.DustThreshold().Uint64()).ToBTC()
 	for _, item := range utxos {
 		if !c.isValidUTXO(item.ScriptPubKey) {
 			c.logger.Info().Msgf("invalid UTXO , can't spent it")
@@ -224,7 +202,7 @@ func (c *Client) getSourceScript(tx stypes.TxOutItem) ([]byte, error) {
 //
 // https://dashcore.readme.io/docs/core-ref-transactions-raw-transaction-format
 func (c *Client) estimateTxSize(memo string, txes []btcjson.ListUnspentResult) int64 {
-	assumedOutputs := 2
+	assumedOutputs := 1
 	return int64(4 + 1 + (147 * len(txes)) + 1 + (34 * assumedOutputs) + 11 + len([]byte(memo)) + 4)
 }
 
@@ -270,13 +248,13 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 	totalSize := c.estimateTxSize(tx.Memo, txes)
 
 	// dashd has a default rule max fee rate should less than 0.1 DASH / kb
-	// the MaxGas coming from THORChain doesn't follow this rule , thus the MaxGas might be over the limit
+	// the MaxGas coming from MAYAChain doesn't follow this rule , thus the MaxGas might be over the limit
 	// as such , signer need to double check, if the MaxGas is over the limit , just pay the limit
 	// the rest paid to customer to make sure the total doesn't change
 
 	// maxFee in sats
 	maxFeeSats := totalSize * defaultMaxDASHFeeRate / 1024
-	gasCoin := c.getGasCoin(tx, totalSize)
+	gasCoin := c.getGasCoin(totalSize)
 	gasAmtSats := gasCoin.Amount.Uint64()
 
 	// make sure the transaction fee is not more than 0.1 DASH / kb , otherwise it might reject the transaction
