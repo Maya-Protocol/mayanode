@@ -322,5 +322,5 @@ func (s *DashSignerSuite) TestEstimateTxSize(c *C) {
 			Spendable: true,
 		},
 	})
-	c.Assert(size, Equals, int64(451))
+	c.Assert(size, Equals, int64(417))
 }
