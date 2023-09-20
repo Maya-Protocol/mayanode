@@ -399,6 +399,7 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 		Chain:   common.DASHChain,
 		TxArray: nil,
 	}
+	c.logger.Debug().Msgf("fetch txs for block height: %d", height)
 	block, err := c.getBlock(height)
 	if err != nil {
 		if rpcErr, ok := err.(*btcjson.RPCError); ok && rpcErr.Code == btcjson.ErrRPCInvalidParameter {
@@ -413,6 +414,7 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 		return txIn, fmt.Errorf("fail to get block: %w", err)
 	}
 	c.currentBlockHeight.Store(height)
+	c.logger.Debug().Msgf("stored block height: %d", height)
 
 	blockMeta, err := c.temporalStorage.GetBlockMeta(block.Height)
 	if err != nil {
@@ -436,6 +438,7 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 	if len(txInBlock.TxArray) > 0 {
 		txIn.TxArray = append(txIn.TxArray, txInBlock.TxArray...)
 	}
+	c.logger.Debug().Msgf("txIn.TxArray: %v", txIn.TxArray)
 	c.updateNetworkInfo()
 	if err := c.sendNetworkFee(height); err != nil {
 		c.logger.Err(err).Msg("fail to send network fee")

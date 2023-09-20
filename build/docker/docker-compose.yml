@@ -487,7 +487,7 @@ services:
     hostname: dash1
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
     environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1}
+      BLOCK_TIME: ${BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-genesis.sh"
     ports:
       - "19898:19898"
@@ -502,7 +502,7 @@ services:
     hostname: dash2
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
     environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1}
+      BLOCK_TIME: ${BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
 
   dash3:
@@ -514,7 +514,7 @@ services:
     hostname: dash3
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
     environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1}
+      BLOCK_TIME: ${BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
 
   dash4:
@@ -526,7 +526,7 @@ services:
     hostname: dash4
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-19.2.0
     environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1}
+      BLOCK_TIME: ${BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------
