@@ -217,7 +217,9 @@ func (b *BlockScanner) scanBlocks() {
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
 			}
+
 			if chainHeight < currentBlock {
+				b.logger.Debug().Msgf("chain height %d is less than current block %d", chainHeight, currentBlock)
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
 			}
