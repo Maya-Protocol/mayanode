@@ -4,7 +4,7 @@
 - About to work on an issue? Start a conversation at #technical channel on [discord](https://discord.gg/mayaprotocol)
 - Assign the issue to yourself
 - Create a branch using the issue id, for example if the issue you are working on is 600, then create a branch call `600-issue` , this way , gitlab will link your PR with the issue
-- Raise a PR , Once your PR is ready for review , post a message in #Thornode channel in discord , tag `thornode-team` for review
+- Raise a PR , Once your PR is ready for review , post a message in #🖥️community-devs channel in discord , tag `Maya Ah Kin` for review
 - Make sure the pipeline is green
 - Once PR get approved, you can merge it
 
