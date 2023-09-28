@@ -286,7 +286,7 @@ func (h WithdrawLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgWithdrawLiq
 		return fmt.Errorf("txn hash conflict")
 	}
 
-	target := addr.GetChain().GetGasAsset()
+	target := addr.GetChain(h.mgr.GetVersion()).GetGasAsset()
 	memo := fmt.Sprintf("=:%s:%s", target, addr)
 	msg.Tx.Memo = memo
 	msg.Tx.Coins = common.NewCoins(coin)

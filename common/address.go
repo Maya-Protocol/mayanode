@@ -356,7 +356,25 @@ func (addr Address) IsChain(chain Chain) bool {
 	}
 }
 
-func (addr Address) GetChain() Chain {
+func (addr Address) GetChain(version semver.Version) Chain {
+	switch {
+	case version.GTE(semver.MustParse("1.107.0")):
+		return addr.getChainV107()
+	default:
+		return addr.getChainV105()
+	}
+}
+
+func (addr Address) getChainV107() Chain {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, THORChain, GAIAChain, AVAXChain} {
+		if addr.IsChain(chain) {
+			return chain
+		}
+	}
+	return EmptyChain
+}
+
+func (addr Address) getChainV105() Chain {
 	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, BASEChain, GAIAChain, AVAXChain} {
 		if addr.IsChain(chain) {
 			return chain
