@@ -154,7 +154,7 @@ func getMsgWithdrawFromMemo(memo WithdrawLiquidityMemo, tx ObservedTx, signer co
 	}
 	fromAddress := tx.Tx.FromAddress
 	pairAddress := memo.GetPairAddress()
-	if !fromAddress.GetChain().Equals(common.BASEChain) && !pairAddress.Equals(common.NoAddress) && pairAddress.GetChain().Equals(common.BASEChain) {
+	if !fromAddress.IsChain(common.BASEChain) && !pairAddress.Equals(common.NoAddress) && pairAddress.IsChain(common.BASEChain) {
 		fromAddress = pairAddress
 	}
 	return NewMsgWithdrawLiquidity(tx.Tx, fromAddress, withdrawAmount, memo.GetAsset(), memo.GetWithdrawalAsset(), signer), nil
