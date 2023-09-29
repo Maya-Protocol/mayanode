@@ -181,6 +181,8 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Check(result, IsNil)
 	c.Check(errors.Is(err, errInvalidMessage), Equals, true)
 
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+
 	txID := GetRandomTxHash()
 	signerBNBAddr := GetRandomBNBAddress()
 	observerAddr := keeper.activeNodeAccount.NodeAddress

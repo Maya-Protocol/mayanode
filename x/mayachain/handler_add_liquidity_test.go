@@ -476,6 +476,8 @@ func (s *HandlerAddLiquiditySuite) TestHandlerAddLiquidityFailScenario(c *C) {
 func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerWithSwap(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
 	runeAddr := GetRandomBaseAddress()
 	bnbAddr := GetRandomBNBAddress()

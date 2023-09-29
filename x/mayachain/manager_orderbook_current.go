@@ -494,7 +494,7 @@ func (ob *OrderBookV1) EndBlock(ctx cosmos.Context, mgr Manager) error {
 	}
 	ob.limitOrders = make(orderItems, 0)
 
-	swaps, err = ob.scoreMsgs(ctx, swaps, synthVirtualDepthMult)
+	swaps, err = ob.scoreMsgs(ctx, swaps, synthVirtualDepthMult, mgr)
 	if err != nil {
 		ctx.Logger().Error("fail to fetch swap items", "error", err)
 		// continue, don't exit, just do them out of order (instead of not at all)
@@ -611,7 +611,7 @@ func (ob *OrderBookV1) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock i
 
 // scoreMsgs - this takes a list of MsgSwap, and converts them to a scored
 // orderItem list
-func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirtualDepthMult int64) (orderItems, error) {
+func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirtualDepthMult int64, mgr Manager) (orderItems, error) {
 	pools := make(map[common.Asset]Pool)
 
 	for i, item := range items {
@@ -647,7 +647,7 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		if poolAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
-		ob.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult)
+		ob.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult, mgr)
 
 		if sourceAsset.IsBase() || targetAsset.IsBase() {
 			// single swap , stop here
@@ -664,14 +664,14 @@ func (ob *OrderBookV1) scoreMsgs(ctx cosmos.Context, items orderItems, synthVirt
 		if targetAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
-		ob.getLiquidityFeeAndSlip(ctx, pool, runeCoin, &items[i], virtualDepthMult)
+		ob.getLiquidityFeeAndSlip(ctx, pool, runeCoin, &items[i], virtualDepthMult, mgr)
 	}
 
 	return items, nil
 }
 
 // getLiquidityFeeAndSlip calculate liquidity fee and slip, fee is in RUNE
-func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *orderItem, virtualDepthMult int64) {
+func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *orderItem, virtualDepthMult int64, mgr Manager) {
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
@@ -695,7 +695,11 @@ func (ob *OrderBookV1) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sou
 	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)
 	}
-	slip := swapper.CalcSwapSlip(X, x)
+
+	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+
+	slip := swapper.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
+
 	item.fee = item.fee.Add(fee)
 	item.slip = item.slip.Add(slip)
 }

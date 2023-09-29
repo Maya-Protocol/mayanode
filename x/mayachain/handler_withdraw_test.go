@@ -540,6 +540,8 @@ func (HandlerWithdrawSuite) TestWithdrawHandler_outboundFailures(c *C) {
 func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerWithSwap(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+
 	mgr.txOutStore = NewTxStoreDummy()
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
 	runeAddr := GetRandomBaseAddress()

@@ -148,7 +148,7 @@ func (vm *SwapQv95) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		ctx.Logger().Error("fail to fetch swap queue from store", "error", err)
 		return err
 	}
-	swaps, err = vm.scoreMsgs(ctx, swaps, synthVirtualDepthMult)
+	swaps, err = vm.scoreMsgs(ctx, swaps, synthVirtualDepthMult, mgr)
 	if err != nil {
 		ctx.Logger().Error("fail to fetch swap items", "error", err)
 		// continue, don't exit, just do them out of order (instead of not at all)
@@ -186,7 +186,7 @@ func (vm *SwapQv95) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int6
 
 // scoreMsgs - this takes a list of MsgSwap, and converts them to a scored
 // swapItem list
-func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64) (swapItems, error) {
+func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64, mgr Manager) (swapItems, error) {
 	pools := make(map[common.Asset]Pool)
 
 	for i, item := range items {
@@ -227,7 +227,7 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 		if nonBaseAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
-		vm.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult)
+		vm.getLiquidityFeeAndSlip(ctx, pool, item.msg.Tx.Coins[0], &items[i], virtualDepthMult, mgr)
 
 		if sourceAsset.IsBase() || targetAsset.IsBase() {
 			// single swap , stop here
@@ -244,14 +244,14 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 		if targetAsset.IsSyntheticAsset() {
 			virtualDepthMult = synthVirtualDepthMult
 		}
-		vm.getLiquidityFeeAndSlip(ctx, pool, runeCoin, &items[i], virtualDepthMult)
+		vm.getLiquidityFeeAndSlip(ctx, pool, runeCoin, &items[i], virtualDepthMult, mgr)
 	}
 
 	return items, nil
 }
 
 // getLiquidityFeeAndSlip calculate liquidity fee and slip, fee is in RUNE
-func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64) {
+func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64, mgr Manager) {
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount
@@ -275,7 +275,10 @@ func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, source
 	if sourceCoin.Asset.IsBase() {
 		fee = pool.AssetValueInRune(fee)
 	}
-	slip := swapper.CalcSwapSlip(X, x)
+
+	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+
+	slip := swapper.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
 	item.fee = item.fee.Add(fee)
 	item.slip = item.slip.Add(slip)
 }

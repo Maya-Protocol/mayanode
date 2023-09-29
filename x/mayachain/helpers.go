@@ -1349,3 +1349,11 @@ func calcLiquidityInCacao(ctx cosmos.Context, mgr Manager, asset common.Asset, u
 	liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
 	return liquidity, nil
 }
+
+func getSlipFeeAddedBasisPoints(ctx cosmos.Context, mgr Manager) uint64 {
+	slipFeeAddedBasisPoints := fetchConfigInt64(ctx, mgr, constants.SlipFeeAddedBasisPoints)
+	if slipFeeAddedBasisPoints < 0 || slipFeeAddedBasisPoints > 50 {
+		return 0
+	}
+	return uint64(slipFeeAddedBasisPoints)
+}

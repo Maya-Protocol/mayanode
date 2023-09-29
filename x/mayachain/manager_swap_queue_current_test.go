@@ -26,6 +26,7 @@ func (s SwapQueueV95Suite) TestGetTodoNum(c *C) {
 
 func (s SwapQueueV95Suite) TestScoreMsgs(c *C) {
 	ctx, k := setupKeeperForTest(c)
+	_, mgr := setupManagerForTest(c)
 
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
@@ -118,7 +119,7 @@ func (s SwapQueueV95Suite) TestScoreMsgs(c *C) {
 			slip: cosmos.ZeroUint(),
 		}
 	}
-	swaps, err := queue.scoreMsgs(ctx, swaps, 10_000)
+	swaps, err := queue.scoreMsgs(ctx, swaps, 10_000, mgr)
 	c.Assert(err, IsNil)
 	swaps = swaps.Sort()
 	c.Check(swaps, HasLen, 8)
@@ -222,7 +223,7 @@ func (s SwapQueueV95Suite) TestScoreMsgs(c *C) {
 			slip: cosmos.ZeroUint(),
 		}
 	}
-	swaps, err = queue.scoreMsgs(ctx, swaps, 10_000)
+	swaps, err = queue.scoreMsgs(ctx, swaps, 10_000, mgr)
 	c.Assert(err, IsNil)
 	swaps = swaps.Sort()
 	c.Assert(swaps, HasLen, 11)
