@@ -28,6 +28,7 @@ const (
 	fromAssetParam            = "from_asset"
 	toAssetParam              = "to_asset"
 	assetParam                = "asset"
+	fromAddressParam          = "from_address"
 	addressParam              = "address"
 	withdrawBasisPointsParam  = "withdraw_bps"
 	amountParam               = "amount"
@@ -314,6 +315,43 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	amount, err := cosmos.ParseUint(params[amountParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad amount: %w", err))
+	}
+
+	// if from asset is a synth, transfer asset to asgard module
+	if fromAsset.IsSyntheticAsset() {
+		if len(params[fromAddressParam]) == 0 {
+			return quoteErrorResponse(fmt.Errorf("missing required parameter %s", fromAddressParam))
+		}
+		fromAddress, err := quoteParseAddress(ctx, mgr, params[fromAddressParam][0], fromAsset.Chain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+		}
+
+		fromAccAddress, err := fromAddress.AccAddress()
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to get account address: %w", err))
+		}
+
+		synthCoins := cosmos.NewCoins(cosmos.NewCoin(string(fromAsset.Symbol), sdk.NewInt(int64(amount.Uint64()))))
+
+		// If from_address doesn't have enough synth balance just mint required coins to Asgard so swap can be simulated.
+		// Otherwise, just send synth coins to Asgard from from_address
+		if !mgr.Keeper().HasCoins(ctx, fromAccAddress, synthCoins) {
+			err = mgr.Keeper().MintToModule(ctx, ModuleName, common.NewCoin(fromAsset, amount))
+			if err != nil {
+				return quoteErrorResponse(fmt.Errorf("failed to mint coins to module: %w", err))
+			}
+
+			err = mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(common.NewCoin(fromAsset, amount)))
+			if err != nil {
+				return quoteErrorResponse(fmt.Errorf("failed to send coins to asgard: %w", err))
+			}
+		} else {
+			err = mgr.Keeper().SendFromAccountToModule(ctx, fromAccAddress, AsgardName, common.NewCoins(common.NewCoin(fromAsset, amount)))
+			if err != nil {
+				return quoteErrorResponse(fmt.Errorf("failed to send from account to module: %w", err))
+			}
+		}
 	}
 
 	// parse affiliate
