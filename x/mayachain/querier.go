@@ -569,11 +569,6 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		return nil, fmt.Errorf("fail to get bond providers: %w", err)
 	}
 
-	active, err := mgr.Keeper().ListActiveValidators(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get all active node account: %w", err)
-	}
-
 	result := NewQueryNodeAccount(nodeAcc, nodeAccBond)
 	result.SlashPoints = slashPts
 	result.Jail = jail
@@ -594,12 +589,6 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 			return nil, fmt.Errorf("no active vaults")
 		}
 
-		bondHardCap := getHardBondCap(ctx, mgr, active)
-		totalEffectiveBond, err := getTotalEffectiveBond(ctx, mgr, bondHardCap)
-		if err != nil {
-			return nil, fmt.Errorf("fail to get total effective bond: %w", err)
-		}
-
 		// Note that unlike actual BondRewardRune distribution in manager_validator_current.go ,
 		// this estimate treats lastChurnHeight as the block_height of the first (oldest) Asgard vault,
 		// rather than the active_block_height of the youngest active node.
@@ -609,7 +598,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		// (Nodes .cxmy and .uy3a .)
 		lastChurnHeight := vaults[0].BlockHeight
 
-		reward, err := getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune, totalEffectiveBond, bondHardCap)
+		reward, err := getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
@@ -660,7 +649,7 @@ func getNodePreflightResult(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount) 
 }
 
 // Estimates current rewards for the NodeAccount taking into account bond-weighted rewards and slash points
-func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, lastChurnHeight int64, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint) (cosmos.Uint, error) {
+func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, lastChurnHeight int64, totalBondReward cosmos.Uint) (cosmos.Uint, error) {
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, nodeAcc.NodeAddress)
 	if err != nil {
 		return cosmos.ZeroUint(), fmt.Errorf("fail to get node slash points: %w", err)
@@ -675,43 +664,15 @@ func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, l
 		earnedBlocks = 0
 	}
 
-	naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAcc)
+	active, err := mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
-		return cosmos.ZeroUint(), fmt.Errorf("fail to get node bond: %w", err)
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get all active node account: %w", err)
 	}
 
-	if naBond.GT(bondHardCap) {
-		naBond = bondHardCap
-	}
-
-	// reward = totalBondReward * (naEffectiveBond / totalEffectiveBond) * (unslashed blocks since last churn / blocks since last churn)
-	reward := common.GetUncappedShare(naBond, totalEffectiveBond, totalBondReward)
+	// reward = totalBondReward/# active validators * unslashed blocks since last churn / blocks since last churn)
+	reward := totalBondReward.QuoUint64(uint64(len(active)))
 	reward = common.GetUncappedShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
 	return reward, nil
-}
-
-// Calculates total "effective bond" - the total bond when taking into account the
-// Bond-weighted hard-cap
-func getTotalEffectiveBond(ctx cosmos.Context, mgr *Mgrs, bondHardCap cosmos.Uint) (cosmos.Uint, error) {
-	activeNodes, err := mgr.Keeper().ListValidatorsByStatus(ctx, NodeActive)
-	if err != nil {
-		return cosmos.ZeroUint(), fmt.Errorf("fail to get active nodes: %w", err)
-	}
-
-	totalEffectiveBond := cosmos.ZeroUint()
-	for _, item := range activeNodes {
-		b, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, item)
-		if err != nil {
-			return cosmos.ZeroUint(), fmt.Errorf("fail to get node bond %s: %w", item.NodeAddress.String(), err)
-		}
-		if b.GT(bondHardCap) {
-			b = bondHardCap
-		}
-
-		totalEffectiveBond = totalEffectiveBond.Add(b)
-	}
-
-	return totalEffectiveBond, nil
 }
 
 // queryNodes return all the nodes that has bond
@@ -720,11 +681,6 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	nodeAccounts, err := mgr.Keeper().ListValidatorsWithBond(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
-	}
-
-	active, err := mgr.Keeper().ListActiveValidators(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get all active node account: %w", err)
 	}
 
 	network, err := mgr.Keeper().GetNetwork(ctx)
@@ -738,12 +694,6 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 	if len(vaults) == 0 {
 		return nil, fmt.Errorf("no active vaults")
-	}
-
-	bondHardCap := getHardBondCap(ctx, mgr, active)
-	totalEffectiveBond, err := getTotalEffectiveBond(ctx, mgr, bondHardCap)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get total effective bond: %w", err)
 	}
 
 	lastChurnHeight := vaults[0].BlockHeight
@@ -767,7 +717,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		result[i] = NewQueryNodeAccount(na, naBond)
 		result[i].SlashPoints = slashPts
 		if na.Status == NodeActive {
-			reward, err := getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune, totalEffectiveBond, bondHardCap)
+			reward, err := getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 			}

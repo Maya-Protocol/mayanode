@@ -269,17 +269,8 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(len(nodeAccountResp), Equals, 2)
 
 	for _, node := range nodeAccountResp {
-		if node.NodeAddress.Equals(nodeAccount.NodeAddress) {
-			// First node has 25% of total bond, gets 25% of rewards
-			c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One), node.Reward))
-			continue
-		} else if node.NodeAddress.Equals(nodeAccount2.NodeAddress) {
-			// Second node has 75% of total bond, gets 75% of rewards
-			c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One), node.Reward))
-			continue
-		}
-
-		c.Fail()
+		c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One), node.Reward))
+		continue
 	}
 
 	/* Check querier only returns nodes with bond */
@@ -574,9 +565,9 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	var r2 QueryNodeAccount
 	c.Assert(json.Unmarshal(result, &r2), IsNil)
 
-	// First node has 25% of bond, should have 25% of the rewards
+	// Node rewards are distributed equally, so 50% of the rewards
 	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(2000*common.One).String(), r2.Bond.String()))
-	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*250).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(250*common.One).String(), r2.Reward.String()))
+	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r2.Reward.String()))
 
 	// Get second node
 	result, err = s.querier(s.ctx, []string{
@@ -588,9 +579,9 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	var r3 QueryNodeAccount
 	c.Assert(json.Unmarshal(result, &r3), IsNil)
 
-	// Second node has 75% of bond, should have 75% of the rewards
+	// Second node has 75% of bond, but shoud have 50% of rewards too
 	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*6000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond.String()))
-	c.Assert(r3.Reward.Uint64(), Equals, cosmos.NewUint(common.One*750).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(750*common.One).String(), r3.Reward.String()))
+	c.Assert(r3.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r3.Reward.String()))
 }
 
 func (s *QuerierSuite) TestQueryPoolAddresses(c *C) {

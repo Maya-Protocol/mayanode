@@ -138,7 +138,7 @@ func (k KVStore) calcLPLiquidityBondV105(ctx cosmos.Context, bondAddr common.Add
 
 	for _, lp := range lps {
 		units := cosmos.ZeroUint()
-		// If the deprecated NodeBondAddress field is set, all the liquidity on this LP in bonded to the node
+		// If the deprecated NodeBondAddress field is set, all the liquidity on this LP is bonded to the node
 		if !lp.NodeBondAddress.Empty() && lp.NodeBondAddress.Equals(nodeAddr) {
 			units = lp.Units
 		} else {

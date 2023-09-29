@@ -44,13 +44,14 @@ message NodeAccount {
   string ip_address = 13 [(gogoproto.customname) = "IPAddress"];
   string version = 14;
   NodeType type = 15;
-  string reward = 16 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string reward = 16 [deprecated = true, (gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
 
 message BondProvider {
   option (gogoproto.stringer) = true;
   bytes bond_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   bool bonded = 3 [deprecated = true];
+  string reward = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
 
 message BondProviders {

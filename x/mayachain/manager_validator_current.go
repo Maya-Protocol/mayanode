@@ -15,8 +15,8 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-// validatorMgrV102 is to manage a list of validators , and rotate them
-type validatorMgrV102 struct {
+// validatorMgrV107 is to manage a list of validators , and rotate them
+type validatorMgrV107 struct {
 	k                  keeper.Keeper
 	networkMgr         NetworkManager
 	txOutStore         TxOutStore
@@ -24,9 +24,9 @@ type validatorMgrV102 struct {
 	existingValidators []string
 }
 
-// newValidatorMgrV102 create a new instance of validatorMgrV102
-func newValidatorMgrV102(k keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) *validatorMgrV102 {
-	return &validatorMgrV102{
+// newValidatorMgrV107 create a new instance of validatorMgrV107
+func newValidatorMgrV107(k keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) *validatorMgrV107 {
+	return &validatorMgrV107{
 		k:          k,
 		networkMgr: networkMgr,
 		txOutStore: txOutStore,
@@ -35,7 +35,7 @@ func newValidatorMgrV102(k keeper.Keeper, networkMgr NetworkManager, txOutStore 
 }
 
 // BeginBlock when block begin
-func (vm *validatorMgrV102) BeginBlock(ctx cosmos.Context, constAccessor constants.ConstantValues, existingValidators []string) error {
+func (vm *validatorMgrV107) BeginBlock(ctx cosmos.Context, constAccessor constants.ConstantValues, existingValidators []string) error {
 	vm.existingValidators = existingValidators
 	height := ctx.BlockHeight()
 	if height == genesisBlockHeight {
@@ -156,7 +156,7 @@ func (vm *validatorMgrV102) BeginBlock(ctx cosmos.Context, constAccessor constan
 
 // splits given list of node accounts into separate list of nas, for separate
 // asgard vaults
-func (vm *validatorMgrV102) splitNext(ctx cosmos.Context, nas NodeAccounts, asgardSize int64) []NodeAccounts {
+func (vm *validatorMgrV107) splitNext(ctx cosmos.Context, nas NodeAccounts, asgardSize int64) []NodeAccounts {
 	// calculate the number of asgard vaults we'll need to support the given
 	// list of node accounts
 	groupNum := int64(len(nas)) / asgardSize
@@ -215,7 +215,7 @@ func (vm *validatorMgrV102) splitNext(ctx cosmos.Context, nas NodeAccounts, asga
 }
 
 // EndBlock when block commit
-func (vm *validatorMgrV102) EndBlock(ctx cosmos.Context, mgr Manager) []abci.ValidatorUpdate {
+func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.ValidatorUpdate {
 	height := ctx.BlockHeight()
 	activeNodes, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
@@ -370,7 +370,7 @@ func (vm *validatorMgrV102) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 // checkContractUpgrade for those chains that support smart contract, it the contract get changed , then the network have to recall all
 // the yggdrasil fund for chain, take ETH for example , if the smart contract used to process transactions on ETH chain get updated for some reason
 // then the network has to recall all the fund on ETH(include both ETH and ERC20)
-func (vm *validatorMgrV102) checkContractUpgrade(ctx cosmos.Context, mgr Manager, removedNodeKeys common.PubKeys) error {
+func (vm *validatorMgrV107) checkContractUpgrade(ctx cosmos.Context, mgr Manager, removedNodeKeys common.PubKeys) error {
 	activeVaults, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
 	if err != nil {
 		return fmt.Errorf("fail to get active asgards: %w", err)
@@ -416,7 +416,7 @@ func (vm *validatorMgrV102) checkContractUpgrade(ctx cosmos.Context, mgr Manager
 
 // getChangedNodes to identify which node had been removed ,and which one had been added
 // newNodes , removed nodes,err
-func (vm *validatorMgrV102) getChangedNodes(ctx cosmos.Context, activeNodes NodeAccounts) (NodeAccounts, NodeAccounts, error) {
+func (vm *validatorMgrV107) getChangedNodes(ctx cosmos.Context, activeNodes NodeAccounts) (NodeAccounts, NodeAccounts, error) {
 	var newActive NodeAccounts    // store the list of new active users
 	var removedNodes NodeAccounts // nodes that had been removed
 
@@ -467,8 +467,8 @@ func (vm *validatorMgrV102) getChangedNodes(ctx cosmos.Context, activeNodes Node
 }
 
 // payNodeAccountBondAward pay
-func (vm *validatorMgrV102) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, totalBondReward, totalEffectiveBond, bondHardCap cosmos.Uint, mgr Manager, liquidityBond sdk.Uint) error {
-	if na.ActiveBlockHeight == 0 && liquidityBond.IsZero() {
+func (vm *validatorMgrV107) payNodeAccountBondAward(ctx cosmos.Context, lastChurnHeight int64, na NodeAccount, nodeReward, nodeBond sdk.Uint, bpBonds []sdk.Uint, mgr Manager) error {
+	if na.ActiveBlockHeight == 0 {
 		return nil
 	}
 
@@ -491,18 +491,8 @@ func (vm *validatorMgrV102) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 		earnedBlocks = 0
 	}
 
-	activeNodes, err := vm.k.ListActiveValidators(ctx)
-	if err != nil {
-		ctx.Logger().Error("fail to get all active nodes", "error", err)
-		return nil
-	}
-
 	// reward = (totalBondReward / num of activeNodes) * (unslashed blocks since last churn / blocks since last churn)
-	reward := totalBondReward.QuoUint64(uint64(len(activeNodes)))
-	reward = common.GetUncappedShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), reward)
-
-	// Add to their rewards the amount rewarded
-	na.Reward = na.Reward.Add(reward)
+	reward := common.GetUncappedShare(cosmos.NewUint(uint64(earnedBlocks)), cosmos.NewUint(uint64(totalActiveBlocks)), nodeReward)
 
 	// Minus the number of rune THORNode have awarded them
 	network.BondRewardRune = common.SafeSub(network.BondRewardRune, reward)
@@ -520,18 +510,104 @@ func (vm *validatorMgrV102) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 	// minus slash points used in this calculation
 	vm.k.SetNodeAccountSlashPoints(ctx, na.NodeAddress, slashPts-totalActiveBlocks)
 
-	tx := common.Tx{}
-	tx.ID = common.BlankTxID
-	tx.ToAddress = na.BondAddress
-	if err := mgr.EventMgr().EmitBondEvent(ctx, mgr, common.BaseNative, reward, BondReward, tx); err != nil {
-		return fmt.Errorf("fail to emit bond event: %w", err)
+	bp, err := mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
+	}
+	nodeOperatorAccAddr, err := na.BondAddress.AccAddress()
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", na.BondAddress))
 	}
 
-	return vm.k.SetNodeAccount(ctx, na)
+	// Distribute reward to bond providers and remove the NodeOperatorFee portion for node operator payout.
+	// (This is the full fee from other bond providers' rewards, plus an equivalent proportion of the node operator's rewards.)
+	nodeOperatorFees := common.GetSafeShare(bp.NodeOperatorFee, cosmos.NewUint(10000), reward)
+	if !nodeOperatorFees.IsZero() {
+		reward = common.SafeSub(na.Reward, nodeOperatorFees)
+	}
+
+	// FIXME migration code to deprecate na.Reward, remove after v107
+	// let's pay out any remaining reward from the old system
+	if !na.Reward.IsZero() {
+		reward.Add(na.Reward)
+		na.Reward = cosmos.ZeroUint()
+	}
+
+	for i := 0; i < len(bpBonds); i++ {
+		// calculate the bond reward for each bond provider
+		bp.Providers[i].Reward = common.GetSafeShare(bpBonds[i], nodeBond, reward)
+	}
+
+	// Set node account and bond providers, then emit BondReward event (for the full pre-payout reward)
+	if err := vm.k.SetNodeAccount(ctx, na); err != nil {
+		return fmt.Errorf("fail to save node account: %w", err)
+	}
+
+	if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to set bond providers(%s)", na.NodeAddress))
+	}
+
+	// The bond is being returned from bond module to the node operator,
+	// so reflect that (and unambiguously identify them) with the FromAddress and ToAddress.
+	fromAddress, err := mgr.Keeper().GetModuleAddress(BondName)
+	if err != nil {
+		return fmt.Errorf("fail to parse node address: %w", err)
+	}
+
+	tx := common.Tx{}
+	tx.ID = common.BlankTxID
+	tx.FromAddress = fromAddress
+	tx.ToAddress = common.Address(na.NodeAddress)
+	bondRewardEvent := NewEventBond(reward, BondReward, tx)
+	if err := mgr.EventMgr().EmitEvent(ctx, bondRewardEvent); err != nil {
+		ctx.Logger().Error("fail to emit bond event", "error", err)
+	}
+
+	// Transfer node operator fees
+	if !nodeOperatorFees.IsZero() {
+		coin := common.NewCoin(common.BaseNative, nodeOperatorFees)
+		sdkErr := vm.k.SendFromModuleToAccount(ctx, BondName, nodeOperatorAccAddr, common.NewCoins(coin))
+		if sdkErr != nil {
+			return errors.New(sdkErr.Error())
+		}
+
+		// emit BondReturned event
+		fakeTx := common.Tx{}
+		fakeTx.ID = common.BlankTxID
+		fakeTx.FromAddress = fromAddress
+		fakeTx.ToAddress = na.BondAddress
+		bondRewardPaidEvent := NewEventBond(nodeOperatorFees, BondRewardPaid, fakeTx)
+		if err := mgr.EventMgr().EmitEvent(ctx, bondRewardPaidEvent); err != nil {
+			ctx.Logger().Error("fail to emit bond event", "error", err)
+		}
+	}
+
+	// Check if the bond provider rewards payment is enable
+	payBPRewards := mgr.GetConfigInt64(ctx, constants.PayBPNodeRewards)
+	if payBPRewards > 0 {
+		for i := 0; i < len(bpBonds); i++ {
+			// payout bond provider reward if it's not zero
+			if !bp.Providers[i].Reward.IsZero() {
+				coin := common.NewCoin(common.BaseNative, bp.Providers[i].Reward)
+				if err := vm.k.SendFromModuleToAccount(ctx, BondName, bp.Providers[i].BondAddress, common.NewCoins(coin)); err != nil {
+					return errors.New(err.Error())
+				}
+
+				// clear rewards if the payment was success
+				bp.Providers[i].Reward = cosmos.ZeroUint()
+			}
+		}
+
+		if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to set bond providers(%s)", na.NodeAddress))
+		}
+	}
+
+	return nil
 }
 
 // determines when/if to run each part of the ragnarok process
-func (vm *validatorMgrV102) processRagnarok(ctx cosmos.Context, mgr Manager) error {
+func (vm *validatorMgrV107) processRagnarok(ctx cosmos.Context, mgr Manager) error {
 	// execute Ragnarok protocol, no going back
 	// THORNode have to request the fund back now, because once it get to the rotate block height ,
 	// THORNode won't have validators anymore
@@ -612,7 +688,7 @@ func (vm *validatorMgrV102) processRagnarok(ctx cosmos.Context, mgr Manager) err
 	return nil
 }
 
-func (vm *validatorMgrV102) getPendingTxOut(ctx cosmos.Context, constAccessor constants.ConstantValues) (int64, error) {
+func (vm *validatorMgrV107) getPendingTxOut(ctx cosmos.Context, constAccessor constants.ConstantValues) (int64, error) {
 	signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 	startHeight := ctx.BlockHeight() - signingTransactionPeriod
 	count := int64(0)
@@ -631,7 +707,7 @@ func (vm *validatorMgrV102) getPendingTxOut(ctx cosmos.Context, constAccessor co
 	return count, nil
 }
 
-func (vm *validatorMgrV102) ragnarokBondReward(ctx cosmos.Context, mgr Manager) error {
+func (vm *validatorMgrV107) ragnarokBondReward(ctx cosmos.Context, mgr Manager) error {
 	var resultErr error
 	active, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
@@ -652,19 +728,24 @@ func (vm *validatorMgrV102) ragnarokBondReward(ctx cosmos.Context, mgr Manager) 
 		}
 	}
 
-	bondHardCap := getHardBondCap(ctx, mgr, active)
-
 	totalEffectiveBond := cosmos.ZeroUint()
-	for _, item := range active {
-		liquidityBond, err := vm.k.CalcNodeLiquidityBond(ctx, item)
+	type NodeBondInfo = struct {
+		NodeAccount NodeAccount
+		Bond        cosmos.Uint
+		BPBonds     []cosmos.Uint
+	}
+
+	nodesBondInfo := make([]NodeBondInfo, 0)
+	for i := 0; i < len(active); i++ {
+		liquidityBond, bpBonds, err := vm.k.CalcNodeBondProvidersLiquidityBond(ctx, active[i])
 		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", item.BondAddress))
+			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", active[i].BondAddress))
 		}
-
-		if liquidityBond.GT(bondHardCap) {
-			liquidityBond = bondHardCap
-		}
-
+		nodesBondInfo = append(nodesBondInfo, NodeBondInfo{
+			NodeAccount: active[i],
+			Bond:        liquidityBond,
+			BPBonds:     bpBonds,
+		})
 		totalEffectiveBond = totalEffectiveBond.Add(liquidityBond)
 	}
 
@@ -673,21 +754,17 @@ func (vm *validatorMgrV102) ragnarokBondReward(ctx cosmos.Context, mgr Manager) 
 		return fmt.Errorf("fail to get network: %w", err)
 	}
 
-	for _, item := range active {
-		naBond, err := vm.k.CalcNodeLiquidityBond(ctx, item)
-		if err != nil {
-			return fmt.Errorf("fail to get node bond: %w", err)
-		}
-
-		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item, network.BondRewardRune, totalEffectiveBond, bondHardCap, mgr, naBond); err != nil {
+	nodeReward := network.BondRewardRune.QuoUint64(uint64(len(active)))
+	for _, item := range nodesBondInfo {
+		if err := vm.payNodeAccountBondAward(ctx, lastChurnHeight, item.NodeAccount, nodeReward, item.Bond, item.BPBonds, mgr); err != nil {
 			resultErr = err
-			ctx.Logger().Error("fail to pay node account bond award", "node address", item.NodeAddress.String(), "error", err)
+			ctx.Logger().Error("fail to pay node account bond award", "node address", item.NodeAccount.NodeAddress.String(), "error", err)
 		}
 	}
 	return resultErr
 }
 
-func (vm *validatorMgrV102) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
+func (vm *validatorMgrV107) ragnarokPools(ctx cosmos.Context, nth int64, mgr Manager) error {
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
 		return fmt.Errorf("fail to get active nodes: %w", err)
@@ -831,7 +908,7 @@ Pool:
 }
 
 // RequestYggReturn request the node that had been removed (yggdrasil) to return their fund
-func (vm *validatorMgrV102) RequestYggReturn(ctx cosmos.Context, node NodeAccount, mgr Manager) error {
+func (vm *validatorMgrV107) RequestYggReturn(ctx cosmos.Context, node NodeAccount, mgr Manager) error {
 	if !vm.k.VaultExists(ctx, node.PubKeySet.Secp256k1) {
 		return nil
 	}
@@ -905,7 +982,7 @@ func (vm *validatorMgrV102) RequestYggReturn(ctx cosmos.Context, node NodeAccoun
 	return nil
 }
 
-func (vm *validatorMgrV102) recallYggFunds(ctx cosmos.Context, mgr Manager) error {
+func (vm *validatorMgrV107) recallYggFunds(ctx cosmos.Context, mgr Manager) error {
 	iter := vm.k.GetVaultIterator(ctx)
 	defer iter.Close()
 	vaults := Vaults{}
@@ -938,7 +1015,7 @@ func (vm *validatorMgrV102) recallYggFunds(ctx cosmos.Context, mgr Manager) erro
 }
 
 // setupValidatorNodes it is one off it only get called when genesis
-func (vm *validatorMgrV102) setupValidatorNodes(ctx cosmos.Context, height int64, constAccessor constants.ConstantValues) error {
+func (vm *validatorMgrV107) setupValidatorNodes(ctx cosmos.Context, height int64, constAccessor constants.ConstantValues) error {
 	if height != genesisBlockHeight {
 		ctx.Logger().Info("only need to setup validator node when start up", "height", height)
 		return nil
@@ -987,7 +1064,7 @@ func (vm *validatorMgrV102) setupValidatorNodes(ctx cosmos.Context, height int64
 	return nil
 }
 
-func (vm *validatorMgrV102) getLastChurnHeight(ctx cosmos.Context) int64 {
+func (vm *validatorMgrV107) getLastChurnHeight(ctx cosmos.Context) int64 {
 	vaults, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
 	if err != nil {
 		ctx.Logger().Error("Failed to get Asgard vaults", "error", err)
@@ -1003,7 +1080,7 @@ func (vm *validatorMgrV102) getLastChurnHeight(ctx cosmos.Context) int64 {
 	return lastChurnHeight
 }
 
-func (vm *validatorMgrV102) getScore(ctx cosmos.Context, slashPts, lastChurnHeight int64) cosmos.Uint {
+func (vm *validatorMgrV107) getScore(ctx cosmos.Context, slashPts, lastChurnHeight int64) cosmos.Uint {
 	// get to the 8th decimal point, but keep numbers integers for safer math
 	score := cosmos.NewUint(uint64((ctx.BlockHeight() - lastChurnHeight) * common.One))
 	if slashPts == 0 {
@@ -1013,7 +1090,7 @@ func (vm *validatorMgrV102) getScore(ctx cosmos.Context, slashPts, lastChurnHeig
 }
 
 // Iterate over active node accounts, finding bad actors with high slash points
-func (vm *validatorMgrV102) findBadActors(ctx cosmos.Context, minSlashPointsForBadValidator, badValidatorRedline int64) (NodeAccounts, error) {
+func (vm *validatorMgrV107) findBadActors(ctx cosmos.Context, minSlashPointsForBadValidator, badValidatorRedline int64) (NodeAccounts, error) {
 	badActors := make(NodeAccounts, 0)
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
@@ -1111,7 +1188,7 @@ func (vm *validatorMgrV102) findBadActors(ctx cosmos.Context, minSlashPointsForB
 }
 
 // Iterate over active node accounts, finding the one that has been active longest
-func (vm *validatorMgrV102) findOldActor(ctx cosmos.Context) (NodeAccount, error) {
+func (vm *validatorMgrV107) findOldActor(ctx cosmos.Context) (NodeAccount, error) {
 	na := NodeAccount{}
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
@@ -1146,7 +1223,7 @@ func (vm *validatorMgrV102) findOldActor(ctx cosmos.Context) (NodeAccount, error
 }
 
 // Iterate over active node accounts, finding the one that has the lowest bond
-func (vm *validatorMgrV102) findLowBondActor(ctx cosmos.Context) (NodeAccount, error) {
+func (vm *validatorMgrV107) findLowBondActor(ctx cosmos.Context) (NodeAccount, error) {
 	na := NodeAccount{}
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
@@ -1193,7 +1270,7 @@ func (vm *validatorMgrV102) findLowBondActor(ctx cosmos.Context) (NodeAccount, e
 }
 
 // Mark an old to be churned out
-func (vm *validatorMgrV102) markActor(ctx cosmos.Context, na NodeAccount, reason string) error {
+func (vm *validatorMgrV107) markActor(ctx cosmos.Context, na NodeAccount, reason string) error {
 	if !na.IsEmpty() && na.LeaveScore == 0 {
 		ctx.Logger().Info("marked Validator to be churned out", "node address", na.NodeAddress, "reason", reason)
 		slashPts, err := vm.k.GetNodeAccountSlashPoints(ctx, na.NodeAddress)
@@ -1207,7 +1284,7 @@ func (vm *validatorMgrV102) markActor(ctx cosmos.Context, na NodeAccount, reason
 }
 
 // Mark an old actor to be churned out
-func (vm *validatorMgrV102) markOldActor(ctx cosmos.Context) error {
+func (vm *validatorMgrV107) markOldActor(ctx cosmos.Context) error {
 	na, err := vm.findOldActor(ctx)
 	if err != nil {
 		return err
@@ -1219,7 +1296,7 @@ func (vm *validatorMgrV102) markOldActor(ctx cosmos.Context) error {
 }
 
 // Mark an low bond actor to be churned out
-func (vm *validatorMgrV102) markLowBondActor(ctx cosmos.Context) error {
+func (vm *validatorMgrV107) markLowBondActor(ctx cosmos.Context) error {
 	na, err := vm.findLowBondActor(ctx)
 	if err != nil {
 		return err
@@ -1231,7 +1308,7 @@ func (vm *validatorMgrV102) markLowBondActor(ctx cosmos.Context) error {
 }
 
 // Mark a bad actor to be churned out
-func (vm *validatorMgrV102) markBadActor(ctx cosmos.Context, minSlashPointsForBadValidator, redline int64) error {
+func (vm *validatorMgrV107) markBadActor(ctx cosmos.Context, minSlashPointsForBadValidator, redline int64) error {
 	nas, err := vm.findBadActors(ctx, minSlashPointsForBadValidator, redline)
 	if err != nil {
 		return err
@@ -1247,7 +1324,7 @@ func (vm *validatorMgrV102) markBadActor(ctx cosmos.Context, minSlashPointsForBa
 // Mark up to `MaxNodeToChurnOutForLowVersion` nodes as low version
 // This will slate them to churn out. `MaxNodeToChurnOutForLowVersion`
 // is a Mimir setting that defaults in constants to 1
-func (vm *validatorMgrV102) markLowVersionValidators(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+func (vm *validatorMgrV107) markLowVersionValidators(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	// Get max number of nodes to mark as low version
 	maxNodes, err := vm.k.GetMimir(ctx, constants.MaxNodeToChurnOutForLowVersion.String())
 	if maxNodes < 0 || err != nil {
@@ -1269,7 +1346,7 @@ func (vm *validatorMgrV102) markLowVersionValidators(ctx cosmos.Context, constAc
 }
 
 // Finds up to `maxNodesToFind` active validators with version lower than the most "popular" version
-func (vm *validatorMgrV102) findLowVersionValidators(ctx cosmos.Context, maxNodesToFind int64) (NodeAccounts, error) {
+func (vm *validatorMgrV107) findLowVersionValidators(ctx cosmos.Context, maxNodesToFind int64) (NodeAccounts, error) {
 	minimumVersion := vm.k.GetMinJoinVersion(ctx)
 	activeNodes, err := vm.k.ListValidatorsByStatus(ctx, NodeActive)
 	if err != nil {
@@ -1307,7 +1384,7 @@ func (vm *validatorMgrV102) findLowVersionValidators(ctx cosmos.Context, maxNode
 }
 
 // find any actor that are ready to become "ready" status
-func (vm *validatorMgrV102) markReadyActors(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+func (vm *validatorMgrV107) markReadyActors(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	standby, err := vm.k.ListValidatorsByStatus(ctx, NodeStandby)
 	if err != nil {
 		return err
@@ -1331,7 +1408,7 @@ func (vm *validatorMgrV102) markReadyActors(ctx cosmos.Context, constAccessor co
 }
 
 // NodeAccountPreflightCheck preflight check to find out what the node account's next status will be
-func (vm *validatorMgrV102) NodeAccountPreflightCheck(ctx cosmos.Context, na NodeAccount, constAccessor constants.ConstantValues) (NodeStatus, error) {
+func (vm *validatorMgrV107) NodeAccountPreflightCheck(ctx cosmos.Context, na NodeAccount, constAccessor constants.ConstantValues) (NodeStatus, error) {
 	// ensure banned nodes can't get churned in again
 	if na.ForcedToLeave {
 		return NodeDisabled, fmt.Errorf("node account has been banned")
@@ -1407,7 +1484,7 @@ func (vm *validatorMgrV102) NodeAccountPreflightCheck(ctx cosmos.Context, na Nod
 }
 
 // Returns a list of nodes to include in the next pool
-func (vm *validatorMgrV102) nextVaultNodeAccounts(ctx cosmos.Context, targetCount int, constAccessor constants.ConstantValues) (NodeAccounts, bool, error) {
+func (vm *validatorMgrV107) nextVaultNodeAccounts(ctx cosmos.Context, targetCount int, constAccessor constants.ConstantValues) (NodeAccounts, bool, error) {
 	rotation := false // track if are making any changes to the current active node accounts
 
 	// update list of ready actors

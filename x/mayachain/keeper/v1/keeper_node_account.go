@@ -429,13 +429,14 @@ func (k KVStore) SetBondProviders(ctx cosmos.Context, record BondProviders) erro
 	return nil
 }
 
-// CalcNodeLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its rune side value based on LP Units
+// CalcNodeLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its cacao side value based on LP Units
 func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error) {
 	nodeBond := cosmos.ZeroUint()
 	bp, err := k.GetBondProviders(ctx, na.NodeAddress)
 	if err != nil {
 		return nodeBond, err
 	}
+
 	for _, b := range bp.Providers {
 		if !b.HasBonded() {
 			continue
@@ -448,4 +449,28 @@ func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosm
 		nodeBond = nodeBond.Add(bond)
 	}
 	return nodeBond, nil
+}
+
+// CalcNodeBondProvidersLiquidityBond takes the liquidity provided by every bp of a NodeAccount and calculates its cacao side value based on LP Units and returns the total bond and a slice of the bond for each provider
+func (k KVStore) CalcNodeBondProvidersLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, []cosmos.Uint, error) {
+	nodeBond := cosmos.ZeroUint()
+	bp, err := k.GetBondProviders(ctx, na.NodeAddress)
+	if err != nil {
+		return nodeBond, nil, err
+	}
+
+	bpBonds := make([]cosmos.Uint, len(bp.Providers))
+	for i, b := range bp.Providers {
+		if !b.HasBonded() {
+			continue
+		}
+
+		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
+		if err != nil {
+			return nodeBond, nil, err
+		}
+		bpBonds[i] = bond
+		nodeBond = nodeBond.Add(bond)
+	}
+	return nodeBond, bpBonds, nil
 }

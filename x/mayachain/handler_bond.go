@@ -182,6 +182,8 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.107.0")):
+		return h.handleV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
@@ -191,7 +193,7 @@ func (h BondHandler) handle(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -288,6 +290,16 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 			return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
 		}
 		bp.BondLiquidity(from)
+	}
+
+	// we want to pay the rewards of the user that bonded not the specified one
+	if bp.HasRewards(msg.Signer) {
+		provider := bp.Get(msg.Signer)
+		err := payBondProviderReward(ctx, h.mgr, provider, bp)
+		if err != nil {
+			// we don't want to disrupt the bond process if we fail to pay the bond provider
+			ctx.Logger().Error("fail to pay bond provider reward", "error", err)
+		}
 	}
 
 	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {

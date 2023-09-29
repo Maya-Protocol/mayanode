@@ -117,6 +117,7 @@ const (
 	MaxOutboundFeeMultiplierBasisPoints
 	MinOutboundFeeMultiplierBasisPoints
 	SlipFeeAddedBasisPoints
+	PayBPNodeRewards
 )
 
 var nameToString = map[ConstantName]string{
@@ -227,6 +228,7 @@ var nameToString = map[ConstantName]string{
 	MaxOutboundFeeMultiplierBasisPoints: "MaxOutboundFeeMultiplierBasisPoints",
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
 	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints",
+	PayBPNodeRewards:                    "PayBPNodeRewards",
 }
 
 // String implement fmt.stringer
