@@ -134,6 +134,8 @@ func (h UnBondHandler) validateV105(ctx cosmos.Context, msg MsgUnBond) error {
 func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.107.0")):
+		return h.handleV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.92.0")):
@@ -143,7 +145,7 @@ func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	}
 }
 
-func (h UnBondHandler) handleV105(ctx cosmos.Context, msg MsgUnBond) error {
+func (h UnBondHandler) handleV107(ctx cosmos.Context, msg MsgUnBond) error {
 	na, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -254,7 +256,8 @@ func (h UnBondHandler) handleV105(ctx cosmos.Context, msg MsgUnBond) error {
 				}
 			}
 		} else {
-			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, common.EmptyAsset, cosmos.ZeroUint(), &na, h.mgr); err != nil {
+			// either the asset is empty and we won't take the units into account (take all assets out) or specific asset is withdrawn (some part or all of it)
+			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Asset, msg.Units, &na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to unbond")
 			}
 

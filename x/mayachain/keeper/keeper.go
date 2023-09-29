@@ -132,6 +132,7 @@ type KeeperNodeAccount interface {
 	SetBondProviders(ctx cosmos.Context, _ BondProviders) error
 	GetBondProviders(ctx cosmos.Context, add cosmos.AccAddress) (BondProviders, error)
 	CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, error)
+	CalcNodeBondProvidersLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosmos.Uint, []cosmos.Uint, error)
 }
 
 type KeeperObserver interface {

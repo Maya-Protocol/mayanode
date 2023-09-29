@@ -439,17 +439,27 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(bp.Get(standbyNA).Bonded, Equals, false)
 	c.Assert(standbyNABond.Uint64(), Equals, uint64(0), Commentf("%d", standbyNABond.Uint64()))
 
-	// bond with additional bonder
+	// bond with additional bonder and test rewards
 	additionalLP, _ := SetupLiquidityBondForTest(c, ctx, handler.mgr.Keeper(), common.BTCAsset, common.Address(additionalBondAddress.String()), standbyNodeAccount, amt)
+	bp, err = k.GetBondProviders(ctx, standbyNA)
+	c.Assert(err, IsNil)
+	bp.Providers[1].Reward = cosmos.NewUint(10 * common.One)
+	FundModule(c, ctx, k, BondName, 10)
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	// Remove the bond from the node account
 	additionalLP.NodeBondAddress = nil
 	k.SetLiquidityProvider(ctx, additionalLP)
-	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), additionalLP.CacaoAddress, nil, standbyNA, -1, common.BTCAsset, amt)
+	additionalAcc, err := additionalLP.CacaoAddress.AccAddress()
+	c.Assert(err, IsNil)
+	msg = NewMsgBond(txIn, standbyNA, cosmos.NewUint(common.One), additionalLP.CacaoAddress, nil, additionalAcc, -1, common.BTCAsset, amt)
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	bp, err = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(err, IsNil)
 	c.Assert(bp.Providers, HasLen, 2)
+	c.Assert(bp.Providers[1].Reward.Uint64(), Equals, uint64(0), Commentf("expected %d, got %d", 0, bp.Providers[1].Reward.Uint64()))
+	balance := k.GetBalance(ctx, bp.Providers[1].BondAddress)
+	c.Assert(balance[0].Amount.Uint64(), Equals, uint64(10*common.One), Commentf("expected %d, got %d", 10*common.One, balance[0].Amount.Uint64()))
 	c.Assert(bp.Has(additionalBondAddress), Equals, true)
 	lpBond, err := k.CalcLPLiquidityBond(ctx, common.Address(additionalBondAddress.String()), standbyNA)
 	c.Assert(err, IsNil)

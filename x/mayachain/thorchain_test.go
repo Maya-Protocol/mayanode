@@ -369,6 +369,7 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	ctx = ctx.WithBlockHeight(10)
 	ver := GetCurrentVersion()
 	consts := constants.GetConstantValues(ver)
+	FundModule(c, ctx, mgr.Keeper(), BondName, 100*common.One)
 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BNBChain, NetworkFee{
 		Chain:              common.BNBChain,
 		TransactionSize:    1,

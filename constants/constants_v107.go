@@ -1,6 +1,6 @@
 package constants
 
-// NewConstantValue106 get new instance of ConstantValue102
+// NewConstantValue107 get new instance of ConstantValue106
 func NewConstantValue107() *ConstantVals {
 	return &ConstantVals{
 		int64values: map[ConstantName]int64{
@@ -98,6 +98,7 @@ func NewConstantValue107() *ConstantVals {
 			MaxOutboundFeeMultiplierBasisPoints: 30_000,              // Maximum multiplier applied to base outbound fee charged to user, in basis points
 			MinOutboundFeeMultiplierBasisPoints: 15_000,              // Minimum multiplier applied to base outbound fee charged to user, in basis points
 			SlipFeeAddedBasisPoints:             10,                  // Default slip fee for swap
+			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

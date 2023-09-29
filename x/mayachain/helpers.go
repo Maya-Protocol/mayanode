@@ -359,6 +359,8 @@ func refundBond(
 ) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.107.0")):
+		return refundBondV107(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return refundBondV105(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.92.0")):
@@ -368,7 +370,7 @@ func refundBond(
 	}
 }
 
-func refundBondV105(
+func refundBondV107(
 	ctx cosmos.Context,
 	tx common.Tx,
 	acc cosmos.AccAddress,
@@ -471,7 +473,7 @@ func refundBondV105(
 
 			mgr.Keeper().SetLiquidityProvider(ctx, lp)
 
-			// emit bond returned event
+			// emit bond unlocked event
 			fakeTx := common.Tx{}
 			fakeTx.ID = common.BlankTxID
 			fakeTx.FromAddress = nodeAcc.BondAddress
@@ -492,34 +494,13 @@ func refundBondV105(
 				bp.Unbond(provider.BondAddress)
 			}
 
-			// calculate rewards for bond provider
-			// Rewards * (withdrawnBondInCACAO / NodeBond)
-			if !nodeAcc.Reward.IsZero() {
-				toAddress, err := common.NewAddress(provider.BondAddress.String())
-				if err != nil {
-					return fmt.Errorf("fail to parse bond address: %w", err)
-				}
+		}
 
-				bondRewards := common.GetSafeShare(totalWithdrawnBondInCacao, nodeBond, nodeAcc.Reward)
-				nodeAcc.Reward = common.SafeSub(nodeAcc.Reward, bondRewards)
-
-				// refund bond rewards
-				txOutItem := TxOutItem{
-					Chain:      common.BaseAsset().Chain,
-					ToAddress:  toAddress,
-					InHash:     tx.ID,
-					Coin:       common.NewCoin(common.BaseAsset(), bondRewards),
-					ModuleName: BondName,
-				}
-				_, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, txOutItem, cosmos.ZeroUint())
-				if err != nil {
-					return fmt.Errorf("fail to add outbound tx: %w", err)
-				}
-
-				bondEvent := NewEventBondV105(common.BaseNative, bondRewards, BondReturned, tx)
-				if err := mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
-					ctx.Logger().Error("fail to emit bond event", "error", err)
-				}
+		// calculate rewards for bond provider and payout
+		if !provider.Reward.IsZero() {
+			err = payBondProviderReward(ctx, mgr, provider, bp)
+			if err != nil {
+				return fmt.Errorf("fail to pay bond provider reward: %w", err)
 			}
 		}
 	}
@@ -560,6 +541,43 @@ func refundBondV105(
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
 	}
+	return nil
+}
+
+func payBondProviderReward(ctx cosmos.Context, mgr Manager, provider BondProvider, bp BondProviders) error {
+	bpReward := provider.Reward
+	coin := common.NewCoin(common.BaseNative, bpReward)
+	sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, BondName, provider.BondAddress, common.NewCoins(coin))
+	if sdkErr != nil {
+		return errors.New(sdkErr.Error())
+	}
+
+	bp.RemoveRewards(provider.BondAddress)
+	err := mgr.Keeper().SetBondProviders(ctx, bp)
+	if err != nil {
+		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
+	}
+
+	toAddress, err := common.NewAddress(provider.BondAddress.String())
+	if err != nil {
+		return fmt.Errorf("fail to parse bond address: %w", err)
+	}
+
+	fromAddress, err := mgr.Keeper().GetModuleAddress(BondName)
+	if err != nil {
+		return fmt.Errorf("fail to get bond module address: %w", err)
+	}
+
+	// emit BondReturned event
+	fakeTx := common.Tx{}
+	fakeTx.ID = common.BlankTxID
+	fakeTx.FromAddress = fromAddress
+	fakeTx.ToAddress = toAddress
+	bondRewardPaidEvent := NewEventBond(bpReward, BondRewardPaid, fakeTx)
+	if err := mgr.EventMgr().EmitEvent(ctx, bondRewardPaidEvent); err != nil {
+		ctx.Logger().Error("fail to emit bond event", "error", err)
+	}
+
 	return nil
 }
 
