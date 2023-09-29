@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
@@ -28,6 +29,7 @@ func (s OrderBookV94Suite) TestGetTodoNum(c *C) {
 
 func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
 	ctx, k := setupKeeperForTest(c)
+	_, mgr := setupManagerForTest(c)
 
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
@@ -105,7 +107,7 @@ func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
 			slip: cosmos.ZeroUint(),
 		}
 	}
-	swaps, err := book.scoreMsgs(ctx, swaps, 10_000)
+	swaps, err := book.scoreMsgs(ctx, swaps, 10_000, mgr)
 	c.Assert(err, IsNil)
 	swaps = swaps.Sort(ctx)
 	c.Check(swaps, HasLen, 7)
@@ -210,7 +212,7 @@ func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
 			slip: cosmos.ZeroUint(),
 		}
 	}
-	swaps, err = book.scoreMsgs(ctx, swaps, 10_000)
+	swaps, err = book.scoreMsgs(ctx, swaps, 10_000, mgr)
 	c.Assert(err, IsNil)
 	swaps = swaps.Sort(ctx)
 	c.Assert(swaps, HasLen, 11)
@@ -411,6 +413,8 @@ func (s OrderBookV94Suite) TestConvertProc(c *C) {
 
 func (s OrderBookV94Suite) TestEndBlock(c *C) {
 	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+
 	mgr.txOutStore = NewTxStoreDummy()
 	book := newOrderBookV1(mgr.Keeper())
 

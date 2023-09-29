@@ -29,7 +29,7 @@ type Swapper interface {
 	) (cosmos.Uint, []*EventSwap, error)
 	CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint
 	CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint
-	CalcSwapSlip(Xi, xi cosmos.Uint) cosmos.Uint
+	CalcSwapSlip(Xi, xi cosmos.Uint, feebasePoint cosmos.Uint) cosmos.Uint
 }
 
 // GetSwapper return an implementation of Swapper
@@ -107,7 +107,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 		var swapEvt *EventSwap
 		var amt cosmos.Uint
 		// Here we use a swapTarget of 0 because the target is for the next swap asset in a double swap
-		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), transactionFee, synthVirtualDepthMult)
+		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), transactionFee, synthVirtualDepthMult, mgr)
 		if swapErr != nil {
 			return cosmos.ZeroUint(), swapEvents, swapErr
 		}
@@ -116,7 +116,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 		swapEvt.OutTxs = common.NewTx(common.BlankTxID, tx.FromAddress, tx.ToAddress, tx.Coins, tx.Gas, tx.Memo)
 		swapEvents = append(swapEvents, swapEvt)
 	}
-	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, transactionFee, synthVirtualDepthMult)
+	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, transactionFee, synthVirtualDepthMult, mgr)
 	if swapErr != nil {
 		return cosmos.ZeroUint(), swapEvents, swapErr
 	}
@@ -218,6 +218,7 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 	swapTarget cosmos.Uint,
 	transactionFee cosmos.Uint,
 	synthVirtualDepthMult int64,
+	mgr Manager,
 ) (amt cosmos.Uint, evt *EventSwap, swapErr error) {
 	source := tx.Coins[0].Asset
 	amount := tx.Coins[0].Amount
@@ -302,7 +303,11 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 	}
 
 	liquidityFee = s.CalcLiquidityFee(X, x, Y)
-	swapSlip = s.CalcSwapSlip(X, x)
+
+	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+
+	swapSlip = s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
+
 	emitAssets = s.CalcAssetEmission(X, x, Y)
 	emitAssets = cosmos.RoundToDecimal(emitAssets, pool.Decimals)
 	swapEvt.LiquidityFee = liquidityFee
@@ -378,7 +383,7 @@ func (s *SwapperV95) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
 
 // CalcSwapSlip - calculate the swap slip, expressed in basis points (10000)
 // nolint
-func (s *SwapperV95) CalcSwapSlip(Xi, xi cosmos.Uint) cosmos.Uint {
+func (s *SwapperV95) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints cosmos.Uint) cosmos.Uint {
 	// Cast to DECs
 	xD := cosmos.NewDecFromBigInt(xi.BigInt())
 	XD := cosmos.NewDecFromBigInt(Xi.BigInt())
@@ -391,5 +396,8 @@ func (s *SwapperV95) CalcSwapSlip(Xi, xi cosmos.Uint) cosmos.Uint {
 	swapSlipD := xD.Quo(denD)                                     // Division with DECs
 	swapSlip := swapSlipD.Mul(dec10k)                             // Adds 5 0's
 	swapSlipUint := cosmos.NewUint(uint64(swapSlip.RoundInt64())) // Casts back to Uint as Basis Points
+
+	swapSlipUint = swapSlipUint.Add(slipFeeAddedBasisPoints) // Add slip fee basis point. default 10 = 0.1%
+
 	return swapSlipUint
 }

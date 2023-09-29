@@ -116,6 +116,7 @@ const (
 	TargetOutboundFeeSurplusRune
 	MaxOutboundFeeMultiplierBasisPoints
 	MinOutboundFeeMultiplierBasisPoints
+	SlipFeeAddedBasisPoints
 )
 
 var nameToString = map[ConstantName]string{
@@ -225,6 +226,7 @@ var nameToString = map[ConstantName]string{
 	TargetOutboundFeeSurplusRune:        "TargetOutboundFeeSurplusRune",
 	MaxOutboundFeeMultiplierBasisPoints: "MaxOutboundFeeMultiplierBasisPoints",
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
+	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints",
 }
 
 // String implement fmt.stringer
@@ -247,6 +249,8 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
+	case ver.GTE(semver.MustParse("1.107.0")):
+		return NewConstantValue107()
 	case ver.GTE(semver.MustParse("1.106.0")):
 		return NewConstantValue106()
 	case ver.GTE(semver.MustParse("1.102.0")):

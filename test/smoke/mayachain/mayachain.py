@@ -1580,7 +1580,10 @@ class MayachainState:
         :returns: (int) trade slip
 
         """
+        slip_fee_basis_point = 10
+
         swap_slip = 10000 * x / (X + x)
+        swap_slip += slip_fee_basis_point
         return int(round(swap_slip))
 
     def _calc_asset_emission(self, X, x, Y):

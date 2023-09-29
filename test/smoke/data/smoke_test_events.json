@@ -447,7 +447,7 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "2000"
+                "swap_slip": "2010"
             },
             {
                 "liquidity_fee": "20000000"

@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	thorchaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -155,6 +156,7 @@ func (k *TestSwapKeeper) MintToModule(ctx cosmos.Context, module string, coin co
 
 func (s *SwapV95Suite) TestSwap(c *C) {
 	poolStorage := &TestSwapKeeper{}
+
 	inputs := []struct {
 		name          string
 		requestTxHash common.TxID
@@ -364,8 +366,11 @@ func (s *SwapV95Suite) TestSwap(c *C) {
 		)
 		tx.Chain = common.BNBChain
 		ctx, mgr := setupManagerForTest(c)
+
 		mgr.K = poolStorage
 		mgr.txOutStore = NewTxStoreDummy()
+
+		mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 
 		amount, evts, err := newSwapperV95().Swap(ctx, poolStorage, tx, item.target, item.destination, item.tradeTarget, "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 		if item.expectedErr == nil {
@@ -389,6 +394,7 @@ func QuoUint(num cosmos.Uint, denom cosmos.Uint) cosmos.Dec {
 
 func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
@@ -550,11 +556,13 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 
 func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(111111 * common.One)
 	pool.BalanceAsset = cosmos.NewUint(3400 * common.One)
 	pool.LPUnits = pool.BalanceCacao
+
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
 	asgardVault := GetRandomVault()
