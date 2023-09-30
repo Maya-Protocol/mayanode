@@ -345,11 +345,6 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
 
-	// Can't add more bond for same provider through msg_bond
-	// msg = NewMsgBond(txIn, standbyNodeAddr, operatorBondAddress, nil, operatorAccAddress, 6000)
-	// err = handler.validate(ctx, *msg)
-	// c.Assert(err.Error(), Equals, fmt.Sprintf("cannot add more bond through msg_bond, use add_liquidity: %s", operatorBondAddress))
-
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	bp, _ := k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
@@ -364,13 +359,16 @@ func (HandlerBondSuite) TestBondProvider_OperatorFee(c *C) {
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 6000, common.EmptyAsset, cosmos.ZeroUint())
 	err = handler.validate(ctx, *msg)
-	c.Assert(err.Error(), Equals, "can't increase operator fee after a provider has bonded: unknown request")
+	c.Assert(err, IsNil)
+	err = handler.handle(ctx, *msg)
+	c.Assert(err, IsNil)
+	bp, _ = k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
+	c.Assert(bp.NodeOperatorFee.Uint64(), Equals, uint64(6000))
 
 	// Should be able to decrease operator fee after provider has bonded
 	msg = NewMsgBond(txIn, standbyNodeAddr, cosmos.NewUint(common.One), operatorBondAddress, providerAccAddr, operatorAccAddress, 4000, common.EmptyAsset, cosmos.ZeroUint())
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
-
 	err = handler.handle(ctx, *msg)
 	c.Assert(err, IsNil)
 	bp, _ = k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
