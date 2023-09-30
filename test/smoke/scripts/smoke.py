@@ -10,6 +10,7 @@ from tenacity import retry, stop_after_delay, wait_fixed
 from utils.segwit_addr import decode_address
 from chains.binance import Binance, MockBinance
 from chains.gaia import Gaia, MockGaia
+from chains.kuji import Kuji, MockKuji
 from chains.bitcoin import Bitcoin, MockBitcoin
 from chains.litecoin import Litecoin, MockLitecoin
 from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
@@ -42,6 +43,11 @@ def main():
         "--gaia",
         default="http://localhost:21317",
         help="Local gaia server",
+    )
+    parser.add_argument(
+        "--kuji",
+        default="http://localhost:31317",
+        help="Local kuji server",
     )
     parser.add_argument(
         "--bitcoin",
@@ -88,6 +94,9 @@ def main():
     parser.add_argument(
         "--no-verify", default=False, type=bool, help="Skip verifying results"
     )
+    parser.add_argument(
+        "--chain", default="", help="Chain to run smoke tests on"
+    )
 
     parser.add_argument(
         "--bitcoin-reorg",
@@ -123,6 +132,7 @@ def main():
     smoker = Smoker(
         args.binance,
         args.gaia,
+        args.kuji,
         args.bitcoin,
         args.bitcoin_cash,
         args.litecoin,
@@ -138,6 +148,7 @@ def main():
         args.bitcoin_reorg,
         args.ethereum_reorg,
         args.bootstrap_only,
+        args.chain,
     )
     try:
         smoker.run()
@@ -153,6 +164,7 @@ class Smoker:
         self,
         bnb,
         gaia_url,
+        kuji_url,
         btc,
         bch,
         ltc,
@@ -168,9 +180,11 @@ class Smoker:
         bitcoin_reorg=False,
         ethereum_reorg=False,
         bootstrap_only=False,
+        chain="",
     ):
         self.binance = Binance()
         self.gaia = Gaia()
+        self.kuji = Kuji()
         self.bitcoin = Bitcoin()
         self.bitcoin_cash = BitcoinCash()
         self.litecoin = Litecoin()
@@ -240,6 +254,10 @@ class Smoker:
         self.mock_gaia = MockGaia(gaia_url)
         self.mock_gaia.set_vault_address_by_pubkey(raw_pubkey)
 
+        # setup kuji
+        self.mock_kuji = MockKuji(kuji_url)
+        self.mock_kuji.set_vault_address_by_pubkey(raw_pubkey)
+
         self.generate_balances = gen_balances
         self.fast_fail = fast_fail
         self.no_verify = no_verify or bootstrap_only
@@ -249,6 +267,7 @@ class Smoker:
         self.mayachain_client.events = []
         self.exit = 0
         self.readyToCheckHealth = False
+        self.chain=chain
 
     def error(self, err):
         self.exit = 1
@@ -408,6 +427,8 @@ class Smoker:
             return self.mock_ethereum.transfer(txn)
         if txn.chain == Gaia.chain:
             return self.mock_gaia.transfer(txn)
+        if txn.chain == Kuji.chain:
+            return self.mock_kuji.transfer(txn)
         if txn.chain == MockMayachain.chain:
             return self.mock_mayachain.transfer(txn)
 
@@ -419,6 +440,8 @@ class Smoker:
             return self.binance.transfer(txn)
         if txn.chain == Gaia.chain:
             return self.gaia.transfer(txn)
+        if txn.chain == Kuji.chain:
+            return self.kuji.transfer(txn)
         if txn.chain == Bitcoin.chain:
             return self.bitcoin.transfer(txn)
         if txn.chain == BitcoinCash.chain:
@@ -446,6 +469,7 @@ class Smoker:
         doge = self.mock_dogecoin.block_stats
         dash = self.mock_dash.block_stats
         gaia = self.mock_gaia.block_stats
+        kuji = self.mock_kuji.block_stats
         fees = {
             "BNB": self.mock_binance.singleton_gas,
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
@@ -455,6 +479,7 @@ class Smoker:
             "DOGE": doge["tx_size"] * doge["tx_rate"],
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
+            "KUJI": kuji["tx_size"] * kuji["tx_rate"],
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
@@ -463,6 +488,7 @@ class Smoker:
         self.mayachain_state.set_doge_tx_rate(doge["tx_rate"])
         self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
         self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
+        self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
 
     def sim_trigger_tx(self, txn):
         # process transaction in mayachain
@@ -539,7 +565,7 @@ class Smoker:
                     for out in outbounds:
                         coin_o = out.coins_str()
                         coin_e = evt_t.get("coin")
-                        
+
                         if coin_o == coin_e:
                             self.mayachain_state.generate_outbound_events(txn, [
                                                                           out])
@@ -600,6 +626,16 @@ class Smoker:
     def run(self):
         for i, txn in enumerate(self.txns):
             txn = Transaction.from_data(txn)
+            
+            # only process txns for the chain if specified
+            if not (
+                self.chain == ""
+                or txn.chain == self.chain
+                or txn.memo == "SEED"
+                or txn.memo.startswith("ADD:BNB.BNB") 
+                or txn.memo.__contains__("KUJI.KUJI")
+                ):
+              continue
 
             # only process adds from provider one if running in bootstrap only mode
             if (
@@ -666,6 +702,7 @@ class Smoker:
 
             self.check_binance()
             self.check_cosmos(self.gaia, self.mock_gaia)
+            self.check_cosmos(self.kuji, self.mock_kuji)
             self.check_chain(self.bitcoin, self.mock_bitcoin,
                              self.bitcoin_reorg)
             self.check_chain(self.litecoin, self.mock_litecoin,

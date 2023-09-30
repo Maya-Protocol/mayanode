@@ -16,6 +16,15 @@ aliases_gaia = {
     "VAULT": "",
 }
 
+aliases_kuji = {
+    "MASTER": "kujira1y4lj8cg47kfm70nht5f8ajyvr4dftfc6lmvga7",
+    "CONTRIB": "kujira1qr79m0r8hzj0t88c3c6k99prxv0fe34ulfzyzk",
+    "USER-1": "kujira1zek67xjzkf47apws7flq69npfkyzdgknm9hs7s",
+    "PROVIDER-1": "kujira13g34vvhmlj5ehg06lj4yjnwux0p7hesall5pfm",
+    "PROVIDER-2": "",
+    "VAULT": "",
+}
+
 aliases_btc = {
     "MASTER": "bcrt1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawhcf2xa",
     "CONTRIB": "bcrt1qzupk5lmc84r2dh738a9g3zscavannjy3084p2x",
@@ -44,12 +53,12 @@ aliases_doge = {
 }
 
 aliases_dash = {
-  "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
-  "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
-  "USER-1": "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
-  "PROVIDER-1": "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
-  "PROVIDER-2": "yZmg4bdi9oeN1b1UrkUYFCtMEiXUoSazYy",
-  "VAULT": "",
+    "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
+    "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
+    "USER-1": "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
+    "PROVIDER-1": "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
+    "PROVIDER-2": "yZmg4bdi9oeN1b1UrkUYFCtMEiXUoSazYy",
+    "VAULT": "",
 }
 
 aliases_bnb = {
@@ -102,66 +111,72 @@ def get_aliases():
 def get_address_prefix(chain):
     if chain == "BNB":
         return "tbnb"
-    if chain == "GAIA":
-        return "gaia"
     if chain == "BTC":
         return "tbc"
+    if chain == "GAIA":
+        return "gaia"
+    if chain == "KUJI":
+        return "kujira"
     if chain == "LTC":
         return "tltc"
-    if chain == "THOR":
-        return "tthor"
     if chain == "MAYA":
         return "tmaya"
+    if chain == "THOR":
+        return "tthor"
     raise Exception(f"Address prefix not found, chain not supported ({chain})")
 
 
 def get_alias_address(chain, alias):
     if not alias:
         return
-    if chain == "BNB":
-        return aliases_bnb[alias]
-    if chain == "GAIA":
-        return aliases_gaia[alias]
-    if chain == "BTC":
-        return aliases_btc[alias]
     if chain == "BCH":
         return aliases_bch[alias]
-    if chain == "LTC":
-        return aliases_ltc[alias]
-    if chain == "DOGE":
-        return aliases_doge[alias]
+    if chain == "BNB":
+        return aliases_bnb[alias]
+    if chain == "BTC":
+        return aliases_btc[alias]
     if chain == "DASH":
         return aliases_dash[alias]
+    if chain == "DOGE":
+        return aliases_doge[alias]
     if chain == "ETH":
         return aliases_eth[alias]
-    if chain == "THOR":
-        return aliases_thor[alias]
+    if chain == "GAIA":
+        return aliases_gaia[alias]
+    if chain == "KUJI":
+        return aliases_kuji[alias]
+    if chain == "LTC":
+        return aliases_ltc[alias]
     if chain == "MAYA":
         return aliases_maya[alias]
+    if chain == "THOR":
+        return aliases_thor[alias]
     raise Exception(f"Address for alias not found, chain not supported ({chain})")
 
 
 def get_alias(chain, addr):
-    if chain == "BNB":
-        aliases = aliases_bnb
-    if chain == "GAIA":
-        aliases = aliases_gaia
-    if chain == "BTC":
-        aliases = aliases_btc
-    if chain == "LTC":
-        aliases = aliases_ltc
     if chain == "BCH":
         aliases = aliases_bch
-    if chain == "DOGE":
-        aliases = aliases_doge
+    if chain == "BNB":
+        aliases = aliases_bnb
+    if chain == "BTC":
+        aliases = aliases_btc
     if chain == "DASH":
         aliases = aliases_dash
+    if chain == "DOGE":
+        aliases = aliases_doge
     if chain == "ETH":
         aliases = aliases_eth
-    if chain == "THOR":
-        aliases = aliases_thor
+    if chain == "GAIA":
+        aliases = aliases_gaia
+    if chain == "KUJI":
+        aliases = aliases_kuji
+    if chain == "LTC":
+        aliases = aliases_ltc
     if chain == "MAYA":
         aliases = aliases_maya
+    if chain == "THOR":
+        aliases = aliases_thor
     for name, alias_addr in aliases.items():
         if alias_addr == addr:
             return name

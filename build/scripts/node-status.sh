@@ -32,6 +32,7 @@ DASH_ENDPOINT="${DASH_HOST:-dash-daemon:${DASH_DAEMON_SERVICE_PORT_RPC:-9998}}"
 ETHEREUM_ENDPOINT="${ETH_HOST:-http://ethereum-daemon:${ETHEREUM_DAEMON_SERVICE_PORT_RPC:-8545}}"
 ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
 GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
+KUJI_ENDPOINT="${KUJI_HOST:-http://kujira-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
 
 ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
@@ -137,6 +138,13 @@ if [ "$VALIDATOR" = "true" ]; then
     GAIA_PROGRESS=$(calc_progress "$GAIA_SYNC_HEIGHT" "$GAIA_HEIGHT")
   fi
 
+  # calculate Kuji chain sync progress
+  if [ -z "$KUJI_DISABLED" ]; then
+    KUJI_HEIGHT=$(curl -sL --fail -m 10 https://kujira.ninerealms.com/status | jq -r ".result.sync_info.latest_block_height")
+    KUJI_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$KUJI_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
+    KUJI_PROGRESS=$(calc_progress "$KUJI_SYNC_HEIGHT" "$KUJI_HEIGHT")
+  fi
+
   # calculate AVAX chain sync progress
   if [ -z "$AVALANCHE_DISABLED" ]; then
     AVAX_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "https://api.avax.network/ext/bc/C/rpc")
@@ -225,6 +233,8 @@ DASH_HEIGHT=${DASH_HEIGHT:=0}
 DASH_SYNC_HEIGHT=${DASH_SYNC_HEIGHT:=0}
 GAIA_HEIGHT=${GAIA_HEIGHT:=0}
 GAIA_SYNC_HEIGHT=${GAIA_SYNC_HEIGHT:=0}
+KUJI_HEIGHT=${KUJI_HEIGHT:=0}
+KUJI_SYNC_HEIGHT=${KUJI_SYNC_HEIGHT:=0}
 
 echo
 printf "%-10s %-10s %-14s %-10s\n" CHAIN SYNC BEHIND TIP
@@ -250,6 +260,9 @@ if [ "$VALIDATOR" = "true" ] && [ -z "$DASH_DISABLED" ]; then
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$GAIA_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" GAIA "$GAIA_PROGRESS" "$(format_int $((GAIA_SYNC_HEIGHT - GAIA_HEIGHT)))" "$(format_int "$GAIA_HEIGHT")"
+fi
+if [ "$VALIDATOR" = "true" ] && [ -z "$KUJI_DISABLED" ]; then
+  printf "%-10s %-10s %-14s %-10s\n" KUJI "$KUJI_PROGRESS" "$(format_int $((KUJI_SYNC_HEIGHT - KUJI_HEIGHT)))" "$(format_int "$KUJI_HEIGHT")"
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$AVAX_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" AVAX "$AVAX_PROGRESS" "$(format_int $((AVAX_SYNC_HEIGHT - AVAX_HEIGHT)))" "$(format_int "$AVAX_HEIGHT")"

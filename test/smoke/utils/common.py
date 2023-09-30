@@ -61,18 +61,20 @@ def get_diff(current, previous):
     except ZeroDivisionError:
         return float("inf")
 
-def round_bankers(in_value, thshold):
-  in_value_int = int(in_value)
-  in_value_int_up = in_value_int + 1
 
-  if (in_value % 1) < thshold:
-    return in_value_int
-  elif (in_value % 1) > thshold:
+def round_bankers(in_value, thshold):
+    in_value_int = int(in_value)
+    in_value_int_up = in_value_int + 1
+
+    if (in_value % 1) < thshold:
+        return in_value_int
+    elif (in_value % 1) > thshold:
+        return in_value_int_up
+    # If matching, banker's rounding (to the nearest even number) from Cosmos-SDK chopPrecisionAndRound.
+    if (in_value_int % 2) == 0:
+        return in_value_int
     return in_value_int_up
-  # If matching, banker's rounding (to the nearest even number) from Cosmos-SDK chopPrecisionAndRound.
-  if (in_value_int % 2) == 0:
-    return in_value_int
-  return in_value_int_up
+
 
 class HttpClient:
     """
@@ -198,12 +200,18 @@ class Asset(str, Jsonable):
         Is this asset gaia chain?
         """
         return self.get_chain() == "GAIA"
-    
+
     def is_maya(self):
         """
         Is this asset mayachain chain?
         """
         return self.get_chain() == "MAYA"
+
+    def is_kuji(self):
+        """
+        Is this asset kuji chain?
+        """
+        return self.get_chain() == "KUJI"
 
     def is_erc(self):
         """
@@ -252,7 +260,7 @@ class Asset(str, Jsonable):
         if not self.is_synth:
             return self
         return Asset(str(self).replace("/", "."))
-    
+
     def is_synth_asset(self):
         """
         Return if asset is synth
@@ -319,7 +327,7 @@ class Coin(Jsonable):
         Is this coin cacao?
         """
         return self.asset.is_cacao()
-    
+
     def is_btc(self):
         """
         Is this coin bitcoin?
@@ -353,6 +361,10 @@ class Coin(Jsonable):
         }
 
     def to_cosmos_gaia(self):
+        amount = int(self.amount / 100)
+        return f"{amount}u{self.asset.get_symbol().lower()}"
+
+    def to_cosmos_kuji(self):
         amount = int(self.amount / 100)
         return f"{amount}u{self.asset.get_symbol().lower()}"
 

@@ -169,6 +169,14 @@ func GetRandomGAIAAddress() common.Address {
 	return gaia
 }
 
+// GetRandomKUJIAddress will just create a random terra address used for test purpose
+func GetRandomKUJIAddress() common.Address {
+	name := common.RandStringBytesMask(10)
+	str, _ := common.ConvertAndEncode("kujira", crypto.AddressHash([]byte(name)))
+	kuji, _ := common.NewAddress(str)
+	return kuji
+}
+
 func GetRandomBTCAddress() common.Address {
 	pubKey := GetRandomPubKey()
 	addr, _ := pubKey.GetAddress(common.BTCChain)
