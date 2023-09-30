@@ -177,6 +177,7 @@ var (
 	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
 	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
+	GetRandomKUJIAddress           = types.GetRandomKUJIAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
 	GetRandomLTCAddress            = types.GetRandomLTCAddress
 	GetRandomBCHAddress            = types.GetRandomBCHAddress

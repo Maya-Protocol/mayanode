@@ -70,6 +70,7 @@ services:
       THOR_GRPC_TLS: false
       AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
       GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
+      KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
     entrypoint: /bin/bash
     command:
       - --init-file
@@ -150,6 +151,9 @@ services:
       GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
       GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
       GAIA_DISABLED: false
+      KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
+      KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
+      KUJI_DISABLED: false
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       LTC_DISABLED: false
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
@@ -389,6 +393,26 @@ services:
       - "9091:9090"
       - "21317:1317"
     command: /mocknet/init-gaia.sh
+
+  # ------------------------------ kuji ------------------------------
+
+  kuji:
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    image: registry.gitlab.com/mayachain/devops/node-launcher:kuji-daemon-test
+    volumes:
+      - "./mocknet:/mocknet"
+      - "./mocknet/kuji/genesis.json:/root/.kujira/config/genesis.json"
+      - "./mocknet/kuji/node_key.json:/root/.kujira/config/node_key.json"
+      - "./mocknet/kuji/priv_validator_key.json:/root/.kujira/config/priv_validator_key.json"
+    environment:
+      BLOCK_TIME: ${BLOCK_TIME:-1s}
+    ports:
+      - "22257:26657"
+      - "9092:9090"
+      - "31317:1317"
+    command: /mocknet/init-kuji.sh
 
   # ------------------------------ thorchain ------------------------------
 

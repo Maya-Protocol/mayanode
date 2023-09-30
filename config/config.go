@@ -210,6 +210,14 @@ func Init() {
 		"GAIA_HOST",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.rpc_host",
+		"KUJI_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.block_scanner.rpc_host",
+		"KUJI_HOST",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.THOR.rpc_host",
 		"THOR_HOST",
 	))
@@ -220,6 +228,10 @@ func Init() {
 	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.block_scanner.start_block_height",
 		"GAIA_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.block_scanner.start_block_height",
+		"KUJI_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
 		"bifrost.chains.LTC.rpc_host",
@@ -266,6 +278,26 @@ func Init() {
 		"GAIA_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.cosmos_grpc_host",
+		"KUJI_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.block_scanner.cosmos_grpc_host",
+		"KUJI_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.cosmos_grpc_tls",
+		"KUJI_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.block_scanner.cosmos_grpc_tls",
+		"KUJI_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.KUJI.block_scanner.start_block_height",
+		"KUJI_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.THOR.cosmos_grpc_host",
 		"THOR_GRPC_HOST",
 	))
@@ -286,6 +318,7 @@ func Init() {
 		"THOR_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv("bifrost.chains.GAIA.disabled", "GAIA_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.KUJI.disabled", "KUJI_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BCH.disabled", "BCH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))

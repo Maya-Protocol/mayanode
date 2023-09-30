@@ -248,6 +248,7 @@ func (b *BlockScanner) scanBlocks() {
 				b.logger.Debug().Msgf("the gap is %d , healthy: %+v", chainHeight-currentBlock, b.healthy)
 			}
 
+			b.logger.Debug().Msgf("scan block %d, txs: %v", currentBlock, len(txIn.TxArray))
 			b.metrics.GetCounter(metrics.TotalBlockScanned).Inc()
 			if len(txIn.TxArray) > 0 {
 				select {

@@ -238,7 +238,7 @@ func (o *Observer) processTxIns() {
 					continue
 				}
 				// at the moment BNB chain has very short block time , so allow multiple BNB block to bundle together , but not BTC
-				if !in.Chain.Equals(common.BNBChain) && len(in.TxArray) > 0 && len(txIn.TxArray) > 0 {
+				if (!in.Chain.Equals(common.KUJIChain) || !in.Chain.Equals(common.BNBChain)) && len(in.TxArray) > 0 && len(txIn.TxArray) > 0 {
 					if in.TxArray[0].BlockHeight != txIn.TxArray[0].BlockHeight {
 						continue
 					}

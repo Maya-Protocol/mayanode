@@ -18,6 +18,7 @@ bifrost:
       - DASH
       - ETH
       - GAIA
+      - KUJI
       - LTC
       - THOR
   mayachain:
@@ -118,6 +119,12 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: GAIA
+    kuji:
+      <<: *default-chain
+      chain_id: KUJI
+      block_scanner:
+        <<: *default-block-scanner
+        chain_id: KUJI
     thor:
       <<: *default-chain
       chain_id: THOR

@@ -29,6 +29,7 @@ var (
 	THORChain  = Chain("THOR")
 	GAIAChain  = Chain("GAIA")
 	AVAXChain  = Chain("AVAX")
+	KUJIChain  = Chain("KUJI")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -145,6 +146,8 @@ func (c Chain) GetGasAsset() Asset {
 		return AVAXAsset
 	case GAIAChain:
 		return ATOMAsset
+	case KUJIChain:
+		return KUJIAsset
 	default:
 		return EmptyAsset
 	}
@@ -169,6 +172,8 @@ func (c Chain) GetGasUnits() string {
 		return "gwei"
 	case GAIAChain:
 		return "uatom"
+	case KUJIChain:
+		return "ukuji"
 	case LTCChain:
 		return "satsperbyte"
 	case THORChain:
@@ -184,7 +189,7 @@ func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
 	case BASEChain, THORChain:
 		return 8
-	case GAIAChain:
+	case GAIAChain, KUJIChain:
 		return 6
 	default:
 		return cosmos.DefaultCoinDecimals
@@ -215,6 +220,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
+		case KUJIChain:
+			return "kujira"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -239,6 +246,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "tthor"
 		case GAIAChain:
 			return "cosmos"
+		case KUJIChain:
+			return "kujira"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -263,6 +272,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "thor"
 		case GAIAChain:
 			return "cosmos"
+		case KUJIChain:
+			return "kujira"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -286,6 +297,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return "thor"
 		case GAIAChain:
 			return "cosmos"
+		case KUJIChain:
+			return "kujira"
 		case ETHChain:
 			return "0x"
 		case BASEChain:
@@ -315,7 +328,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 		return cosmos.NewUint(10_000)
 	case DOGEChain:
 		return cosmos.NewUint(100_000_000)
-	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain:
+	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain, KUJIChain:
 		return cosmos.NewUint(0)
 	default:
 		return cosmos.NewUint(0)
@@ -368,6 +381,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 500
 	case GAIAChain:
 		return 6_000
+	case KUJIChain:
+		return 3_500
 	case THORChain:
 		return 6_000
 	case BASEChain:
@@ -383,7 +398,7 @@ func (c Chain) InboundNotes() string {
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
 	case ETHChain, AVAXChain:
 		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."
-	case BNBChain, GAIAChain, THORChain:
+	case BNBChain, GAIAChain, THORChain, KUJIChain:
 		return "Transfer the inbound_address the asset with the memo. Do not use multi-in, multi-out transactions."
 	default:
 		return ""
