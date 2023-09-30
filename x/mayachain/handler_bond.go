@@ -49,6 +49,8 @@ func (h BondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.107.0")):
+		return h.validateV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.validateV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -58,7 +60,7 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) validateV107(ctx cosmos.Context, msg MsgBond) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -89,25 +91,11 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
 	}
 
-	// Attempting to set Operator Fee. If the Node has no bond address yet, it will have no fee set, continue
-	if msg.OperatorFee > -1 && !nodeAccount.BondAddress.IsEmpty() {
-		// Only Node Operator can set fee
-		if !msg.BondAddress.Equals(nodeAccount.BondAddress) {
-			return cosmos.ErrUnknownRequest("only node operator can set fee")
-		}
-
-		nodeOpAddr, err := nodeAccount.BondAddress.AccAddress()
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to parse node account bond address(%s)", nodeAccount.BondAddress))
-		}
-
-		// Can't increase operator fee after a (non-operator) provider has bonded
-		if msg.OperatorFee > bp.NodeOperatorFee.BigInt().Int64() {
-			if bp.HasProviderBonded(nodeOpAddr) {
-				return cosmos.ErrUnknownRequest("can't increase operator fee after a provider has bonded")
-			}
-		}
-		// After that if they want to add more bond they have to do it through add_liquidity
+	// Only Node Operator can set fee
+	if msg.OperatorFee > -1 &&
+		!nodeAccount.BondAddress.IsEmpty() &&
+		!msg.BondAddress.Equals(nodeAccount.BondAddress) {
+		return cosmos.ErrUnknownRequest("only node operator can set fee")
 	}
 
 	// If node has no bond address or the bond address is not the node account's bond address,
@@ -117,7 +105,7 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
 		}
-		if p := bp.Get(from); p.IsEmpty() {
+		if !bp.Has(from) {
 			return cosmos.ErrUnauthorized("address is not a valid bond provider for this node")
 		}
 	}
@@ -240,7 +228,7 @@ func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
 		return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
 	}
 
-	// backfill bond provider information (passive migration code)
+	// if no providers yet, add node operator bond address to the bond provider list
 	if len(bp.Providers) == 0 {
 		// no providers yet, add node operator bond address to the bond provider list
 		nodeOpBondAddr, err := nodeAccount.BondAddress.AccAddress()
@@ -268,7 +256,7 @@ func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	// Update operator fee (-1 means operator fee is not being set)
-	if msg.OperatorFee > -1 && msg.OperatorFee < 10000 {
+	if msg.OperatorFee > -1 && msg.OperatorFee <= 10000 {
 		bp.NodeOperatorFee = cosmos.NewUint(uint64(msg.OperatorFee))
 	}
 
