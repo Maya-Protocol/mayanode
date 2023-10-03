@@ -97,7 +97,7 @@ func NewConstantValue107() *ConstantVals {
 			TargetOutboundFeeSurplusRune:        100_000_00000000,    // Target amount of RUNE for Outbound Fee Surplus: the sum of the diff between outbound cost to user and outbound cost to network
 			MaxOutboundFeeMultiplierBasisPoints: 30_000,              // Maximum multiplier applied to base outbound fee charged to user, in basis points
 			MinOutboundFeeMultiplierBasisPoints: 15_000,              // Minimum multiplier applied to base outbound fee charged to user, in basis points
-			SlipFeeAddedBasisPoints:             10,                  // Default slip fee for swap
+			SlipFeeAddedBasisPoints:             0,                   // Default slip fee for swap
 			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
 		},
 		boolValues: map[ConstantName]bool{

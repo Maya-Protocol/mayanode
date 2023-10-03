@@ -32,7 +32,7 @@ DASH_ENDPOINT="${DASH_HOST:-dash-daemon:${DASH_DAEMON_SERVICE_PORT_RPC:-9998}}"
 ETHEREUM_ENDPOINT="${ETH_HOST:-http://ethereum-daemon:${ETHEREUM_DAEMON_SERVICE_PORT_RPC:-8545}}"
 ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
 GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
-KUJI_ENDPOINT="${KUJI_HOST:-http://kujira-daemon:26657}"
+KUJI_ENDPOINT="${KUJI_HOST:-http://kuji-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
 
 ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
@@ -140,7 +140,7 @@ if [ "$VALIDATOR" = "true" ]; then
 
   # calculate Kuji chain sync progress
   if [ -z "$KUJI_DISABLED" ]; then
-    KUJI_HEIGHT=$(curl -sL --fail -m 10 https://kujira.ninerealms.com/status | jq -r ".result.sync_info.latest_block_height")
+    KUJI_HEIGHT=$(curl -sL --fail -m 10 https://rpc-kujira.synergynodes.com/status | jq -r ".result.sync_info.latest_block_height")
     KUJI_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$KUJI_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
     KUJI_PROGRESS=$(calc_progress "$KUJI_SYNC_HEIGHT" "$KUJI_HEIGHT")
   fi

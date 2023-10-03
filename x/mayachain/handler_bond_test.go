@@ -441,7 +441,8 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	additionalLP, _ := SetupLiquidityBondForTest(c, ctx, handler.mgr.Keeper(), common.BTCAsset, common.Address(additionalBondAddress.String()), standbyNodeAccount, amt)
 	bp, err = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(err, IsNil)
-	bp.Providers[1].Reward = cosmos.NewUint(10 * common.One)
+	reward := cosmos.NewUint(10 * common.One)
+	bp.Providers[1].Reward = &reward
 	FundModule(c, ctx, k, BondName, 10)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	// Remove the bond from the node account
@@ -455,6 +456,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	bp, err = k.GetBondProviders(ctx, standbyNA)
 	c.Assert(err, IsNil)
 	c.Assert(bp.Providers, HasLen, 2)
+	c.Assert(bp.Providers[1].Reward, NotNil)
 	c.Assert(bp.Providers[1].Reward.Uint64(), Equals, uint64(0), Commentf("expected %d, got %d", 0, bp.Providers[1].Reward.Uint64()))
 	balance := k.GetBalance(ctx, bp.Providers[1].BondAddress)
 	c.Assert(balance[0].Amount.Uint64(), Equals, uint64(10*common.One), Commentf("expected %d, got %d", 10*common.One, balance[0].Amount.Uint64()))

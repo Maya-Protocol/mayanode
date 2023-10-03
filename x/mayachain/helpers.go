@@ -28,6 +28,18 @@ var WhitelistedArbs = []string{ // treasury addresses
 	"ltc1qwhlcemz3vwpzph8tmad47r4gm5r0mdwwhf4sl9",
 }
 
+var WhitelistedArbsV107 = []string{ // treasury addresses
+	"maya1a7gg93dgwlulsrqf6qtage985ujhpu068zllw7",
+	"thor1a7gg93dgwlulsrqf6qtage985ujhpu0684pncw",
+	"bc1qztdn5395243l3zwskwdxaghgrgs8swy5fjrhls",
+	"qq2pan7svvhwc5ttyc4u3dqnl2hlmfzkmudfsj8ayh",
+	"0xef1c6f153afaf86424fd984728d32535902f1c3d",
+	"bnb13sjakc98xrjz4we6d8a546xvlvrzver3pdfhap",
+	"ltc1qwhlcemz3vwpzph8tmad47r4gm5r0mdwwhf4sl9",
+	"XmjZcjdymUo79tJikPJxKQWQuRVbcqkFp5",
+	"kujira1a7gg93dgwlulsrqf6qtage985ujhpu06s66sqm",
+}
+
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
@@ -497,7 +509,7 @@ func refundBondV107(
 		}
 
 		// calculate rewards for bond provider and payout
-		if !provider.Reward.IsZero() {
+		if provider.HasRewards() {
 			err = payBondProviderReward(ctx, mgr, provider, bp)
 			if err != nil {
 				return fmt.Errorf("fail to pay bond provider reward: %w", err)
@@ -546,7 +558,7 @@ func refundBondV107(
 
 func payBondProviderReward(ctx cosmos.Context, mgr Manager, provider BondProvider, bp BondProviders) error {
 	bpReward := provider.Reward
-	coin := common.NewCoin(common.BaseNative, bpReward)
+	coin := common.NewCoin(common.BaseNative, *bpReward)
 	sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, BondName, provider.BondAddress, common.NewCoins(coin))
 	if sdkErr != nil {
 		return errors.New(sdkErr.Error())
@@ -573,7 +585,7 @@ func payBondProviderReward(ctx cosmos.Context, mgr Manager, provider BondProvide
 	fakeTx.ID = common.BlankTxID
 	fakeTx.FromAddress = fromAddress
 	fakeTx.ToAddress = toAddress
-	bondRewardPaidEvent := NewEventBond(bpReward, BondRewardPaid, fakeTx)
+	bondRewardPaidEvent := NewEventBond(*bpReward, BondRewardPaid, fakeTx)
 	if err := mgr.EventMgr().EmitEvent(ctx, bondRewardPaidEvent); err != nil {
 		ctx.Logger().Error("fail to emit bond event", "error", err)
 	}
@@ -787,10 +799,20 @@ func isTradingHalt(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	return false
 }
 
+func getWhitelistedArbs(ctx cosmos.Context, mgr Manager) []string {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("1.107.0")) {
+		return WhitelistedArbsV107
+	}
+
+	return WhitelistedArbs
+}
+
 func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	switch m := msg.(type) {
 	case *MsgSwap:
-		for _, raw := range WhitelistedArbs {
+		whitelistedArbs := getWhitelistedArbs(ctx, mgr)
+		for _, raw := range whitelistedArbs {
 			address, err := common.NewAddress(strings.TrimSpace(raw))
 			if err != nil {
 				ctx.Logger().Error("fail to parse address for trading halt check", "address", raw, "error", err)

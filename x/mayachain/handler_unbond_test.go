@@ -586,7 +586,8 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	k.standbyNodeAccount.Reward = cosmos.NewUint(100 * common.One)
 	p := NewBondProvider(GetRandomBech32Addr())
 	p.Bonded = true
-	p.Reward = cosmos.NewUint(1 * common.One) // testing bp reward payout also
+	reward := cosmos.NewUint(1 * common.One) // testing bp reward payout also
+	p.Reward = &reward
 	bp.Providers = append(bp.Providers, p)
 	k.bp = bp
 	k.bondProviders = append(k.bondProviders, TestBondProvider{
@@ -619,7 +620,8 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	k.standbyNodeAccount.Reward = cosmos.NewUint(100 * common.One)
 	p = NewBondProvider(GetRandomBech32Addr())
 	p.Bonded = true
-	p.Reward = cosmos.NewUint(2 * common.One) // testing bp reward payout also
+	reward = cosmos.NewUint(2 * common.One)
+	p.Reward = &reward
 	bp.Providers = append(bp.Providers, p)
 	k.bp = bp
 	k.bondProviders = append(k.bondProviders, TestBondProvider{

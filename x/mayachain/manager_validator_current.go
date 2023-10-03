@@ -535,7 +535,8 @@ func (vm *validatorMgrV107) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 
 	for i := 0; i < len(bpBonds); i++ {
 		// calculate the bond reward for each bond provider
-		bp.Providers[i].Reward = common.GetSafeShare(bpBonds[i], nodeBond, reward)
+		reward := common.GetSafeShare(bpBonds[i], nodeBond, reward)
+		bp.Providers[i].Reward = &reward
 	}
 
 	// Set node account and bond providers, then emit BondReward event (for the full pre-payout reward)
@@ -587,14 +588,15 @@ func (vm *validatorMgrV107) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 	if payBPRewards > 0 {
 		for i := 0; i < len(bpBonds); i++ {
 			// payout bond provider reward if it's not zero
-			if !bp.Providers[i].Reward.IsZero() {
-				coin := common.NewCoin(common.BaseNative, bp.Providers[i].Reward)
+			if bp.Providers[i].HasRewards() {
+				coin := common.NewCoin(common.BaseNative, *bp.Providers[i].Reward)
 				if err := vm.k.SendFromModuleToAccount(ctx, BondName, bp.Providers[i].BondAddress, common.NewCoins(coin)); err != nil {
 					return errors.New(err.Error())
 				}
 
 				// clear rewards if the payment was success
-				bp.Providers[i].Reward = cosmos.ZeroUint()
+				zeroReward := cosmos.ZeroUint()
+				bp.Providers[i].Reward = &zeroReward
 			}
 		}
 

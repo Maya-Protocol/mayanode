@@ -61,7 +61,7 @@ func NewBondProvider(acc cosmos.AccAddress) BondProvider {
 	return BondProvider{
 		BondAddress: acc,
 		Bonded:      false,
-		Reward:      cosmos.ZeroUint(),
+		Reward:      nil,
 	}
 }
 
@@ -267,6 +267,13 @@ func (m *BondProvider) HasBonded() bool {
 	return m.Bonded
 }
 
+func (m *BondProvider) HasRewards() bool {
+	if m.Reward != nil && m.Reward.GT(cosmos.ZeroUint()) {
+		return true
+	}
+	return false
+}
+
 func (bp *BondProviders) Has(acc cosmos.AccAddress) bool {
 	provider := bp.Get(acc)
 	return !provider.IsEmpty()
@@ -301,7 +308,7 @@ func (bp *BondProviders) Unbond(acc cosmos.AccAddress) {
 
 func (bp *BondProviders) HasRewards(acc cosmos.AccAddress) bool {
 	for i, provider := range bp.Providers {
-		if provider.BondAddress.Equals(acc) && bp.Providers[i].Reward.GT(cosmos.ZeroUint()) {
+		if provider.BondAddress.Equals(acc) && bp.Providers[i].Reward != nil && bp.Providers[i].Reward.GT(cosmos.ZeroUint()) {
 			return true
 		}
 	}
@@ -311,7 +318,8 @@ func (bp *BondProviders) HasRewards(acc cosmos.AccAddress) bool {
 func (bp *BondProviders) RemoveRewards(acc cosmos.AccAddress) {
 	for i, provider := range bp.Providers {
 		if provider.BondAddress.Equals(acc) {
-			bp.Providers[i].Reward = cosmos.ZeroUint()
+			zero := cosmos.ZeroUint()
+			bp.Providers[i].Reward = &zero
 			return
 		}
 	}
