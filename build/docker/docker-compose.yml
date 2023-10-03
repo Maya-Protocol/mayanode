@@ -153,7 +153,6 @@ services:
       GAIA_DISABLED: false
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
       KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
-      KUJI_DISABLED: false
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       LTC_DISABLED: false
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}

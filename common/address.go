@@ -366,7 +366,7 @@ func (addr Address) GetChain(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV107() Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, THORChain, GAIAChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, THORChain, GAIAChain, KUJIChain, AVAXChain} {
 		if addr.IsChain(chain) {
 			return chain
 		}
