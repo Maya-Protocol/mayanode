@@ -316,7 +316,7 @@ func (c *KujiBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.Tx
 				// only MsgSend and MsgExecuteContract. If the transaction contains MsgSend or
 				// MsgExecuteContract log the error for debugging.
 				c.logger.Debug().Str("tx", string(rawTx)).Err(err).Msg("unable to decode msg")
-				if strings.Contains(err.Error(), "MsgSend") || strings.Contains(err.Error(), "MsgExecuteContract") {
+				if strings.Contains(err.Error(), "MsgSend") { // || strings.Contains(err.Error(), "MsgExecuteContract") { // TODO: When we support MsgExecuteContract, remove this check
 					c.logger.Error().Str("tx", string(rawTx)).Err(err).Msg("unable to decode msg")
 				}
 			}

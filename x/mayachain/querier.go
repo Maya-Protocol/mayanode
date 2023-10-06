@@ -19,6 +19,7 @@ import (
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	q "gitlab.com/mayachain/mayanode/x/mayachain/query"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
+	"gitlab.com/thorchain/tss/go-tss/conversion"
 )
 
 // NewQuerier is the module level router for state queries
@@ -122,6 +123,16 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			)
 		}
 	}
+}
+
+func getPeerIDFromPubKey(pubkey common.PubKey) string {
+	peerID, err := conversion.GetPeerIDFromPubKey(pubkey.String())
+	if err != nil {
+		// Don't break the entire endpoint if something goes wrong with the Peer ID derivation.
+		return err.Error()
+	}
+
+	return peerID.String()
 }
 
 func queryRagnarok(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -570,6 +581,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	}
 
 	result := NewQueryNodeAccount(nodeAcc, nodeAccBond)
+	result.PeerID = getPeerIDFromPubKey(nodeAcc.PubKeySet.Secp256k1)
 	result.SlashPoints = slashPts
 	result.Jail = jail
 	result.BondProviders = bp
@@ -715,6 +727,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		}
 
 		result[i] = NewQueryNodeAccount(na, naBond)
+		result[i].PeerID = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
 		result[i].SlashPoints = slashPts
 		if na.Status == NodeActive {
 			reward, err := getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
