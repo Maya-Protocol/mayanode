@@ -131,6 +131,7 @@ type QueryNodeAccount struct {
 	PubKeySet           common.PubKeySet               `json:"pub_key_set"`
 	AztecAddress        common.Address                 `json:"aztec_address"`
 	ValidatorConsPubKey string                         `json:"validator_cons_pub_key"`
+	PeerID              string                         `json:"peer_id"`
 	Bond                cosmos.Uint                    `json:"bond"`
 	Reward              cosmos.Uint                    `json:"reward"`
 	ActiveBlockHeight   int64                          `json:"active_block_height"`
