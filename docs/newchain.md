@@ -99,6 +99,6 @@ type BlockScannerFetcher interface {
 
 1. update bifrost/pkg/chainclients/loadchains.go to initialise new chain client
 
-This is a sample PR to add bitcoin cash support, in MAYANode & bifrost
+This is a sample PR to add Kujira support, in MAYANode & bifrost
 
-[https://gitlab.com/mayachain/mayanode/-/merge_requests/1395](https://gitlab.com/mayachain/mayanode/-/merge_requests/1395)
+[https://gitlab.com/mayachain/mayanode/-/merge_requests/130](https://gitlab.com/mayachain/mayanode/-/merge_requests/130)
