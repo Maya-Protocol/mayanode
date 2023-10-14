@@ -16,9 +16,9 @@ In order to add a new chain to BASEChain, there are a few changes you will need 
 
 Note: At the moment, BASEChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/mayanode/-/issues/972)
 
-## Thornode changes
+## MAYAnode changes
 
-There are some changes need to be made in Thornode, detail as following
+There are some changes need to be made in MAYANode, detail as following
 
 | file                                         | func                                                                       | logic                                                                                                                  |
 | -------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -36,7 +36,7 @@ There are some changes need to be made in Thornode, detail as following
 
 ## Node launcher changes
 
-Node launcher is the repository used to launch thorchain node, [https://gitlab.com/thorchain/devops/node-launcher.git](https://gitlab.com/thorchain/devops/node-launcher.git)
+Node launcher is the repository used to launch MAYAChain node, [https://gitlab.com/mayachain/devops/node-launcher.git](https://gitlab.com/mayachain/devops/node-launcher.git)
 
 1. Create a new folder under the root folder, like "newchain-daemon"
 2. Add new helm chart to run the chain client daemon
@@ -99,6 +99,6 @@ type BlockScannerFetcher interface {
 
 1. update bifrost/pkg/chainclients/loadchains.go to initialise new chain client
 
-This is a sample PR to add bitcoin cash support, in thornode & bifrost
+This is a sample PR to add bitcoin cash support, in MAYANode & bifrost
 
 [https://gitlab.com/mayachain/mayanode/-/merge_requests/1395](https://gitlab.com/mayachain/mayanode/-/merge_requests/1395)

@@ -1,6 +1,6 @@
 # How to run a private chain(mocknet)
 
-mocknet is a special mode in THORNode which is used for test purpose, in mocknet mode, Binance daemon will be running a custom implementation which mock binance interface,refer to [here](https://gitlab.com/thorchain/bepswap/mock-binance) for the source code
+mocknet is a special mode in MAYANode which is used for test purpose, in mocknet mode, Binance daemon will be running a custom implementation which mock binance interface,refer to [here](https://gitlab.com/thorchain/bepswap/mock-binance) for the source code
 BTC/LTC/BCH will be running in regtest mode
 
 In order to run mocknet in a private chain , we will need four linux machine , these days , it is very easy to get that from any of the cloud platform. It can by AWS, DigitalOcean , Google cloud etc.
@@ -34,22 +34,22 @@ iptables -A INPUT -p tcp  --match multiport --dports 1317,26656,26657,26660,8000
 iptables -A INPUT -p tcp  --match multiport --dports 8545,30301,30303,28443 -j ACCEPT
 ```
 
-## Clone thornode
+## Clone MAYANode
 
 ```bash
-git clone --single-branch --branch develop https://gitlab.com/mayachain/mayanode.git ~/thornode
+git clone --single-branch --branch develop https://gitlab.com/mayachain/mayanode.git ~/mayanode
 ```
 
 This will get from master branch , likely it is not the one you want to use , so checkout the `branch` you would like to test. Here let's assume you will testing `develop` branch
 
 ```bash
-cd ~/thornode
+cd ~/mayanode
 git checkout develop
 ```
 
 ## Build docker images
 
-Run the following command in ~/thornode folder , this will build your docker image locally
+Run the following command in ~/mayanode folder , this will build your docker image locally
 
 ```bash
 BUILDTAG=mocknet BRANCH=mocknet make docker-gitlab-build
@@ -68,7 +68,7 @@ I assume you have 4 linux machine , their ip addresses are
 192.168.0.4
 ```
 
-Let's use `192.168.0.1` as the genesis node, run the following command in ~/thornode folder
+Let's use `192.168.0.1` as the genesis node, run the following command in ~/mayanode folder
 
 ```bash
 BLOCK_TIME=2m make -C build/docker reset-mocknet-standalone
@@ -78,7 +78,7 @@ This will start the node as genesis node , also run Bitcoin / Bitcoin Cash / Lit
 
 ## Start validator nodes
 
-Create a seed environment variable , with all the node's ip address , like the following, so thornode will use each other as seeds
+Create a seed environment variable , with all the node's ip address , like the following, so mayanode will use each other as seeds
 
 ```bash
 export SEEDS=192.168.0.1,192.168.0.2,192.168.0.3,192.168.0.4
@@ -96,7 +96,7 @@ Now you will have a private chain (MockNet) working , the validator node will au
 
 Here is an example to create some pool on BNB chain . Since we are running a mock binance node , which allow us to create asset from thin air.
 
-If you want to run the following script from your local machine , make sure you have `thornode` binary available on your PATH
+If you want to run the following script from your local machine , make sure you have `mayanode` binary available on your PATH
 
 ```bash
 #!/bin/sh
@@ -110,15 +110,15 @@ for i in $(seq 1 1 1)
 do
 SIGNER_PASSWD=password
 SIGNER_NAME="whatever$i"
-THOR_ADDRESS=$(printf "$SIGNER_PASSWD\n" | thornode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.address')
-if [ -z $THOR_ADDRESS ]; then
-    printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode keys add $SIGNER_NAME --keyring-backend=file
+MAYA_ADDRESS=$(printf "$SIGNER_PASSWD\n" | mayanode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.address')
+if [ -z $MAYA_ADDRESS ]; then
+    printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode keys add $SIGNER_NAME --keyring-backend=file
 fi
-THOR_ADDRESS=$(printf "$SIGNER_PASSWD\n" | thornode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.address')
-PUBKEY=$(printf "$SIGNER_PASSWD\n" | thornode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.pubkey')
+MAYA_ADDRESS=$(printf "$SIGNER_PASSWD\n" | mayanode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.address')
+PUBKEY=$(printf "$SIGNER_PASSWD\n" | mayanode keys show $SIGNER_NAME --keyring-backend=file --output json | jq -r '.pubkey')
 BNB_ADDRESS=$(NET=testnet pubkey2address -p $PUBKEY | grep tbnb | awk '{ print $NF }')
 echo $BNB_ADDRESS
-POOL_ADDRESS=$(curl -s $1:1317/thorchain/inbound_addresses | jq -r '.[]|select(.chain=="BNB") .address')
+POOL_ADDRESS=$(curl -s $1:1317/mayachain/inbound_addresses | jq -r '.[]|select(.chain=="BNB") .address')
 
 curl -v -s -X POST -d "[{
   \"from\": \"tbnb1lltanv67yztkpt5czw4ajsmg94dlqnnhrq7zqm\",
@@ -126,22 +126,22 @@ curl -v -s -X POST -d "[{
   \"coins\":[
       {\"denom\": \"RUNE-67C\", \"amount\": 1000000000000000}
   ],
-  \"memo\": \"switch:$THOR_ADDRESS\"
+  \"memo\": \"switch:$MAYA_ADDRESS\"
 }]" $1:26660/broadcast/easy
 
 sleep 10s
 
 # add BNB.BNB
 # send RUNE
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 200000000000000 rune add:BNB.BNB:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 200000000000000 rune add:BNB.BNB:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BNB-LOK-3C0
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 50000000000 rune add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 50000000000 rune add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BTCB-101
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | thornode tx mayachain deposit 150000000000 rune add:BNB.BTCB-101:$BNB_ADDRESS --chain-id thorchain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 150000000000 rune add:BNB.BTCB-101:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # send in BNB
@@ -151,7 +151,7 @@ curl -vvv -s -X POST -d "[{
   \"coins\":[
       {\"denom\": \"BNB\", \"amount\": 100000000000}
   ],
-  \"memo\": \"add:BNB.BNB:$THOR_ADDRESS\"
+  \"memo\": \"add:BNB.BNB:$MAYA_ADDRESS\"
 }]" $1:26660/broadcast/easy
 
 # send in LOK
@@ -161,7 +161,7 @@ curl -vvv -s -X POST -d "[{
   \"coins\":[
       {\"denom\": \"LOK-3C0\", \"amount\": 40000000000}
   ],
-  \"memo\": \"add:BNB.LOK-3C0:$THOR_ADDRESS\"
+  \"memo\": \"add:BNB.LOK-3C0:$MAYA_ADDRESS\"
 }]" $1:26660/broadcast/easy
 
 # send in BTCB-101
@@ -171,7 +171,7 @@ curl -vvv -s -X POST -d "[{
   \"coins\":[
       {\"denom\": \"BTCB-101\", \"amount\": 40000000000}
   ],
-  \"memo\": \"add:BNB.BTCB-101:$THOR_ADDRESS\"
+  \"memo\": \"add:BNB.BTCB-101:$MAYA_ADDRESS\"
 }]" $1:26660/broadcast/easy
 
 done
@@ -179,5 +179,5 @@ done
 
 ## How to check logs?
 
-- thornode - `docker logs -f thornode`
+- mayanode - `docker logs -f mayanode`
 - bifrost - `docker logs -f bifrost`

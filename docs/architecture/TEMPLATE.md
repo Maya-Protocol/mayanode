@@ -17,7 +17,7 @@
 >
 >     [Tracking issue](https://gitlab.com/mayachain/mayanode/issues/123)
 >     [Milestone](https://gitlab.com/mayachain/mayanode/milestones/123)
->     [Project board](https://gitlab.com/orgs/thorchain/projects/123)
+>     [Project board](https://gitlab.com/orgs/mayachain/projects/123)
 >
 > Rejected ADRs are captured as a record of recommendations that we specifically
 > do not (and possibly never) want to implement. The ADR itself must, for
