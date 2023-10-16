@@ -24,6 +24,7 @@ from chains.dogecoin import Dogecoin
 from chains.dash import Dash
 from chains.gaia import Gaia
 from chains.kuji import Kuji
+from chains.thorchain import Thorchain
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
 from chains.binance import Binance
@@ -219,6 +220,7 @@ class MayachainState:
         self.gas_spent_cacao = 0
         self.gas_withheld_cacao = 0
         self.btc_estimate_size = 188
+        self.thor_estimate_size = 1
         self.bch_estimate_size = 269
         self.ltc_estimate_size = 188
         self.doge_estimate_size = 269
@@ -232,6 +234,7 @@ class MayachainState:
         self.dash_tx_rate = 0
         self.gaia_tx_rate = 0
         self.kuji_tx_rate = 0
+        self.thor_tx_rate = 0
 
     def set_btc_tx_rate(self, tx_rate):
         """
@@ -274,6 +277,12 @@ class MayachainState:
         Set median KUJI tx rate , used to calculate gas
         """
         self.kuji_tx_rate = tx_rate
+        
+    def set_thor_tx_rate(self, tx_rate):
+        """
+        Set median THOR tx rate , used to calculate gas
+        """
+        self.thor_tx_rate = tx_rate
 
     def set_vault_pubkey(self, pubkey):
         """
@@ -343,6 +352,8 @@ class MayachainState:
                 or tx.gas[0].asset.is_dash()
             ):
                 gases = tx.max_gas
+            if (tx.gas[0].asset.is_thor()):
+              gases = [Coin("THOR.RUNE", 2000000)]
 
             for gas in gases:
                 if gas.asset not in gas_coins:
@@ -400,6 +411,8 @@ class MayachainState:
             return Kuji.coin
         if chain == "ETH":
             return Ethereum.coin
+        if chain == "THOR":
+            return Thorchain.coin
         return None
 
     def get_gas(self, chain, tx):
@@ -413,6 +426,8 @@ class MayachainState:
         gas_asset = self.get_gas_asset(chain)
         if chain == "BTC":
             amount = int(self.btc_tx_rate * 3 / 2) * self.btc_estimate_size
+        if chain == "THOR":
+            amount = int(self.thor_tx_rate * 3 / 2) * self.thor_estimate_size
         if chain == "BCH":
             amount = int(self.bch_tx_rate * 3 / 2) * self.bch_estimate_size
         if chain == "LTC":
@@ -463,6 +478,8 @@ class MayachainState:
         return pool.get_asset_in_cacao(chain_fee)
 
     def get_asset_fee(self, chain):
+        if chain == "THOR":
+            return int(6_000_000)
         if chain in self.network_fees:
             multiplier_bps = self._calc_outbound_fee_multiplier()
             asset_fee = get_share(multiplier_bps, 10_000,
@@ -608,6 +625,16 @@ class MayachainState:
                                 tx.max_gas[0].amount / 100) * 100
                             gap = int(asset_fee / 2) - self.kuji_estimate_size * int(
                                 self.kuji_tx_rate * 3 / 2
+                            )
+                            gap = int(gap / 100) * 100
+                        if coin.asset.is_thor() and not coin.asset.is_synth_asset() and not asset_fee == 0:
+                            asset_fee = int(asset_fee)
+                            tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
+
+                            tx.max_gas[0].amount = int(
+                                tx.max_gas[0].amount / 100) * 100
+                            gap = int(asset_fee / 2) - self.thor_estimate_size * int(
+                                self.thor_tx_rate * 3 / 2
                             )
                             gap = int(gap / 100) * 100
                             if gap > 0:
@@ -804,6 +831,10 @@ class MayachainState:
             out_txs = self.handle_fee(tx, out_txs, code)
             if len(out_txs):
                 self.events.append(event)
+
+        # set refund event whenever a VAULT is SEED (TODO: Remove once THORChains gas is fix)
+        if tx.memo.startswith("SEED_V_"):
+            self.events.append(event)
 
         return out_txs
 

@@ -80,12 +80,12 @@ aliases_eth = {
 }
 
 aliases_thor = {
-    "MASTER": "tthor1nrsk6f4kalwwrqqyrfmxzl96hyjhe96t4gmvp2",
-    "CONTRIB": "tthor1m8prd4pvqe5p3cu7tu82pn50a5f9xzxzetc35t",
-    "USER-1": "tthor1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54",
+    "MASTER": "tthor1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54",
+    "CONTRIB": "tthor1phaxpevm5wecex2jyaqty2a4v02qj7qm4sedw4",
+    "USER-1": "tthor1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2",
     "PROVIDER-1": "tthor1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6zdp257",
     "PROVIDER-2": "tthor1xwusttz86hqfuk5z7amcgqsg7vp6g8zhsp5lu2",
-    "VAULT": "tthor1g98cy3n9mmjrpn0sxmn63lztelera37nrytwp2",
+    "VAULT": "",
     "SYNTH": "tthor1v8ppstuf6e3x0r4glqc68d5jqcs2tf38ulmsrp",
     "RESERVE": "tthor1dheycdevq39qlkxs2a6wuuzyn4aqxhve3hhmlw",
     "BOND": "tthor17gw75axcnr8747pkanye45pnrwk7p9c3uhzgff",
