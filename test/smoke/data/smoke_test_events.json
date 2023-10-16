@@ -471,6 +471,225 @@
         "height": null
     },
     {
+        "type": "pending_liquidity",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "type": "add"
+            },
+            {
+                "cacao_address": "PROVIDER-1"
+            },
+            {
+                "cacao_amount": "100000000000"
+            },
+            {
+                "asset_amount": "0"
+            },
+            {
+                "asset_address": "PROVIDER-1"
+            },
+            {
+                "MAYA_txid": "TODO"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "rewards",
+        "attributes": [
+            {
+                "bond_reward": "0"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "pool",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "pool_status": "Available"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "add_liquidity",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "liquidity_provider_units": "100000000000"
+            },
+            {
+                "cacao_address": "PROVIDER-1"
+            },
+            {
+                "cacao_amount": "100000000000"
+            },
+            {
+                "asset_amount": "20000000000"
+            },
+            {
+                "asset_address": "PROVIDER-1"
+            },
+            {
+                "THOR_txid": "TODO"
+            },
+            {
+                "MAYA_txid": "TODO"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "rewards",
+        "attributes": [
+            {
+                "bond_reward": "0"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "swap",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "swap_target": "0"
+            },
+            {
+                "swap_slip": "5000"
+            },
+            {
+                "liquidity_fee": "5000000000"
+            },
+            {
+                "liquidity_fee_in_cacao": "25000000000"
+            },
+            {
+                "emit_asset": "5000000000 THOR.RUNE"
+            },
+            {
+                "id": "TODO"
+            },
+            {
+                "chain": "MAYA"
+            },
+            {
+                "from": "USER-1"
+            },
+            {
+                "to": "VAULT"
+            },
+            {
+                "coin": "100000000000 MAYA.CACAO"
+            },
+            {
+                "memo": "SWAP:THOR.RUNE:USER-1"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "fee",
+        "attributes": [
+            {
+                "tx_id": "TODO"
+            },
+            {
+                "coins": "600 THOR.RUNE"
+            },
+            {
+                "pool_deduct": "8000"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "gas",
+        "attributes": [
+            {
+                "asset": "THOR.RUNE"
+            },
+            {
+                "asset_amt": "2000000"
+            },
+            {
+                "cacao_amt": "26666665"
+            },
+            {
+                "transaction_count": "1"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "swap",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "swap_target": "0"
+            },
+            {
+                "swap_slip": "625"
+            },
+            {
+                "liquidity_fee": "781549451"
+            },
+            {
+                "liquidity_fee_in_cacao": "781549451"
+            },
+            {
+                "emit_asset": "11721679149 MAYA.CACAO"
+            },
+            {
+                "id": "TODO"
+            },
+            {
+                "chain": "THOR"
+            },
+            {
+                "from": "USER-1"
+            },
+            {
+                "to": "VAULT"
+            },
+            {
+                "coin": "1000000000 THOR.RUNE"
+            },
+            {
+                "memo": "SWAP:MAYA.CACAO:USER-1"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "fee",
+        "attributes": [
+            {
+                "tx_id": "TODO"
+            },
+            {
+                "coins": "2000000000 MAYA.CACAO"
+            },
+            {
+                "pool_deduct": "0"
+            }
+        ],
+        "height": null
+    },
+    {
         "type": "refund",
         "attributes": [
             {
@@ -519,7 +738,10 @@
         "type": "rewards",
         "attributes": [
             {
-                "bond_reward": "0"
+                "bond_reward": "20625239561"
+            },
+            {
+                "THOR.RUNE": "-25781549451"
             }
         ],
         "height": null
@@ -534,7 +756,7 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "2010"
+                "swap_slip": "2000"
             },
             {
                 "liquidity_fee": "20000000"
@@ -633,10 +855,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "75000 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "4498050491"
+                "pool_deduct": "6746064130"
             }
         ],
         "height": null
@@ -681,7 +903,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "2248350740"
+                "cacao_amt": "2247676589"
             },
             {
                 "transaction_count": "1"
@@ -702,13 +924,13 @@
                 "swap_slip": "2857"
             },
             {
-                "liquidity_fee": "1223880581903"
+                "liquidity_fee": "1223434904304"
             },
             {
-                "liquidity_fee_in_cacao": "1223880581903"
+                "liquidity_fee_in_cacao": "1223434904304"
             },
             {
-                "emit_asset": "3060160409977 MAYA.CACAO"
+                "emit_asset": "3059504836940 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -750,7 +972,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3060160409977 MAYA.CACAO"
+                "coin": "3059504836940 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB/BNB:PROVIDER-1-SYNTH"
@@ -771,13 +993,13 @@
                 "swap_slip": "1136"
             },
             {
-                "liquidity_fee": "9038930"
+                "liquidity_fee": "9038604"
             },
             {
-                "liquidity_fee_in_cacao": "308209716659"
+                "liquidity_fee_in_cacao": "308124453787"
             },
             {
-                "emit_asset": "70509351 BNB/BNB"
+                "emit_asset": "70512504 BNB/BNB"
             },
             {
                 "id": "TODO"
@@ -792,7 +1014,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3060160409977 MAYA.CACAO"
+                "coin": "3059504836940 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB/BNB:PROVIDER-1-SYNTH"
@@ -807,10 +1029,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "46685 BNB/BNB"
+                "coins": "46697 BNB/BNB"
             },
             {
-                "pool_deduct": "1999737829"
+                "pool_deduct": "1999737623"
             }
         ],
         "height": null
@@ -885,13 +1107,13 @@
                 "swap_slip": "1250"
             },
             {
-                "liquidity_fee": "468466853632"
+                "liquidity_fee": "468308791537"
             },
             {
-                "liquidity_fee_in_cacao": "468466853632"
+                "liquidity_fee_in_cacao": "468308791537"
             },
             {
-                "emit_asset": "3279619325569 MAYA.CACAO"
+                "emit_asset": "3278864003948 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -933,7 +1155,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3279619325569 MAYA.CACAO"
+                "coin": "3278864003948 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC/BTC:PROVIDER-1-SYNTH"
@@ -954,13 +1176,13 @@
                 "swap_slip": "1409"
             },
             {
-                "liquidity_fee": "9923505"
+                "liquidity_fee": "9919579"
             },
             {
-                "liquidity_fee_in_cacao": "396940200000"
+                "liquidity_fee_in_cacao": "396783160000"
             },
             {
-                "emit_asset": "60516205 BTC/BTC"
+                "emit_asset": "60506194 BTC/BTC"
             },
             {
                 "id": "TODO"
@@ -975,7 +1197,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3279619325569 MAYA.CACAO"
+                "coin": "3278864003948 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC/BTC:PROVIDER-1-SYNTH"
@@ -990,10 +1212,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "37652 BTC/BTC"
+                "coins": "37654 BTC/BTC"
             },
             {
-                "pool_deduct": "1999715734"
+                "pool_deduct": "1999708193"
             }
         ],
         "height": null
@@ -1011,13 +1233,13 @@
                 "swap_slip": "196"
             },
             {
-                "liquidity_fee": "10209626766"
+                "liquidity_fee": "10209045979"
             },
             {
-                "liquidity_fee_in_cacao": "10209626766"
+                "liquidity_fee_in_cacao": "10209045979"
             },
             {
-                "emit_asset": "510481338325 MAYA.CACAO"
+                "emit_asset": "510452298952 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -1059,7 +1281,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "510481338325 MAYA.CACAO"
+                "coin": "510452298952 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:PROVIDER-1"
@@ -1083,7 +1305,7 @@
                 "liquidity_fee": "369538"
             },
             {
-                "liquidity_fee_in_cacao": "18871770970"
+                "liquidity_fee_in_cacao": "18870697426"
             },
             {
                 "emit_asset": "9242149 BTC.BTC"
@@ -1101,7 +1323,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "510481338325 MAYA.CACAO"
+                "coin": "510452298952 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:PROVIDER-1"
@@ -1116,10 +1338,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19989 BTC.BTC"
+                "coins": "30000 BTC.BTC"
             },
             {
-                "pool_deduct": "1102287230"
+                "pool_deduct": "1654177847"
             }
         ],
         "height": null
@@ -1134,7 +1356,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "827101696"
+                "cacao_amt": "826985875"
             },
             {
                 "transaction_count": "1"
@@ -1155,13 +1377,13 @@
                 "swap_slip": "203"
             },
             {
-                "liquidity_fee": "10991293162"
+                "liquidity_fee": "10989315627"
             },
             {
-                "liquidity_fee_in_cacao": "10991293162"
+                "liquidity_fee_in_cacao": "10989315627"
             },
             {
-                "emit_asset": "529258991392 MAYA.CACAO"
+                "emit_asset": "529185770830 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -1203,7 +1425,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "529258991392 MAYA.CACAO"
+                "coin": "529185770830 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1224,13 +1446,13 @@
                 "swap_slip": "432"
             },
             {
-                "liquidity_fee": "654105"
+                "liquidity_fee": "654161"
             },
             {
-                "liquidity_fee_in_cacao": "21889859252"
+                "liquidity_fee_in_cacao": "21886597721"
             },
             {
-                "emit_asset": "14477365 BNB.BNB"
+                "emit_asset": "14478772 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -1245,7 +1467,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "529258991392 MAYA.CACAO"
+                "coin": "529185770830 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1260,10 +1482,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74951 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "2734083401"
+                "pool_deduct": "4102381051"
             }
         ],
         "height": null
@@ -1278,7 +1500,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1367629943"
+                "cacao_amt": "1367002098"
             },
             {
                 "transaction_count": "1"
@@ -1299,13 +1521,13 @@
                 "swap_slip": "203"
             },
             {
-                "liquidity_fee": "10553160313"
+                "liquidity_fee": "10551279079"
             },
             {
-                "liquidity_fee_in_cacao": "10553160313"
+                "liquidity_fee_in_cacao": "10551279079"
             },
             {
-                "emit_asset": "508161769612 MAYA.CACAO"
+                "emit_asset": "508092309139 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -1347,7 +1569,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "508161769612 MAYA.CACAO"
+                "coin": "508092309139 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1368,13 +1590,13 @@
                 "swap_slip": "399"
             },
             {
-                "liquidity_fee": "533076"
+                "liquidity_fee": "533299"
             },
             {
-                "liquidity_fee_in_cacao": "19445696784"
+                "liquidity_fee_in_cacao": "19444899711"
             },
             {
-                "emit_asset": "12842247 BNB.BNB"
+                "emit_asset": "12846284 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -1389,7 +1611,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "508161769612 MAYA.CACAO"
+                "coin": "508092309139 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB:PROVIDER-1"
@@ -1404,10 +1626,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74929 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "2959321736"
+                "pool_deduct": "4440667398"
             }
         ],
         "height": null
@@ -1422,7 +1644,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1480719186"
+                "cacao_amt": "1479706809"
             },
             {
                 "transaction_count": "1"
@@ -1467,10 +1689,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "39341 BTC/BTC"
+                "coins": "39346 BTC/BTC"
             },
             {
-                "pool_deduct": "1999694666"
+                "pool_deduct": "1999675343"
             }
         ],
         "height": null
@@ -1512,10 +1734,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "39347 BTC/BTC"
+                "coins": "39352 BTC/BTC"
             },
             {
-                "pool_deduct": "1999672845"
+                "pool_deduct": "1999653456"
             }
         ],
         "height": null
@@ -1872,10 +2094,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74899 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "2957451227"
+                "pool_deduct": "4438605068"
             }
         ],
         "height": null
@@ -1920,7 +2142,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1480376151"
+                "cacao_amt": "1479019725"
             },
             {
                 "transaction_count": "1"
@@ -1935,10 +2157,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74872 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "2955700456"
+                "pool_deduct": "4436544175"
             }
         ],
         "height": null
@@ -1983,7 +2205,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1480033483"
+                "cacao_amt": "1478333119"
             },
             {
                 "transaction_count": "1"
@@ -1998,10 +2220,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74842 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "2953832536"
+                "pool_deduct": "4434484717"
             }
         ],
         "height": null
@@ -2046,7 +2268,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1479691209"
+                "cacao_amt": "1477646991"
             },
             {
                 "transaction_count": "1"
@@ -2133,7 +2355,7 @@
                 "pool": "BNB.BNB"
             },
             {
-                "liquidity_provider_units": "1592655604212"
+                "liquidity_provider_units": "1592779292155"
             },
             {
                 "cacao_address": "PROVIDER-2"
@@ -2334,10 +2556,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74816 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "3173358909"
+                "pool_deduct": "4765912891"
             }
         ],
         "height": null
@@ -2382,7 +2604,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "1590270958"
+                "cacao_amt": "1588171283"
             },
             {
                 "transaction_count": "1"
@@ -2400,16 +2622,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "5663"
+                "swap_slip": "5661"
             },
             {
-                "liquidity_fee": "5208750997789"
+                "liquidity_fee": "5202336536517"
             },
             {
-                "liquidity_fee_in_cacao": "5208750997789"
+                "liquidity_fee_in_cacao": "5202336536517"
             },
             {
-                "emit_asset": "3989301101438 MAYA.CACAO"
+                "emit_asset": "3987070138925 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2451,7 +2673,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3989301101438 MAYA.CACAO"
+                "coin": "3987070138925 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:USER-1"
@@ -2469,16 +2691,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "2459"
+                "swap_slip": "2458"
             },
             {
-                "liquidity_fee": "14554644"
+                "liquidity_fee": "14545062"
             },
             {
-                "liquidity_fee_in_cacao": "739688575430"
+                "liquidity_fee_in_cacao": "739100515610"
             },
             {
-                "emit_asset": "44641787 BTC.BTC"
+                "emit_asset": "44633110 BTC.BTC"
             },
             {
                 "id": "TODO"
@@ -2493,7 +2715,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "3989301101438 MAYA.CACAO"
+                "coin": "3987070138925 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BTC.BTC:USER-1"
@@ -2508,10 +2730,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19943 BTC.BTC"
+                "coins": "30000 BTC.BTC"
             },
             {
-                "pool_deduct": "1649729922"
+                "pool_deduct": "2480784715"
             }
         ],
         "height": null
@@ -2526,7 +2748,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "1240707654"
+                "cacao_amt": "1240202666"
             },
             {
                 "transaction_count": "1"
@@ -2547,13 +2769,13 @@
                 "swap_slip": "76"
             },
             {
-                "liquidity_fee": "934704137"
+                "liquidity_fee": "934188836"
             },
             {
-                "liquidity_fee_in_cacao": "934704137"
+                "liquidity_fee_in_cacao": "934188836"
             },
             {
-                "emit_asset": "122213186600 MAYA.CACAO"
+                "emit_asset": "122163712861 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2604,13 +2826,13 @@
                 "swap_slip": "1017"
             },
             {
-                "liquidity_fee": "126823721961"
+                "liquidity_fee": "126671388710"
             },
             {
-                "liquidity_fee_in_cacao": "126823721961"
+                "liquidity_fee_in_cacao": "126671388710"
             },
             {
-                "emit_asset": "1119780157003 MAYA.CACAO"
+                "emit_asset": "1118761634154 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2652,7 +2874,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1119780157003 MAYA.CACAO"
+                "coin": "1118761634154 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DOGE.DOGE:USER-1"
@@ -2670,16 +2892,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "9180"
+                "swap_slip": "9179"
             },
             {
-                "liquidity_fee": "126413561048"
+                "liquidity_fee": "126394693013"
             },
             {
-                "liquidity_fee_in_cacao": "84275707365"
+                "liquidity_fee_in_cacao": "84263128675"
             },
             {
-                "emit_asset": "11289141020 DOGE.DOGE"
+                "emit_asset": "11297732166 DOGE.DOGE"
             },
             {
                 "id": "TODO"
@@ -2694,7 +2916,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1119780157003 MAYA.CACAO"
+                "coin": "1118761634154 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DOGE.DOGE:USER-1"
@@ -2709,10 +2931,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19941 DOGE.DOGE"
+                "coins": "30000 DOGE.DOGE"
             },
             {
-                "pool_deduct": "175355"
+                "pool_deduct": "263607"
             }
         ],
         "height": null
@@ -2727,7 +2949,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "131905"
+                "cacao_amt": "131803"
             },
             {
                 "transaction_count": "1"
@@ -2748,13 +2970,13 @@
                 "swap_slip": "672"
             },
             {
-                "liquidity_fee": "5515643085"
+                "liquidity_fee": "5511673157"
             },
             {
-                "liquidity_fee_in_cacao": "5515643085"
+                "liquidity_fee_in_cacao": "5511673157"
             },
             {
-                "emit_asset": "76507961740 MAYA.CACAO"
+                "emit_asset": "76448164924 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2805,13 +3027,13 @@
                 "swap_slip": "923"
             },
             {
-                "liquidity_fee": "94934848597"
+                "liquidity_fee": "94827626378"
             },
             {
-                "liquidity_fee_in_cacao": "94934848597"
+                "liquidity_fee_in_cacao": "94827626378"
             },
             {
-                "emit_asset": "933154686524 MAYA.CACAO"
+                "emit_asset": "932345169450 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -2853,7 +3075,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "933154686524 MAYA.CACAO"
+                "coin": "932345169450 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:GAIA.ATOM:USER-1"
@@ -2871,16 +3093,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "9032"
+                "swap_slip": "9031"
             },
             {
-                "liquidity_fee": "122367994391"
+                "liquidity_fee": "122347429470"
             },
             {
-                "liquidity_fee_in_cacao": "81578662927"
+                "liquidity_fee_in_cacao": "81564952980"
             },
             {
-                "emit_asset": "13113366500 GAIA.ATOM"
+                "emit_asset": "13122546600 GAIA.ATOM"
             },
             {
                 "id": "TODO"
@@ -2895,7 +3117,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "933154686524 MAYA.CACAO"
+                "coin": "932345169450 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:GAIA.ATOM:USER-1"
@@ -2910,10 +3132,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "39800 GAIA.ATOM"
+                "coins": "60000 GAIA.ATOM"
             },
             {
-                "pool_deduct": "300391"
+                "pool_deduct": "452527"
             }
         ],
         "height": null
@@ -2949,13 +3171,13 @@
                 "swap_slip": "681"
             },
             {
-                "liquidity_fee": "4788510386"
+                "liquidity_fee": "4785354509"
             },
             {
-                "liquidity_fee_in_cacao": "4788510386"
+                "liquidity_fee_in_cacao": "4785354509"
             },
             {
-                "emit_asset": "65548325600 MAYA.CACAO"
+                "emit_asset": "65500742500 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3006,10 +3228,10 @@
                 "swap_slip": "845"
             },
             {
-                "liquidity_fee": "72894160670"
+                "liquidity_fee": "72816184990"
             },
             {
-                "liquidity_fee_in_cacao": "72894160670"
+                "liquidity_fee_in_cacao": "72816184990"
             },
             {
                 "emit_asset": "789401625051 MAYA.CACAO"
@@ -3255,7 +3477,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "676375463726 MAYA.CACAO"
+                "coin": "788744875036 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DASH.DASH:USER-1"
@@ -3273,16 +3495,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "8712"
+                "swap_slip": "8875"
             },
             {
-                "liquidity_fee": "11384745984"
+                "liquidity_fee": "11814358389"
             },
             {
-                "liquidity_fee_in_cacao": "75898306560"
+                "liquidity_fee_in_cacao": "78762389260"
             },
             {
-                "emit_asset": "1683199139 DASH.DASH"
+                "emit_asset": "1497868165 DASH.DASH"
             },
             {
                 "id": "TODO"
@@ -3297,7 +3519,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "676375463726 MAYA.CACAO"
+                "coin": "788744875036 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:DASH.DASH:USER-1"
@@ -3312,10 +3534,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19941 DASH.DASH"
+                "coins": "30000 DASH.DASH"
             },
             {
-                "pool_deduct": "1162568"
+                "pool_deduct": "1974672"
             }
         ],
         "height": null
@@ -3330,7 +3552,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "874504"
+                "cacao_amt": "987334"
             },
             {
                 "transaction_count": "1"
@@ -3348,16 +3570,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "698"
+                "swap_slip": "690"
             },
             {
-                "liquidity_fee": "3787733127"
+                "liquidity_fee": "4225830086"
             },
             {
-                "liquidity_fee_in_cacao": "3787733127"
+                "liquidity_fee_in_cacao": "4225830086"
             },
             {
-                "emit_asset": "50440506494 MAYA.CACAO"
+                "emit_asset": "57057778321 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3399,28 +3621,28 @@
         "type": "swap",
         "attributes": [
             {
-                "pool": "BNB.BNB"
+                "pool": "THOR.RUNE"
             },
             {
                 "swap_target": "0"
             },
             {
-                "swap_slip": "2804"
+                "swap_slip": "588"
             },
             {
-                "liquidity_fee": "686930280159"
+                "liquidity_fee": "562497114"
             },
             {
-                "liquidity_fee_in_cacao": "686930280159"
+                "liquidity_fee_in_cacao": "562497114"
             },
             {
-                "emit_asset": "1762583685627 MAYA.CACAO"
+                "emit_asset": "8998829178 MAYA.CACAO"
             },
             {
                 "id": "TODO"
             },
             {
-                "chain": "BNB"
+                "chain": "THOR"
             },
             {
                 "from": "USER-1"
@@ -3429,22 +3651,40 @@
                 "to": "VAULT"
             },
             {
-                "coin": "500000000 BNB.BNB"
+                "coin": "1000000000 THOR.RUNE"
             },
             {
-                "memo": "SWAP:BCH.BCH:USER-1"
+                "memo": "SWAP:MAYA.CACAO:USER-1"
             }
         ],
         "height": null
     },
     {
-        "type": "outbound",
+        "type": "fee",
         "attributes": [
             {
-                "in_tx_id": "TODO"
+                "tx_id": "TODO"
             },
             {
-                "id": "0000000000000000000000000000000000000000000000000000000000000000"
+                "coins": "2000000000 MAYA.CACAO"
+            },
+            {
+                "pool_deduct": "0"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "refund",
+        "attributes": [
+            {
+                "code": "108"
+            },
+            {
+                "reason": "fail swap, not enough fee"
+            },
+            {
+                "id": "TODO"
             },
             {
                 "chain": "MAYA"
@@ -3513,7 +3753,7 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19941 BCH.BCH"
+                "coins": "500000000 MAYA.CACAO"
             },
             {
                 "pool_deduct": "1113435083"
@@ -3549,16 +3789,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "2190"
+                "swap_slip": "2971"
             },
             {
-                "liquidity_fee": "334436585924"
+                "liquidity_fee": "829924739021"
             },
             {
-                "liquidity_fee_in_cacao": "334436585924"
+                "liquidity_fee_in_cacao": "829924739021"
             },
             {
-                "emit_asset": "1192562202529 MAYA.CACAO"
+                "emit_asset": "1963933809468 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3600,7 +3840,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1192562202529 MAYA.CACAO"
+                "coin": "1963933809468 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:LTC.LTC:USER-1"
@@ -3618,16 +3858,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "1926"
+                "swap_slip": "2820"
             },
             {
-                "liquidity_fee": "5563045"
+                "liquidity_fee": "11929869"
             },
             {
-                "liquidity_fee_in_cacao": "185434833333"
+                "liquidity_fee_in_cacao": "397662300000"
             },
             {
-                "emit_asset": "23323920 LTC.LTC"
+                "emit_asset": "30372381 LTC.LTC"
             },
             {
                 "id": "TODO"
@@ -3642,7 +3882,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "1192562202529 MAYA.CACAO"
+                "coin": "1963933809468 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:LTC.LTC:USER-1"
@@ -3657,10 +3897,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19940 LTC.LTC"
+                "coins": "30000 LTC.LTC"
             },
             {
-                "pool_deduct": "974613806"
+                "pool_deduct": "1745964996"
             }
         ],
         "height": null
@@ -3675,7 +3915,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "733044446"
+                "cacao_amt": "872763628"
             },
             {
                 "transaction_count": "1"
@@ -3693,16 +3933,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "117"
+                "swap_slip": "124"
             },
             {
-                "liquidity_fee": "847985658"
+                "liquidity_fee": "1067551355"
             },
             {
-                "liquidity_fee_in_cacao": "847985658"
+                "liquidity_fee_in_cacao": "1067551355"
             },
             {
-                "emit_asset": "71615792127 MAYA.CACAO"
+                "emit_asset": "85149760093 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3789,10 +4029,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "129597 ETH.ETH"
+                "coins": "195000 ETH.ETH"
             },
             {
-                "pool_deduct": "43013187332"
+                "pool_deduct": "64580228515"
             }
         ],
         "height": null
@@ -3804,10 +4044,10 @@
                 "asset": "ETH.ETH"
             },
             {
-                "asset_amt": "119508"
+                "asset_amt": "119472"
             },
             {
-                "cacao_amt": "39494042353"
+                "cacao_amt": "39311292298"
             },
             {
                 "transaction_count": "1"
@@ -3825,16 +4065,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "3333"
+                "swap_slip": "3328"
             },
             {
-                "liquidity_fee": "1110222215554"
+                "liquidity_fee": "1104592443949"
             },
             {
-                "liquidity_fee_in_cacao": "1110222215554"
+                "liquidity_fee_in_cacao": "1104592443949"
             },
             {
-                "emit_asset": "2221191166571 MAYA.CACAO"
+                "emit_asset": "2214746731772 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -3921,10 +4161,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "671044 ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
+                "coins": "1007108 ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
             },
             {
-                "pool_deduct": "22318211660"
+                "pool_deduct": "33457947445"
             }
         ],
         "height": null
@@ -3939,7 +4179,7 @@
                 "asset_amt": "159636"
             },
             {
-                "cacao_amt": "27576398365"
+                "cacao_amt": "27482159695"
             },
             {
                 "transaction_count": "1"
@@ -3957,16 +4197,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "122"
+                "swap_slip": "99"
             },
             {
-                "liquidity_fee": "1012285281"
+                "liquidity_fee": "490148024"
             },
             {
-                "liquidity_fee_in_cacao": "1012285281"
+                "liquidity_fee_in_cacao": "490148024"
             },
             {
-                "emit_asset": "81724553618 MAYA.CACAO"
+                "emit_asset": "49014802470 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -4017,13 +4257,13 @@
                 "swap_slip": "475"
             },
             {
-                "liquidity_fee": "22529039377"
+                "liquidity_fee": "22456047532"
             },
             {
-                "liquidity_fee_in_cacao": "22529039377"
+                "liquidity_fee_in_cacao": "22456047532"
             },
             {
-                "emit_asset": "451588652662 MAYA.CACAO"
+                "emit_asset": "450628661652 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -4077,10 +4317,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "4485045"
+                "emit_asset": "4491589"
             },
             {
-                "emit_cacao": "780286608681"
+                "emit_cacao": "778746649171"
             },
             {
                 "imp_loss_protection": "0"
@@ -4113,10 +4353,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "129655 ETH.ETH"
+                "coins": "195000 ETH.ETH"
             },
             {
-                "pool_deduct": "22484532059"
+                "pool_deduct": "33646573633"
             }
         ],
         "height": null
@@ -4146,7 +4386,7 @@
                 "asset_amt": "119508"
             },
             {
-                "cacao_amt": "20658502169"
+                "cacao_amt": "20521697682"
             },
             {
                 "transaction_count": "1"
@@ -4170,10 +4410,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "31567104"
+                "emit_asset": "31600711"
             },
             {
-                "emit_cacao": "952609313568"
+                "emit_cacao": "951591339090"
             },
             {
                 "imp_loss_protection": "0"
@@ -4206,10 +4446,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "746758 ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
+                "coins": "1118543 ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
             },
             {
-                "pool_deduct": "22476046845"
+                "pool_deduct": "33550703069"
             }
         ],
         "height": null
@@ -4239,7 +4479,7 @@
                 "asset_amt": "159672"
             },
             {
-                "cacao_amt": "27764763719"
+                "cacao_amt": "27580402308"
             },
             {
                 "transaction_count": "1"
@@ -4254,10 +4494,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74865 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "189523372"
+                "pool_deduct": "497321530"
             }
         ],
         "height": null
@@ -4302,7 +4542,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "94929452"
+                "cacao_amt": "165762764"
             },
             {
                 "transaction_count": "1"
@@ -4320,16 +4560,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "17"
+                "swap_slip": "13"
             },
             {
-                "liquidity_fee": "6811"
+                "liquidity_fee": "3032"
             },
             {
-                "liquidity_fee_in_cacao": "17242286"
+                "liquidity_fee_in_cacao": "13403069"
             },
             {
-                "emit_asset": "3936577 BNB.BNB"
+                "emit_asset": "2256122 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -4359,10 +4599,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74865 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "190172995"
+                "pool_deduct": "498613773"
             }
         ],
         "height": null
@@ -4377,7 +4617,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "95254833"
+                "cacao_amt": "166193469"
             },
             {
                 "transaction_count": "1"
@@ -4395,16 +4635,16 @@
                 "swap_target": "26572599"
             },
             {
-                "swap_slip": "1473"
+                "swap_slip": "1183"
             },
             {
-                "liquidity_fee": "49442845"
+                "liquidity_fee": "23540299"
             },
             {
-                "liquidity_fee_in_cacao": "125595331379"
+                "liquidity_fee_in_cacao": "104331159645"
             },
             {
-                "emit_asset": "286241853 BNB.BNB"
+                "emit_asset": "175390473 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -4434,10 +4674,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74865 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "255045990"
+                "pool_deduct": "631350663"
             }
         ],
         "height": null
@@ -4452,7 +4692,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "127748151"
+                "cacao_amt": "210434498"
             },
             {
                 "transaction_count": "1"
@@ -4470,16 +4710,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "1284"
+                "swap_slip": "1058"
             },
             {
-                "liquidity_fee": "32846733"
+                "liquidity_fee": "16860739"
             },
             {
-                "liquidity_fee_in_cacao": "111900462318"
+                "liquidity_fee_in_cacao": "94620209941"
             },
             {
-                "emit_asset": "223003736 BNB.BNB"
+                "emit_asset": "142477065 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -4509,10 +4749,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74861 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "329449910"
+                "pool_deduct": "779770964"
             }
         ],
         "height": null
@@ -4527,7 +4767,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "165023832"
+                "cacao_amt": "259902208"
             },
             {
                 "transaction_count": "1"
@@ -4551,10 +4791,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "18242606"
+                "emit_asset": "18245982"
             },
             {
-                "emit_cacao": "1486410983985"
+                "emit_cacao": "1486084174492"
             },
             {
                 "imp_loss_protection": "0"
@@ -4587,10 +4827,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19962 BTC.BTC"
+                "coins": "30000 BTC.BTC"
             },
             {
-                "pool_deduct": "1626326518"
+                "pool_deduct": "2443007539"
             }
         ],
         "height": null
@@ -4620,7 +4860,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "1221930838"
+                "cacao_amt": "1221299549"
             },
             {
                 "transaction_count": "1"
@@ -4644,10 +4884,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "14871086392"
+                "emit_asset": "14870228283"
             },
             {
-                "emit_cacao": "114327215181"
+                "emit_cacao": "114231333743"
             },
             {
                 "imp_loss_protection": "0"
@@ -4680,10 +4920,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19960 DOGE.DOGE"
+                "coins": "30000 DOGE.DOGE"
             },
             {
-                "pool_deduct": "153450"
+                "pool_deduct": "230456"
             }
         ],
         "height": null
@@ -4713,7 +4953,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "115318"
+                "cacao_amt": "115228"
             },
             {
                 "transaction_count": "1"
@@ -4737,10 +4977,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "143168058"
+                "emit_asset": "145021468"
             },
             {
-                "emit_cacao": "7259346692"
+                "emit_cacao": "8316861094"
             },
             {
                 "imp_loss_protection": "0"
@@ -4773,10 +5013,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19960 DASH.DASH"
+                "coins": "30000 DASH.DASH"
             },
             {
-                "pool_deduct": "1012072"
+                "pool_deduct": "1720472"
             }
         ],
         "height": null
@@ -4806,7 +5046,100 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "760574"
+                "cacao_amt": "860234"
+            },
+            {
+                "transaction_count": "1"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "withdraw",
+        "attributes": [
+            {
+                "pool": "THOR.RUNE"
+            },
+            {
+                "liquidity_provider_units": "10000000000"
+            },
+            {
+                "basis_points": "1000"
+            },
+            {
+                "asymmetry": "0.000000000000000000"
+            },
+            {
+                "emit_asset": "1699800060"
+            },
+            {
+                "emit_cacao": "15352460089"
+            },
+            {
+                "imp_loss_protection": "0"
+            },
+            {
+                "id": "TODO"
+            },
+            {
+                "chain": "MAYA"
+            },
+            {
+                "from": "PROVIDER-1"
+            },
+            {
+                "to": "VAULT"
+            },
+            {
+                "coin": "1 MAYA.CACAO"
+            },
+            {
+                "memo": "WITHDRAW:THOR.RUNE:1000"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "fee",
+        "attributes": [
+            {
+                "tx_id": "TODO"
+            },
+            {
+                "coins": "600 THOR.RUNE"
+            },
+            {
+                "pool_deduct": "5419"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "fee",
+        "attributes": [
+            {
+                "tx_id": "TODO"
+            },
+            {
+                "coins": "2000000000 MAYA.CACAO"
+            },
+            {
+                "pool_deduct": "0"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "gas",
+        "attributes": [
+            {
+                "asset": "THOR.RUNE"
+            },
+            {
+                "asset_amt": "2000000"
+            },
+            {
+                "cacao_amt": "18063841"
             },
             {
                 "transaction_count": "1"
@@ -4830,10 +5163,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "14688667300"
+                "emit_asset": "14687751300"
             },
             {
-                "emit_cacao": "96760606053"
+                "emit_cacao": "96684397442"
             },
             {
                 "imp_loss_protection": "0"
@@ -4866,10 +5199,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "39900 GAIA.ATOM"
+                "coins": "60000 GAIA.ATOM"
             },
             {
-                "pool_deduct": "262838"
+                "pool_deduct": "394959"
             }
         ],
         "height": null
@@ -5016,10 +5349,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "12259909"
+                "emit_asset": "15150000"
             },
             {
-                "emit_cacao": "668058310610"
+                "emit_cacao": "495098519753"
             },
             {
                 "imp_loss_protection": "0"
@@ -5052,10 +5385,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19960 BCH.BCH"
+                "coins": "30000 BCH.BCH"
             },
             {
-                "pool_deduct": "1087449481"
+                "pool_deduct": "980177448"
             }
         ],
         "height": null
@@ -5085,7 +5418,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "817073748"
+                "cacao_amt": "489980917"
             },
             {
                 "transaction_count": "1"
@@ -5109,10 +5442,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "12818102"
+                "emit_asset": "12114262"
             },
             {
-                "emit_cacao": "612070484104"
+                "emit_cacao": "687791084801"
             },
             {
                 "imp_loss_protection": "0"
@@ -5145,10 +5478,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "19959 LTC.LTC"
+                "coins": "30000 LTC.LTC"
             },
             {
-                "pool_deduct": "952886910"
+                "pool_deduct": "1702791038"
             }
         ],
         "height": null
@@ -5178,7 +5511,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "716009379"
+                "cacao_amt": "851161315"
             },
             {
                 "transaction_count": "1"
@@ -5196,16 +5529,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "56"
+                "swap_slip": "73"
             },
             {
-                "liquidity_fee": "245860649"
+                "liquidity_fee": "501001745"
             },
             {
-                "liquidity_fee_in_cacao": "245860649"
+                "liquidity_fee_in_cacao": "501001745"
             },
             {
-                "emit_asset": "43515109536 MAYA.CACAO"
+                "emit_asset": "68305389783 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -5253,16 +5586,16 @@
                 "swap_target": "23853375"
             },
             {
-                "swap_slip": "1143"
+                "swap_slip": "963"
             },
             {
-                "liquidity_fee": "23271507"
+                "liquidity_fee": "12743173"
             },
             {
-                "liquidity_fee_in_cacao": "101269432134"
+                "liquidity_fee_in_cacao": "87047388538"
             },
             {
-                "emit_asset": "180250423 BNB.BNB"
+                "emit_asset": "119548821 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -5292,10 +5625,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74842 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "409151681"
+                "pool_deduct": "931390397"
             }
         ],
         "height": null
@@ -5310,7 +5643,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "204998132"
+                "cacao_amt": "310435612"
             },
             {
                 "transaction_count": "1"
@@ -5328,16 +5661,16 @@
                 "swap_target": "22460886"
             },
             {
-                "swap_slip": "1026"
+                "swap_slip": "879"
             },
             {
-                "liquidity_fee": "16843945"
+                "liquidity_fee": "9680987"
             },
             {
-                "liquidity_fee_in_cacao": "92083710725"
+                "liquidity_fee_in_cacao": "80146743444"
             },
             {
-                "emit_asset": "147305981 BNB.BNB"
+                "emit_asset": "100496208 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -5367,10 +5700,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74835 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "502106549"
+                "pool_deduct": "1109941019"
             }
         ],
         "height": null
@@ -5385,7 +5718,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "251593846"
+                "cacao_amt": "369944256"
             },
             {
                 "transaction_count": "1"
@@ -5400,10 +5733,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74831 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "502053901"
+                "pool_deduct": "1109796691"
             }
         ],
         "height": null
@@ -5448,7 +5781,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "251580914"
+                "cacao_amt": "369896154"
             },
             {
                 "transaction_count": "1"
@@ -5562,10 +5895,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "4106978 BNB.LOK-3C0"
+                "coins": "9078717 BNB.LOK-3C0"
             },
             {
-                "pool_deduct": "501976838"
+                "pool_deduct": "1109514716"
             }
         ],
         "height": null
@@ -5580,7 +5913,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "251593904"
+                "cacao_amt": "369920204"
             },
             {
                 "transaction_count": "1"
@@ -5601,13 +5934,13 @@
                 "swap_slip": "1088"
             },
             {
-                "liquidity_fee": "59247458601"
+                "liquidity_fee": "59227452743"
             },
             {
-                "liquidity_fee_in_cacao": "59247458601"
+                "liquidity_fee_in_cacao": "59227452743"
             },
             {
-                "emit_asset": "485337959133 MAYA.CACAO"
+                "emit_asset": "485232969643 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -5649,7 +5982,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "485337959133 MAYA.CACAO"
+                "coin": "485232969643 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB"
@@ -5667,16 +6000,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "474"
+                "swap_slip": "409"
             },
             {
-                "liquidity_fee": "3268854"
+                "liquidity_fee": "1929287"
             },
             {
-                "liquidity_fee_in_cacao": "21932432229"
+                "liquidity_fee_in_cacao": "19032763791"
             },
             {
-                "emit_asset": "65635241 BNB.BNB"
+                "emit_asset": "45245588 BNB.BNB"
             },
             {
                 "id": "TODO"
@@ -5691,7 +6024,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "485337959133 MAYA.CACAO"
+                "coin": "485232969643 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.BNB"
@@ -5706,10 +6039,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74824 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "551950037"
+                "pool_deduct": "1204275424"
             }
         ],
         "height": null
@@ -5724,7 +6057,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "276609239"
+                "cacao_amt": "401384397"
             },
             {
                 "transaction_count": "1"
@@ -5742,16 +6075,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "36"
+                "swap_slip": "45"
             },
             {
-                "liquidity_fee": "132023077"
+                "liquidity_fee": "239283539"
             },
             {
-                "liquidity_fee_in_cacao": "132023077"
+                "liquidity_fee_in_cacao": "239283539"
             },
             {
-                "emit_asset": "36618704234 MAYA.CACAO"
+                "emit_asset": "53041894531 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -5793,7 +6126,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "36618704234 MAYA.CACAO"
+                "coin": "53041894531 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.LOK-3C0"
@@ -5811,16 +6144,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "80"
+                "swap_slip": "116"
             },
             {
-                "liquidity_fee": "2967723"
+                "liquidity_fee": "6184052"
             },
             {
-                "liquidity_fee_in_cacao": "291895565"
+                "liquidity_fee_in_cacao": "608109800"
             },
             {
-                "emit_asset": "366345486 BNB.LOK-3C0"
+                "emit_asset": "526958348 BNB.LOK-3C0"
             },
             {
                 "id": "TODO"
@@ -5835,7 +6168,7 @@
                 "to": "VAULT"
             },
             {
-                "coin": "36618704234 MAYA.CACAO"
+                "coin": "53041894531 MAYA.CACAO"
             },
             {
                 "memo": "SWAP:BNB.LOK-3C0"
@@ -5850,10 +6183,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "5482129 BNB.LOK-3C0"
+                "coins": "11858417 BNB.LOK-3C0"
             },
             {
-                "pool_deduct": "547874251"
+                "pool_deduct": "1193155403"
             }
         ],
         "height": null
@@ -5868,7 +6201,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "274643839"
+                "cacao_amt": "397822269"
             },
             {
                 "transaction_count": "1"
@@ -5892,10 +6225,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "589415212"
+                "emit_asset": "469298348"
             },
             {
-                "emit_cacao": "4317012794447"
+                "emit_cacao": "4978930953779"
             },
             {
                 "imp_loss_protection": "0"
@@ -5928,10 +6261,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74812 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "547889238"
+                "pool_deduct": "1193338745"
             }
         ],
         "height": null
@@ -5961,7 +6294,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "274607429"
+                "cacao_amt": "397710107"
             },
             {
                 "transaction_count": "1"
@@ -5997,10 +6330,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "45597683270"
+                "emit_asset": "45448418435"
             },
             {
-                "emit_cacao": "4556403733519"
+                "emit_cacao": "4571679094276"
             },
             {
                 "imp_loss_protection": "0"
@@ -6051,7 +6384,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "274633096"
+                "cacao_amt": "397756418"
             },
             {
                 "transaction_count": "1"
@@ -6075,10 +6408,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "589415070"
+                "emit_asset": "469326789"
             },
             {
-                "emit_cacao": "4317013754295"
+                "emit_cacao": "4978652833219"
             },
             {
                 "imp_loss_protection": "0"
@@ -6111,10 +6444,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "74812 BNB.BNB"
+                "coins": "112500 BNB.BNB"
             },
             {
-                "pool_deduct": "547748157"
+                "pool_deduct": "1192640300"
             }
         ],
         "height": null
@@ -6144,7 +6477,7 @@
                 "asset_amt": "37500"
             },
             {
-                "cacao_amt": "274465897"
+                "cacao_amt": "397290960"
             },
             {
                 "transaction_count": "1"
@@ -6180,10 +6513,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "284850698"
+                "emit_asset": "285524940"
             },
             {
-                "emit_cacao": "8551007775265"
+                "emit_cacao": "8530771348744"
             },
             {
                 "imp_loss_protection": "0"
@@ -6234,7 +6567,7 @@
                 "asset_amt": "134460"
             },
             {
-                "cacao_amt": "23566404318"
+                "cacao_amt": "23409352522"
             },
             {
                 "transaction_count": "1"
@@ -6270,10 +6603,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "39983923"
+                "emit_asset": "40108163"
             },
             {
-                "emit_cacao": "7072084616281"
+                "emit_cacao": "7046584721414"
             },
             {
                 "imp_loss_protection": "0"
@@ -6342,16 +6675,16 @@
                 "swap_target": "0"
             },
             {
-                "swap_slip": "868"
+                "swap_slip": "1038"
             },
             {
-                "liquidity_fee": "23501739418"
+                "liquidity_fee": "39927446072"
             },
             {
-                "liquidity_fee_in_cacao": "23501739418"
+                "liquidity_fee_in_cacao": "39927446072"
             },
             {
-                "emit_asset": "247242239906 MAYA.CACAO"
+                "emit_asset": "344709403788 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -6402,13 +6735,13 @@
                 "swap_slip": "61"
             },
             {
-                "liquidity_fee": "1091863442"
+                "liquidity_fee": "1091086592"
             },
             {
-                "liquidity_fee_in_cacao": "1091863442"
+                "liquidity_fee_in_cacao": "1091086592"
             },
             {
-                "emit_asset": "177561120838 MAYA.CACAO"
+                "emit_asset": "177469809237 MAYA.CACAO"
             },
             {
                 "id": "TODO"
@@ -6462,10 +6795,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "165291519"
+                "emit_asset": "165331938"
             },
             {
-                "emit_cacao": "13303630889601"
+                "emit_cacao": "13300040684427"
             },
             {
                 "imp_loss_protection": "0"
@@ -6498,10 +6831,10 @@
                 "tx_id": "TODO"
             },
             {
-                "coins": "20000 BTC.BTC"
+                "coins": "30000 BTC.BTC"
             },
             {
-                "pool_deduct": "1607436736"
+                "pool_deduct": "2408207475"
             }
         ],
         "height": null
@@ -6531,7 +6864,7 @@
                 "asset_amt": "15000"
             },
             {
-                "cacao_amt": "1203869552"
+                "cacao_amt": "1201545773"
             },
             {
                 "transaction_count": "1"
@@ -6567,10 +6900,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "133839767489"
+                "emit_asset": "133832054551"
             },
             {
-                "emit_cacao": "1028944898500"
+                "emit_cacao": "1028081888455"
             },
             {
                 "imp_loss_protection": "0"
@@ -6657,10 +6990,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "14173627704"
+                "emit_asset": "14357125367"
             },
             {
-                "emit_cacao": "718675070978"
+                "emit_cacao": "823368388045"
             },
             {
                 "imp_loss_protection": "0"
@@ -6747,10 +7080,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "132198045900"
+                "emit_asset": "132189822100"
             },
             {
-                "emit_cacao": "870845191642"
+                "emit_cacao": "870159182022"
             },
             {
                 "imp_loss_protection": "0"
@@ -6927,10 +7260,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "110329145"
+                "emit_asset": "136350000"
             },
             {
-                "emit_cacao": "6012254419760"
+                "emit_cacao": "4455396481246"
             },
             {
                 "imp_loss_protection": "0"
@@ -7017,10 +7350,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "115352877"
+                "emit_asset": "109028357"
             },
             {
-                "emit_cacao": "5508397479407"
+                "emit_cacao": "6189268133483"
             },
             {
                 "imp_loss_protection": "0"

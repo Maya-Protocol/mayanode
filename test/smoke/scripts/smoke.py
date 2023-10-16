@@ -16,12 +16,13 @@ from chains.litecoin import Litecoin, MockLitecoin
 from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
 from chains.dogecoin import Dogecoin, MockDogecoin
 from chains.dash import Dash, MockDash
+from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
 from chains.mayachain import Mayachain, MockMayachain
 from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
 from utils.common import Transaction, Coin, Asset, get_cacao_asset
-from chains.aliases import aliases_bnb, get_alias
+from chains.aliases import aliases_bnb, get_alias, aliases_thor, get_alias_address
 
 # Init logging
 logging.basicConfig(
@@ -49,6 +50,11 @@ def main():
         default="http://localhost:31317",
         help="Local kuji server",
     )
+    parser.add_argument(
+            "--thor",
+            default="http://localhost:1318",
+            help="Local thor server",
+        )
     parser.add_argument(
         "--bitcoin",
         default="http://mayachain:password@localhost:18443",
@@ -138,6 +144,7 @@ def main():
         args.litecoin,
         args.dogecoin,
         args.dash,
+        args.thor,
         args.ethereum,
         args.mayachain,
         health,
@@ -170,6 +177,7 @@ class Smoker:
         ltc,
         doge,
         dash,
+        thor_url,
         eth,
         maya,
         health,
@@ -190,6 +198,7 @@ class Smoker:
         self.litecoin = Litecoin()
         self.dogecoin = Dogecoin()
         self.dash = Dash()
+        self.thor = Thorchain()
         self.ethereum = Ethereum()
         self.mayachain = Mayachain()
         self.mayachain_state = MayachainState()
@@ -257,6 +266,11 @@ class Smoker:
         # setup kuji
         self.mock_kuji = MockKuji(kuji_url)
         self.mock_kuji.set_vault_address_by_pubkey(raw_pubkey)
+
+        # setup thorchain
+        self.mock_thor = MockThorchain(thor_url)
+        self.mock_thor.set_vault_address_by_pubkey(raw_pubkey)
+
 
         self.generate_balances = gen_balances
         self.fast_fail = fast_fail
@@ -336,7 +350,21 @@ class Smoker:
                     self.error(
                         f"Bad {chain.name} balance: {name} {mock_coin} != {sim_coin}"
                     )
-
+    def check_thorchain(self, chain, mock):
+        for addr, sim_acct in chain.accounts.items():
+            name = get_alias(chain.chain, addr)
+            if name == "MASTER":
+                continue  # don't care to compare MASTER account
+            if name == "VAULT":
+                continue  # don't care about vault for mayachain
+            mock_coins = mock.get_balance(addr)
+            for mock_coin in mock_coins:
+                sim_coin = sim_acct.get(mock_coin.asset)
+                sim_coin = Coin(mock_coin.asset, sim_acct.get(mock_coin.asset))
+                if sim_coin != mock_coin:
+                    self.error(
+                        f"Bad {chain.name} balance1: {name} {mock_coin} != {sim_coin}"
+                    )
     def check_chain(self, chain, mock, reorg):
         # compare simulation account balances vs mock chain balances
         for addr, sim_acct in chain.accounts.items():
@@ -423,6 +451,8 @@ class Smoker:
             return self.mock_dogecoin.transfer(txn)
         if txn.chain == Dash.chain:
             return self.mock_dash.transfer(txn)
+        if txn.chain == Thorchain.chain:
+            return self.mock_thor.transfer(txn)
         if txn.chain == Ethereum.chain:
             return self.mock_ethereum.transfer(txn)
         if txn.chain == Gaia.chain:
@@ -455,6 +485,8 @@ class Smoker:
         if txn.chain == Ethereum.chain:
             tx_copy = deepcopy(txn)
             return self.ethereum.transfer(tx_copy)
+        if txn.chain == Thorchain.chain:
+            return self.thor.transfer(txn)
         if txn.chain == Mayachain.chain:
             return self.mayachain.transfer(txn)
 
@@ -468,6 +500,7 @@ class Smoker:
         ltc = self.mock_litecoin.block_stats
         doge = self.mock_dogecoin.block_stats
         dash = self.mock_dash.block_stats
+        thor = self.mock_thor.block_stats
         gaia = self.mock_gaia.block_stats
         kuji = self.mock_kuji.block_stats
         fees = {
@@ -480,6 +513,7 @@ class Smoker:
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
+            "THOR": thor["tx_size"] * thor["tx_rate"],
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
@@ -489,6 +523,7 @@ class Smoker:
         self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
         self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
+        self.mayachain_state.set_thor_tx_rate(thor["tx_rate"])
 
     def sim_trigger_tx(self, txn):
         # process transaction in mayachain
@@ -637,6 +672,7 @@ class Smoker:
                 ):
               continue
 
+
             # only process adds from provider one if running in bootstrap only mode
             if (
                 self.bootstrap_only
@@ -703,6 +739,7 @@ class Smoker:
             self.check_binance()
             self.check_cosmos(self.gaia, self.mock_gaia)
             self.check_cosmos(self.kuji, self.mock_kuji)
+            self.check_thorchain(self.thor, self.mock_thor)
             self.check_chain(self.bitcoin, self.mock_bitcoin,
                              self.bitcoin_reorg)
             self.check_chain(self.litecoin, self.mock_litecoin,

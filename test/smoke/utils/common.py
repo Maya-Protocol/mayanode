@@ -213,6 +213,12 @@ class Asset(str, Jsonable):
         """
         return self.get_chain() == "KUJI"
 
+    def is_thor(self):
+        """
+        Is this asset thor chain?
+        """
+        return self.get_chain() == "THOR"
+
     def is_erc(self):
         """
         Is this asset erc20?

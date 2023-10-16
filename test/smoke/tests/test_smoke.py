@@ -15,6 +15,7 @@ from chains.gaia import Gaia
 from chains.kuji import Kuji
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
+from chains.thorchain import Thorchain
 from mayachain.mayachain import MayachainState, Event
 from utils.breakpoint import Breakpoint
 from utils.common import Transaction, get_cacao_asset, DEFAULT_CACAO_ASSET
@@ -77,6 +78,7 @@ class TestSmoke(unittest.TestCase):
         kuji = Kuji()  # init local kuji chain
         bch = BitcoinCash()  # init local bitcoin cash chain
         eth = Ethereum()  # init local ethereum chain
+        thor = Thorchain()  # init local thorchain chain
         mayachain = MayachainState()  # init local mayachain
         mayachain.network_fees = {  # init fixed network fees
             "BNB": 37500,
@@ -88,6 +90,7 @@ class TestSmoke(unittest.TestCase):
             "GAIA": 20000,
             "KUJI": 20000,
             "ETH": 65000,
+            "THOR": 20000,
         }
 
         file = "data/smoke_test_transactions.json"
@@ -116,6 +119,8 @@ class TestSmoke(unittest.TestCase):
                 kuji.transfer(txn)  # send transfer on kuji chain
             if txn.chain == BitcoinCash.chain:
                 bch.transfer(txn)  # send transfer on bitcoin cash chain
+            if txn.chain == Thorchain.chain:
+                thor.transfer(txn)  # send transfer on thorchain chain
             if txn.chain == Ethereum.chain:
                 eth.transfer(txn)  # send transfer on ethereum chain
                 # convert the coin amount to mayachain amount which is 1e8
@@ -145,6 +150,8 @@ class TestSmoke(unittest.TestCase):
                     kuji.transfer(txn)  # send outbound txns back to Kuji
                 if txn.chain == BitcoinCash.chain:
                     bch.transfer(txn)  # send outbound txns back to Bitcoin Cash
+                if txn.chain == Thorchain.chain:
+                    thor.transfer(txn)  # send transfer on thorchain chain
                 if txn.chain == Ethereum.chain:
                     temp_txn = deepcopy(txn)
                     for idx, c in enumerate(temp_txn.coins):
@@ -188,6 +195,10 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "BCH":
                     bch_out.append(out)
+            thor_out = []
+            for out in outbounds:
+                if out.coins[0].asset.get_chain() == "THOR":
+                    thor_out.append(out)
             eth_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "ETH":
@@ -201,6 +212,7 @@ class TestSmoke(unittest.TestCase):
             mayachain.handle_gas(kuji_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bch_out)  # subtract gas from pool(s)
             mayachain.handle_gas(eth_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(thor_out)  # subtract gas from pool(s)
 
             # generated a snapshop picture of mayachain and bnb
             snap = Breakpoint(mayachain, bnb).snapshot(i, len(outbounds))
