@@ -133,15 +133,15 @@ sleep 10s
 
 # add BNB.BNB
 # send RUNE
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 200000000000000 rune add:BNB.BNB:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 200000000000000 cacao add:BNB.BNB:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BNB-LOK-3C0
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 50000000000 rune add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 50000000000 cacao add:BNB.LOK-3C0:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # add BTCB-101
-printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 150000000000 rune add:BNB.BTCB-101:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
+printf "$SIGNER_PASSWD\n$SIGNER_PASSWD\n" | mayanode tx mayachain deposit 150000000000 cacao add:BNB.BTCB-101:$BNB_ADDRESS --chain-id mayachain --node tcp://$1:26657 --from $SIGNER_NAME --keyring-backend=file --yes
 sleep 5s
 
 # send in BNB
