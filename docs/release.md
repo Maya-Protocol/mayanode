@@ -32,12 +32,9 @@ Patch version, is backward compatible, usually changes only in bifrost
 - [ ] Set IP Address
 - [ ] Churn successful, cluster grow from 1 genesis node to 4 nodes
 - [ ] Fund migration successfully
-- [ ] Fund yggdrasil successfully
 - [ ] Some swaps, CACAO -> BTC, BTC -> DASH etc.
 - [ ] Mocknet grow from four nodes -> five nodes, which include keygen, migration
 - [ ] Node can leave
-- [ ] Yggdrasil return fund successful after churn out
-
 3. Also identify unexpected log / behaviour, and investigate it.
 
 ## Create stagenet & mainnet image
