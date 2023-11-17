@@ -51,10 +51,10 @@ def main():
         help="Local kuji server",
     )
     parser.add_argument(
-            "--thor",
-            default="http://localhost:1318",
-            help="Local thor server",
-        )
+        "--thor",
+        default="http://localhost:1318",
+        help="Local thor server",
+    )
     parser.add_argument(
         "--bitcoin",
         default="http://mayachain:password@localhost:18443",
@@ -155,7 +155,6 @@ def main():
         args.bitcoin_reorg,
         args.ethereum_reorg,
         args.bootstrap_only,
-        args.chain,
     )
     try:
         smoker.run()
@@ -188,7 +187,6 @@ class Smoker:
         bitcoin_reorg=False,
         ethereum_reorg=False,
         bootstrap_only=False,
-        chain="",
     ):
         self.binance = Binance()
         self.gaia = Gaia()
@@ -271,7 +269,6 @@ class Smoker:
         self.mock_thor = MockThorchain(thor_url)
         self.mock_thor.set_vault_address_by_pubkey(raw_pubkey)
 
-
         self.generate_balances = gen_balances
         self.fast_fail = fast_fail
         self.no_verify = no_verify or bootstrap_only
@@ -281,7 +278,6 @@ class Smoker:
         self.mayachain_client.events = []
         self.exit = 0
         self.readyToCheckHealth = False
-        self.chain=chain
 
     def error(self, err):
         self.exit = 1
@@ -350,6 +346,7 @@ class Smoker:
                     self.error(
                         f"Bad {chain.name} balance: {name} {mock_coin} != {sim_coin}"
                     )
+
     def check_thorchain(self, chain, mock):
         for addr, sim_acct in chain.accounts.items():
             name = get_alias(chain.chain, addr)
@@ -365,6 +362,7 @@ class Smoker:
                     self.error(
                         f"Bad {chain.name} balance1: {name} {mock_coin} != {sim_coin}"
                     )
+
     def check_chain(self, chain, mock, reorg):
         # compare simulation account balances vs mock chain balances
         for addr, sim_acct in chain.accounts.items():
@@ -661,17 +659,6 @@ class Smoker:
     def run(self):
         for i, txn in enumerate(self.txns):
             txn = Transaction.from_data(txn)
-            
-            # only process txns for the chain if specified
-            if not (
-                self.chain == ""
-                or txn.chain == self.chain
-                or txn.memo == "SEED"
-                or txn.memo.startswith("ADD:BNB.BNB") 
-                or txn.memo.__contains__("KUJI.KUJI")
-                ):
-              continue
-
 
             # only process adds from provider one if running in bootstrap only mode
             if (

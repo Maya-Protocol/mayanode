@@ -3,8 +3,12 @@ package thorchain
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +18,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
+	"github.com/hashicorp/go-retryablehttp"
 	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	ctypes "github.com/cosmos/cosmos-sdk/types"
@@ -22,7 +27,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/tmhash"
 	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
-	"gitlab.com/mayachain/mayanode/common/cosmos"
 	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 
 	"google.golang.org/grpc"
@@ -39,25 +43,15 @@ import (
 type SolvencyReporter func(int64) error
 
 const (
-	// GasUpdatePeriodBlocks is the block interval at which we report gas fee changes.
-	GasUpdatePeriodBlocks = 10
+	// FeeUpdatePeriodBlocks is the block interval at which we report gas fee changes.
+	FeeUpdatePeriodBlocks = 10
 
-	// GasPriceFactor is a multiplier applied to the gas amount before dividing by the gas
-	// limit to determine the gas price, and later used as a divisor on the final fee -
-	// this avoid the integer division going to zero, and can be thought of as the
-	// reciprocal of the gas price precision.
-	GasPriceFactor = uint64(1e7)
-
-	// GasPriceResolution is the resolution at which the gas price will be rounded up to.
-	GasPriceResolution = uint64(100000000) // rune per gas unit
+	// Fee Endpoint
+	FeeEndpoint = "/thorchain/network"
+	DefaultFee  = 2000000
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
-	GasLimit = 6000000
-
-	// GasCacheTransactions is the number of transactions over which we compute an average
-	// (mean) gas price to use for outbound transactions. Note that only transactions
-	// using the chain fee asset will be considered.
-	GasCacheTransactions = 100
+	GasLimit = 4000000000
 )
 
 var (
@@ -76,16 +70,11 @@ type CosmosBlockScanner struct {
 	txConfig         client.TxConfig
 	txService        *rpcclient.HTTP
 	tmService        tmservice.ServiceClient
+	lastFee          ctypes.Uint
 	grpc             *grpc.ClientConn
+	httpClient       *retryablehttp.Client
 	bridge           mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
-
-	// feeCache contains a rolling window of suggested gas fees which are computed as the
-	// gas price paid in each observed transaction multiplied by the default GasLimit.
-	// Fees are stored at 100x the values on the observed chain due to compensate for the
-	// difference in base chain decimals (thorchain:1e8).
-	feeCache []ctypes.Uint
-	lastFee  ctypes.Uint
 }
 
 // NewCosmosBlockScanner create a new instance of BlockScan
@@ -131,6 +120,9 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 		logger.Fatal().Err(err).Msg("fail to create tendemrint rpcclient")
 	}
 
+	httpClient := retryablehttp.NewClient()
+	httpClient.Logger = nil
+
 	return &CosmosBlockScanner{
 		cfg:              cfg,
 		logger:           logger,
@@ -139,10 +131,10 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 		txConfig:         txConfig,
 		txService:        rpcClient,
 		tmService:        tmService,
-		feeCache:         make([]ctypes.Uint, 0),
 		lastFee:          ctypes.NewUint(0),
 		grpc:             grpcConn,
 		bridge:           bridge,
+		httpClient:       httpClient,
 		solvencyReporter: solvencyReporter,
 	}, nil
 }
@@ -186,87 +178,83 @@ func (c *CosmosBlockScanner) GetBlock(height int64) (*tmtypes.Block, error) {
 	return resultBlock.Block, nil
 }
 
-// TC has a fixed fee
-// func (c *CosmosBlockScanner) updateGasCache(tx ctypes.FeeTx) {
-// 	fees := tx.GetFee()
-//
-// 	// only consider transactions that have a single fee
-// 	if len(fees) != 1 {
-// 		return
-// 	}
-//
-// 	// only consider transactions with fee paid in rune
-// 	coin, err := fromCosmosToThorchain(fees[0])
-// 	if err != nil || !coin.Asset.Equals(c.cfg.ChainID.GetGasAsset()) {
-// 		return
-// 	}
-//
-// 	// sanity check to ensure fee is non-zero
-// 	err = coin.Valid()
-// 	if err != nil {
-// 		c.logger.Err(err).Interface("fees", fees).Msg("transaction with zero fee")
-// 		return
-// 	}
-//
-// 	if tx.GetGas() == 0 {
-// 		c.logger.Err(err).Interface("tx", tx).Msg("transaction with zero gas")
-// 		return
-// 	}
-//
-// 	// add the fee to our cache
-// 	amount := coin.Amount.Mul(ctypes.NewUint(GasPriceFactor)) // multiply to handle price < 1
-// 	price := amount.Quo(ctypes.NewUint(tx.GetGas()))          // divide by gas to get the price
-// 	fee := price.Mul(ctypes.NewUint(GasLimit))                // tx fee for default gas limit
-// 	fee = fee.Quo(ctypes.NewUint(GasPriceFactor))             // unroll the multiple
-// 	c.feeCache = append(c.feeCache, fee)
-//
-// 	// truncate gas prices older than our max cached transactions
-// 	if len(c.feeCache) > GasCacheTransactions {
-// 		c.feeCache = c.feeCache[(len(c.feeCache) - GasCacheTransactions):]
-// 	}
-// }
+func (c *CosmosBlockScanner) getFee() (ctypes.Uint, error) {
+	uri := url.URL{
+		Scheme: "http",
+		Host:   c.cfg.ChainAPI,
+		Path:   FeeEndpoint,
+	}
 
-func (c *CosmosBlockScanner) averageFee() ctypes.Uint {
-	if len(c.feeCache) == 0 {
-		return ctypes.NewUint(0)
+	result, _, err := c.get(uri.String())
+	if err != nil {
+		c.logger.Error().Msgf("failed to get fee: %v", err)
+		return ctypes.NewUint(DefaultFee), err
 	}
-	sum := ctypes.NewUint(0)
-	for _, val := range c.feeCache {
-		sum = sum.Add(val)
+
+	var networkResp NetworkResponse
+	err = json.Unmarshal(result, &networkResp)
+	if err != nil {
+		c.logger.Error().Msgf("failed to unmarshal fee: %v", err)
+		return ctypes.NewUint(DefaultFee), err
 	}
-	return sum.Quo(ctypes.NewUint(uint64(len(c.feeCache))))
+
+	// string to uint64
+	fee, err := ctypes.ParseUint(networkResp.NativeTxFeeRune)
+	if err != nil {
+		c.logger.Error().Msgf("failed to parse fee: %v", err)
+		return ctypes.NewUint(DefaultFee), err
+	}
+
+	return fee, nil
 }
 
-func (c *CosmosBlockScanner) updateGasFees(height int64) error {
-	// post the gas fee over every cache period when we have a full gas cache
-	if height%GasUpdatePeriodBlocks == 0 && len(c.feeCache) == GasCacheTransactions {
-		gasFee := c.averageFee()
-
-		// sanity check the fee is not zero
-		if gasFee.IsZero() {
-			return errors.New("suggested gas fee was zero")
+func (c *CosmosBlockScanner) get(url string) ([]byte, int, error) {
+	resp, err := c.httpClient.Get(url)
+	if err != nil {
+		return nil, http.StatusNotFound, fmt.Errorf("failed to GET from thorchain: %w", err)
+	}
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			c.logger.Error().Err(err).Msg("failed to close response body")
 		}
+	}()
 
-		// don't update gas fee equal to the last one we sent
-		if gasFee.Equal(c.lastFee) {
-			return nil
-		}
+	buf, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return buf, resp.StatusCode, errors.New("Status code: " + resp.Status + " returned")
+	}
+	if err != nil {
+		return nil, resp.StatusCode, fmt.Errorf("failed to read response body: %w", err)
+	}
+	return buf, resp.StatusCode, nil
+}
 
+func (c *CosmosBlockScanner) updateFee(height int64) error {
+	fee, err := c.getFee()
+	if err != nil {
+		return err
+	}
+
+	// sanity check the fee is not zero
+	if fee.IsZero() {
+		return errors.New("suggested gas fee was zero")
+	}
+
+	// post the gas fee over every cache period when we have a full gas cache or when gas fee is different from last one
+	if !fee.Equal(c.lastFee) {
 		// NOTE: We post the fee to the network instead of the transaction rate, and set the
 		// transaction size 1 to ensure the MaxGas in the generated TxOut contains the
-		// correct fee. We cannot pass the proper size and rate without a deeper change to
-		// Thornode, as the rate on Cosmos chains is less than 1 and cannot be represented
-		// by the uint. This follows the pattern set in the BNB chain client.
-		feeTx, err := c.bridge.PostNetworkFee(height, c.cfg.ChainID, 1, gasFee.Uint64())
+		// correct fee.
+		feeTx, err := c.bridge.PostNetworkFee(height, c.cfg.ChainID, 1, fee.Uint64())
 		if err != nil {
 			return err
 		}
-		c.lastFee = gasFee
+		c.lastFee = fee
 		c.logger.Info().
 			Str("tx", feeTx.String()).
-			Uint64("fee", gasFee.Uint64()).
+			Uint64("fee", fee.Uint64()).
 			Int64("height", height).
-			Msg("sent network fee to THORChain")
+			Msg("sent network fee to MAYAChain")
 	}
 
 	return nil
@@ -309,7 +297,6 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 		fees := feeTx.GetFee()
 		mem, _ := tx.(ctypes.TxWithMemo)
 		memo := mem.GetMemo()
-		// c.updateGasCache(feeTx)
 
 		for _, msg := range tx.GetMsgs() {
 			if msg, isMsgSend := msg.(*tcTypes.MsgSend); isMsgSend {
@@ -347,7 +334,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 				}
 
 				if gasFees.IsEmpty() {
-					gasFees = append(gasFees, common.NewCoin(c.cfg.ChainID.GetGasAsset(), cosmos.NewUint(2000000)))
+					gasFees = append(gasFees, common.NewCoin(c.cfg.ChainID.GetGasAsset(), c.lastFee))
 				}
 
 				// Change AccAddress to strings
@@ -406,7 +393,7 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 		MemPool:  false,
 	}
 
-	err = c.updateGasFees(height)
+	err = c.updateFee(height)
 	if err != nil {
 		c.logger.Err(err).Int64("height", height).Msg("unable to update network fee")
 	}

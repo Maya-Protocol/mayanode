@@ -679,16 +679,25 @@ func wrapError(ctx cosmos.Context, err error, wrap string) error {
 
 func addGasFees(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return addGasFeesV108(ctx, mgr, tx)
+	default:
 		return addGasFeesV1(ctx, mgr, tx)
 	}
-	return errBadVersion
 }
 
 // addGasFees to vault
-func addGasFeesV1(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
+func addGasFeesV108(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 	if len(tx.Tx.Gas) == 0 {
 		return nil
+	}
+	gasFee := tx.Tx.Gas
+	// if tx is from THORChain get fee from chain, otherwise use from Tx Gas
+	if tx.Tx.Chain.Equals(common.THORChain) {
+		gasFeeAmt := mgr.GasMgr().GetGasRate(ctx, tx.Tx.Chain)
+		gasFeeCoin := common.NewCoin(tx.Tx.Chain.GetGasAsset(), gasFeeAmt)
+		gasFee = common.Gas{gasFeeCoin}
 	}
 	if mgr.Keeper().RagnarokInProgress(ctx) {
 		// when ragnarok is in progress, if the tx is for gas coin then doesn't subsidise the pool with reserve
@@ -696,10 +705,10 @@ func addGasFeesV1(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 		// if the outbound coin is not gas asset, then reserve will subsidise it , otherwise the gas asset pool will be in a loss
 		gasAsset := tx.Tx.Chain.GetGasAsset()
 		if tx.Tx.Coins.GetCoin(gasAsset).IsEmpty() {
-			mgr.GasMgr().AddGasAsset(tx.Tx.Gas, true)
+			mgr.GasMgr().AddGasAsset(gasFee, true)
 		}
 	} else {
-		mgr.GasMgr().AddGasAsset(tx.Tx.Gas, true)
+		mgr.GasMgr().AddGasAsset(gasFee, true)
 	}
 	// Subtract from the vault
 	if mgr.Keeper().VaultExists(ctx, tx.ObservedPubKey) {
@@ -708,7 +717,7 @@ func addGasFeesV1(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 			return err
 		}
 
-		vault.SubFunds(tx.Tx.Gas.ToCoins())
+		vault.SubFunds(gasFee.ToCoins())
 
 		if err := mgr.Keeper().SetVault(ctx, vault); err != nil {
 			return err

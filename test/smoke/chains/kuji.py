@@ -1,4 +1,5 @@
 import os
+import base64
 import time
 import asyncio
 import threading
@@ -18,7 +19,6 @@ from utils.segwit_addr import address_from_public_key
 from utils.common import Coin, HttpClient, get_cacao_asset, Asset
 from chains.aliases import aliases_kuji, get_aliases, get_alias_address
 from chains.chain import GenericChain
-import logging
 
 CACAO = get_cacao_asset()
 
@@ -117,9 +117,11 @@ class MockKuji(HttpClient):
         Init wallet instances
         """
         self.wallets = {}
+        self.sequences = {}
         for alias in self.mnemonic:
             mk = MnemonicKey(mnemonic=self.mnemonic[alias], coin_type=118)
             self.wallets[alias] = self.lcd_client.wallet(mk)
+            self.sequences[alias] = 0
 
     def broadcast_fee_txs(self):
         """
@@ -143,6 +145,7 @@ class MockKuji(HttpClient):
                 )
             )
             self.lcd_client.tx.broadcast_sync(tx)
+            self.sequences["CONTRIB"] = sequence
 
     def scan_blocks(self):
         loop = asyncio.new_event_loop()
@@ -240,7 +243,9 @@ class MockKuji(HttpClient):
         if not isinstance(txn.coins, list):
             txn.coins = [txn.coins]
 
-        wallet = self.wallets[txn.from_address]
+        from_alias = txn.from_address
+        wallet = self.wallets[from_alias]
+        sequence = self.sequences[from_alias]
 
         if txn.to_address in get_aliases():
             txn.to_address = get_alias_address(txn.chain, txn.to_address)
@@ -263,19 +268,28 @@ class MockKuji(HttpClient):
 
         # create transaction
         tx = wallet.create_and_sign_tx(
-            CreateTxOptions(
-                msgs=[
-                    MsgSend(
-                        txn.from_address, txn.to_address, txn.coins[0].to_cosmos_kuji()
-                    )
-                ],
-                memo=txn.memo,
-                fee=Fee(200000, "20000ukuji"),
-            )
-        )
-
-        result = self.lcd_client.tx.broadcast(tx)
-        txn.id = result.txhash
+             CreateTxOptions(
+                 msgs=[
+                     MsgSend(
+                         txn.from_address, txn.to_address, txn.coins[0].to_cosmos_kuji()
+                     )
+                 ],
+                 memo=txn.memo,
+                 fee=Fee(200000, "20000ukuji"),
+                 sequence=sequence
+             )
+         )
+        # Kuji has cosmos-sdk 0.47.0+ version which deprecated broadcast block mode
+        # so we need to use braodcast sync mode and keep track of sequence numbers
+        data = {
+            "tx_bytes": base64.b64encode(tx.to_proto().SerializeToString()).decode(),
+            "mode": "BROADCAST_MODE_SYNC"
+          }
+        # We need to replace the terra_sdk broadcast_sync method with our own
+        # because the response is different
+        result = self.post("/cosmos/tx/v1beta1/txs", data)
+        self.sequences[from_alias] = sequence + 1
+        txn.id = result['tx_response']['txhash']
         txn.gas = [Coin("KUJI.KUJI", self.default_gas)]
 
 

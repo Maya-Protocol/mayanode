@@ -277,7 +277,7 @@ class MayachainState:
         Set median KUJI tx rate , used to calculate gas
         """
         self.kuji_tx_rate = tx_rate
-        
+
     def set_thor_tx_rate(self, tx_rate):
         """
         Set median THOR tx rate , used to calculate gas
@@ -352,8 +352,6 @@ class MayachainState:
                 or tx.gas[0].asset.is_dash()
             ):
                 gases = tx.max_gas
-            if (tx.gas[0].asset.is_thor()):
-              gases = [Coin("THOR.RUNE", 2000000)]
 
             for gas in gases:
                 if gas.asset not in gas_coins:
@@ -427,7 +425,7 @@ class MayachainState:
         if chain == "BTC":
             amount = int(self.btc_tx_rate * 3 / 2) * self.btc_estimate_size
         if chain == "THOR":
-            amount = int(self.thor_tx_rate * 3 / 2) * self.thor_estimate_size
+            amount = int(self.thor_tx_rate) * self.thor_estimate_size
         if chain == "BCH":
             amount = int(self.bch_tx_rate * 3 / 2) * self.bch_estimate_size
         if chain == "LTC":
@@ -478,8 +476,6 @@ class MayachainState:
         return pool.get_asset_in_cacao(chain_fee)
 
     def get_asset_fee(self, chain):
-        if chain == "THOR":
-            return int(6_000_000)
         if chain in self.network_fees:
             multiplier_bps = self._calc_outbound_fee_multiplier()
             asset_fee = get_share(multiplier_bps, 10_000,
@@ -488,6 +484,8 @@ class MayachainState:
                 asset_fee = int(asset_fee / 100) * 100
             if chain == "KUJI":
                 asset_fee = int(asset_fee / 100) * 100
+            if chain == "THOR":
+                asset_fee = int(asset_fee)
             return asset_fee
         gas_asset = self.get_gas_asset(chain)
         pool = self.get_pool(gas_asset)
@@ -618,7 +616,7 @@ class MayachainState:
 
                         if coin.asset.is_kuji() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             asset_fee = int(asset_fee / 100) * 100
-                            tx.max_gas = [Coin(coin.asset, int(
+                            tx.max_gas = [Coin(self.get_gas_asset(Kuji.chain), int(
                                 self.network_fees["KUJI"] * 3/2))]
 
                             tx.max_gas[0].amount = int(
@@ -629,13 +627,9 @@ class MayachainState:
                             gap = int(gap / 100) * 100
                         if coin.asset.is_thor() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             asset_fee = int(asset_fee)
-                            tx.max_gas = [Coin(coin.asset, int(asset_fee / 2))]
-
-                            tx.max_gas[0].amount = int(
-                                tx.max_gas[0].amount / 100) * 100
+                            tx.max_gas = [Coin(coin.asset, int(self.network_fees["THOR"]))]
                             gap = int(asset_fee / 2) - self.thor_estimate_size * int(
-                                self.thor_tx_rate * 3 / 2
-                            )
+                                self.thor_tx_rate)
                             gap = int(gap / 100) * 100
                             if gap > 0:
                                 coin.amount += gap
@@ -831,10 +825,6 @@ class MayachainState:
             out_txs = self.handle_fee(tx, out_txs, code)
             if len(out_txs):
                 self.events.append(event)
-
-        # set refund event whenever a VAULT is SEED (TODO: Remove once THORChains gas is fix)
-        if tx.memo.startswith("SEED_V_"):
-            self.events.append(event)
 
         return out_txs
 
@@ -1186,6 +1176,12 @@ class MayachainState:
                 emit_asset -= gas_amt
                 pool.asset_balance += gas_amt
                 asset_amt -= gas_amt
+            elif pool.asset.is_thor():
+                gas_amt = gas.amount
+                outbound_asset_amt -= gas_amt
+                emit_asset -= gas_amt
+                pool.asset_balance += gas_amt
+                asset_amt -= gas_amt
             elif pool.asset.is_eth():
                 gas = self.get_gas(asset.get_chain(), tx)
                 asset_amt -= dynamic_fee
@@ -1268,8 +1264,7 @@ class MayachainState:
                 outbound_asset_amt -= int(estimate_gas_asset)
                 pool.asset_balance += dynamic_fee
                 asset_amt = outbound_asset_amt
-
-            elif pool.asset.is_kuji():
+            elif pool.asset.is_kuji() and not pool.asset.is_usk():
                 # the last withdraw tx , it need to spend everything
                 # left enough gas asset otherwise it will get into negative
                 emit_asset -= dynamic_fee
@@ -1649,7 +1644,7 @@ class MayachainState:
 
         """
         liquidity_fee = float((x**2) * Y) / float((x + X) ** 2)
-        return round_bankers(liquidity_fee, 0.99)
+        return round_bankers(liquidity_fee, 0.9999)
 
     def _calc_swap_slip(self, X, x):
         """

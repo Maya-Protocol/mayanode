@@ -150,11 +150,14 @@ services:
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
       GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
+      GAIA_GRPC_TLS: false
       GAIA_DISABLED: false
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
       KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
+      KUJI_GRPC_TLS: false
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       LTC_DISABLED: false
+      THOR_API: thorchain:1317
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
@@ -379,12 +382,9 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/thorchain/devops/node-launcher:gaia-daemon-7.0.3
+    image: registry.gitlab.com/mayachain/devops/node-launcher:gaia-daemon-13.0.0
     volumes:
       - "./mocknet:/mocknet"
-      - "./mocknet/gaia/genesis.json:/root/.gaia/config/genesis.json"
-      - "./mocknet/gaia/node_key.json:/root/.gaia/config/node_key.json"
-      - "./mocknet/gaia/priv_validator_key.json:/root/.gaia/config/priv_validator_key.json"
     environment:
       BLOCK_TIME: ${BLOCK_TIME:-1s}
     ports:
@@ -399,24 +399,21 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:kuji-daemon-test
+    image: registry.gitlab.com/mayachain/devops/node-launcher:kuji-daemon-0.9.1-3
     volumes:
       - "./mocknet:/mocknet"
-      - "./mocknet/kuji/genesis.json:/root/.kujira/config/genesis.json"
-      - "./mocknet/kuji/node_key.json:/root/.kujira/config/node_key.json"
-      - "./mocknet/kuji/priv_validator_key.json:/root/.kujira/config/priv_validator_key.json"
     environment:
       BLOCK_TIME: ${BLOCK_TIME:-1s}
     ports:
       - "22257:26657"
       - "9092:9090"
       - "31317:1317"
-    command: /mocknet/init-kuji.sh
+    entrypoint: /mocknet/init-kuji.sh
 
   # ------------------------------ thorchain ------------------------------
 
   thorchain:
-    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.115.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.123.0
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:

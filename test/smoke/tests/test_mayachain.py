@@ -152,7 +152,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1667"},
+                    {"swap_slip": "1677"},
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_cacao": "138888888"},
                     {"emit_asset": "694444444 BNB.BNB"},
@@ -264,7 +264,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "769"},
+                    {"swap_slip": "779"},
                     {"liquidity_fee": "25479186"},
                     {"liquidity_fee_in_cacao": "35504005"},
                     {"emit_asset": "305739584 BNB.BNB"},
@@ -339,7 +339,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1667"},
+                    {"swap_slip": "1677"},
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_cacao": "138888888"},
                     {"emit_asset": "694444444 BNB.CACAO-67C"},
@@ -351,7 +351,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.LOK-3C0"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1880"},
+                    {"swap_slip": "1890"},
                     {"liquidity_fee": "105998077"},
                     {"liquidity_fee_in_cacao": "105998077"},
                     {"emit_asset": "457911696 BNB.LOK-3C0"},
@@ -428,7 +428,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "9524"},
+                    {"swap_slip": "9534"},
                     {"liquidity_fee": "4535147392"},
                     {"liquidity_fee_in_cacao": "4535147392"},
                     {"emit_asset": "226757369 BNB.BNB"},
@@ -578,7 +578,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "47"},
+                    {"swap_slip": "57"},
                     {"liquidity_fee": "107223"},
                     {"liquidity_fee_in_cacao": "2358503"},
                     {"emit_asset": "22516198 BNB.BNB"},
@@ -646,7 +646,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.BNB"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1667"},
+                    {"swap_slip": "1677"},
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_cacao": "138888888"},
                     {"emit_asset": "694444444 MAYA.CACAO"},
@@ -670,7 +670,7 @@ class TestMayachainState(unittest.TestCase):
                 [
                     {"pool": "BNB.LOK-3C0"},
                     {"swap_target": "0"},
-                    {"swap_slip": "1220"},
+                    {"swap_slip": "1230"},
                     {"liquidity_fee": "74360499"},
                     {"liquidity_fee_in_cacao": "74360499"},
                     {"emit_asset": "535395597 BNB.LOK-3C0"},
@@ -2177,9 +2177,9 @@ class TestMayachainState(unittest.TestCase):
     def test_calc_swap_slip(self):
         mayachain = MayachainState()
         slip = mayachain._calc_swap_slip(10000000000, 1000000000)
-        self.assertEqual(slip, 909)
+        self.assertEqual(slip, 919)
         slip = mayachain._calc_swap_slip(94405967833, 10000000000)
-        self.assertEqual(slip, 958)
+        self.assertEqual(slip, 968)
 
     def test_get_asset_in_cacao(self):
         pool = Pool("BNB.BNB", 49900000000, 150225000)

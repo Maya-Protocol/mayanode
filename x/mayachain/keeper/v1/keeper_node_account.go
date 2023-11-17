@@ -461,6 +461,7 @@ func (k KVStore) CalcNodeBondProvidersLiquidityBond(ctx cosmos.Context, na NodeA
 
 	bpBonds := make([]cosmos.Uint, len(bp.Providers))
 	for i, b := range bp.Providers {
+		bpBonds[i] = cosmos.ZeroUint()
 		if !b.HasBonded() {
 			continue
 		}
