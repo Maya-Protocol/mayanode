@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
+	rpcclient "github.com/cometbft/cometbft/rpc/client/http"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/client/grpc/tmservice"
 	"github.com/cosmos/cosmos-sdk/codec"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
-	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
 	ctypes "github.com/cosmos/cosmos-sdk/types"
 	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
@@ -48,7 +48,7 @@ const (
 	GasPriceFactor = uint64(1e9)
 
 	// GasPriceResolution is the resolution at which the gas price will be rounded up to.
-	GasPriceResolution = uint64(100000) // uatom per gas unit
+	GasPriceResolution = uint64(100000) // ukuji per gas unit
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
 	GasLimit = 200000
@@ -285,7 +285,7 @@ func (c *KujiBlockScanner) updateGasFees(height int64) error {
 			Str("tx", feeTx.String()).
 			Uint64("fee", gasFee.Uint64()).
 			Int64("height", height).
-			Msg("sent network fee to BASEChain")
+			Msg("sent network fee to MAYAChain")
 	}
 
 	return nil

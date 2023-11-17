@@ -226,6 +226,30 @@ func Init() {
 		"THOR_HOST",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.THOR.cosmos_grpc_host",
+		"THOR_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.cosmos_grpc_host",
+		"THOR_GRPC_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.cosmos_grpc_tls",
+		"THOR_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.cosmos_grpc_tls",
+		"THOR_GRPC_TLS",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.chain_api",
+		"THOR_API",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.THOR.block_scanner.start_block_height",
+		"THOR_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.block_scanner.start_block_height",
 		"GAIA_START_BLOCK_HEIGHT",
 	))
@@ -296,26 +320,6 @@ func Init() {
 	assert(viper.BindEnv(
 		"bifrost.chains.KUJI.block_scanner.start_block_height",
 		"KUJI_START_BLOCK_HEIGHT",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.THOR.cosmos_grpc_host",
-		"THOR_GRPC_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.THOR.block_scanner.cosmos_grpc_host",
-		"THOR_GRPC_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.THOR.cosmos_grpc_tls",
-		"THOR_GRPC_TLS",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.THOR.block_scanner.cosmos_grpc_tls",
-		"THOR_GRPC_TLS",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.THOR.block_scanner.start_block_height",
-		"THOR_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv("bifrost.chains.GAIA.disabled", "GAIA_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.KUJI.disabled", "KUJI_DISABLED"))
@@ -610,6 +614,9 @@ type BifrostBlockScannerConfiguration struct {
 	GasCacheSize               int           `mapstructure:"gas_cache_size"`
 
 	// The following configuration values apply only to a subset of chains.
+
+	// ChainAPI is a secondary API endpoint for the chain (used only for Thorchain atm)
+	ChainAPI string `mapstructure:"chain_api"`
 
 	// CosmosGRPCHost is the <host>:<port> of the gRPC endpoint of the Cosmos SDK chain.
 	CosmosGRPCHost string `mapstructure:"cosmos_grpc_host"`

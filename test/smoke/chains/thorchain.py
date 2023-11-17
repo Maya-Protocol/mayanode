@@ -5,6 +5,7 @@ import threading
 import ecdsa
 import durationpy
 import time
+import requests
 
 from terra_sdk.core import AccAddress, AccPubKey
 from terra_sdk.client.lcd import LCDClient
@@ -38,6 +39,8 @@ CACAO = get_cacao_asset()
 
 # wallet helper functions
 # Thanks to https://github.com/hukkinj1/cosmospy
+
+
 def generate_wallet():
     privkey = ecdsa.SigningKey.generate(curve=ecdsa.SECP256k1).to_string().hex()
     pubkey = privkey_to_pubkey(privkey)
@@ -56,6 +59,18 @@ def privkey_to_pubkey(privkey):
 def privkey_to_address(privkey):
     pubkey = privkey_to_pubkey(privkey)
     return address_from_public_key(pubkey)
+
+def get_thorchain_fee():
+    thor_url = "http://localhost:1318/thorchain/network"
+    default_gas = 2000000
+    response = requests.get(thor_url)
+
+    if response.status_code == 200:
+        response_json = response.json()
+        return int(response_json["native_tx_fee_rune"])
+    else:
+        logging.info(f"Failed to get THORChains fee")
+        return default_gas
 
 
 # override mnemonickey class from Terra to get a thor address
@@ -110,8 +125,8 @@ class MockThorchain(HttpClient):
         + "win sell dress",
     }
     block_stats = {
-        "tx_rate": 4000,
-        "tx_size": 100,
+        "tx_rate": get_thorchain_fee(),
+        "tx_size": 1,
     }
     gas_price_factor = 1000000000
     gas_limit = 2000000
@@ -123,7 +138,6 @@ class MockThorchain(HttpClient):
         self.lcd_client.chain_id = "thorchain"
         threading.Thread(target=self.scan_blocks, daemon=True).start()
         self.init_wallets()
-        self.broadcast_fee_txs()
 
     def init_wallets(self):
         """
@@ -265,7 +279,6 @@ class MockThorchain(HttpClient):
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
-        #txn.coins[0].amount = int(txn.coins[0].amount / 100)
         # create transaction
         coins = Coins(txn.coins)
         tx = wallet.create_and_sign_tx(
@@ -310,10 +323,9 @@ class Thorchain(GenericChain):
         acct.add(Coin(self.coin,  5090000000000))
         self.set_account(acct)
 
-
     @classmethod
     def _calculate_gas(cls, pool, txn):
         """
         With given coin set, calculates the gas owed
         """
-        return Coin(cls.coin,2000000)
+        return Coin(cls.coin, 2000000)

@@ -287,7 +287,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		// Handle yggdrasil return. Leave enough coin to pay for gas
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			if coin.Asset == c.cfg.ChainID.GetGasAsset() {
-				subtractFee := c.cosmosScanner.averageFee().Mul(ctypes.NewUint(3)).Quo(ctypes.NewUint(2))
+				subtractFee := c.cosmosScanner.lastFee
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
 					return &tcTypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
@@ -403,7 +403,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			gasCoins = append(gasCoins, common.NewCoin(
 				c.GetChain().GetGasAsset(),
-				c.cosmosScanner.averageFee().Mul(ctypes.NewUint(3)).Quo(ctypes.NewUint(2)),
+				c.cosmosScanner.lastFee,
 			))
 		} else {
 			err = errors.New("exactly one gas coin must be provided")
@@ -418,9 +418,9 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		return nil, nil, err
 	}
 
-	// If gas is zero, set gas to DefaultTHORChainGas in order to pass gas validations
-	if gasCoins[0].Amount.IsZero() {
-		gasCoins[0].Amount = cosmos.NewUint(constants.DefaultTHORChainGas)
+	// Set THORChains fee to zero
+	if !gasCoins[0].Amount.IsZero() {
+		gasCoins[0].Amount = cosmos.ZeroUint()
 	}
 
 	cCoin, err := fromThorchainToCosmos(gasCoins[0])

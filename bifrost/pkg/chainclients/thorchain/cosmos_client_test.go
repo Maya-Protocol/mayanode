@@ -34,14 +34,14 @@ import (
 
 func TestPackage(t *testing.T) { TestingT(t) }
 
-type CosmosTestSuite struct {
+type ThorTestSuite struct {
 	thordir  string
 	thorKeys *mayaclient.Keys
 	bridge   mayaclient.MayachainBridge
 	m        *metrics.Metrics
 }
 
-var _ = Suite(&CosmosTestSuite{})
+var _ = Suite(&ThorTestSuite{})
 
 var m *metrics.Metrics
 
@@ -61,7 +61,7 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 	return m
 }
 
-func (s *CosmosTestSuite) SetUpSuite(c *C) {
+func (s *ThorTestSuite) SetUpSuite(c *C) {
 	cosmosSDKConfg := cosmos.GetConfig()
 	cosmosSDKConfg.SetBech32PrefixForAccount("tthor", "tthorpub")
 	cosmosSDKConfg.Seal()
@@ -89,14 +89,14 @@ func (s *CosmosTestSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 }
 
-func (s *CosmosTestSuite) TearDownSuite(c *C) {
+func (s *ThorTestSuite) TearDownSuite(c *C) {
 	c.Assert(os.Unsetenv("NET"), IsNil)
 	if err := os.RemoveAll(s.thordir); err != nil {
 		c.Error(err)
 	}
 }
 
-func (s *CosmosTestSuite) TestGetAddress(c *C) {
+func (s *ThorTestSuite) TestGetAddress(c *C) {
 	mockBankServiceClient := NewMockBankServiceClient()
 	mockAccountServiceClient := NewMockAccountServiceClient()
 
@@ -129,16 +129,22 @@ func (s *CosmosTestSuite) TestGetAddress(c *C) {
 	c.Check(addr, Equals, resultAddr)
 }
 
-func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
+func (s *ThorTestSuite) TestProcessOutboundTx(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 	}))
 
 	client, err := NewCosmosClient(s.thorKeys, config.BifrostChainConfiguration{
 		ChainID: common.THORChain,
 		RPCHost: server.URL,
+		// See https://github.com/grpc/grpc-go/pull/5732
+		CosmosGRPCHost: "0.0.0.0:9090",
+		CosmosGRPCTLS:  false,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
 			RPCHost:          server.URL,
 			StartBlockHeight: 1, // avoids querying thorchain for block height
+			// See https://github.com/grpc/grpc-go/pull/5732
+			CosmosGRPCHost: "0.0.0.0:9090",
+			CosmosGRPCTLS:  false,
 		},
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
@@ -175,7 +181,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	c.Check(bytes.Equal(msg.ToAddress.Bytes(), toBytes), Equals, true, Commentf("expected %s, got %s", toBytes, msg.ToAddress.Bytes()))
 }
 
-func (s *CosmosTestSuite) TestSign(c *C) {
+func (s *ThorTestSuite) TestSign(c *C) {
 	priv, err := s.thorKeys.GetPrivateKey()
 	c.Assert(err, IsNil)
 
@@ -250,8 +256,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 		uint64(meta.SeqNumber),
 	)
 	c.Assert(err, IsNil)
-
-	c.Check(txb.GetTx().GetFee().IsEqual(cosmos.Coins{}), Equals, true)
+	c.Check(txb.GetTx().GetFee().IsEqual(gas), Equals, true)
 	c.Check(txb.GetTx().GetMemo(), Equals, "memo")
 	pks, err := txb.GetTx().GetPubKeys()
 	c.Assert(err, IsNil)

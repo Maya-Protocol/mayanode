@@ -17,7 +17,7 @@ var KujiAssetMappings = []KujiAssetMapping{
 		BASEChainSymbol: "KUJI",
 	},
 	{
-		KujiDenom:       "uusk",
+		KujiDenom:       "factory/kujira1qk00h5atutpsv900x202pxx42npjr9thg58dnqpa72f2p7m2luase444a7/uusk",
 		KujiDecimals:    6,
 		BASEChainSymbol: "USK",
 	},

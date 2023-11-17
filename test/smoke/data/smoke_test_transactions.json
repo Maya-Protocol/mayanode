@@ -1,18 +1,5 @@
 [
   {
-    "chain": "THOR",
-    "from_address": "MASTER",
-    "to_address": "VAULT",
-    "memo": "SEED_V_THOR",
-    "coins": [
-      {
-        "asset": "THOR.RUNE",
-        "amount": 5000000
-      }
-    ],
-    "gas": null
-  },
-  {
     "chain": "BNB",
     "from_address": "MASTER",
     "to_address": "CONTRIB",
@@ -158,32 +145,58 @@
     "gas": null
   },
   {
-        "chain": "KUJI",
-        "from_address": "MASTER",
-        "to_address": "USER-1",
-        "memo": "SEED",
-        "coins": [
-            {
-                "asset": "KUJI.KUJI",
-                "amount": 50000000000000
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "KUJI",
-        "from_address": "MASTER",
-        "to_address": "PROVIDER-1",
-        "memo": "SEED",
-        "coins": [
-            {
-                "asset": "KUJI.KUJI",
-                "amount": 50000000000000
-            }
-        ],
-        "gas": null
-    },
-    {
+    "chain": "KUJI",
+    "from_address": "MASTER",
+    "to_address": "USER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "KUJI.KUJI",
+        "amount": 50000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "MASTER",
+    "to_address": "PROVIDER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "KUJI.KUJI",
+        "amount": 50000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "MASTER",
+    "to_address": "USER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "KUJI.USK",
+        "amount": 50000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "MASTER",
+    "to_address": "PROVIDER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "KUJI.USK",
+        "amount": 50000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
     "chain": "DASH",
     "from_address": "MASTER",
     "to_address": "USER-1",
@@ -473,32 +486,58 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-        "memo": "ADD:KUJI.KUJI:PROVIDER-1",
-        "coins": [
-            {
-                "asset": "MAYA.CACAO",
-                "amount": 100000000000
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "KUJI",
-        "from_address": "PROVIDER-1",
-        "to_address": "VAULT",
-        "memo": "ADD:KUJI.KUJI:PROVIDER-1",
-        "coins": [
-            {
-                "asset": "KUJI.KUJI",
-                "amount": 150000000000
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "MAYA",
-        "from_address": "PROVIDER-1",
-        "to_address": "VAULT",
+    "memo": "ADD:KUJI.KUJI:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:KUJI.KUJI:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "KUJI.KUJI",
+        "amount": 150000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:KUJI.USK:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:KUJI.USK:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "KUJI.USK",
+        "amount": 150000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
     "memo": "ADD:DASH.DASH:PROVIDER-1",
     "coins": [
       {
@@ -1050,7 +1089,7 @@
     "coins": [
       {
         "asset": "BTC.BTC",
-        "amount": 1500000
+        "amount": 1800000
       }
     ],
     "gas": null
@@ -1111,32 +1150,58 @@
     "chain": "BNB",
     "from_address": "USER-1",
     "to_address": "VAULT",
-        "memo": "SWAP:KUJI.KUJI:USER-1",
-        "coins": [
-            {
-                "asset": "BNB.BNB",
-                "amount": 100000000
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "KUJI",
-        "from_address": "USER-1",
-        "to_address": "VAULT",
-        "memo": "SWAP:MAYA.CACAO:USER-1",
-        "coins": [
-            {
-                "asset": "KUJI.KUJI",
-                "amount": 10000000000
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "BNB",
-        "from_address": "USER-1",
-        "to_address": "VAULT",
+    "memo": "SWAP:KUJI.KUJI:USER-1",
+    "coins": [
+      {
+        "asset": "BNB.BNB",
+        "amount": 100000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:MAYA.CACAO:USER-1",
+    "coins": [
+      {
+        "asset": "KUJI.KUJI",
+        "amount": 10000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "BNB",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:KUJI.USK:USER-1",
+    "coins": [
+      {
+        "asset": "BNB.BNB",
+        "amount": 100000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "KUJI",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:MAYA.CACAO:USER-1",
+    "coins": [
+      {
+        "asset": "KUJI.USK",
+        "amount": 10000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "BNB",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
     "memo": "SWAP:DASH.DASH:USER-1",
     "coins": [
       {
@@ -1423,19 +1488,32 @@
     ],
     "gas": null
   },
-    {
-        "chain": "MAYA",
-        "from_address": "PROVIDER-1",
-        "to_address": "VAULT",
-        "memo": "WITHDRAW:KUJI.KUJI:1000",
-        "coins": [
-            {
-                "asset": "MAYA.CACAO",
-                "amount": 1
-            }
-        ],
-        "gas": null
-    },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:KUJI.KUJI:1000",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:KUJI.USK:1000",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
   {
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
@@ -1713,19 +1791,32 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-        "memo": "WITHDRAW:KUJI.KUJI",
-        "coins": [
-            {
-                "asset": "MAYA.CACAO",
-                "amount": 1
-            }
-        ],
-        "gas": null
-    },
-    {
-        "chain": "MAYA",
-        "from_address": "PROVIDER-1",
-        "to_address": "VAULT",
+    "memo": "WITHDRAW:KUJI.USK",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:KUJI.KUJI",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
     "memo": "WITHDRAW:BCH.BCH",
     "coins": [
       {

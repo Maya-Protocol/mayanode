@@ -134,9 +134,15 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	client, err := NewCosmosClient(s.thorKeys, config.BifrostChainConfiguration{
 		ChainID: common.GAIAChain,
 		RPCHost: server.URL,
+		// See https://github.com/grpc/grpc-go/pull/5732
+		CosmosGRPCHost: "0.0.0.0:9090",
+		CosmosGRPCTLS:  false,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
 			RPCHost:          server.URL,
 			StartBlockHeight: 1, // avoids querying thorchain for block height
+			// See https://github.com/grpc/grpc-go/pull/5732
+			CosmosGRPCHost: "0.0.0.0:9090",
+			CosmosGRPCTLS:  false,
 		},
 	}, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)

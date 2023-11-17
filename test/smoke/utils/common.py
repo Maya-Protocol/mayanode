@@ -224,6 +224,12 @@ class Asset(str, Jsonable):
         Is this asset erc20?
         """
         return self.get_chain() == "ETH" and not self.get_symbol().startswith("ETH")
+    
+    def is_usk(self):
+        """
+        Is this asset USK?
+        """
+        return self.get_chain() == "KUJI" and self.get_symbol().startswith("USK")
 
     def is_cacao(self):
         """
@@ -372,7 +378,10 @@ class Coin(Jsonable):
 
     def to_cosmos_kuji(self):
         amount = int(self.amount / 100)
-        return f"{amount}u{self.asset.get_symbol().lower()}"
+        if self.asset.get_symbol() == "USK":
+            return f"{amount}factory/kujira1qk00h5atutpsv900x202pxx42npjr9thg58dnqpa72f2p7m2luase444a7/uusk"
+        else:
+            return f"{amount}u{self.asset.get_symbol().lower()}"
 
     def to_cosmos_str(self):
         return f"{self.amount}u{self.asset.get_symbol().lower()}"

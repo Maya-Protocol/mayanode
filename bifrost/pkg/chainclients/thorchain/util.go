@@ -23,6 +23,42 @@ import (
 
 const defaultMaxMsgSize = 1024 * 1024 * 1024 // 1GB
 
+// NetworkResponse struct for NetworkResponse
+type NetworkResponse struct {
+	// total amount of RUNE awarded to node operators
+	BondRewardRune string `json:"bond_reward_rune"`
+	// total of burned BEP2 RUNE
+	BurnedBep2Rune string `json:"burned_bep_2_rune"`
+	// total of burned ERC20 RUNE
+	BurnedErc20Rune string `json:"burned_erc_20_rune"`
+	// total bonded RUNE
+	TotalBondUnits string `json:"total_bond_units"`
+	// effective security bond used to determine maximum pooled RUNE
+	EffectiveSecurityBond string `json:"effective_security_bond"`
+	// total reserve RUNE
+	TotalReserve string `json:"total_reserve"`
+	// Returns true if there exist RetiringVaults which have not finished migrating funds to new ActiveVaults
+	VaultsMigrating bool `json:"vaults_migrating"`
+	// Sum of the gas the network has spent to send outbounds
+	GasSpentRune string `json:"gas_spent_rune"`
+	// Sum of the gas withheld from users to cover outbound gas
+	GasWithheldRune string `json:"gas_withheld_rune"`
+	// Current outbound fee multiplier, in basis points
+	OutboundFeeMultiplier *string `json:"outbound_fee_multiplier,omitempty"`
+	// the outbound transaction fee in rune, converted from the NativeOutboundFeeUSD mimir (after USD fees are enabled)
+	NativeOutboundFeeRune string `json:"native_outbound_fee_rune"`
+	// the native transaction fee in rune, converted from the NativeTransactionFeeUSD mimir (after USD fees are enabled)
+	NativeTxFeeRune string `json:"native_tx_fee_rune"`
+	// the thorname register fee in rune, converted from the TNSRegisterFeeUSD mimir (after USD fees are enabled)
+	TnsRegisterFeeRune string `json:"tns_register_fee_rune"`
+	// the thorname fee per block in rune, converted from the TNSFeePerBlockUSD mimir (after USD fees are enabled)
+	TnsFeePerBlockRune string `json:"tns_fee_per_block_rune"`
+	// the rune price in tor
+	RunePriceInTor string `json:"rune_price_in_tor"`
+	// the tor price in rune
+	TorPriceInRune string `json:"tor_price_in_rune"`
+}
+
 // buildUnsigned takes a MsgSend and other parameters and returns a txBuilder
 // It can be used to simulateTx or as the input to signMsg before BraodcastTx
 func buildUnsigned(
@@ -47,7 +83,7 @@ func buildUnsigned(
 
 	txBuilder.SetMemo(memo)
 	// Currently no fees set for THORChain
-	// txBuilder.SetFeeAmount(fee)
+	txBuilder.SetFeeAmount(fee)
 	txBuilder.SetGasLimit(GasLimit)
 
 	sigData := &signingtypes.SingleSignatureData{
