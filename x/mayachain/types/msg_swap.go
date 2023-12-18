@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -66,17 +67,17 @@ func (m *MsgSwap) ValidateBasic() error {
 	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {
 		return cosmos.ErrUnknownRequest("swap affiliate address is empty while affiliate basis points is non-zero")
 	}
-	if !m.Destination.IsChain(m.TargetAsset.GetChain()) && !m.Destination.IsChain(common.BASEChain) {
+	if !m.Destination.IsChain(m.TargetAsset.GetChain(), semver.Version{}) && !m.Destination.IsChain(common.BASEChain, semver.Version{}) {
 		return cosmos.ErrUnknownRequest("swap destination address is not the same chain as the target asset")
 	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
+	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain, semver.Version{}) {
 		return cosmos.ErrUnknownRequest("swap affiliate address must be a MAYA address")
 	}
 	return nil
 }
 
 // ValidateBasicV63 runs stateless checks on the message
-func (m *MsgSwap) ValidateBasicV63() error {
+func (m *MsgSwap) ValidateBasicV63(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -109,10 +110,10 @@ func (m *MsgSwap) ValidateBasicV63() error {
 	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateBasisPoints.GT(cosmos.NewUint(MaxAffiliateFeeBasisPoints)) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
 	}
-	if !m.Destination.IsNoop() && !m.Destination.IsChain(m.TargetAsset.GetChain()) {
+	if !m.Destination.IsNoop() && !m.Destination.IsChain(m.TargetAsset.GetChain(), version) {
 		return cosmos.ErrUnknownRequest("swap destination address is not the same chain as the target asset")
 	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
+	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain, version) {
 		return cosmos.ErrUnknownRequest("swap affiliate address must be a MAYA address")
 	}
 	if len(m.Aggregator) != 0 && len(m.AggregatorTargetAddress) == 0 {

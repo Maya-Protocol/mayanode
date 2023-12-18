@@ -54,7 +54,7 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 }
 
 func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
-	if err := msg.ValidateBasicV63(); err != nil {
+	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
 		return err
 	}
 
