@@ -60,7 +60,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 }
 
 func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity) error {
-	if err := msg.ValidateBasicV63(); err != nil {
+	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
 		ctx.Logger().Error(err.Error())
 		return errAddLiquidityFailValidation
 	}
@@ -69,7 +69,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		if !msg.Asset.GetLayer1Asset().IsGasAsset() {
 			return fmt.Errorf("asset must be a gas asset for the layer1 protocol")
 		}
-		if !msg.AssetAddress.IsChain(common.BASEChain) {
+		if !msg.AssetAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 			return fmt.Errorf("asset address must be a thor address")
 		}
 		if !msg.CacaoAmount.IsZero() {
@@ -77,7 +77,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		}
 	}
 
-	if !msg.CacaoAddress.IsEmpty() && !msg.CacaoAddress.IsChain(common.BASEChain) {
+	if !msg.CacaoAddress.IsEmpty() && !msg.CacaoAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		ctx.Logger().Error("rune address must be BASEChain")
 		return errAddLiquidityFailValidation
 	}

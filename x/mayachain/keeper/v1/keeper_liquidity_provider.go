@@ -89,7 +89,7 @@ func (k KVStore) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, ad
 		AssetDepositValue: cosmos.ZeroUint(),
 		NodeBondAddress:   nil,
 	}
-	if !addr.IsChain(common.BaseAsset().Chain) {
+	if !addr.IsChain(common.BaseAsset().Chain, k.GetVersion()) {
 		record.AssetAddress = addr
 		record.CacaoAddress = common.NoAddress
 	}
@@ -219,7 +219,7 @@ func (k KVStore) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address
 		Address: addr,
 		Tier:    DefaultTier,
 	}
-	if !addr.IsChain(common.BaseAsset().Chain) {
+	if !addr.IsChain(common.BaseAsset().Chain, k.GetVersion()) {
 		record.Address = common.NoAddress
 	}
 

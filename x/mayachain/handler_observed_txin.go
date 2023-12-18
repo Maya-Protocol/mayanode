@@ -292,7 +292,7 @@ func (h ObservedTxInHandler) addSwap(ctx cosmos.Context, msg MsgSwap) {
 
 func (h ObservedTxInHandler) addSwapV63(ctx cosmos.Context, msg MsgSwap) {
 	amt := cosmos.ZeroUint()
-	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain) {
+	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		amt = common.GetSafeShare(
 			msg.AffiliateBasisPoints,
 			cosmos.NewUint(10000),

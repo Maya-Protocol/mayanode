@@ -9,7 +9,7 @@ import (
 )
 
 func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
-	if err := msg.ValidateBasicV63(); err != nil {
+	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
 		return err
 	}
 

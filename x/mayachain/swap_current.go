@@ -96,7 +96,7 @@ func (s *SwapperV107) Swap(ctx cosmos.Context,
 		}
 	}
 
-	if !destination.IsNoop() && !destination.IsChain(target.GetChain()) {
+	if !destination.IsNoop() && !destination.IsChain(target.GetChain(), keeper.GetVersion()) {
 		return cosmos.ZeroUint(), swapEvents, fmt.Errorf("destination address is not a valid %s address", target.GetChain())
 	}
 	if source.Equals(target) {

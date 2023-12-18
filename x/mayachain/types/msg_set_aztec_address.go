@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -25,7 +26,20 @@ func (m *MsgSetAztecAddress) ValidateBasic() error {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
 
-	if !m.AztecAddress.IsChain(common.AZTECChain) {
+	if !m.AztecAddress.IsChain(common.AZTECChain, semver.Version{}) {
+		return cosmos.ErrInvalidAddress(m.AztecAddress.String())
+	}
+
+	return nil
+}
+
+// ValidateBasic runs stateless checks on the message
+func (m *MsgSetAztecAddress) ValidateBasicV108(version semver.Version) error {
+	if m.Signer.Empty() {
+		return cosmos.ErrInvalidAddress(m.Signer.String())
+	}
+
+	if !m.AztecAddress.IsChain(common.AZTECChain, version) {
 		return cosmos.ErrInvalidAddress(m.AztecAddress.String())
 	}
 

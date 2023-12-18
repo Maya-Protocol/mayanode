@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -36,7 +37,7 @@ func (m *MsgAddLiquidity) ValidateBasic() error {
 	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {
 		return cosmos.ErrUnknownRequest("affiliate address is empty while affiliate basis points is non-zero")
 	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
+	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain, semver.Version{}) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
 	return nil

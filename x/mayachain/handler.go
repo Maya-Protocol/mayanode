@@ -147,14 +147,14 @@ func getMsgSwapFromMemo(memo SwapMemo, tx ObservedTx, signer cosmos.AccAddress) 
 	return NewMsgSwap(tx.Tx, memo.GetAsset(), memo.Destination, memo.SlipLimit, memo.AffiliateAddress, memo.AffiliateBasisPoints, memo.GetDexAggregator(), memo.GetDexTargetAddress(), memo.GetDexTargetLimit(), memo.GetOrderType(), signer), nil
 }
 
-func getMsgWithdrawFromMemo(memo WithdrawLiquidityMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+func getMsgWithdrawFromMemo(memo WithdrawLiquidityMemo, tx ObservedTx, signer cosmos.AccAddress, version semver.Version) (cosmos.Msg, error) {
 	withdrawAmount := cosmos.NewUint(MaxWithdrawBasisPoints)
 	if !memo.GetAmount().IsZero() {
 		withdrawAmount = memo.GetAmount()
 	}
 	fromAddress := tx.Tx.FromAddress
 	pairAddress := memo.GetPairAddress()
-	if !fromAddress.IsChain(common.BASEChain) && !pairAddress.Equals(common.NoAddress) && pairAddress.IsChain(common.BASEChain) {
+	if !fromAddress.IsChain(common.BASEChain, version) && !pairAddress.Equals(common.NoAddress) && pairAddress.IsChain(common.BASEChain, version) {
 		fromAddress = pairAddress
 	}
 	return NewMsgWithdrawLiquidity(tx.Tx, fromAddress, withdrawAmount, memo.GetAsset(), memo.GetWithdrawalAsset(), signer), nil
@@ -251,7 +251,7 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 		newMsg, err = getMsgAddLiquidityFromMemo(ctx, m, tx, signer, m.Tier)
 	case WithdrawLiquidityMemo:
 		m.Asset = fuzzyAssetMatch(ctx, keeper, m.Asset)
-		newMsg, err = getMsgWithdrawFromMemo(m, tx, signer)
+		newMsg, err = getMsgWithdrawFromMemo(m, tx, signer, keeper.GetVersion())
 	case SwapMemo:
 		m.Asset = fuzzyAssetMatch(ctx, keeper, m.Asset)
 		m.DexTargetAddress = externalAssetMatch(keeper.GetVersion(), m.Asset.GetChain(), m.DexTargetAddress)
@@ -295,17 +295,32 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 	if err != nil {
 		return newMsg, err
 	}
-	// MsgAddLiquidity & MsgSwap has a new version of validateBasic
+	// MsgAddLiquidity, MsgSwap, MsgSetAztecAddress & MsgManageMAYAName has a new version of validateBasic
+	version := keeper.GetVersion()
 	switch m := newMsg.(type) {
 	case *MsgAddLiquidity:
 		switch {
-		case keeper.GetVersion().GTE(semver.MustParse("0.63.0")):
-			return newMsg, m.ValidateBasicV63()
+		case version.GTE(semver.MustParse("0.63.0")):
+			return newMsg, m.ValidateBasicV63(version)
 		default:
 			return newMsg, m.ValidateBasic()
 		}
 	case *MsgSwap:
-		return newMsg, m.ValidateBasicV63()
+		return newMsg, m.ValidateBasicV63(version)
+	case *MsgSetAztecAddress:
+		switch {
+		case version.GTE(semver.MustParse("1.108.0")):
+			return newMsg, m.ValidateBasicV108(version)
+		default:
+			return newMsg, m.ValidateBasic()
+		}
+	case *MsgManageMAYAName:
+		switch {
+		case version.GTE(semver.MustParse("1.108.0")):
+			return newMsg, m.ValidateBasicV108(version)
+		default:
+			return newMsg, m.ValidateBasic()
+		}
 	}
 	return newMsg, newMsg.ValidateBasic()
 }

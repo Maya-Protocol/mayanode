@@ -515,7 +515,7 @@ func (ob *OrderBookV1) EndBlock(ctx cosmos.Context, mgr Manager) error {
 			ctx.Logger().Error("fail copy msg", "msg", msg.Tx.String(), "error", err)
 			continue
 		}
-		if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.THORChain) {
+		if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.THORChain, mgr.GetVersion()) {
 			affiliateAmt := common.GetSafeShare(
 				msg.AffiliateBasisPoints,
 				cosmos.NewUint(10000),

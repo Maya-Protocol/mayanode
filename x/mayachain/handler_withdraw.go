@@ -86,7 +86,7 @@ func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdr
 	}
 
 	// If it's a symmetric LP withdrawing from external chain, match the pair address unless it's ragnarok
-	if !msg.Tx.Chain.Equals(common.BASEChain) && msg.WithdrawAddress.IsChain(common.BASEChain) && !msg.Tx.ID.Equals(common.BlankTxID) {
+	if !msg.Tx.Chain.Equals(common.BASEChain) && msg.WithdrawAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) && !msg.Tx.ID.Equals(common.BlankTxID) {
 		// asymmetric LP trying symetric withdraw from external chain
 		if !lp.AssetAddress.Equals(msg.Tx.FromAddress) {
 			return errWithdrawLiquidityMismatchAddr
@@ -201,7 +201,7 @@ func (h WithdrawLiquidityHandler) handleV105(ctx cosmos.Context, msg MsgWithdraw
 	if !assetAmt.IsZero() {
 		coin := common.NewCoin(msg.Asset, assetAmt)
 		// TODO: this might be an issue for single sided/AVAX->ETH, ETH -> AVAX
-		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain) {
+		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain, h.mgr.GetVersion()) {
 			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}

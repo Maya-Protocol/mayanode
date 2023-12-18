@@ -268,7 +268,7 @@ func (h DepositHandler) addSwap(ctx cosmos.Context, msg MsgSwap) {
 func (h DepositHandler) addSwapV65(ctx cosmos.Context, msg MsgSwap) {
 	amt := cosmos.ZeroUint()
 	swapSourceAsset := msg.Tx.Coins[0].Asset
-	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain) {
+	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		amt = common.GetSafeShare(
 			msg.AffiliateBasisPoints,
 			cosmos.NewUint(10000),

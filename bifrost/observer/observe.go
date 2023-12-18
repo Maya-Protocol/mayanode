@@ -359,7 +359,11 @@ func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInI
 	for _, txInItem := range items {
 		var addressesToCheck []string
 		addr := fetchAddr(txInItem.Memo, o.mayachainBridge)
-		if !addr.IsEmpty() && addr.IsChain(common.BNBChain) {
+		version, err := o.mayachainBridge.GetMayachainVersion()
+		if err != nil {
+			o.logger.Error().Err(err).Msgf("fail to get version: err:%s", err)
+		}
+		if !addr.IsEmpty() && addr.IsChain(common.BNBChain, version) {
 			addressesToCheck = append(addressesToCheck, addr.String())
 		}
 		// if it BNB chain let's check the from address as well

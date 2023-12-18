@@ -32,7 +32,7 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	if !msg.BondAddress.IsChain(common.BASEChain) {
+	if !msg.BondAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a BASEChain address: %s", msg.BondAddress.String()))
 	}
 
@@ -268,7 +268,7 @@ func (h BondHandler) validateV96(ctx cosmos.Context, msg MsgBond) error {
 		}
 	}
 
-	if !msg.BondAddress.IsChain(common.BASEChain) {
+	if !msg.BondAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("bonding address is NOT a BASEChain address: %s", msg.BondAddress.String()))
 	}
 

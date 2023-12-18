@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -32,7 +33,7 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
 // ValidateBasicV63 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV63() error {
+func (m *MsgAddLiquidity) ValidateBasicV63(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -65,7 +66,7 @@ func (m *MsgAddLiquidity) ValidateBasicV63() error {
 	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateBasisPoints.GT(cosmos.NewUint(MaxAffiliateFeeBasisPoints)) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
 	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain) {
+	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain, version) {
 		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
 	return nil

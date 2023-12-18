@@ -184,7 +184,7 @@ func (tos *TxOutStorageV95) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, 
 	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
 	// so here convert the legacy address to new format
 	if toi.Chain.Equals(common.BCHChain) {
-		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress)
+		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress, tos.keeper.GetVersion())
 		if err != nil {
 			return fmt.Errorf("fail to convert BCH address to new format: %w", err)
 		}
@@ -249,14 +249,14 @@ func (tos *TxOutStorageV95) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 	if toi.ToAddress.IsEmpty() {
 		return outputs, fmt.Errorf("empty to address, can't send out")
 	}
-	if !toi.ToAddress.IsChain(toi.Chain) {
+	if !toi.ToAddress.IsChain(toi.Chain, tos.keeper.GetVersion()) {
 		return outputs, fmt.Errorf("to address(%s), is not of chain(%s)", toi.ToAddress, toi.Chain)
 	}
 
 	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
 	// so here convert the legacy address to new format
 	if toi.Chain.Equals(common.BCHChain) {
-		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress)
+		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress, tos.keeper.GetVersion())
 		if err != nil {
 			return outputs, fmt.Errorf("fail to convert BCH address to new format: %w", err)
 		}
