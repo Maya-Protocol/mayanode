@@ -35,6 +35,7 @@ Patch version, is backward compatible, usually changes only in bifrost
 - [ ] Some swaps, CACAO -> BTC, BTC -> DASH etc.
 - [ ] Mocknet grow from four nodes -> five nodes, which include keygen, migration
 - [ ] Node can leave
+
 3. Also identify unexpected log / behaviour, and investigate it.
 
 ## Create stagenet & mainnet image
