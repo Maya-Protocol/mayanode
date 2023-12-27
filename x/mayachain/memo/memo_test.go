@@ -2,13 +2,37 @@ package mayachain
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
+	"github.com/cosmos/cosmos-sdk/simapp"
+	"github.com/cosmos/cosmos-sdk/store"
+	"github.com/tendermint/tendermint/libs/log"
 	. "gopkg.in/check.v1"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	capabilitykeeper "github.com/cosmos/cosmos-sdk/x/capability/keeper"
+	capabilitytypes "github.com/cosmos/cosmos-sdk/x/capability/types"
+	paramskeeper "github.com/cosmos/cosmos-sdk/x/params/keeper"
+	paramstypes "github.com/cosmos/cosmos-sdk/x/params/types"
+	stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
+	upgradekeeper "github.com/cosmos/cosmos-sdk/x/upgrade/keeper"
+	ibctransferkeeper "github.com/cosmos/ibc-go/v2/modules/apps/transfer/keeper"
+	ibctransfertypes "github.com/cosmos/ibc-go/v2/modules/apps/transfer/types"
+	ibccoreclienttypes "github.com/cosmos/ibc-go/v2/modules/core/02-client/types"
+	ibcconnectiontypes "github.com/cosmos/ibc-go/v2/modules/core/03-connection/types"
+	ibchost "github.com/cosmos/ibc-go/v2/modules/core/24-host"
+	ibckeeper "github.com/cosmos/ibc-go/v2/modules/core/keeper"
+	tmproto "github.com/tendermint/tendermint/proto/tendermint/types"
+	dbm "github.com/tendermint/tm-db"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	kv1 "gitlab.com/mayachain/mayanode/x/mayachain/keeper/v1"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -18,6 +42,78 @@ type MemoSuite struct{}
 func TestPackage(t *testing.T) { TestingT(t) }
 
 var _ = Suite(&MemoSuite{})
+
+func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
+	keyThorchain := cosmos.NewKVStoreKey(types.StoreKey)
+	types.SetupConfigForTest()
+	keyAcc := cosmos.NewKVStoreKey(authtypes.StoreKey)
+	keyBank := cosmos.NewKVStoreKey(banktypes.StoreKey)
+	keyIBC := cosmos.NewKVStoreKey(ibctransfertypes.StoreKey)
+	keyIBCHost := cosmos.NewKVStoreKey(ibchost.StoreKey)
+	keyCap := cosmos.NewKVStoreKey(capabilitytypes.StoreKey)
+	keyParams := cosmos.NewKVStoreKey(paramstypes.StoreKey)
+	tkeyParams := cosmos.NewTransientStoreKey(paramstypes.TStoreKey)
+	memKeys := sdk.NewMemoryStoreKeys(capabilitytypes.MemStoreKey)
+
+	db := dbm.NewMemDB()
+	ms := store.NewCommitMultiStore(db)
+	ms.MountStoreWithDB(keyAcc, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyParams, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyThorchain, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyBank, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyCap, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyIBCHost, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(keyIBC, cosmos.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(tkeyParams, cosmos.StoreTypeTransient, db)
+	err := ms.LoadLatestVersion()
+	c.Assert(err, IsNil)
+
+	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
+	ctx = ctx.WithBlockHeight(18)
+	legacyCodec := types.MakeTestCodec()
+	marshaler := simapp.MakeTestEncodingConfig().Marshaler
+
+	pk := paramskeeper.NewKeeper(marshaler, legacyCodec, keyParams, tkeyParams)
+	pkt := ibctransfertypes.ParamKeyTable().RegisterParamSet(&ibccoreclienttypes.Params{}).RegisterParamSet(&ibcconnectiontypes.Params{})
+	pk.Subspace(ibctransfertypes.ModuleName).WithKeyTable(pkt)
+	sSIBC, _ := pk.GetSubspace(ibctransfertypes.ModuleName)
+	ak := authkeeper.NewAccountKeeper(marshaler, keyAcc, pk.Subspace(authtypes.ModuleName), authtypes.ProtoBaseAccount, map[string][]string{
+		types.ModuleName:            {authtypes.Minter, authtypes.Burner},
+		ibctransfertypes.ModuleName: {authtypes.Minter, authtypes.Burner},
+		types.AsgardName:            {},
+		types.BondName:              {},
+		types.ReserveName:           {},
+		types.MayaFund:              {},
+	})
+
+	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)
+	ck := capabilitykeeper.NewKeeper(marshaler, keyCap, memKeys[capabilitytypes.MemStoreKey])
+	scopedIBCKeeper := ck.ScopeToModule(ibchost.ModuleName)
+	scopedTransferKeeper := ck.ScopeToModule(ibctransfertypes.ModuleName)
+	ck.Seal()
+	IBCKeeper := ibckeeper.NewKeeper(marshaler, keyIBCHost, sSIBC, stakingkeeper.Keeper{}, upgradekeeper.Keeper{}, scopedIBCKeeper)
+	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedTransferKeeper)
+	ibck.SetParams(ctx, ibctransfertypes.Params{})
+	c.Assert(bk.MintCoins(ctx, types.ModuleName, cosmos.Coins{
+		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
+	}), IsNil)
+	k := kv1.NewKVStore(marshaler, bk, ak, ibck, keyThorchain, types.GetCurrentVersion())
+	err = k.SaveNetworkFee(ctx, common.BNBChain, types.NetworkFee{
+		Chain:              common.BNBChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 37500,
+	})
+	c.Assert(err, IsNil)
+	err = k.SaveNetworkFee(ctx, common.BASEChain, types.NetworkFee{
+		Chain:              common.BASEChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 2_000000,
+	})
+
+	c.Assert(err, IsNil)
+	os.Setenv("NET", "mocknet")
+	return ctx, k
+}
 
 func (s *MemoSuite) SetUpSuite(c *C) {
 	types.SetupConfigForTest()
@@ -406,22 +502,21 @@ func (s *MemoSuite) TestParse(c *C) {
 }
 
 func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
-	ctx := cosmos.Context{}
-
-	memo, err := ParseMemoWithMAYANames(ctx, nil, "withdraw:"+common.BNBAsset.String()+":25:"+common.BNBAsset.String()+":tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll")
+	ctx, k := setupKeeperForTest(c)
+	memo, err := ParseMemoWithMAYANames(ctx, k, "withdraw:"+common.BNBAsset.String()+":25:"+common.BNBAsset.String()+":tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll")
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetAsset().String(), Equals, common.BNBAsset.String())
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(25)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
-	memo, err = ParseMemoWithMAYANames(ctx, nil, "-:"+common.BTCAsset.String()+":9999:"+common.BTCAsset.String()+":bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej")
+	memo, err = ParseMemoWithMAYANames(ctx, k, "-:"+common.BTCAsset.String()+":9999:"+common.BTCAsset.String()+":bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej")
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetAsset().String(), Equals, common.BTCAsset.String())
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(9999)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
-	_, err = ParseMemoWithMAYANames(ctx, nil, "-:"+common.BTCAsset.String()+":10000:"+common.BTCAsset.String()+":wrongaddress")
-	c.Assert(err.Error(), Equals, "address format not supported: wrongaddress")
+	_, err = ParseMemoWithMAYANames(ctx, k, "-:"+common.BTCAsset.String()+":10000:"+common.BTCAsset.String()+":wrongaddress")
+	c.Assert(err.Error(), Equals, "wrongaddress is not recognizable")
 }
 
 func (s *MemoSuite) TestParseAddLiquidityMemoTier(c *C) {
