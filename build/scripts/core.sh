@@ -147,7 +147,8 @@ add_lp() {
   UNITS=$4
   NODE_ADDRESS=$5
 
-  jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
+  if [ "$RUNE_ADDRESS" = "$NODE_ADDRESS" ]; then
+    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
       "cacao_address": $RUNE_ADDRESS,
@@ -160,10 +161,30 @@ add_lp() {
       "pending_tx_Id": "",
       "cacao_deposit_value": "0",
       "asset_deposit_value": "0",
-      "node_bond_address": $NODE_ADDRESS,
+      "node_bond_address": null,
+      "withdraw_counter": "0",
+      "last_withdraw_counter_height": "0",
+      "bonded_nodes": [{"node_address": $RUNE_ADDRESS, "units": $UNITS}]
+    }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  else
+    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
+    {
+      "asset": $ASSET,
+      "cacao_address": $RUNE_ADDRESS,
+      "asset_address": $ASSET_ADDRESS,
+      "last_add_height": "1",
+      "last_withdraw_height": "0",
+      "units": $UNITS,
+      "pending_cacao": "0",
+      "pending_asset": "0",
+      "pending_tx_Id": "",
+      "cacao_deposit_value": "0",
+      "asset_deposit_value": "0",
+      "node_bond_address": null,
       "withdraw_counter": "0",
       "last_withdraw_counter_height": "0"
     }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  fi
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool

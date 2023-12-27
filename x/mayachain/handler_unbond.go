@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/blang/semver"
+	"github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -134,6 +135,8 @@ func (h UnBondHandler) validateV105(ctx cosmos.Context, msg MsgUnBond) error {
 func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return h.handleV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.107.0")):
 		return h.handleV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -145,7 +148,7 @@ func (h UnBondHandler) handle(ctx cosmos.Context, msg MsgUnBond) error {
 	}
 }
 
-func (h UnBondHandler) handleV107(ctx cosmos.Context, msg MsgUnBond) error {
+func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 	na, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.NodeAddress)
 	if err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to get node account(%s)", msg.NodeAddress))
@@ -237,51 +240,41 @@ func (h UnBondHandler) handleV107(ctx cosmos.Context, msg MsgUnBond) error {
 
 	// remove/unbonding bond provider
 	// check that 1) requester is node operator, 2) references
+	var bondProviderAddress types.AccAddress
 	if msg.BondAddress.Equals(na.BondAddress) && !msg.BondProviderAddress.Empty() {
-		// remove bond provider (if bond is now zero)
-		bondAddr, err := na.BondAddress.AccAddress()
-		if err != nil {
-			return ErrInternal(err, "fail to refund bond")
-		}
+		bondProviderAddress = msg.BondProviderAddress
 
-		if bondAddr.Equals(msg.BondProviderAddress) {
-			bp, err := h.mgr.Keeper().GetBondProviders(ctx, from)
-			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", msg.NodeAddress))
-			}
-
-			for _, provider := range bp.Providers {
-				if err := refundBond(ctx, msg.TxIn, provider.BondAddress, common.EmptyAsset, cosmos.ZeroUint(), &na, h.mgr); err != nil {
-					return ErrInternal(err, "fail to unbond")
-				}
-			}
-		} else {
-			// either the asset is empty and we won't take the units into account (take all assets out) or specific asset is withdrawn (some part or all of it)
-			if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Asset, msg.Units, &na, h.mgr); err != nil {
-				return ErrInternal(err, "fail to unbond")
-			}
-
-			// remove bond provider (if bond is now zero)
-			bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
-			if err != nil {
-				return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
-			}
-			provider := bp.Get(msg.BondProviderAddress)
-			providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), na.NodeAddress)
-			if err != nil {
-				return ErrInternal(err, "fail to get bond provider liquidity")
-			}
-			if !provider.IsEmpty() && providerBond.IsZero() {
-				if ok := bp.Remove(msg.BondProviderAddress); ok {
-					if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
-						return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
-					}
-				}
-			}
+		// either the asset is empty and we won't take the units into account (take all assets out) or specific asset is withdrawn (some part or all of it)
+		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Asset, msg.Units, &na, h.mgr); err != nil {
+			return ErrInternal(err, "fail to unbond")
 		}
 	} else {
 		if err := refundBond(ctx, msg.TxIn, from, msg.Asset, msg.Units, &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
+		}
+		bondProviderAddress, err = msg.BondAddress.AccAddress()
+		if err != nil {
+			return ErrInternal(err, "fail to unbond, cannot get msg BondAddress")
+		}
+	}
+
+	if !bondProviderAddress.Empty() {
+		// remove bond provider (if bond is now zero)
+		bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
+		}
+		provider := bp.Get(bondProviderAddress)
+		providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), na.NodeAddress)
+		if err != nil {
+			return ErrInternal(err, "fail to get bond provider liquidity")
+		}
+		if !provider.IsEmpty() && providerBond.IsZero() {
+			if ok := bp.Remove(bondProviderAddress); ok {
+				if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+					return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
+				}
+			}
 		}
 	}
 

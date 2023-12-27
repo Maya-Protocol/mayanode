@@ -211,3 +211,66 @@ func isActionsItemDangling(voter ObservedTxVoter, i int) bool {
 	}
 	return true
 }
+
+// nolint
+type unbondBondProvider struct {
+	bondProviderAddress string
+	nodeAccountAddress  string
+}
+
+func unbondBondProviders(ctx cosmos.Context, mgr *Mgrs, unbondBPAddresses []unbondBondProvider) {
+	for _, unbondAddress := range unbondBPAddresses {
+		nodeAcc, err := cosmos.AccAddressFromBech32(unbondAddress.nodeAccountAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address: %s", unbondAddress.nodeAccountAddress, "error", err)
+		}
+
+		bps, err := mgr.Keeper().GetBondProviders(ctx, nodeAcc)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond providers(%s)", nodeAcc)
+		}
+
+		bpAcc, err := cosmos.AccAddressFromBech32(unbondAddress.bondProviderAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address: %s", unbondAddress.bondProviderAddress, "error", err)
+		}
+
+		provider := bps.Get(bpAcc)
+		providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(bpAcc.String()), nodeAcc)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond provider liquidity: %s", err)
+		}
+		if !provider.IsEmpty() && providerBond.IsZero() {
+			bps.Unbond(bpAcc)
+			if ok := bps.Remove(bpAcc); ok {
+				if err := mgr.Keeper().SetBondProviders(ctx, bps); err != nil {
+					ctx.Logger().Error("fail to save bond providers(%s)", bpAcc, "error", err)
+				}
+			}
+		}
+
+	}
+}
+
+type RefundTxCACAO struct {
+	sendAddress string
+	amount      cosmos.Uint
+}
+
+func refundTxsCACAO(ctx cosmos.Context, mgr *Mgrs, refunds []RefundTxCACAO) {
+	for _, refund := range refunds {
+		if refund.amount.IsZero() {
+			continue
+		}
+
+		acc, err := cosmos.AccAddressFromBech32(refund.sendAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address: %s", refund.sendAddress, "error", err)
+			continue
+		}
+
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, ReserveName, acc, common.NewCoins(common.NewCoin(common.BaseNative, refund.amount))); err != nil {
+			ctx.Logger().Error("fail to send provider reward: %s", refund.sendAddress, "error", err)
+		}
+	}
+}

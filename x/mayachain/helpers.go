@@ -371,6 +371,8 @@ func refundBond(
 ) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return refundBondV108(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.107.0")):
 		return refundBondV107(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -382,7 +384,7 @@ func refundBond(
 	}
 }
 
-func refundBondV107(
+func refundBondV108(
 	ctx cosmos.Context,
 	tx common.Tx,
 	acc cosmos.AccAddress,
@@ -464,6 +466,7 @@ func refundBondV107(
 	}
 
 	if !provider.IsEmpty() && !nodeBond.IsZero() {
+		var totalLPBonded cosmos.Uint
 		lps, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, assets, common.Address(acc.String()))
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider %s, %s", acc, asset))
@@ -481,6 +484,12 @@ func refundBondV107(
 			}
 
 			totalWithdrawnBondInCacao = totalWithdrawnBondInCacao.Add(withdrawnBondInCacao)
+			// get total lp bonded value before unbonding lp
+			totalLPBonded, err = mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
+			if err != nil {
+				return fmt.Errorf("fail to calc lp liquidity bond: %w", err)
+			}
+
 			lp.Unbond(nodeAcc.NodeAddress, withdrawUnits)
 
 			mgr.Keeper().SetLiquidityProvider(ctx, lp)
@@ -498,14 +507,9 @@ func refundBondV107(
 
 		if !totalWithdrawnBondInCacao.IsZero() {
 			// If we are unbonding all of the units, remove the bond provider
-			totalLPBonded, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
-			if err != nil {
-				return fmt.Errorf("fail to calc lp liquidity bond: %w", err)
-			}
 			if totalLPBonded.Equal(totalWithdrawnBondInCacao) {
 				bp.Unbond(provider.BondAddress)
 			}
-
 		}
 
 		// calculate rewards for bond provider and payout

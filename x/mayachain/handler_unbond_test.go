@@ -685,3 +685,215 @@ func (HandlerUnBondSuite) TestBondProviders_Handler(c *C) {
 	c.Check(bp.Has(p2.BondAddress), Equals, true)
 	c.Check(bp.Get(p2.BondAddress).Bonded, Equals, true)
 }
+
+func (HandlerUnBondSuite) TestUnbondMsgs(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	standbyNodeAccount := GetRandomValidatorNode(NodeStandby)
+	nodeAcc, err := standbyNodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+
+	vaultStandby := GetRandomVault()
+	vaultStandby.Type = YggdrasilVault
+	vaultStandby.PubKey = standbyNodeAccount.PubKeySet.Secp256k1
+	txIn := GetRandomTx()
+	txIn.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.NewUint(0)))
+
+	// Set node account
+	err = k.SetNodeAccount(ctx, standbyNodeAccount)
+	c.Assert(err, IsNil)
+
+	// Set bond providers
+	nodeOperatorAcc, err := standbyNodeAccount.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	nodeOperatorBP := NewBondProvider(nodeOperatorAcc)
+	nodeOperatorBP.Bonded = true
+	bpAcc := GetRandomBech32Addr()
+	bp := NewBondProvider(bpAcc)
+	bp.Bonded = true
+	bp2Acc := GetRandomBech32Addr()
+	bp2 := NewBondProvider(bp2Acc)
+	bp2.Bonded = true
+	bp3Acc := GetRandomBech32Addr()
+	bp3 := NewBondProvider(bp3Acc)
+	bp3.Bonded = true
+
+	bps := NewBondProviders(standbyNodeAccount.NodeAddress)
+	bps.Providers = append(bps.Providers, nodeOperatorBP, bp, bp2, bp3)
+	err = k.SetBondProviders(ctx, bps)
+	c.Assert(err, IsNil)
+
+	// Set liquidity providers
+	lps := LiquidityProviders{
+		{
+			Asset:             common.BTCAsset,
+			CacaoAddress:      common.Address(nodeOperatorAcc.String()),
+			AssetAddress:      GetRandomBTCAddress(),
+			Units:             cosmos.NewUint(50 * common.One),
+			CacaoDepositValue: cosmos.NewUint(50 * common.One),
+			AssetDepositValue: cosmos.NewUint(50 * common.One),
+			BondedNodes: []types.LPBondedNode{{
+				NodeAddress: nodeAcc,
+				Units:       cosmos.NewUint(50 * common.One),
+			}},
+		},
+		{
+			Asset:             common.BTCAsset,
+			CacaoAddress:      common.Address(bpAcc.String()),
+			AssetAddress:      GetRandomBTCAddress(),
+			Units:             cosmos.NewUint(50 * common.One),
+			CacaoDepositValue: cosmos.NewUint(50 * common.One),
+			AssetDepositValue: cosmos.NewUint(50 * common.One),
+			BondedNodes: []types.LPBondedNode{{
+				NodeAddress: nodeAcc,
+				Units:       cosmos.NewUint(50 * common.One),
+			}},
+		},
+		{
+			Asset:             common.BTCAsset,
+			CacaoAddress:      common.Address(bp2Acc.String()),
+			AssetAddress:      GetRandomBTCAddress(),
+			Units:             cosmos.NewUint(50 * common.One),
+			CacaoDepositValue: cosmos.NewUint(50 * common.One),
+			AssetDepositValue: cosmos.NewUint(50 * common.One),
+			BondedNodes: []types.LPBondedNode{{
+				NodeAddress: nodeAcc,
+				Units:       cosmos.NewUint(50 * common.One),
+			}},
+		},
+		{
+			Asset:             common.BTCAsset,
+			CacaoAddress:      common.Address(bp3Acc.String()),
+			AssetAddress:      GetRandomBTCAddress(),
+			Units:             cosmos.NewUint(50 * common.One),
+			CacaoDepositValue: cosmos.NewUint(50 * common.One),
+			AssetDepositValue: cosmos.NewUint(50 * common.One),
+			BondedNodes: []types.LPBondedNode{{
+				NodeAddress: nodeAcc,
+				Units:       cosmos.NewUint(50 * common.One),
+			}},
+		},
+	}
+	k.SetLiquidityProviders(ctx, lps)
+
+	// Set pool
+	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	pool.BalanceAsset = cosmos.NewUint(200 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(200 * common.One)
+	pool.LPUnits = cosmos.NewUint(200 * common.One)
+	pool.Status = PoolAvailable
+	err = k.SetPool(ctx, pool)
+	c.Assert(err, IsNil)
+
+	mgr := NewDummyMgrWithKeeper(k)
+	mgr.slasher = BlankSlasherManager{}
+	handler := NewUnBondHandler(mgr)
+
+	type TestUnbond struct {
+		Provider      cosmos.AccAddress
+		Signer        cosmos.AccAddress
+		BondAddress   cosmos.AccAddress
+		EmptyProvider bool
+		InvalidUnbond bool
+		Info          string
+	}
+
+	testVector := []TestUnbond{
+		{
+			Provider:      bpAcc,
+			Signer:        bpAcc,
+			BondAddress:   bpAcc,
+			EmptyProvider: false,
+			InvalidUnbond: false,
+			Info:          "Bond provider unbond himself",
+		},
+		{
+			Provider:      bp2Acc,
+			Signer:        bpAcc,
+			BondAddress:   bpAcc,
+			EmptyProvider: false,
+			InvalidUnbond: true,
+			Info:          "Bond provider unbond bp2",
+		},
+		{
+			Provider:      nil,
+			Signer:        bp2Acc,
+			BondAddress:   bp2Acc,
+			EmptyProvider: true,
+			InvalidUnbond: false,
+			Info:          "Bond provider unbond himself without address",
+		},
+		{
+			Provider:      bp3Acc,
+			Signer:        nodeOperatorAcc,
+			BondAddress:   nodeOperatorAcc,
+			EmptyProvider: false,
+			InvalidUnbond: false,
+			Info:          "Node operator unbond bp3",
+		},
+		{
+			Provider:      nodeOperatorAcc,
+			Signer:        nodeOperatorAcc,
+			BondAddress:   nodeOperatorAcc,
+			EmptyProvider: false,
+			InvalidUnbond: false,
+			Info:          "Node operator unbond himself",
+		},
+	}
+
+	for _, test := range testVector {
+		fmt.Println(test.Info)
+
+		lpBondAcc := common.Address(test.Provider.String())
+		bpAcc := test.Provider
+		if test.EmptyProvider {
+			lpBondAcc = common.Address(test.BondAddress.String())
+			bpAcc = test.BondAddress
+		}
+
+		// 10 units unbond (5 from CACAO and 5 from asset)
+		unbondAmt := cosmos.NewUint(5 * common.One)
+		liquidityBeforeUnbond, err := k.CalcLPLiquidityBond(ctx, lpBondAcc, nodeAcc)
+		c.Assert(err, IsNil)
+		c.Assert(liquidityBeforeUnbond.Equal(cosmos.NewUint(100*common.One)), Equals, true)
+		msg := NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(test.BondAddress.String()), test.Provider, test.Signer, common.BTCAsset, unbondAmt)
+		err = handler.handle(ctx, *msg)
+		c.Assert(err, IsNil)
+		bps, err = k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
+		c.Assert(err, IsNil)
+		bp = bps.Get(bpAcc)
+		c.Assert(bp.Bonded, Equals, true)
+		liquidityAfterUnbond, err := k.CalcLPLiquidityBond(ctx, lpBondAcc, nodeAcc)
+		c.Assert(err, IsNil)
+
+		// If there's not a valid unbond it should be the same, otherwise it should unbond the unbondAmt times 2 (cacao + asset)
+		if test.InvalidUnbond {
+			c.Assert(liquidityAfterUnbond.Equal(liquidityBeforeUnbond), Equals, true)
+		} else {
+			c.Assert(liquidityAfterUnbond.Equal(liquidityBeforeUnbond.Sub(unbondAmt.Mul(cosmos.NewUint(2)))), Equals, true)
+		}
+
+		// All units unbond
+		allUnits, err := k.CalcLPLiquidityBond(ctx, lpBondAcc, nodeAcc)
+		c.Assert(err, IsNil)
+		c.Assert(liquidityBeforeUnbond.Equal(cosmos.NewUint(100*common.One)), Equals, true)
+		msg = NewMsgUnBond(txIn, standbyNodeAccount.NodeAddress, common.Address(test.BondAddress.String()), test.Provider, test.Signer, common.BTCAsset, allUnits)
+		err = handler.handle(ctx, *msg)
+		c.Assert(err, IsNil)
+		bps, err = k.GetBondProviders(ctx, standbyNodeAccount.NodeAddress)
+		c.Assert(err, IsNil)
+		bp = bps.Get(bpAcc)
+		liquidityAfterUnbond, err = k.CalcLPLiquidityBond(ctx, lpBondAcc, nodeAcc)
+		c.Assert(err, IsNil)
+
+		// If there's not a valid unbond it should be the same and still be bonded, otherwise it should unbond all the units and set bonded to false
+		if test.InvalidUnbond {
+			c.Assert(bp.Bonded, Equals, true)
+			c.Assert(liquidityAfterUnbond.Equal(liquidityBeforeUnbond), Equals, true)
+		} else {
+			c.Assert(bp.Bonded, Equals, false)
+			c.Assert(liquidityAfterUnbond.IsZero(), Equals, true)
+		}
+
+	}
+}

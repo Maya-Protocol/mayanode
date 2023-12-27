@@ -50,7 +50,8 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     # sleep 10 # wait for maya to process txin
 
     # bond our liquidity
-    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain deposit 100000000 cacao "bond:$NODE_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
+    SIGNER_ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
+    until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain deposit 100000000 cacao "bond:btc.btc:10000000000:$SIGNER_ADDRESS" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes --gas 'auto' >log && grep -v 'out of gas' log; do
       sleep 5
     done
     sleep 10 # wait for thorchain to commit a block , otherwise it get the wrong sequence number
