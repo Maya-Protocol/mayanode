@@ -287,6 +287,11 @@ require (
 	github.com/cosmos/gogoproto v1.4.1 // indirect
 )
 
+require (
+	github.com/cometbft/cometbft v0.37.2
+	github.com/cosmos/gogoproto v1.4.1 // indirect
+)
+
 replace (
 	github.com/agl/ed25519 => github.com/binance-chain/edwards25519 v0.0.0-20200305024217-f36fc4b53d43
 	github.com/binance-chain/tss-lib => gitlab.com/thorchain/tss/tss-lib v0.1.5
