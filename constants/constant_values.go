@@ -61,6 +61,7 @@ const (
 	MaxSwapsPerBlock
 	MaxSlashRatio
 	MaxSynthPerAssetDepth
+	MaxSynthPerPoolDepth
 	MaxSynthsForSaversYield
 	VirtualMultSynths
 	VirtualMultSynthsBasisPoints
@@ -175,6 +176,7 @@ var nameToString = map[ConstantName]string{
 	VirtualMultSynths:                   "VirtualMultSynths",
 	VirtualMultSynthsBasisPoints:        "VirtualMultSynthsBasisPoints",
 	MaxSynthPerAssetDepth:               "MaxSynthPerAssetDepth",
+	MaxSynthPerPoolDepth:                "MaxSynthPerPoolDepth",
 	MaxSynthsForSaversYield:             "MaxSynthsForSaversYield",
 	MinSlashPointsForBadValidator:       "MinSlashPointsForBadValidator",
 	MaxSlashRatio:                       "MaxSlashRatio",

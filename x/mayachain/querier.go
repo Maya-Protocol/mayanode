@@ -899,7 +899,9 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 
 	synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
+	synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
 	isSaversPool := pool.Asset.IsVaultAsset()
+
 	p := &openapi.Pool{
 		BalanceCacao:        pool.BalanceCacao.String(),
 		BalanceAsset:        pool.BalanceAsset.String(),
@@ -914,6 +916,7 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		PendingInboundAsset: pool.PendingInboundAsset.String(),
 		SaversDepth:         saversDepth.String(),
 		SaversUnits:         saversUnits.String(),
+		SynthMintPaused:     synthMintPausedErr != nil,
 		IsSaversPool:        isSaversPool,
 	}
 
@@ -957,6 +960,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
+		synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
 
 		p := openapi.Pool{
 			BalanceCacao:        pool.BalanceCacao.String(),
@@ -972,6 +976,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			PendingInboundAsset: pool.PendingInboundAsset.String(),
 			SaversDepth:         saversDepth.String(),
 			SaversUnits:         saversUnits.String(),
+			SynthMintPaused:     synthMintPausedErr != nil,
 			IsSaversPool:        isSaversPool,
 		}
 		pools = append(pools, p)
