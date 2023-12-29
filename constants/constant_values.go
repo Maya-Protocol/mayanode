@@ -61,6 +61,7 @@ const (
 	MaxSwapsPerBlock
 	MaxSlashRatio
 	MaxSynthPerAssetDepth
+	MaxSynthsForSaversYield
 	VirtualMultSynths
 	VirtualMultSynthsBasisPoints
 	MinSlashPointsForBadValidator
@@ -174,6 +175,7 @@ var nameToString = map[ConstantName]string{
 	VirtualMultSynths:                   "VirtualMultSynths",
 	VirtualMultSynthsBasisPoints:        "VirtualMultSynthsBasisPoints",
 	MaxSynthPerAssetDepth:               "MaxSynthPerAssetDepth",
+	MaxSynthsForSaversYield:             "MaxSynthsForSaversYield",
 	MinSlashPointsForBadValidator:       "MinSlashPointsForBadValidator",
 	MaxSlashRatio:                       "MaxSlashRatio",
 	FullImpLossProtectionBlocks:         "FullImpLossProtectionBlocks",
@@ -251,6 +253,8 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
+	case ver.GTE(semver.MustParse("1.108.0")):
+		return NewConstantValue108()
 	case ver.GTE(semver.MustParse("1.107.0")):
 		return NewConstantValue107()
 	case ver.GTE(semver.MustParse("1.106.0")):

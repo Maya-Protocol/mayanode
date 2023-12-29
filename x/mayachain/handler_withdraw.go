@@ -99,6 +99,8 @@ func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdr
 func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return h.handleV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
@@ -108,7 +110,7 @@ func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiqu
 	}
 }
 
-func (h WithdrawLiquidityHandler) handleV105(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
+func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
 	if err != nil {
 		return nil, multierror.Append(errFailGetLiquidityProvider, err)
@@ -201,7 +203,7 @@ func (h WithdrawLiquidityHandler) handleV105(ctx cosmos.Context, msg MsgWithdraw
 	if !assetAmt.IsZero() {
 		coin := common.NewCoin(msg.Asset, assetAmt)
 		// TODO: this might be an issue for single sided/AVAX->ETH, ETH -> AVAX
-		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.Chain, h.mgr.GetVersion()) {
+		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.GetChain(), h.mgr.GetVersion()) {
 			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}

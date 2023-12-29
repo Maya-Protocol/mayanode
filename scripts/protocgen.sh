@@ -8,7 +8,7 @@ find . -name "*.pb.go" -delete
 go install github.com/regen-network/cosmos-proto/protoc-gen-gocosmos
 
 # shellcheck disable=SC2038
-find proto/ -path -prune -o -name '*.proto' -printf '%h\n' | sort | uniq |
+find proto/ -path -prune -o -name '*.proto' | sort | uniq |
   while read -r DIR; do
     find "$DIR" -maxdepth 1 -name '*.proto' |
       xargs protoc \

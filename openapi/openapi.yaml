@@ -66,41 +66,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/PoolsResponse"
 
-  # ------------------------------ buckets ------------------------------
-
-  /mayachain/bucket/{asset}:
-    parameters:
-      - $ref: "#/components/parameters/queryHeight"
-      - $ref: "#/components/parameters/asset"
-    get:
-      description: Returns the bucket information for the provided asset.
-      operationId: bucket
-      tags:
-        - Buckets
-      responses:
-        200:
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BucketResponse"
-
-  /mayachain/buckets:
-    parameters:
-      - $ref: "#/components/parameters/queryHeight"
-    get:
-      description: Returns the bucket information for all assets.
-      operationId: buckets
-      tags:
-        - Buckets
-      responses:
-        200:
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BucketsResponse"
-
   # # ------------------------------ liquidity providers ------------------------------
 
   /mayachain/pool/{asset}/liquidity_provider/{address}:
@@ -119,7 +84,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LiquidityProviderResponse"
+                $ref: "#/components/schemas/LiquidityProvidersResponse"
 
   /mayachain/pool/{asset}/liquidity_providers:
     parameters:
@@ -137,6 +102,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LiquidityProviderResponse"
+
+  # # ------------------------------ savers ------------------------------
+
+  /mayachain/pool/{asset}/saver/{address}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/asset"
+      - $ref: "#/components/parameters/address"
+    get:
+      description: Returns the saver position given then savers pool and address.
+      operationId: saver
+      tags:
+        - Savers
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaverResponse"
+
+  /mayachain/pool/{asset}/savers:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/asset"
+    get:
+      description: Returns all savers for the savers pool.
+      operationId: savers
+      tags:
+        - Savers
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaversResponse"
 
   # ------------------------------ transactions ------------------------------
 
@@ -868,6 +870,9 @@ components:
         - synth_supply
         - pending_inbound_cacao
         - pending_inbound_asset
+        - savers_depth
+        - savers_units
+        - is_savers_pool
       properties:
         balance_cacao:
           type: string
@@ -907,28 +912,63 @@ components:
         pending_inbound_asset:
           type: string
           example: "101713319"
+        savers_depth:
+          example: "199998"
+          description: the balance of L1 asset deposited into the Savers Vault
+        savers_units:
+          type: string
+          example: "199998"
+          description: the number of units owned by Savers
+        is_savers_pool:
+          type: boolean
+          example: true
+          description: Returns true if pool is a Savers pool. Savers pools are used for single-sided yield deposits.
 
-    Bucket:
+    LiquidityProviderSummary:
       type: object
       required:
-        - balance_asset
         - asset
-        - LP_units
-        - status
+        - units
+        - pending_rune
+        - pending_asset
+        - rune_deposit_value
+        - asset_deposit_value
       properties:
-        balance_asset:
-          type: string
-          example: "3197744873"
         asset:
           type: string
-          example: "BTC/BTC"
-        LP_units:
+          example: "BNB.BNB"
+        rune_address:
           type: string
-          description: the total pool liquidity provider units
-          example: "14694928607473"
-        status:
+          example: "thor1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        asset_address:
           type: string
-          example: "Available"
+          example: "bnb1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        last_add_height:
+          type: integer
+          format: int64
+          example: 82745
+        last_withdraw_height:
+          type: integer
+          format: int64
+          example: 82745
+        units:
+          type: string
+          example: "0"
+        pending_rune:
+          type: string
+          example: "0"
+        pending_asset:
+          type: string
+          example: "242000000"
+        pending_tx_id:
+          type: string
+          example: "C4C876802xxxxxxxxxxBC408829878446A37011EBBA0C5CAA3DD64A548879CB228"
+        rune_deposit_value:
+          type: string
+          example: "0"
+        asset_deposit_value:
+          type: string
+          example: "0"
 
     LiquidityProvider:
       type: object
@@ -941,6 +981,11 @@ components:
         - asset_deposit_value
         - withdraw_counter
         - bonded_nodes
+        - cacao_redeem_value
+        - asset_redeem_value
+        - luvi_deposit_value
+        - luvi_redeem_value
+        - luvi_growth_pct
       properties:
         asset:
           type: string
@@ -968,7 +1013,7 @@ components:
         pending_asset:
           type: string
           example: "242000000"
-        pending_tx_Id:
+        pending_tx_id:
           type: string
           example: "C4C876802xxxxxxxxxxBC408829878446A37011EBBA0C5CAA3DD64A548879CB228"
         cacao_deposit_value:
@@ -992,6 +1037,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LPBondedNode"
+        cacao_redeem_value:
+          type: string
+          example: "0"
+        asset_redeem_value:
+          type: string
+          example: "0"
+        luvi_deposit_value:
+          type: string
+          example: "0"
+        luvi_redeem_value:
+          type: string
+          example: "0"
+        luvi_growth_pct:
+          type: string
+          example: "0"
 
     LPBondedNode:
       type: object
@@ -1005,6 +1065,43 @@ components:
         units:
           type: string
           example: "1000000000"
+
+    Saver:
+      type: object
+      required:
+        - asset
+        - asset_address
+        - units
+        - asset_deposit_value
+        - asset_redeem_value
+        - growth_pct
+      properties:
+        asset:
+          type: string
+          example: "BNB.BNB"
+        asset_address:
+          type: string
+          example: "bnb1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        last_add_height:
+          type: integer
+          format: int64
+          example: 82745
+        last_withdraw_height:
+          type: integer
+          format: int64
+          example: 82745
+        units:
+          type: string
+          example: "0"
+        asset_deposit_value:
+          type: string
+          example: "0"
+        asset_redeem_value:
+          type: string
+          example: "0"
+        growth_pct:
+          type: string
+          example: "0.02"
 
     Coin:
       type: object
@@ -1527,18 +1624,21 @@ components:
       items:
         $ref: "#/components/schemas/Pool"
 
-    BucketResponse:
-      $ref: "#/components/schemas/Bucket"
-
-    BucketsResponse:
+    LiquidityProvidersResponse:
       type: array
       items:
-        $ref: "#/components/schemas/Bucket"
+        $ref: "#/components/schemas/LiquidityProviderSummary"
 
     LiquidityProviderResponse:
+      $ref: "#/components/schemas/LiquidityProvider"
+
+    SaverResponse:
+      $ref: "#/components/schemas/Saver"
+
+    SaversResponse:
       type: array
       items:
-        $ref: "#/components/schemas/LiquidityProvider"
+        $ref: "#/components/schemas/Saver"
 
     TxResponse:
       type: object
@@ -1743,6 +1843,10 @@ components:
             type: string
             example: "428000"
             description: "The total outbound fee charged to the user for outbound txs in the gas asset of the chain."
+          dust_threshold:
+            type: string
+            example: "10000"
+            description: Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transctions with asset amounts lower than the dust_thresold are ignored.
 
     LastBlockResponse:
       type: array

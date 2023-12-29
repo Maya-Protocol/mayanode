@@ -9,6 +9,8 @@ import (
 func withdraw(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return withdrawV108(ctx, msg, mgr)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return withdrawV105(ctx, msg, mgr)
 	case version.GTE(semver.MustParse("1.102.0")):

@@ -259,8 +259,9 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.GetAccAddress().String(), Equals, addr1.String())
 
 	// unhappy paths
-	_, err = ParseMemoWithMAYANames(ctx, k, "")
+	memo, err = ParseMemoWithMAYANames(ctx, k, "")
 	c.Assert(err, NotNil)
+	c.Assert(memo.IsEmpty(), Equals, true)
 	_, err = ParseMemoWithMAYANames(ctx, k, "bogus")
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithMAYANames(ctx, k, "CREATE") // missing symbol

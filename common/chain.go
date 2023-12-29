@@ -358,6 +358,8 @@ func (c Chain) DefaultCoinbase() float64 {
 		return 6.25
 	case DOGEChain:
 		return 10000
+	case DASHChain:
+		return 1000
 	default:
 		return 0
 	}

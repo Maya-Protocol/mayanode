@@ -119,14 +119,14 @@ func (s *DashSuite) TestFetchTxs(c *C) {
 	txs, err := s.client.FetchTxs(0)
 	c.Assert(err, IsNil)
 	c.Assert(txs.Chain, Equals, common.DASHChain)
-	c.Assert(txs.Count, Equals, "2")
+	c.Assert(txs.Count, Equals, "3")
 	c.Assert(txs.TxArray[0].BlockHeight, Equals, int64(1500000))
 	c.Assert(txs.TxArray[0].Tx, Equals, "257cf06031508e0c98281dce36b8053025b4c940a9babf129ef09055871e4576")
 	c.Assert(txs.TxArray[0].Sender, Equals, "XfzcD6HBSkYzW35Z5yaCnpMkdngp1d1uzA")
 	c.Assert(txs.TxArray[0].To, Equals, "7bhSPoNLn5WYUCMrw7AFqN2dN1gSwffYnC")
 	c.Assert(txs.TxArray[0].Coins.Equals(common.Coins{common.NewCoin(common.DASHAsset, cosmos.NewUint(101483085))}), Equals, true)
 	c.Assert(txs.TxArray[0].Gas.Equals(common.Gas{common.NewCoin(common.DASHAsset, cosmos.NewUint(100000))}), Equals, true)
-	c.Assert(len(txs.TxArray), Equals, 2)
+	c.Assert(len(txs.TxArray), Equals, 3)
 }
 
 func (s *DashSuite) TestGetSender(c *C) {
@@ -195,7 +195,9 @@ func (s *DashSuite) TestGetMemo(c *C) {
 }
 
 func (s *DashSuite) TestIgnoreTx(c *C) {
-	// valid tx that will NOT be ignored
+	var currentHeight int64 = 100
+
+	// tx with LockTime later than current height, so should be ignored
 	tx := btcjson.TxRawResult{
 		Vin: []btcjson.Vin{
 			{
@@ -218,8 +220,64 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 				},
 			},
 		},
+		LockTime: uint32(currentHeight) + 1,
 	}
-	ignored, _ := s.client.ignoreTx(&tx)
+	ignored, _ := s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	// tx with LockTime equal to current height, so should not be ignored
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
+				Vout: 0,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				Value: 0.12345678,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:       "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+					Type:      "nulldata",
+				},
+			},
+		},
+		LockTime: uint32(currentHeight),
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, false)
+
+	// valid tx that will NOT be ignored
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
+				Vout: 0,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				Value: 0.12345678,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:       "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+					Type:      "nulldata",
+				},
+			},
+		},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, false)
 
 	// invalid tx missing Vout
@@ -232,7 +290,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 		},
 		Vout: []btcjson.Vout{},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// invalid tx missing vout[0].Value == no coins
@@ -258,7 +316,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// invalid tx missing vin[0].Txid means coinbase
@@ -284,7 +342,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// invalid tx missing vin
@@ -305,7 +363,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// invalid tx multiple vout[0].Addresses
@@ -334,7 +392,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// invalid tx > 2 vout with coins we only expect 2 max
@@ -378,7 +436,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, true)
 
 	// valid tx == 2 vout with coins, 1 to vault, 1 with change back to user
@@ -414,7 +472,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, false)
 	// memo at first output should not ignore
 	tx = btcjson.TxRawResult{
@@ -449,7 +507,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, false)
 
 	// memo in the middle , should not ignore
@@ -485,7 +543,7 @@ func (s *DashSuite) TestIgnoreTx(c *C) {
 			},
 		},
 	}
-	ignored, _ = s.client.ignoreTx(&tx)
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, false)
 }
 

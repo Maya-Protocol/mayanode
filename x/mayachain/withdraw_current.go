@@ -12,9 +12,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// withdrawV105 all the asset
+// withdrawV108 all the asset
 // it returns runeAmt,assetAmount,protectionRuneAmt,units, lastWithdraw,err
-func withdrawV105(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+func withdrawV108(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	if err := validateWithdrawV105(ctx, mgr.Keeper(), msg); err != nil {
 		ctx.Logger().Error("msg withdraw fail validation", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
@@ -186,7 +186,7 @@ func withdrawV105(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 	}
 
 	// Create a pool event if THORNode have no rune or assets
-	if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() {
+	if (pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero()) && !pool.Asset.IsVaultAsset() {
 		poolEvt := NewEventPool(pool.Asset, PoolStaged)
 		if err := mgr.EventMgr().EmitEvent(ctx, poolEvt); nil != err {
 			ctx.Logger().Error("fail to emit pool event", "error", err)
@@ -248,17 +248,6 @@ func validateWithdrawV105(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithd
 	}
 
 	return nil
-}
-
-func calculateVaultWithdrawV1(vaultUnits, assetAmt, lpUnits, withdrawBasisPoints cosmos.Uint) (cosmos.Uint, cosmos.Uint, cosmos.Uint) {
-	if vaultUnits.IsZero() || lpUnits.IsZero() || assetAmt.IsZero() || withdrawBasisPoints.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint()
-	}
-
-	unitsToClaim := common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(MaxWithdrawBasisPoints), lpUnits)
-	unitAfter := common.SafeSub(lpUnits, unitsToClaim)
-	withdrawAsset := common.GetSafeShare(unitsToClaim, vaultUnits, assetAmt)
-	return cosmos.ZeroUint(), withdrawAsset, unitAfter
 }
 
 func calculateWithdrawV102(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {

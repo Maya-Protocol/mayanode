@@ -49,8 +49,13 @@ def get_share(part, total, alloc):
     """
     if total == 0 or part == 0:
         return 0
-    getcontext().prec = 18
-    return round_bankers(Decimal(alloc) / (Decimal(total) / Decimal(part)), 0.5000001)
+    getcontext().prec = 23
+    aD = Decimal(alloc)
+    tD = Decimal(total)
+    pD = Decimal(part)
+    den = Decimal(tD/pD)
+    result = Decimal(aD/den)
+    return round_bankers(result, 0.5)
 
 
 def get_diff(current, previous):
