@@ -3,7 +3,6 @@ package types
 import (
 	"fmt"
 
-	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -32,8 +31,8 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
-// ValidateBasicV63 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV63(version semver.Version) error {
+// ValidateBasicV108 runs stateless checks on the message
+func (m *MsgAddLiquidity) ValidateBasicV108() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -54,9 +53,6 @@ func (m *MsgAddLiquidity) ValidateBasicV63(version semver.Version) error {
 	if len(m.Tx.Coins) > 2 {
 		return cosmos.ErrUnknownRequest("not expecting more than two coins in adding liquidity")
 	}
-	if m.CacaoAmount.IsZero() && m.AssetAmount.IsZero() {
-		return cosmos.ErrUnknownRequest("rune and asset amounts cannot both be empty")
-	}
 	if m.CacaoAddress.IsEmpty() && m.AssetAddress.IsEmpty() {
 		return cosmos.ErrUnknownRequest("rune address and asset address cannot be empty")
 	}
@@ -65,9 +61,6 @@ func (m *MsgAddLiquidity) ValidateBasicV63(version semver.Version) error {
 	}
 	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateBasisPoints.GT(cosmos.NewUint(MaxAffiliateFeeBasisPoints)) {
 		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
-	}
-	if !m.AffiliateAddress.IsEmpty() && !m.AffiliateAddress.IsChain(common.BASEChain, version) {
-		return cosmos.ErrUnknownRequest("affiliate address must be a THOR address")
 	}
 	return nil
 }

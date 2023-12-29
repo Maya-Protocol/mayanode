@@ -371,6 +371,8 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newNetworkMgrV108(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.102.0")):
 		return newNetworkMgrV102(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -408,6 +410,8 @@ func GetObserverManager(version semver.Version) (ObserverManager, error) {
 // GetPoolManager return an implementation of PoolManager
 func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newPoolMgrV108(keeper), nil
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newPoolMgrV95(keeper), nil
 	default:

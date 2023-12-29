@@ -149,7 +149,10 @@ func quoteReverseFuzzyAsset(ctx cosmos.Context, mgr *Mgrs, asset common.Asset) (
 	// get all other assets
 	assets := []string{}
 	for _, p := range pools {
-		if p.IsAvailable() && !p.IsEmpty() && !p.Asset.Equals(asset) {
+		if p.IsAvailable() && !p.IsEmpty() && !p.Asset.IsVaultAsset() &&
+			!p.Asset.Equals(asset) &&
+			p.Asset.Chain.Equals(asset.Chain) && p.Asset.Ticker.Equals(asset.Ticker) {
+
 			assets = append(assets, p.Asset.String())
 		}
 	}
@@ -462,7 +465,6 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	if sendMemo {
 		res.Memo = wrapString(memoString)
 	}
-
 	return json.MarshalIndent(res, "", "  ")
 }
 

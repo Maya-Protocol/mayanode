@@ -468,7 +468,7 @@ class MayachainState:
         if pool.asset_balance == 0 or pool.cacao_balance == 0:
             return self.cacao_fee
         multiplier_bps = self._calc_outbound_fee_multiplier()
-        chain_fee = get_share(multiplier_bps, 10_000, chain_fee)
+        chain_fee = get_share(chain_fee, 10_000, multiplier_bps)
         if chain == "GAIA":
             chain_fee = int(chain_fee / 100) * 100
         if chain == "KUJI":
@@ -478,8 +478,8 @@ class MayachainState:
     def get_asset_fee(self, chain):
         if chain in self.network_fees:
             multiplier_bps = self._calc_outbound_fee_multiplier()
-            asset_fee = get_share(multiplier_bps, 10_000,
-                                  self.network_fees[chain])
+            asset_fee = get_share(self.network_fees[chain], 10_000,
+                                  multiplier_bps)
             if chain == "GAIA":
                 asset_fee = int(asset_fee / 100) * 100
             if chain == "KUJI":
@@ -1644,7 +1644,7 @@ class MayachainState:
 
         """
         liquidity_fee = float((x**2) * Y) / float((x + X) ** 2)
-        return round_bankers(liquidity_fee, 0.9999)
+        return round_bankers(liquidity_fee, 0.992533)
 
     def _calc_swap_slip(self, X, x):
         """

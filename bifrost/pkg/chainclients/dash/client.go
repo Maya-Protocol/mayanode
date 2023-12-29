@@ -41,7 +41,6 @@ import (
 
 const (
 	MaximumConfirmation   = 99999999
-	DefaultCoinbaseValue  = 1000
 	MaxAsgardAddresses    = 100
 	EstimateAverageTxSize = 451 // assuming 2 vins and 3 vouts (2 standard, 1 memo)
 )
@@ -512,7 +511,7 @@ func (c *Client) isValidUTXO(hexPubKey string) bool {
 }
 
 func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64) (txInItem types.TxInItem, err error) {
-	if shouldIgnore, ignoreReason := c.ignoreTx(tx); shouldIgnore {
+	if shouldIgnore, ignoreReason := c.ignoreTx(tx, height); shouldIgnore {
 		c.logger.Debug().Int64("height", height).Str("tx", tx.Txid).Msg("ignore tx not matching format, " + ignoreReason)
 		return
 	}
@@ -600,7 +599,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 		if txInItem.Coins.IsEmpty() {
 			continue
 		}
-		if txInItem.Coins[0].Amount.LT(cosmos.NewUint(minSpendableUTXOAmountSats)) {
+		if txInItem.Coins[0].Amount.LT(cosmos.NewUint(c.chain.DustThreshold().Uint64())) {
 			continue
 		}
 		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
@@ -633,7 +632,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 // Rules to ignore a tx are:
 // - count vouts > 4
 // - count vouts with coins (value) > 2
-func (c *Client) ignoreTx(tx *btcjson.TxRawResult) (shouldIngore bool, ignoreReason string) {
+func (c *Client) ignoreTx(tx *btcjson.TxRawResult, height int64) (shouldIngore bool, ignoreReason string) {
 	if len(tx.Vin) == 0 {
 		return true, "0 vins"
 	}
@@ -643,9 +642,13 @@ func (c *Client) ignoreTx(tx *btcjson.TxRawResult) (shouldIngore bool, ignoreRea
 	if len(tx.Vout) > 4 {
 		return true, "more than 4 vouts"
 	}
-	if tx.LockTime > 0 {
+
+	// LockTime <= current height doesn't affect spendability,
+	// and most wallets for users doing Memoless Savers deposits automatically set LockTime to the current height.
+	if tx.LockTime > uint32(height) {
 		return true, "locktime has been set"
 	}
+
 	if tx.Vin[0].Txid == "" {
 		return true, "missing txid"
 	}
@@ -871,7 +874,7 @@ func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (in
 		c.logger.Err(err).Msgf("fail to get coinbase value")
 	}
 	if totalFeeAndSubsidy == 0 {
-		cbValue, err := dashutil.NewAmount(DefaultCoinbaseValue)
+		cbValue, err := dashutil.NewAmount(c.chain.DefaultCoinbase())
 		if err != nil {
 			return 0, fmt.Errorf("fail to get default coinbase value: %w", err)
 		}

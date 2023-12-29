@@ -1,7 +1,6 @@
 package types
 
 import (
-	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -91,13 +90,17 @@ func (MsgAddLiquiditySuite) TestMsgAddLiquidity(c *C) {
 			"",
 		)
 		m := NewMsgAddLiquidity(tx, item.asset, item.r, item.amt, item.runeAddr, item.assetAddr, common.NoAddress, cosmos.ZeroUint(), item.signer, 1)
-		c.Assert(m.ValidateBasicV63(semver.Version{}), NotNil, Commentf("%d) %s\n", i, m))
+		c.Assert(m.ValidateBasicV108(), NotNil, Commentf("%d) %s\n", i, m))
 	}
 	// If affiliate fee basis point is more than 1000 , the message should be rejected
 	m1 := NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.NewUint(1024), GetRandomBech32Addr(), 1)
-	c.Assert(m1.ValidateBasicV63(semver.Version{}), NotNil)
+	c.Assert(m1.ValidateBasicV108(), NotNil)
 
-	// check that we can have zero asset and zero rune amounts
+	// check that we can't have zero asset and zero rune amounts in v63
 	m1 = NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.ZeroUint(), cosmos.ZeroUint(), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.ZeroUint(), GetRandomBech32Addr(), 1)
-	c.Assert(m1.ValidateBasicV63(semver.Version{}), NotNil)
+	c.Assert(m1.ValidateBasicV63(), NotNil)
+
+	// check that we can have zero asset and zero rune amounts in v108
+	m1 = NewMsgAddLiquidity(tx, common.BNBAsset, cosmos.ZeroUint(), cosmos.ZeroUint(), GetRandomBaseAddress(), GetRandomBNBAddress(), GetRandomBaseAddress(), cosmos.ZeroUint(), GetRandomBech32Addr(), 1)
+	c.Assert(m1.ValidateBasicV108(), IsNil)
 }

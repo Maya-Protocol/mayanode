@@ -52,6 +52,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return h.validateV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.validateV96(ctx, msg)
 	default:
@@ -59,8 +61,8 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity) error {
-	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
+func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidity) error {
+	if err := msg.ValidateBasicV108(); err != nil {
 		ctx.Logger().Error(err.Error())
 		return errAddLiquidityFailValidation
 	}
@@ -69,8 +71,8 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		if !msg.Asset.GetLayer1Asset().IsGasAsset() {
 			return fmt.Errorf("asset must be a gas asset for the layer1 protocol")
 		}
-		if !msg.AssetAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
-			return fmt.Errorf("asset address must be a thor address")
+		if !msg.AssetAddress.IsChain(msg.Asset.GetLayer1Asset().GetChain(), h.mgr.GetVersion()) {
+			return fmt.Errorf("asset address must be layer1 chain")
 		}
 		if !msg.CacaoAmount.IsZero() {
 			return fmt.Errorf("cannot deposit rune into a vault")
@@ -219,6 +221,8 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return h.handleV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
 		return h.handleV96(ctx, msg)
 	default:
@@ -226,7 +230,7 @@ func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) err
 	}
 }
 
-func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
+func (h AddLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
 	// check if we need to swap before adding asset
 	if h.needsSwap(msg) {
 		return h.swapV93(ctx, msg)
@@ -239,7 +243,17 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 
 	if pool.IsEmpty() {
 		ctx.Logger().Info("pool doesn't exist yet, creating a new one...", "symbol", msg.Asset.String(), "creator", msg.CacaoAddress)
+
 		pool.Asset = msg.Asset
+
+		defaultPoolStatus := PoolAvailable.String()
+		// only set the pool to default pool status if not for gas asset on the chain
+		if !pool.Asset.Equals(pool.Asset.GetChain().GetGasAsset()) &&
+			!pool.Asset.IsVaultAsset() {
+			defaultPoolStatus = h.mgr.GetConstants().GetStringValue(constants.DefaultPoolStatus)
+		}
+		pool.Status = GetPoolStatus(defaultPoolStatus)
+
 		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			return ErrInternal(err, "fail to save pool to key value store")
 		}
@@ -309,26 +323,29 @@ func (h AddLiquidityHandler) handleV96(ctx cosmos.Context, msg MsgAddLiquidity) 
 	if err != nil {
 		return err
 	}
+	affiliateRuneAddress := common.NoAddress
+	affiliateAssetAddress := common.NoAddress
+	if msg.AffiliateAddress.IsChain(common.THORChain, h.mgr.GetVersion()) {
+		affiliateRuneAddress = msg.AffiliateAddress
+	} else {
+		affiliateAssetAddress = msg.AffiliateAddress
+	}
 
 	err = h.addLiquidity(
 		ctx,
 		msg.Asset,
 		affiliateRune,
 		affiliateAsset,
-		msg.AffiliateAddress,
-		common.NoAddress,
+		affiliateRuneAddress,
+		affiliateAssetAddress,
 		msg.Tx,
-		stage,
+		false,
 		h.mgr.GetConstants(),
 		msg.LiquidityAuctionTier,
 	)
 	if err != nil {
-		// we swallow this error so we don't trigger a refund, when we've
-		// already successfully added liquidity for the user. If we were to
-		// refund here, funds could be leaked from the network. In order, to
-		// error here, we would need to revert the user addLiquidity
-		// function first (TODO).
 		ctx.Logger().Error("fail to add liquidity for affiliate", "address", msg.AffiliateAddress, "error", err)
+		return err
 	}
 	return nil
 }
@@ -345,7 +362,7 @@ func (h AddLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgAddLiquidity) er
 	if strings.Contains(fmt.Sprintf("%s%s", msg.Asset, msg.AffiliateAddress), ":") {
 		return fmt.Errorf("illegal character")
 	}
-	memo := fmt.Sprintf("+:%s::%s:%d", msg.Asset, msg.AffiliateAddress, msg.AffiliateBasisPoints)
+	memo := fmt.Sprintf("+:%s::%s:%d", msg.Asset, msg.AffiliateAddress, msg.AffiliateBasisPoints.Uint64())
 	msg.Tx.Memo = memo
 	swapMsg := NewMsgSwap(msg.Tx, msg.Asset, common.NoopAddress, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, msg.Signer)
 
@@ -456,6 +473,8 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 ) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.108.0")):
+		return h.addLiquidityV108(ctx, asset, addCacaoAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.addLiquidityV105(ctx, asset, addCacaoAmount, addAssetAmount, runeAddr, assetAddr, tx, stage, constAccessor, tier)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -465,7 +484,7 @@ func (h AddLiquidityHandler) addLiquidity(ctx cosmos.Context,
 	}
 }
 
-func (h AddLiquidityHandler) addLiquidityV105(ctx cosmos.Context,
+func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 	asset common.Asset,
 	addCacaoAmount, addAssetAmount cosmos.Uint,
 	runeAddr, assetAddr common.Address,
@@ -485,16 +504,6 @@ func (h AddLiquidityHandler) addLiquidityV105(ctx cosmos.Context,
 	}
 	synthSupply := h.mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	originalUnits := pool.CalcUnits(h.mgr.GetVersion(), synthSupply)
-
-	// if THORNode have no balance, set the default pool status
-	if originalUnits.IsZero() {
-		defaultPoolStatus := PoolAvailable.String()
-		// if the pools is for gas asset on the chain, automatically enable it
-		if !pool.Asset.Equals(pool.Asset.GetChain().GetGasAsset()) && !isLiquidityAuction(ctx, h.mgr.Keeper()) {
-			defaultPoolStatus = constAccessor.GetStringValue(constants.DefaultPoolStatus)
-		}
-		pool.Status = GetPoolStatus(defaultPoolStatus)
-	}
 
 	fetchAddr := runeAddr
 	if fetchAddr.IsEmpty() {
@@ -532,7 +541,11 @@ func (h AddLiquidityHandler) addLiquidityV105(ctx cosmos.Context,
 		}
 	}
 
-	if !assetAddr.IsEmpty() && !su.AssetAddress.Equals(assetAddr) && !asset.IsVaultAsset() {
+	if asset.IsVaultAsset() {
+		if su.AssetAddress.IsEmpty() || !su.AssetAddress.IsChain(asset.GetLayer1Asset().GetChain(), h.mgr.GetVersion()) {
+			return errAddLiquidityMismatchAddr
+		}
+	} else if !assetAddr.IsEmpty() && !su.AssetAddress.Equals(assetAddr) {
 		// mismatch of asset addresses from what is known to the address
 		// given. Refund it.
 		return errAddLiquidityMismatchAddr

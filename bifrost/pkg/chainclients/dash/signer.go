@@ -33,10 +33,9 @@ import (
 const (
 	EstimatedDashGasRate = 8
 	// MinUTXOConfirmation UTXO that has less confirmation then this will not be spent , unless it is yggdrasil
-	MinUTXOConfirmation        = 1
-	defaultMaxDASHFeeRate      = btcutil.SatoshiPerBitcoin * 10
-	maxUTXOsToSpend            = 15
-	minSpendableUTXOAmountSats = 10000 // If UTXO is less than this , it will not observed , and will not spend it either
+	MinUTXOConfirmation   = 1
+	defaultMaxDASHFeeRate = btcutil.SatoshiPerBitcoin * 10
+	maxUTXOsToSpend       = 15
 )
 
 func getDASHPrivateKey(key cryptotypes.PrivKey) (*btcec.PrivateKey, error) {

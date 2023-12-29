@@ -17,6 +17,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/query"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -186,10 +187,10 @@ func (s *QuerierSuite) TestVaultss(c *C) {
 	c.Assert(err, NotNil)
 }
 
-func (s *QuerierSuite) TestBucket(c *C) {
+func (s *QuerierSuite) TestSaverPools(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	querier := NewQuerier(mgr, s.kb)
-	path := []string{"buckets"}
+	path := []string{"pools"}
 
 	poolBNB := NewPool()
 	poolBNB.Asset = common.BNBAsset.GetSyntheticAsset()
@@ -199,16 +200,23 @@ func (s *QuerierSuite) TestBucket(c *C) {
 	poolBTC.Asset = common.BTCAsset
 	poolBTC.LPUnits = cosmos.NewUint(1000)
 
+	poolETH := NewPool()
+	poolETH.Asset = common.ETHAsset.GetSyntheticAsset()
+	poolETH.LPUnits = cosmos.NewUint(100)
+
 	err := mgr.Keeper().SetPool(ctx, poolBNB)
 	c.Assert(err, IsNil)
 
 	err = mgr.Keeper().SetPool(ctx, poolBTC)
 	c.Assert(err, IsNil)
 
+	err = mgr.Keeper().SetPool(ctx, poolETH)
+	c.Assert(err, IsNil)
+
 	res, err := querier(ctx, path, abci.RequestQuery{})
 	c.Assert(err, IsNil)
 
-	var out Pools
+	var out []openapi.Pool
 	err = json.Unmarshal(res, &out)
 	c.Assert(err, IsNil)
 	c.Assert(len(out), Equals, 1)
@@ -323,6 +331,29 @@ func (s *QuerierSuite) TestQueryLiquidityProviders(c *C) {
 	c.Assert(err, IsNil)
 	var lps LiquidityProviders
 	c.Assert(json.Unmarshal(result, &lps), IsNil)
+	c.Assert(lps, HasLen, 1)
+
+	req = abci.RequestQuery{
+		Data:   nil,
+		Path:   query.QuerySavers.Key,
+		Height: s.ctx.BlockHeight(),
+		Prove:  false,
+	}
+
+	s.k.SetLiquidityProvider(s.ctx, LiquidityProvider{
+		Asset:              common.BNBAsset.GetSyntheticAsset(),
+		CacaoAddress:       GetRandomBNBAddress(),
+		AssetAddress:       GetRandomBaseAddress(),
+		LastAddHeight:      1024,
+		LastWithdrawHeight: 0,
+		Units:              cosmos.NewUint(10),
+	})
+
+	// Query Savers from SaversPool
+	result, err = s.querier(s.ctx, []string{query.QuerySavers.Key, "BNB.BNB"}, req)
+	c.Assert(err, IsNil)
+	var savers LiquidityProviders
+	c.Assert(json.Unmarshal(result, &savers), IsNil)
 	c.Assert(lps, HasLen, 1)
 }
 

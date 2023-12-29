@@ -31,6 +31,7 @@ func init() {
 		MaxOutboundFeeMultiplierBasisPoints: 20_000,
 		MinOutboundFeeMultiplierBasisPoints: 15_000,
 		SlipFeeAddedBasisPoints:             10,
+		MaxSynthPerAssetDepth:               3300,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

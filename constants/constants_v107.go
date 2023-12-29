@@ -52,7 +52,7 @@ func NewConstantValue107() *ConstantVals {
 			MaxSlashRatio:                       25,                  // max percentage a node can have its bond slashed before being banned.
 			VirtualMultSynths:                   2,                   // pool depth multiplier for synthetic swaps
 			VirtualMultSynthsBasisPoints:        10_000,              // pool depth multiplier for synthetic swaps (in basis points)
-			MaxSynthPerAssetDepth:               3300,                // percentage (in basis points) of how many synths are allowed relative to asset depth of the related pool
+			MaxSynthPerAssetDepth:               2500,                // percentage (in basis points) of how many synths are allowed relative to asset depth of the related pool
 			MinSlashPointsForBadValidator:       100,                 // The minimum slash point
 			FullImpLossProtectionBlocks:         2_160_000,           // number of blocks before a liquidity provider gets 100% impermanent loss protection times one  (150 days)
 			FullImpLossProtectionBlocksTimes4:   6_480_000,           // number of blocks before a liquidity provider gets 100% impermanent loss protection times four (450 days)
@@ -84,11 +84,11 @@ func NewConstantValue107() *ConstantVals {
 			InflationFormulaMulValue:            4000,                // Value for multiplying the dynamic inflation formula (40.00%)
 			InflationFormulaSumValue:            100,                 // Value for adding the dynamic inflation formula (1.00%)
 			POLMaxNetworkDeposit:                0,                   // Maximum amount of cacao deposited into the pools
-			POLMaxPoolMovement:                  100,                 // Maximum amount of cacao to enter/exit a pool per iteration. This is in basis points of the pool cacao depth
+			POLMaxPoolMovement:                  0,                   // Maximum amount of cacao to enter/exit a pool per iteration. This is in basis points of the pool cacao depth
 			POLSynthUtilization:                 0,                   // target synth utilization for POL (basis points)
 			POLBuffer:                           0,                   // buffer around the POL synth utilization (basis points added to/subtracted from POLSynthUtilization basis points)
 			RagnarokProcessNumOfLPPerIteration:  200,                 // the number of LP to be processed per iteration during ragnarok pool
-			SynthYieldBasisPoints:               5000,                // amount of the yield the capital earns the synth holder receives
+			SynthYieldBasisPoints:               6000,                // amount of the yield the capital earns the synth holder receives
 			SynthYieldCycle:                     0,                   // number of blocks when the network pays out rewards to yield bearing synths
 			MinimumL1OutboundFeeUSD:             1,                   // Minimum fee in USD to charge for LP swap, default to $0.01 , nodes need to vote it to a larger value
 			MinimumPoolLiquidityFee:             0,                   // Minimum liquidity fee made by the pool,active pool fail to meet this within a PoolCycle will be demoted
@@ -99,6 +99,7 @@ func NewConstantValue107() *ConstantVals {
 			MinOutboundFeeMultiplierBasisPoints: 15_000,              // Minimum multiplier applied to base outbound fee charged to user, in basis points
 			SlipFeeAddedBasisPoints:             0,                   // Default slip fee for swap
 			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
+			MaxSynthsForSaversYield:             1500,                // Maximum perc of synths that can be used for savers yield
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

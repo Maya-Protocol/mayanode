@@ -31,18 +31,14 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryPool(ctx, path[1:], req, mgr)
 		case q.QueryPools.Key:
 			return queryPools(ctx, req, mgr)
-		case q.QueryBucket.Key:
-			return queryBucket(ctx, path[1:], req, mgr)
-		case q.QueryBuckets.Key:
-			return queryBuckets(ctx, req, mgr)
-		case q.QueryBucketLiquidityProviders.Key:
-			return queryLiquidityProviders(ctx, path[1:], req, mgr)
-		case q.QueryBucketLiquidityProvider.Key:
-			return queryLiquidityProvider(ctx, path[1:], req, mgr)
+		case q.QuerySavers.Key:
+			return queryLiquidityProviders(ctx, path[1:], req, mgr, true)
+		case q.QuerySaver.Key:
+			return queryLiquidityProvider(ctx, path[1:], req, mgr, true)
 		case q.QueryLiquidityProviders.Key:
-			return queryLiquidityProviders(ctx, path[1:], req, mgr)
+			return queryLiquidityProviders(ctx, path[1:], req, mgr, false)
 		case q.QueryLiquidityProvider.Key:
-			return queryLiquidityProvider(ctx, path[1:], req, mgr)
+			return queryLiquidityProvider(ctx, path[1:], req, mgr, false)
 		case q.QueryTxVoter.Key:
 			return queryTxVoters(ctx, path[1:], req, mgr)
 		case q.QueryTx.Key:
@@ -530,6 +526,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 			GasRateUnits:         wrapString(chain.GetGasUnits()),
 			OutboundTxSize:       wrapString(cosmos.NewUint(networkFeeInfo.TransactionSize).String()),
 			OutboundFee:          wrapString(outboundFee.String()),
+			DustThreshold:        wrapString(chain.DustThreshold().String()),
 		}
 
 		resp = append(resp, addr)
@@ -777,26 +774,55 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	return res, nil
 }
 
-// queryLiquidityProviders
-func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+// isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
+func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("asset not provided")
 	}
-	path[0] = strings.Replace(path[0], "_", "/", 1)
+	if isSavers {
+		path[0] = strings.Replace(path[0], ".", "/", 1)
+	}
 	asset, err := common.NewAsset(path[0])
 	if err != nil {
 		ctx.Logger().Error("fail to get parse asset", "error", err)
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
+	if isSavers && !asset.IsVaultAsset() {
+		return nil, fmt.Errorf("invalid request: requested pool is not a SaversPool")
+	} else if !isSavers && asset.IsVaultAsset() {
+		return nil, fmt.Errorf("invalid request: requested pool is a SaversPool")
+	}
+
+	poolAsset := asset
+	if isSavers {
+		poolAsset = asset.GetSyntheticAsset()
+	}
+
+	pool, err := mgr.Keeper().GetPool(ctx, poolAsset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "error", err)
+		return nil, fmt.Errorf("fail to get pool: %w", err)
+	}
+
 	var lps LiquidityProviders
+	var savers []QuerySaver
 	iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, asset)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
 		var lp LiquidityProvider
 		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
-		lps = append(lps, lp)
+		if !isSavers {
+			lps = append(lps, lp)
+		} else {
+			savers = append(savers, NewQuerySaver(lp, pool))
+		}
 	}
-	res, err := json.MarshalIndent(lps, "", "	")
+	var res []byte
+	if !isSavers {
+		res, err = json.MarshalIndent(lps, "", "	")
+	} else {
+		res, err = json.MarshalIndent(savers, "", "	")
+	}
 	if err != nil {
 		ctx.Logger().Error("fail to marshal liquidity providers to json", "error", err)
 		return nil, fmt.Errorf("fail to marshal liquidity providers to json: %w", err)
@@ -804,17 +830,25 @@ func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.Request
 	return res, nil
 }
 
-// queryLiquidityProvider
-func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+// isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
+func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
 	if len(path) < 2 {
 		return nil, errors.New("asset/lp not provided")
 	}
-	path[0] = strings.Replace(path[0], "_", "/", 1)
+	if isSavers {
+		path[0] = strings.Replace(path[0], ".", "/", 1)
+	}
 	asset, err := common.NewAsset(path[0])
 	if err != nil {
 		ctx.Logger().Error("fail to get parse asset", "error", err)
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
+	if isSavers && !asset.IsVaultAsset() {
+		return nil, fmt.Errorf("invalid request: requested pool is not a SaversPool")
+	} else if !isSavers && asset.IsVaultAsset() {
+		return nil, fmt.Errorf("invalid request: requested pool is a SaversPool")
+	}
+
 	addr, err := common.NewAddress(path[1])
 	if err != nil {
 		ctx.Logger().Error("fail to get parse address", "error", err)
@@ -829,78 +863,6 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 	if err != nil {
 		ctx.Logger().Error("fail to marshal liquidity provider to json", "error", err)
 		return nil, fmt.Errorf("fail to marshal liquidity provider to json: %w", err)
-	}
-	return res, nil
-}
-
-func queryBuckets(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	buckets := make([]openapi.Bucket, 0)
-	iterator := mgr.Keeper().GetPoolIterator(ctx)
-	defer iterator.Close()
-	for ; iterator.Valid(); iterator.Next() {
-		var bucket Pool
-		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &bucket); err != nil {
-			return nil, fmt.Errorf("fail to unmarshal bucket: %w", err)
-		}
-		// ignore bucket if no liquidity provider units
-		if bucket.LPUnits.IsZero() {
-			continue
-		}
-
-		if !bucket.Asset.IsVaultAsset() {
-			continue
-		}
-
-		p := openapi.Bucket{
-			BalanceAsset: bucket.BalanceAsset.String(),
-			Asset:        bucket.Asset.String(),
-			LPUnits:      bucket.LPUnits.String(),
-			Status:       bucket.Status.String(),
-		}
-		buckets = append(buckets, p)
-	}
-	res, err := json.MarshalIndent(buckets, "", "	")
-	if err != nil {
-		return nil, fmt.Errorf("could not marshal buckets result to json: %w", err)
-	}
-	return res, nil
-}
-
-// nolint: unparam
-func queryBucket(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	if len(path) == 0 {
-		return nil, errors.New("asset not provided")
-	}
-	path[0] = strings.Replace(path[0], "_", "/", 1)
-	asset, err := common.NewAsset(path[0])
-	if err != nil {
-		ctx.Logger().Error("fail to parse asset", "error", err)
-		return nil, fmt.Errorf("could not parse asset: %w", err)
-	}
-
-	if !asset.IsVaultAsset() {
-		return nil, fmt.Errorf("given asset is a pool asset: %s", asset)
-	}
-
-	bucket, err := mgr.Keeper().GetPool(ctx, asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get bucket", "error", err)
-		return nil, fmt.Errorf("could not get bucket: %w", err)
-	}
-	if bucket.IsEmpty() {
-		return nil, fmt.Errorf("bucket: %s doesn't exist", path[0])
-	}
-
-	b := openapi.Bucket{
-		BalanceAsset: bucket.BalanceAsset.String(),
-		Asset:        bucket.Asset.String(),
-		LPUnits:      bucket.LPUnits.String(),
-		Status:       bucket.Status.String(),
-	}
-
-	res, err := json.MarshalIndent(b, "", "	")
-	if err != nil {
-		return nil, fmt.Errorf("could not marshal result to JSON: %w", err)
 	}
 	return res, nil
 }
@@ -924,9 +886,20 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	if pool.IsEmpty() {
 		return nil, fmt.Errorf("pool: %s doesn't exist", path[0])
 	}
+
+	// Get Savers Vault for this L1 pool if it's a gas asset
+	saversAsset := pool.Asset.GetSyntheticAsset()
+	saversPool, err := mgr.Keeper().GetPool(ctx, saversAsset)
+	if err != nil {
+		return nil, fmt.Errorf("fail to unmarshal savers vault: %w", err)
+	}
+
+	saversDepth := saversPool.BalanceAsset
+	saversUnits := saversPool.LPUnits
+
 	synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
-
+	isSaversPool := pool.Asset.IsVaultAsset()
 	p := &openapi.Pool{
 		BalanceCacao:        pool.BalanceCacao.String(),
 		BalanceAsset:        pool.BalanceAsset.String(),
@@ -939,6 +912,9 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		SynthSupply:         synthSupply.String(),
 		PendingInboundCacao: pool.PendingInboundCacao.String(),
 		PendingInboundAsset: pool.PendingInboundAsset.String(),
+		SaversDepth:         saversDepth.String(),
+		SaversUnits:         saversUnits.String(),
+		IsSaversPool:        isSaversPool,
 	}
 
 	res, err := json.MarshalIndent(p, "", "	")
@@ -961,9 +937,23 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			continue
 		}
 
+		// Ignore synth asset pool (savers). Info will be on the L1 pool
 		if pool.Asset.IsVaultAsset() {
 			continue
 		}
+		// Savers pools are the synthetic gas asset
+		isSaversPool := pool.Asset.IsVaultAsset()
+		isSaversPool = isSaversPool && pool.Asset.GetLayer1Asset().IsGasAsset()
+
+		// Get Savers Vault
+		saversAsset := pool.Asset.GetSyntheticAsset()
+		saversPool, err := mgr.Keeper().GetPool(ctx, saversAsset)
+		if err != nil {
+			return nil, fmt.Errorf("fail to unmarshal savers vault: %w", err)
+		}
+
+		saversDepth := saversPool.BalanceAsset
+		saversUnits := saversPool.LPUnits
 
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
@@ -980,6 +970,9 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			SynthSupply:         synthSupply.String(),
 			PendingInboundCacao: pool.PendingInboundCacao.String(),
 			PendingInboundAsset: pool.PendingInboundAsset.String(),
+			SaversDepth:         saversDepth.String(),
+			SaversUnits:         saversUnits.String(),
+			IsSaversPool:        isSaversPool,
 		}
 		pools = append(pools, p)
 	}

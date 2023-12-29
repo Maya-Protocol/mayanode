@@ -13,11 +13,11 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-type WithdrawSuiteV105 struct{}
+type WithdrawSuiteV108 struct{}
 
-var _ = Suite(&WithdrawSuiteV105{})
+var _ = Suite(&WithdrawSuiteV108{})
 
-type WithdrawTestKeeperV105 struct {
+type WithdrawTestKeeperV108 struct {
 	keeper.KVStoreDummy
 	store       map[string]interface{}
 	networkFees map[common.Chain]NetworkFee
@@ -27,8 +27,8 @@ type WithdrawTestKeeperV105 struct {
 }
 
 // this one has an extra liquidity provider already set
-func getWithdrawTestKeeper2(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) *WithdrawTestKeeperV105 {
-	store := NewWithdrawTestKeeperV105(k)
+func getWithdrawTestKeeper2(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) *WithdrawTestKeeperV108 {
+	store := NewWithdrawTestKeeperV108(k)
 	pool := Pool{
 		BalanceCacao: cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -54,8 +54,8 @@ func getWithdrawTestKeeper2(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddre
 	return store
 }
 
-func NewWithdrawTestKeeperV105(keeper keeper.Keeper) *WithdrawTestKeeperV105 {
-	return &WithdrawTestKeeperV105{
+func NewWithdrawTestKeeperV108(keeper keeper.Keeper) *WithdrawTestKeeperV108 {
+	return &WithdrawTestKeeperV108{
 		keeper:      keeper,
 		store:       make(map[string]interface{}),
 		networkFees: make(map[common.Chain]NetworkFee),
@@ -63,11 +63,11 @@ func NewWithdrawTestKeeperV105(keeper keeper.Keeper) *WithdrawTestKeeperV105 {
 	}
 }
 
-func (k *WithdrawTestKeeperV105) PoolExist(ctx cosmos.Context, asset common.Asset) bool {
+func (k *WithdrawTestKeeperV108) PoolExist(ctx cosmos.Context, asset common.Asset) bool {
 	return !asset.Equals(common.Asset{Chain: common.BNBChain, Symbol: "NOTEXIST", Ticker: "NOTEXIST"})
 }
 
-func (k *WithdrawTestKeeperV105) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
+func (k *WithdrawTestKeeperV108) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
 	if asset.Equals(common.Asset{Chain: common.BNBChain, Symbol: "NOTEXIST", Ticker: "NOTEXIST"}) {
 		return types.Pool{}, nil
 	}
@@ -85,16 +85,16 @@ func (k *WithdrawTestKeeperV105) GetPool(ctx cosmos.Context, asset common.Asset)
 	}, nil
 }
 
-func (k *WithdrawTestKeeperV105) SetPool(ctx cosmos.Context, ps Pool) error {
+func (k *WithdrawTestKeeperV108) SetPool(ctx cosmos.Context, ps Pool) error {
 	k.store[ps.Asset.String()] = ps
 	return nil
 }
 
-func (k *WithdrawTestKeeperV105) GetGas(ctx cosmos.Context, asset common.Asset) ([]cosmos.Uint, error) {
+func (k *WithdrawTestKeeperV108) GetGas(ctx cosmos.Context, asset common.Asset) ([]cosmos.Uint, error) {
 	return []cosmos.Uint{cosmos.NewUint(37500), cosmos.NewUint(30000)}, nil
 }
 
-func (k *WithdrawTestKeeperV105) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
+func (k *WithdrawTestKeeperV108) GetLiquidityProvider(ctx cosmos.Context, asset common.Asset, addr common.Address) (LiquidityProvider, error) {
 	if asset.Equals(common.Asset{Chain: common.BNBChain, Symbol: "NOTEXISTSTICKER", Ticker: "NOTEXISTSTICKER"}) {
 		return types.LiquidityProvider{}, errors.New("you asked for it")
 	}
@@ -107,58 +107,41 @@ func (k *WithdrawTestKeeperV105) GetLiquidityProvider(ctx cosmos.Context, asset 
 	return k.keeper.GetLiquidityProvider(ctx, asset, addr)
 }
 
-func (k *WithdrawTestKeeperV105) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
+func (k *WithdrawTestKeeperV108) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
 	return k.networkFees[chain], nil
 }
 
-func (k *WithdrawTestKeeperV105) SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkFee NetworkFee) error {
+func (k *WithdrawTestKeeperV108) SaveNetworkFee(ctx cosmos.Context, chain common.Chain, networkFee NetworkFee) error {
 	k.networkFees[chain] = networkFee
 	return nil
 }
 
-func (k *WithdrawTestKeeperV105) SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) {
+func (k *WithdrawTestKeeperV108) SetLiquidityProvider(ctx cosmos.Context, lp LiquidityProvider) {
 	k.keeper.SetLiquidityProvider(ctx, lp)
 }
 
-func (k *WithdrawTestKeeperV105) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error {
+func (k *WithdrawTestKeeperV108) SetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address, tier int64) error {
 	return k.keeper.SetLiquidityAuctionTier(ctx, addr, tier)
 }
 
-func (k *WithdrawTestKeeperV105) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
+func (k *WithdrawTestKeeperV108) GetLiquidityAuctionTier(ctx cosmos.Context, addr common.Address) (int64, error) {
 	return k.keeper.GetLiquidityAuctionTier(ctx, addr)
 }
 
-func (k *WithdrawTestKeeperV105) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+func (k *WithdrawTestKeeperV108) GetMimir(ctx cosmos.Context, key string) (int64, error) {
 	return k.keeper.GetMimir(ctx, key)
 }
 
-func (k *WithdrawTestKeeperV105) SetMimir(ctx cosmos.Context, key string, value int64) {
+func (k *WithdrawTestKeeperV108) SetMimir(ctx cosmos.Context, key string, value int64) {
 	k.keeper.SetMimir(ctx, key, value)
 }
 
-func (s *WithdrawSuiteV105) SetUpSuite(c *C) {
+func (s *WithdrawSuiteV108) SetUpSuite(c *C) {
 	SetupConfigForTest()
 }
 
-func areLpsEqualAssert(c *C, lp1 types.LiquidityProvider, lp2 types.LiquidityProvider) {
-	c.Assert(lp1.Asset, Equals, lp2.Asset)
-	c.Assert(lp1.AssetAddress, Equals, lp2.AssetAddress)
-	c.Assert(lp1.AssetDepositValue, Equals, lp2.AssetDepositValue)
-	c.Assert(lp1.LastAddHeight, Equals, lp2.LastAddHeight)
-	c.Assert(lp1.LastWithdrawCounterHeight, Equals, lp2.LastWithdrawCounterHeight)
-	c.Assert(lp1.LastWithdrawHeight, Equals, lp2.LastWithdrawHeight)
-	c.Assert(lp1.NodeBondAddress.Equals(lp2.NodeBondAddress), Equals, true)
-	c.Assert(lp1.PendingAsset, Equals, lp2.PendingAsset)
-	c.Assert(lp1.PendingCacao, Equals, lp2.PendingCacao)
-	c.Assert(lp1.PendingTxID, Equals, lp2.PendingTxID)
-	c.Assert(lp1.CacaoAddress, Equals, lp2.CacaoAddress)
-	c.Assert(lp1.CacaoDepositValue, Equals, lp2.CacaoDepositValue)
-	c.Assert(lp1.Units, Equals, lp2.Units)
-	c.Assert(lp1.WithdrawCounter, Equals, lp2.WithdrawCounter)
-}
-
 // TestValidateWithdraw is to test validateWithdraw function
-func (s WithdrawSuiteV105) TestValidateWithdraw(c *C) {
+func (s WithdrawSuiteV108) TestValidateWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress, err := common.NewAddress("bnb1g0xakzh03tpa54khxyvheeu92hwzypkdce77rm")
 	if err != nil {
@@ -278,7 +261,7 @@ func (s WithdrawSuiteV105) TestValidateWithdraw(c *C) {
 
 	for _, item := range inputs {
 		ctx, _ := setupKeeperForTest(c)
-		ps := &WithdrawTestKeeperV105{
+		ps := &WithdrawTestKeeperV108{
 			lp: item.lp,
 		}
 		c.Logf("name:%s", item.name)
@@ -292,7 +275,7 @@ func (s WithdrawSuiteV105) TestValidateWithdraw(c *C) {
 	}
 }
 
-func (s WithdrawSuiteV105) TestCalculateUnsake(c *C) {
+func (s WithdrawSuiteV108) TestCalculateUnsake(c *C) {
 	inputs := []struct {
 		name                  string
 		poolUnit              cosmos.Uint
@@ -409,12 +392,12 @@ func (s WithdrawSuiteV105) TestCalculateUnsake(c *C) {
 	}
 }
 
-func (WithdrawSuiteV105) TestWithdraw(c *C) {
+func (WithdrawSuiteV108) TestWithdraw(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBaseAddress()
-	ps := NewWithdrawTestKeeperV105(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV105(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
+	ps := NewWithdrawTestKeeperV108(mgr.Keeper())
+	ps2 := getWithdrawTestKeeperV108(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -560,7 +543,7 @@ func (WithdrawSuiteV105) TestWithdraw(c *C) {
 			TransactionSize:    1,
 			TransactionFeeRate: bnbSingleTxFee.Uint64(),
 		}), IsNil)
-		r, asset, _, _, _, err := withdrawV105(ctx, tc.msg, mgr)
+		r, asset, _, _, _, err := withdrawV108(ctx, tc.msg, mgr)
 		if tc.expectedError != nil {
 			c.Assert(err, NotNil)
 			c.Check(err.Error(), Equals, tc.expectedError.Error())
@@ -574,7 +557,7 @@ func (WithdrawSuiteV105) TestWithdraw(c *C) {
 	}
 }
 
-func (WithdrawSuiteV105) TestWithdrawAsym(c *C) {
+func (WithdrawSuiteV108) TestWithdrawAsym(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBaseAddress()
 
@@ -624,7 +607,7 @@ func (WithdrawSuiteV105) TestWithdrawAsym(c *C) {
 			TransactionSize:    1,
 			TransactionFeeRate: bnbSingleTxFee.Uint64(),
 		}), IsNil)
-		r, asset, _, _, _, err := withdrawV105(ctx, tc.msg, mgr)
+		r, asset, _, _, _, err := withdrawV108(ctx, tc.msg, mgr)
 		if tc.expectedError != nil {
 			c.Assert(err, NotNil)
 			c.Check(err.Error(), Equals, tc.expectedError.Error())
@@ -638,7 +621,7 @@ func (WithdrawSuiteV105) TestWithdrawAsym(c *C) {
 	}
 }
 
-func (WithdrawSuiteV105) TestWithdrawPendingCacaoOrAsset(c *C) {
+func (WithdrawSuiteV108) TestWithdrawPendingCacaoOrAsset(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeActive).NodeAddress
 	ctx, mgr := setupManagerForTest(c)
 	pool := Pool{
@@ -669,7 +652,7 @@ func (WithdrawSuiteV105) TestWithdrawPendingCacaoOrAsset(c *C) {
 		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV105(ctx, msg, mgr)
+	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV108(ctx, msg, mgr)
 	c.Assert(err, IsNil)
 	c.Assert(runeAmt.Equal(cosmos.NewUint(1024)), Equals, true)
 	c.Assert(assetAmt.IsZero(), Equals, true)
@@ -696,7 +679,7 @@ func (WithdrawSuiteV105) TestWithdrawPendingCacaoOrAsset(c *C) {
 		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, _, unitsLeft, gas, err = withdrawV105(ctx, msg1, mgr)
+	runeAmt, assetAmt, _, unitsLeft, gas, err = withdrawV108(ctx, msg1, mgr)
 	c.Assert(err, IsNil)
 	c.Assert(assetAmt.Equal(cosmos.NewUint(1024)), Equals, true)
 	c.Assert(runeAmt.IsZero(), Equals, true)
@@ -704,7 +687,7 @@ func (WithdrawSuiteV105) TestWithdrawPendingCacaoOrAsset(c *C) {
 	c.Assert(gas.IsZero(), Equals, true)
 }
 
-func (s *WithdrawSuiteV105) TestWithdrawWithImpermanentLossProtection(c *C) {
+func (s *WithdrawSuiteV108) TestWithdrawWithImpermanentLossProtection(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeActive).NodeAddress
 	ctx, mgr := setupManagerForTest(c)
 	pool := Pool{
@@ -761,7 +744,7 @@ func (s *WithdrawSuiteV105) TestWithdrawWithImpermanentLossProtection(c *C) {
 	p.BalanceAsset = p.BalanceAsset.Add(cosmos.NewUint(common.One))
 	mgr.Keeper().SetMimir(ctx, fmt.Sprintf("ilp-%s", p.Asset), 1)
 	c.Assert(mgr.Keeper().SetPool(ctx, p), IsNil)
-	cacaoAmt, assetAmt, protectionCacaoAmt, unitsClaimed, gas, err := withdrawV105(newctx, msg2, mgr)
+	cacaoAmt, assetAmt, protectionCacaoAmt, unitsClaimed, gas, err := withdrawV108(newctx, msg2, mgr)
 	c.Assert(err, IsNil)
 	p, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
@@ -772,7 +755,7 @@ func (s *WithdrawSuiteV105) TestWithdrawWithImpermanentLossProtection(c *C) {
 	c.Assert(protectionCacaoAmt.Equal(cosmos.NewUint(113088)), Equals, true, Commentf("%d", protectionCacaoAmt.Uint64()))
 }
 
-func (s *WithdrawSuiteV105) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals(c *C) {
+func (s *WithdrawSuiteV108) TestWithdrawPendingLiquidityShouldRoundToPoolDecimals(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeActive).NodeAddress
 	ctx, mgr := setupManagerForTest(c)
 	pool := Pool{
@@ -809,7 +792,7 @@ func (s *WithdrawSuiteV105) TestWithdrawPendingLiquidityShouldRoundToPoolDecimal
 		WithdrawalAsset: common.BNBAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, protectoinRuneAmt, unitsClaimed, _, err := withdrawV105(newctx, msg2, mgr)
+	runeAmt, assetAmt, protectoinRuneAmt, unitsClaimed, _, err := withdrawV108(newctx, msg2, mgr)
 	c.Assert(err, IsNil)
 	c.Assert(assetAmt.Equal(cosmos.NewUint(339448125500)), Equals, true, Commentf("%d", assetAmt.Uint64()))
 	c.Assert(runeAmt.IsZero(), Equals, true)
@@ -817,8 +800,8 @@ func (s *WithdrawSuiteV105) TestWithdrawPendingLiquidityShouldRoundToPoolDecimal
 	c.Assert(unitsClaimed.IsZero(), Equals, true)
 }
 
-func getWithdrawTestKeeperV105(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) keeper.Keeper {
-	store := NewWithdrawTestKeeperV105(k)
+func getWithdrawTestKeeperV108(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) keeper.Keeper {
+	store := NewWithdrawTestKeeperV108(k)
 	pool := Pool{
 		BalanceCacao: cosmos.NewUint(100 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -850,7 +833,7 @@ func getWithdrawTestKeeperV105(c *C, ctx cosmos.Context, k keeper.Keeper, runeAd
 	return store
 }
 
-func (WithdrawSuiteV105) TestCalcImpLossV105(c *C) {
+func (WithdrawSuiteV108) TestCalcImpLossV108(c *C) {
 	testCases := []struct {
 		name                 string
 		pool                 Pool
@@ -1033,7 +1016,7 @@ func (WithdrawSuiteV105) TestCalcImpLossV105(c *C) {
 	}
 }
 
-func (s WithdrawSuiteV105) TestAssetToWithdrawV105(c *C) {
+func (s WithdrawSuiteV108) TestAssetToWithdrawV108(c *C) {
 	msg := MsgWithdrawLiquidity{
 		Asset:           common.BTCAsset,
 		WithdrawalAsset: common.BTCAsset,
@@ -1059,7 +1042,7 @@ func (s WithdrawSuiteV105) TestAssetToWithdrawV105(c *C) {
 	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
 }
 
-func (WithdrawSuiteV105) TestcheckWithdrawLimit(c *C) {
+func (WithdrawSuiteV108) TestcheckWithdrawLimit(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
@@ -1204,7 +1187,7 @@ func (WithdrawSuiteV105) TestcheckWithdrawLimit(c *C) {
 	}
 	for _, tc := range testCases {
 		c.Logf("name:%s", tc.name)
-		mgr.K = getWithdrawTestKeeperV105(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
+		mgr.K = getWithdrawTestKeeperV108(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
 
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)
@@ -1232,7 +1215,7 @@ func (WithdrawSuiteV105) TestcheckWithdrawLimit(c *C) {
 	}
 }
 
-func (s WithdrawSuiteV105) TestAssetToWithdrawV89(c *C) {
+func (s WithdrawSuiteV108) TestAssetToWithdrawV89(c *C) {
 	msg := MsgWithdrawLiquidity{
 		Asset:           common.BTCAsset,
 		WithdrawalAsset: common.BTCAsset,
@@ -1258,7 +1241,7 @@ func (s WithdrawSuiteV105) TestAssetToWithdrawV89(c *C) {
 	c.Assert(asset.Equals(common.BTCAsset), Equals, true)
 }
 
-func (WithdrawSuiteV105) TestWithdrawSynth(c *C) {
+func (WithdrawSuiteV108) TestWithdrawSynth(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeActive).NodeAddress
 	ctx, mgr := setupManagerForTest(c)
 	asset := common.BTCAsset.GetSyntheticAsset()
@@ -1295,7 +1278,7 @@ func (WithdrawSuiteV105) TestWithdrawSynth(c *C) {
 		WithdrawalAsset: common.EmptyAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV105(ctx, msg, mgr)
+	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV108(ctx, msg, mgr)
 	c.Assert(err, IsNil)
 	c.Check(assetAmt.Uint64(), Equals, uint64(25*common.One), Commentf("%d", assetAmt.Uint64()))
 	c.Check(runeAmt.IsZero(), Equals, true)
@@ -1309,7 +1292,7 @@ func (WithdrawSuiteV105) TestWithdrawSynth(c *C) {
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(150*common.One), Commentf("%d", pool.LPUnits.Uint64())) // LP units did decreased
 }
 
-func (WithdrawSuiteV105) TestWithdrawSynthSingleLP(c *C) {
+func (WithdrawSuiteV108) TestWithdrawSynthSingleLP(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeActive).NodeAddress
 	ctx, mgr := setupManagerForTest(c)
 	asset := common.BTCAsset.GetSyntheticAsset()
@@ -1346,7 +1329,7 @@ func (WithdrawSuiteV105) TestWithdrawSynthSingleLP(c *C) {
 		WithdrawalAsset: common.EmptyAsset,
 		Signer:          accountAddr,
 	}
-	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV105(ctx, msg, mgr)
+	runeAmt, assetAmt, _, unitsLeft, gas, err := withdrawV108(ctx, msg, mgr)
 	c.Assert(err, IsNil)
 	c.Check(assetAmt.Uint64(), Equals, coin.Amount.Uint64(), Commentf("%d", assetAmt.Uint64()))
 	c.Check(runeAmt.IsZero(), Equals, true)
