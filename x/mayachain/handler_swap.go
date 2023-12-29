@@ -70,16 +70,22 @@ func (h SwapHandler) validateV108(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	if target.IsSyntheticAsset() {
+		if target.GetLayer1Asset().IsNative() {
+			return errors.New("minting a synthetic of a native coin is not allowed")
+		}
+
 		// the following  only applicable for chaosnet
 		totalLiquidityRUNE, err := h.getTotalLiquidityRUNE(ctx)
 		if err != nil {
 			return ErrInternal(err, "fail to get total liquidity RUNE")
 		}
 
+		var sourceAsset common.Asset
 		// total liquidity RUNE after current add liquidity
 		if len(msg.Tx.Coins) > 0 {
 			// calculate rune value on incoming swap, and add to total liquidity.
 			coin := msg.Tx.Coins[0]
+			sourceAsset = coin.Asset
 			runeVal := coin.Amount
 			if !coin.Asset.IsBase() {
 				pool, err := h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
@@ -114,7 +120,9 @@ func (h SwapHandler) validateV108(ctx cosmos.Context, msg MsgSwap) error {
 		if err != nil {
 			return ErrInternal(err, "fail to get security bond RUNE")
 		}
-		if totalLiquidityRUNE.GT(securityBond) {
+		// If source and target are synthetic assets there is no net liquidity gain (RUNE is just moved from pool A to pool B),
+		// so skip this check
+		if totalLiquidityRUNE.GT(securityBond) && !sourceAsset.IsSyntheticAsset() {
 			ctx.Logger().Info("total liquidity RUNE is more than effective security bond", "liquidity rune", totalLiquidityRUNE, "effective security bond", securityBond)
 			return errAddLiquidityRUNEMoreThanBond
 		}
