@@ -1,20 +1,19 @@
 # How to add a new chain
 
-On a high level, this is how BASEChain interact with external chains
+On a high level, this is how MAYAChain interact with external chains
 
 ![images/newchain.png](images/newchain.png)
 
-For those chains that using cosmos sdk, and has IBC enabled, should be able to integrate with BASEChain using IBC, at the moment, IBC is not enabled on BASEChain yet.
+For those chains that using cosmos sdk, and has IBC enabled, should be able to integrate with MAYAChain using IBC, at the moment, IBC is not enabled on MAYAChain yet.
 
-In order to add a new chain to BASEChain, there are a few changes you will need to make.
+In order to add a new chain to MAYAChain, there are a few changes you will need to make.
 
-- Thornode changes
+- MAYANode changes
 - Bifrost changes
 - Node launcher changes
-- Smoke test changes ([heimdall](https://gitlab.com/thorchain/heimdall))
 - xchainjs changes
 
-Note: At the moment, BASEChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/mayanode/-/issues/972)
+Note: At the moment, MAYAChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/mayanode/-/issues/972)
 
 ## MAYAnode changes
 
@@ -44,7 +43,7 @@ Node launcher is the repository used to launch MAYAChain node, [https://gitlab.c
 
 ## Bifrost changes
 
-Bifrost is a key component in BASEChain, it is a bridge between BASEChain and external chains
+Bifrost is a key component in MAYAChain, it is a bridge between MAYAChain and external chains
 
 1. First, create a new folder under bifrost\pkg\chainclients
 1. Implement interface `ChainClient` interface, refer to [here](../bifrost/pkg/chainclients/chainclient.go)
