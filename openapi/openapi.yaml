@@ -873,7 +873,6 @@ components:
         - savers_depth
         - savers_units
         - synth_mint_paused
-        - is_savers_pool
       properties:
         balance_cacao:
           type: string
@@ -924,10 +923,6 @@ components:
           type: boolean
           example: true
           description: whether additional synths cannot be minted
-        is_savers_pool:
-          type: boolean
-          example: true
-          description: Returns true if pool is a Savers pool. Savers pools are used for single-sided yield deposits.
 
     LiquidityProviderSummary:
       type: object
