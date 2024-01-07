@@ -900,7 +900,6 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
 	synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
-	isSaversPool := pool.Asset.IsVaultAsset()
 
 	p := &openapi.Pool{
 		BalanceCacao:        pool.BalanceCacao.String(),
@@ -917,7 +916,6 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		SaversDepth:         saversDepth.String(),
 		SaversUnits:         saversUnits.String(),
 		SynthMintPaused:     synthMintPausedErr != nil,
-		IsSaversPool:        isSaversPool,
 	}
 
 	res, err := json.MarshalIndent(p, "", "	")
@@ -944,9 +942,6 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 		if pool.Asset.IsVaultAsset() {
 			continue
 		}
-		// Savers pools are the synthetic gas asset
-		isSaversPool := pool.Asset.IsVaultAsset()
-		isSaversPool = isSaversPool && pool.Asset.GetLayer1Asset().IsGasAsset()
 
 		// Get Savers Vault
 		saversAsset := pool.Asset.GetSyntheticAsset()
@@ -977,7 +972,6 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			SaversDepth:         saversDepth.String(),
 			SaversUnits:         saversUnits.String(),
 			SynthMintPaused:     synthMintPausedErr != nil,
-			IsSaversPool:        isSaversPool,
 		}
 		pools = append(pools, p)
 	}
