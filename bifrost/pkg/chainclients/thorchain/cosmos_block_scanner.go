@@ -240,8 +240,14 @@ func (c *CosmosBlockScanner) updateFee(height int64) error {
 		return errors.New("suggested gas fee was zero")
 	}
 
+	// Check if UpdateThorFeeBlocks mimir value is present
+	updateBlocks, err := c.bridge.GetMimir("UpdateThorFeeBlocks")
+	if err != nil || updateBlocks <= 0 {
+		updateBlocks = FeeUpdatePeriodBlocks
+	}
+
 	// post the gas fee over every cache period when we have a full gas cache or when gas fee is different from last one
-	if !fee.Equal(c.lastFee) {
+	if height%updateBlocks == 0 || !fee.Equal(c.lastFee) {
 		// NOTE: We post the fee to the network instead of the transaction rate, and set the
 		// transaction size 1 to ensure the MaxGas in the generated TxOut contains the
 		// correct fee.
