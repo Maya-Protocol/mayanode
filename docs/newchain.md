@@ -27,11 +27,6 @@ There are some changes need to be made in MAYANode, detail as following
 | common/gas.go                                | func UpdateGasPrice(tx Tx, asset Asset, units []cosmos.Uint) []cosmos.Uint | add logic in regards to how to update gas                                                                              |
 | common/asset.go                              | define an asset                                                            | like https://gitlab.com/mayachain/mayanode/-/blob/develop/common/asset.go#L22                                          |
 | common/pubkey.go                             | func (pubKey PubKey) GetAddress(chain Chain) (Address, error)              | add logic to get address from a pubic key                                                                              |
-| build/docker/components/newchain.yml         |                                                                            | docker composer file to run the chain client , run it in regtest mode , so as the client will be used for mocknet test |
-| build/docker/components/validator.yml        |                                                                            | Update the files according to run chain client in docker composer, used it for test purpose                            |
-| build/docker/components/validator.linux.yml  |                                                                            |                                                                                                                        |
-| build/docker/components/standalone.base.yml  |                                                                            |                                                                                                                        |
-| build/docker/components/standalone.linux.yml |                                                                            |                                                                                                                        |
 
 ## Node launcher changes
 
