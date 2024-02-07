@@ -413,7 +413,7 @@ services:
   # ------------------------------ thorchain ------------------------------
 
   thorchain:
-    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.123.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.126.0
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:

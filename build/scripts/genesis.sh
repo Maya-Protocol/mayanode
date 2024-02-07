@@ -7,7 +7,7 @@ set -o pipefail
 if [ "$NET" = "mocknet" ] || [ "$NET" = "testnet" ] || [ "$NET" = "stagenet" ]; then
   echo "Loading unsafe init for mocknet and testnet..."
   . "$(dirname "$0")/core-unsafe.sh"
-  . "$(dirname "$0")/testnet/state.sh"
+  . "$(dirname "$0")/mock/state.sh"
 fi
 
 NODES="${NODES:=1}"
