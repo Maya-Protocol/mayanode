@@ -221,6 +221,8 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return h.handleV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return h.handleV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -230,7 +232,7 @@ func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) err
 	}
 }
 
-func (h AddLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
+func (h AddLiquidityHandler) handleV109(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
 	// check if we need to swap before adding asset
 	if h.needsSwap(msg) {
 		return h.swapV93(ctx, msg)
@@ -325,7 +327,7 @@ func (h AddLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgAddLiquidity)
 	}
 	affiliateRuneAddress := common.NoAddress
 	affiliateAssetAddress := common.NoAddress
-	if msg.AffiliateAddress.IsChain(common.THORChain, h.mgr.GetVersion()) {
+	if msg.AffiliateAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
 		affiliateRuneAddress = msg.AffiliateAddress
 	} else {
 		affiliateAssetAddress = msg.AffiliateAddress
