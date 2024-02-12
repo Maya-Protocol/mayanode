@@ -84,7 +84,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LiquidityProvidersResponse"
+                $ref: "#/components/schemas/LiquidityProviderResponse"
 
   /mayachain/pool/{asset}/liquidity_providers:
     parameters:
@@ -101,7 +101,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LiquidityProviderResponse"
+                $ref: "#/components/schemas/LiquidityProvidersResponse"
 
   # # ------------------------------ savers ------------------------------
 
