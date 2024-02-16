@@ -275,17 +275,7 @@ require (
 	golang.org/x/mod v0.10.0 // indirect
 )
 
-require (
-	github.com/docker/distribution v2.8.1+incompatible
-	gitlab.com/mayachain/binance-sdk v1.2.2
-)
-
-require github.com/sirupsen/logrus v1.9.0 // indirect
-
-require (
-	github.com/cometbft/cometbft v0.37.2
-	github.com/cosmos/gogoproto v1.4.1 // indirect
-)
+require gitlab.com/mayachain/binance-sdk v1.2.2
 
 require (
 	github.com/cometbft/cometbft v0.37.2
