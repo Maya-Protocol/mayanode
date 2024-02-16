@@ -285,6 +285,48 @@ func quoteOutboundInfo(ctx cosmos.Context, mgr *Mgrs, coin common.Coin) (int64, 
 	return outboundHeight - ctx.BlockHeight(), nil
 }
 
+// quoteConvertAsset - converts amount to target asset using MAYAChain pools
+func quoteConvertAsset(ctx cosmos.Context, mgr *Mgrs, fromAsset common.Asset, amount sdk.Uint, toAsset common.Asset) (sdk.Uint, error) {
+	// no conversion necessary
+	if fromAsset.Equals(toAsset) {
+		return amount, nil
+	}
+
+	// convert to rune
+	if !fromAsset.IsBase() {
+		// get the fromPool for the from asset
+		fromPool, err := mgr.Keeper().GetPool(ctx, fromAsset.GetLayer1Asset())
+		if err != nil {
+			return sdk.ZeroUint(), fmt.Errorf("failed to get pool: %w", err)
+		}
+
+		// ensure pool exists
+		if fromPool.IsEmpty() {
+			return sdk.ZeroUint(), fmt.Errorf("pool does not exist")
+		}
+
+		amount = fromPool.AssetValueInRune(amount)
+	}
+
+	// convert to target asset
+	if !toAsset.IsBase() {
+
+		toPool, err := mgr.Keeper().GetPool(ctx, toAsset.GetLayer1Asset())
+		if err != nil {
+			return sdk.ZeroUint(), fmt.Errorf("failed to get pool: %w", err)
+		}
+
+		// ensure pool exists
+		if toPool.IsEmpty() {
+			return sdk.ZeroUint(), fmt.Errorf("pool does not exist")
+		}
+
+		amount = toPool.RuneValueInAsset(amount)
+	}
+
+	return amount, nil
+}
+
 // -------------------------------------------------------------------------------------
 // Swap
 // -------------------------------------------------------------------------------------
@@ -372,20 +414,12 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 			return quoteErrorResponse(fmt.Errorf("tolerance basis points must be less than 10000"))
 		}
 
-		// get from asset pool
-		fromPool, err := mgr.Keeper().GetPool(ctx, fromAsset)
+		feelessEmit, err := quoteConvertAsset(ctx, mgr, fromAsset, swapAmount, toAsset)
 		if err != nil {
-			return quoteErrorResponse(fmt.Errorf("failed to get pool: %w", err))
-		}
-
-		// get to asset pool
-		toPool, err := mgr.Keeper().GetPool(ctx, toAsset)
-		if err != nil {
-			return quoteErrorResponse(fmt.Errorf("failed to get pool: %w", err))
+			return quoteErrorResponse(err)
 		}
 
 		// convert to a limit of target asset amount assuming zero fees and slip
-		feelessEmit := amount.Mul(fromPool.BalanceCacao).Quo(fromPool.BalanceAsset).Mul(toPool.BalanceAsset).Quo(toPool.BalanceCacao)
 		limit = feelessEmit.MulUint64(10000 - toleranceBasisPoints.Uint64()).QuoUint64(10000)
 	}
 
