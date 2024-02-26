@@ -155,92 +155,92 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	lps := []struct {
 		MayaAddress string
 		ThorAddress string
-		TxID        string
+		TxID		string
 		Amount      cosmos.Uint
-		Tier        int64
+		Tier		int64
 	}{
 		// users which don't have an LP position yet
 		{
 			MayaAddress: "maya142m4adpj57hkrymqe5n8zzcxm5cqccpn3a6w6y",
 			ThorAddress: "thor1jzzaw44tr0cxgxaah7h2sen2ck03lllw882wn2",
-			TxID:        "73217ACF7F4061089236E29588825603FB4025E40AC5835586ED0B7959BE4A1F",
+			TxID:		"73217ACF7F4061089236E29588825603FB4025E40AC5835586ED0B7959BE4A1F",
 			Amount:      cosmos.NewUint(2_00000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya15kg7dfew844rdh5esgkrdevp78yhf4fjryjcfu",
 			ThorAddress: "thor1hd9p0fllkwkgj9epe3nynr253az7uclxs4g2uw",
-			TxID:        "5594D2500BB36F70ADB4063B4D7A331DCE884D2C34373EDBD69022C33E31CD0F",
+			TxID:		"5594D2500BB36F70ADB4063B4D7A331DCE884D2C34373EDBD69022C33E31CD0F",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya17lllslx89rrxu0dh6y9ctz0aa2j82tljnuuy9s",
 			ThorAddress: "thor1vmq7vwk8t6sxg730aps5vqetm905ndtmcvdq69",
-			TxID:        "10376393CBF1C9E92CCBBDF582FFE9896FC04E82C2E9C641B4CB18A23559E43E",
+			TxID:		"10376393CBF1C9E92CCBBDF582FFE9896FC04E82C2E9C641B4CB18A23559E43E",
 			Amount:      cosmos.NewUint(2_00000000),
-			Tier:        1,
+			Tier:		1,
 		},
 		{
 			MayaAddress: "maya1f40wek6sj6uay6nplxpe2c6pj98c5uq78xspa4",
 			ThorAddress: "thor1f40wek6sj6uay6nplxpe2c6pj98c5uq783wdt9",
-			TxID:        "2A7297AD1EB1F1C53C90241264E78F067DE94F1C80588C208E8B7B5D86B3B9E7",
+			TxID:		"2A7297AD1EB1F1C53C90241264E78F067DE94F1C80588C208E8B7B5D86B3B9E7",
 			Amount:      cosmos.NewUint(5388_00000000),
-			Tier:        1,
+			Tier:		1,
 		},
 		{
 			MayaAddress: "maya1j8pswr7vpf9jjmhrn0xlwvzla2f9yfxwcwtj0p",
 			ThorAddress: "thor1y9h2yk95c6uqp29xglkgyf9kqxqnu28nn6vwwz",
-			TxID:        "D5BEA6C8B3170B418ACD67B8C8A44A60CD0A66696B9B691E7A7471E393F5E8B4",
+			TxID:		"D5BEA6C8B3170B418ACD67B8C8A44A60CD0A66696B9B691E7A7471E393F5E8B4",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya1k83lm2nyrd7vgl8h9xcjhwu9kr2zecauslje79",
 			ThorAddress: "thor1k83lm2nyrd7vgl8h9xcjhwu9kr2zecausgv4g4",
-			TxID:        "DEF2BC77DFCDA774C81D921C8846886FFF804D462F0E6BFF78DBAA1ADDF72E68",
+			TxID:		"DEF2BC77DFCDA774C81D921C8846886FFF804D462F0E6BFF78DBAA1ADDF72E68",
 			Amount:      cosmos.NewUint(24_83513163),
 		},
 		{
 			MayaAddress: "maya1p3hcnlfdla2647rpersykfatplvhkehd2duspa",
 			ThorAddress: "thor1p3hcnlfdla2647rpersykfatplvhkehd26zuhd",
-			TxID:        "C4F73CFBAC15565CCAED86B66EB405AE9E36F712F0457F8353D050FF37D636BB",
+			TxID:		"C4F73CFBAC15565CCAED86B66EB405AE9E36F712F0457F8353D050FF37D636BB",
 			Amount:      cosmos.NewUint(1_00000000),
 		},
 		{
 			MayaAddress: "maya1pn03td7tzsftp6xz25r5fas43dgqynpf0lyan5",
 			ThorAddress: "thor1pn03td7tzsftp6xz25r5fas43dgqynpf0g639y",
-			TxID:        "A85BE46FFDD915D2074EC85C8E5B63B0407EFDD44CC6094CCC9A616A7FFB0494",
+			TxID:		"A85BE46FFDD915D2074EC85C8E5B63B0407EFDD44CC6094CCC9A616A7FFB0494",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya1s0ry4c65c7k020vgpykjfy5rkqv8d7yn60lzx6",
 			ThorAddress: "thor1s0ry4c65c7k020vgpykjfy5rkqv8d7yn6cpws2",
-			TxID:        "4A1CA0E1D87869C5083F6BBD2042BF5DA5545B01ECE9CD7922F11D8AB715B261",
+			TxID:		"4A1CA0E1D87869C5083F6BBD2042BF5DA5545B01ECE9CD7922F11D8AB715B261",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya1vwslytml73dclz0h4enc2xluf4z03esrt36n6r",
 			ThorAddress: "thor1vwslytml73dclz0h4enc2xluf4z03esrtxylvn",
-			TxID:        "237CBC3570DA3AE95D15F6E7C04A50EF3799A4106434A9A831A11BEDA8EB0FF6",
+			TxID:		"237CBC3570DA3AE95D15F6E7C04A50EF3799A4106434A9A831A11BEDA8EB0FF6",
 			Amount:      cosmos.NewUint(36_00000000),
-			Tier:        1,
+			Tier:		1,
 		},
 		{
 			MayaAddress: "maya1wlx25u0692nvxllg57tgt45h53hjsgggzlgavn",
 			ThorAddress: "thor1cjlsyrzmfpldxhmz4j3yzyc0f6dp57lhv6cm2r",
-			TxID:        "C8D1F65C6C6559D4A23E8BB47533E86CC25D8C41FA8382EC2C6FBF868953AB23",
+			TxID:		"C8D1F65C6C6559D4A23E8BB47533E86CC25D8C41FA8382EC2C6FBF868953AB23",
 			Amount:      cosmos.NewUint(1_50000000),
-			Tier:        3,
+			Tier:		3,
 		},
 		{
 			MayaAddress: "maya1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjwjxf6e",
 			ThorAddress: "thor1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjw9c9vf",
-			TxID:        "79A5288200EB347569B7E3707A822E72B2DB1CCD52BC035323DE2B1DC44273B3",
+			TxID:		"79A5288200EB347569B7E3707A822E72B2DB1CCD52BC035323DE2B1DC44273B3",
 			Amount:      cosmos.NewUint(499_98000000),
-			Tier:        1,
+			Tier:		1,
 		},
 		// users which already have an existing LP position
 		{
@@ -1016,7 +1016,7 @@ func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
 		Chain:       common.ETHChain,
 		InHash:      common.BlankTxID,
 		ToAddress:   common.Address("0x2510d455bF4a9b829C0CfD579543918D793F7762"),
-		Coin:        common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
+		Coin:		common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
 		MaxGas:      common.Gas{maxGas},
 		GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, common.ETHChain).Uint64()),
 		VaultPubKey: common.PubKey("mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq"),
@@ -1653,4 +1653,96 @@ func migrateStoreV108(ctx cosmos.Context, mgr *Mgrs) {
 	}
 
 	refundTxsCACAO(ctx, mgr, swapKujiFail)
+}
+
+func migrateStoreV109(ctx cosmos.Context, mgr Manager) {
+
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v109", "error", err)
+		}
+	}()
+
+	// Send node rewards to each of the bond providers
+	type providerReward struct {
+		Provider string
+		Amount   uint64
+	}
+
+	rewards := []providerReward{
+		{Provider: "maya13yseu9un5f9gwqgzshjqvsqrxew0hhgm3wjh4l", Amount: 586_7249227958},
+		{Provider: "maya1qq30ur49s9fs2srkt6vfxq5hdl5q8f6e652q4y", Amount: 1186539066},
+		{Provider: "maya109xtpvrzd3gmgjhrjzxjtkqg0veskh2jpg69p8", Amount: 1162261524},
+		{Provider: "maya1qsynvzys9l63f0ljgr7vk028n4yk0eyvjakn80", Amount: 2105_2928566590},
+		{Provider: "maya1fex4zs3psv8crn6dhx4y7kwwpuag3e6a3e4tc0", Amount: 310_3463000064},
+		{Provider: "maya1adkthl5cd6h4atrdvxt7tp9xnwu3xpn89c7flu", Amount: 1451832905},
+		{Provider: "maya1ngzyvjtr2xeh4gesxj4wtgl9jxgp2jf3fueah6", Amount: 150846361},
+		{Provider: "maya1z4dyge20n7c6g87txma7lv8qmmzvluv2crn8pl", Amount: 1287912860},
+		{Provider: "maya1gekecuwh3njjefpyk96lgjqhyg9mr6ry99nsjh", Amount: 110_0299240344},
+		{Provider: "maya1j42xpqgfdyagr57pxkxgmryzdfy2z4l65mjzf9", Amount: 362_2294826144},
+		{Provider: "maya1v7adg32vxmhhhmul98j23ut3ryr8r93sat4gkw", Amount: 1019_6008344068},
+		{Provider: "maya17lz0x3a58ew6qfc23ts68z7axyj7n8ymwqyxxh", Amount: 79_7492876313},
+		{Provider: "maya1ay4u99j6mv7rtwl4nnv7er7fs67vpyrrangxl9", Amount: 1348_8535910543},
+		{Provider: "maya1szmq6kkplsqn7k8lwsm6xajxzgvak0gjvm8c8w", Amount: 554_5526331001},
+		{Provider: "maya16k0al0fsslhx8j5cjsjsv4ntmq45sgew8waryj", Amount: 383_0590203067},
+		{Provider: "maya1q9v6r2g8lznw7ljp2tyv8wp8q2hrr37ms7trth", Amount: 127_0409512208},
+		{Provider: "maya183frtejj5ay6wg5h5z9nll46z57hh35t3q8ssv", Amount: 2584_1288629325},
+		{Provider: "maya17pxhjm53l3du57wck0pr8jfjm38kx4xmyjw3em", Amount: 779_1406136992},
+		{Provider: "maya1zvfwm65cmp9hufk3g800f7d2ejx7slrl4mgh07", Amount: 2610_1017855368},
+		{Provider: "maya1m0cza4vpan5sgtkz9yjsncl50e34k244c9wjct", Amount: 1173_7549946213},
+		{Provider: "maya1s2yw6uqyyaut3da8rrxtkufmy4pvysm93usc4j", Amount: 67_6415045011},
+		{Provider: "maya1guh3n0c84quc7szq9twmlxk9tk9fac3mmpeftt", Amount: 895_2277036614},
+		{Provider: "maya1ha4ypeghxhtdu63dqhhkspqcu4s7375kc3ch4u", Amount: 1076643315},
+		{Provider: "maya1nwe0vs65myamknwehgr00r5t2afrlpn26du4vt", Amount: 919619312},
+		{Provider: "maya1y6lk677q4gdy75qm5x3q4t0sxvx40r8n2kcc4s", Amount: 193_9880334042},
+		{Provider: "maya1swcvf06tsytaalk7y6t3urnwyv435gu8fly77g", Amount: 196_9506511639},
+		{Provider: "maya1xmn5ecq45fasyt7xqm8nefg8fvpf0w7zqtn2tq", Amount: 557_1829671102},
+		{Provider: "maya10n2xw02y4wvv64qulnhmgjdryktzq3nhd53f6x", Amount: 74_8255850119},
+		{Provider: "maya1fert275f6afn8hnjypzhq75f9vrwfy3uej2492", Amount: 1468_3170205498},
+		{Provider: "maya1lghvak02n32tlrgm4xvj9zmjr4s7fwx8wyethm", Amount: 218_6476571398},
+		{Provider: "maya15n93tthvzldqykev5cs4l3utqhg8v0m2tn22z7", Amount: 153_1323322462},
+		{Provider: "maya1smu8qs5dqrxuvqkyf5v9zrf7pa94gm7e2naq9v", Amount: 41_8405069148},
+		{Provider: "maya1ccf7rs4z6y2spvpmdf7v66v7xy2rd8dye7jhrr", Amount: 130_4120103595},
+		{Provider: "maya1x64thscxsl39pun3lqzwhge890tvhvgd36c5gs", Amount: 221_6570161033},
+		{Provider: "maya1nv96km7hgmv76rsjcjj5qmx5ml53alf9r8fy22", Amount: 305_9885056479},
+		{Provider: "maya1ewz79pg6qylpk0p98yzr6jhv23s4wrn0jcnard", Amount: 429_9454195178},
+		{Provider: "maya1kzd9fj58g9exxt44lj8sfzuvc94tsrr2v4gv6g", Amount: 312366982},
+		{Provider: "maya1ajzlu2p2mnecl6q739fn7hsctlwxyqdulwsslg", Amount: 190156170},
+		{Provider: "maya1jttfwrve7mcjfnhnsavpnfzeql4mr5mjns0wpj", Amount: 184190874},
+		{Provider: "maya14udggus78e9hh2my7uxnn0l470dp9yj5u35l00", Amount: 651_7631226817},
+		{Provider: "maya19jqjqnc7hmvrfez8p5z2tcfmfmq9k5z3wm0rq9", Amount: 886_8425791225},
+		{Provider: "maya1c6qrsnstl9l0wtc3fazd6jrfppshs6jk2myeky", Amount: 246_2729280723},
+		{Provider: "maya1xkdt3ld8xtlfpztdp0k05tmf9g3q622lmahjr2", Amount: 439_3811075027},
+		{Provider: "maya1sclplk79vvlakl8u54r0gr622jfuwar0vfl2l7", Amount: 244_4135469557},
+		{Provider: "maya1v7jsyf94rnfdx5v0xjxn5c8vdsyvmym0aegl7k", Amount: 337_5376073612},
+		{Provider: "maya1g286wstwf4vqmegj5324p58gxmy7mnmha80hgz", Amount: 179_4228504620},
+		{Provider: "maya1xrn6rw99ncj0qxflwtmvjeuf4kkwuwja4xpwhv", Amount: 365_3826916897},
+		{Provider: "maya16f8kzx474xwu9rr9ah4mxrny5rq2nhy0yjkrme", Amount: 237_7645982361},
+		{Provider: "maya1mfw8c2agx7tmdxt5ez3qsqfmyslagxny0sl7w8", Amount: 969_6826822177},
+		{Provider: "maya1s7naj6kzxpudy64zka8h5w7uffnzmhzlue4w3p", Amount: 746_0734312238},
+		{Provider: "maya14sanmhejtzxxp9qeggxaysnuztx8f5jra7vedl", Amount: 263_1238239972},
+		{Provider: "maya1g7c6jt5ynd5ruav2qucje0vuaan0q5xwasswts", Amount: 261_7814317799},
+		{Provider: "maya1k3r9mtedeurcnjzfhgxzkqrum9f3yy2kkpgt34", Amount: 231_9382825684},
+		{Provider: "maya175dn4q74ztt7wzf2n5u0nqkmfvda5sc627vtvd", Amount: 673_6157260911},
+		{Provider: "maya1hkqc78uhuc4z8qtt3qjsdn0u7348t2hhlgyzh9", Amount: 1140_8754798383},
+		{Provider: "maya1kpm9vz8cc2w984vghz40z0ekqef4xlglyx2yeg", Amount: 496_4215432024},
+		{Provider: "maya1pf7gg2h9kdq7zuj58r7wk8py99awwj9lwvchdx", Amount: 670_4760996117},
+		{Provider: "maya1tdp957gs94j7ahgd6cemlunhrwd27l39e52l6l", Amount: 186_6576821491},
+		{Provider: "maya10sdhv0cn0fsfgax6vpzv9pwy8r5872hw3h4tuh", Amount: 548_2678887003},
+		{Provider: "maya1vu37n7h7mnk0uxakye2vhh2z2k5cehf6v2lk3r", Amount: 203_4014261306},
+		{Provider: "maya18p22jfv43weeyznqg0h9f6dh3adnpj4nwch8hs", Amount: 205_7460310253},
+		{Provider: "maya19z4xlhxp6hkqe4mlfmqwsnjahrpa3ycjflqczc", Amount: 61_9125692167},
+	}
+
+	for _, reward := range rewards {
+		providerAcc, err := cosmos.AccAddressFromBech32(reward.Provider)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address: %s", reward.Provider, "error", err)
+		}
+
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, BondName, providerAcc, common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(reward.Amount)))); err != nil {
+			ctx.Logger().Error("fail to send provider reward: %s", reward.Provider, "error", err)
+		}
+	}
+
 }
