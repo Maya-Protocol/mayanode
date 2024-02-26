@@ -155,92 +155,92 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	lps := []struct {
 		MayaAddress string
 		ThorAddress string
-		TxID		string
+		TxID        string
 		Amount      cosmos.Uint
-		Tier		int64
+		Tier        int64
 	}{
 		// users which don't have an LP position yet
 		{
 			MayaAddress: "maya142m4adpj57hkrymqe5n8zzcxm5cqccpn3a6w6y",
 			ThorAddress: "thor1jzzaw44tr0cxgxaah7h2sen2ck03lllw882wn2",
-			TxID:		"73217ACF7F4061089236E29588825603FB4025E40AC5835586ED0B7959BE4A1F",
+			TxID:        "73217ACF7F4061089236E29588825603FB4025E40AC5835586ED0B7959BE4A1F",
 			Amount:      cosmos.NewUint(2_00000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya15kg7dfew844rdh5esgkrdevp78yhf4fjryjcfu",
 			ThorAddress: "thor1hd9p0fllkwkgj9epe3nynr253az7uclxs4g2uw",
-			TxID:		"5594D2500BB36F70ADB4063B4D7A331DCE884D2C34373EDBD69022C33E31CD0F",
+			TxID:        "5594D2500BB36F70ADB4063B4D7A331DCE884D2C34373EDBD69022C33E31CD0F",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya17lllslx89rrxu0dh6y9ctz0aa2j82tljnuuy9s",
 			ThorAddress: "thor1vmq7vwk8t6sxg730aps5vqetm905ndtmcvdq69",
-			TxID:		"10376393CBF1C9E92CCBBDF582FFE9896FC04E82C2E9C641B4CB18A23559E43E",
+			TxID:        "10376393CBF1C9E92CCBBDF582FFE9896FC04E82C2E9C641B4CB18A23559E43E",
 			Amount:      cosmos.NewUint(2_00000000),
-			Tier:		1,
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1f40wek6sj6uay6nplxpe2c6pj98c5uq78xspa4",
 			ThorAddress: "thor1f40wek6sj6uay6nplxpe2c6pj98c5uq783wdt9",
-			TxID:		"2A7297AD1EB1F1C53C90241264E78F067DE94F1C80588C208E8B7B5D86B3B9E7",
+			TxID:        "2A7297AD1EB1F1C53C90241264E78F067DE94F1C80588C208E8B7B5D86B3B9E7",
 			Amount:      cosmos.NewUint(5388_00000000),
-			Tier:		1,
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1j8pswr7vpf9jjmhrn0xlwvzla2f9yfxwcwtj0p",
 			ThorAddress: "thor1y9h2yk95c6uqp29xglkgyf9kqxqnu28nn6vwwz",
-			TxID:		"D5BEA6C8B3170B418ACD67B8C8A44A60CD0A66696B9B691E7A7471E393F5E8B4",
+			TxID:        "D5BEA6C8B3170B418ACD67B8C8A44A60CD0A66696B9B691E7A7471E393F5E8B4",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1k83lm2nyrd7vgl8h9xcjhwu9kr2zecauslje79",
 			ThorAddress: "thor1k83lm2nyrd7vgl8h9xcjhwu9kr2zecausgv4g4",
-			TxID:		"DEF2BC77DFCDA774C81D921C8846886FFF804D462F0E6BFF78DBAA1ADDF72E68",
+			TxID:        "DEF2BC77DFCDA774C81D921C8846886FFF804D462F0E6BFF78DBAA1ADDF72E68",
 			Amount:      cosmos.NewUint(24_83513163),
 		},
 		{
 			MayaAddress: "maya1p3hcnlfdla2647rpersykfatplvhkehd2duspa",
 			ThorAddress: "thor1p3hcnlfdla2647rpersykfatplvhkehd26zuhd",
-			TxID:		"C4F73CFBAC15565CCAED86B66EB405AE9E36F712F0457F8353D050FF37D636BB",
+			TxID:        "C4F73CFBAC15565CCAED86B66EB405AE9E36F712F0457F8353D050FF37D636BB",
 			Amount:      cosmos.NewUint(1_00000000),
 		},
 		{
 			MayaAddress: "maya1pn03td7tzsftp6xz25r5fas43dgqynpf0lyan5",
 			ThorAddress: "thor1pn03td7tzsftp6xz25r5fas43dgqynpf0g639y",
-			TxID:		"A85BE46FFDD915D2074EC85C8E5B63B0407EFDD44CC6094CCC9A616A7FFB0494",
+			TxID:        "A85BE46FFDD915D2074EC85C8E5B63B0407EFDD44CC6094CCC9A616A7FFB0494",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1s0ry4c65c7k020vgpykjfy5rkqv8d7yn60lzx6",
 			ThorAddress: "thor1s0ry4c65c7k020vgpykjfy5rkqv8d7yn6cpws2",
-			TxID:		"4A1CA0E1D87869C5083F6BBD2042BF5DA5545B01ECE9CD7922F11D8AB715B261",
+			TxID:        "4A1CA0E1D87869C5083F6BBD2042BF5DA5545B01ECE9CD7922F11D8AB715B261",
 			Amount:      cosmos.NewUint(1_00000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1vwslytml73dclz0h4enc2xluf4z03esrt36n6r",
 			ThorAddress: "thor1vwslytml73dclz0h4enc2xluf4z03esrtxylvn",
-			TxID:		"237CBC3570DA3AE95D15F6E7C04A50EF3799A4106434A9A831A11BEDA8EB0FF6",
+			TxID:        "237CBC3570DA3AE95D15F6E7C04A50EF3799A4106434A9A831A11BEDA8EB0FF6",
 			Amount:      cosmos.NewUint(36_00000000),
-			Tier:		1,
+			Tier:        1,
 		},
 		{
 			MayaAddress: "maya1wlx25u0692nvxllg57tgt45h53hjsgggzlgavn",
 			ThorAddress: "thor1cjlsyrzmfpldxhmz4j3yzyc0f6dp57lhv6cm2r",
-			TxID:		"C8D1F65C6C6559D4A23E8BB47533E86CC25D8C41FA8382EC2C6FBF868953AB23",
+			TxID:        "C8D1F65C6C6559D4A23E8BB47533E86CC25D8C41FA8382EC2C6FBF868953AB23",
 			Amount:      cosmos.NewUint(1_50000000),
-			Tier:		3,
+			Tier:        3,
 		},
 		{
 			MayaAddress: "maya1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjwjxf6e",
 			ThorAddress: "thor1zgtzwkd9qaagvwedgnmxeh9tsqc8wdsjw9c9vf",
-			TxID:		"79A5288200EB347569B7E3707A822E72B2DB1CCD52BC035323DE2B1DC44273B3",
+			TxID:        "79A5288200EB347569B7E3707A822E72B2DB1CCD52BC035323DE2B1DC44273B3",
 			Amount:      cosmos.NewUint(499_98000000),
-			Tier:		1,
+			Tier:        1,
 		},
 		// users which already have an existing LP position
 		{
@@ -1016,7 +1016,7 @@ func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
 		Chain:       common.ETHChain,
 		InHash:      common.BlankTxID,
 		ToAddress:   common.Address("0x2510d455bF4a9b829C0CfD579543918D793F7762"),
-		Coin:		common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
+		Coin:        common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
 		MaxGas:      common.Gas{maxGas},
 		GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, common.ETHChain).Uint64()),
 		VaultPubKey: common.PubKey("mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq"),
@@ -1655,7 +1655,7 @@ func migrateStoreV108(ctx cosmos.Context, mgr *Mgrs) {
 	refundTxsCACAO(ctx, mgr, swapKujiFail)
 }
 
-func migrateStoreV109(ctx cosmos.Context, mgr Manager) {
+func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 
 	defer func() {
 		if err := recover(); err != nil {
@@ -1669,6 +1669,8 @@ func migrateStoreV109(ctx cosmos.Context, mgr Manager) {
 		Amount   uint64
 	}
 
+	// Total rewards: 29339_9103407248
+	// unpaid BPs from 2023-12-08 to 2024-01-25
 	rewards := []providerReward{
 		{Provider: "maya13yseu9un5f9gwqgzshjqvsqrxew0hhgm3wjh4l", Amount: 586_7249227958},
 		{Provider: "maya1qq30ur49s9fs2srkt6vfxq5hdl5q8f6e652q4y", Amount: 1186539066},
@@ -1744,5 +1746,11 @@ func migrateStoreV109(ctx cosmos.Context, mgr Manager) {
 			ctx.Logger().Error("fail to send provider reward: %s", reward.Provider, "error", err)
 		}
 	}
+
+	//Manual refund paid out by team https://www.mayascan.org/tx/A40EA9E982A794CE0ED9B813F553C218CAE975975A359326FEF9F9AABF749643
+	manualRefunds := []RefundTxCACAO{
+		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(28000_0000000000)},
+	}
+	refundTxsCACAO(ctx, mgr, manualRefunds)
 
 }
