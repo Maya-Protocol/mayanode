@@ -371,6 +371,8 @@ func refundBond(
 ) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return refundBondV109(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return refundBondV108(ctx, tx, acc, asset, units, nodeAcc, mgr)
 	case version.GTE(semver.MustParse("1.107.0")):
@@ -384,7 +386,7 @@ func refundBond(
 	}
 }
 
-func refundBondV108(
+func refundBondV109(
 	ctx cosmos.Context,
 	tx common.Tx,
 	acc cosmos.AccAddress,
@@ -478,7 +480,7 @@ func refundBondV108(
 				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
 
-			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
+			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, lp.Asset, withdrawUnits)
 			if err != nil {
 				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
 			}
