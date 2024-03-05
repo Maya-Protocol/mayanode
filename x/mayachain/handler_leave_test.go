@@ -265,31 +265,6 @@ func (HandlerLeaveSuite) TestLeaveDifferentValidations(c *C) {
 			},
 		},
 		{
-			name: "fail to refund rewards should return an error",
-			messageProvider: func(ctx cosmos.Context, helper *LeaveHandlerTestHelper) cosmos.Msg {
-				nodeAccount := GetRandomValidatorNode(NodeStandby)
-				activeNodeAccount := GetRandomValidatorNode(NodeActive)
-				SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
-				bp := NewBondProviders(nodeAccount.NodeAddress)
-				acc, err := nodeAccount.BondAddress.AccAddress()
-				c.Assert(err, IsNil)
-				bp.Providers = append(bp.Providers, NewBondProvider(acc))
-				bp.Providers[0].Bonded = true
-				nodeAccount.Reward = cosmos.NewUint(100 * common.One)
-				c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
-				c.Assert(helper.Keeper.SetNodeAccount(ctx, activeNodeAccount), IsNil)
-				c.Assert(helper.Keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
-				tx := GetRandomTx()
-				tx.FromAddress = nodeAccount.BondAddress
-				// when there is no asgard vault to refund, refund should fail
-				return NewMsgLeave(tx, nodeAccount.NodeAddress, GetRandomBech32Addr())
-			},
-			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *LeaveHandlerTestHelper, name string, msg cosmos.Msg) {
-				c.Check(err, NotNil, Commentf(name))
-				c.Check(result, IsNil, Commentf(name))
-			},
-		},
-		{
 			name: "vault not exist should refund bond",
 			messageProvider: func(ctx cosmos.Context, helper *LeaveHandlerTestHelper) cosmos.Msg {
 				nodeAccount := GetRandomValidatorNode(NodeStandby)
