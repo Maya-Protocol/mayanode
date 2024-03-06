@@ -222,6 +222,14 @@ func (b *MockChainClient) GetChain() common.Chain {
 	return common.BNBChain
 }
 
+func (b *MockChainClient) GetBlockScannerHeight() (int64, error) {
+	return 0, nil
+}
+
+func (b *MockChainClient) GetLatestTxForVault(vault string) (string, string, error) {
+	return "", "", nil
+}
+
 func (b *MockChainClient) Churn(pubKey common.PubKey, height int64) error {
 	return nil
 }
@@ -363,8 +371,8 @@ func (s *SignSuite) SetUpSuite(c *C) {
 	}))
 
 	s.thordir = filepath.Join(os.TempDir(), ns, ".thorcli")
-	splitted := strings.SplitAfter(server.URL, ":")
-	s.rpcHost = splitted[len(splitted)-1]
+	split := strings.SplitAfter(server.URL, ":")
+	s.rpcHost = split[len(split)-1]
 	cfg := config.BifrostClientConfiguration{
 		ChainID:         "mayachain",
 		ChainHost:       "localhost:" + s.rpcHost,

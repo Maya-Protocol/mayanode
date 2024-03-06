@@ -228,7 +228,7 @@ func (c *Client) estimateTxSize(memo string, txes []btcjson.ListUnspentResult) i
 	// overhead - 10
 	// Per input - 148
 	// Per output - 34 , we might have 1 / 2 output , depends on the circumstances , here we only count 1  output , would rather underestimate
-	// so we won't hit absurd hight fee issue
+	// so we won't hit absurd height fee issue
 	// overhead for NULL DATA - 9 , len(memo) is the size of memo
 	return int64(10 + 148*len(txes) + 34 + 9 + len([]byte(memo)))
 }
@@ -516,7 +516,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}
 	bm, err := c.temporalStorage.GetBlockMeta(height)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to get blockmeta for heigth: %d", height)
+		c.logger.Err(err).Msgf("fail to get blockmeta for height: %d", height)
 	}
 	if bm == nil {
 		bm = utxo.NewBlockMeta("", height, "")
@@ -536,7 +536,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 			// this means the tx had been broadcast to chain, it must be another signer finished quicker then us
 			// save tx id to block meta in case we need to errata later
 			c.logger.Info().Str("hash", redeemTx.TxHash().String()).Msg("broadcast to DOGE chain by another node")
-			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), redeemTx.TxHash().String()); err != nil {
+			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), redeemTx.TxHash().String()); err != nil {
 				c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 			}
 
@@ -547,7 +547,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}
 	// save tx id to block meta in case we need to errata later
 	c.logger.Info().Str("hash", txHash.String()).Msg("broadcast to DOGE chain successfully")
-	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txHash.String()); err != nil {
+	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), txHash.String()); err != nil {
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
 	return txHash.String(), nil

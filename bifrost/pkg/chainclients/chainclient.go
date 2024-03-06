@@ -25,6 +25,8 @@ type ChainClient interface {
 	SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, error)
 	BroadcastTx(_ stypes.TxOutItem, _ []byte) (string, error)
 	GetHeight() (int64, error)
+	GetBlockScannerHeight() (int64, error)
+	GetLatestTxForVault(vault string) (string, string, error)
 	GetAddress(poolPubKey common.PubKey) string
 	GetAccount(poolPubKey common.PubKey, height *big.Int) (common.Account, error)
 	GetAccountByAddress(address string, height *big.Int) (common.Account, error)

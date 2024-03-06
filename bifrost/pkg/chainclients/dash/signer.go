@@ -488,7 +488,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}
 	bm, err := c.temporalStorage.GetBlockMeta(height)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to get blockmeta for heigth: %d", height)
+		c.logger.Err(err).Msgf("fail to get blockmeta for height: %d", height)
 	}
 	if bm == nil {
 		bm = utxo.NewBlockMeta("", height, "")
@@ -508,7 +508,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 			// this means the tx had been broadcast to chain, it must be another signer finished quicker then us
 			// save tx id to block meta in case we need to errata later
 			c.logger.Info().Str("hash", redeemTx.TxHash().String()).Msg("broadcast to DASH chain by another node")
-			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), redeemTx.TxHash().String()); err != nil {
+			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), redeemTx.TxHash().String()); err != nil {
 				c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 			}
 			return redeemTx.TxHash().String(), nil
@@ -518,7 +518,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}
 	// save tx id to block meta in case we need to errata later
 	c.logger.Info().Str("hash", txHash.String()).Msg("broadcast to DASH chain successfully")
-	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txHash.String()); err != nil {
+	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), txHash.String()); err != nil {
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
 	return txHash.String(), nil
