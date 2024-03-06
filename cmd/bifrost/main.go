@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"os"
 	"os/signal"
 	"strings"
@@ -139,13 +138,6 @@ func main() {
 		log.Err(err).Msg("fail to start tss instance")
 	}
 
-	healthServer := NewHealthServer(cfg.TSS.InfoAddress, tssIns)
-	go func() {
-		defer log.Info().Msg("health server exit")
-		if err := healthServer.Start(); err != nil {
-			log.Error().Err(err).Msg("fail to start health server")
-		}
-	}()
 	if len(cfg.Chains) == 0 {
 		log.Fatal().Err(err).Msg("missing chains")
 		return
@@ -178,15 +170,13 @@ func main() {
 		log.Fatal().Msg("fail to load any chains")
 	}
 	tssKeysignMetricMgr := metrics.NewTssKeysignMetricMgr()
-	// start signer
-	sign, err := signer.NewSigner(cfg.Signer, mayachainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr)
-	if err != nil {
-		log.Fatal().Err(err).Msg("fail to create instance of signer")
-	}
-	if err := sign.Start(); err != nil {
-		log.Fatal().Err(err).Msg("fail to start signer")
-	}
-
+	healthServer := NewHealthServer(cfg.TSS.InfoAddress, tssIns, chains)
+	go func() {
+		defer log.Info().Msg("health server exit")
+		if err = healthServer.Start(); err != nil {
+			log.Error().Err(err).Msg("fail to start health server")
+		}
+	}()
 	// start observer
 	obs, err := observer.NewObserver(pubkeyMgr, chains, mayachainBridge, m, cfg.Chains[tcommon.BTCChain].BlockScanner.DBPath, tssKeysignMetricMgr)
 	if err != nil {
@@ -194,6 +184,15 @@ func main() {
 	}
 	if err = obs.Start(); err != nil {
 		log.Fatal().Err(err).Msg("fail to start observer")
+	}
+
+	// start signer
+	sign, err := signer.NewSigner(cfg.Signer, mayachainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr)
+	if err != nil {
+		log.Fatal().Err(err).Msg("fail to create instance of signer")
+	}
+	if err := sign.Start(); err != nil {
+		log.Fatal().Err(err).Msg("fail to start signer")
 	}
 
 	// wait....
@@ -262,7 +261,7 @@ func getLocalPreParam(file string) *btsskeygen.LocalPreParams {
 		return nil
 	}
 	// #nosec G304 this is to read a file provided by a start up parameter , it will not be any random user input
-	buf, err := ioutil.ReadFile(file)
+	buf, err := os.ReadFile(file)
 	if err != nil {
 		log.Fatal().Msgf("fail to read file:%s", file)
 		return nil

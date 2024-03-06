@@ -240,6 +240,20 @@ func (c *AvalancheClient) GetHeight() (int64, error) {
 	return c.avaxScanner.GetHeight()
 }
 
+// GetBlockScannerHeight returns blockscanner height
+func (c *AvalancheClient) GetBlockScannerHeight() (int64, error) {
+	return c.blockScanner.PreviousHeight(), nil
+}
+
+func (c *AvalancheClient) GetLatestTxForVault(vault string) (string, string, error) {
+	lastObserved, err := c.signerCacheManager.GetLatestRecordedTx(stypes.InboundCacheKey(vault, c.GetChain().String()))
+	if err != nil {
+		return "", "", err
+	}
+	lastBroadCasted, err := c.signerCacheManager.GetLatestRecordedTx(stypes.BroadcastCacheKey(vault, c.GetChain().String()))
+	return lastObserved, lastBroadCasted, err
+}
+
 // GetBalance call smart contract to find out the balance of the given address and token
 func (c *AvalancheClient) GetBalance(addr, token string, height *big.Int) (*big.Int, error) {
 	contractAddresses := c.pubkeyMgr.GetContracts(common.AVAXChain)
@@ -700,8 +714,8 @@ func (c *AvalancheClient) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) 
 	if err := c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String()); err != nil {
 		c.logger.Err(err).Str("hash", txID).Msg("fail to add signed tx item")
 	}
-	if err := c.signerCacheManager.SetSigned(txOutItem.CacheHash(), txID); err != nil {
-		c.logger.Err(err).Interface("txOutItem", txOutItem).Msg("fail to mark tx out item as signed")
+	if err := c.signerCacheManager.SetSigned(txOutItem.CacheHash(), txOutItem.CacheVault(c.GetChain()), txID); err != nil {
+		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOutItem)
 	}
 	return txID, nil
 }
@@ -729,7 +743,7 @@ func (c *AvalancheClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64
 	if m.GetTxID().IsEmpty() {
 		return
 	}
-	if err := c.signerCacheManager.SetSigned(txIn.CacheHash(c.GetChain(), m.GetTxID().String()), txIn.Tx); err != nil {
+	if err = c.signerCacheManager.SetSigned(txIn.CacheHash(c.GetChain(), m.GetTxID().String()), txIn.CacheVault(c.GetChain()), txIn.Tx); err != nil {
 		c.logger.Err(err).Msg("fail to update signer cache")
 	}
 }
