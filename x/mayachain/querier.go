@@ -2,19 +2,26 @@ package mayachain
 
 import (
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/rs/zerolog/log"
 	abci "github.com/tendermint/tendermint/abci/types"
+	tmhttp "github.com/tendermint/tendermint/rpc/client/http"
 
+	authtx "github.com/cosmos/cosmos-sdk/x/auth/tx"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	q "gitlab.com/mayachain/mayanode/x/mayachain/query"
@@ -22,9 +29,35 @@ import (
 	"gitlab.com/thorchain/tss/go-tss/conversion"
 )
 
+var (
+	initManager   = func(mgr *Mgrs, ctx cosmos.Context) {}
+	optionalQuery = func(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+		return nil, cosmos.ErrUnknownRequest(
+			fmt.Sprintf("unknown mayachain query endpoint: %s", path[0]),
+		)
+	}
+	tendermintClient   *tmhttp.HTTP
+	initTendermintOnce = sync.Once{}
+)
+
+func initTendermint() {
+	// get tendermint port from config
+	portSplit := strings.Split(config.GetThornode().Tendermint.RPC.ListenAddress, ":")
+	port := portSplit[len(portSplit)-1]
+
+	// setup tendermint client
+	var err error
+	tendermintClient, err = tmhttp.New(fmt.Sprintf("tcp://localhost:%s", port), "/websocket")
+	if err != nil {
+		log.Fatal().Err(err).Msg("fail to create tendermint client")
+	}
+}
+
 // NewQuerier is the module level router for state queries
 func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 	return func(ctx cosmos.Context, path []string, req abci.RequestQuery) (res []byte, err error) {
+		initManager(mgr, ctx) // NOOP except regtest
+
 		defer telemetry.MeasureSince(time.Now(), path[0])
 		switch path[0] {
 		case q.QueryPool.Key:
@@ -113,10 +146,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryQuoteSaverDeposit(ctx, path[1:], req, mgr)
 		case q.QueryQuoteSaverWithdraw.Key:
 			return queryQuoteSaverWithdraw(ctx, path[1:], req, mgr)
+		case q.QueryBlock.Key:
+			return queryBlock(ctx, mgr)
 		default:
-			return nil, cosmos.ErrUnknownRequest(
-				fmt.Sprintf("unknown thorchain query endpoint: %s", path[0]),
-			)
+			return optionalQuery(ctx, path, req, mgr)
 		}
 	}
 }
@@ -129,6 +162,15 @@ func getPeerIDFromPubKey(pubkey common.PubKey) string {
 	}
 
 	return peerID.String()
+}
+
+func jsonify(ctx cosmos.Context, r any) ([]byte, error) {
+	res, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		ctx.Logger().Error("fail to marshal response to json", "error", err)
+		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
+	}
+	return res, nil
 }
 
 func queryRagnarok(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -774,6 +816,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	return res, nil
 }
 
+// queryLiquidityProviders
 // isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
 func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
 	if len(path) == 0 {
@@ -817,19 +860,14 @@ func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.Request
 			savers = append(savers, NewQuerySaver(lp, pool))
 		}
 	}
-	var res []byte
 	if !isSavers {
-		res, err = json.MarshalIndent(lps, "", "	")
+		return jsonify(ctx, lps)
 	} else {
-		res, err = json.MarshalIndent(savers, "", "	")
+		return jsonify(ctx, savers)
 	}
-	if err != nil {
-		ctx.Logger().Error("fail to marshal liquidity providers to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal liquidity providers to json: %w", err)
-	}
-	return res, nil
 }
 
+// queryLiquidityProvider
 // isSavers is true if request is for the savers of a Savers Pool, if false the request is for an L1 pool
 func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs, isSavers bool) ([]byte, error) {
 	if len(path) < 2 {
@@ -859,12 +897,26 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 		ctx.Logger().Error("fail to get liquidity provider", "error", err)
 		return nil, fmt.Errorf("fail to liquidity provider: %w", err)
 	}
-	res, err := json.MarshalIndent(lp, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal liquidity provider to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal liquidity provider to json: %w", err)
+
+	poolAsset := asset
+	if isSavers {
+		poolAsset = asset.GetSyntheticAsset()
 	}
-	return res, nil
+
+	pool, err := mgr.Keeper().GetPool(ctx, poolAsset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "error", err)
+		return nil, fmt.Errorf("fail to get pool: %w", err)
+	}
+
+	if !isSavers {
+		synthSupply := mgr.Keeper().GetTotalSupply(ctx, poolAsset.GetSyntheticAsset())
+		liqp := NewQueryLiquidityProvider(lp, pool, synthSupply, mgr.GetVersion())
+		return jsonify(ctx, liqp)
+	} else {
+		saver := NewQuerySaver(lp, pool)
+		return jsonify(ctx, saver)
+	}
 }
 
 // nolint: unparam
@@ -1707,6 +1759,98 @@ func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.Reque
 		return nil, fmt.Errorf("fail to marshal tier to json: %w", err)
 	}
 	return res, nil
+}
+
+func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
+	initTendermintOnce.Do(initTendermint)
+	height := ctx.BlockHeight()
+
+	// get the block and results from tendermint rpc
+	block, err := tendermintClient.Block(ctx.Context(), &height)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get block from tendermint rpc: %w", err)
+	}
+	results, err := tendermintClient.BlockResults(ctx.Context(), &height)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get block results from tendermint rpc: %w", err)
+	}
+
+	res := types.QueryBlockResponse{
+		BlockResponse: openapi.BlockResponse{
+			Id: openapi.BlockResponseId{
+				Hash: block.BlockID.Hash.String(),
+				Parts: openapi.BlockResponseIdParts{
+					Total: int64(block.BlockID.PartSetHeader.Total),
+					Hash:  block.BlockID.PartSetHeader.Hash.String(),
+				},
+			},
+			Header: openapi.BlockResponseHeader{
+				Version: openapi.BlockResponseHeaderVersion{
+					Block: strconv.FormatUint(block.Block.Header.Version.Block, 10),
+					App:   strconv.FormatUint(block.Block.Header.Version.App, 10),
+				},
+				ChainId: block.Block.Header.ChainID,
+				Height:  block.Block.Header.Height,
+				Time:    block.Block.Header.Time.Format(time.RFC3339Nano),
+				LastBlockId: openapi.BlockResponseId{
+					Hash: block.Block.Header.LastBlockID.Hash.String(),
+					Parts: openapi.BlockResponseIdParts{
+						Total: int64(block.Block.Header.LastBlockID.PartSetHeader.Total),
+						Hash:  block.Block.Header.LastBlockID.PartSetHeader.Hash.String(),
+					},
+				},
+				LastCommitHash:     block.Block.Header.LastCommitHash.String(),
+				DataHash:           block.Block.Header.DataHash.String(),
+				ValidatorsHash:     block.Block.Header.ValidatorsHash.String(),
+				NextValidatorsHash: block.Block.Header.NextValidatorsHash.String(),
+				ConsensusHash:      block.Block.Header.ConsensusHash.String(),
+				AppHash:            block.Block.Header.AppHash.String(),
+				LastResultsHash:    block.Block.Header.LastResultsHash.String(),
+				EvidenceHash:       block.Block.Header.EvidenceHash.String(),
+				ProposerAddress:    block.Block.Header.ProposerAddress.String(),
+			},
+			BeginBlockEvents: []map[string]string{},
+			EndBlockEvents:   []map[string]string{},
+		},
+		Txs: make([]types.QueryBlockTx, len(block.Block.Txs)),
+	}
+
+	// parse the events
+	for _, event := range results.BeginBlockEvents {
+		res.BeginBlockEvents = append(res.BeginBlockEvents, eventMap(sdk.Event(event)))
+	}
+	for _, event := range results.EndBlockEvents {
+		res.EndBlockEvents = append(res.EndBlockEvents, eventMap(sdk.Event(event)))
+	}
+
+	for i, tx := range block.Block.Txs {
+		res.Txs[i].Hash = strings.ToUpper(hex.EncodeToString(tx.Hash()))
+
+		// decode the protobuf and encode to json
+		dtx, err := authtx.DefaultTxDecoder(mgr.cdc.(*codec.ProtoCodec))(tx)
+		if err != nil {
+			return nil, fmt.Errorf("fail to decode tx: %w", err)
+		}
+		res.Txs[i].Tx, err = authtx.DefaultJSONTxEncoder(mgr.cdc.(*codec.ProtoCodec))(dtx)
+		if err != nil {
+			return nil, fmt.Errorf("fail to encode tx: %w", err)
+		}
+
+		// parse the tx events
+		code := int64(results.TxsResults[i].Code)
+		res.Txs[i].Result.Code = &code
+		res.Txs[i].Result.Data = wrapString(string(results.TxsResults[i].Data))
+		res.Txs[i].Result.Log = wrapString(results.TxsResults[i].Log)
+		res.Txs[i].Result.Info = wrapString(results.TxsResults[i].Info)
+		res.Txs[i].Result.GasWanted = wrapString(strconv.FormatInt(results.TxsResults[i].GasWanted, 10))
+		res.Txs[i].Result.GasUsed = wrapString(strconv.FormatInt(results.TxsResults[i].GasUsed, 10))
+		res.Txs[i].Result.Events = []map[string]string{}
+		for _, event := range results.TxsResults[i].Events {
+			res.Txs[i].Result.Events = append(res.Txs[i].Result.Events, eventMap(sdk.Event(event)))
+		}
+	}
+
+	return jsonify(ctx, res)
 }
 
 // -------------------------------------------------------------------------------------

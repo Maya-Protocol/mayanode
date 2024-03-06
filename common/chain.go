@@ -13,6 +13,7 @@ import (
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 var (
@@ -341,7 +342,9 @@ func (c Chain) MaxMemoLength() int {
 	case BTCChain, LTCChain, BCHChain, DOGEChain:
 		return 80
 	default:
-		return 0
+		// Default to the max memo size that we will process, regardless
+		// of any higher memo size capable on other chains.
+		return constants.MaxMemoSize
 	}
 }
 
