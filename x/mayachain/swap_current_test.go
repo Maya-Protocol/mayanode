@@ -14,11 +14,11 @@ import (
 	thorchaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-type SwapV95Suite struct{}
+type SwapV109Suite struct{}
 
-var _ = Suite(&SwapV95Suite{})
+var _ = Suite(&SwapV109Suite{})
 
-func (s *SwapV95Suite) SetUpSuite(c *C) {
+func (s *SwapV109Suite) SetUpSuite(c *C) {
 	err := os.Setenv("NET", "other")
 	c.Assert(err, IsNil)
 	SetupConfigForTest()
@@ -26,6 +26,7 @@ func (s *SwapV95Suite) SetUpSuite(c *C) {
 
 type TestSwapKeeper struct {
 	keeper.KVStoreDummy
+	addedBps int64
 }
 
 func (k *TestSwapKeeper) PoolExist(ctx cosmos.Context, asset common.Asset) bool {
@@ -154,7 +155,14 @@ func (k *TestSwapKeeper) MintToModule(ctx cosmos.Context, module string, coin co
 	return nil
 }
 
-func (s *SwapV95Suite) TestSwap(c *C) {
+func (k *TestSwapKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+	if key == constants.SlipFeeAddedBasisPoints.String() {
+		return k.addedBps, nil
+	}
+	return 0, nil
+}
+
+func (s *SwapV109Suite) TestSwap(c *C) {
 	poolStorage := &TestSwapKeeper{}
 
 	inputs := []struct {
@@ -169,6 +177,7 @@ func (s *SwapV95Suite) TestSwap(c *C) {
 		tradeTarget   cosmos.Uint
 		expectedErr   error
 		events        int
+		addedBps      int64
 	}{
 		{
 			name:          "empty-source",
@@ -350,6 +359,34 @@ func (s *SwapV95Suite) TestSwap(c *C) {
 			expectedErr:   nil,
 			events:        1,
 		},
+		{
+			name:          "swap-with-added-bps",
+			requestTxHash: "hash",
+			source:        common.BaseAsset(),
+			target:        common.BNBAsset,
+			amount:        cosmos.NewUint(5 * common.One),
+			requester:     GetRandomBaseAddress(),
+			destination:   GetRandomBNBAddress(),
+			returnAmount:  cosmos.NewUint(453038549),
+			tradeTarget:   cosmos.NewUint(453038549),
+			expectedErr:   nil,
+			events:        1,
+			addedBps:      10,
+		},
+		{
+			name:          "double-swap-with-added-bps",
+			requestTxHash: "hash",
+			source:        common.Asset{Chain: common.BTCChain, Ticker: "BTC", Symbol: "BTC"},
+			target:        common.BNBAsset,
+			amount:        cosmos.NewUint(5 * common.One),
+			requester:     GetRandomBaseAddress(),
+			destination:   GetRandomBNBAddress(),
+			returnAmount:  cosmos.NewUint(414186411),
+			tradeTarget:   cosmos.NewUint(414186411),
+			expectedErr:   nil,
+			events:        2,
+			addedBps:      10,
+		},
 	}
 
 	for _, item := range inputs {
@@ -370,9 +407,13 @@ func (s *SwapV95Suite) TestSwap(c *C) {
 		mgr.K = poolStorage
 		mgr.txOutStore = NewTxStoreDummy()
 
-		mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+		if item.addedBps != 0 {
+			poolStorage.addedBps = item.addedBps
+		} else {
+			poolStorage.addedBps = 0
+		}
 
-		amount, evts, err := newSwapperV95().Swap(ctx, poolStorage, tx, item.target, item.destination, item.tradeTarget, "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
+		amount, evts, err := newSwapperV109().Swap(ctx, poolStorage, tx, item.target, item.destination, item.tradeTarget, "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 		if item.expectedErr == nil {
 			c.Assert(err, IsNil)
 			c.Assert(evts, HasLen, item.events)
@@ -392,9 +433,8 @@ func QuoUint(num cosmos.Uint, denom cosmos.Uint) cosmos.Dec {
 	return res
 }
 
-func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
+func (s *SwapV109Suite) TestSynthSwap_RuneSynthRune(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(1111 * common.One)
@@ -459,7 +499,7 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		expectedRuneBalance := initialBalanceCacao.Add(swapAmt).Sub(runeDisbursement)
 		expectedSynthSupply := swapResult.Sub(assetFee)
 
-		amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
+		amount, _, err := newSwapperV109().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 		c.Assert(err, IsNil)
 		c.Check(amount.Uint64(), Equals, swapResult.Uint64(),
 			Commentf("Actual: %d Exp: %d", amount.Uint64(), swapResult.Uint64()))
@@ -526,7 +566,7 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		poolUnitsBefore2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
 		luviBefore2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
 
-		amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BaseAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
+		amount, _, err := newSwapperV109().Swap(ctx, mgr.Keeper(), tx, common.BaseAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 		c.Assert(err, IsNil)
 		c.Check(amount.Uint64(), Equals, swapResult.Uint64(),
 			Commentf("Actual: %d Exp: %d", amount.Uint64(), swapResult.Uint64()))
@@ -554,9 +594,8 @@ func (s *SwapV95Suite) TestSynthSwap_RuneSynthRune(c *C) {
 	}
 }
 
-func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
+func (s *SwapV109Suite) TestSynthSwap_AssetSynth(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
 	pool.BalanceCacao = cosmos.NewUint(111111 * common.One)
@@ -623,7 +662,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	poolUnitsBefore2 := pool.GetPoolUnits().Mul(pool.GetPoolUnits())
 	luviBefore2 := pool.BalanceCacao.Mul(pool.BalanceAsset).Quo(poolUnitsBefore2)
 
-	amount, _, err := newSwapperV95().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
+	amount, _, err := newSwapperV109().Swap(ctx, mgr.Keeper(), tx, common.BNBAsset.GetSyntheticAsset(), addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000), 20_000, mgr)
 	c.Assert(err, IsNil)
 	c.Check(amount.Uint64(), Equals, swapResult2.Uint64(),
 		Commentf("Actual: %d Exp: %d", amount.Uint64(), swapResult2.Uint64()))
@@ -668,7 +707,7 @@ func (s *SwapV95Suite) TestSynthSwap_AssetSynth(c *C) {
 	btcPool.SynthUnits = cosmos.ZeroUint()
 	c.Assert(mgr.Keeper().SetPool(ctx, btcPool), IsNil)
 
-	amount, _, err = newSwapperV95().Swap(ctx, mgr.Keeper(), tx1, common.BTCAsset, addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000_000_000), 20_000, mgr)
+	amount, _, err = newSwapperV109().Swap(ctx, mgr.Keeper(), tx1, common.BTCAsset, addr, cosmos.ZeroUint(), "", "", nil, cosmos.NewUint(1000_000_000_000), 20_000, mgr)
 	c.Assert(err, NotNil)
 	c.Check(amount.IsZero(), Equals, true)
 	pool, err = mgr.Keeper().GetPool(ctx, common.BTCAsset)
