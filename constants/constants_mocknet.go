@@ -30,7 +30,6 @@ func init() {
 		TargetOutboundFeeSurplusRune:        10_000_00000000,
 		MaxOutboundFeeMultiplierBasisPoints: 20_000,
 		MinOutboundFeeMultiplierBasisPoints: 15_000,
-		SlipFeeAddedBasisPoints:             10,
 		MaxSynthPerAssetDepth:               3300,
 		MaxSynthPerPoolDepth:                3_500,
 	}

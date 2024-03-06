@@ -35,6 +35,8 @@ type Swapper interface {
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return newSwapperV109(), nil
 	case version.GTE(semver.MustParse("1.107.0")):
 		return newSwapperV107(), nil
 	case version.GTE(semver.MustParse("1.95.0")):
@@ -44,14 +46,14 @@ func GetSwapper(version semver.Version) (Swapper, error) {
 	}
 }
 
-type SwapperV107 struct{}
+type SwapperV109 struct{}
 
-func newSwapperV107() *SwapperV107 {
-	return &SwapperV107{}
+func newSwapperV109() *SwapperV109 {
+	return &SwapperV109{}
 }
 
 // validateMessage is trying to validate the legitimacy of the incoming message and decide whether THORNode can handle it
-func (s *SwapperV107) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
+func (s *SwapperV109) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
 	if err := tx.Valid(); err != nil {
 		return err
 	}
@@ -65,7 +67,7 @@ func (s *SwapperV107) validateMessage(tx common.Tx, target common.Asset, destina
 	return nil
 }
 
-func (s *SwapperV107) Swap(ctx cosmos.Context,
+func (s *SwapperV109) Swap(ctx cosmos.Context,
 	keeper keeper.Keeper,
 	tx common.Tx,
 	target common.Asset,
@@ -198,7 +200,7 @@ func (s *SwapperV107) Swap(ctx cosmos.Context,
 	return assetAmount, swapEvents, nil
 }
 
-func (s *SwapperV107) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins common.Coins) error {
+func (s *SwapperV109) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins common.Coins) error {
 	err := keeper.SendFromModuleToModule(ctx, AsgardName, ModuleName, coins)
 	if err != nil {
 		ctx.Logger().Error("fail to move coins during swap", "error", err)
@@ -213,7 +215,7 @@ func (s *SwapperV107) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins 
 	return nil
 }
 
-func (s *SwapperV107) swapOne(ctx cosmos.Context,
+func (s *SwapperV109) swapOne(ctx cosmos.Context,
 	keeper keeper.Keeper, tx common.Tx,
 	target common.Asset,
 	destination common.Address,
@@ -307,10 +309,14 @@ func (s *SwapperV107) swapOne(ctx cosmos.Context,
 	liquidityFee = s.CalcLiquidityFee(X, x, Y)
 
 	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
-
 	swapSlip = s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
-
 	emitAssets = s.CalcAssetEmission(X, x, Y)
+
+	if slipFeeAddedBasisPoints > 0 {
+		spotAmount := common.GetSafeShare(x, X.Add(x), Y)
+		addedBasisPointsAmount := common.GetSafeShare(cosmos.NewUint(slipFeeAddedBasisPoints), cosmos.NewUint(10000), spotAmount)
+		emitAssets = common.SafeSub(emitAssets, addedBasisPointsAmount)
+	}
 	emitAssets = cosmos.RoundToDecimal(emitAssets, pool.Decimals)
 	swapEvt.LiquidityFee = liquidityFee
 
@@ -361,7 +367,7 @@ func (s *SwapperV107) swapOne(ctx cosmos.Context,
 
 // calculate the number of assets sent to the address (includes liquidity fee)
 // nolint
-func (s *SwapperV107) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
+func (s *SwapperV109) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
 	// ( x * X * Y ) / ( x + X )^2
 	numerator := x.Mul(X).Mul(Y)
 	denominator := x.Add(X).Mul(x.Add(X))
@@ -373,7 +379,7 @@ func (s *SwapperV107) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
 
 // CalculateLiquidityFee the fee of the swap
 // nolint
-func (s *SwapperV107) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
+func (s *SwapperV109) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
 	// ( x^2 *  Y ) / ( x + X )^2
 	numerator := x.Mul(x).Mul(Y)
 	denominator := x.Add(X).Mul(x.Add(X))
@@ -385,7 +391,7 @@ func (s *SwapperV107) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
 
 // CalcSwapSlip - calculate the swap slip, expressed in basis points (10000)
 // nolint
-func (s *SwapperV107) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints cosmos.Uint) cosmos.Uint {
+func (s *SwapperV109) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints cosmos.Uint) cosmos.Uint {
 	// Cast to DECs
 	xD := cosmos.NewDecFromBigInt(xi.BigInt())
 	XD := cosmos.NewDecFromBigInt(Xi.BigInt())
