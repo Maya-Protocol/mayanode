@@ -76,6 +76,7 @@ var (
 	QueryQuoteSwap            = Query{Key: "quoteswap", EndpointTemplate: "/%s/quote/swap"}
 	QueryQuoteSaverDeposit    = Query{Key: "quotesaverdeposit", EndpointTemplate: "/%s/quote/saver/deposit"}
 	QueryQuoteSaverWithdraw   = Query{Key: "quotesaverwithdraw", EndpointTemplate: "/%s/quote/saver/withdraw"}
+	QueryBlock                = Query{Key: "block", EndpointTemplate: "/%s/block"}
 )
 
 // Queries all queries
@@ -123,4 +124,5 @@ var Queries = []Query{
 	QueryQuoteSwap,
 	QueryQuoteSaverDeposit,
 	QueryQuoteSaverWithdraw,
+	QueryBlock,
 }
