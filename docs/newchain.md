@@ -13,7 +13,6 @@ In order to add a new chain to MAYAChain, there are a few changes you will need 
 - Node launcher changes
 - xchainjs changes
 
-Note: At the moment, MAYAChain only support ECDSA keys, ED25519 will be supported in the near future, you can keep track the progress from [here](https://gitlab.com/mayachain/mayanode/-/issues/972)
 
 ## MAYAnode changes
 
