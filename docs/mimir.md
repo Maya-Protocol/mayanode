@@ -75,7 +75,6 @@
 
 ## Economics
 
-`EmissionCurve`: How quickly cacao is emitted from the reserve in block rewards
 `IncentiveCurve`: The split between nodes and LPs while the balance is optimal
 `MaxAvailablePools`: Maximum number of pools allowed on the network. Gas pools are excluded from this
 `MinRunePoolDepth`: Minimum number of cacao to be considered to become active
