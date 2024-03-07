@@ -1,7 +1,8 @@
 # How to run a private chain(mocknet)
 
-mocknet is a special mode in MAYANode which is used for test purpose, in mocknet mode, Binance daemon will be running a custom implementation which mock binance interface,refer to [here](https://gitlab.com/thorchain/bepswap/mock-binance) for the source code
-BTC/LTC/BCH will be running in regtest mode
+mocknet is a special mode in MAYANode which is used for test purpose, in mocknet mode, each daemon in `build/docker/docker-compose.yaml` will run a local blockchain (utxo chains in regtest mode, cosmos-sdk chains a new/custom chain and evm chains in dev mode)
+
+Each daemon has its own requirements to run in mocknet
 
 In order to run mocknet in a private chain , we will need four linux machine , these days , it is very easy to get that from any of the cloud platform. It can by AWS, DigitalOcean , Google cloud etc.
 
