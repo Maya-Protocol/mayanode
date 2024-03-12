@@ -82,6 +82,8 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	ctx.Logger().Info("handleMsgMimir request", "node", msg.Signer, "key", msg.Key, "value", msg.Value)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return h.handleV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.92.0")):
 		return h.handleV92(ctx, msg)
 	default:
@@ -90,32 +92,37 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	}
 }
 
-func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
+func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
 	// Get the current Mimir key value if it exists.
 	currentMimirValue, _ := h.mgr.Keeper().GetMimir(ctx, msg.Key)
 	// Here, an error is assumed to mean the Mimir key is currently unset.
 	if h.isAdmin(msg.Signer) {
+		// Check if mimir key starts with AdminMimirValue
+		if msg.Key[:len(constants.AdminMimirValue)] == constants.AdminMimirValue {
+			ctx.Logger().Error("value doesn't match %s ", constants.AdminMimirValue, "error", errInvalidAdminMimirValue)
+			return errInvalidAdminMimirValue
+		}
 		// If the Mimir key is already the submitted value, don't do anything further.
-		// if msg.Value == currentMimirValue {
-		// 	return nil
-		// }
-		// nodeMimirs, err := h.mgr.Keeper().GetNodeMimirs(ctx, msg.Key)
-		// if err != nil {
-		// 	ctx.Logger().Error("fail to get node mimirs", "error", err)
-		// 	return err
-		// }
-		// activeNodes, err := h.mgr.Keeper().ListActiveValidators(ctx)
-		// if err != nil {
-		// 	ctx.Logger().Error("fail to list active validators", "error", err)
-		// 	return err
-		// }
-		// currentSuperMajorityValue, currentlyHasSuperMajority := nodeMimirs.HasSuperMajority(msg.Key, activeNodes.GetNodeAddresses())
-		// if currentlyHasSuperMajority && (msg.Value != currentSuperMajorityValue) {
-		// 	ctx.Logger().With("key", msg.Key).
-		// 		With("consensus_value", currentMimirValue).
-		// 		Info("admin mimir should not be able to override node voted mimir value")
-		// 	return nil
-		// }
+		if msg.Value == currentMimirValue {
+			return nil
+		}
+		nodeMimirs, err := h.mgr.Keeper().GetNodeMimirs(ctx, msg.Key)
+		if err != nil {
+			ctx.Logger().Error("fail to get node mimirs", "error", err)
+			return err
+		}
+		activeNodes, err := h.mgr.Keeper().ListActiveValidators(ctx)
+		if err != nil {
+			ctx.Logger().Error("fail to list active validators", "error", err)
+			return err
+		}
+		currentSuperMajorityValue, currentlyHasSuperMajority := nodeMimirs.HasSuperMajority(msg.Key, activeNodes.GetNodeAddresses())
+		if currentlyHasSuperMajority && (msg.Value != currentSuperMajorityValue) {
+			ctx.Logger().With("key", msg.Key).
+				With("consensus_value", currentMimirValue).
+				Info("admin mimir should not be able to override node voted mimir value")
+			return nil
+		}
 		// Deleting or setting Mimir key value, and emitting a SetMimir event.
 		if msg.Value < 0 {
 			_ = h.mgr.Keeper().DeleteMimir(ctx, msg.Key)

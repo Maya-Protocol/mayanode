@@ -148,6 +148,8 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryQuoteSaverWithdraw(ctx, path[1:], req, mgr)
 		case q.QueryBlock.Key:
 			return queryBlock(ctx, mgr)
+		case q.QueryMimirAdminValuesVotes.Key:
+			return queryMimirAdminValuesVotes(ctx, path[1:], req, mgr)
 		default:
 			return optionalQuery(ctx, path, req, mgr)
 		}
@@ -1851,6 +1853,27 @@ func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	}
 
 	return jsonify(ctx, res)
+}
+
+func queryMimirAdminValuesVotes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	values := make(map[string]int64)
+	iter := mgr.Keeper().GetMimirIterator(ctx)
+	defer iter.Close()
+	for ; iter.Valid(); iter.Next() {
+		value := types.ProtoInt64{}
+		if err := mgr.Keeper().Cdc().Unmarshal(iter.Value(), &value); err != nil {
+			ctx.Logger().Error("fail to unmarshal mimir value", "error", err)
+			return nil, fmt.Errorf("fail to unmarshal mimir value: %w", err)
+		}
+		k := strings.TrimPrefix(string(iter.Key()), "mimir//")
+		values[k] = value.GetValue()
+	}
+	res, err := json.MarshalIndent(values, "", "	")
+	if err != nil {
+		ctx.Logger().Error("fail to marshal mimir values to json", "error", err)
+		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
+	}
+	return res, nil
 }
 
 // -------------------------------------------------------------------------------------

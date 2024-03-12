@@ -43,6 +43,7 @@ const (
 	CodeMaxWithdrawWillBeReach         uint32 = 141
 	CodeInvalidTier                    uint32 = 142
 	CodeWithdrawLiquidityMismatchAddr  uint32 = 143
+	CodeInvalidAdminMimirValue         uint32 = 144
 )
 
 var (
@@ -74,6 +75,7 @@ var (
 	errInternal                 = se.Register(DefaultCodespace, CodeInternalError, "internal error")
 	errMaxWithdrawReach         = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
 	errMaxWithdrawWillBeReach   = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
+	errInvalidAdminMimirValue   = se.Register(DefaultCodespace, CodeInvalidAdminMimirValue, "invalid admin mimir value")
 	// trunk-ignore(golangci-lint/deadcode)
 	errInvalidTier = se.Register(DefaultCodespace, CodeInvalidTier, "the lp's tier is not valid, it should be 1, 2 or 3")
 )
