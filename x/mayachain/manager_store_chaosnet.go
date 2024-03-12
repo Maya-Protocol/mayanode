@@ -1656,7 +1656,6 @@ func migrateStoreV108(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
-
 	defer func() {
 		if err := recover(); err != nil {
 			ctx.Logger().Error("fail to migrate store to v109", "error", err)
@@ -1763,7 +1762,7 @@ func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 		// Manual refund by team https://www.mayascan.org/tx/9216104566E91EEC694E90EDF7686B08164F26CF73E3B9E3EA959A4C1D248580
 		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(3366_0000000000)},
 
-		// DROP ETH
+		// Refund Dropped ETH Outbounds during a stuck queue in January 2024
 		// https://www.mayascan.org/tx/47CA1E330362982D79680583B11FA1AB7E5F64452BA21B39D6B244D09054925C
 		{sendAddress: "maya1xq3eaf70pdw4wl8esn0kyuxpnunprs05tgppzu", amount: cosmos.NewUint(152_2000000000)},
 		// https://www.mayascan.org/tx/A8745F4940662F648CA601B8D63A7EB25393072E87D3DAAE2BEA3EA51434ACE6 * 1.20
@@ -1771,7 +1770,7 @@ func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 		// https://www.mayascan.org/tx/9B8361F471C4CB8D803F92DF086DD4E30806EB2B9273C9A579A046AF218B7C0D * 1.20
 		{sendAddress: "maya1gyap83aenguyhce3a0y3gprap32ypuc99vtzlc", amount: cosmos.NewUint(21082_706480000)},
 
-		// RUNE 20 FEE
+		// Refund 19.98 RUNE per tx (in CACAO) to the below addresses, bifröst was setting gas_rate at 20 RUNE instead of 0.02 RUNE, overcharging customers
 		// https://www.mayascan.org/tx/7C5935C87A1F383E5F075249D511C1C19094323E6D36181DED6A2B736189DCC8
 		{sendAddress: "maya1ym3vk67ldc2jwlwmgzpenq78kkln7naxcqy005", amount: cosmos.NewUint(140_52869470)},
 		// https://www.mayascan.org/tx/1F50570FAE74B4DE0FB57601FEA7657A750EFF1379FD9EF515984D14612ECDE9
@@ -2070,10 +2069,14 @@ func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 	nodeOpAssets := common.NewCoin(common.BaseAsset(), cosmos.NewUint(347_760000000000))
 	nodeOpMaya := common.NewCoin(common.MayaNative, cosmos.NewUint(1247_8600))
 	nodeOpOriginAddr, err := cosmos.AccAddressFromBech32("maya1lx06jmugq3s9n6rz6y5up2d0wh0vsj6gy5rh3e")
-	nodeOpDestinationAddr, err := cosmos.AccAddressFromBech32("maya1jzpntepl8ukadpejf5m2fccy6vygssn6llw98l")
-
 	if err != nil {
-		ctx.Logger().Error("fail to parse address", "error", err)
+		ctx.Logger().Error("failed to parse origin address", "error", err)
+		return
+	}
+
+	nodeOpDestinationAddr, err := cosmos.AccAddressFromBech32("maya1jzpntepl8ukadpejf5m2fccy6vygssn6llw98l")
+	if err != nil {
+		ctx.Logger().Error("failed to parse destination address", "error", err)
 		return
 	}
 
@@ -2082,11 +2085,9 @@ func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 		ctx.Logger().Error("fail to send node op asset", "error", err)
 		return
 	}
-
 	nodeOpMayaCoin := cosmos.NewCoin(nodeOpMaya.Asset.Native(), cosmos.NewIntFromBigInt(nodeOpMaya.Amount.BigInt()))
 	if err := mgr.Keeper().SendCoins(ctx, nodeOpOriginAddr, nodeOpDestinationAddr, cosmos.NewCoins(nodeOpMayaCoin)); err != nil {
 		ctx.Logger().Error("fail to send node op maya", "error", err)
 		return
 	}
-
 }
