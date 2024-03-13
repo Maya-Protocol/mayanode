@@ -21,6 +21,11 @@ var KujiAssetMappings = []KujiAssetMapping{
 		KujiDecimals:    6,
 		BASEChainSymbol: "USK",
 	},
+	{
+		KujiDenom:       "factory/kujira1ygfxn0er40klcnck8thltuprdxlck6wvnpkf2k/uyum",
+		KujiDecimals:    6,
+		BASEChainSymbol: "YUM",
+	},
 }
 
 func GetAssetByKujiDenom(denom string) (KujiAssetMapping, bool) {
