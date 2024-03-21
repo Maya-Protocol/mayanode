@@ -33,8 +33,10 @@ const MaxETHGas = 50000000
 
 const CtxMetricLabels = "metricLabels"
 
-const MimirKeyRegex = `^[a-zA-Z0-9-]+$`
-const MimirKeyRegexV109 = `^[a-zA-Z0-9-_]+$`
+const (
+	MimirKeyRegex     = `^[a-zA-Z0-9-]+$`
+	MimirKeyRegexV109 = `^[a-zA-Z0-9-_]+$`
+)
 
 // Symbolic node mimir value
 const SymbolicNodeMimirValue = "ACCEPT_"
