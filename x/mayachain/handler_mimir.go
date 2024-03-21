@@ -13,7 +13,10 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-var mimirValidKeyV95 = regexp.MustCompile(constants.MimirKeyRegex).MatchString
+var (
+	mimirValidKeyV95  = regexp.MustCompile(constants.MimirKeyRegex).MatchString
+	mimirValidKeyV109 = regexp.MustCompile(constants.MimirKeyRegexV109).MatchString
+)
 
 // MimirHandler is to handle admin messages
 type MimirHandler struct {
@@ -48,6 +51,8 @@ func (h MimirHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, err
 func (h MimirHandler) validate(ctx cosmos.Context, msg MsgMimir) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return h.validateV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
 		return h.validateV95(ctx, msg)
 	default:
@@ -65,11 +70,11 @@ func (h MimirHandler) isAdmin(acc cosmos.AccAddress) bool {
 	return false
 }
 
-func (h MimirHandler) validateV95(ctx cosmos.Context, msg MsgMimir) error {
+func (h MimirHandler) validateV109(ctx cosmos.Context, msg MsgMimir) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
-	if !mimirValidKeyV95(msg.Key) || len(msg.Key) > 64 {
+	if !mimirValidKeyV109(msg.Key) || len(msg.Key) > 64 {
 		return cosmos.ErrUnknownRequest("invalid mimir key")
 	}
 	if !h.isAdmin(msg.Signer) && !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
@@ -97,11 +102,6 @@ func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
 	currentMimirValue, _ := h.mgr.Keeper().GetMimir(ctx, msg.Key)
 	// Here, an error is assumed to mean the Mimir key is currently unset.
 	if h.isAdmin(msg.Signer) {
-		// Check if mimir key starts with AdminMimirValue
-		if msg.Key[:len(constants.AdminMimirValue)] == constants.AdminMimirValue {
-			ctx.Logger().Error("value doesn't match %s ", constants.AdminMimirValue, "error", errInvalidAdminMimirValue)
-			return errInvalidAdminMimirValue
-		}
 		// If the Mimir key is already the submitted value, don't do anything further.
 		if msg.Value == currentMimirValue {
 			return nil
@@ -180,6 +180,12 @@ func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
 		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 			return err
+		}
+
+		// Check if mimir key starts with SymbolicNodeMimirValue
+		if msg.Key[:len(constants.SymbolicNodeMimirValue)] != constants.SymbolicNodeMimirValue {
+			ctx.Logger().Error("value doesn't match %s ", constants.SymbolicNodeMimirValue, "error", errInvalidSymbolicNodeMimirValue)
+			return errInvalidSymbolicNodeMimirValue
 		}
 		// If the Mimir key is already the submitted value, don't do anything further.
 		if msg.Value == currentMimirValue {
