@@ -103,26 +103,26 @@ func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
 	// Here, an error is assumed to mean the Mimir key is currently unset.
 	if h.isAdmin(msg.Signer) {
 		// If the Mimir key is already the submitted value, don't do anything further.
-		if msg.Value == currentMimirValue {
-			return nil
-		}
-		nodeMimirs, err := h.mgr.Keeper().GetNodeMimirs(ctx, msg.Key)
-		if err != nil {
-			ctx.Logger().Error("fail to get node mimirs", "error", err)
-			return err
-		}
-		activeNodes, err := h.mgr.Keeper().ListActiveValidators(ctx)
-		if err != nil {
-			ctx.Logger().Error("fail to list active validators", "error", err)
-			return err
-		}
-		currentSuperMajorityValue, currentlyHasSuperMajority := nodeMimirs.HasSuperMajority(msg.Key, activeNodes.GetNodeAddresses())
-		if currentlyHasSuperMajority && (msg.Value != currentSuperMajorityValue) {
-			ctx.Logger().With("key", msg.Key).
-				With("consensus_value", currentMimirValue).
-				Info("admin mimir should not be able to override node voted mimir value")
-			return nil
-		}
+		// if msg.Value == currentMimirValue {
+		// 	return nil
+		// }
+		// nodeMimirs, err := h.mgr.Keeper().GetNodeMimirs(ctx, msg.Key)
+		// if err != nil {
+		// 	ctx.Logger().Error("fail to get node mimirs", "error", err)
+		// 	return err
+		// }
+		// activeNodes, err := h.mgr.Keeper().ListActiveValidators(ctx)
+		// if err != nil {
+		// 	ctx.Logger().Error("fail to list active validators", "error", err)
+		// 	return err
+		// }
+		// currentSuperMajorityValue, currentlyHasSuperMajority := nodeMimirs.HasSuperMajority(msg.Key, activeNodes.GetNodeAddresses())
+		// if currentlyHasSuperMajority && (msg.Value != currentSuperMajorityValue) {
+		// 	ctx.Logger().With("key", msg.Key).
+		// 		With("consensus_value", currentMimirValue).
+		// 		Info("admin mimir should not be able to override node voted mimir value")
+		// 	return nil
+		// }
 		// Deleting or setting Mimir key value, and emitting a SetMimir event.
 		if msg.Value < 0 {
 			_ = h.mgr.Keeper().DeleteMimir(ctx, msg.Key)
