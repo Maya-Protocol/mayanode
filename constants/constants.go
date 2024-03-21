@@ -36,7 +36,7 @@ const CtxMetricLabels = "metricLabels"
 const MimirKeyRegex = `^[a-zA-Z0-9-]+$`
 const MimirKeyRegexV109 = `^[a-zA-Z0-9-_]+$`
 
-// Admin mimir value
+// Symbolic node mimir value
 const SymbolicNodeMimirValue = "ACCEPT_"
 
 // DefaultTHORChainGas defines the default gas value when it's zero
