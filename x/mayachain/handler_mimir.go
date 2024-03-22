@@ -77,8 +77,15 @@ func (h MimirHandler) validateV109(ctx cosmos.Context, msg MsgMimir) error {
 	if !mimirValidKeyV109(msg.Key) || len(msg.Key) > 64 {
 		return cosmos.ErrUnknownRequest("invalid mimir key")
 	}
-	if !h.isAdmin(msg.Signer) && !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
-		return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorizaed", msg.Signer))
+	if !h.isAdmin(msg.Signer) {
+		if !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
+			return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorizaed", msg.Signer))
+		}
+
+		// Check if mimir key starts with SymbolicNodeMimirValue
+		if msg.Key[:len(constants.SymbolicNodeMimirValue)] != constants.SymbolicNodeMimirValue {
+			return errInvalidSymbolicNodeMimirValue
+		}
 	}
 	return nil
 }
@@ -87,8 +94,6 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	ctx.Logger().Info("handleMsgMimir request", "node", msg.Signer, "key", msg.Key, "value", msg.Value)
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.109.0")):
-		return h.handleV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.92.0")):
 		return h.handleV92(ctx, msg)
 	default:
@@ -97,7 +102,7 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	}
 }
 
-func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
+func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
 	// Get the current Mimir key value if it exists.
 	currentMimirValue, _ := h.mgr.Keeper().GetMimir(ctx, msg.Key)
 	// Here, an error is assumed to mean the Mimir key is currently unset.
@@ -180,12 +185,6 @@ func (h MimirHandler) handleV109(ctx cosmos.Context, msg MsgMimir) error {
 		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 			return err
-		}
-
-		// Check if mimir key starts with SymbolicNodeMimirValue
-		if msg.Key[:len(constants.SymbolicNodeMimirValue)] != constants.SymbolicNodeMimirValue {
-			ctx.Logger().Error("value doesn't match %s ", constants.SymbolicNodeMimirValue, "error", errInvalidSymbolicNodeMimirValue)
-			return errInvalidSymbolicNodeMimirValue
 		}
 		// If the Mimir key is already the submitted value, don't do anything further.
 		if msg.Value == currentMimirValue {
