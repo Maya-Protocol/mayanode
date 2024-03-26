@@ -4961,6 +4961,14 @@
       "symbol": "GLD",
       "decimals": 18,
       "logoURI": "https://mayaswap.s3.eu-central-1.amazonaws.com/tokens/id459693155083483.png"
+    },
+    {
+      "chainId": 42161,
+      "address": "0x93864d81175095DD93360FFA2A529b8642F76A6E",
+      "name": "LEO",
+      "symbol": "LEO",
+      "decimals": 3,
+      "logoURI": "https://img.inleo.io/DQmZhBmRaQx5tozZLZai579SjktJDigtmoXNP73jHmh6nWK/leoLogo.png"
     }
   ],
   "logoURI": "https://www.coingecko.com/assets/thumbnail-007177f3eca19695592f0b8b0eabbdae282b54154e1be912285c9034ea6cbaf2.png"
