@@ -1,6 +1,6 @@
 # How to add a new chain
 
-On a high level, this is how MATAChain interact with external chains
+On a high level, this is how MAYAChain interact with external chains
 
 ![images/newchain.png](images/newchain.png)
 
