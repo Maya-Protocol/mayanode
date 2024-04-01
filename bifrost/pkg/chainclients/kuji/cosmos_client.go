@@ -212,7 +212,7 @@ func (c *KujiClient) GetChain() common.Chain {
 }
 
 func (c *KujiClient) GetHeight() (int64, error) {
-	return c.blockScanner.FetchLastHeight()
+	return c.kujiScanner.GetHeight()
 }
 
 // GetBlockScannerHeight returns blockscanner height
