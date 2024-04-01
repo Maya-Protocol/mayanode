@@ -1016,7 +1016,7 @@ func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
 		Chain:       common.ETHChain,
 		InHash:      common.BlankTxID,
 		ToAddress:   common.Address("0x2510d455bF4a9b829C0CfD579543918D793F7762"),
-		Coin:        common.NewCoin(common.USDTAsset, cosmos.NewUint(191_970_000+96_448_216)),
+		Coin:        common.NewCoin(common.USDTAssetV1, cosmos.NewUint(191_970_000+96_448_216)),
 		MaxGas:      common.Gas{maxGas},
 		GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, common.ETHChain).Uint64()),
 		VaultPubKey: common.PubKey("mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq"),
