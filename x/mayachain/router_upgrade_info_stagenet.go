@@ -14,4 +14,7 @@ var (
 	avaxOldRouter = ``
 	// https://snowtrace.io/address/0xd6a6c0b3bb4150a98a379811934e440989209db6#code
 	avaxNewRouter = ``
+	// ARB Router
+	arbOldRouter = ``
+	arbNewRouter = ``
 )

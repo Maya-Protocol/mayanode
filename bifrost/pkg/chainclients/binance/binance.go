@@ -26,8 +26,8 @@ import (
 	btx "gitlab.com/thorchain/binance-sdk/types/tx"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/constants"
 	memo "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 

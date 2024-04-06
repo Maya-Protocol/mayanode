@@ -5,7 +5,7 @@ import requests
 from web3 import Web3, HTTPProvider
 from web3.middleware import geth_poa_middleware
 from eth_keys import KeyAPI
-from utils.common import Coin, get_cacao_asset, Asset
+from utils.common import Coin, get_cacao_asset, get_gas_from_recipient, Asset
 from chains.aliases import aliases_eth, get_aliases, get_alias_address
 from chains.chain import GenericChain
 
@@ -23,16 +23,17 @@ class MockEthereum:
 
     default_gas = 80000
     gas_price = 2
-    passphrase = "the-passphrase"
     seed = "SEED"
     stake = "ADD"
+    passphrase = ""
     tokens = dict()
     zero_address = "0x0000000000000000000000000000000000000000"
-    vault_contract_addr = "0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44"
-    token_contract_addr = "0x40bcd4dB8889a8Bf0b1391d0c819dcd9627f9d0a"
+    default_account_address = "0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC"
+    vault_contract_addr = "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+    token_contract_addr = "0x52C84043CD9c865236f11d9Fc9F56aa003c1f922"
 
     private_keys = [
-        "ef235aacf90d9f4aadd8c92e4b2562e1d9eb97f0df9ba3b508258739cb013db2",
+        "56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027",
         "289c2857d4598e37fb9647507e47a309d6133539bf21a8b9cb6df88fd5232032",
         "e810f1d7d6691b4a7a73476f3543bd87d601f9a53e7faf670eac2c5b517d83bf",
         "a96e62ed3955e65be32703f12d87b6b5cf26039ecfa948dc5107a495418e5330",
@@ -43,15 +44,8 @@ class MockEthereum:
         self.url = base_url
         self.web3 = Web3(HTTPProvider(base_url))
         self.web3.middleware_onion.inject(geth_poa_middleware, layer=0)
-        for key in self.private_keys:
-            payload = json.dumps(
-                {"method": "personal_importRawKey", "params": [key, self.passphrase]}
-            )
-            headers = {"content-type": "application/json", "cache-control": "no-cache"}
-            try:
-                requests.request("POST", base_url, data=payload, headers=headers)
-            except requests.exceptions.RequestException as e:
-                logging.error(f"{e}")
+        for key in self.private_keys[1:]:
+            self.web3.geth.personal.import_raw_key(key, self.passphrase)
         self.accounts = self.web3.geth.personal.list_accounts()
         self.web3.eth.defaultAccount = self.accounts[1]
         self.web3.geth.personal.unlock_account(
@@ -178,7 +172,7 @@ class MockEthereum:
 
         for account in self.web3.eth.accounts:
             if account.lower() == txn.from_address.lower():
-                self.web3.geth.personal.unlock_account(account, self.passphrase)
+                self.web3.geth.personal.unlock_account(account, "")
                 self.web3.eth.defaultAccount = account
 
         spent_gas = 0
@@ -261,6 +255,7 @@ class Ethereum(GenericChain):
         """
         Calculate gas according to CACAO mayachain fee
         """
+        eth_url = "http://localhost:8545"
         gas = 39540
         if txn.gas is not None and txn.gas[0].asset.is_eth():
             gas = txn.gas[0].amount
@@ -268,17 +263,9 @@ class Ethereum(GenericChain):
             gas = 39836
         elif txn.memo.startswith("SWAP:ETH.ETH:"):
             gas = 39824
-        elif txn.memo.startswith(
-            "SWAP:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A"
-        ):
-            gas = 53212
-        elif (
-            txn.memo
-            == "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:1000"
-        ):
-            gas = 53224
-        elif txn.memo == "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A":
-            gas = 44820
+        elif (txn.memo.startswith("SWAP:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922") or
+              txn.memo.startswith("WITHDRAW:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922")):
+            gas = get_gas_from_recipient(txn.id, eth_url)
         elif txn.memo == "WITHDRAW:ETH.ETH":
             gas = 39848
         return Coin(cls.coin, gas * 3)

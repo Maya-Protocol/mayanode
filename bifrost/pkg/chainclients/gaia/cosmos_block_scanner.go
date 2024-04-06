@@ -47,9 +47,6 @@ const (
 	// reciprocal of the gas price precision.
 	GasPriceFactor = uint64(1e9)
 
-	// GasPriceResolution is the resolution at which the gas price will be rounded up to.
-	GasPriceResolution = uint64(100000) // uatom per gas unit
-
 	// GasLimit is the default gas limit we will use for all outbound transactions.
 	GasLimit = 200000
 
@@ -242,7 +239,7 @@ func (c *CosmosBlockScanner) averageFee() ctypes.Uint {
 	mean := sum.Quo(ctypes.NewUint(uint64(len(c.feeCache))))
 
 	// round the price up to avoid fee noise
-	resolution := ctypes.NewUint(GasPriceResolution)
+	resolution := ctypes.NewUint(uint64(c.cfg.GasPriceResolution))
 	if mean.LTE(resolution) {
 		return resolution
 	}
@@ -266,7 +263,7 @@ func (c *CosmosBlockScanner) updateGasFees(height int64) error {
 
 		// skip fee if less than 1 resolution away from the last
 		feeDelta := ctypes.MaxUint(c.lastFee, gasFee).Sub(ctypes.MinUint(c.lastFee, gasFee))
-		if feeDelta.LTE(ctypes.NewUint(GasPriceResolution)) {
+		if feeDelta.LTE(ctypes.NewUint(uint64(c.cfg.GasPriceResolution))) {
 			return nil
 		}
 
@@ -388,7 +385,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 	return txIn, nil
 }
 
-func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
+func (c *CosmosBlockScanner) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	block, err := c.GetBlock(height)
 	if err != nil {
 		return types.TxIn{}, err
@@ -407,13 +404,18 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 		MemPool:  false,
 	}
 
+	// skip reporting network fee and solvency if block more than flexibility blocks from tip
+	if chainHeight-height > c.cfg.ObservationFlexibilityBlocks {
+		return txIn, nil
+	}
+
 	err = c.updateGasFees(height)
 	if err != nil {
 		c.logger.Err(err).Int64("height", height).Msg("unable to update network fee")
 	}
 
-	if err := c.solvencyReporter(height); err != nil {
-		c.logger.Err(err).Msg("fail to send solvency to BASEChain")
+	if err = c.solvencyReporter(height); err != nil {
+		c.logger.Err(err).Msg("fail to send solvency to MAYAChain")
 	}
 
 	return txIn, nil

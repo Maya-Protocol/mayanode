@@ -479,11 +479,22 @@ func (addr Address) IsChainV107(chain Chain) bool {
 
 func (addr Address) GetChain(version semver.Version) Chain {
 	switch {
+	case version.GTE(semver.MustParse("1.109.0")):
+		return addr.getChainV109(version)
 	case version.GTE(semver.MustParse("1.107.0")):
 		return addr.getChainV107(version)
 	default:
 		return addr.getChainV105(version)
 	}
+}
+
+func (addr Address) getChainV109(version semver.Version) Chain {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain} {
+		if addr.IsChain(chain, version) {
+			return chain
+		}
+	}
+	return EmptyChain
 }
 
 func (addr Address) getChainV107(version semver.Version) Chain {

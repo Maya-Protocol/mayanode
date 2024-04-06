@@ -23,8 +23,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
@@ -43,7 +44,6 @@ import (
 
 const (
 	maxAsgardAddresses   = 100
-	maxGasLimit          = 400000
 	ethBlockRewardAndFee = 3 * 1e18
 )
 
@@ -271,7 +271,7 @@ func (c *Client) GetAddress(poolPubKey common.PubKey) string {
 
 // GetGasFee gets gas fee
 func (c *Client) GetGasFee(gas uint64) common.Gas {
-	return common.GetETHGasFee(c.GetGasPrice(), gas)
+	return common.GetEVMGasFee(common.ETHChain, c.GetGasPrice(), gas)
 }
 
 // GetGasPrice gets gas price from eth scanner
@@ -426,7 +426,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 	dest := ecommon.HexToAddress(tx.ToAddress.String())
 	var data []byte
 
-	hasRouterUpdated := false
 	switch memo.GetType() {
 	case mem.TxOutbound, mem.TxRefund, mem.TxRagnarok:
 		if tx.Aggregator == "" {
@@ -464,9 +463,9 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 				return nil, nil, fmt.Errorf("fail to create data to call smart contract(transferOutAndCall): %w", err)
 			}
 		}
-	case mem.TxMigrate, mem.TxYggdrasilFund:
+	case mem.TxMigrate:
 		if tx.Aggregator != "" || tx.AggregatorTargetAsset != "" {
-			return nil, nil, fmt.Errorf("migration / yggdrasil+ can't use aggregator")
+			return nil, nil, fmt.Errorf("migration can't use aggregator")
 		}
 		if IsETH(tokenAddr) {
 			data, err = c.vaultABI.Pack("transferOut", dest, ecommon.HexToAddress(tokenAddr), value, tx.Memo)
@@ -482,33 +481,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 			if err != nil {
 				return nil, nil, fmt.Errorf("fail to create data to call smart contract(transferAllowance): %w", err)
 			}
-		}
-	case mem.TxYggdrasilReturn:
-		if tx.Aggregator != "" || tx.AggregatorTargetAsset != "" {
-			return nil, nil, fmt.Errorf("yggdrasil- can't use aggregator")
-		}
-		newSmartContractAddr := c.getSmartContractByAddress(tx.ToAddress)
-		if newSmartContractAddr.IsEmpty() {
-			return nil, nil, fmt.Errorf("fail to get new smart contract address")
-		}
-		hasRouterUpdated = !newSmartContractAddr.Equals(contractAddr)
-
-		var coins []RouterCoin
-		for _, item := range tx.Coins {
-			assetAddr := getTokenAddressFromAsset(item.Asset)
-			assetAmt := c.convertSigningAmount(item.Amount.BigInt(), assetAddr)
-			if IsETH(assetAddr) {
-				ethValue = assetAmt
-				continue
-			}
-			coins = append(coins, RouterCoin{
-				Asset:  ecommon.HexToAddress(assetAddr),
-				Amount: assetAmt,
-			})
-		}
-		data, err = c.vaultABI.Pack("returnVaultAssets", ecommon.HexToAddress(newSmartContractAddr.String()), dest, coins, tx.Memo)
-		if err != nil {
-			return nil, nil, fmt.Errorf("fail to create data to call smart contract(transferVaultAssets): %w", err)
 		}
 	}
 
@@ -551,7 +523,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 		// as long as we pass in an ETH value , which we almost guarantee it will not exceed the ETH balance , so we can avoid the above two errors
 		estimatedETHValue = estimatedETHValue.SetInt64(21000)
 	}
-	createdTx := etypes.NewTransaction(nonce, ecommon.HexToAddress(contractAddr.String()), estimatedETHValue, MaxContractGas, gasRate, data)
+	createdTx := etypes.NewTransaction(nonce, ecommon.HexToAddress(contractAddr.String()), estimatedETHValue, c.cfg.BlockScanner.MaxGasLimit, gasRate, data)
 	estimatedGas, err := c.estimateGas(fromAddr.String(), createdTx)
 	if err != nil {
 		// in an edge case that vault doesn't have enough fund to fulfill an outbound transaction , it will fail to estimate gas
@@ -563,56 +535,46 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 	}
 	c.logger.Info().Msgf("memo:%s estimated gas unit: %d", tx.Memo, estimatedGas)
 
-	gasOut := big.NewInt(0)
+	scheduledMaxFee := big.NewInt(0)
 	for _, coin := range tx.MaxGas {
-		gasOut.Add(gasOut, c.convertThorchainAmountToWei(coin.Amount.BigInt()))
+		scheduledMaxFee.Add(scheduledMaxFee, c.convertThorchainAmountToWei(coin.Amount.BigInt()))
 	}
-	totalGas := big.NewInt(int64(estimatedGas) * gasRate.Int64())
-	if ethValue.Uint64() > 0 {
-		if tx.Aggregator != "" {
-			// At this point, if this is is to an aggregator (which should be white-listed), allow the maximum gas.
-			if estimatedGas > maxGasLimit {
-				// the estimated gas unit is more than the maximum , so bring down the gas rate
-				maxGasWei := big.NewInt(1).Mul(big.NewInt(maxGasLimit), gasRate)
-				gasRate = big.NewInt(1).Div(maxGasWei, big.NewInt(int64(estimatedGas)))
-			} else {
-				estimatedGas = maxGasLimit // pay the maximum
-			}
-		} else {
-			// when the estimated gas is larger than the MaxGas that is allowed to be used
-			// adjust the gas price to reflect that , so not breach the MaxGas restriction
-			// This might cause the tx to delay
-			if totalGas.Cmp(gasOut) == 1 {
-				// for Yggdrasil return , the total gas will always larger than gasOut , as we don't specify MaxGas
-				if memo.GetType() == mem.TxYggdrasilReturn {
-					if hasRouterUpdated {
-						// when we are doing smart contract upgrade , we inflate the estimate gas by 1.5 , to give it more room with gas
-						estimatedGas = estimatedGas * 3 / 2
-						totalGas = big.NewInt(int64(estimatedGas) * gasRate.Int64())
-					}
-					// yggdrasil return fund
-					gap := totalGas.Sub(totalGas, gasOut)
-					c.logger.Info().Msgf("yggdrasil return fund , gas need: %s", gap.String())
-					ethValue = ethValue.Sub(ethValue, gap)
-				} else {
-					gasRate = gasOut.Div(gasOut, big.NewInt(int64(estimatedGas)))
-					c.logger.Info().Msgf("based on estimated gas unit (%d) , total gas will be %s, which is more than %s, so adjust gas rate to %s", estimatedGas, totalGas.String(), gasOut.String(), gasRate.String())
-				}
-			} else {
-				// override estimate gas with the max
-				estimatedGas = big.NewInt(0).Div(gasOut, gasRate).Uint64()
-				c.logger.Info().Msgf("transaction with memo %s can spend up to %d gas unit, gasRate:%s", tx.Memo, estimatedGas, gasRate)
-			}
+
+	if tx.Aggregator != "" {
+		// if the estimate gas is over the max, abort and let thornode reschedule for now
+		if estimatedGas > evm.MaxContractGasLimit {
+			c.logger.Warn().
+				Stringer("in_hash", tx.InHash).
+				Uint64("estimated_gas", estimatedGas).
+				Uint64("aggregator_gas_limit", evm.MaxContractGasLimit).
+				Msg("aggregator gas limit exceeded, aborting to let thornode reschedule")
+			return nil, nil, nil
 		}
-		createdTx = etypes.NewTransaction(nonce, ecommon.HexToAddress(contractAddr.String()), ethValue, estimatedGas, gasRate, data)
-	} else {
-		if estimatedGas > maxGasLimit {
-			// the estimated gas unit is more than the maximum , so bring down the gas rate
-			maxGasWei := big.NewInt(1).Mul(big.NewInt(maxGasLimit), gasRate)
-			gasRate = big.NewInt(1).Div(maxGasWei, big.NewInt(int64(estimatedGas)))
-		}
-		createdTx = etypes.NewTransaction(nonce, ecommon.HexToAddress(contractAddr.String()), ethValue, estimatedGas, gasRate, data)
+
+		// set limit to aggregator gas limit
+		estimatedGas = evm.MaxContractGasLimit
+
+		// aggregator swap outs currently ignore max gas, but abort if 10x over for safety
+		//
+		// TODO: Update thornode to take aggregator gas limit into consideration and set a
+		// max gas that should be respected.
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(10))
 	}
+
+	// if over max scheduled gas, abort and let thornode reschedule
+	estimatedFee := big.NewInt(int64(estimatedGas) * gasRate.Int64())
+	if scheduledMaxFee.Cmp(estimatedFee) < 0 {
+		c.logger.Warn().
+			Stringer("in_hash", tx.InHash).
+			Str("estimated_fee", estimatedFee.String()).
+			Str("scheduled_max_fee", scheduledMaxFee.String()).
+			Msg("max gas exceeded, aborting to let thornode reschedule")
+		return nil, nil, nil
+	}
+
+	createdTx = etypes.NewTransaction(
+		nonce, ecommon.HexToAddress(contractAddr.String()), ethValue, estimatedGas, gasRate, data,
+	)
 
 	rawTx, err := c.sign(createdTx, tx.VaultPubKey, height, tx)
 	if err != nil || len(rawTx) == 0 {
@@ -948,7 +910,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(acct, asgard, cosmos.NewUint(3*MaxContractGas*c.ethScanner.lastReportedGasPrice)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(acct, asgard, cosmos.NewUint(3*c.cfg.BlockScanner.MaxGasLimit*c.ethScanner.lastReportedGasPrice)) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			// when block scanner is not healthy , usually that means the chain is halted , in that scenario , we continue to report solvency
 			continue

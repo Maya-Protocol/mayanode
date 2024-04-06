@@ -755,12 +755,6 @@ func (s *HandlerSuite) TestFuzzyMatching(c *C) {
 	p4.BalanceCacao = cosmos.NewUint(20 * common.One)
 	c.Assert(k.SetPool(ctx, p4), IsNil)
 
-	// fake USDT, on different chain
-	p5 := NewPool()
-	p5.Asset, _ = common.NewAsset("BSC.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	p5.BalanceCacao = cosmos.NewUint(30 * common.One)
-	c.Assert(k.SetPool(ctx, p5), IsNil)
-
 	// fake USDT, right contract address, wrong ticker
 	p6 := NewPool()
 	p6.Asset, _ = common.NewAsset("ETH.UST-0XDAC17F958D2EE523A2206206994597C13D831EC7")

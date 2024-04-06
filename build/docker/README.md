@@ -1,14 +1,17 @@
-# THORNode Docker
+# MAYANode Docker
 
 ## Fullnode
 
 The default image will start a fullnode:
 
 ```bash
-docker run -e CHAIN_ID=thorchain-mainnet-v1 -e NET=mainnet registry.gitlab.com/mayachain/mayanode:chaosnet-multichain
+docker run \
+  -e CHAIN_ID=mayachain-mainnet-v1 \
+  -e NET=mainnet \
+  registry.gitlab.com/mayachain/mayanode:chaosnet-multichain
 ```
 
-Since this image tag contains the latest version of THORNode, the node can auto update by simply placing this in a loop to re-pull the image on exit:
+Since this image tag contains the latest version of MAYANode, the node can auto update by simply placing this in a loop to re-pull the image on exit:
 
 ```bash
 while true; do
@@ -26,7 +29,7 @@ stagenet => registry.gitlab.com/mayachain/mayanode:stagenet
 
 ## Validator
 
-Officially supported deployments of THORNode validators require a working understanding of Kubernetes and related infrastructure. See the [Cluster Launcher](https://gitlab.com/thorchain/devops/cluster-launcher) repo for cluster Terraform resources, and the [Node Launcher](https://gitlab.com/thorchain/devops/node-launcher) repo for deployment utilities which internally leveraging Helm.
+Officially supported deployments of MAYANode validators require a working understanding of Kubernetes and related infrastructure. See the [Cluster Launcher](https://gitlab.com/mayachain/devops/cluster-launcher) repo for cluster Terraform resources, and the [Node Launcher](https://gitlab.com/mayachain/devops/node-launcher) repo for deployment utilities which internally leveraging Helm.
 
 ## Mocknet
 
@@ -35,9 +38,9 @@ The development environment leverages Docker Compose V2 to create a mock network
 The mocknet configuration is vanilla, leveraging Docker Compose profiles which can be combined at user discretion. The following profiles exist:
 
 ```code
-thornode => thornode only
-bifrost  => bifrost and thornode dependency
-midgard  => midgard and thornode dependency
+mayanode => mayanode only
+bifrost  => bifrost and mayanode dependency
+midgard  => midgard and mayanode dependency
 mocknet  => all mocknet dependencies
 ```
 
@@ -69,25 +72,25 @@ docker compose ps
 # tail the logs of all services
 docker compose logs -f
 
-# tail the logs of only thornode and bifrost
-docker compose logs -f thornode bifrost
+# tail the logs of only mayanode and bifrost
+docker compose logs -f mayanode bifrost
 
-# enter a shell in the thornode container
-docker compose exec thornode sh
+# enter a shell in the mayanode container
+docker compose exec mayanode sh
 
-# copy a file from the thornode container
-docker compose cp thornode:/root/.mayanode/config/genesis.json .
+# copy a file from the mayanode container
+docker compose cp mayanode:/root/.mayanode/config/genesis.json .
 
-# rebuild all buildable services (thornode and bifrost)
+# rebuild all buildable services (mayanode and bifrost)
 docker compose build
 
-# export thornode genesis
-docker compose stop thornode
-docker compose run thornode -- thornode export
-docker compose start thornode
+# export mayanode genesis
+docker compose stop mayanode
+docker compose run mayanode -- mayanode export
+docker compose start mayanode
 
-# hard fork thornode
-docker compose stop thornode
+# hard fork mayanode
+docker compose stop mayanode
 docker compose run /docker/scripts/hard-fork.sh
 
 # stop mocknet services
@@ -111,10 +114,10 @@ Once the mocknet is running, you can open open a shell in the `cli` service to a
 docker compose run cli
 
 # increase default 60 block churn (keyring password is "password")
-thornode tx mayachain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
+mayanode tx mayachain mimir CHURNINTERVAL 1000 --from dog $TX_FLAGS
 
 # set limit to 1 new node per churn (keyring password is "password")
-thornode tx mayachain mimir NUMBEROFNEWNODESPERCHURN 1 --from dog $TX_FLAGS
+mayanode tx mayachain mimir NUMBEROFNEWNODESPERCHURN 1 --from dog $TX_FLAGS
 ```
 
 ## Local Mainnet Fork of EVM Chain
@@ -124,7 +127,7 @@ and Liquidity Pools deployed mainnet in your local mocknet environment. This sim
 
 This guide will go over how to fork AVAX C-Chain locally, and use it in the mocknet stack.
 
-1. Spin up the local mocknet fork from your hardhat repo: (e.g. https://gitlab.com/thorchain/chains/avalanche)
+1. Spin up the local mocknet fork from your hardhat repo: (e.g. https://gitlab.com/mayachain/chains/avalanche)
 2.
 
 ```bash

@@ -26,9 +26,9 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -407,7 +407,7 @@ func (c *Client) FetchMemPool(_ int64) (types.TxIn, error) {
 }
 
 // FetchTxs retrieves txs for a block height
-func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
+func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	txIn := types.TxIn{
 		Chain:   common.DASHChain,
 		TxArray: nil,
@@ -453,12 +453,25 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 	}
 	c.logger.Debug().Msgf("txIn.TxArray: %v", txIn.TxArray)
 	c.updateNetworkInfo()
+
+	// report network fee and solvency if within flexibility blocks of tip
+	if chainHeight-height <= c.cfg.BlockScanner.ObservationFlexibilityBlocks {
+		if err := c.sendNetworkFee(height); err != nil {
+			c.logger.Err(err).Msg("fail to send network fee")
+		}
+		if c.IsBlockScannerHealthy() {
+			if err := c.ReportSolvency(height); err != nil {
+				c.logger.Err(err).Msg("fail to send solvency to MAYAChain")
+			}
+		}
+	}
+
 	if err := c.sendNetworkFee(height); err != nil {
 		c.logger.Err(err).Msg("fail to send network fee")
 	}
 	if c.IsBlockScannerHealthy() {
 		if err := c.ReportSolvency(height); err != nil {
-			c.logger.Err(err).Msgf("fail to send solvency info to THORChain")
+			c.logger.Err(err).Msgf("fail to send solvency info to MAYAChain")
 		}
 	}
 	txIn.Count = strconv.Itoa(len(txIn.TxArray))
@@ -972,7 +985,7 @@ func (c *Client) ReportSolvency(dashBlockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
 		}
 	}
 	c.lastSolvencyCheckHeight = dashBlockHeight

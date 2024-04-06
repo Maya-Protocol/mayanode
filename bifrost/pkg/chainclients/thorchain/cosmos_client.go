@@ -32,8 +32,8 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -605,7 +605,7 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			Coins:  acct.Coins,
 		}:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to THORChain, timeout")
+			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
 		}
 	}
 	return nil

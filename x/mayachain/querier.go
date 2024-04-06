@@ -547,7 +547,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 
 		// because THORNode is using 1e8, while GWei in ETH is in 1e9, thus the minimum THORNode can represent is 10Gwei
 		// here convert the gas rate to Gwei , so api user don't need to convert it , make it easier for people to understand
-		if chain.IsEVM() {
+		if chain.IsEVM() && !chain.Equals(common.ARBChain) {
 			gasRate = gasRate.MulUint64(10)
 		}
 		// Retrieve the value the network charges for outbound fees for this chain

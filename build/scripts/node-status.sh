@@ -34,6 +34,7 @@ ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
 GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
 KUJI_ENDPOINT="${KUJI_HOST:-http://kuji-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
+ARBITRUM_ENDPOINT="${ARB_HOST:-http://arbitrum-daemon:${ARBITRUM_DAEMON_SERVICE_PORT_RPC:-8547}}"
 
 ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
 JSON=$(curl -sL --fail -m 10 "$API/mayachain/node/$ADDRESS")
@@ -114,13 +115,11 @@ if [ "$VALIDATOR" = "true" ]; then
   fi
 
   # calculate DOGE chain sync progress
-  if [ -z "$DOGE_DISABLED" ]; then
-    DOGE_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$DOGECOIN_ENDPOINT")
-    DOGE_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.headers")
-    DOGE_SYNC_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.blocks")
-    DOGE_PROGRESS=$(echo "$DOGE_RESULT" | jq -r ".result.verificationprogress")
-    DOGE_PROGRESS=$(calc_progress "$DOGE_SYNC_HEIGHT" "$DOGE_HEIGHT" "$DOGE_PROGRESS")
-  fi
+  DOGE_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$DOGECOIN_ENDPOINT")
+  DOGE_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.headers")
+  DOGE_SYNC_HEIGHT=$(echo "$DOGE_RESULT" | jq -r ".result.blocks")
+  DOGE_PROGRESS=$(echo "$DOGE_RESULT" | jq -r ".result.verificationprogress")
+  DOGE_PROGRESS=$(calc_progress "$DOGE_SYNC_HEIGHT" "$DOGE_HEIGHT" "$DOGE_PROGRESS")
 
   # calculate DASH chain sync progress
   if [ -z "$DASH_DISABLED" ]; then
@@ -132,11 +131,9 @@ if [ "$VALIDATOR" = "true" ]; then
   fi
 
   # calculate Gaia chain sync progress
-  if [ -z "$GAIA_DISABLED" ]; then
-    GAIA_HEIGHT=$(curl -sL --fail -m 10 https://gaia.ninerealms.com/status | jq -r ".result.sync_info.latest_block_height")
-    GAIA_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$GAIA_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
-    GAIA_PROGRESS=$(calc_progress "$GAIA_SYNC_HEIGHT" "$GAIA_HEIGHT")
-  fi
+  GAIA_HEIGHT=$(curl -sL --fail -m 10 https://gaia.ninerealms.com/status | jq -r ".result.sync_info.latest_block_height")
+  GAIA_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$GAIA_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
+  GAIA_PROGRESS=$(calc_progress "$GAIA_SYNC_HEIGHT" "$GAIA_HEIGHT")
 
   # calculate Kuji chain sync progress
   if [ -z "$KUJI_DISABLED" ]; then
@@ -146,16 +143,27 @@ if [ "$VALIDATOR" = "true" ]; then
   fi
 
   # calculate AVAX chain sync progress
-  if [ -z "$AVALANCHE_DISABLED" ]; then
-    AVAX_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "https://api.avax.network/ext/bc/C/rpc")
-    AVAX_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "$AVALANCHE_ENDPOINT")
-    AVAX_HEIGHT=$(printf "%.0f" "$(echo "$AVAX_HEIGHT_RESULT" | jq -r ".result")")
-    if [ -n "$AVAX_SYNC_HEIGHT_RESULT" ]; then
-      AVAX_SYNC_HEIGHT=$(printf "%.0f" "$(echo "$AVAX_SYNC_HEIGHT_RESULT" | jq -r ".result")")
+  AVAX_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "https://api.avax.network/ext/bc/C/rpc")
+  AVAX_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "$AVALANCHE_ENDPOINT")
+  AVAX_HEIGHT=$(printf "%.0f" "$(echo "$AVAX_HEIGHT_RESULT" | jq -r ".result")")
+  if [ -n "$AVAX_SYNC_HEIGHT_RESULT" ]; then
+    AVAX_SYNC_HEIGHT=$(printf "%.0f" "$(echo "$AVAX_SYNC_HEIGHT_RESULT" | jq -r ".result")")
+  else
+    AVAX_SYNC_HEIGHT=0
+  fi
+  AVAX_PROGRESS=$(calc_progress "$AVAX_SYNC_HEIGHT" "$AVAX_HEIGHT")
+
+  # calculate ARB chain sync progress
+  if [ -z "$ARB_DISABLED" ]; then
+    ARB_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "https://arb1.arbitrum.io/rpc")
+    ARB_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' -H 'content-type: application/json' "$ARBITRUM_ENDPOINT")
+    ARB_HEIGHT=$(printf "%d" "$(echo "$ARB_HEIGHT_RESULT" | jq -r ".result")")
+    if [ -n "$ARB_SYNC_HEIGHT_RESULT" ]; then
+      ARB_SYNC_HEIGHT=$(printf "%.0f" "$(echo "$ARB_SYNC_HEIGHT_RESULT" | jq -r ".result")")
     else
-      AVAX_SYNC_HEIGHT=0
+      ARB_SYNC_HEIGHT=0
     fi
-    AVAX_PROGRESS=$(calc_progress "$AVAX_SYNC_HEIGHT" "$AVAX_HEIGHT")
+    ARB_PROGRESS=$(calc_progress "$ARB_SYNC_HEIGHT" "$ARB_HEIGHT")
   fi
 
   # calculate THOR chain sync progress
@@ -235,6 +243,8 @@ GAIA_HEIGHT=${GAIA_HEIGHT:=0}
 GAIA_SYNC_HEIGHT=${GAIA_SYNC_HEIGHT:=0}
 KUJI_HEIGHT=${KUJI_HEIGHT:=0}
 KUJI_SYNC_HEIGHT=${KUJI_SYNC_HEIGHT:=0}
+ARB_HEIGHT=${ARB_HEIGHT:=0}
+ARB_SYNC_HEIGHT=${ARB_SYNC_HEIGHT:=0}
 
 echo
 printf "%-10s %-10s %-14s %-10s\n" CHAIN SYNC BEHIND TIP
@@ -266,5 +276,8 @@ if [ "$VALIDATOR" = "true" ] && [ -z "$KUJI_DISABLED" ]; then
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$AVAX_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" AVAX "$AVAX_PROGRESS" "$(format_int $((AVAX_SYNC_HEIGHT - AVAX_HEIGHT)))" "$(format_int "$AVAX_HEIGHT")"
+fi
+if [ "$VALIDATOR" = "true" ] && [ -z "$ARB_DISABLED" ]; then
+  printf "%-10s %-10s %-14s %-10s\n" ARB "$ARB_PROGRESS" "$(format_int $((ARB_SYNC_HEIGHT - ARB_HEIGHT)))" "$(format_int "$ARB_HEIGHT")"
 fi
 exit 0

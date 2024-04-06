@@ -10,12 +10,6 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-// const values used to emit events
-const (
-	EventTypeActiveVault   = "ActiveVault"
-	EventTypeInactiveVault = "InactiveVault"
-)
-
 // NetworkMgrV102 is going to manage the vaults
 type NetworkMgrV102 struct {
 	k          keeper.Keeper
@@ -1188,25 +1182,6 @@ func (vm *NetworkMgrV102) calcBlockRewards(ctx cosmos.Context, totalProvidedLiqu
 	bondSplit := cosmos.NewUint(uint64(bondSplitD.RoundInt64()))
 
 	return bondSplit, bondShare
-}
-
-func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, error) {
-	nas, err := k.ListActiveValidators(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("fail to get active node accounts: %w", err)
-	}
-	var total int64
-	for _, item := range nas {
-		itemBond, err := k.CalcNodeLiquidityBond(ctx, item)
-		if err != nil {
-			return 0, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
-		}
-
-		if !itemBond.IsZero() {
-			total++
-		}
-	}
-	return total, nil
 }
 
 // deductPoolRewardDeficit - When swap fees accrued by the pools surpass what

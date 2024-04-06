@@ -6,9 +6,9 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/avalanche"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/evm"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
@@ -42,8 +42,8 @@ func LoadChains(thorKeys *mayaclient.Keys,
 
 	loadChain := func(chain config.BifrostChainConfiguration) (ChainClient, error) {
 		switch chain.ChainID {
-		case common.AVAXChain:
-			return avalanche.NewAvalancheClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
+		case common.ARBChain, common.AVAXChain:
+			return evm.NewEVMClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 		case common.BCHChain:
 			return bitcoincash.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.BNBChain:

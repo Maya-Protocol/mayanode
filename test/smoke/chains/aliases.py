@@ -79,6 +79,15 @@ aliases_eth = {
     "VAULT": "",
 }
 
+aliases_arb = {
+    "MASTER": "0x3f1eae7d46d88f08fc2f8ed27fcb2ab183eb2d0e",
+    "CONTRIB": "0x970e8128ab834e8eac17ab8e3812f010678cf791",
+    "USER-1": "0x1dD3B27eD3CAA2fba3345D105819f86D9D414778",
+    "PROVIDER-1": "0x0d5ef8047b37C8D26D066ff1De85bdEB8D5D2916",
+    "PROVIDER-2": "0x140AD7786f9578c8ff6371c69bC3fFC776863933",
+    "VAULT": "",
+}
+
 aliases_thor = {
     "MASTER": "tthor1z63f3mzwv3g75az80xwmhrawdqcjpaekk0kd54",
     "CONTRIB": "tthor1phaxpevm5wecex2jyaqty2a4v02qj7qm4sedw4",
@@ -141,6 +150,8 @@ def get_alias_address(chain, alias):
         return aliases_doge[alias]
     if chain == "ETH":
         return aliases_eth[alias]
+    if chain == "ARB":
+        return aliases_arb[alias]
     if chain == "GAIA":
         return aliases_gaia[alias]
     if chain == "KUJI":
@@ -167,6 +178,8 @@ def get_alias(chain, addr):
         aliases = aliases_doge
     if chain == "ETH":
         aliases = aliases_eth
+    if chain == "ARB":
+        aliases = aliases_arb
     if chain == "GAIA":
         aliases = aliases_gaia
     if chain == "KUJI":

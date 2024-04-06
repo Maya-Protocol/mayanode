@@ -379,15 +379,14 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 	return txIn, nil
 }
 
-func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
+func (c *CosmosBlockScanner) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	block, err := c.GetBlock(height)
 	if err != nil {
-		c.logger.Debug().AnErr("could not get block", err)
 		return types.TxIn{}, err
 	}
+
 	txs, err := c.processTxs(height, block.Data.Txs)
 	if err != nil {
-		c.logger.Debug().Err(err).Msg("error processing txs")
 		return types.TxIn{}, err
 	}
 
@@ -399,12 +398,17 @@ func (c *CosmosBlockScanner) FetchTxs(height int64) (types.TxIn, error) {
 		MemPool:  false,
 	}
 
+	// skip reporting network fee and solvency if block more than flexibility blocks from tip
+	if chainHeight-height > c.cfg.ObservationFlexibilityBlocks {
+		return txIn, nil
+	}
+
 	err = c.updateFee(height)
 	if err != nil {
 		c.logger.Err(err).Int64("height", height).Msg("unable to update network fee")
 	}
 
-	if err := c.solvencyReporter(height); err != nil {
+	if err = c.solvencyReporter(height); err != nil {
 		c.logger.Err(err).Msg("fail to send solvency to THORChain")
 	}
 

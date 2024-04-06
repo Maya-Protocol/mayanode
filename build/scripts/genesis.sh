@@ -13,6 +13,8 @@ fi
 NODES="${NODES:=1}"
 SEED="${SEED:=mayanode}" # the hostname of the master node
 ETH_HOST="${ETH_HOST:=http://ethereum:8545}"
+AVAX_HOST="${AVAX_HOST:=http://avalanche:9650/ext/bc/C/rpc}"
+ARB_HOST="${ARB_HOST:=http://arbitrum:8547}"
 THOR_BLOCK_TIME="${THOR_BLOCK_TIME:=5s}"
 CHAIN_ID=${CHAIN_ID:=mayachain}
 
@@ -79,7 +81,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tthor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
 
       echo "Setting up accounts"
-      # heimdall accounts
+      # smoke test accounts
       add_account tmaya1z63f3mzwv3g75az80xwmhrawdqcjpaekkcgpz9 cacao 500000000000000
       add_account tmaya1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6z6lxzw cacao 2500000000000100
       add_account tmaya18f55frcvknxvcpx2vvpfedvw4l8eutuhkt3sy2 cacao 2500000000000100
@@ -88,11 +90,8 @@ if [ "$SEED" = "$(hostname)" ]; then
       reserve 22000000000000000
       asgard 50000000000000
 
-      # deploy eth contract
-      deploy_eth_contract "$ETH_HOST"
-
-      # override block time for faster smoke tests
-      block_time "$THOR_BLOCK_TIME"
+      # deploy evm contracts
+      deploy_evm_contracts
     else
       echo "ETH Contract Address: $CONTRACT"
       set_eth_contract "$CONTRACT"

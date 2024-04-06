@@ -116,7 +116,7 @@ func (s *DashSuite) TestGetBlock(c *C) {
 }
 
 func (s *DashSuite) TestFetchTxs(c *C) {
-	txs, err := s.client.FetchTxs(0)
+	txs, err := s.client.FetchTxs(0, 0)
 	c.Assert(err, IsNil)
 	c.Assert(txs.Chain, Equals, common.DASHChain)
 	c.Assert(txs.Count, Equals, "3")

@@ -18,6 +18,7 @@ from chains.dogecoin import Dogecoin, MockDogecoin
 from chains.dash import Dash, MockDash
 from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
+from chains.arbitrum import Arbitrum, MockArbitrum
 from chains.mayachain import Mayachain, MockMayachain
 from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
@@ -86,6 +87,11 @@ def main():
         help="Localnet ethereum server",
     )
     parser.add_argument(
+        "--arbitrum",
+        default="http://localhost:8547",
+        help="Localnet arbitrum server",
+    )
+    parser.add_argument(
         "--mayachain", default="http://localhost:1317", help="Mayachain API url"
     )
     parser.add_argument(
@@ -119,6 +125,13 @@ def main():
     )
 
     parser.add_argument(
+        "--arbitrum-reorg",
+        default=False,
+        type=bool,
+        help="Trigger an Arbitrum chain reorg",
+    )
+
+    parser.add_argument(
         "--bootstrap-only",
         default=False,
         type=bool,
@@ -146,6 +159,7 @@ def main():
         args.dash,
         args.thor,
         args.ethereum,
+        args.arbitrum,
         args.mayachain,
         health,
         txns,
@@ -154,6 +168,7 @@ def main():
         args.no_verify,
         args.bitcoin_reorg,
         args.ethereum_reorg,
+        args.arbitrum_reorg,
         args.bootstrap_only,
     )
     try:
@@ -178,6 +193,7 @@ class Smoker:
         dash,
         thor_url,
         eth,
+        arb,
         maya,
         health,
         txns,
@@ -186,6 +202,7 @@ class Smoker:
         no_verify=False,
         bitcoin_reorg=False,
         ethereum_reorg=False,
+        arbitrum_reorg=False,
         bootstrap_only=False,
     ):
         self.binance = Binance()
@@ -198,6 +215,7 @@ class Smoker:
         self.dash = Dash()
         self.thor = Thorchain()
         self.ethereum = Ethereum()
+        self.arbitrum = Arbitrum()
         self.mayachain = Mayachain()
         self.mayachain_state = MayachainState()
 
@@ -253,6 +271,11 @@ class Smoker:
         ethereum_address = MockEthereum.get_address_from_pubkey(raw_pubkey)
         self.mock_ethereum.set_vault_address(ethereum_address)
 
+        # setup arbitrum
+        self.mock_arbitrum = MockArbitrum(arb)
+        arbitrum_address = MockArbitrum.get_address_from_pubkey(raw_pubkey)
+        self.mock_arbitrum.set_vault_address(arbitrum_address)
+
         # setup binance
         self.mock_binance = MockBinance(bnb)
         self.mock_binance.set_vault_address_by_pubkey(raw_pubkey)
@@ -274,6 +297,7 @@ class Smoker:
         self.no_verify = no_verify or bootstrap_only
         self.bitcoin_reorg = bitcoin_reorg
         self.ethereum_reorg = ethereum_reorg
+        self.arbitrum_reorg = arbitrum_reorg
         self.bootstrap_only = bootstrap_only
         self.mayachain_client.events = []
         self.exit = 0
@@ -405,6 +429,29 @@ class Smoker:
                     self.error(
                         f"Bad ETH balance: {name} {mock_coin} != {sim_coin}")
 
+    def check_arbitrum(self):
+        # compare simulation arbitrum vs mock arbitrum
+        for addr, sim_acct in self.arbitrum.accounts.items():
+            name = get_alias(self.arbitrum.chain, addr)
+            if name == "MASTER":
+                continue  # don't care to compare MASTER account
+            for sim_coin in sim_acct.balances:
+                if not sim_coin.asset.is_arb():
+                    continue
+                mock_coin = Coin(
+                    "ETH." + sim_coin.asset.get_symbol(),
+                    self.mock_arbitrum.get_balance(
+                        addr, sim_coin.asset.get_symbol().split("-")[0]
+                    ),
+                )
+                # dont raise error on reorg balance being invalidated
+                # sim is not smart enough to subtract funds on reorg
+                if mock_coin.amount == 0 and self.arbitrum_reorg:
+                    return
+                if sim_coin != mock_coin:
+                    self.error(
+                        f"Bad ARB balance: {name} {mock_coin} != {sim_coin}")
+
     def check_vaults(self, block_height):
         # check vault data
         vdata = self.mayachain_client.get_vault_data(block_height)
@@ -453,6 +500,8 @@ class Smoker:
             return self.mock_thor.transfer(txn)
         if txn.chain == Ethereum.chain:
             return self.mock_ethereum.transfer(txn)
+        if txn.chain == Arbitrum.chain:
+            return self.mock_arbitrum.transfer(txn)
         if txn.chain == Gaia.chain:
             return self.mock_gaia.transfer(txn)
         if txn.chain == Kuji.chain:
@@ -483,6 +532,9 @@ class Smoker:
         if txn.chain == Ethereum.chain:
             tx_copy = deepcopy(txn)
             return self.ethereum.transfer(tx_copy)
+        if txn.chain == Arbitrum.chain:
+            tx_copy = deepcopy(txn)
+            return self.arbitrum.transfer(tx_copy)
         if txn.chain == Thorchain.chain:
             return self.thor.transfer(txn)
         if txn.chain == Mayachain.chain:
@@ -501,9 +553,11 @@ class Smoker:
         thor = self.mock_thor.block_stats
         gaia = self.mock_gaia.block_stats
         kuji = self.mock_kuji.block_stats
+        arb = self.mock_arbitrum.block_stats
         fees = {
             "BNB": self.mock_binance.singleton_gas,
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
+            "ARB": self.mock_arbitrum.gas_price * self.mock_arbitrum.default_gas,
             "BTC": btc["tx_size"] * btc["tx_rate"],
             "LTC": ltc["tx_size"] * ltc["tx_rate"],
             "BCH": bch["tx_size"] * bch["tx_rate"],
@@ -522,11 +576,12 @@ class Smoker:
         self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
         self.mayachain_state.set_thor_tx_rate(thor["tx_rate"])
+        self.mayachain_state.set_arb_tx_rate(arb["tx_rate"])
 
     def sim_trigger_tx(self, txn):
         # process transaction in mayachain
         self.set_network_fees()
-        if txn.chain == Ethereum.chain:
+        if txn.chain == Ethereum.chain or txn.chain == Arbitrum.chain:
             for idx, coin in enumerate(txn.coins):
                 txn.coins[idx].amount = int(coin.amount / 1e10)
             for idx, c in enumerate(txn.gas):
@@ -703,6 +758,21 @@ class Smoker:
                     self.mock_ethereum.set_block(current_height)
                     logging.info("Reorg triggered")
 
+            if self.arbitrum_reorg:
+                # get block hash from arbitrum we are going to invalidate later
+                if i == 14 or i == 24:
+                    current_height = self.mock_arbitrum.get_block_height()
+                    block_hash = self.mock_arbitrum.get_block_hash(
+                        current_height)
+                    logging.info(
+                        f"Block to invalidate {current_height} {block_hash}")
+
+                # now we processed some arb txs and we invalidate an older block
+                # to make those txs not valid anymore and test mayanode reaction
+                if i == 18 or i == 28:
+                    self.mock_arbitrum.set_block(current_height)
+                    logging.info("Reorg triggered")
+
             logging.info(f"{i:2} {txn}")
 
             self.broadcast_chain(txn)
@@ -738,6 +808,7 @@ class Smoker:
                 self.bitcoin_cash, self.mock_bitcoin_cash, self.bitcoin_reorg
             )
             self.check_ethereum()
+            self.check_arbitrum()
 
             if CACAO.get_chain() == "MAYA":
                 self.check_chain(self.mayachain, self.mock_mayachain, None)

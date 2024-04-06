@@ -95,7 +95,7 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/root.json")
 		case mayaclient.NodeAccountEndpoint:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
-		case "/thorchain/mimir/key/MaxUTXOsToSpend":
+		case "/mayachain/mimir/key/MaxUTXOsToSpend":
 			_, err := rw.Write([]byte(`-1`))
 			c.Assert(err, IsNil)
 		default:
@@ -183,7 +183,7 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 			}
 			if rpcRequest.Method == "eth_call" {
 				if string(rpcRequest.Params) == `[{"from":"0x9f4aab49a9cd8fc54dcb3701846f608a6f2c44da","input":"0x03b6a6730000000000000000000000009f4aab49a9cd8fc54dcb3701846f608a6f2c44da0000000000000000000000003b7fa4dd21c6f9ba3ca375217ead7cab9d6bf483","to":"0xe65e9d372f8cacc7b6dfcd4af6507851ed31bb44"},"latest"]` {
-					_, err = rw.Write([]byte(`{"jsonrpc":"2.0","id":5,"result":"0x0000000000000000000000000000000000000000000000000000000000000012"}`))
+					_, err := rw.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x0000000000000000000000000000000000000000000000000000000000000012"}`))
 					c.Assert(err, IsNil)
 				} else if string(rpcRequest.Params) == `[{"data":"0x95d89b41","from":"0x0000000000000000000000000000000000000000","to":"0x3b7fa4dd21c6f9ba3ca375217ead7cab9d6bf483"},"latest"]` {
 					_, err = rw.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000003544b4e0000000000000000000000000000000000000000000000000000000000"}`))
@@ -194,7 +194,7 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 	}))
 	s.server = server
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -249,9 +249,8 @@ func (s *EthereumSuite) TestConvertSigningAmount(c *C) {
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
@@ -283,9 +282,8 @@ func (s *EthereumSuite) TestClient(c *C) {
 	e2, err2 := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err2, IsNil)
@@ -295,7 +293,7 @@ func (s *EthereumSuite) TestClient(c *C) {
 	c.Check(e2.GetChain(), Equals, common.ETHChain)
 	height, err := e2.GetHeight()
 	c.Assert(err, IsNil)
-	c.Check(height, Equals, int64(6))
+	c.Check(height, Equals, int64(7))
 	gasPrice := e2.GetGasPrice()
 	c.Check(gasPrice.Uint64(), Equals, uint64(initialGasPrice))
 
@@ -335,7 +333,7 @@ func (s *EthereumSuite) TestClient(c *C) {
             "max_gas": [
                 {
                     "asset": "ETH.ETH",
-                    "amount": "300000"
+                    "amount": "600000"
                 }
             ],
 			"gas_rate":1
@@ -367,9 +365,8 @@ func (s *EthereumSuite) TestGetAccount(c *C) {
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
@@ -391,9 +388,9 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
+			MaxGasLimit:        80000,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
@@ -467,7 +464,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(common.ETHAsset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "OUT:4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
@@ -486,7 +483,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(asset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "OUT:4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
@@ -503,7 +500,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(common.ETHAsset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "REFUND:4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
@@ -519,7 +516,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(asset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "OUT:4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
@@ -536,7 +533,7 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(common.ETHAsset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "MIGRATE:1024",
@@ -552,60 +549,10 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			common.NewCoin(asset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.ETHAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*8)),
 		},
 		GasRate: 1,
 		Memo:    "MIGRATE:1024",
-	}, 1)
-	c.Assert(err, IsNil)
-	c.Assert(result, NotNil)
-	// yggdrasil +
-
-	result, _, err = e.SignTx(stypes.TxOutItem{
-		Chain:       common.ETHChain,
-		ToAddress:   addr,
-		VaultPubKey: e.localPubKey,
-		Coins: common.Coins{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(1e18)),
-		},
-		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
-		},
-		GasRate: 1,
-		Memo:    "YGGDRASIL+:1024",
-	}, 1)
-	c.Assert(err, IsNil)
-	c.Assert(result, NotNil)
-	// yggdrasil +
-	result, _, err = e.SignTx(stypes.TxOutItem{
-		Chain:       common.ETHChain,
-		ToAddress:   addr,
-		VaultPubKey: e.localPubKey,
-		Coins: common.Coins{
-			common.NewCoin(asset, cosmos.NewUint(1e18)),
-		},
-		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
-		},
-		GasRate: 1,
-		Memo:    "YGGDRASIL+:1024",
-	}, 1)
-	c.Assert(err, IsNil)
-	c.Assert(result, NotNil)
-	// yggdrasil -
-	result, _, err = e.SignTx(stypes.TxOutItem{
-		Chain:       common.ETHChain,
-		ToAddress:   addr,
-		VaultPubKey: e.localPubKey,
-		Coins: common.Coins{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(1e18)),
-			common.NewCoin(asset, cosmos.NewUint(1e18)),
-		},
-		MaxGas: common.Gas{
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(MaxContractGas)),
-		},
-		GasRate: 1,
-		Memo:    "YGGDRASIL-:1024",
 	}, 1)
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
@@ -618,9 +565,8 @@ func (s *EthereumSuite) TestGetAsgardAddresses(c *C) {
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
@@ -639,9 +585,8 @@ func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 	e, err := NewClient(s.thorKeys, config.BifrostChainConfiguration{
 		RPCHost: "http://" + s.server.Listener.Addr().String(),
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:    1, // avoids querying thorchain for block height
-			HTTPRequestTimeout:  time.Second,
-			SuggestedFeeVersion: 2,
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			HTTPRequestTimeout: time.Second,
 		},
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)

@@ -84,7 +84,8 @@ func (s *DogecoinSuite) SetUpTest(c *C) {
 		DisableTLS:  true,
 		HTTPostMode: true,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight: 1, // avoids querying thorchain for block height
+			StartBlockHeight:   1, // avoids querying thorchain for block height
+			GasPriceResolution: 500_000,
 		},
 	}
 	ns := strconv.Itoa(time.Now().Nanosecond())
@@ -195,7 +196,7 @@ func (s *DogecoinSuite) TestGetBlock(c *C) {
 }
 
 func (s *DogecoinSuite) TestFetchTxs(c *C) {
-	txs, err := s.client.FetchTxs(0)
+	txs, err := s.client.FetchTxs(0, 0)
 	c.Assert(err, IsNil)
 	c.Assert(txs.Chain, Equals, common.DOGEChain)
 	c.Assert(txs.Count, Equals, "1")

@@ -7,5 +7,5 @@ import (
 	_ "embed"
 )
 
-//go:embed avax_testnet_V95.json
+//go:embed avax_mocknet_V95.json
 var AVAXTokenListRawV95 []byte

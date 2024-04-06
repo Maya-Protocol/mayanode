@@ -27,6 +27,7 @@ from chains.kuji import Kuji
 from chains.thorchain import Thorchain
 from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
+from chains.arbitrum import Arbitrum
 from chains.binance import Binance
 from chains.mayachain import Mayachain
 from tenacity import retry, stop_after_delay, wait_fixed
@@ -225,6 +226,7 @@ class MayachainState:
         self.ltc_estimate_size = 188
         self.doge_estimate_size = 269
         self.dash_estimate_size = 180
+        self.arb_estimate_size = 80000
         self.gaia_estimate_size = 1
         self.kuji_estimate_size = 1
         self.btc_tx_rate = 0
@@ -235,6 +237,7 @@ class MayachainState:
         self.gaia_tx_rate = 0
         self.kuji_tx_rate = 0
         self.thor_tx_rate = 0
+        self.arb_tx_rate = 0
 
     def set_btc_tx_rate(self, tx_rate):
         """
@@ -283,6 +286,12 @@ class MayachainState:
         Set median THOR tx rate , used to calculate gas
         """
         self.thor_tx_rate = tx_rate
+
+    def set_arb_tx_rate(self, tx_rate):
+        """
+        Set median ARB tx rate , used to calculate gas
+        """
+        self.arb_tx_rate = tx_rate
 
     def set_vault_pubkey(self, pubkey):
         """
@@ -409,6 +418,8 @@ class MayachainState:
             return Kuji.coin
         if chain == "ETH":
             return Ethereum.coin
+        if chain == "ARB":
+            return Arbitrum.coin
         if chain == "THOR":
             return Thorchain.coin
         return None
@@ -416,6 +427,8 @@ class MayachainState:
     def get_gas(self, chain, tx):
         if chain == "ETH":
             return Ethereum._calculate_gas(None, tx)
+        elif chain == "ARB":
+            return Arbitrum._calculate_gas(None, tx)
         return self.get_max_gas(chain)
 
     def get_max_gas(self, chain):
@@ -644,6 +657,18 @@ class MayachainState:
                             elif coin.asset.is_erc():
                                 fee_in_gas_asset = self.get_asset_fee(tx.chain)
                                 gas_asset = self.get_gas_asset("ETH")
+                                tx.max_gas = [
+                                    Coin(gas_asset, int(fee_in_gas_asset / 2))
+                                ]
+
+                        if coin.asset.get_chain() == "ARB" and not asset_fee == 0:
+                            if coin.asset.is_arb():
+                                tx.max_gas = [Coin(coin.asset, int(
+                                    self.network_fees["ARB"] * 3/2))]
+
+                            elif coin.asset.is_erc():
+                                fee_in_gas_asset = self.get_asset_fee(tx.chain)
+                                gas_asset = self.get_gas_asset("ARB")
                                 tx.max_gas = [
                                     Coin(gas_asset, int(fee_in_gas_asset / 2))
                                 ]
@@ -1183,6 +1208,8 @@ class MayachainState:
                 pool.asset_balance += gas_amt
                 asset_amt -= gas_amt
             elif pool.asset.is_eth():
+                if asset.get_chain() == "ARB":
+                    dynamic_fee = int(self.arb_estimate_size * self.arb_tx_rate * 3 / 2)
                 gas = self.get_gas(asset.get_chain(), tx)
                 asset_amt -= dynamic_fee
                 outbound_asset_amt -= dynamic_fee

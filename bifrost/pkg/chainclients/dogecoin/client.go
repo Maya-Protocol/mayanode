@@ -31,9 +31,9 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -53,7 +53,6 @@ const (
 	// DefaultFeePerKB is guidance set by dogecoin core team and adopted by miners: https://github.com/dogecoin/dogecoin/blob/master/doc/fee-recommendation.md
 	DefaultFeePerKB      = 0.01
 	MaxMempoolScanPerTry = 500
-	FeeResolution        = uint64(500_000) // sats per byte
 )
 
 // Client observes dogecoin chain and allows to sign and broadcast tx
@@ -586,7 +585,7 @@ func (c *Client) FetchMemPool(height int64) (types.TxIn, error) {
 }
 
 // FetchTxs retrieves txs for a block height
-func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
+func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	txIn := types.TxIn{
 		Chain:   common.DOGEChain,
 		TxArray: nil,
@@ -649,6 +648,19 @@ func (c *Client) FetchTxs(height int64) (types.TxIn, error) {
 	}
 
 	c.updateNetworkInfo()
+
+	// report network fee and solvency if within flexibility blocks of tip
+	if chainHeight-height <= c.cfg.BlockScanner.ObservationFlexibilityBlocks {
+		if err := c.sendNetworkFee(block); err != nil {
+			c.logger.Err(err).Msg("fail to send network fee")
+		}
+		if c.IsBlockScannerHealthy() {
+			if err := c.ReportSolvency(height); err != nil {
+				c.logger.Err(err).Msg("fail to send solvency to MAYAChain")
+			}
+		}
+	}
+
 	if err := c.sendNetworkFee(block); err != nil {
 		c.logger.Err(err).Msg("fail to send network fee")
 	}
@@ -734,12 +746,13 @@ func (c *Client) sendNetworkFee(blockResult *btcjson.GetBlockVerboseTxResult) er
 	}
 
 	// round to prevent fee observation noise
-	feeRateSats = ((feeRateSats / FeeResolution) + 1) * FeeResolution
+	resolution := uint64(c.cfg.BlockScanner.GasPriceResolution)
+	feeRateSats = ((feeRateSats / resolution) + 1) * resolution
 
 	// skip fee if less than 1 resolution away from the last
 	feeDelta := new(big.Int).Sub(big.NewInt(int64(feeRateSats)), big.NewInt(int64(c.lastFeeRate)))
 	feeDelta.Abs(feeDelta)
-	if c.lastFeeRate != 0 && feeDelta.Cmp(big.NewInt(int64(FeeResolution))) != 1 {
+	if c.lastFeeRate != 0 && feeDelta.Cmp(big.NewInt(c.cfg.BlockScanner.GasPriceResolution)) != 1 {
 		return nil
 	}
 

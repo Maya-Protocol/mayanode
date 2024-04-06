@@ -366,13 +366,39 @@
     "gas": null
   },
   {
+    "chain": "ARB",
+    "from_address": "MASTER",
+    "to_address": "USER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "ARB.ETH",
+        "amount": 40000000000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "ARB",
+    "from_address": "MASTER",
+    "to_address": "PROVIDER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "ARB.ETH",
+        "amount": 40000000000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
     "chain": "ETH",
     "from_address": "MASTER",
     "to_address": "USER-1",
     "memo": "SEED",
     "coins": [
       {
-        "asset": "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A",
+        "asset": "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922",
         "amount": 400000000000000000000
       }
     ],
@@ -385,7 +411,7 @@
     "memo": "SEED",
     "coins": [
       {
-        "asset": "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A",
+        "asset": "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922",
         "amount": 400000000000000000000
       }
     ],
@@ -864,7 +890,33 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-    "memo": "ADD:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:PROVIDER-1",
+    "memo": "ADD:ARB.ETH:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 5000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "ARB",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:ARB.ETH:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "ARB.ETH",
+        "amount": 200000000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922:PROVIDER-1",
     "coins": [
       {
         "asset": "MAYA.CACAO",
@@ -877,10 +929,10 @@
     "chain": "ETH",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-    "memo": "ADD:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:PROVIDER-1",
+    "memo": "ADD:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922:PROVIDER-1",
     "coins": [
       {
-        "asset": "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A",
+        "asset": "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922",
         "amount": 4000000000000000000
       }
     ],
@@ -1293,7 +1345,33 @@
     "chain": "MAYA",
     "from_address": "USER-1",
     "to_address": "VAULT",
-    "memo": "SWAP:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:USER-1",
+    "memo": "SWAP:ARB.ETH:USER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 5000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "ARB",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:MAYA.CACAO:USER-1",
+    "coins": [
+      {
+        "asset": "ARB.ETH",
+        "amount": 150000000000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922:USER-1",
     "coins": [
       {
         "asset": "MAYA.CACAO",
@@ -1322,7 +1400,7 @@
     "memo": "SWAP:MAYA.CACAO:USER-1",
     "coins": [
       {
-        "asset": "ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A",
+        "asset": "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922",
         "amount": 150000000000000000
       }
     ],
@@ -1345,7 +1423,20 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-    "memo": "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A:1000",
+    "memo": "WITHDRAW:ARB.ETH:1000",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922:1000",
     "coins": [
       {
         "asset": "MAYA.CACAO",
@@ -1674,7 +1765,7 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-    "memo": "WITHDRAW:ETH.TKN-0X40BCD4DB8889A8BF0B1391D0C819DCD9627F9D0A",
+    "memo": "WITHDRAW:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922",
     "coins": [
       {
         "asset": "MAYA.CACAO",
@@ -1688,6 +1779,19 @@
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
     "memo": "WITHDRAW:ETH.ETH",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:ARB.ETH",
     "coins": [
       {
         "asset": "MAYA.CACAO",

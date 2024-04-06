@@ -351,7 +351,7 @@ func (c *BinanceBlockScanner) FetchMemPool(height int64) (stypes.TxIn, error) {
 	return stypes.TxIn{}, nil
 }
 
-func (b *BinanceBlockScanner) FetchTxs(height int64) (stypes.TxIn, error) {
+func (b *BinanceBlockScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, error) {
 	rawTxs, err := b.getRPCBlock(height)
 	if err != nil {
 		return stypes.TxIn{}, err
@@ -369,14 +369,24 @@ func (b *BinanceBlockScanner) FetchTxs(height int64) (stypes.TxIn, error) {
 		return txIn, err
 	}
 	// set a block as success
-	if err := b.db.RemoveBlockStatus(block.Height); err != nil {
+	if err = b.db.RemoveBlockStatus(block.Height); err != nil {
 		b.logger.Error().Err(err).Int64("block", block.Height).Msg("fail to remove block status from data store, thus block will be re processed")
 	}
+
+	// skip reporting network fee and solvency if block more than flexibility blocks from tip
+	if chainHeight-height > b.cfg.ObservationFlexibilityBlocks {
+		return txIn, nil
+	}
+
+	if err = b.updateFees(block.Height); err != nil {
+		b.logger.Error().Err(err).Msg("fail to update Binance gas fees")
+	}
 	if b.solvencyReporter != nil {
-		if err := b.solvencyReporter(height); err != nil {
-			b.logger.Err(err).Msg("fail to report solvency to BASEChain")
+		if err = b.solvencyReporter(height); err != nil {
+			b.logger.Err(err).Msg("fail to report solvency to MAYAChain")
 		}
 	}
+
 	return txIn, nil
 }
 

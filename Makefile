@@ -159,7 +159,8 @@ smoke-unit-test:
 		sh -c 'python -m unittest tests/test_*'
 
 smoke-build-image:
-	@docker buildx build \
+	@docker pull registry.gitlab.com/mayachain/mayanode:smoke || true
+	@docker buildx build --cache-from registry.gitlab.com/mayachain/mayanode:smoke \
 		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/mayanode:smoke \
 		./test/smoke
 
@@ -196,7 +197,7 @@ build-mocknet:
 bootstrap-mocknet: $(SMOKE_PROTO_DIR)
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
-		-v ${PWD}/test/smoke:/app \
+    -v ${PWD}/test/smoke:/app \
 		registry.gitlab.com/mayachain/mayanode:smoke \
 		python scripts/smoke.py --bootstrap-only=True
 
@@ -222,6 +223,11 @@ reset-mocknet: stop-mocknet build-mocknet run-mocknet
 
 restart-mocknet: stop-mocknet run-mocknet
 
+# ------------------------------ Mocknet EVM Fork ------------------------------
+
+reset-mocknet-fork-%: stop-mocknet
+	@./tools/evm/run-mocknet-fork.sh $*
+
 # ------------------------------ Multi Node Mocknet ------------------------------
 
 run-mocknet-cluster:
@@ -238,9 +244,6 @@ ps-mocknet-cluster:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet-cluster --profile midgard ps
 
 reset-mocknet-cluster: stop-mocknet-cluster build-mocknet-cluster run-mocknet-cluster
-
-update-thornode:
-	@./scripts/update-thornode.sh ${THORCHAIN_VERSION}
 
 rename:
 	@./scripts/rename.sh

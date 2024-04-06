@@ -10,6 +10,7 @@ bifrost:
     read_timeout: 30s
     write_timeout: 30s
     chains:
+      - ARB
       - AVAX
       - BCH
       - BNB
@@ -55,20 +56,6 @@ bifrost:
     bootstrap_peers: ""
     external_ip: ""
   chains:
-    bnb:
-      chain_id: BNB
-      disabled: true
-      block_scanner: &default-block-scanner
-        chain_id: BNB
-        enforce_block_height: false
-        block_scan_processors: 1
-        block_height_discover_back_off: 0.3s
-        block_retry_interval: 10s
-        http_request_timeout: 30s
-        http_request_read_timeout: 30s
-        http_request_write_timeout: 30s
-        max_http_request_retry: 10
-        db_path: /var/data/bifrost/observer
     btc: &default-chain
       disabled: false
       chain_id: BTC
@@ -77,10 +64,54 @@ bifrost:
       http_post_mode: 1
       disable_tls: 1
       parallel_mempool_scan: 5
+      # the following defaults must be defined to override with environment
+      chain_host: ""
+      chain_network: ""
+      rpc_host: ""
+      cosmos_grpc_host: ""
+      cosmos_grpc_tls: ""
+      opt_to_retire: false
+      solvency_blocks: 0
+      back_off:
+        initial_interval: 0
+        randomization_factor: 0
+        multiplier: 0
+        max_interval: 0
+        max_elapsed_time: 0
+
+      block_scanner: &default-block-scanner
+        chain_id: BTC
+        chain_api: ""
+        enforce_block_height: false
+        block_scan_processors: 1
+        block_height_discover_back_off: 5s
+        block_retry_interval: 10s
+        http_request_timeout: 30s
+        http_request_read_timeout: 30s
+        http_request_write_timeout: 30s
+        max_http_request_retry: 10
+        db_path: /var/data/bifrost/observer
+
+        # the following defaults must be defined to override with environment
+        rpc_host: ""
+        start_block_height: 0
+        cosmos_grpc_host: ""
+        cosmos_grpc_tls: false
+        gas_cache_blocks: 0
+        whitelist_tokens: []
+        concurrency: 0
+        max_gas_limit: 0
+        gas_price_resolution: 0
+        observation_flexibility_blocks: 3
+    bnb:
+      <<: *default-chain
+      chain_id: BNB
       block_scanner:
         <<: *default-block-scanner
-        chain_id: BTC
-        block_height_discover_back_off: 5s
+        chain_id: BNB
+        chain_api: ""
+        block_height_discover_back_off: 0.3s
+        observation_flexibility_blocks: 2
     eth:
       <<: *default-chain
       chain_id: ETH
@@ -89,16 +120,53 @@ bifrost:
         gas_cache_blocks: 40
         concurrency: 1
         chain_id: ETH
-        suggested_fee_version: 2
+        chain_api: ""
+        max_gas_limit: 100000
     avax:
       <<: *default-chain
       chain_id: AVAX
+      solvency_blocks: 100
       disabled: true
       block_scanner:
         <<: *default-block-scanner
         concurrency: 1
         chain_id: AVAX
-        gas_cache_size: 40
+        chain_api: ""
+        gas_cache_blocks: 40
+        gas_price_resolution: 50_000_000_000 # 50 navax
+        max_gas_limit: 100000
+        whitelist_tokens: # stable coins only
+          - 0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7 # USDT
+          - 0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E # USDC
+    arb:
+      <<: *default-chain
+      chain_id: ARB
+      solvency_blocks: 100
+      block_scanner:
+        <<: *default-block-scanner
+        concurrency: 1
+        chain_id: ARB
+        chain_api: ""
+        gas_cache_blocks: 40
+        gas_price_resolution: 100_000 # 0.01 gwei
+        observation_flexibility_blocks: 960 # 4 minutes
+        max_gas_limit: 500000
+        whitelist_tokens: # stable coins only
+          - 0xFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9 # Tether USD
+          - 0xAF88D065E77C8CC2239327C5EDB3A432268E5831 # Circle USD Coin
+          - 0x429FED88F10285E61B12BDF00848315FBDFCC341 # THORWallet Governance Token
+          - 0x5979d7b546e38e414f7e9822514be443a4800529 # Wrapped liquid staked Ether 2.0
+          - 0xAFD091F140C21770F4E5D53D26B2859AE97555AA # Mayan Gold
+          - 0x912CE59144191C1204E64559FE8253A0E49E6548 # Arbitrum
+          - 0xFC5A1A6EB076A2C7AD06ED22C90D7E710E35AD0A # GMX
+          - 0x2F2A2543B76A4166549F7AAB2E75BEF0AEFC5B0F # Wrapped Bitcoin
+          - 0x18C11FD286C5EC11C3B683CAA813B77F5163A122 # Gains Network
+          - 0xFA7F8980B0F1E64A2062791CC3B0871572F1F7F0 # Uniswap
+          - 0xF97F4DF75117A78C1A5A0DBB814AF92458539FB4 # Chainlink
+          - 0xDA10009CBD5D07DD0CECC66161FC93D7C9000DA1 # Dai
+          - 0xD4D42F0B6DEF4CE0383636770EF773390D85C61A # Sushi
+          - 0x25D887CE7A35172C62FEBFD67A1856F20FAEBB00 # Pepe
+
     doge:
       <<: *default-chain
       chain_id: DOGE
@@ -106,12 +174,15 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: DOGE
+        gas_price_resolution: 500_000 # sats
+        chain_api: ""
     dash:
       <<: *default-chain
       chain_id: DASH
       block_scanner:
         <<: *default-block-scanner
         chain_id: DASH
+        chain_api: ""
     gaia:
       <<: *default-chain
       chain_id: GAIA
@@ -119,18 +190,24 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: GAIA
+        gas_price_resolution: 100_000 # uatom
+        chain_api: ""
     kuji:
       <<: *default-chain
       chain_id: KUJI
       block_scanner:
         <<: *default-block-scanner
         chain_id: KUJI
+        chain_api: ""
+        observation_flexibility_blocks: 80
     thor:
       <<: *default-chain
       chain_id: THOR
       block_scanner:
         <<: *default-block-scanner
         chain_id: THOR
+        chain_api: ""
+        observation_flexibility_blocks: 40
     ltc:
       <<: *default-chain
       chain_id: LTC
@@ -138,6 +215,7 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: LTC
+        chain_api: ""
     bch:
       <<: *default-chain
       chain_id: BCH
@@ -145,6 +223,7 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: BCH
+        chain_api: ""
 
 ########################################################################################
 # Maya

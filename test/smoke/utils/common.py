@@ -3,6 +3,7 @@ import logging
 import json
 import os
 import hashlib
+import time
 
 from decimal import Decimal, getcontext
 
@@ -80,6 +81,62 @@ def round_bankers(in_value, thshold):
         return in_value_int
     return in_value_int_up
 
+def get_out_hash(maya_hash):
+    """
+    Get asset out hash from maya out hash 
+    """
+    tx_url = "http://localhost:1317/mayachain/tx/"
+    empty_hash = "0000000000000000000000000000000000000000000000000000000000000000"
+    tx_out_url = tx_url + maya_hash
+    max_attempts = 15
+    wait_time = 2
+    attempts = 0
+
+    # Wait for tx to be send
+    while attempts < max_attempts:
+        attempts += 1
+        response = requests.get(tx_out_url)
+        if response.status_code == 200:
+            data = response.json()
+            if "observed_tx" in data and "out_hashes" in data["observed_tx"]:
+                for out_hash in data["observed_tx"]["out_hashes"]:
+                    if out_hash != empty_hash:
+                        return out_hash
+        else:
+            print(f"Failed to fetch data. Status code: {response.status_code}")
+
+        if attempts == max_attempts:
+            print("Maximum number of attempts reached on get_out_hash, stopping.")
+            break
+
+        time.sleep(wait_time)
+    print(f"No out hash found for: {maya_hash}")
+
+def get_gas_from_recipient(maya_hash, url):
+    """
+    Get arbitrum gas from given maya hash
+    using arb recipient
+    """
+    headers = {'Content-Type': 'application/json'}
+    out_hash = get_out_hash(maya_hash)
+
+    data = {
+        "jsonrpc": "2.0",
+        "method": "eth_getTransactionReceipt",
+        "params": ["0x" + out_hash],
+        "id": 1
+    }
+
+    json_data = json.dumps(data)
+    response = requests.post(url, headers=headers, data=json_data)
+
+    if response.status_code == 200:
+        json_response = response.json()
+        gas_used_hex = json_response["result"]["gasUsed"]
+        gas_used_dec = int(gas_used_hex, 16)
+        return gas_used_dec
+    else:
+        print(f"Failed to send data. Status code: {response.status_code}")
 
 class HttpClient:
     """
@@ -193,6 +250,12 @@ class Asset(str, Jsonable):
         Is this asset eth?
         """
         return self.get_symbol().startswith("ETH")
+    
+    def is_arb(self):
+        """
+        Is this asset arb?
+        """
+        return self.get_symbol().startswith("ARB")
 
     def is_luna(self):
         """

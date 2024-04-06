@@ -253,16 +253,6 @@ init_chain() {
   IFS=OLD_IFS
 }
 
-set_eth_contract() {
-  jq --arg CONTRACT "$1" '.app_state.mayachain.chain_contracts = [{"chain": "ETH", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
-}
-
-set_avax_contract() {
-  jq --arg AVAX_CONTRACT "$1" '.app_state.mayachain.chain_contracts += [{"chain": "AVAX", "router": $AVAX_CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
-  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
-}
-
 fetch_genesis() {
   echo "Fetching genesis from $1:$PORT_RPC"
   until

@@ -81,6 +81,7 @@ class TestSmoke(unittest.TestCase):
         thor = Thorchain()  # init local thorchain chain
         mayachain = MayachainState()  # init local mayachain
         mayachain.network_fees = {  # init fixed network fees
+            "ARB": 200000,
             "BNB": 37500,
             "BTC": 10000,
             "LTC": 10000,

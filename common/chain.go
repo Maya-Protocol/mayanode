@@ -31,6 +31,7 @@ var (
 	GAIAChain  = Chain("GAIA")
 	AVAXChain  = Chain("AVAX")
 	KUJIChain  = Chain("KUJI")
+	ARBChain   = Chain("ARB")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -82,7 +83,7 @@ func (c Chain) IsBASEChain() bool {
 // - uses 0x as an address prefix
 // - has a "Router" Smart Contract
 func GetEVMChains() []Chain {
-	return []Chain{ETHChain, AVAXChain}
+	return []Chain{ETHChain, AVAXChain, ARBChain}
 }
 
 // IsEVM returns true if given chain is an EVM chain.
@@ -149,6 +150,8 @@ func (c Chain) GetGasAsset() Asset {
 		return ATOMAsset
 	case KUJIChain:
 		return KUJIAsset
+	case ARBChain:
+		return AETHAsset
 	default:
 		return EmptyAsset
 	}
@@ -166,11 +169,13 @@ func (c Chain) GetGasUnits() string {
 	case BCHChain:
 		return "satsperbyte"
 	case DASHChain:
-		return "satsperbyte"
+		return "duffsperbyte"
 	case DOGEChain:
 		return "satsperbyte"
 	case ETHChain:
 		return "gwei"
+	case ARBChain:
+		return "centigwei"
 	case GAIAChain:
 		return "uatom"
 	case KUJIChain:
@@ -329,7 +334,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 		return cosmos.NewUint(10_000)
 	case DOGEChain:
 		return cosmos.NewUint(100_000_000)
-	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain, KUJIChain:
+	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain, KUJIChain, ARBChain:
 		return cosmos.NewUint(0)
 	default:
 		return cosmos.NewUint(0)
@@ -339,7 +344,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 // MaxMemoLength returns the max memo length for each chain. Returns 0 if no max is configured.
 func (c Chain) MaxMemoLength() int {
 	switch c {
-	case BTCChain, LTCChain, BCHChain, DOGEChain:
+	case BTCChain, LTCChain, BCHChain, DOGEChain, DASHChain:
 		return 80
 	default:
 		// Default to the max memo size that we will process, regardless
@@ -378,6 +383,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 600_000
 	case DOGEChain:
 		return 60_000
+	case DASHChain:
+		return 150_000
 	case ETHChain:
 		return 15_000
 	case AVAXChain:
@@ -392,6 +399,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 6_000
 	case BASEChain:
 		return 6_000
+	case ARBChain:
+		return 260
 	default:
 		return 0
 	}
@@ -399,12 +408,14 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 
 func (c Chain) InboundNotes() string {
 	switch c {
-	case BTCChain, LTCChain, BCHChain, DOGEChain:
+	case BTCChain, LTCChain, BCHChain, DOGEChain, DASHChain:
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
-	case ETHChain, AVAXChain:
+	case ETHChain, AVAXChain, ARBChain:
 		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."
 	case BNBChain, GAIAChain, THORChain, KUJIChain:
 		return "Transfer the inbound_address the asset with the memo. Do not use multi-in, multi-out transactions."
+	case BASEChain:
+		return "Broadcast a MsgDeposit to the MAYAChain network with the appropriate memo. Do not use multi-in, multi-out transactions."
 	default:
 		return ""
 	}

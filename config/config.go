@@ -174,6 +174,18 @@ func Init() {
 		"AVAX_HOST",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.ARB.rpc_host",
+		"ARB_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ARB.block_scanner.rpc_host",
+		"ARB_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ARB.block_scanner.start_block_height",
+		"ARB_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.AVAX.block_scanner.start_block_height",
 		"AVAX_START_BLOCK_HEIGHT",
 	))
@@ -330,12 +342,14 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.DASH.disabled", "DASH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.LTC.disabled", "LTC_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.ARB.disabled", "ARB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ETH.block_scanner.suggested_fee_version", "ETH_SUGGESTED_FEE_VERSION"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.block_scanner.gas_cache_size", "AVAX_GAS_CACHE_SIZE"))
 
 	// always override from environment
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.AutomaticEnv()
+	viper.AllowEmptyEnv(true)
 
 	// load defaults
 	viper.SetConfigType("yaml")
@@ -589,6 +603,7 @@ type BifrostChainConfiguration struct {
 	OptToRetire         bool                             `mapstructure:"opt_to_retire"` // don't emit support for this chain during keygen process
 	ParallelMempoolScan int                              `mapstructure:"parallel_mempool_scan"`
 	Disabled            bool                             `mapstructure:"disabled"`
+	SolvencyBlocks      int64                            `mapstructure:"solvency_blocks"`
 }
 
 func (b *BifrostChainConfiguration) Validate() {
@@ -610,8 +625,6 @@ type BifrostBlockScannerConfiguration struct {
 	EnforceBlockHeight         bool          `mapstructure:"enforce_block_height"`
 	DBPath                     string        `mapstructure:"db_path"`
 	ChainID                    common.Chain  `mapstructure:"chain_id"`
-	SuggestedFeeVersion        int           `mapstructure:"suggested_fee_version"`
-	GasCacheSize               int           `mapstructure:"gas_cache_size"`
 
 	// The following configuration values apply only to a subset of chains.
 
@@ -635,6 +648,19 @@ type BifrostBlockScannerConfiguration struct {
 	// GasPriceResolution is the resolution of price per gas unit in the base asset of the
 	// chain (wei, tavax, uatom, satoshi, etc) and is transitively the floor price.
 	GasPriceResolution int64 `mapstructure:"gas_price_resolution"`
+
+	// ObservationFlexibilityBlocks is the number of blocks behind the current tip we will
+	// submit network fee and solvency observations.
+	ObservationFlexibilityBlocks int64 `mapstructure:"observation_flexibility_blocks"`
+
+	// MaxGasLimit is the maximum gas allowed for non-aggregator outbounds. This is used
+	// as the limit in the estimate gas call, and the estimate gas (lower) is used in the
+	// final outbound.
+	MaxGasLimit uint64 `mapstructure:"max_gas_limit"`
+
+	// WhitelistTokens is the set of whitelisted token addresses. Inbounds for all other
+	// tokens are ignored.
+	WhitelistTokens []string `mapstructure:"whitelist_tokens"`
 }
 
 func (b *BifrostBlockScannerConfiguration) Validate() {

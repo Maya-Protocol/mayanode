@@ -11,4 +11,7 @@ var (
 	// AVAX Router
 	avaxOldRouter = `0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc`
 	avaxNewRouter = `0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25`
+	// ARB Router
+	arbOldRouter = ``
+	arbNewRouter = ``
 )
