@@ -211,7 +211,7 @@ func (c *CosmosClient) GetChain() common.Chain {
 }
 
 func (c *CosmosClient) GetHeight() (int64, error) {
-	return c.blockScanner.FetchLastHeight()
+	return c.cosmosScanner.GetHeight()
 }
 
 // GetBlockScannerHeight returns blockscanner height
