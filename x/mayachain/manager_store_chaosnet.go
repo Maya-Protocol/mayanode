@@ -2062,7 +2062,7 @@ func migrateStoreV109(ctx cosmos.Context, mgr *Mgrs) {
 		// https://www.mayascan.org/tx/14EDD9FDDA114FB1CF219CC1D668ADCD54E2ECF4F73FAECDF3F8BAB074A8F0DC
 		{sendAddress: "maya1hwvf5pwa3379t2c9w3j6ys6h9djw7v2ldv4nlq", amount: cosmos.NewUint(140_52869470)},
 
-		// Ticket 1733 
+		// Ticket 1733
 		// https://www.mayascan.org/tx/BBB7474251BED8D6CDFF6D8888678CA205A02F1912412D46B8D44AB63EDCD3B2
 		{sendAddress: "maya16fpyktrqntc2q2hr98p366k6peme7mlp8eyu77", amount: cosmos.NewUint(141_72307690)},
 	}
