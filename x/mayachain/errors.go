@@ -43,6 +43,7 @@ const (
 	CodeMaxWithdrawWillBeReach         uint32 = 141
 	CodeInvalidTier                    uint32 = 142
 	CodeWithdrawLiquidityMismatchAddr  uint32 = 143
+	CodeInvalidSymbolicNodeMimirValue  uint32 = 144
 )
 
 var (
@@ -64,16 +65,17 @@ var (
 	errWithdrawLiquidityMismatchAddr  = se.Register(DefaultCodespace, CodeWithdrawLiquidityMismatchAddr, "mismatch of address")
 	errSwapFailNotEnoughFee           = se.Register(DefaultCodespace, CodeSwapFailNotEnoughFee, "fail swap, not enough fee")
 	// trunk-ignore(golangci-lint/deadcode)
-	errSwapFail                 = se.Register(DefaultCodespace, CodeSwapFail, "fail swap")
-	errSwapFailInvalidAmount    = se.Register(DefaultCodespace, CodeSwapFailInvalidAmount, "fail swap, invalid amount")
-	errSwapFailInvalidBalance   = se.Register(DefaultCodespace, CodeSwapFailInvalidBalance, "fail swap, invalid balance")
-	errSwapFailNotEnoughBalance = se.Register(DefaultCodespace, CodeSwapFailNotEnoughBalance, "fail swap, not enough balance")
-	errNoLiquidityUnitLeft      = se.Register(DefaultCodespace, CodeNoLiquidityUnitLeft, "nothing to withdraw")
-	errWithdrawWithin24Hours    = se.Register(DefaultCodespace, CodeWithdrawWithin24Hours, "you cannot withdraw for 24 hours after providing liquidity for this blockchain")
-	errWithdrawFail             = se.Register(DefaultCodespace, CodeWithdrawFail, "fail to withdraw")
-	errInternal                 = se.Register(DefaultCodespace, CodeInternalError, "internal error")
-	errMaxWithdrawReach         = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
-	errMaxWithdrawWillBeReach   = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
+	errSwapFail                      = se.Register(DefaultCodespace, CodeSwapFail, "fail swap")
+	errSwapFailInvalidAmount         = se.Register(DefaultCodespace, CodeSwapFailInvalidAmount, "fail swap, invalid amount")
+	errSwapFailInvalidBalance        = se.Register(DefaultCodespace, CodeSwapFailInvalidBalance, "fail swap, invalid balance")
+	errSwapFailNotEnoughBalance      = se.Register(DefaultCodespace, CodeSwapFailNotEnoughBalance, "fail swap, not enough balance")
+	errNoLiquidityUnitLeft           = se.Register(DefaultCodespace, CodeNoLiquidityUnitLeft, "nothing to withdraw")
+	errWithdrawWithin24Hours         = se.Register(DefaultCodespace, CodeWithdrawWithin24Hours, "you cannot withdraw for 24 hours after providing liquidity for this blockchain")
+	errWithdrawFail                  = se.Register(DefaultCodespace, CodeWithdrawFail, "fail to withdraw")
+	errInternal                      = se.Register(DefaultCodespace, CodeInternalError, "internal error")
+	errMaxWithdrawReach              = se.Register(DefaultCodespace, CodeMaxWithdrawReach, "address already reached the max amount of withdraw")
+	errMaxWithdrawWillBeReach        = se.Register(DefaultCodespace, CodeMaxWithdrawWillBeReach, "max amount to withdraw exceeded")
+	errInvalidSymbolicNodeMimirValue = se.Register(DefaultCodespace, CodeInvalidSymbolicNodeMimirValue, "invalid symbolic node mimir value")
 	// trunk-ignore(golangci-lint/deadcode)
 	errInvalidTier = se.Register(DefaultCodespace, CodeInvalidTier, "the lp's tier is not valid, it should be 1, 2 or 3")
 )

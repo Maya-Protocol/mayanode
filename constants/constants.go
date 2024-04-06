@@ -33,7 +33,13 @@ const MaxETHGas = 50000000
 
 const CtxMetricLabels = "metricLabels"
 
-const MimirKeyRegex = `^[a-zA-Z0-9-]+$`
+const (
+	MimirKeyRegex     = `^[a-zA-Z0-9-]+$`
+	MimirKeyRegexV109 = `^[a-zA-Z0-9-_]+$`
+)
+
+// Symbolic node mimir value
+const SymbolicNodeMimirValue = "ACCEPT_"
 
 // DefaultTHORChainGas defines the default gas value when it's zero
 const DefaultTHORChainGas = 2000000

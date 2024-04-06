@@ -131,50 +131,58 @@ func (s *HandlerMimirSuite) TestMimirHandle(c *C) {
 	FundAccount(c, ctx, keeper, na3.NodeAddress, 5*common.One)
 
 	// first node set mimir , no consensus
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 1, na1.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST", 1, na1.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
-	mvalue, err := keeper.GetMimir(ctx, "node-mimir")
+	mvalue, err := keeper.GetMimir(ctx, "ACCEPT_TEST")
 	c.Assert(err, IsNil)
 	c.Assert(mvalue, Equals, int64(-1))
 
+	// value different than SymbolicNodeMimirValue should give an error for nodes
+	_, err = handler.Run(ctx, NewMsgMimir("MinimumNodesForYggdrasil", 1, na1.NodeAddress))
+	c.Assert(err, Equals, errInvalidSymbolicNodeMimirValue)
+	_, err = handler.Run(ctx, NewMsgMimir("MinimumNodesForYggdrasil", 1, na2.NodeAddress))
+	c.Assert(err, Equals, errInvalidSymbolicNodeMimirValue)
+	_, err = handler.Run(ctx, NewMsgMimir("MinimumNodesForYggdrasil", 1, na3.NodeAddress))
+	c.Assert(err, Equals, errInvalidSymbolicNodeMimirValue)
+
 	// second node set mimir, reach consensus
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 1, na2.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST", 1, na2.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	mvalue, err = keeper.GetMimir(ctx, "node-mimir")
+	mvalue, err = keeper.GetMimir(ctx, "ACCEPT_TEST")
 	c.Assert(err, IsNil)
 	c.Assert(mvalue, Equals, int64(1))
 
 	// third node set mimir, reach consensus
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 1, na3.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST", 1, na3.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	mvalue, err = keeper.GetMimir(ctx, "node-mimir")
+	mvalue, err = keeper.GetMimir(ctx, "ACCEPT_TEST")
 	c.Assert(err, IsNil)
 	c.Assert(mvalue, Equals, int64(1))
 
 	// third node vote mimir to a different value, it should not change the admin mimir value
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 0, na3.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST", 0, na3.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	mvalue, err = keeper.GetMimir(ctx, "node-mimir")
+	mvalue, err = keeper.GetMimir(ctx, "ACCEPT_TEST")
 	c.Assert(err, IsNil)
 	c.Assert(mvalue, Equals, int64(1))
 
 	// second node vote mimir to a different value , it should update admin mimir
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir", 0, na2.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST", 0, na2.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	mvalue, err = keeper.GetMimir(ctx, "node-mimir")
+	mvalue, err = keeper.GetMimir(ctx, "ACCEPT_TEST")
 	c.Assert(err, IsNil)
 	c.Assert(mvalue, Equals, int64(0))
 
-	result, err = handler.Run(ctx, NewMsgMimir("node-mimir-1", 0, na2.NodeAddress))
+	result, err = handler.Run(ctx, NewMsgMimir("ACCEPT_TEST-1", 0, na2.NodeAddress))
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 }
