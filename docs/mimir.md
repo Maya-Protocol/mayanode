@@ -29,7 +29,7 @@
 
 `PauseLP`: Pauses the ability for LPs to add/remove liquidity
 `PauseLP<chain>`: Pauses the ability for LPs to add/remove liquidity, per chain
-`MaximumLiquidityCacao`: Max rune capped on the pools
+`MaximumLiquidityCacao`: Max cacao capped on the pools
 
 ### Impermanet Loss Protection
 
@@ -75,14 +75,11 @@
 
 ## Economics
 
-`EmissionCurve`: How quickly rune is emitted from the reserve in block rewards
 `IncentiveCurve`: The split between nodes and LPs while the balance is optimal
 `MaxAvailablePools`: Maximum number of pools allowed on the network. Gas pools are excluded from this
-`MinRunePoolDepth`: Minimum number of rune to be considered to become active
+`MinRunePoolDepth`: Minimum number of cacao to be considered to become active
 `PoolCycle`: Number of blocks the network will churn the pools (add/remove new available pools)
-`StagedPoolCost`: Number of rune (1e8 notation) that a stage pool is deducted on each pool cycle.
-`KillSwitchStart`: Block height to start to kill BEP2 and ERC20 RUNE
-`KillSwitchDuration`: Duration (in blocks) until switching is deprecated
+`StagedPoolCost`: Number of cacao (1e10 notation) that a stage pool is deducted on each pool cycle.
 `MinimumPoolLiquidityFee`: Minimum liquidity fee an active pool should accumulate to avoid being demoted, set to 0 to disable demote pool based on liquidity fee
 `MaximumLPBondedNodes`: Maximum number of nodes that each lp can bond units to, set to 0 to disable the restriction
 
@@ -93,7 +90,7 @@
 `TNSRegisterFee`: TNS registration fee of new names
 `TNSFeePerBlock`: TNS cost per block to retain ownership of a name
 `ArtificialRagnarokBlockHeight`: Triggers a chain shutodwn and ragnarok
-`NativeTransactionFee`: The rune fee for a native transaction (gas cost in 1e8 notation)
+`NativeTransactionFee`: The cacao fee for a native transaction (gas cost in 1e10 notation)
 
 ### Router Upgrading (DO NOT TOUCH!)
 
