@@ -16,5 +16,6 @@ var (
 	avaxNewRouter = ``
 	// ARB Router
 	arbOldRouter = ``
-	arbNewRouter = `0x0DA580405B03764EB10435E10E506574ffDC6eCb`
+	// https://arbiscan.io/address/0x700E97ef07219440487840Dc472E7120A7FF11F4#code
+	arbNewRouter = `0x700E97ef07219440487840Dc472E7120A7FF11F4`
 )
