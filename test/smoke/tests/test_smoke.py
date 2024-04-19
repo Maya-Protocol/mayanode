@@ -6,6 +6,7 @@ from pprint import pformat
 from deepdiff import DeepDiff
 from copy import deepcopy
 
+from chains.arbitrum import Arbitrum
 from chains.binance import Binance
 from chains.bitcoin import Bitcoin
 from chains.litecoin import Litecoin
@@ -69,6 +70,7 @@ class TestSmoke(unittest.TestCase):
 
         failure = False
         snaps = []
+        arb = Arbitrum()  # init local arbitrum chain
         bnb = Binance()  # init local binance chain
         btc = Bitcoin()  # init local bitcoin chain
         ltc = Litecoin()  # init local litecoin chain
@@ -122,8 +124,11 @@ class TestSmoke(unittest.TestCase):
                 bch.transfer(txn)  # send transfer on bitcoin cash chain
             if txn.chain == Thorchain.chain:
                 thor.transfer(txn)  # send transfer on thorchain chain
-            if txn.chain == Ethereum.chain:
-                eth.transfer(txn)  # send transfer on ethereum chain
+            if txn.chain == Ethereum.chain or txn.chain == Arbitrum.chain:
+                if txn.chain == Ethereum.chain:
+                    eth.transfer(txn)  # send transfer on ethereum chain
+                else:
+                    arb.transfer(txn)  # send transfer on arbitrum chain
                 # convert the coin amount to mayachain amount which is 1e8
                 for idx, c in enumerate(txn.coins):
                     txn.coins[idx].amount = c.amount / 1e10
@@ -153,17 +158,24 @@ class TestSmoke(unittest.TestCase):
                     bch.transfer(txn)  # send outbound txns back to Bitcoin Cash
                 if txn.chain == Thorchain.chain:
                     thor.transfer(txn)  # send transfer on thorchain chain
-                if txn.chain == Ethereum.chain:
+                if txn.chain == Ethereum.chain or txn.chain == Arbitrum.chain:
                     temp_txn = deepcopy(txn)
                     for idx, c in enumerate(temp_txn.coins):
                         temp_txn.coins[idx].amount = c.amount * 1e10
                     for idx, c in enumerate(temp_txn.gas):
                         temp_txn.gas[idx].amount = c.amount * 1e10
                     temp_txn.fee.amount = temp_txn.fee.amount * 1e10
-                    eth.transfer(temp_txn)  # send outbound txns back to Ethereum
+                    if txn.chain == Ethereum.chain:
+                        eth.transfer(temp_txn)  # send outbound txns back to Ethereum
+                    else:
+                        arb.transfer(temp_txn)  # send outbound txns back to Arbitrum
 
             mayachain.handle_rewards()
 
+            arb_out = []
+            for out in outbounds:
+                if out.coins[0].asset.get_chain() == "ARB":
+                    arb_out.append(out)
             bnb_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "BNB":
@@ -204,6 +216,7 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "ETH":
                     eth_out.append(out)
+            mayachain.handle_gas(arb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bnb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
             mayachain.handle_gas(ltc_out)  # subtract gas from pool(s)
