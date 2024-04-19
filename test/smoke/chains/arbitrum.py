@@ -5,7 +5,7 @@ import requests
 from web3 import Web3, HTTPProvider
 from web3.middleware import geth_poa_middleware
 from eth_keys import KeyAPI
-from utils.common import Coin, get_cacao_asset, get_gas_from_recipient, Asset
+from utils.common import Coin, get_cacao_asset, get_gas_from_recipient, get_gas_price_from_tx, Asset
 from chains.aliases import aliases_arb, get_aliases, get_alias_address
 from chains.chain import GenericChain
 
@@ -20,13 +20,13 @@ def get_arbitrum_gas(maya_hash):
     Get corresponding arb gas from
     maya out hash
     """
-    gasPrice = 70000000000
     arb_url = "http://localhost:8547"
+    gasPrice = get_gas_price_from_tx(maya_hash, arb_url)
     gas = get_gas_from_recipient(maya_hash, arb_url)
 
     unrounded_gas_amt = gas * gasPrice
-    rounded_gas_amt = unrounded_gas_amt/10000000000
-    if unrounded_gas_amt > (rounded_gas_amt*10000000000):
+    rounded_gas_amt = int(unrounded_gas_amt/10000000000)
+    if unrounded_gas_amt > int(rounded_gas_amt*10000000000):
         rounded_gas_amt = rounded_gas_amt + 1
     return int(rounded_gas_amt)
 
@@ -34,10 +34,10 @@ class MockArbitrum:
     """
     An client implementation for a localnet/rinkebye/ropston Arbitrum server
     """
-    default_gas = 80000
-    gas_price = 5
+    default_gas = int(500000 / 1000)
+    gas_price = 21
     block_stats = {
-        "tx_rate": 7,
+        "tx_rate": 20,
         "tx_size": default_gas,
     }
     seed = "SEED"
@@ -236,7 +236,7 @@ class MockArbitrum:
             signed_tx = self.web3.eth.account.signTransaction(tx, self.get_private_key(from_address))
             tx_hash = self.web3.eth.sendRawTransaction(signed_tx.rawTransaction)
             txs.append(tx_hash)
-        print(f"Total init ARB txs: {len(txs)}")
+        logging.info(f"Total init ARB txs: {len(txs)}")
 
 
 class Arbitrum(GenericChain):

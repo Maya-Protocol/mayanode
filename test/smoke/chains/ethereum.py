@@ -21,7 +21,7 @@ class MockEthereum:
     An client implementation for a localnet/rinkebye/ropston Ethereum server
     """
 
-    default_gas = 80000
+    default_gas = 100000
     gas_price = 2
     seed = "SEED"
     stake = "ADD"

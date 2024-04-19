@@ -1,5 +1,7 @@
 import unittest
+from utils.common import Transaction, Coin, get_cacao_asset, mock_http_requests
 
+mock_http_requests()
 from mayachain.mayachain import (
     MayachainState,
     Pool,
@@ -7,8 +9,6 @@ from mayachain.mayachain import (
 )
 from chains.binance import Binance
 from chains.mayachain import Mayachain
-
-from utils.common import Transaction, Coin, get_cacao_asset
 
 CACAO = get_cacao_asset()
 

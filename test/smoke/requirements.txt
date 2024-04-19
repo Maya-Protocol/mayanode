@@ -14,10 +14,11 @@ rlp==1.2.0
 requests==2.22.0
 six==1.14.0
 tenacity==6.1.0
-urllib3==1.25.8
+urllib3==1.25.10
 tqdm==4.45.0
 websocket-client==0.57.0
 bech32==1.2.0
 terra-sdk==2.0.4
 terra-proto==1.0.1
 durationpy==0.5
+responses==0.15.0

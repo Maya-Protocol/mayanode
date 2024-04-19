@@ -226,7 +226,7 @@ class MayachainState:
         self.ltc_estimate_size = 188
         self.doge_estimate_size = 269
         self.dash_estimate_size = 180
-        self.arb_estimate_size = 80000
+        self.arb_estimate_size = 500000
         self.gaia_estimate_size = 1
         self.kuji_estimate_size = 1
         self.btc_tx_rate = 0
@@ -662,7 +662,7 @@ class MayachainState:
                                 ]
 
                         if coin.asset.get_chain() == "ARB" and not asset_fee == 0:
-                            if coin.asset.is_arb():
+                            if coin.asset.is_eth():
                                 tx.max_gas = [Coin(coin.asset, int(
                                     self.network_fees["ARB"] * 3/2))]
 
@@ -1210,6 +1210,7 @@ class MayachainState:
             elif pool.asset.is_eth():
                 if asset.get_chain() == "ARB":
                     dynamic_fee = int(self.arb_estimate_size * self.arb_tx_rate * 3 / 2)
+                    dynamic_fee = int(dynamic_fee / 1000)
                 gas = self.get_gas(asset.get_chain(), tx)
                 asset_amt -= dynamic_fee
                 outbound_asset_amt -= dynamic_fee

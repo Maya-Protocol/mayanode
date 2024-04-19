@@ -782,6 +782,8 @@ class Smoker:
                 continue
             elif txn.memo == "ADD":
                 self.readyToCheckHealth = True
+            elif txn.memo.startswith("WITHDRAW:ARB.ETH:"):
+                self.mock_arbitrum.gas_price = 20
 
             outbounds, block_height, events, sim_events = self.sim_catch_up(
                 txn)

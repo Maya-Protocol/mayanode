@@ -4,6 +4,8 @@ import json
 import os
 import hashlib
 import time
+import responses
+import re
 
 from decimal import Decimal, getcontext
 
@@ -15,6 +17,21 @@ from requests.packages.urllib3.util.retry import Retry
 
 DEFAULT_CACAO_ASSET = "MAYA.CACAO"
 
+def mock_http_requests():
+    responses.activate
+    thor_url = "http://localhost:1318/thorchain/network"
+    arb_url = "http://localhost:8547"
+    eth_url = "http://localhost:8545"
+    maya_out_hash_url = r'http://localhost:1317/mayachain/tx/.*'
+    responses.start()
+    responses.add(responses.GET, thor_url,
+                  json={'native_tx_fee_rune': '2000000'}, status=200)
+    responses.add(responses.GET, re.compile(maya_out_hash_url),
+                  json={'observed_tx': {'out_hashes': '1111111111111111111111111111111111111111111111111111111111111111'}}, status=200)
+    responses.add(responses.POST, arb_url,
+                  json={'result': {'gasUsed': '200000', 'gasPrice': '200000'}}, status=200)
+    responses.add(responses.POST, eth_url,
+                  json={'result': {'gasUsed': '200000'}}, status=200)
 
 def get_cacao_asset():
     return Asset(os.environ.get("CACAO", DEFAULT_CACAO_ASSET))
@@ -133,6 +150,32 @@ def get_gas_from_recipient(maya_hash, url):
     if response.status_code == 200:
         json_response = response.json()
         gas_used_hex = json_response["result"]["gasUsed"]
+        gas_used_dec = int(gas_used_hex, 16)
+        return gas_used_dec
+    else:
+        print(f"Failed to send data. Status code: {response.status_code}")
+
+def get_gas_price_from_tx(maya_hash, url):
+    """
+    Get arbitrum gas price from given maya hash
+    using arb tx hash
+    """
+    headers = {'Content-Type': 'application/json'}
+    out_hash = get_out_hash(maya_hash)
+
+    data = {
+        "jsonrpc": "2.0",
+        "method": "eth_getTransactionByHash",
+        "params": ["0x" + out_hash],
+        "id": 1
+    }
+
+    json_data = json.dumps(data)
+    response = requests.post(url, headers=headers, data=json_data)
+
+    if response.status_code == 200:
+        json_response = response.json()
+        gas_used_hex = json_response["result"]["gasPrice"]
         gas_used_dec = int(gas_used_hex, 16)
         return gas_used_dec
     else:
