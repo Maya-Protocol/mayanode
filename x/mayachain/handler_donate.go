@@ -44,36 +44,11 @@ func (h DonateHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, er
 func (h DonateHandler) validate(ctx cosmos.Context, msg MsgDonate) error {
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.90.0")):
-		return h.validateV90(ctx, msg)
 	case version.GTE(semver.MustParse("0.80.0")):
 		return h.validateV80(ctx, msg)
 	default:
 		return errBadVersion
 	}
-}
-
-func (h DonateHandler) validateV90(ctx cosmos.Context, msg MsgDonate) error {
-	if err := msg.ValidateBasic(); err != nil {
-		return err
-	}
-	if msg.Asset.IsSyntheticAsset() {
-		ctx.Logger().Error("asset cannot be synth", "error", errInvalidMessage)
-		return errInvalidMessage
-	}
-
-	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
-		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
-		if err != nil {
-			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))
-		}
-
-		if pool.Status != PoolAvailable {
-			return errInvalidPoolStatus
-		}
-	}
-
-	return nil
 }
 
 // handle process MsgDonate, MsgDonate add asset and RUNE to the asset pool
@@ -104,7 +79,8 @@ func (h DonateHandler) handleV101(ctx cosmos.Context, msg MsgDonate) error {
 
 		isAdmin := false
 		for _, admin := range ADMINS {
-			acc, err := cosmos.AccAddressFromBech32(admin)
+			var acc cosmos.AccAddress
+			acc, err = cosmos.AccAddressFromBech32(admin)
 			if err != nil {
 				return err
 			}
@@ -125,14 +101,14 @@ func (h DonateHandler) handleV101(ctx cosmos.Context, msg MsgDonate) error {
 		pool.BalanceAsset = pool.BalanceAsset.Add(msg.AssetAmount)
 		pool.BalanceCacao = pool.BalanceCacao.Add(msg.CacaoAmount)
 
-		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+		if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to set pool(%s)", pool))
 		}
 	}
 
 	// emit event
 	donateEvt := NewEventDonate(pool.Asset, msg.Tx)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, donateEvt); err != nil {
+	if err = h.mgr.EventMgr().EmitEvent(ctx, donateEvt); err != nil {
 		return cosmos.Wrapf(errFailSaveEvent, "fail to save donate events: %w", err)
 	}
 	return nil
