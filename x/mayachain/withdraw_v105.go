@@ -117,7 +117,7 @@ func withdrawV105(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 	if pool.Asset.IsVaultAsset() {
 		withdrawCacao, withDrawAsset, unitAfter = calculateVaultWithdrawV1(pool.GetPoolUnits(), poolAsset, originalLiquidityProviderUnits, msg.BasisPoints)
 	} else {
-		withdrawCacao, withDrawAsset, unitAfter, err = calculateWithdrawV102(pool.GetPoolUnits(), poolCacao, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
+		withdrawCacao, withDrawAsset, unitAfter, err = calculateWithdrawV91(pool.GetPoolUnits(), poolCacao, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
 		if err != nil {
 			ctx.Logger().Error("fail to withdraw", "error", err)
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail

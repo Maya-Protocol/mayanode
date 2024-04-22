@@ -120,7 +120,7 @@ func withdrawV108(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 	if pool.Asset.IsVaultAsset() {
 		withdrawCacao, withDrawAsset, unitAfter = calculateVaultWithdrawV1(pool.GetPoolUnits(), poolAsset, originalLiquidityProviderUnits, msg.BasisPoints)
 	} else {
-		withdrawCacao, withDrawAsset, unitAfter, err = calculateWithdrawV102(pool.GetPoolUnits(), poolCacao, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
+		withdrawCacao, withDrawAsset, unitAfter, err = calculateWithdrawV91(pool.GetPoolUnits(), poolCacao, poolAsset, originalLiquidityProviderUnits, extraUnits, msg.BasisPoints, assetToWithdraw)
 		if err != nil {
 			ctx.Logger().Error("fail to withdraw", "error", err)
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail
@@ -248,37 +248,6 @@ func validateWithdrawV105(ctx cosmos.Context, keeper keeper.Keeper, msg MsgWithd
 	}
 
 	return nil
-}
-
-func calculateWithdrawV102(poolUnits, poolRune, poolAsset, lpUnits, extraUnits, withdrawBasisPoints cosmos.Uint, withdrawalAsset common.Asset) (cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
-	if poolUnits.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("poolUnits can't be zero")
-	}
-	if poolRune.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool rune balance can't be zero")
-	}
-	if poolAsset.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("pool asset balance can't be zero")
-	}
-	if lpUnits.IsZero() {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errors.New("liquidity provider unit can't be zero")
-	}
-	if withdrawBasisPoints.GT(cosmos.NewUint(MaxWithdrawBasisPoints)) {
-		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("withdraw basis point %s is not valid", withdrawBasisPoints.String())
-	}
-
-	unitsToClaim := common.GetSafeShare(withdrawBasisPoints, cosmos.NewUint(10000), lpUnits)
-	unitAfter := common.SafeSub(lpUnits, unitsToClaim)
-	unitsToClaim = unitsToClaim.Add(extraUnits)
-	if withdrawalAsset.IsEmpty() {
-		withdrawRune := common.GetSafeShare(unitsToClaim, poolUnits, poolRune)
-		withdrawAsset := common.GetSafeShare(unitsToClaim, poolUnits, poolAsset)
-		return withdrawRune, withdrawAsset, unitAfter, nil
-	}
-	if withdrawalAsset.IsBase() {
-		return calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolRune), cosmos.ZeroUint(), unitAfter, nil
-	}
-	return cosmos.ZeroUint(), calcAsymWithdrawalV1(unitsToClaim, poolUnits, poolAsset), unitAfter, nil
 }
 
 // calcImpLossV102 if there needs to add some imp loss protection, in rune
