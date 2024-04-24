@@ -23,11 +23,12 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 		nodeAccount.Version = version.String()
 	}
 
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
 	}
 
-	c, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
+	var c int64
+	c, err = h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
 	if err != nil || c < 0 {
 		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
 	}
@@ -36,7 +37,7 @@ func (h VersionHandler) handleV57(ctx cosmos.Context, msg MsgSetVersion) error {
 	coin := common.NewCoin(common.BaseNative, cost)
 	if !cost.IsZero() {
 		// cost has been deducted from node account's bond , thus just send the cost from bond to reserve
-		if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
+		if err = h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("unable to send gas to reserve", "error", err)
 			return err
 		}

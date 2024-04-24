@@ -3,8 +3,8 @@ package dash
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
+	"os"
 	"strings"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
@@ -16,7 +16,7 @@ type jsonmap map[string]interface{}
 func mockHttpResponses(c *C) http.HandlerFunc {
 	return func(rw http.ResponseWriter, req *http.Request) {
 		fixture := func(path string) {
-			content, err := ioutil.ReadFile("../../../../test/fixtures" + path)
+			content, err := os.ReadFile("../../../../test/fixtures" + path)
 			if err != nil {
 				c.Fatal(err)
 			}

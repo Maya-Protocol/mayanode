@@ -68,14 +68,14 @@ describe("Aggregator contract", function () {
       expect(BN2Str(await TOKEN.balanceOf(SUSHIROUTER.address))).to.equal(_10);
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(_10);
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       );
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(_10);
     });
 
     it("Should Swap In Token using Aggregator", async function () {
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5620999504469157920929"
+        "5620999504469157920929",
       ); // 1000 ETH
 
       // Approval - we are approving the AGG to spend all of USER1 funds
@@ -92,21 +92,21 @@ describe("Aggregator contract", function () {
         TOKEN.address,
         _10,
         0,
-        BN2Str(deadline)
+        BN2Str(deadline),
       );
 
       expect(BN2Str(await TOKEN.balanceOf(USER1))).to.equal(
-        "999980000000000000000000"
+        "999980000000000000000000",
       ); // Less 10
       expect(BN2Str(await TOKEN.balanceOf(SUSHIROUTER.address))).to.equal(_20); // Add 10
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(
-        "9000000000000000000"
+        "9000000000000000000",
       ); // Less 1 WETH
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       ); // No change
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5621999504469157920929"
+        "5621999504469157920929",
       ); // Add 1 ETH
     });
 
@@ -125,21 +125,21 @@ describe("Aggregator contract", function () {
         USDT.address,
         _10,
         0,
-        BN2Str(deadline)
+        BN2Str(deadline),
       );
 
       expect(BN2Str(await USDT.balanceOf(USER1))).to.equal(
-        "999980000000000000000000"
+        "999980000000000000000000",
       ); // Less 10
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(_20); // Add 10
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(
-        "8000000000000000000"
+        "8000000000000000000",
       ); // Less 1 WETH
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       ); // No change
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5622999504469157920929"
+        "5622999504469157920929",
       ); // Add 1 ETH
     });
 
@@ -154,35 +154,35 @@ describe("Aggregator contract", function () {
         USER1,
         "0",
         "OUT:HASH",
-        { from: ASGARD, value: _1 }
+        { from: ASGARD, value: _1 },
       );
 
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5621999407921801717389"
+        "5621999407921801717389",
       ); // Less 1 ETH
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       ); // No change
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(
-        "9000000000000000000"
+        "9000000000000000000",
       ); // Add 1 WETH
       expect(BN2Str(await TOKEN.balanceOf(SUSHIROUTER.address))).to.equal(
-        "19000000000000000000"
+        "19000000000000000000",
       ); // Less 1
       expect(BN2Str(await TOKEN.balanceOf(USER1))).to.equal(
-        "999981000000000000000000"
+        "999981000000000000000000",
       ); // Add 1
     });
 
     it("Should Fail Swap Out using Aggregator", async function () {
       expect(BN2Str(await web3.eth.getBalance(USER1))).to.equal(
-        "8979977287185372781351"
+        "8979977287185372781351",
       ); // Start bal
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(
-        "20000000000000000000"
+        "20000000000000000000",
       ); // Start bal
       expect(BN2Str(await USDT.balanceOf(USER1))).to.equal(
-        "999980000000000000000000"
+        "999980000000000000000000",
       ); // Start bal
       // Asgard transferOutAndCall() 1 ETH
       // Send 1 ETH to router, forward to agg, forward to Sushi
@@ -193,35 +193,35 @@ describe("Aggregator contract", function () {
         USER1,
         "99999999999999999999999999999999999",
         "OUT:HASH",
-        { from: ASGARD, value: _1 }
+        { from: ASGARD, value: _1 },
       );
 
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5620999333041143173943"
+        "5620999333041143173943",
       ); // Less 1 ETH
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       ); // No change
       expect(BN2Str(await web3.eth.getBalance(USER1))).to.equal(
-        "8980977287185372781351"
+        "8980977287185372781351",
       ); // +1 ETH (from failed swap)
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(
-        "9000000000000000000"
+        "9000000000000000000",
       ); // No change
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(
-        "20000000000000000000"
+        "20000000000000000000",
       ); // No change
       expect(BN2Str(await USDT.balanceOf(USER1))).to.equal(
-        "999980000000000000000000"
+        "999980000000000000000000",
       ); // No change
     });
 
     it("Should Fail Swap Out and ETH using Aggregator", async function () {
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(
-        "20000000000000000000"
+        "20000000000000000000",
       ); // Start bal
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5620999333041143173943"
+        "5620999333041143173943",
       ); // Start bal
 
       // Asgard transferOutAndCall() 1 ETH
@@ -233,23 +233,23 @@ describe("Aggregator contract", function () {
         REVERTINGCONTRACT.address,
         "99999999999999999999999999999999999",
         "OUT:HASH",
-        { from: ASGARD, value: _1 }
+        { from: ASGARD, value: _1 },
       );
 
       expect(
-        BN2Str(await web3.eth.getBalance(REVERTINGCONTRACT.address))
+        BN2Str(await web3.eth.getBalance(REVERTINGCONTRACT.address)),
       ).to.equal("0"); // Zero
       expect(BN2Str(await web3.eth.getBalance(ASGARD))).to.equal(
-        "5620999251231466082423"
+        "5620999251231466082423",
       ); // Less 1 ETH
       expect(BN2Str(await web3.eth.getBalance(SUSHIROUTER.address))).to.equal(
-        _10
+        _10,
       ); // No change
       expect(BN2Str(await WETH.balanceOf(SUSHIROUTER.address))).to.equal(
-        "9000000000000000000"
+        "9000000000000000000",
       ); // No change
       expect(BN2Str(await USDT.balanceOf(SUSHIROUTER.address))).to.equal(
-        "20000000000000000000"
+        "20000000000000000000",
       ); // No change
     });
   });

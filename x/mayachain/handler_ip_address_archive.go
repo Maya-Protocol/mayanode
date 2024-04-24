@@ -25,14 +25,14 @@ func (h IPAddressHandler) handleV57(ctx cosmos.Context, msg MsgSetIPAddress) err
 	if err != nil {
 		return fmt.Errorf("fail to send from signer to Reserve: %w", err)
 	}
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
 	}
 
 	tx := common.Tx{}
 	tx.ID = common.BlankTxID
 	tx.FromAddress = nodeAccount.BondAddress
-	if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
+	if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 		return fmt.Errorf("fail to emit bond event: %w", err)
 	}
 

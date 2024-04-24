@@ -68,7 +68,7 @@ var (
 	}
 
 	// ModuleBasics defines the module BasicManager is in charge of setting up basic,
-	// non-dependant module elements, such as codec registration
+	// non-dependent module elements, such as codec registration
 	// and genesis verification.
 	ModuleBasics = module.NewBasicManager(
 		auth.AppModuleBasic{},
@@ -289,7 +289,7 @@ func New(
 	app.SetEndBlocker(app.EndBlocker)
 
 	if loadLatest {
-		if err := app.LoadLatestVersion(); err != nil {
+		if err = app.LoadLatestVersion(); err != nil {
 			tmos.Exit(err.Error())
 		}
 	}

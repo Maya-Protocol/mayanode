@@ -98,7 +98,7 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 	if err != nil {
 		return ErrInternal(err, "fail to get pool")
 	}
-	if err := pool.EnsureValidPoolStatus(&msg); err != nil {
+	if err = pool.EnsureValidPoolStatus(&msg); err != nil {
 		ctx.Logger().Error("fail to check pool status", "error", err)
 		return errInvalidPoolStatus
 	}
@@ -109,7 +109,8 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 
 	liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
 	if liquidityPools.Contains(msg.Asset) {
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.CacaoAddress)
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.CacaoAddress)
 		if err != nil {
 			return ErrInternal(err, "failed to get LP")
 		}
@@ -118,7 +119,8 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 		if !lp.NodeBondAddress.Empty() {
 			// check if it's a genesis node
 			for _, genesis := range GenesisNodes {
-				genAddr, err := cosmos.AccAddressFromBech32(genesis)
+				var genAddr cosmos.AccAddress
+				genAddr, err = cosmos.AccAddressFromBech32(genesis)
 				if err != nil {
 					return ErrInternal(err, "fail to parse genesis node address")
 				}
@@ -128,7 +130,8 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 				}
 			}
 
-			na, err := h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
+			var na NodeAccount
+			na, err = h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
 			if err != nil {
 				ctx.Logger().Error("failed to get node account for lbp")
 				return ErrInternal(err, "failed to get node account for lbp")
@@ -144,13 +147,15 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 				return fmt.Errorf("bonding has been paused")
 			}
 
-			liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+			var liquidityBond cosmos.Uint
+			liquidityBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 			if err != nil {
 				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.CacaoAddress))
 			}
 
 			bond := liquidityBond.Add(msg.CacaoAmount)
-			maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+			var maxBond int64
+			maxBond, err = h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 			if maxBond > 0 && err == nil {
 				maxValidatorBond := cosmos.NewUint(uint64(maxBond))
 				if bond.GT(maxValidatorBond) {
@@ -256,7 +261,7 @@ func (h AddLiquidityHandler) handleV109(ctx cosmos.Context, msg MsgAddLiquidity)
 		}
 		pool.Status = GetPoolStatus(defaultPoolStatus)
 
-		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+		if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			return ErrInternal(err, "fail to save pool to key value store")
 		}
 	}
@@ -271,7 +276,7 @@ func (h AddLiquidityHandler) handleV109(ctx cosmos.Context, msg MsgAddLiquidity)
 				pool.Decimals = coin.Decimals
 			}
 			ctx.Logger().Info("try update pool decimals", "asset", msg.Asset, "pool decimals", pool.Decimals)
-			if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+			if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 				return ErrInternal(err, "fail to save pool to key value store")
 			}
 		}
@@ -571,13 +576,13 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 		su.PendingCacao = pendingCacaoAmt
 		su.PendingTxID = tx.ID
 		h.mgr.Keeper().SetLiquidityProvider(ctx, su)
-		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+		if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			ctx.Logger().Error("fail to save pool pending inbound rune", "error", err)
 		}
 
 		// add pending liquidity event
 		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.CacaoAddress, addCacaoAmount, su.AssetAddress, cosmos.ZeroUint(), tx.ID, common.TxID(""))
-		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
 		return nil
@@ -589,7 +594,7 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 		su.PendingAsset = pendingAssetAmt
 		su.PendingTxID = tx.ID
 		h.mgr.Keeper().SetLiquidityProvider(ctx, su)
-		if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+		if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 			ctx.Logger().Error("fail to save pool pending inbound asset", "error", err)
 		}
 
@@ -597,7 +602,8 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 		if isLiquidityAuction(ctx, h.mgr.Keeper()) {
 			tier1 := constAccessor.GetInt64Value(constants.WithdrawTier1)
 			tier3 := constAccessor.GetInt64Value(constants.WithdrawTier3)
-			oldTier, err := h.mgr.Keeper().GetLiquidityAuctionTier(ctx, su.CacaoAddress)
+			var oldTier int64
+			oldTier, err = h.mgr.Keeper().GetLiquidityAuctionTier(ctx, su.CacaoAddress)
 			if err != nil {
 				return ErrInternal(err, "fail to get liquidity auction tier")
 			}
@@ -615,7 +621,7 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 		}
 
 		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, su.CacaoAddress, cosmos.ZeroUint(), su.AssetAddress, addAssetAmount, common.TxID(""), tx.ID)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return ErrInternal(err, "fail to emit partial add liquidity event")
 		}
 		return nil
@@ -654,12 +660,12 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 	if (pool.BalanceCacao.IsZero() && !asset.IsVaultAsset()) || pool.BalanceAsset.IsZero() {
 		return ErrInternal(err, "pool cannot have zero rune or asset balance")
 	}
-	if err := h.mgr.Keeper().SetPool(ctx, pool); err != nil {
+	if err = h.mgr.Keeper().SetPool(ctx, pool); err != nil {
 		return ErrInternal(err, "fail to save pool")
 	}
 	if originalUnits.IsZero() && !pool.GetPoolUnits().IsZero() {
 		poolEvent := NewEventPool(pool.Asset, pool.Status)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
 			ctx.Logger().Error("fail to emit pool event", "error", err)
 		}
 	}
@@ -678,7 +684,7 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 	h.mgr.Keeper().SetLiquidityProvider(ctx, su)
 
 	evt := NewEventAddLiquidity(asset, liquidityUnits, su.CacaoAddress, pendingCacaoAmt, pendingAssetAmt, cacaoTxID, assetTxID, su.AssetAddress)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 		return ErrInternal(err, "fail to emit add liquidity event")
 	}
 
@@ -689,13 +695,14 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 	}
 
 	if polAddress.Equals(su.CacaoAddress) {
+		var pol ProtocolOwnedLiquidity
 		pol, err := h.mgr.Keeper().GetPOL(ctx)
 		if err != nil {
 			return err
 		}
 		pol.CacaoDeposited = pol.CacaoDeposited.Add(pendingCacaoAmt)
 
-		if err := h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
+		if err = h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
 			return err
 		}
 
@@ -720,7 +727,8 @@ func (h AddLiquidityHandler) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint
 		if na.Status != NodeActive {
 			continue
 		}
-		liquidityBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		var liquidityBond cosmos.Uint
+		liquidityBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return cosmos.ZeroUint(), err
 		}

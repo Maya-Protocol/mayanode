@@ -107,7 +107,8 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 		if nodeAcc.LeaveScore == 0 {
 			// get to the 8th decimal point, but keep numbers integers for safer math
 			age := cosmos.NewUint(uint64((ctx.BlockHeight() - nodeAcc.StatusSince) * common.One))
-			slashPts, err := h.mgr.Keeper().GetNodeAccountSlashPoints(ctx, nodeAcc.NodeAddress)
+			var slashPts int64
+			slashPts, err = h.mgr.Keeper().GetNodeAccountSlashPoints(ctx, nodeAcc.NodeAddress)
 			if err != nil || slashPts == 0 {
 				ctx.Logger().Error("fail to get node account slash points", "error", err)
 				nodeAcc.LeaveScore = age.Uint64()
@@ -116,14 +117,16 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 			}
 		}
 	} else {
-		bondLockPeriod, err := h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
+		var bondLockPeriod int64
+		bondLockPeriod, err = h.mgr.Keeper().GetMimir(ctx, constants.BondLockupPeriod.String())
 		if err != nil || bondLockPeriod < 0 {
 			bondLockPeriod = h.mgr.GetConstants().GetInt64Value(constants.BondLockupPeriod)
 		}
 		if ctx.BlockHeight()-nodeAcc.StatusSince < bondLockPeriod {
 			return fmt.Errorf("node can not unbond before %d", nodeAcc.StatusSince+bondLockPeriod)
 		}
-		vaults, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+		var vaults Vaults
+		vaults, err = h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
 		if err != nil {
 			return ErrInternal(err, "fail to get retiring vault")
 		}
@@ -140,31 +143,32 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 			// vault (it was destroyed when we successfully migrated funds from
 			// their address to a new TSS vault
 			if !h.mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-				if err := refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
+				if err = refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
 					return ErrInternal(err, "fail to refund bond")
 				}
 				nodeAcc.UpdateStatus(NodeDisabled, ctx.BlockHeight())
 			} else {
 				// given the node is not active, they should not have Yggdrasil pool either
 				// but let's check it anyway just in case
-				vault, err := h.mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
+				var vault Vault
+				vault, err = h.mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 				if err != nil {
 					return ErrInternal(err, "fail to get vault pool")
 				}
 				if vault.IsYggdrasil() {
 					if !vault.HasFunds() {
 						// node is not active , they are free to leave , refund them
-						if err := refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
+						if err = refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
 							return ErrInternal(err, "fail to refund bond")
 						}
 						nodeAcc.UpdateStatus(NodeDisabled, ctx.BlockHeight())
 					} else {
 						if h.canAbandonVault(ctx, vault, nodeAcc) {
-							if err := refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
+							if err = refundBond(ctx, msg.Tx, bondAddr, common.EmptyAsset, cosmos.ZeroUint(), &nodeAcc, h.mgr); err != nil {
 								return ErrInternal(err, "fail to refund bond")
 							}
 						} else {
-							if err := h.mgr.ValidatorMgr().RequestYggReturn(ctx, nodeAcc, h.mgr); err != nil {
+							if err = h.mgr.ValidatorMgr().RequestYggReturn(ctx, nodeAcc, h.mgr); err != nil {
 								return ErrInternal(err, "fail to request yggdrasil return fund")
 							}
 						}
@@ -174,7 +178,7 @@ func (h LeaveHandler) handleV76(ctx cosmos.Context, msg MsgLeave) error {
 		}
 	}
 	nodeAcc.RequestedToLeave = true
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAcc); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, nodeAcc); err != nil {
 		return ErrInternal(err, "fail to save node account to key value store")
 	}
 	ctx.EventManager().EmitEvent(

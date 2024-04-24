@@ -48,7 +48,8 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 			return cosmos.ErrUnknownRequest("only node operator can set fee")
 		}
 
-		nodeOpAddr, err := nodeAccount.BondAddress.AccAddress()
+		var nodeOpAddr cosmos.AccAddress
+		nodeOpAddr, err = nodeAccount.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to parse node account bond address(%s)", nodeAccount.BondAddress))
 		}
@@ -65,7 +66,8 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 	// If node has no bond address or the bond address is not the node account's bond address,
 	// then it must be in the list of bond providers
 	if !nodeAccount.BondAddress.IsEmpty() && !nodeAccount.BondAddress.Equals(msg.BondAddress) {
-		from, err := msg.BondAddress.AccAddress()
+		var from cosmos.AccAddress
+		from, err = msg.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
 		}
@@ -79,7 +81,8 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 			return cosmos.ErrUnknownRequest("cannot set provider address or operator fee when bonding with an asset")
 		}
 
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress.String(), msg.Asset.String()))
 		}
@@ -90,7 +93,8 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 		if remLPUnits.LT(msg.Units) {
 			return cosmos.ErrUnknownRequest(fmt.Sprintf("insufficient free liquidity units in pool to bond: %s, %s only has %s free units", msg.BondAddress, msg.Asset, remLPUnits))
 		}
-		maxLPBondedNodes, err := h.mgr.Keeper().GetMimir(ctx, "MaximumLPBondedNodes")
+		var maxLPBondedNodes int64
+		maxLPBondedNodes, err = h.mgr.Keeper().GetMimir(ctx, "MaximumLPBondedNodes")
 		if maxLPBondedNodes > 0 && err == nil {
 			// Don't allow to bond to a new node if the maximum number of nodes has been reached
 			if len(lp.BondedNodes) >= int(maxLPBondedNodes) && lp.GetUnitsBondedToNode(msg.NodeAddress).IsZero() {
@@ -103,16 +107,18 @@ func (h BondHandler) validateV105(ctx cosmos.Context, msg MsgBond) error {
 			units = remLPUnits
 		}
 
-		nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
+		var nodeBond, lpBond cosmos.Uint
+		nodeBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAccount)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to calculate node liquidity: %s", nodeAccount.NodeAddress.String()))
 		}
-		lpBond, err := calcLiquidityInCacao(ctx, h.mgr, msg.Asset, units)
+		lpBond, err = calcLiquidityInCacao(ctx, h.mgr, msg.Asset, units)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to calculate LP bond: %s", msg.BondAddress.String()))
 		}
 		bond := nodeBond.Add(lpBond)
-		maxBond, err := h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+		var maxBond int64
+		maxBond, err = h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
 		if maxBond > 0 && err == nil {
 			maxValidatorBond := cosmos.NewUint(uint64(maxBond))
 			if bond.GT(maxValidatorBond) {
@@ -159,7 +165,7 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 		// Send the same amount sent in the msg to the Node Account
 		// TODO: Refund any extra amount sent?
 		coins := common.NewCoins(common.NewCoin(common.BaseAsset(), msg.Amount))
-		if err := h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
+		if err = h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
 			ctx.Logger().Error("fail to msg RUNE to node address", "error", err)
 			nodeAccount.Status = NodeUnknown
 		}
@@ -168,7 +174,7 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 		tx.ID = common.BlankTxID
 		tx.ToAddress = common.Address(nodeAccount.String())
 		bondEvent := NewEventBondV105(common.BaseNative, coins[0].Amount, BondCost, tx)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
 	}
@@ -181,7 +187,8 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 	// backfill bond provider information (passive migration code)
 	if len(bp.Providers) == 0 {
 		// no providers yet, add node operator bond address to the bond provider list
-		nodeOpBondAddr, err := nodeAccount.BondAddress.AccAddress()
+		var nodeOpBondAddr cosmos.AccAddress
+		nodeOpBondAddr, err = nodeAccount.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", msg.BondAddress))
 		}
@@ -193,7 +200,8 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 
 	// if bonder is node operator, add additional bonding address
 	if msg.BondAddress.Equals(nodeAccount.BondAddress) && !msg.BondProviderAddress.Empty() {
-		max, err := h.mgr.Keeper().GetMimir(ctx, constants.MaxBondProviders.String())
+		var max int64
+		max, err = h.mgr.Keeper().GetMimir(ctx, constants.MaxBondProviders.String())
 		if err != nil || max < 0 {
 			max = h.mgr.GetConstants().GetInt64Value(constants.MaxBondProviders)
 		}
@@ -212,7 +220,8 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 
 	units := msg.Units
 	if !msg.Asset.IsEmpty() {
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider: %s, %s", msg.BondAddress, msg.Asset))
 		}
@@ -223,23 +232,24 @@ func (h BondHandler) handleV105(ctx cosmos.Context, msg MsgBond) error {
 		lp.Bond(msg.NodeAddress, units)
 		h.mgr.Keeper().SetLiquidityProvider(ctx, lp)
 
-		from, err := msg.BondAddress.AccAddress()
+		var from cosmos.AccAddress
+		from, err = msg.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get msg bond address(%s)", msg.BondAddress))
 		}
 		bp.BondLiquidity(from)
 	}
 
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save node account(%s)", nodeAccount.String()))
 	}
 
-	if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+	if err = h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
 	bondEvent := NewEventBondV105(msg.Asset, units, BondPaid, msg.TxIn)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+	if err = h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 		ctx.Logger().Error("fail to emit bond event", "error", err)
 	}
 
@@ -294,7 +304,8 @@ func (h BondHandler) validateV96(ctx cosmos.Context, msg MsgBond) error {
 			return cosmos.ErrUnknownRequest("only node operator can set fee")
 		}
 
-		nodeOpAddr, err := nodeAccount.BondAddress.AccAddress()
+		var nodeOpAddr cosmos.AccAddress
+		nodeOpAddr, err = nodeAccount.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to parse node account bond address(%s)", nodeAccount.BondAddress))
 		}
@@ -376,7 +387,7 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 	if acct == nil && msg.Amount.GTE(cosmos.NewUint(common.One)) {
 		// Send the same amount sent in the msg to the Node Account
 		coins := common.NewCoins(common.NewCoin(common.BaseAsset(), msg.Amount))
-		if err := h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
+		if err = h.mgr.Keeper().SendFromModuleToAccount(ctx, BondName, msg.NodeAddress, coins); err != nil {
 			ctx.Logger().Error("fail to msg RUNE to node address", "error", err)
 			nodeAccount.Status = NodeUnknown
 		}
@@ -385,7 +396,7 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 		tx.ID = common.BlankTxID
 		tx.ToAddress = common.Address(nodeAccount.String())
 		bondEvent := NewEventBond(coins[0].Amount, BondCost, tx)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, bondEvent); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 		}
 	}
@@ -403,7 +414,8 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 	// backfill bond provider information (passive migration code)
 	if len(bp.Providers) == 0 {
 		// no providers yet, add node operator bond address to the bond provider list
-		nodeOpBondAddr, err := nodeAccount.BondAddress.AccAddress()
+		var nodeOpBondAddr cosmos.AccAddress
+		nodeOpBondAddr, err = nodeAccount.BondAddress.AccAddress()
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to parse bond address(%s)", msg.BondAddress))
 		}
@@ -424,13 +436,15 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 			return ErrInternal(err, fmt.Sprintf("fail to get lps for signer: %s", msg.NodeAddress))
 		}
 
+		// trunk-ignore(golangci-lint/staticcheck)
 		lps.SetNodeAccount(nodeAccount.NodeAddress)
 		bp.BondLiquidity(from)
 	}
 
 	// if bonder is node operator, add additional bonding address
 	if msg.BondAddress.Equals(nodeAccount.BondAddress) && !msg.BondProviderAddress.Empty() {
-		max, err := h.mgr.Keeper().GetMimir(ctx, constants.MaxBondProviders.String())
+		var max int64
+		max, err = h.mgr.Keeper().GetMimir(ctx, constants.MaxBondProviders.String())
 		if err != nil || max < 0 {
 			max = h.mgr.GetConstants().GetInt64Value(constants.MaxBondProviders)
 		}
@@ -447,11 +461,11 @@ func (h BondHandler) handleV95(ctx cosmos.Context, msg MsgBond) error {
 		bp.NodeOperatorFee = cosmos.NewUint(uint64(msg.OperatorFee))
 	}
 
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, nodeAccount); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save node account(%s)", nodeAccount.String()))
 	}
 
-	if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+	if err = h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 

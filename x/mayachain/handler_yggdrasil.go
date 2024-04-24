@@ -116,21 +116,25 @@ func (h YggdrasilHandler) handleV96(ctx cosmos.Context, msg MsgYggdrasil) (*cosm
 	// if ygg is returning funds, don't slash if they are sending to asgard vault
 	if !msg.AddFunds {
 		// check if the node account is active, it shouldn't be
-		na, err := h.mgr.Keeper().GetNodeAccountByPubKey(ctx, msg.PubKey)
+		var na NodeAccount
+		na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, msg.PubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to get node account", "error", err)
 		}
 		if na.Status != NodeActive {
-			active, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+			var active Vaults
+			active, err = h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
 			if err != nil {
 				ctx.Logger().Error("fail to get vaults", "error", err)
 			}
-			retiring, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+			var retiring Vaults
+			retiring, err = h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
 			if err != nil {
 				ctx.Logger().Error("fail to get vaults", "error", err)
 			}
 			for _, v := range append(active, retiring...) {
-				addr, err := v.PubKey.GetAddress(msg.Tx.Chain)
+				var addr common.Address
+				addr, err = v.PubKey.GetAddress(msg.Tx.Chain)
 				if err != nil {
 					ctx.Logger().Error("fail to get address from pubkey", "error", err)
 				}
@@ -179,7 +183,7 @@ func (h YggdrasilHandler) handleV96(ctx cosmos.Context, msg MsgYggdrasil) (*cosm
 
 			txOut.TxArray[i].OutHash = msg.Tx.ID
 			shouldSlash = false
-			if err := h.mgr.Keeper().SetTxOut(ctx, txOut); nil != err {
+			if err = h.mgr.Keeper().SetTxOut(ctx, txOut); nil != err {
 				ctx.Logger().Error("fail to save tx out", "error", err)
 			}
 			break
@@ -194,7 +198,7 @@ func (h YggdrasilHandler) handleV96(ctx cosmos.Context, msg MsgYggdrasil) (*cosm
 			telemetry.NewLabel("chain", string(msg.Tx.Chain)),
 		}))
 
-		if err := h.slashV96(slashCtx, msg.PubKey, msg.Tx, false); err != nil {
+		if err = h.slashV96(slashCtx, msg.PubKey, msg.Tx, false); err != nil {
 			return nil, ErrInternal(err, "fail to slash account")
 		}
 	}

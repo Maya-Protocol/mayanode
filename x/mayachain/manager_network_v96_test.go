@@ -586,7 +586,8 @@ func (s *NetworkManagerV96TestSuite) TestRagnarokPool(c *C) {
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
 	for _, a := range []common.Asset{common.BTCAsset, common.BNBAsset} {
-		tempPool, err := k.GetPool(ctx, a)
+		var tempPool Pool
+		tempPool, err = k.GetPool(ctx, a)
 		c.Assert(err, IsNil)
 		c.Assert(tempPool.Status, Equals, PoolAvailable)
 	}

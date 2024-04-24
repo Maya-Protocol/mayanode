@@ -33,7 +33,8 @@ func ParseAddLiquidityMemoV1(ctx cosmos.Context, keeper keeper.Keeper, asset com
 		if err != nil {
 			return AddLiquidityMemo{}, err
 		}
-		pts, err := strconv.ParseUint(parts[4], 10, 64)
+		var pts uint64
+		pts, err = strconv.ParseUint(parts[4], 10, 64)
 		if err != nil {
 			return AddLiquidityMemo{}, err
 		}

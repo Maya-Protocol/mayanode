@@ -462,7 +462,7 @@ func (o *Observer) sendSolvencyToThorchain(height int64, chain common.Chain, pub
 	if msg == nil {
 		return fmt.Errorf("fail to create solvency message")
 	}
-	if err := msg.ValidateBasic(); err != nil {
+	if err = msg.ValidateBasic(); err != nil {
 		return err
 	}
 	txID, err := o.mayachainBridge.Broadcast(msg)

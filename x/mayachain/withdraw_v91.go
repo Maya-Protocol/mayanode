@@ -40,7 +40,8 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 		if !lp.PendingCacao.IsZero() || !lp.PendingAsset.IsZero() {
 			if isLiquidityAuction(ctx, mgr.Keeper()) {
 				tier1 := mgr.GetConstants().GetInt64Value(constants.WithdrawTier1)
-				tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.CacaoAddress)
+				var tier int64
+				tier, err = mgr.Keeper().GetLiquidityAuctionTier(ctx, lp.CacaoAddress)
 				if err != nil {
 					ctx.Logger().Error("fail to get liquidity auction tier", "error", err)
 				}
@@ -53,7 +54,7 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
 			pool.PendingInboundCacao = common.SafeSub(pool.PendingInboundCacao, lp.PendingCacao)
 			pool.PendingInboundAsset = common.SafeSub(pool.PendingInboundAsset, lp.PendingAsset)
-			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+			if err = mgr.Keeper().SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to save pool pending inbound funds", "error", err)
 			}
 
@@ -141,7 +142,8 @@ func withdrawV91(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cos
 	gasAsset := cosmos.ZeroUint()
 	// If the pool is empty, and there is a gas asset, subtract required gas
 	if common.SafeSub(pool.GetPoolUnits(), fLiquidityProviderUnit).Add(unitAfter).IsZero() {
-		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, pool.Asset.GetChain())
+		var maxGas common.Coin
+		maxGas, err = mgr.GasMgr().GetMaxGas(ctx, pool.Asset.GetChain())
 		if err != nil {
 			ctx.Logger().Error("fail to get gas for asset", "asset", pool.Asset, "error", err)
 			return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), errWithdrawFail

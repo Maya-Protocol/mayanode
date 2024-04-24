@@ -589,7 +589,8 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	limit := sdk.ZeroUint()
 	if len(params[toleranceBasisPointsParam]) > 0 {
 		// validate tolerance basis points
-		toleranceBasisPoints, err := sdk.ParseUint(params[toleranceBasisPointsParam][0])
+		var toleranceBasisPoints sdk.Uint
+		toleranceBasisPoints, err = sdk.ParseUint(params[toleranceBasisPointsParam][0])
 		if err != nil {
 			return quoteErrorResponse(fmt.Errorf("bad tolerance basis points: %w", err))
 		}
@@ -598,7 +599,8 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		}
 
 		// convert to a limit of target asset amount assuming zero fees and slip
-		feelessEmit, err := quoteConvertAsset(ctx, mgr, fromAsset, swapAmount, toAsset)
+		var feelessEmit sdk.Uint
+		feelessEmit, err = quoteConvertAsset(ctx, mgr, fromAsset, swapAmount, toAsset)
 		if err != nil {
 			return quoteErrorResponse(err)
 		}
@@ -634,7 +636,8 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		// 	memoString = memo.ShortString()
 		// } else {
 		// attempt to shorten
-		fuzzyAsset, err := quoteReverseFuzzyAsset(ctx, mgr, toAsset)
+		var fuzzyAsset common.Asset
+		fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
 		if err == nil {
 			memo.Asset = fuzzyAsset
 			memoString = memo.String()
@@ -748,7 +751,8 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	res.OutboundDelaySeconds = 0
 	if !toAsset.Chain.IsBASEChain() {
 		// estimate the outbound info
-		outboundDelay, err := quoteOutboundInfo(ctx, mgr, common.Coin{Asset: toAsset, Amount: emitAmount})
+		var outboundDelay int64
+		outboundDelay, err = quoteOutboundInfo(ctx, mgr, common.Coin{Asset: toAsset, Amount: emitAmount})
 		if err != nil {
 			return quoteErrorResponse(err)
 		}

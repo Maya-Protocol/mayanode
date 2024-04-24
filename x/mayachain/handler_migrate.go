@@ -118,7 +118,7 @@ func (h MigrateHandler) handleV96(ctx cosmos.Context, msg MsgMigrate) (*cosmos.R
 			txOut.TxArray[i].OutHash = msg.Tx.Tx.ID
 			shouldSlash = false
 
-			if err := h.mgr.Keeper().SetTxOut(ctx, txOut); nil != err {
+			if err = h.mgr.Keeper().SetTxOut(ctx, txOut); nil != err {
 				return nil, ErrInternal(err, "fail to save tx out")
 			}
 			break

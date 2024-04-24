@@ -13,7 +13,8 @@ func (k KVStore) calcLPLiquidityBondV1(ctx cosmos.Context, bondAddr common.Addre
 	}
 
 	for _, lp := range lps {
-		pool, err := k.GetPool(ctx, lp.Asset)
+		var pool Pool
+		pool, err = k.GetPool(ctx, lp.Asset)
 		if err != nil {
 			return cosmos.ZeroUint(), err
 		}

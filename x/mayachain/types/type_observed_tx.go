@@ -82,7 +82,7 @@ func (m ObservedTx) Equals(tx2 ObservedTx) bool {
 	return true
 }
 
-// IsFinal indcate whether ObserveTx is final
+// IsFinal indicate whether ObserveTx is final
 func (m *ObservedTx) IsFinal() bool {
 	return m.FinaliseHeight == m.BlockHeight
 }

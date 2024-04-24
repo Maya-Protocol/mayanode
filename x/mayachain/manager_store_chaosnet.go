@@ -132,7 +132,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 	vault.SubFunds(common.NewCoins(common.NewCoin(common.RUNEAsset, cosmos.NewUint(3947_32403277))))
 
-	if err := mgr.Keeper().SetVault(ctx, vault); err != nil {
+	if err = mgr.Keeper().SetVault(ctx, vault); err != nil {
 		ctx.Logger().Error("fail to set vault", "error", err)
 		return
 	}
@@ -146,7 +146,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	for _, v := range vaults {
 		runeAsset := v.GetCoin(common.RUNEAsset)
 		v.SubFunds(common.NewCoins(runeAsset))
-		if err := mgr.Keeper().SetVault(ctx, v); err != nil {
+		if err = mgr.Keeper().SetVault(ctx, v); err != nil {
 			ctx.Logger().Error("fail to save vault", "error", err)
 		}
 	}
@@ -321,14 +321,16 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 
+	var address common.Address
 	for _, sender := range lps {
-		address, err := common.NewAddress(sender.MayaAddress)
+		address, err = common.NewAddress(sender.MayaAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "error", err)
 			continue
 		}
 
-		lp, err := mgr.Keeper().GetLiquidityProvider(ctx, common.RUNEAsset, address)
+		var lp LiquidityProvider
+		lp, err = mgr.Keeper().GetLiquidityProvider(ctx, common.RUNEAsset, address)
 		if err != nil {
 			ctx.Logger().Error("fail to get liquidity provider", "error", err)
 			continue
@@ -338,7 +340,8 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		lp.PendingAsset = lp.PendingAsset.Add(sender.Amount)
 		lp.LastAddHeight = ctx.BlockHeight()
 		if sender.TxID != "" {
-			txID, err := common.NewTxID(sender.TxID)
+			var txID common.TxID
+			txID, err = common.NewTxID(sender.TxID)
 			if err != nil {
 				ctx.Logger().Error("fail to parse txID", "error", err)
 				continue
@@ -347,7 +350,8 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		}
 
 		if lp.AssetAddress.IsEmpty() {
-			thorAdd, err := common.NewAddress(sender.ThorAddress)
+			var thorAdd common.Address
+			thorAdd, err = common.NewAddress(sender.ThorAddress)
 			if err != nil {
 				ctx.Logger().Error("fail to parse address", "address", sender.MayaAddress, "error", err)
 				continue
@@ -357,19 +361,19 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 		mgr.Keeper().SetLiquidityProvider(ctx, lp)
 		if sender.Tier != 0 {
-			if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp.CacaoAddress, sender.Tier); err != nil {
+			if err = mgr.Keeper().SetLiquidityAuctionTier(ctx, lp.CacaoAddress, sender.Tier); err != nil {
 				ctx.Logger().Error("fail to set liquidity auction tier", "address", lp.CacaoAddress, "error", err)
 				continue
 			}
 		}
 
-		if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+		if err = mgr.Keeper().SetPool(ctx, pool); err != nil {
 			ctx.Logger().Error("fail to set pool", "address", pool.Asset, "error", err)
 			return
 		}
 
 		evt := NewEventPendingLiquidity(pool.Asset, AddPendingLiquidity, lp.CacaoAddress, cosmos.ZeroUint(), lp.AssetAddress, sender.Amount, common.TxID(""), common.TxID(sender.TxID))
-		if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+		if err = mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			continue
 		}
 	}
@@ -403,14 +407,14 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	lp2.PendingAsset = lp2.PendingAsset.Add(lp1.PendingAsset)
 
 	mgr.Keeper().SetLiquidityProvider(ctx, lp2)
-	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 0); err != nil {
+	if err = mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 0); err != nil {
 		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
 	}
 	mgr.Keeper().RemoveLiquidityProvider(ctx, lp1)
 
 	// Mint cacao
 	toMint := common.NewCoin(common.BaseAsset(), cosmos.NewUint(9_900_000_000_00000000))
-	if err := mgr.Keeper().MintToModule(ctx, ModuleName, toMint); err != nil {
+	if err = mgr.Keeper().MintToModule(ctx, ModuleName, toMint); err != nil {
 		ctx.Logger().Error("fail to mint cacao", "error", err)
 		return
 	}
@@ -424,7 +428,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	// 473657580023 de ETH Asgard a reserve
 	// 24192844274670 de RUNE asgard a reserve
 	for _, asset := range []common.Asset{common.BTCAsset, common.ETHAsset, common.RUNEAsset} {
-		pool, err := mgr.Keeper().GetPool(ctx, asset)
+		pool, err = mgr.Keeper().GetPool(ctx, asset)
 		if err != nil {
 			ctx.Logger().Error("fail to get pool", "error", err)
 			return
@@ -446,7 +450,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 	// Sum of all the above will be sent
 	asgardToReserve := common.NewCoin(common.BaseAsset(), cosmos.NewUint(1_717_347_93596043))
-	if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ReserveName, common.NewCoins(asgardToReserve)); err != nil {
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ReserveName, common.NewCoins(asgardToReserve)); err != nil {
 		ctx.Logger().Error("fail to send asgard to reserve", "error", err)
 		return
 	}
@@ -771,12 +775,12 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	lp1.AssetDepositValue = cosmos.NewUint(3273_80071698)
 	lp1.CacaoDepositValue = cosmos.NewUint(38089_5898484080)
 	mgr.Keeper().SetLiquidityProvider(ctx, lp1)
-	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp1.CacaoAddress, 1); err != nil {
+	if err = mgr.Keeper().SetLiquidityAuctionTier(ctx, lp1.CacaoAddress, 1); err != nil {
 		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
 	}
 
 	reserve2Asgard1 := common.NewCoin(common.BaseAsset(), cosmos.NewUint(38827_9343263458))
-	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard1)); err != nil {
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard1)); err != nil {
 		ctx.Logger().Error("fail to send reserve to asgard", "error", err)
 		return
 	}
@@ -826,12 +830,12 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	lp2.CacaoDepositValue = cosmos.NewUint(5905_2332716199)
 	lp2.Units = cosmos.NewUint(5905_2332716199)
 	mgr.Keeper().SetLiquidityProvider(ctx, lp2)
-	if err := mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 1); err != nil {
+	if err = mgr.Keeper().SetLiquidityAuctionTier(ctx, lp2.CacaoAddress, 1); err != nil {
 		ctx.Logger().Error("fail to set liquidity auction tier", "error", err)
 	}
 
 	reserve2Asgard2 := common.NewCoin(common.BaseAsset(), cosmos.NewUint(4050_84304660322))
-	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard2)); err != nil {
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(reserve2Asgard2)); err != nil {
 		ctx.Logger().Error("fail to send reserve to asgard", "error", err)
 		return
 	}

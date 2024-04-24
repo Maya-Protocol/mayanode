@@ -610,7 +610,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	var r3 QueryNodeAccount
 	c.Assert(json.Unmarshal(result, &r3), IsNil)
 
-	// Second node has 75% of bond, but shoud have 50% of rewards too
+	// Second node has 75% of bond, but should have 50% of rewards too
 	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*6000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond.String()))
 	c.Assert(r3.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r3.Reward.String()))
 }

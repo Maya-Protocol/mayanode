@@ -301,8 +301,8 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 		if i == 0 {
 			continue
 		}
-		var err error
-		sig, err := common.PubKey(pk).GetThorAddress()
+		var sig cosmos.AccAddress
+		sig, err = common.PubKey(pk).GetThorAddress()
 		c.Assert(err, IsNil)
 		signers[i-1] = sig.String()
 	}
@@ -456,7 +456,8 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		lp.NodeBondAddress = na.NodeAddress
 		mgr.Keeper().SetLiquidityProvider(ctx, lp)
 		c.Assert(err, IsNil)
-		acc, err := na.BondAddress.AccAddress()
+		var acc cosmos.AccAddress
+		acc, err = na.BondAddress.AccAddress()
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
@@ -470,7 +471,8 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		})
 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
 
-		ethPool, err := mgr.Keeper().GetPool(ctx, common.ETHAsset)
+		var ethPool Pool
+		ethPool, err = mgr.Keeper().GetPool(ctx, common.ETHAsset)
 		c.Assert(err, IsNil)
 
 		// create yggdrasil vault, with 1/3 of the liquidity provider funds
@@ -503,9 +505,10 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	// this should trigger stage 1 of the ragnarok protocol. We should see a tx
 	// out per node account
 	c.Assert(mgr.ValidatorMgr().processRagnarok(ctx, mgr), IsNil)
-	// after ragnarok get trigged , we pay bond reward immediately
+	// after ragnarok get triggered , we pay bond reward immediately
 	for idx, bonder := range bonders {
-		na, err := mgr.Keeper().GetNodeAccount(ctx, bonder.NodeAddress)
+		var na NodeAccount
+		na, err = mgr.Keeper().GetNodeAccount(ctx, bonder.NodeAddress)
 		c.Assert(err, IsNil)
 		bonders[idx].Reward = na.Reward
 	}
@@ -535,7 +538,7 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		c.Assert(err, IsNil)
 		// validate liquidity providers get their returns
 		for j, lp := range lpsAssets {
-			items := mgr.TxOutStore().GetOutboundItemByToAddress(ctx, lp)
+			items = mgr.TxOutStore().GetOutboundItemByToAddress(ctx, lp)
 			if i == 1 { // nolint
 				if j >= len(lps)-1 {
 					c.Assert(items, HasLen, 0, Commentf("%d", len(items)))
@@ -609,7 +612,8 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 		na.ActiveBlockHeight = 5
 		naBond := cosmos.NewUint(1_000_000 * uint64(i) * common.One)
 		bp := NewBondProviders(na.NodeAddress)
-		acc, err := na.BondAddress.AccAddress()
+		var acc cosmos.AccAddress
+		acc, err = na.BondAddress.AccAddress()
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
@@ -652,7 +656,7 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 			common.NewCoin(common.BaseAsset(), res.Amount),
 		})
 		msg := NewMsgReserveContributor(GetRandomTx(), res, bonders[0].NodeAddress)
-		err := resHandler.handle(ctx, *msg)
+		err = resHandler.handle(ctx, *msg)
 		_ = err
 		// c.Assert(err, IsNil)
 	}

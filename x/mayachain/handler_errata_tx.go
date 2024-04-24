@@ -155,12 +155,13 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 		vaultPubKey := observedVoter.Tx.ObservedPubKey
 		if !vaultPubKey.IsEmpty() {
 			// try to deduct the asset from asgard
-			vault, err := h.mgr.Keeper().GetVault(ctx, vaultPubKey)
+			var vault Vault
+			vault, err = h.mgr.Keeper().GetVault(ctx, vaultPubKey)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get active asgard vaults: %w", err)
 			}
 			vault.SubFunds(tx.Coins)
-			if err := h.mgr.Keeper().SetVault(ctx, vault); err != nil {
+			if err = h.mgr.Keeper().SetVault(ctx, vault); err != nil {
 				return nil, fmt.Errorf("fail to save vault, err: %w", err)
 			}
 		}
@@ -192,7 +193,8 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 	pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, runeCoin.Amount)
 	pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, assetCoin.Amount)
 	if memo.IsType(TxAdd) {
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, tx.FromAddress)
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, tx.FromAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get liquidity provider: %w", err)
 		}
@@ -256,7 +258,8 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 	}
 	vaultPubKey := txOutVoter.Tx.ObservedPubKey
 	if !vaultPubKey.IsEmpty() {
-		v, err := h.mgr.Keeper().GetVault(ctx, vaultPubKey)
+		var v Vault
+		v, err = h.mgr.Keeper().GetVault(ctx, vaultPubKey)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get vault with pubkey %s: %w", vaultPubKey, err)
 		}
@@ -273,12 +276,14 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 		}
 
 		if v.IsYggdrasil() {
-			node, err := h.mgr.Keeper().GetNodeAccountByPubKey(ctx, v.PubKey)
+			var node NodeAccount
+			node, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, v.PubKey)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get node account with pubkey: %s,err: %w", v.PubKey, err)
 			}
 
-			nodeBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+			var nodeBond cosmos.Uint
+			nodeBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 			if err != nil {
 				return nil, fmt.Errorf("fail to calculate node liquidity with pubkey: %s,err: %w", v.PubKey, err)
 			}
@@ -295,7 +300,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 		}
 
 		if !v.IsEmpty() {
-			if err := h.mgr.Keeper().SetVault(ctx, v); err != nil {
+			if err = h.mgr.Keeper().SetVault(ctx, v); err != nil {
 				return nil, fmt.Errorf("fail to save vault: %w", err)
 			}
 		}
@@ -305,19 +310,20 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 					// it is using native rune, so outbound can't be RUNE
 					continue
 				}
-				p, err := h.mgr.Keeper().GetPool(ctx, coin.Asset)
+				var p Pool
+				p, err = h.mgr.Keeper().GetPool(ctx, coin.Asset)
 				if err != nil {
 					return nil, fmt.Errorf("fail to get pool(%s): %w", coin.Asset, err)
 				}
 				runeValue := p.AssetValueInRune(coin.Amount)
 				p.BalanceCacao = p.BalanceCacao.Add(runeValue)
 				p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
-				if err := h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
+				if err = h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
 					common.NewCoin(common.BaseAsset(), runeValue),
 				}); err != nil {
 					return nil, fmt.Errorf("fail to send fund from reserve to asgard: %w", err)
 				}
-				if err := h.mgr.Keeper().SetPool(ctx, p); err != nil {
+				if err = h.mgr.Keeper().SetPool(ctx, p); err != nil {
 					return nil, fmt.Errorf("fail to save pool (%s) : %w", p.Asset, err)
 				}
 				// send errata event
@@ -326,7 +332,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 				}
 
 				eventErrata := NewEventErrata(msg.TxID, mods)
-				if err := h.mgr.EventMgr().EmitEvent(ctx, eventErrata); err != nil {
+				if err = h.mgr.EventMgr().EmitEvent(ctx, eventErrata); err != nil {
 					return nil, ErrInternal(err, "fail to emit errata event")
 				}
 			}
@@ -334,7 +340,8 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 	}
 
 	if !m.IsInternal() && !m.GetTxID().IsEmpty() && !m.GetTxID().Equals(common.BlankTxID) {
-		txInVoter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, m.GetTxID())
+		var txInVoter ObservedTxVoter
+		txInVoter, err = h.mgr.Keeper().GetObservedTxInVoter(ctx, m.GetTxID())
 		if err != nil {
 			return nil, fmt.Errorf("fail to get tx in voter for tx (%s): %w", m.GetTxID(), err)
 		}
@@ -350,7 +357,7 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 				Coin:      item.Coin,
 				Memo:      item.Memo,
 			}
-			_, err := h.mgr.TxOutStore().TryAddTxOutItem(ctx, h.mgr, newTxOutItem, cosmos.ZeroUint())
+			_, err = h.mgr.TxOutStore().TryAddTxOutItem(ctx, h.mgr, newTxOutItem, cosmos.ZeroUint())
 			if err != nil {
 				return nil, fmt.Errorf("fail to reschedule tx out item: %w", err)
 			}

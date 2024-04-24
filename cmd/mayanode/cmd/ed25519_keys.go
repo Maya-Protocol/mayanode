@@ -49,19 +49,22 @@ func ed25519Keys(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	db, err := keyring.Open(getKeyringConfig(sdk.KeyringServiceName(), app.DefaultNodeHome(appName), password))
+	var db keyring.Keyring
+	db, err = keyring.Open(getKeyringConfig(sdk.KeyringServiceName(), app.DefaultNodeHome(appName), password))
 	if err != nil {
 		return fmt.Errorf("fail to open key store: %w", err)
 	}
-	item, err := db.Get(DefaultEd25519KeyName)
+	var item keyring.Item
+	item, err = db.Get(DefaultEd25519KeyName)
 	if err != nil {
 		// create new one
 		if errors.Is(err, keyring.ErrKeyNotFound) {
-			newItem, err := generateNewKey(buf)
+			var newItem *keyring.Item
+			newItem, err = generateNewKey(buf)
 			if err != nil {
 				return fmt.Errorf("fail to create a new ED25519 key: %w", err)
 			}
-			if err := db.Set(*newItem); err != nil {
+			if err = db.Set(*newItem); err != nil {
 				return fmt.Errorf("fail to save ED25519 key: %w", err)
 			}
 			item = *newItem
@@ -70,7 +73,8 @@ func ed25519Keys(cmd *cobra.Command, args []string) error {
 		}
 	}
 	// now we test the ed25519 key can sign and verify
-	_, pk, err := edwards.PrivKeyFromScalar(edwards.Edwards(), item.Data)
+	var pk *edwards.PublicKey
+	_, pk, err = edwards.PrivKeyFromScalar(edwards.Edwards(), item.Data)
 	if err != nil {
 		return fmt.Errorf("fail to parse private key")
 	}
@@ -93,7 +97,8 @@ func generateNewKey(buf *bufio.Reader) (*keyring.Item, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fail to get mnemonic: %w", err)
 	}
-	data, err := mnemonicToEddKey(mnemonic, "")
+	var data []byte
+	data, err = mnemonicToEddKey(mnemonic, "")
 	if err != nil {
 		return nil, fmt.Errorf("fail to generate ed25519 keys: %w", err)
 	}
@@ -181,7 +186,7 @@ func derivePrivateKeyForPath(privKeyBytes, chainCode [32]byte, path string) ([32
 			return [32]byte{}, fmt.Errorf("invalid BIP 32 path: %s", err)
 		}
 		if idx < 0 {
-			return [32]byte{}, errors.New("invalid BIP 32 path: index negative ot too large")
+			return [32]byte{}, errors.New("invalid BIP 32 path: index negative to too large")
 		}
 		data, chainCode = derivePrivateKey(data, chainCode, uint32(idx), harden)
 	}

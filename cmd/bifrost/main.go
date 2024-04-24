@@ -71,7 +71,7 @@ func main() {
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create metric instance")
 	}
-	if err := m.Start(); err != nil {
+	if err = m.Start(); err != nil {
 		log.Fatal().Err(err).Msg("fail to start metric collector")
 	}
 	if len(cfg.MayaChain.SignerName) == 0 {
@@ -87,19 +87,21 @@ func main() {
 
 	k := mayaclient.NewKeysWithKeybase(kb, cfg.MayaChain.SignerName, cfg.MayaChain.SignerPasswd)
 	// thorchain bridge
-	mayachainBridge, err := mayaclient.NewMayachainBridge(cfg.MayaChain, m, k)
+	var mayachainBridge mayaclient.MayachainBridge
+	mayachainBridge, err = mayaclient.NewMayachainBridge(cfg.MayaChain, m, k)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create new thorchain bridge")
 	}
-	if err := mayachainBridge.EnsureNodeWhitelistedWithTimeout(); err != nil {
+	if err = mayachainBridge.EnsureNodeWhitelistedWithTimeout(); err != nil {
 		log.Fatal().Err(err).Msg("node account is not whitelisted, can't start")
 	}
 	// PubKey Manager
-	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(mayachainBridge, m)
+	var pubkeyMgr *pubkeymanager.PubKeyManager
+	pubkeyMgr, err = pubkeymanager.NewPubKeyManager(mayachainBridge, m)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create pubkey manager")
 	}
-	if err := pubkeyMgr.Start(); err != nil {
+	if err = pubkeyMgr.Start(); err != nil {
 		log.Fatal().Err(err).Msg("fail to start pubkey manager")
 	}
 
@@ -134,7 +136,7 @@ func main() {
 		log.Fatal().Err(err).Msg("fail to create tss instance")
 	}
 
-	if err := tssIns.Start(); err != nil {
+	if err = tssIns.Start(); err != nil {
 		log.Err(err).Msg("fail to start tss instance")
 	}
 

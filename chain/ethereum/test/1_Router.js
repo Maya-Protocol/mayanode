@@ -82,7 +82,7 @@ describe("Router contract", function () {
         _1000,
         "SWAP:MAYA.CACAO",
         currentTime,
-        { from: USER1, value: _1000 }
+        { from: USER1, value: _1000 },
       );
       // console.log(tx.logs[0].args)
 
@@ -104,9 +104,9 @@ describe("Router contract", function () {
           _1000,
           "SWAP:MAYA.CACAO",
           getBN(0),
-          { from: USER1, value: _1000 }
+          { from: USER1, value: _1000 },
         ),
-        "MAYAChain_Router: expired"
+        "MAYAChain_Router: expired",
       );
     });
 
@@ -117,9 +117,9 @@ describe("Router contract", function () {
           TOKEN.address,
           _1m,
           "SWAP:MAYA.CACAO",
-          getBN(0)
+          getBN(0),
         ),
-        "MAYAChain_Router: expired"
+        "MAYAChain_Router: expired",
       );
     });
 
@@ -130,7 +130,7 @@ describe("Router contract", function () {
       // Approval - we are approving the ROUTER1 to spend all of USER1 funds
       await TOKEN.approve(ROUTER1.address, _1m, { from: USER1 });
       expect(BN2Str(await TOKEN.allowance(USER1, ROUTER1.address))).to.equal(
-        _1m
+        _1m,
       );
 
       // tx
@@ -139,7 +139,7 @@ describe("Router contract", function () {
         TOKEN.address,
         _500k,
         "SWAP:MAYA.CACAO",
-        currentTime
+        currentTime,
       );
       // console.log(tx.logs)
       expect(tx.logs[0].event).to.equal("Deposit");
@@ -151,7 +151,7 @@ describe("Router contract", function () {
       expect(BN2Str(await TOKEN.balanceOf(ROUTER1.address))).to.equal(_500k);
       expect(BN2Str(await TOKEN.balanceOf(USER1))).to.equal(_500k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal(_500k);
     });
 
@@ -162,9 +162,9 @@ describe("Router contract", function () {
           TOKEN.address,
           _500k,
           "SWAP:MAYA.CACAO",
-          getBN(0)
+          getBN(0),
         ),
-        "MAYAChain_Router: expired"
+        "MAYAChain_Router: expired",
       );
     });
 
@@ -176,9 +176,9 @@ describe("Router contract", function () {
           _1000,
           "MEMO",
           currentTime,
-          { from: USER1, value: _1 }
+          { from: USER1, value: _1 },
         ),
-        "unexpected eth"
+        "unexpected eth",
       );
     });
 
@@ -190,7 +190,7 @@ describe("Router contract", function () {
       // Approval - we are approving the ROUTER1 to spend all of USER1 funds
       await usdt.approve(ROUTER1.address, _1m, { from: USER1 });
       expect(BN2Str(await usdt.allowance(USER1, ROUTER1.address))).to.equal(
-        _1m
+        _1m,
       );
 
       // tx
@@ -199,7 +199,7 @@ describe("Router contract", function () {
         usdt.address,
         _500k,
         "SWAP:MAYA.CACAO",
-        currentTime
+        currentTime,
       );
       // console.log(tx.logs)
       expect(tx.logs[0].event).to.equal("Deposit");
@@ -211,7 +211,7 @@ describe("Router contract", function () {
       expect(BN2Str(await usdt.balanceOf(ROUTER1.address))).to.equal(_500k);
       expect(BN2Str(await usdt.balanceOf(USER1))).to.equal(_500k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, usdt.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, usdt.address)),
       ).to.equal(_500k);
     });
   });
@@ -242,7 +242,7 @@ describe("Router contract", function () {
         TOKEN.address,
         _500k,
         "yggdrasil+:1234",
-        { from: ASGARD1 }
+        { from: ASGARD1 },
       );
       expect(tx.logs[0].event).to.equal("TransferAllowance");
       expect(tx.logs[0].args.newVault).to.equal(YGGDRASIL1);
@@ -250,10 +250,10 @@ describe("Router contract", function () {
 
       expect(BN2Str(await TOKEN.balanceOf(ROUTER1.address))).to.equal(_500k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address)),
       ).to.equal(_500k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal("0");
     });
 
@@ -303,7 +303,7 @@ describe("Router contract", function () {
 
       expect(BN2Str(await TOKEN.balanceOf(ROUTER1.address))).to.equal(_250k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address)),
       ).to.equal(_250k);
     });
     it("Should transfer USDT to USER2", async function () {
@@ -318,7 +318,7 @@ describe("Router contract", function () {
 
       expect(BN2Str(await usdt.balanceOf(ROUTER1.address))).to.equal("0");
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, usdt.address))
+        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, usdt.address)),
       ).to.equal("0");
     });
   });
@@ -335,7 +335,7 @@ describe("Router contract", function () {
         ASGARD1,
         [coins],
         "yggdrasil-:1234",
-        { from: YGGDRASIL1, value: ethBal }
+        { from: YGGDRASIL1, value: ethBal },
       );
       expect(tx.logs[0].event).to.equal("VaultTransfer");
       expect(tx.logs[0].args.coins[0].asset).to.equal(TOKEN.address);
@@ -344,10 +344,10 @@ describe("Router contract", function () {
 
       expect(BN2Str(await TOKEN.balanceOf(ROUTER1.address))).to.equal(_250k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(YGGDRASIL1, TOKEN.address)),
       ).to.equal("0");
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal(_250k);
     });
     it("Asgard Churns", async function () {
@@ -357,7 +357,7 @@ describe("Router contract", function () {
         TOKEN.address,
         _250k,
         "migrate:1234",
-        { from: ASGARD1 }
+        { from: ASGARD1 },
       );
       expect(tx.logs[0].event).to.equal("TransferAllowance");
       expect(tx.logs[0].args.asset).to.equal(TOKEN.address);
@@ -365,10 +365,10 @@ describe("Router contract", function () {
 
       expect(BN2Str(await TOKEN.balanceOf(ROUTER1.address))).to.equal(_250k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal("0");
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD2, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD2, TOKEN.address)),
       ).to.equal(_250k);
     });
     it("Should fail to when old Asgard interacts", async function () {
@@ -379,15 +379,15 @@ describe("Router contract", function () {
           TOKEN.address,
           _50k,
           "migrate:1234",
-          { from: ASGARD1 }
+          { from: ASGARD1 },
         ),
-        truffleAssert.ErrorType.REVERT
+        truffleAssert.ErrorType.REVERT,
       );
       await truffleAssert.fails(
         ROUTER1.transferOut(USER2, TOKEN.address, _50k, "OUT:", {
           from: ASGARD1,
         }),
-        truffleAssert.ErrorType.REVERT
+        truffleAssert.ErrorType.REVERT,
       );
     });
     it("Should fail to when old Yggdrasil interacts", async function () {
@@ -398,15 +398,15 @@ describe("Router contract", function () {
           TOKEN.address,
           _50k,
           "migrate:1234",
-          { from: YGGDRASIL1 }
+          { from: YGGDRASIL1 },
         ),
-        truffleAssert.ErrorType.REVERT
+        truffleAssert.ErrorType.REVERT,
       );
       await truffleAssert.fails(
         ROUTER1.transferOut(USER2, TOKEN.address, _50k, "OUT:", {
           from: YGGDRASIL1,
         }),
-        truffleAssert.ErrorType.REVERT
+        truffleAssert.ErrorType.REVERT,
       );
     });
   });
@@ -420,7 +420,7 @@ describe("Router contract", function () {
         _50k,
         "SEED",
         currentTime,
-        { from: USER1 }
+        { from: USER1 },
       );
       await ROUTER1.depositWithExpiry(
         YGGDRASIL1,
@@ -428,7 +428,7 @@ describe("Router contract", function () {
         _50k,
         "SEED",
         currentTime,
-        { from: USER1 }
+        { from: USER1 },
       );
       await ROUTER1.depositWithExpiry(
         YGGDRASIL1,
@@ -436,7 +436,7 @@ describe("Router contract", function () {
         "0",
         "SEED ETH",
         currentTime,
-        { from: accounts[10], value: _1 }
+        { from: accounts[10], value: _1 },
       );
 
       let ethBal = "1000000000000";
@@ -457,7 +457,7 @@ describe("Router contract", function () {
         ASGARD3,
         [coin1, coin2],
         "yggdrasil-:1234",
-        { from: YGGDRASIL1, value: ethBal }
+        { from: YGGDRASIL1, value: ethBal },
       );
 
       //console.log(tx.logs);
@@ -470,10 +470,10 @@ describe("Router contract", function () {
       // make sure the token had been transfer to ASGARD3 and Router3
       expect(BN2Str(await TOKEN.balanceOf(ROUTER3.address))).to.equal(_50k);
       expect(
-        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, TOKEN.address))
+        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, TOKEN.address)),
       ).to.equal(_50k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal("0");
     });
 
@@ -485,7 +485,7 @@ describe("Router contract", function () {
         _50k,
         "SEED",
         currentTime,
-        { from: USER1 }
+        { from: USER1 },
       );
       await ROUTER1.depositWithExpiry(
         ASGARD1,
@@ -493,7 +493,7 @@ describe("Router contract", function () {
         _50k,
         "SEED",
         currentTime,
-        { from: USER1 }
+        { from: USER1 },
       );
       await ROUTER1.depositWithExpiry(
         ASGARD1,
@@ -501,7 +501,7 @@ describe("Router contract", function () {
         "0",
         "SEED ETH",
         currentTime,
-        { from: accounts[10], value: _1 }
+        { from: accounts[10], value: _1 },
       );
 
       let asgard1EndBalance = getBN(await web3.eth.getBalance(ASGARD1));
@@ -513,7 +513,7 @@ describe("Router contract", function () {
         TOKEN.address,
         _50k,
         "MIGRATE:1",
-        { from: ASGARD1 }
+        { from: ASGARD1 },
       );
       //console.log(tx.logs);
       expect(tx.logs[0].event).to.equal("Deposit");
@@ -525,10 +525,10 @@ describe("Router contract", function () {
       // make sure the token had been transfer to ASGARD3 and Router3
       expect(BN2Str(await TOKEN.balanceOf(ROUTER3.address))).to.equal(_100k);
       expect(
-        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, TOKEN.address))
+        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, TOKEN.address)),
       ).to.equal(_100k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, TOKEN.address)),
       ).to.equal("0");
 
       let tx2 = await ROUTER1.transferAllowance(
@@ -537,7 +537,7 @@ describe("Router contract", function () {
         usdt.address,
         _50k,
         "MIGRATE:1",
-        { from: ASGARD1 }
+        { from: ASGARD1 },
       );
       expect(tx2.logs[0].event).to.equal("Deposit");
       expect(tx2.logs[0].args.to).to.equal(ASGARD3);
@@ -548,10 +548,10 @@ describe("Router contract", function () {
       // make sure the token had been transfer to ASGARD3 and Router3
       expect(BN2Str(await usdt.balanceOf(ROUTER3.address))).to.equal(_100k);
       expect(
-        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, usdt.address))
+        BN2Str(await ROUTER3.vaultAllowance(ASGARD3, usdt.address)),
       ).to.equal(_100k);
       expect(
-        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, usdt.address))
+        BN2Str(await ROUTER1.vaultAllowance(ASGARD1, usdt.address)),
       ).to.equal("0");
 
       let asgard3StartBalance = getBN(await web3.eth.getBalance(ASGARD3));
@@ -570,7 +570,7 @@ describe("Router contract", function () {
 
       let asgard3EndBalance = getBN(await web3.eth.getBalance(ASGARD3));
       expect(BN2Str(asgard3EndBalance.minus(asgard3StartBalance))).to.equal(
-        _5000
+        _5000,
       );
     });
   });
@@ -578,7 +578,7 @@ describe("Router contract", function () {
   describe("Evil callbacks", function () {
     it("should not give more allowance than tokens transferred", async function () {
       let startAllowance = getBN(
-        await ROUTER1.vaultAllowance(USER1, EVILTOKEN.address)
+        await ROUTER1.vaultAllowance(USER1, EVILTOKEN.address),
       );
       await EVILTOKEN.approve(ROUTER1.address, _10, { from: USER1 });
 
@@ -589,8 +589,8 @@ describe("Router contract", function () {
           _10,
           "",
           currentTime,
-          { from: USER1 }
-        )
+          { from: USER1 },
+        ),
       );
     });
     it("Test transferOut reverting contract", async function () {
@@ -600,7 +600,7 @@ describe("Router contract", function () {
         ETH,
         _10,
         "OUT:",
-        { from: YGGDRASIL1, value: _10 }
+        { from: YGGDRASIL1, value: _10 },
       );
       // Should emit a valid log ("fire and forget")
       expect(tx.logs[0].event).to.equal("TransferOut");
@@ -619,7 +619,7 @@ describe("Router contract", function () {
         ETH,
         _10,
         "OUT:",
-        { from: YGGDRASIL1, value: _10 }
+        { from: YGGDRASIL1, value: _10 },
       );
       // Should emit a valid log ("fire and forget")
       expect(tx.logs[0].event).to.equal("TransferOut");
@@ -639,9 +639,9 @@ describe("Router contract", function () {
           ETH,
           0,
           "EvilReentrancy",
-          { from: USER1 }
+          { from: USER1 },
         ),
-        truffleAssert.ErrorType.REVERT
+        truffleAssert.ErrorType.REVERT,
       );
     });
   });

@@ -131,7 +131,7 @@ func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYANam
 	// check if user is trying to extend expiration
 	if !msg.Coin.Amount.IsZero() {
 		// check that MAYAName is still valid, can't top up an invalid MAYAName
-		if err := h.validateNameV1(msg.Name); err != nil {
+		if err = h.validateNameV1(msg.Name); err != nil {
 			return nil, err
 		}
 		var addBlocks int64
@@ -170,7 +170,7 @@ func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYANam
 	h.mgr.Keeper().SetMAYAName(ctx, tn)
 
 	evt := NewEventMAYAName(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner)
-	if err := h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
+	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}
 

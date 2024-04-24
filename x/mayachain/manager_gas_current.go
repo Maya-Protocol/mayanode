@@ -21,8 +21,8 @@ type GasMgrV109 struct {
 	mgr               Manager
 }
 
-// newGasMgrV109 create a new instance of GasMgrV109
-func newGasMgrV109(constantsAccessor constants.ConstantValues, k keeper.Keeper) *GasMgrV109 {
+// newGasMgrVCUR create a new instance of GasMgrV109
+func newGasMgrVCUR(constantsAccessor constants.ConstantValues, k keeper.Keeper) *GasMgrV109 {
 	return &GasMgrV109{
 		gasEvent:          NewEventGas(),
 		gas:               common.Gas{},
@@ -70,7 +70,7 @@ func (gm *GasMgrV109) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
 	// if the asset is Native CACAO, then we could just return the transaction Fee
 	// because transaction fee is always in native CACAO. This is called from both
-	// ends when a tx is sent out to BASEChain so we need to check tha MAYA.CACAO case
+	// ends when a tx is sent out to BASEChain so we need to check the MAYA.CACAO case
 	if asset.IsBase() && chain.Equals(common.BASEChain) {
 		return transactionFee
 	}
@@ -95,7 +95,7 @@ func (gm *GasMgrV109) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 		return transactionFee
 	}
 
-	if err := networkFee.Valid(); err != nil {
+	if err = networkFee.Valid(); err != nil {
 		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
 		return transactionFee
 	}
@@ -105,7 +105,7 @@ func (gm *GasMgrV109) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 		minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
 	}
 	oneDollarRune := cosmos.ZeroUint()
-	// since gm.mgr get set at BeginBlock , so here add a safeguard incase gm.mgr is nil
+	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
 	if gm.mgr != nil {
 		oneDollarRune = DollarInRune(ctx, gm.mgr)
 	}

@@ -20,19 +20,19 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// SlasherV108 is v88 implementation of slasher
-type SlasherV108 struct {
+// SlasherVCUR is v88 implementation of slasher
+type SlasherVCUR struct {
 	keeper   keeper.Keeper
 	eventMgr EventManager
 }
 
-// newSlasherV108 create a new instance of Slasher
-func newSlasherV108(keeper keeper.Keeper, eventMgr EventManager) *SlasherV108 {
-	return &SlasherV108{keeper: keeper, eventMgr: eventMgr}
+// newSlasherVCUR create a new instance of Slasher
+func newSlasherVCUR(keeper keeper.Keeper, eventMgr EventManager) *SlasherVCUR {
+	return &SlasherVCUR{keeper: keeper, eventMgr: eventMgr}
 }
 
 // BeginBlock called when a new block get proposed to detect whether there are duplicate vote
-func (s *SlasherV108) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
+func (s *SlasherVCUR) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
 	// Iterate through any newly discovered evidence of infraction
 	// Slash any validators (and since-unbonded liquidity within the unbonding period)
 	// who contributed to valid infractions
@@ -51,7 +51,7 @@ func (s *SlasherV108) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock,
 // HandleDoubleSign - slashes a validator for signing two blocks at the same
 // block height
 // https://blog.cosmos.network/consensus-compare-casper-vs-tendermint-6df154ad56ae
-func (s *SlasherV108) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
+func (s *SlasherVCUR) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
 	// check if we're recent enough to slash for this behavior
 	maxAge := constAccessor.GetInt64Value(constants.DoubleSignMaxAge)
 	if (ctx.BlockHeight() - infractionHeight) > maxAge {
@@ -111,7 +111,7 @@ func (s *SlasherV108) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, 
 }
 
 // LackObserving Slash node accounts that didn't observe a single inbound txn
-func (s *SlasherV108) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
+func (s *SlasherVCUR) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	signingTransPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 	height := ctx.BlockHeight()
 	if height < signingTransPeriod {
@@ -141,7 +141,7 @@ func (s *SlasherV108) LackObserving(ctx cosmos.Context, constAccessor constants.
 	return nil
 }
 
-func (s *SlasherV108) slashNotObserving(ctx cosmos.Context, txHash common.TxID, constAccessor constants.ConstantValues) error {
+func (s *SlasherVCUR) slashNotObserving(ctx cosmos.Context, txHash common.TxID, constAccessor constants.ConstantValues) error {
 	voter, err := s.keeper.GetObservedTxInVoter(ctx, txHash)
 	if err != nil {
 		return fmt.Errorf("fail to get observe txin voter (%s): %w", txHash.String(), err)
@@ -173,7 +173,7 @@ func (s *SlasherV108) slashNotObserving(ctx cosmos.Context, txHash common.TxID, 
 	return nil
 }
 
-func (s *SlasherV108) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts, blockHeight int64, signers []cosmos.AccAddress, constAccessor constants.ConstantValues) {
+func (s *SlasherVCUR) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts, blockHeight int64, signers []cosmos.AccAddress, constAccessor constants.ConstantValues) {
 	for _, na := range nodes {
 		// the node is active after the tx finalised
 		if na.ActiveBlockHeight > blockHeight {
@@ -200,7 +200,7 @@ func (s *SlasherV108) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts
 }
 
 // LackSigning slash account that fail to sign tx
-func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
+func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 	var resultErr error
 	signingTransPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
 	if ctx.BlockHeight() < signingTransPeriod {
@@ -231,7 +231,8 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			// expected result. This is here to protect the network from a
 			// round7 attack
 			if len(vault.Frozen) > 0 {
-				chains, err := common.NewChains(vault.Frozen)
+				var chains common.Chains
+				chains, err = common.NewChains(vault.Frozen)
 				if err != nil {
 					ctx.Logger().Error("failed to convert chains", "error", err)
 				}
@@ -245,7 +246,7 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 						Memo:      tx.Memo,
 					}
 					eve := NewEventSecurity(etx, "skipping reschedule on frozen vault")
-					if err := mgr.EventMgr().EmitEvent(ctx, eve); err != nil {
+					if err = mgr.EventMgr().EmitEvent(ctx, eve); err != nil {
 						ctx.Logger().Error("fail to emit security event", "error", err)
 					}
 					continue // skip this transaction
@@ -254,7 +255,8 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 
 			// slash if its a yggdrasil vault, and the chain isn't halted
 			if vault.IsYggdrasil() && !isChainHalted(ctx, mgr, tx.Chain) {
-				na, err := s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
+				var na NodeAccount
+				na, err = s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
 				if err != nil {
 					ctx.Logger().Error("Unable to get node account", "error", err, "vault pub key", tx.VaultPubKey.String())
 					continue
@@ -264,15 +266,15 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 					telemetry.NewLabel("reason", "not_signing"),
 				}))
-				if err := s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
+				if err = s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
 					ctx.Logger().Error("fail to inc slash points", "error", err, "node addr", na.NodeAddress.String())
 				}
-				if err := mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, fmt.Sprintf("fail to sign out tx after %d blocks", signingTransPeriod))); err != nil {
+				if err = mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, fmt.Sprintf("fail to sign out tx after %d blocks", signingTransPeriod))); err != nil {
 					ctx.Logger().Error("fail to emit slash point event")
 				}
 				releaseHeight := ctx.BlockHeight() + (signingTransPeriod * 2)
 				reason := "fail to send yggdrasil transaction"
-				if err := s.keeper.SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+				if err = s.keeper.SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
 					ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
 				}
 			}
@@ -308,7 +310,8 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				ctx.Logger().Error("fail to get all active validators", "error", err)
 			}
 			if s.needsNewVault(ctx, mgr, len(nas), signingTransPeriod, voter.FinalisedHeight, tx.InHash, tx.VaultPubKey) {
-				active, err := s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
+				var active Vaults
+				active, err = s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 				if err != nil {
 					return fmt.Errorf("fail to get active asgard vaults: %w", err)
 				}
@@ -383,14 +386,14 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			} else {
 				tx.MaxGas = common.Gas{maxGas}
 				// Update MaxGas in ObservedTxVoter action as well
-				if err := updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
+				if err = updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
 					ctx.Logger().Error("Failed to update MaxGas of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
 				}
 			}
 			// Equals checks GasRate so update actions GasRate too (before updating in the queue item)
 			// for future updates of MaxGas, which must match for matchActionItem in AddOutTx.
 			gasRate := int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
-			if err := updateTxOutGasRate(ctx, s.keeper, tx, gasRate); err != nil {
+			if err = updateTxOutGasRate(ctx, s.keeper, tx, gasRate); err != nil {
 				ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
 			}
 			tx.GasRate = gasRate
@@ -422,7 +425,7 @@ func (s *SlasherV108) LackSigning(ctx cosmos.Context, mgr Manager) error {
 }
 
 // IncSlashPoints will increase the given account's slash points
-func (s *SlasherV108) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+func (s *SlasherVCUR) IncSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
 	for _, addr := range addresses {
 		if err := s.keeper.IncNodeAccountSlashPoints(ctx, addr, point); err != nil {
 			ctx.Logger().Error("fail to increase node account slash point", "error", err, "address", addr.String())
@@ -431,7 +434,7 @@ func (s *SlasherV108) IncSlashPoints(ctx cosmos.Context, point int64, addresses 
 }
 
 // DecSlashPoints will decrease the given account's slash points
-func (s *SlasherV108) DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
+func (s *SlasherVCUR) DecSlashPoints(ctx cosmos.Context, point int64, addresses ...cosmos.AccAddress) {
 	for _, addr := range addresses {
 		if err := s.keeper.DecNodeAccountSlashPoints(ctx, addr, point); err != nil {
 			ctx.Logger().Error("fail to decrease node account slash point", "error", err, "address", addr.String())
@@ -440,7 +443,7 @@ func (s *SlasherV108) DecSlashPoints(ctx cosmos.Context, point int64, addresses 
 }
 
 // SlashVaultToLP slashes a vault the membership's LPUnits that are bonded.
-func (s *SlasherV108) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
+func (s *SlasherVCUR) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, coins common.Coins, mgr Manager, subsidize bool) error {
 	if coins.IsEmpty() {
 		return nil
 	}
@@ -584,7 +587,7 @@ func (s *SlasherV108) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 				toBan = true
 			}
 			for _, vaultPk := range na.GetSignerMembership() {
-				vault, err := s.keeper.GetVault(ctx, vaultPk)
+				vault, err = s.keeper.GetVault(ctx, vaultPk)
 				if err != nil {
 					ctx.Logger().Error("fail to get vault", "error", err)
 					continue
@@ -620,7 +623,7 @@ func (s *SlasherV108) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 // SlashNodeAccountLP slashes a node account based its LP units.
 // We take the percentage that the slash represents from the total bond
 // of the node and slash that percentage of the LP units to each of the
-func (s *SlasherV108) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
+func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, slash cosmos.Uint) (cosmos.Uint, []types.PoolAmt, error) {
 	if slash.IsZero() {
 		return cosmos.ZeroUint(), nil, nil
 	}
@@ -671,7 +674,7 @@ func (s *SlasherV108) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 			ctx.Logger().Error("fail to get lps for bond provider", "error", err)
 			continue
 		}
-		// Slash correspoding lpunits proportionally to LP.
+		// Slash corresponding lpunits proportionally to LP.
 		for _, lp := range lps {
 			pool, err := s.keeper.GetPool(ctx, lp.Asset)
 			if err != nil {
@@ -720,7 +723,7 @@ func (s *SlasherV108) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 	return totalSlashed, slashedAmountsPerPool, nil
 }
 
-func (s *SlasherV108) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
+func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
 	outhashes := mgr.Keeper().GetObservedLink(ctx, inhash)
 	if len(outhashes) == 0 {
 		return true

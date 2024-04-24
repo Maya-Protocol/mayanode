@@ -261,7 +261,8 @@ func (c *KujiClient) GetAccountByAddress(address string, _ *big.Int) (common.Acc
 
 	nativeCoins := make([]common.Coin, 0)
 	for _, balance := range balances.Balances {
-		coin, err := fromKujiToMayachain(balance)
+		var coin common.Coin
+		coin, err = fromKujiToMayachain(balance)
 		if err != nil {
 			c.logger.Err(err).Interface("balances", balances.Balances).Msg("wasn't able to convert coins that passed whitelist")
 			continue
@@ -273,7 +274,8 @@ func (c *KujiClient) GetAccountByAddress(address string, _ *big.Int) (common.Acc
 		Address: address,
 	}
 
-	acc, err := c.accountClient.Account(ctx, authReq)
+	var acc *atypes.QueryAccountResponse
+	acc, err = c.accountClient.Account(ctx, authReq)
 	if err != nil {
 		return common.Account{}, err
 	}
@@ -342,7 +344,8 @@ func (c *KujiClient) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedT
 				}
 
 				// key sign error forward the keysign blame to thorchain
-				txID, err := c.mayachainBridge.PostKeysignFailure(keysignError.Blame, mayachainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
+				var txID common.TxID
+				txID, err = c.mayachainBridge.PostKeysignFailure(keysignError.Blame, mayachainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 				if err != nil {
 					c.logger.Err(err).Msg("fail to post keysign failure to BASEChain")
 					return
@@ -375,7 +378,7 @@ func (c *KujiClient) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedT
 	// so we only retry with the same account number and sequence to avoid double spend
 	meta := KujiMetadata{}
 	if tx.Checkpoint != nil {
-		if err := json.Unmarshal(tx.Checkpoint, &meta); err != nil {
+		if err = json.Unmarshal(tx.Checkpoint, &meta); err != nil {
 			c.logger.Err(err).Msg("fail to unmarshal checkpoint")
 			return nil, nil, err
 		}
@@ -384,7 +387,8 @@ func (c *KujiClient) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedT
 		// fetching it from the GRPC server
 		meta = c.accts.Get(tx.VaultPubKey)
 		if currentHeight > meta.BlockHeight {
-			acc, err := c.GetAccount(tx.VaultPubKey, big.NewInt(0))
+			var acc common.Account
+			acc, err = c.GetAccount(tx.VaultPubKey, big.NewInt(0))
 			if err != nil {
 				return nil, nil, fmt.Errorf("fail to get account info: %w", err)
 			}

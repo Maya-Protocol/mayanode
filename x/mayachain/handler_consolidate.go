@@ -95,7 +95,7 @@ func (h ConsolidateHandler) handleV96(ctx cosmos.Context, msg MsgConsolidate) (*
 
 	if shouldSlash {
 		ctx.Logger().Info("slash vault, invalid consolidation", "tx", msg.ObservedTx.Tx)
-		if err := h.slashV96(ctx, msg.ObservedTx); err != nil {
+		if err = h.slashV96(ctx, msg.ObservedTx); err != nil {
 			return nil, ErrInternal(err, "fail to slash account")
 		}
 	}

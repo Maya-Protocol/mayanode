@@ -78,7 +78,8 @@ func (h UnBondHandler) validateV105(ctx cosmos.Context, msg MsgUnBond) error {
 	}
 
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
-		ygg, err := h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
+		var ygg Vault
+		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
 		}
@@ -110,7 +111,8 @@ func (h UnBondHandler) validateV105(ctx cosmos.Context, msg MsgUnBond) error {
 	}
 
 	if !msg.Asset.IsEmpty() {
-		lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.BondAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider(%s,%s)", msg.BondAddress, msg.NodeAddress))
 		}
@@ -156,7 +158,6 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 
 	var ygg Vault
 	if h.mgr.Keeper().VaultExists(ctx, na.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = h.mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -176,7 +177,8 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 				break
 			}
 			chain := c.Asset.GetChain()
-			maxGas, err := h.mgr.GasMgr().GetMaxGas(ctx, chain)
+			var maxGas common.Coin
+			maxGas, err = h.mgr.GasMgr().GetMaxGas(ctx, chain)
 			if err != nil {
 				ctx.Logger().Error("fail to get max gas", "chain", chain, "error", err)
 				canUnbond = false
@@ -186,7 +188,8 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 			if c.Amount.GT(maxGas.Amount.MulUint64(10)) {
 				canUnbond = false
 			}
-			pool, err := h.mgr.Keeper().GetPool(ctx, c.Asset)
+			var pool Pool
+			pool, err = h.mgr.Keeper().GetPool(ctx, c.Asset)
 			if err != nil {
 				ctx.Logger().Error("fail to get pool", "asset", c.Asset, "error", err)
 				canUnbond = false
@@ -196,7 +199,7 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 		}
 		if !canUnbond {
 			ctx.Logger().Error("cannot unbond while yggdrasil vault still has funds")
-			if err := h.mgr.ValidatorMgr().RequestYggReturn(ctx, na, h.mgr); err != nil {
+			if err = h.mgr.ValidatorMgr().RequestYggReturn(ctx, na, h.mgr); err != nil {
 				return ErrInternal(err, "fail to request yggdrasil return fund")
 			}
 			return nil
@@ -204,7 +207,7 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 
 		penaltyPts := fetchConfigInt64(ctx, h.mgr, constants.SlashPenalty)
 		totalRuneValue = common.GetUncappedShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), totalRuneValue)
-		_, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue)
+		_, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, totalRuneValue)
 		if err != nil {
 			return ErrInternal(err, "fail to slash node account")
 		}
@@ -245,11 +248,11 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 		bondProviderAddress = msg.BondProviderAddress
 
 		// either the asset is empty and we won't take the units into account (take all assets out) or specific asset is withdrawn (some part or all of it)
-		if err := refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Asset, msg.Units, &na, h.mgr); err != nil {
+		if err = refundBond(ctx, msg.TxIn, msg.BondProviderAddress, msg.Asset, msg.Units, &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
 	} else {
-		if err := refundBond(ctx, msg.TxIn, from, msg.Asset, msg.Units, &na, h.mgr); err != nil {
+		if err = refundBond(ctx, msg.TxIn, from, msg.Asset, msg.Units, &na, h.mgr); err != nil {
 			return ErrInternal(err, "fail to unbond")
 		}
 		bondProviderAddress, err = msg.BondAddress.AccAddress()
@@ -260,18 +263,20 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 
 	if !bondProviderAddress.Empty() {
 		// remove bond provider (if bond is now zero)
-		bp, err := h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
+		var bp BondProviders
+		bp, err = h.mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get bond providers(%s)", na.NodeAddress))
 		}
 		provider := bp.Get(bondProviderAddress)
-		providerBond, err := h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), na.NodeAddress)
+		var providerBond cosmos.Uint
+		providerBond, err = h.mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), na.NodeAddress)
 		if err != nil {
 			return ErrInternal(err, "fail to get bond provider liquidity")
 		}
 		if !provider.IsEmpty() && providerBond.IsZero() {
 			if ok := bp.Remove(bondProviderAddress); ok {
-				if err := h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+				if err = h.mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 					return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 				}
 			}
@@ -281,7 +286,7 @@ func (h UnBondHandler) handleV108(ctx cosmos.Context, msg MsgUnBond) error {
 	coin := msg.TxIn.Coins.GetCoin(common.BaseAsset())
 	if !coin.IsEmpty() {
 		na.Reward = na.Reward.Add(coin.Amount)
-		if err := h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+		if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
 			return ErrInternal(err, "fail to save node account to key value store")
 		}
 	}

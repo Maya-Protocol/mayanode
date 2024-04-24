@@ -261,7 +261,8 @@ func (c *CosmosClient) GetAccountByAddress(address string, _ *big.Int) (common.A
 
 	nativeCoins := make([]common.Coin, 0)
 	for _, balance := range balances.Balances {
-		coin, err := fromCosmosToThorchain(balance)
+		var coin common.Coin
+		coin, err = fromCosmosToThorchain(balance)
 		if err != nil {
 			c.logger.Err(err).Interface("balances", balances.Balances).Msg("wasn't able to convert coins that passed whitelist")
 			continue
@@ -342,7 +343,8 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 				}
 
 				// key sign error forward the keysign blame to thorchain
-				txID, err := c.mayachainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
+				var txID common.TxID
+				txID, err = c.mayachainBridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 				if err != nil {
 					c.logger.Err(err).Msg("fail to post keysign failure to BASEChain")
 					return
@@ -375,7 +377,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 	// so we only retry with the same account number and sequence to avoid double spend
 	meta := CosmosMetadata{}
 	if tx.Checkpoint != nil {
-		if err := json.Unmarshal(tx.Checkpoint, &meta); err != nil {
+		if err = json.Unmarshal(tx.Checkpoint, &meta); err != nil {
 			c.logger.Err(err).Msg("fail to unmarshal checkpoint")
 			return nil, nil, err
 		}
@@ -384,7 +386,8 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		// fetching it from the GRPC server
 		meta = c.accts.Get(tx.VaultPubKey)
 		if currentHeight > meta.BlockHeight {
-			acc, err := c.GetAccount(tx.VaultPubKey, big.NewInt(0))
+			var acc common.Account
+			acc, err = c.GetAccount(tx.VaultPubKey, big.NewInt(0))
 			if err != nil {
 				return nil, nil, fmt.Errorf("fail to get account info: %w", err)
 			}

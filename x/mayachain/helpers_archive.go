@@ -37,7 +37,6 @@ func refundBondV108(
 
 	ygg := Vault{}
 	if mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -103,7 +102,8 @@ func refundBondV108(
 				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
 
-			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
+			var withdrawnBondInCacao cosmos.Uint
+			withdrawnBondInCacao, err = calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
 			if err != nil {
 				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
 			}
@@ -125,7 +125,7 @@ func refundBondV108(
 			fakeTx.FromAddress = nodeAcc.BondAddress
 			fakeTx.ToAddress = common.Address(acc.String())
 			unbondEvent := NewEventBondV105(lp.Asset, withdrawUnits, BondReturned, tx)
-			if err := mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
+			if err = mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
 				ctx.Logger().Error("fail to emit unbond event", "error", err)
 			}
 		}
@@ -213,7 +213,6 @@ func refundBondV107(
 
 	ygg := Vault{}
 	if mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -278,7 +277,8 @@ func refundBondV107(
 				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
 
-			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
+			var withdrawnBondInCacao cosmos.Uint
+			withdrawnBondInCacao, err = calcLiquidityInCacao(ctx, mgr, asset, withdrawUnits)
 			if err != nil {
 				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
 			}
@@ -294,14 +294,15 @@ func refundBondV107(
 			fakeTx.FromAddress = nodeAcc.BondAddress
 			fakeTx.ToAddress = common.Address(acc.String())
 			unbondEvent := NewEventBondV105(lp.Asset, withdrawUnits, BondReturned, tx)
-			if err := mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
+			if err = mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
 				ctx.Logger().Error("fail to emit unbond event", "error", err)
 			}
 		}
 
 		if !totalWithdrawnBondInCacao.IsZero() {
 			// If we are unbonding all of the units, remove the bond provider
-			totalLPBonded, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
+			var totalLPBonded cosmos.Uint
+			totalLPBonded, err = mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(acc.String()), nodeAcc.NodeAddress)
 			if err != nil {
 				return fmt.Errorf("fail to calc lp liquidity bond: %w", err)
 			}
@@ -387,7 +388,6 @@ func refundBondV105(
 
 	ygg := Vault{}
 	if mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -650,7 +650,6 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 	ygg := Vault{}
 	if mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 		if err != nil {
 			return err

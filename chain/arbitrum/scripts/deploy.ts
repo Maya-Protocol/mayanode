@@ -9,21 +9,6 @@ async function main() {
   await arbRouter.deployed();
 
   console.log("ArbRouter deployed to:", arbRouter.address);
-
-  // await hre.ethernal.push({
-  //   name: "ArbRouter",
-  //   address: arbRouter.address,
-  // });
-
-  // const ArbAggregator = await ethers.getContractFactory("ArbAggregator");
-  // const arbAggregator = await ArbAggregator.deploy(wethAddress, sushiSwapRouter);
-  // await arbAggregator.deployed();
-
-  // await hre.ethernal.push({
-  //   name: "ArbAggregator",
-  //   address: arbAggregator.address,
-  // });
-  // console.log("ArbAggregator deployed to:", arbAggregator.address);
 }
 
 main()

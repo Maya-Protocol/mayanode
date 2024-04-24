@@ -106,7 +106,7 @@ func (k KVStore) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.
 				mayaAmt := common.GetSafeShare(sdk.NewUint(mayaBalance.Uint64()), totalAmountOfMaya, tokenAmt)
 				mayaCoins := common.NewCoins(common.NewCoin(token.Asset, mayaAmt))
 
-				err := k.SendFromModuleToAccount(ctx, MayaFund, acc.GetAddress(), mayaCoins)
+				err = k.SendFromModuleToAccount(ctx, MayaFund, acc.GetAddress(), mayaCoins)
 				if err != nil {
 					ctx.Logger().Error("fail to send RUNE on MayaFund", "error", err)
 				}
@@ -177,11 +177,13 @@ func (k KVStore) distributeDynamicInflation(ctx cosmos.Context, constAccessor co
 	// Distribute the cacao minted into the pools
 	cacaoForPools := cacaoToMint.Mul(sdk.NewUint(uint64(poolPerc))).Quo((sdk.NewUint(100)))
 	if !cacaoForPools.IsZero() {
-		amtCacaoOnPools, err := k.GetCacaoOnPools(ctx, PoolAvailable)
+		var amtCacaoOnPools sdk.Uint
+		amtCacaoOnPools, err = k.GetCacaoOnPools(ctx, PoolAvailable)
 		if err != nil {
 			return err
 		}
-		pools, err := k.GetPools(ctx)
+		var pools []types.Pool
+		pools, err = k.GetPools(ctx)
 		if err != nil {
 			return err
 		}

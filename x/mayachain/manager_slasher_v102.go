@@ -228,7 +228,8 @@ func (s *SlasherV102) LackSigning(ctx cosmos.Context, mgr Manager) error {
 
 			// slash if its a yggdrasil vault, and the chain isn't halted
 			if vault.IsYggdrasil() && !isChainHalted(ctx, mgr, tx.Chain) {
-				na, err := s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
+				var na NodeAccount
+				na, err = s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
 				if err != nil {
 					ctx.Logger().Error("Unable to get node account", "error", err, "vault pub key", tx.VaultPubKey.String())
 					continue
@@ -238,15 +239,15 @@ func (s *SlasherV102) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 					telemetry.NewLabel("reason", "not_signing"),
 				}))
-				if err := s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
+				if err = s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
 					ctx.Logger().Error("fail to inc slash points", "error", err, "node addr", na.NodeAddress.String())
 				}
-				if err := mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, fmt.Sprintf("fail to sign out tx after %d blocks", signingTransPeriod))); err != nil {
+				if err = mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, fmt.Sprintf("fail to sign out tx after %d blocks", signingTransPeriod))); err != nil {
 					ctx.Logger().Error("fail to emit slash point event")
 				}
 				releaseHeight := ctx.BlockHeight() + (signingTransPeriod * 2)
 				reason := "fail to send yggdrasil transaction"
-				if err := s.keeper.SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+				if err = s.keeper.SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
 					ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
 				}
 			}
@@ -282,7 +283,8 @@ func (s *SlasherV102) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				ctx.Logger().Error("fail to get all active validators", "error", err)
 			}
 			if s.needsNewVault(ctx, mgr, len(nas), signingTransPeriod, voter.FinalisedHeight, tx.InHash, tx.VaultPubKey) {
-				active, err := s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
+				var active Vaults
+				active, err = s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 				if err != nil {
 					return fmt.Errorf("fail to get active asgard vaults: %w", err)
 				}
@@ -357,7 +359,7 @@ func (s *SlasherV102) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			} else {
 				tx.MaxGas = common.Gas{maxGas}
 				// Update MaxGas in ObservedTxVoter action as well
-				if err := updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
+				if err = updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
 					ctx.Logger().Error("Failed to update MaxGas of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
 				}
 			}
@@ -552,7 +554,7 @@ func (s *SlasherV102) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 				toBan = true
 			}
 			for _, vaultPk := range na.GetSignerMembership() {
-				vault, err := s.keeper.GetVault(ctx, vaultPk)
+				vault, err = s.keeper.GetVault(ctx, vaultPk)
 				if err != nil {
 					ctx.Logger().Error("fail to get vault", "error", err)
 					continue
@@ -639,7 +641,7 @@ func (s *SlasherV102) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 			ctx.Logger().Error("fail to get lps for bond provider", "error", err)
 			continue
 		}
-		// Slash correspoding lpunits proportionally to LP.
+		// Slash corresponding lpunits proportionally to LP.
 		for _, lp := range lps {
 			pool, err := s.keeper.GetPool(ctx, lp.Asset)
 			if err != nil {

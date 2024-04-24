@@ -25,7 +25,7 @@ https://gitlab.com/mayachain/ethereum/eth-router , if you need to make changes t
 
 ## Router upgrade procedure
 
-Before router upgrade , make sure you already make relevant changes in mayanode repo. Replace `<chain>` in the below variables with the lowercase, shortened chain identifer (e.g. `eth`, `arb`).
+Before router upgrade , make sure you already make relevant changes in mayanode repo. Replace `<chain>` in the below variables with the lowercase, shortened chain identifier (e.g. `eth`, `arb`).
 
 - New router has been deployed , and the router address has been updated. `<chain>OldRouter` is your current router address, `<chain>NewRouter` is your new router address
   - [Mocknet](https://gitlab.com/mayachain/mayanode/-/blob/develop/x/mayachain/router_upgrade_info_mocknet.go)

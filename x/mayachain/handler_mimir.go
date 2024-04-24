@@ -163,18 +163,18 @@ func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
 		cost := cosmos.NewUint(uint64(c))
 		coin := common.NewCoin(common.BaseNative, cost)
 		if !cost.IsZero() {
-			if err := h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
+			if err = h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {
 				ctx.Logger().Error("fail to transfer funds from bond to reserve", "error", err)
 				return err
 			}
 		}
 
-		if err := h.mgr.Keeper().SetNodeMimir(ctx, msg.Key, msg.Value, msg.Signer); err != nil {
+		if err = h.mgr.Keeper().SetNodeMimir(ctx, msg.Key, msg.Value, msg.Signer); err != nil {
 			ctx.Logger().Error("fail to save node mimir", "error", err)
 			return err
 		}
 		nodeMimirEvent := NewEventSetNodeMimir(strings.ToUpper(msg.Key), strconv.FormatInt(msg.Value, 10), msg.Signer.String())
-		if err := h.mgr.EventMgr().EmitEvent(ctx, nodeMimirEvent); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, nodeMimirEvent); err != nil {
 			ctx.Logger().Error("fail to emit set_node_mimir event", "error", err)
 			return err
 		}
@@ -182,7 +182,7 @@ func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.ToAddress = common.Address(nodeAccount.String())
-		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
+		if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, cost, BondCost, tx); err != nil {
 			ctx.Logger().Error("fail to emit bond event", "error", err)
 			return err
 		}

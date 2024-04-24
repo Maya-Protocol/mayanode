@@ -348,7 +348,7 @@ func (HandlerDonateSuite) TestDonateLiquidityAuctionBonded(c *C) {
 
 	lps = getLPs(c, testKeeper, w.ctx)
 
-	// After we donate we should have the same values as before due the LP's aleady been bonded.
+	// After we donate we should have the same values as before due the LP's already been bonded.
 	for _, lp := range lps {
 		c.Assert(lp.PendingCacao.IsZero(), Equals, true)
 		c.Assert(lp.PendingAsset.Equal(cosmos.NewUint(10*common.One)), Equals, true)

@@ -8,11 +8,11 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type YggdrasilManagerV79Suite struct{}
+type YggdrasilManagerVCURSuite struct{}
 
-var _ = Suite(&YggdrasilManagerV79Suite{})
+var _ = Suite(&YggdrasilManagerVCURSuite{})
 
-func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts(c *C) {
+func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
@@ -44,7 +44,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts(c *C) {
 	c.Check(coins[1].Amount.Uint64(), Equals, cosmos.NewUint(2.8125*common.One).Uint64(), Commentf("%d vs %d", coins[1].Amount.Uint64(), cosmos.NewUint(2.8125*common.One).Uint64()))
 }
 
-func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts2(c *C) {
+func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts2(c *C) {
 	// Adding specific test per PR request
 	// https://gitlab.com/mayachain/mayanode/merge_requests/246#note_241913460
 	var pools []Pool
@@ -70,7 +70,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts2(c *C) {
 	c.Check(coins[0].Amount.Uint64(), Equals, cosmos.NewUint(0.16666667*common.One).Uint64(), Commentf("%d vs %d", coins[0].Amount.Uint64(), cosmos.NewUint(0.16666667*common.One).Uint64()))
 }
 
-func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts3(c *C) {
+func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts3(c *C) {
 	// pre populate the yggdrasil vault with funds already, ensure we don't
 	// double up on funds.
 	var pools []Pool
@@ -107,7 +107,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts3(c *C) {
 	c.Check(coins[0].Amount.Uint64(), Equals, cosmos.NewUint(1*common.One).Uint64(), Commentf("%d vs %d", coins[0].Amount.Uint64(), cosmos.NewUint(2.8125*common.One).Uint64()))
 }
 
-func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts4(c *C) {
+func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts4(c *C) {
 	// test under bonded scenario
 	var pools []Pool
 	p := NewPool()
@@ -143,7 +143,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts4(c *C) {
 	c.Check(coins[0].Amount.Uint64(), Equals, cosmos.NewUint(1*common.One).Uint64(), Commentf("%d vs %d", coins[0].Amount.Uint64(), cosmos.NewUint(2.8125*common.One).Uint64()))
 }
 
-func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts5(c *C) {
+func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts5(c *C) {
 	var pools []Pool
 	p := NewPool()
 	p.Asset = common.BNBAsset
@@ -175,7 +175,7 @@ func (s YggdrasilManagerV79Suite) TestCalcTargetAmounts5(c *C) {
 	c.Check(coins[0].Amount.Uint64(), Equals, cosmos.NewUint(0.16666667*common.One).Uint64(), Commentf("%d vs %d", coins[0].Amount.Uint64(), cosmos.NewUint(0.16666667*common.One).Uint64()))
 }
 
-func (s YggdrasilManagerV79Suite) TestFund(c *C) {
+func (s YggdrasilManagerVCURSuite) TestFund(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
@@ -226,7 +226,7 @@ func (s YggdrasilManagerV79Suite) TestFund(c *C) {
 	c.Assert(items, HasLen, 1)
 }
 
-func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(c *C) {
+func (s YggdrasilManagerVCURSuite) TestNotAvailablePoolAssetWillNotFundYggdrasil(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	vault := GetRandomVault()
 	asset, err := common.NewAsset("BNB.BUSD-BD1")
@@ -243,7 +243,8 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
-		acc, err := na.BondAddress.AccAddress()
+		var acc cosmos.AccAddress
+		acc, err = na.BondAddress.AccAddress()
 		c.Assert(err, IsNil)
 		bp := NewBondProviders(na.NodeAddress)
 		bp.Providers = append(bp.Providers, BondProvider{
@@ -288,7 +289,7 @@ func (s YggdrasilManagerV79Suite) TestNotAvailablePoolAssetWillNotFundYggdrasil(
 	c.Assert(items, HasLen, 1)
 }
 
-func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C) {
+func (s YggdrasilManagerVCURSuite) TestChainTradingHaltWillNotFundYggdrasil(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	vault := GetRandomVault()
 	asset, err := common.NewAsset("BNB.BUSD-BD1")
@@ -306,7 +307,8 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	for i := 0; i < 6; i++ {
 		na := GetRandomValidatorNode(NodeActive)
 		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, na.BondAddress, na, cosmos.NewUint(common.One*1000000))
-		acc, err := na.BondAddress.AccAddress()
+		var acc cosmos.AccAddress
+		acc, err = na.BondAddress.AccAddress()
 		c.Assert(err, IsNil)
 		bp := NewBondProviders(na.NodeAddress)
 		bp.Providers = append(bp.Providers, BondProvider{
@@ -357,7 +359,7 @@ func (s YggdrasilManagerV79Suite) TestChainTradingHaltWillNotFundYggdrasil(c *C)
 	c.Assert(items, HasLen, 2)
 }
 
-func (s YggdrasilManagerV79Suite) TestAbandonYggdrasil(c *C) {
+func (s YggdrasilManagerVCURSuite) TestAbandonYggdrasil(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	vault := GetRandomVault()
 	vault.Membership = []string{vault.PubKey.String()}
@@ -443,7 +445,7 @@ func (a *abandonYggdrasilTestHelper) GetAsgardVaultsByStatus(ctx cosmos.Context,
 	return a.Keeper.GetAsgardVaultsByStatus(ctx, status)
 }
 
-func (s YggdrasilManagerV79Suite) TestAbandonYggdrasilWithDifferentConditions(c *C) {
+func (s YggdrasilManagerVCURSuite) TestAbandonYggdrasilWithDifferentConditions(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{

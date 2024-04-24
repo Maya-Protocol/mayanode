@@ -71,13 +71,15 @@ func (h TssKeysignHandler) validateV104(ctx cosmos.Context, msg MsgTssKeysignFai
 	}
 	if !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
 		shouldAccept := false
-		vaults, err := h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+		var vaults Vaults
+		vaults, err = h.mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
 		if err != nil {
 			return ErrInternal(err, "fail to get retiring vaults")
 		}
 		if len(vaults) > 0 {
 			for _, signer := range msg.GetSigners() {
-				nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, signer)
+				var nodeAccount NodeAccount
+				nodeAccount, err = h.mgr.Keeper().GetNodeAccount(ctx, signer)
 				if err != nil {
 					return ErrInternal(err, "fail to get node account")
 				}
@@ -99,7 +101,8 @@ func (h TssKeysignHandler) validateV104(ctx cosmos.Context, msg MsgTssKeysignFai
 		ctx.Logger().Info("keysign failure message from retiring vault member, should accept")
 	}
 
-	active, err := h.mgr.Keeper().ListActiveValidators(ctx)
+	var active NodeAccounts
+	active, err = h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
 		return wrapError(ctx, err, "fail to get list of active node accounts")
 	}
@@ -151,7 +154,8 @@ func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail)
 		return &cosmos.Result{}, nil
 	}
 	h.mgr.Keeper().SetTssKeysignFailVoter(ctx, voter)
-	vault, err := h.mgr.Keeper().GetVault(ctx, msg.PubKey)
+	var vault Vault
+	vault, err = h.mgr.Keeper().GetVault(ctx, msg.PubKey)
 	if err != nil {
 		return nil, wrapError(ctx, err, "fail to get vault")
 	}
@@ -160,11 +164,13 @@ func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail)
 	}
 	var vaultMemberNodes NodeAccounts
 	for _, item := range vault.GetMembership() {
-		addr, err := item.GetThorAddress()
+		var addr cosmos.AccAddress
+		addr, err = item.GetThorAddress()
 		if err != nil {
 			return nil, wrapError(ctx, err, "fail to get thor address for "+item.String())
 		}
-		na, err := h.mgr.Keeper().GetNodeAccount(ctx, addr)
+		var na NodeAccount
+		na, err = h.mgr.Keeper().GetNodeAccount(ctx, addr)
 		if err != nil {
 			return nil, wrapError(ctx, err, "fail to get node account")
 		}
@@ -203,19 +209,21 @@ func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail)
 	// fail to generate a new tss key let's slash the node account
 
 	for _, node := range msg.Blame.BlameNodes {
-		nodePubKey, err := common.NewPubKey(node.Pubkey)
+		var nodePubKey common.PubKey
+		nodePubKey, err = common.NewPubKey(node.Pubkey)
 		if err != nil {
 			return nil, ErrInternal(err, "fail to parse pubkey")
 		}
-		na, err := h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
+		var na NodeAccount
+		na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
 		if err != nil {
 			return nil, ErrInternal(err, fmt.Sprintf("fail to get node account,pub key: %s", nodePubKey.String()))
 		}
-		if err := h.mgr.Keeper().IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
+		if err = h.mgr.Keeper().IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, slashPoints); err != nil {
 			ctx.Logger().Error("fail to inc slash points", "error", err)
 		}
 
-		if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keysign")); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keysign")); err != nil {
 			ctx.Logger().Error("fail to emit slash point event")
 		}
 		// go to jail
@@ -223,14 +231,15 @@ func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail)
 		jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeysign)
 		releaseHeight := ctx.BlockHeight() + jailTime
 		reason := "failed to perform keysign"
-		if err := h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+		if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
 			ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
 		}
 	}
 
 	if msg.Blame.Round == tssMessages.KEYSIGN7 {
 		// handle round7 failure, assume attack
-		vault, err := h.mgr.Keeper().GetVault(ctx, msg.PubKey)
+		var vault Vault
+		vault, err = h.mgr.Keeper().GetVault(ctx, msg.PubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to fetch vault", "pubkey", msg.PubKey, "error", err)
 		}
@@ -240,7 +249,7 @@ func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail)
 		for _, coin := range msg.Coins {
 			vault.Frozen = append(vault.Frozen, coin.Asset.GetChain().String())
 		}
-		if err := h.mgr.Keeper().SetVault(ctx, vault); err != nil {
+		if err = h.mgr.Keeper().SetVault(ctx, vault); err != nil {
 			ctx.Logger().Error("fail to save vault", "pubkey", msg.PubKey, "error", err)
 		}
 	}

@@ -74,7 +74,7 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		err = wrapError(ctx, err, "fail to get to ban node account")
 		return nil, err
 	}
-	if err := toBan.Valid(); err != nil {
+	if err = toBan.Valid(); err != nil {
 		return nil, err
 	}
 	if toBan.ForcedToLeave {
@@ -94,7 +94,7 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		err = wrapError(ctx, err, "fail to get banner node account")
 		return nil, err
 	}
-	if err := banner.Valid(); err != nil {
+	if err = banner.Valid(); err != nil {
 		return nil, err
 	}
 	bannerBond, err := h.mgr.Keeper().CalcNodeLiquidityBond(ctx, banner)
@@ -115,7 +115,8 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 
 	if !voter.HasSigned(msg.Signer) && voter.BlockHeight == 0 {
 		// take 0.1% of the minimum bond, and put it into the reserve
-		minBond, err := h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInCacao.String())
+		var minBond int64
+		minBond, err = h.mgr.Keeper().GetMimir(ctx, constants.MinimumBondInCacao.String())
 		if minBond < 0 || err != nil {
 			minBond = h.mgr.GetConstants().GetInt64Value(constants.MinimumBondInCacao)
 		}
@@ -123,7 +124,8 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		if slashAmount.GT(bannerBond) {
 			slashAmount = bannerBond
 		}
-		slashedAmount, _, err := h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
+		var slashedAmount cosmos.Uint
+		slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, banner, slashAmount)
 		if err != nil {
 			return nil, err
 		}
@@ -131,7 +133,7 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 		tx := common.Tx{}
 		tx.ID = common.BlankTxID
 		tx.FromAddress = banner.BondAddress
-		if err := h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, slashedAmount, BondCost, tx); err != nil {
+		if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, slashedAmount, BondCost, tx); err != nil {
 			return nil, fmt.Errorf("fail to emit bond event: %w", err)
 		}
 	}
@@ -154,7 +156,7 @@ func (h BanHandler) handleV90(ctx cosmos.Context, msg MsgBan) (*cosmos.Result, e
 
 	toBan.ForcedToLeave = true
 	toBan.LeaveScore = 1 // Set Leave Score to 1, which means the nodes is bad
-	if err := h.mgr.Keeper().SetNodeAccount(ctx, toBan); err != nil {
+	if err = h.mgr.Keeper().SetNodeAccount(ctx, toBan); err != nil {
 		err = fmt.Errorf("fail to save node account: %w", err)
 		return nil, err
 	}

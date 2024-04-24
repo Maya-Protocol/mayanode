@@ -591,7 +591,7 @@ func (p *AddLiquidityTestKeeper) GetLiquidityProvider(ctx cosmos.Context, asset 
 	}
 	key := p.GetKey(ctx, "lp/", lp.Key())
 	if res, ok := p.store[key]; ok {
-		lp, ok := res.(LiquidityProvider)
+		lp, ok = res.(LiquidityProvider)
 		if !ok {
 			return lp, fmt.Errorf("dev error: failed to cast liquidity provider")
 		}

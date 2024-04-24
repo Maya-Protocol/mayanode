@@ -488,7 +488,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 	// so we only retry with the same nonce to avoid double spend
 	var nonce uint64
 	if tx.Checkpoint != nil {
-		if err := json.Unmarshal(tx.Checkpoint, &nonce); err != nil {
+		if err = json.Unmarshal(tx.Checkpoint, &nonce); err != nil {
 			return nil, nil, fmt.Errorf("fail to deserialize checkpoint: %w", err)
 		}
 	} else {

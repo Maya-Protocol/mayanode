@@ -62,4 +62,4 @@ def lambda_handler(event, context):
         return {"message": "successfully updated!"}
     except Exception as e:
         print(e)
-        return {"message": "exception occured!"}
+        return {"message": "exception occurred!"}
