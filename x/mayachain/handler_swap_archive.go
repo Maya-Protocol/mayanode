@@ -32,7 +32,8 @@ func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 			coin := msg.Tx.Coins[0]
 			runeVal := coin.Amount
 			if !coin.Asset.IsBase() {
-				pool, err := h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+				var pool Pool
+				pool, err = h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
 				if err != nil {
 					return ErrInternal(err, "fail to get pool")
 				}
@@ -133,7 +134,8 @@ func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 			coin := msg.Tx.Coins[0]
 			runeVal := coin.Amount
 			if !coin.Asset.IsBase() {
-				pool, err := h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+				var pool Pool
+				pool, err = h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
 				if err != nil {
 					return ErrInternal(err, "fail to get pool")
 				}

@@ -25,18 +25,17 @@ describe("ArbAggregator", function () {
     sushiSwap = new ethers.Contract(
       sushiSwapRouter,
       sushiSwapRouterAbi,
-      accounts[0]
+      accounts[0],
     );
     const arbRouterDeployment = await ethers.getContractFactory("ArbRouter");
     arbRouter = await arbRouterDeployment.deploy();
 
-    const arbAggregatorDeployment = await ethers.getContractFactory(
-      "ArbAggregator"
-    );
+    const arbAggregatorDeployment =
+      await ethers.getContractFactory("ArbAggregator");
 
     arbAggregator = await arbAggregatorDeployment.deploy(
       WETH_ADDRESS,
-      sushiSwapRouter
+      sushiSwapRouter,
     );
     usdtToken = new ethers.Contract(USDT_ADDRESS, ERC20.abi, accounts[0]);
 
@@ -70,7 +69,7 @@ describe("ArbAggregator", function () {
       const amountOutMin = "1000";
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const sushiSwapWallet1 = sushiSwap.connect(wallet1Signer as Signer);
       const currentBlock = await ethers.provider.getBlockNumber();
@@ -82,7 +81,7 @@ describe("ArbAggregator", function () {
         [WETH_ADDRESS, USDT_ADDRESS],
         wallet1,
         currentTime + 1000000000,
-        { value: ethers.utils.parseEther("0.1") }
+        { value: ethers.utils.parseEther("0.1") },
       );
 
       const usdtContract = await ethers.getContractAt("IERC20", USDT_ADDRESS);
@@ -96,21 +95,21 @@ describe("ArbAggregator", function () {
       const transferAmount = "10000000000";
       const initialArbBalance = "10000000000000000000000";
       expect(await ethers.provider.getBalance(asgard1)).to.equal(
-        initialArbBalance
+        initialArbBalance,
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
 
       // approve usdt transfer
       const usdtTokenWallet2 = usdtToken.connect(wallet2Signer as Signer);
       const arbAggregatorWallet2 = arbAggregator.connect(
-        wallet2Signer as Signer
+        wallet2Signer as Signer,
       );
       await usdtTokenWallet2.approve(
         arbAggregator.address,
-        "10000000000000000000"
+        "10000000000000000000",
       );
 
       const deadline = ~~(Date.now() / 1000) + 100;
@@ -122,7 +121,7 @@ describe("ArbAggregator", function () {
         usdtToken.address,
         transferAmount,
         0,
-        deadline
+        deadline,
       );
       tx.wait();
 
@@ -135,21 +134,21 @@ describe("ArbAggregator", function () {
       const transferAmount = "10000000000";
       const initialArbBalance = "10000000000000000000000";
       expect(await ethers.provider.getBalance(asgard1)).to.equal(
-        initialArbBalance
+        initialArbBalance,
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
 
       // approve usdt transfer
       const usdtTokenWallet2 = usdtToken.connect(wallet2Signer as Signer);
       const arbAggregatorWallet2 = arbAggregator.connect(
-        wallet2Signer as Signer
+        wallet2Signer as Signer,
       );
       await usdtTokenWallet2.approve(
         arbAggregator.address,
-        "10000000000000000000"
+        "10000000000000000000",
       );
 
       const deadline = ~~(Date.now() / 1000) + 100;
@@ -161,15 +160,15 @@ describe("ArbAggregator", function () {
         usdtToken.address,
         transferAmount,
         0,
-        deadline
+        deadline,
       );
 
       expect(await usdtToken.balanceOf(wallet2)).to.equal("140000000000");
       expect(await ethers.provider.getBalance(wallet2)).eq(
-        "9999936572500000000000"
+        "9999936572500000000000",
       );
       expect(await ethers.provider.getBalance(asgard1)).eq(
-        "10002683860015956866123"
+        "10002683860015956866123",
       );
     });
 
@@ -177,14 +176,14 @@ describe("ArbAggregator", function () {
       const { wallet2, asgard1 } = await getNamedAccounts();
       expect(await usdtToken.balanceOf(wallet2)).to.equal("150000000000");
       expect(await ethers.provider.getBalance(wallet2)).eq(
-        "10000000000000000000000"
+        "10000000000000000000000",
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
 
       // approve usdt transfer
@@ -193,7 +192,7 @@ describe("ArbAggregator", function () {
 
       await usdtTokenWallet2.approve(
         arbAggregator.address,
-        "10000000000000000000"
+        "10000000000000000000",
       );
 
       // Send 10 token to agg, which sends it to Sushi for 1 WETH,
@@ -204,11 +203,11 @@ describe("ArbAggregator", function () {
         wallet2,
         "0",
         "OUT:HASH",
-        { value: ethers.utils.parseEther("1") }
+        { value: ethers.utils.parseEther("1") },
       );
 
       expect(await ethers.provider.getBalance(asgard1)).eq(
-        "9998963624700000000000"
+        "9998963624700000000000",
       );
       expect(await usdtToken.balanceOf(wallet2)).to.equal("153515442262");
     });
@@ -217,14 +216,14 @@ describe("ArbAggregator", function () {
       const { wallet2, asgard1 } = await getNamedAccounts();
       expect(await usdtToken.balanceOf(wallet2)).to.equal("150000000000");
       expect(await ethers.provider.getBalance(wallet2)).eq(
-        "10000000000000000000000"
+        "10000000000000000000000",
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
 
       // approve usdt transfer
@@ -233,7 +232,7 @@ describe("ArbAggregator", function () {
 
       await usdtTokenWallet2.approve(
         arbAggregator.address,
-        "10000000000000000000"
+        "10000000000000000000",
       );
 
       // Send 10 token to agg, which sends it to Sushi for 1 WETH,
@@ -244,14 +243,14 @@ describe("ArbAggregator", function () {
         wallet2,
         "99999999999999999999999999999999999",
         "OUT:HASH",
-        { value: ethers.utils.parseEther("1") }
+        { value: ethers.utils.parseEther("1") },
       );
 
       expect(await ethers.provider.getBalance(asgard1)).eq(
-        "9998982416475000000000"
+        "9998982416475000000000",
       );
       expect(await ethers.provider.getBalance(wallet2)).eq(
-        "10000987943600000000000"
+        "10000987943600000000000",
       );
       expect(await usdtToken.balanceOf(wallet2)).to.equal("150000000000");
     });
@@ -260,17 +259,17 @@ describe("ArbAggregator", function () {
       const { wallet2, asgard1 } = await getNamedAccounts();
       expect(await usdtToken.balanceOf(wallet2)).to.equal("150000000000");
       expect(await ethers.provider.getBalance(wallet2)).eq(
-        "10000000000000000000000"
+        "10000000000000000000000",
       );
       expect(await ethers.provider.getBalance(ethers.constants.AddressZero)).eq(
-        "17643903429625667365"
+        "17643903429625667365",
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
 
       // approve usdt transfer
@@ -279,7 +278,7 @@ describe("ArbAggregator", function () {
 
       await usdtTokenWallet2.approve(
         arbAggregator.address,
-        "10000000000000000000"
+        "10000000000000000000",
       );
 
       // Send 10 token to agg, which sends it to Sushi for 1 WETH,
@@ -290,14 +289,14 @@ describe("ArbAggregator", function () {
         wallet2,
         "99999999999999999999999999999999999",
         "OUT:HASH",
-        { value: ethers.utils.parseEther("1") }
+        { value: ethers.utils.parseEther("1") },
       );
 
       expect(await ethers.provider.getBalance(asgard1)).eq(
-        "9998984106000000000000"
+        "9998984106000000000000",
       );
       expect(await ethers.provider.getBalance(ethers.constants.AddressZero)).eq(
-        "17643903429625667365"
+        "17643903429625667365",
       );
       expect(await usdtToken.balanceOf(wallet2)).to.equal("150000000000");
     });

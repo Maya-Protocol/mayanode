@@ -1,4 +1,59 @@
 version: 0.1
+cli:
+  version: 1.20.1
+repo:
+  trunk_branch: develop
+lint:
+  definitions:
+    - name: codespell
+      commands:
+        - run: codespell --uri-ignore-words-list=* --ignore-words=${workspace}/.trunk/configs/words.txt ${target}
+  enabled:
+    # - gitleaks@8.16.2
+    # - gitleaks@8.18.2
+    # - oxipng@9.0.0
+    # - ruff@0.2.2
+    - black@24.2.0
+    - codespell@2.2.6
+    - flake8@7.0.0
+    - git-diff-check
+    - gofmt@1.20.4
+    - golangci-lint@1.55.1
+    - hadolint@2.12.0
+    - isort@5.13.2
+    - markdownlint@0.39.0
+    - prettier@3.2.5
+    - shellcheck@0.9.0
+    - shfmt@3.6.0
+    - taplo@0.8.1
+    - yamllint@1.35.0
+  ignore:
+    - linters: [ALL]
+      paths:
+        - build/docker/Dockerfile
+        # NOTE: Temporarily disabled to import Heimdall repo.
+        - test/smoke
+        - openapi/gen
+        - "**/*gen.go"
+    - linters:
+        - prettier
+        - yamllint
+      paths:
+        - "test/fixtures/endpoints/auth/accounts/malformed.json"
+    - linters:
+        - hadolint
+        - terrascan
+      paths:
+        - ci/Dockerfile.regtest.dockerignore
+    - linters:
+        - codespell
+      paths:
+        - bifrost/pkg/chainclients/gaia/test-data/latest_block.json
+        - bifrost/pkg/chainclients/thorchain/test-data/latest_block.json
+        - bifrost/pkg/chainclients/kuji/test-data/latest_block.json
+        - common/tokenlist/*/*.json
+        - x/mayachain/preregister_mayanames.json
+        - third_party/**
 plugins:
   sources:
     - id: trunk
@@ -11,33 +66,5 @@ actions:
 runtimes:
   enabled:
     - go@1.20.3
-    - node@16.14.2
-    - python@3.10.3
-cli:
-  version: 1.7.0
-lint:
-  enabled:
-    - black@23.3.0
-    - git-diff-check
-    - taplo@0.8.0
-    - black-py@23.3.0
-    - flake8@6.0.0
-      #- gitleaks@8.16.2
-    - gofmt@1.19.2
-    - golangci-lint@1.52.2
-    - hadolint@2.12.0
-    - isort@5.12.0
-    - markdownlint@0.33.0
-    - prettier@2.8.7
-    - shellcheck@0.9.0
-    - shfmt@3.5.0
-  ignore:
-    - linters: [ALL]
-      paths:
-        - "build/docker/Dockerfile"
-        # NOTE: Temporarily disabled to import Heimdall repo.
-        - "test/smoke"
-    - linters:
-        - prettier
-      paths:
-        - "test/fixtures/endpoints/auth/accounts/malformed.json"
+    - node@18.12.1
+    - python@3.10.8

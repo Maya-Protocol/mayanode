@@ -1172,7 +1172,7 @@ func (s *HelperSuite) TestGetWithdrawLimit(c *C) {
 	}
 	mgr.Keeper().SetLiquidityProvider(ctx, btcLPTier2)
 	c.Assert(mgr.Keeper().SetLiquidityAuctionTier(ctx, btcLPTier2.CacaoAddress, 2), IsNil)
-	// Test tier 2 wit value of WithdrawLimitTier2
+	// Test tier 2 withvalue of WithdrawLimitTier2
 	withdrawLimit, err = getWithdrawLimit(ctx, mgr, cv, btcLPTier2.CacaoAddress)
 	c.Assert(err, IsNil)
 	c.Assert(withdrawLimit, Equals, int64(150))

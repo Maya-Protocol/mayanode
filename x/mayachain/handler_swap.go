@@ -88,7 +88,8 @@ func (h SwapHandler) validateV108(ctx cosmos.Context, msg MsgSwap) error {
 			sourceAsset = coin.Asset
 			runeVal := coin.Amount
 			if !coin.Asset.IsBase() {
-				pool, err := h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+				var pool Pool
+				pool, err = h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
 				if err != nil {
 					return ErrInternal(err, "fail to get pool")
 				}

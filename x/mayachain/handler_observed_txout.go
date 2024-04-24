@@ -12,6 +12,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // ObservedTxOutHandler process MsgObservedTxOut messages
@@ -174,7 +175,8 @@ func (h ObservedTxOutHandler) handleV104(ctx cosmos.Context, msg MsgObservedTxOu
 		// from a yggdrasil vault, slash the node
 		memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), tx.Tx.Memo)
 		if memo.IsEmpty() || memo.IsInbound() {
-			vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+			var vault Vault
+			vault, err = h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
 			if err != nil {
 				ctx.Logger().Error("fail to get vault", "error", err)
 				continue
@@ -188,11 +190,11 @@ func (h ObservedTxOutHandler) handleV104(ctx cosmos.Context, msg MsgObservedTxOu
 				telemetry.NewLabel("chain", string(tx.Tx.Chain)),
 			}))
 
-			if err := h.mgr.Slasher().SlashVaultToLP(slashCtx, tx.ObservedPubKey, toSlash, h.mgr, true); err != nil {
+			if err = h.mgr.Slasher().SlashVaultToLP(slashCtx, tx.ObservedPubKey, toSlash, h.mgr, true); err != nil {
 				ctx.Logger().Error("fail to slash account for sending extra fund", "error", err)
 			}
 			vault.SubFunds(toSlash)
-			if err := h.mgr.Keeper().SetVault(ctx, vault); err != nil {
+			if err = h.mgr.Keeper().SetVault(ctx, vault); err != nil {
 				ctx.Logger().Error("fail to save vault", "error", err)
 			}
 
@@ -210,7 +212,7 @@ func (h ObservedTxOutHandler) handleV104(ctx cosmos.Context, msg MsgObservedTxOu
 		}
 
 		// Apply Gas fees
-		if err := addGasFees(ctx, h.mgr, tx); err != nil {
+		if err = addGasFees(ctx, h.mgr, tx); err != nil {
 			ctx.Logger().Error("fail to add gas fee", "error", err)
 			continue
 		}
@@ -221,12 +223,13 @@ func (h ObservedTxOutHandler) handleV104(ctx cosmos.Context, msg MsgObservedTxOu
 
 		// emit tss keysign metrics
 		if tx.KeysignMs > 0 {
-			keysignMetric, err := h.mgr.Keeper().GetTssKeysignMetric(ctx, tx.Tx.ID)
+			var keysignMetric *types.TssKeysignMetric
+			keysignMetric, err = h.mgr.Keeper().GetTssKeysignMetric(ctx, tx.Tx.ID)
 			if err != nil {
 				ctx.Logger().Error("fail to get tss keysign metric", "error", err, "hash", tx.Tx.ID)
 			} else {
 				evt := NewEventTssKeysignMetric(keysignMetric.TxID, keysignMetric.GetMedianTime())
-				if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+				if err = h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 					ctx.Logger().Error("fail to emit tss metric event", "error", err)
 				}
 			}

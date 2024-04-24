@@ -28,7 +28,7 @@ func (s *HandlerSendSuiteV87) TestValidate(c *C) {
 
 	for _, moduleName := range []string{AsgardName, BondName, ReserveName, ModuleName} {
 		msg.ToAddress = k.GetModuleAccAddress(moduleName)
-		err := handler.validate(ctx, msg)
+		err = handler.validate(ctx, msg)
 		c.Assert(err, NotNil, Commentf("cannot send to module: %s", moduleName))
 	}
 

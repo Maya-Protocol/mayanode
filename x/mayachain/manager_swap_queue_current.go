@@ -86,18 +86,18 @@ func (items swapItems) Sort() swapItems {
 	return sorted
 }
 
-// SwapQv95 is going to manage the swaps queue
-type SwapQv95 struct {
+// SwapQVCUR is going to manage the swaps queue
+type SwapQVCUR struct {
 	k keeper.Keeper
 }
 
-// newSwapQv95 create a new vault manager
-func newSwapQv95(k keeper.Keeper) *SwapQv95 {
-	return &SwapQv95{k: k}
+// newSwapQVCUR create a new vault manager
+func newSwapQVCUR(k keeper.Keeper) *SwapQVCUR {
+	return &SwapQVCUR{k: k}
 }
 
 // FetchQueue - grabs all swap queue items from the kvstore and returns them
-func (vm *SwapQv95) FetchQueue(ctx cosmos.Context) (swapItems, error) { // nolint
+func (vm *SwapQVCUR) FetchQueue(ctx cosmos.Context) (swapItems, error) { // nolint
 	items := make(swapItems, 0)
 	iterator := vm.k.GetSwapQueueIterator(ctx)
 	defer iterator.Close()
@@ -127,7 +127,7 @@ func (vm *SwapQv95) FetchQueue(ctx cosmos.Context) (swapItems, error) { // nolin
 }
 
 // EndBlock trigger the real swap to be processed
-func (vm *SwapQv95) EndBlock(ctx cosmos.Context, mgr Manager) error {
+func (vm *SwapQVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 	handler := NewInternalHandler(mgr)
 
 	minSwapsPerBlock, err := vm.k.GetMimir(ctx, constants.MinSwapsPerBlock.String())
@@ -170,10 +170,10 @@ func (vm *SwapQv95) EndBlock(ctx cosmos.Context, mgr Manager) error {
 }
 
 // getTodoNum - determine how many swaps to do.
-func (vm *SwapQv95) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int64) int64 {
+func (vm *SwapQVCUR) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int64) int64 {
 	// Do half the length of the queue. Unless...
 	//	1. The queue length is greater than maxSwapsPerBlock
-	//  2. The queue legnth is less than minSwapsPerBlock
+	//  2. The queue length is less than minSwapsPerBlock
 	todo := queueLen / 2
 	if minSwapsPerBlock >= queueLen {
 		todo = queueLen
@@ -186,7 +186,7 @@ func (vm *SwapQv95) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int6
 
 // scoreMsgs - this takes a list of MsgSwap, and converts them to a scored
 // swapItem list
-func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64, mgr Manager) (swapItems, error) {
+func (vm *SwapQVCUR) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64, mgr Manager) (swapItems, error) {
 	pools := make(map[common.Asset]Pool)
 
 	for i, item := range items {
@@ -251,7 +251,7 @@ func (vm *SwapQv95) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualD
 }
 
 // getLiquidityFeeAndSlip calculate liquidity fee and slip, fee is in RUNE
-func (vm *SwapQv95) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64, mgr Manager) {
+func (vm *SwapQVCUR) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64, mgr Manager) {
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount

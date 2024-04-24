@@ -479,7 +479,7 @@ func (HandlerSuite) TestGetMsgWithdrawFromMemo(c *C) {
 	_, isWithdraw := msg.(*MsgWithdrawLiquidity)
 	c.Assert(isWithdraw, Equals, true)
 
-	// symmetric lp withdrawing assymetrically from external chain
+	// symmetric lp withdrawing asymmetrically from external chain
 	tx.Memo = "withdraw:BTC.BTC:10000:BTC.BTC:tmaya16xxn0cadruuw6a2qwpv35av0mehryvdzz9uate"
 	tx.FromAddress = GetRandomBTCAddress()
 	tx.Chain = common.BTCChain

@@ -840,8 +840,9 @@ func (s *NetworkManagerV107TestSuite) TestRagnarokPool(c *C) {
 	// block height not correct , doesn't take any actions
 	err = networkMgr.checkPoolRagnarok(ctx, mgr)
 	c.Assert(err, IsNil)
+	var tempPool Pool
 	for _, a := range []common.Asset{common.BTCAsset, common.BNBAsset} {
-		tempPool, err := k.GetPool(ctx, a)
+		tempPool, err = k.GetPool(ctx, a)
 		c.Assert(err, IsNil)
 		c.Assert(tempPool.Status, Equals, PoolAvailable)
 	}
@@ -867,7 +868,7 @@ func (s *NetworkManagerV107TestSuite) TestRagnarokPool(c *C) {
 	items, _ = mgr.txOutStore.GetOutboundItems(ctx)
 	c.Assert(items, HasLen, 3)
 
-	tempPool, err := k.GetPool(ctx, common.BTCAsset)
+	tempPool, err = k.GetPool(ctx, common.BTCAsset)
 	c.Assert(err, IsNil)
 	c.Assert(tempPool.Status, Equals, PoolSuspended)
 

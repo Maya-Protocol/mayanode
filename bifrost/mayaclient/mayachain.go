@@ -191,7 +191,7 @@ func (b *mayachainBridge) get(url string) ([]byte, int, error) {
 		return nil, http.StatusNotFound, fmt.Errorf("failed to GET from mayachain: %w", err)
 	}
 	defer func() {
-		if err := resp.Body.Close(); err != nil {
+		if err = resp.Body.Close(); err != nil {
 			b.logger.Error().Err(err).Msg("failed to close response body")
 		}
 	}()

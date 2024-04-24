@@ -1,3 +1,17 @@
+########################################################################################
+# Environment Checks
+########################################################################################
+
+CHECK_ENV:=$(shell ./scripts/check-env.sh)
+ifneq ($(CHECK_ENV),)
+$(error Check environment dependencies.)
+endif
+
+########################################################################################
+# Config
+########################################################################################
+
+
 .PHONY: build test tools export healthcheck run-mocknet build-mocknet stop-mocknet ps-mocknet reset-mocknet logs-mocknet openapi
 
 # compiler flags
@@ -98,6 +112,7 @@ lint-ci:
 	@./scripts/lint.sh
 	@go run tools/analyze/main.go ./common/... ./constants/... ./x/...
 	@./scripts/trunk check --all --no-progress --monitor=false
+	@./scripts/lint-versions.bash
 
 clean:
 	rm -rf ~/.maya*

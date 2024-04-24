@@ -532,14 +532,16 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		isChainTradingPaused := isChainTradingHalted(ctx, mgr, chain)
 		isChainLpPaused := isLPPaused(ctx, chain, mgr)
 
-		vaultAddress, err := vault.PubKey.GetAddress(chain)
+		var vaultAddress common.Address
+		vaultAddress, err = vault.PubKey.GetAddress(chain)
 		if err != nil {
 			ctx.Logger().Error("fail to get address for chain", "error", err)
 			return nil, fmt.Errorf("fail to get address for chain: %w", err)
 		}
 		cc := vault.GetContract(chain)
 		gasRate := mgr.GasMgr().GetGasRate(ctx, chain)
-		networkFeeInfo, err := mgr.GasMgr().GetNetworkFee(ctx, chain)
+		var networkFeeInfo NetworkFee
+		networkFeeInfo, err = mgr.GasMgr().GetNetworkFee(ctx, chain)
 		if err != nil {
 			ctx.Logger().Error("fail to get network fee info", "error", err)
 			return nil, fmt.Errorf("fail to get network fee info: %w", err)
@@ -628,11 +630,13 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
 	if nodeAcc.Status == NodeActive && !nodeAccBond.IsZero() {
-		network, err := mgr.Keeper().GetNetwork(ctx)
+		var network Network
+		network, err = mgr.Keeper().GetNetwork(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get network: %w", err)
 		}
-		vaults, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+		var vaults Vaults
+		vaults, err = mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get active vaults: %w", err)
 		}
@@ -649,7 +653,8 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		// (Nodes .cxmy and .uy3a .)
 		lastChurnHeight := vaults[0].BlockHeight
 
-		reward, err := getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune)
+		var reward cosmos.Uint
+		reward, err = getNodeCurrentRewards(ctx, mgr, nodeAcc, lastChurnHeight, network.BondRewardRune)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
@@ -751,7 +756,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	result := make([]QueryNodeAccount, len(nodeAccounts))
 	for i, na := range nodeAccounts {
 
-		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		var naBond cosmos.Uint
+		naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
 		}
@@ -760,7 +766,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			// ignore the node , it left and also has very little bond
 			continue
 		}
-		slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, na.NodeAddress)
+		var slashPts int64
+		slashPts, err = mgr.Keeper().GetNodeAccountSlashPoints(ctx, na.NodeAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get node slash points: %w", err)
 		}
@@ -769,7 +776,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		result[i].PeerID = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
 		result[i].SlashPoints = slashPts
 		if na.Status == NodeActive {
-			reward, err := getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
+			var reward cosmos.Uint
+			reward, err = getNodeCurrentRewards(ctx, mgr, na, lastChurnHeight, network.BondRewardRune)
 			if err != nil {
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 			}
@@ -777,12 +785,14 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			result[i].Reward = reward
 		}
 
-		jail, err := mgr.Keeper().GetNodeAccountJail(ctx, na.NodeAddress)
+		var jail Jail
+		jail, err = mgr.Keeper().GetNodeAccountJail(ctx, na.NodeAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get node jail: %w", err)
 		}
 		result[i].Jail = jail
-		chainHeights, err := mgr.Keeper().GetLastObserveHeight(ctx, na.NodeAddress)
+		var chainHeights map[common.Chain]int64
+		chainHeights, err = mgr.Keeper().GetLastObserveHeight(ctx, na.NodeAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get last observe chain height: %w", err)
 		}
@@ -795,7 +805,8 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			})
 		}
 
-		preflightCheckResult, err := getNodePreflightResult(ctx, mgr, na)
+		var preflightCheckResult QueryNodeAccountPreflightCheck
+		preflightCheckResult, err = getNodePreflightResult(ctx, mgr, na)
 		if err != nil {
 			ctx.Logger().Error("fail to get node preflight result", "error", err)
 		} else {
@@ -1136,7 +1147,8 @@ func queryKeygen(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, req
 	}
 
 	if len(path) > 1 {
-		pk, err := common.NewPubKey(path[1])
+		var pk common.PubKey
+		pk, err = common.NewPubKey(path[1])
 		if err != nil {
 			ctx.Logger().Error("fail to parse pubkey", "error", err)
 			return nil, fmt.Errorf("fail to parse pubkey: %w", err)
@@ -1288,7 +1300,8 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		value, err := mgr.Keeper().GetTxOutValue(ctx, height)
+		var value cosmos.Uint
+		value, err = mgr.Keeper().GetTxOutValue(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -1501,7 +1514,7 @@ func queryMimirNodesValues(ctx cosmos.Context, path []string, req abci.RequestQu
 	defer iter.Close()
 	for ; iter.Valid(); iter.Next() {
 		mimirs := NodeMimirs{}
-		if err := mgr.Keeper().Cdc().Unmarshal(iter.Value(), &mimirs); err != nil {
+		if err = mgr.Keeper().Cdc().Unmarshal(iter.Value(), &mimirs); err != nil {
 			ctx.Logger().Error("fail to unmarshal node mimir value", "error", err)
 			return nil, fmt.Errorf("fail to unmarshal node mimir value: %w", err)
 		}
@@ -1531,7 +1544,7 @@ func queryMimirNodeValues(ctx cosmos.Context, path []string, req abci.RequestQue
 	defer iter.Close()
 	for ; iter.Valid(); iter.Next() {
 		mimirs := NodeMimirs{}
-		if err := mgr.Keeper().Cdc().Unmarshal(iter.Value(), &mimirs); err != nil {
+		if err = mgr.Keeper().Cdc().Unmarshal(iter.Value(), &mimirs); err != nil {
 			ctx.Logger().Error("fail to unmarshal node mimir value", "error", err)
 			return nil, fmt.Errorf("fail to unmarshal node mimir value: %w", err)
 		}
@@ -1582,7 +1595,8 @@ func queryScheduledOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		maxTxOutOffset = constAccessor.GetInt64Value(constants.MaxTxOutOffset)
 	}
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+17280; height++ {
-		txOut, err := mgr.Keeper().GetTxOut(ctx, height)
+		var txOut *TxOut
+		txOut, err = mgr.Keeper().GetTxOut(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -1667,7 +1681,8 @@ func queryTssMetric(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 	var keygenMetrics []*types.TssKeygenMetric
 	for _, pkey := range pubKeys {
-		m, err := mgr.Keeper().GetTssKeygenMetric(ctx, pkey)
+		var m *types.TssKeygenMetric
+		m, err = mgr.Keeper().GetTssKeygenMetric(ctx, pkey)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get tss keygen metric for pubkey(%s):%w", pkey, err)
 		}

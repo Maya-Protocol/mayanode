@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 
 	"github.com/blang/semver"
 )
@@ -346,7 +347,8 @@ func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain c
 	}
 
 	if keeper.MAYANameExists(ctx, parts[0]) {
-		mayaname, err := keeper.GetMAYAName(ctx, parts[0])
+		var mayaname types.MAYAName
+		mayaname, err = keeper.GetMAYAName(ctx, parts[0])
 		if err != nil {
 			return common.NoAddress, err
 		}

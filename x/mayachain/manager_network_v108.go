@@ -185,7 +185,8 @@ func (vm *NetworkMgrV108) EndBlock(ctx cosmos.Context, mgr Manager) error {
 				gasAsset := coin.Asset.GetChain().GetGasAsset()
 				if coin.Asset.Equals(gasAsset) {
 					gasMgr := mgr.GasMgr()
-					gas, err := gasMgr.GetMaxGas(ctx, coin.Asset.GetChain())
+					var gas common.Coin
+					gas, err = gasMgr.GetMaxGas(ctx, coin.Asset.GetChain())
 					if err != nil {
 						ctx.Logger().Error("fail to get max gas: %w", err)
 						return err
@@ -206,22 +207,23 @@ func (vm *NetworkMgrV108) EndBlock(ctx cosmos.Context, mgr Manager) error {
 							coin,
 						})
 						// use reserve to subsidise the pool for the lost
-						p, err := vm.k.GetPool(ctx, coin.Asset)
+						var p Pool
+						p, err = vm.k.GetPool(ctx, coin.Asset)
 						if err != nil {
 							return fmt.Errorf("fail to get pool for asset %s, err:%w", coin.Asset, err)
 						}
 						runeAmt := p.AssetValueInRune(coin.Amount)
 						if !runeAmt.IsZero() {
-							if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), runeAmt))); err != nil {
+							if err = vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(common.NewCoin(common.BaseAsset(), runeAmt))); err != nil {
 								return fmt.Errorf("fail to transfer RUNE from reserve to asgard,err:%w", err)
 							}
 						}
 						p.BalanceCacao = p.BalanceCacao.Add(runeAmt)
 						p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
-						if err := vm.k.SetPool(ctx, p); err != nil {
+						if err = vm.k.SetPool(ctx, p); err != nil {
 							return fmt.Errorf("fail to save pool: %w", err)
 						}
-						if err := vm.k.SetVault(ctx, vault); err != nil {
+						if err = vm.k.SetVault(ctx, vault); err != nil {
 							return fmt.Errorf("fail to save vault: %w", err)
 						}
 						emitPoolBalanceChangedEvent(ctx,
@@ -328,20 +330,20 @@ func (vm *NetworkMgrV108) paySaverYield(ctx cosmos.Context, asset common.Asset, 
 
 	// Mint the corresponding amount of synths
 	coin := common.NewCoin(saver.Asset.GetSyntheticAsset(), earnings)
-	if err := vm.k.MintToModule(ctx, ModuleName, coin); err != nil {
+	if err = vm.k.MintToModule(ctx, ModuleName, coin); err != nil {
 		ctx.Logger().Error("fail to mint synth rewards", "error", err)
 		return err
 	}
 
 	// send synths to asgard module
-	if err := vm.k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)); err != nil {
+	if err = vm.k.SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)); err != nil {
 		ctx.Logger().Error("fail to move module synths", "error", err)
 		return err
 	}
 
 	// update synthetic saver state with new synths
 	saver.BalanceAsset = saver.BalanceAsset.Add(earnings)
-	if err := vm.k.SetPool(ctx, saver); err != nil {
+	if err = vm.k.SetPool(ctx, saver); err != nil {
 		ctx.Logger().Error("fail to save saver", "saver", saver.Asset, "error", err)
 		return err
 	}
@@ -534,7 +536,7 @@ func (vm *NetworkMgrV108) addPOLLiquidity(
 	_, err := handler(ctx, msg)
 	if err != nil {
 		// revert the rune back to the reserve
-		if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ReserveName, coins); err != nil {
+		if err = mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ReserveName, coins); err != nil {
 			return err
 		}
 	}
@@ -759,7 +761,7 @@ func (vm *NetworkMgrV108) manageChains(ctx cosmos.Context, mgr Manager) error {
 }
 
 // findChainsToRetire - evaluates the chains associated with active asgard
-// vaults vs retiring asgard vaults to detemine if any chains need to be
+// vaults vs retiring asgard vaults to determine if any chains need to be
 // ragnarok'ed
 func (vm *NetworkMgrV108) findChainsToRetire(ctx cosmos.Context) (common.Chains, error) {
 	chains := make(common.Chains, 0)
@@ -1033,7 +1035,7 @@ func (vm *NetworkMgrV108) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	// Move Rune from the Reserve to the Bond
 	coin := common.NewCoin(common.BaseNative, bondReward)
 	if !bondReward.IsZero() && reserveBalance.GTE(bondReward) {
-		if err := vm.k.SendFromModuleToModule(ctx, ReserveName, BondName, common.NewCoins(coin)); err != nil {
+		if err = vm.k.SendFromModuleToModule(ctx, ReserveName, BondName, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from reserve to bond", "error", err)
 			return fmt.Errorf("fail to transfer funds from reserve to bond: %w", err)
 		}
@@ -1044,14 +1046,14 @@ func (vm *NetworkMgrV108) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	coin = common.NewCoin(common.BaseNative, tenPercentLiquidityFees)
 	reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
 	if !tenPercentLiquidityFees.IsZero() && reserveBalance.GTE(tenPercentLiquidityFees) {
-		if err := vm.k.SendFromModuleToModule(ctx, ReserveName, MayaFund, common.NewCoins(coin)); err != nil {
+		if err = vm.k.SendFromModuleToModule(ctx, ReserveName, MayaFund, common.NewCoins(coin)); err != nil {
 			ctx.Logger().Error("fail to transfer funds from reserve to maya_fund", "error", err)
 			return fmt.Errorf("fail to transfer funds from reserve to maya_fund: %w", err)
 		}
 	}
 
 	rewardEvt := NewEventRewards(bondReward, evtPools)
-	if err := eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
+	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}
 	i, err := getTotalActiveNodeWithBond(ctx, vm.k)
@@ -1296,7 +1298,7 @@ func (vm *NetworkMgrV108) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 		}
 
 		// redeem all synth asset from the pool , and send RUNE to reserve
-		if err := vm.redeemSynthAssetToReserve(ctx, p); err != nil {
+		if err = vm.redeemSynthAssetToReserve(ctx, p); err != nil {
 			ctx.Logger().Error("fail to redeem synth to reserve, continue to ragnarok", "error", err)
 		}
 		// set it to current block height
@@ -1308,11 +1310,11 @@ func (vm *NetworkMgrV108) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 	// set the pool status to stage , thus the network will not send asset to yggdrasil vault
 	if p.Status != PoolStaged {
 		p.Status = PoolStaged
-		if err := vm.k.SetPool(ctx, p); err != nil {
+		if err = vm.k.SetPool(ctx, p); err != nil {
 			return fmt.Errorf("fail to set pool to stage,err: %w", err)
 		}
 		poolEvent := NewEventPool(p.Asset, PoolStaged)
-		if err := mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
+		if err = mgr.EventMgr().EmitEvent(ctx, poolEvent); err != nil {
 			ctx.Logger().Error("fail to emit pool event", "error", err)
 		}
 

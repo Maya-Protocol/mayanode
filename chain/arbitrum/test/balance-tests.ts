@@ -22,7 +22,7 @@ describe("ArbAggregator", function () {
     sushiSwap = new ethers.Contract(
       sushiSwapRouter,
       sushiSwapRouterAbi,
-      accounts[0]
+      accounts[0],
     );
     usdtToken = new ethers.Contract(USDT_ADDRESS, ERC20.abi, accounts[0]);
   });

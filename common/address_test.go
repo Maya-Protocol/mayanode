@@ -305,7 +305,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
-	// segwit mainnet p2wpkh v0
+	// segwithmainnet p2wpkh v0
 	addr, err = NewAddress("BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -320,7 +320,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
-	// segwit mainnet p2wsh v0
+	// segwithmainnet p2wsh v0
 	addr, err = NewAddress("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -335,7 +335,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
-	// segwit testnet p2wpkh v0
+	// segwithtestnet p2wpkh v0
 	addr, err = NewAddress("tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -350,7 +350,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
-	// segwit testnet p2wsh witness v0
+	// segwithtestnet p2wsh witness v0
 	addr, err = NewAddress("tb1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesrxh6hy")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -365,7 +365,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
-	// segwit mainnet witness v1
+	// segwithmainnet witness v1
 	addr, err = NewAddress("bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -380,7 +380,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
-	// segwit mainnet p2tr v1
+	// segwithmainnet p2tr v1
 	addr, err = NewAddress("bc1ppgj0l0jng3s2t54h5tckjxjdv4zkzpcwfdd4u7vhp63dgml96hds9eyvn6")
 	c.Check(err, NotNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)
@@ -395,7 +395,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
-	// segwit mainnet witness v16
+	// segwithmainnet witness v16
 	addr, err = NewAddress("BC1SW50QA3JX3S")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
@@ -423,7 +423,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MockNet)
 
-	// segwit invalid hrp bech32 succeed but IsChain fails
+	// segwithinvalid hrp bech32 succeed but IsChain fails
 	addr, err = NewAddress("tc1qw508d6qejxtdg4y5r3zarvary0c5xw7kg3g4ty")
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)

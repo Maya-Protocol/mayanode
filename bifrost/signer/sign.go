@@ -66,7 +66,6 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 	}
 	var na *ttypes.NodeAccount
 	for i := 0; i < 300; i++ { // wait for 5 min before timing out
-		var err error
 		na, err = mayachainBridge.GetNodeAccount(thorKeys.GetSignerInfo().GetAddress().String())
 		if err != nil {
 			return nil, fmt.Errorf("fail to get node account from thorchain,err:%w", err)
@@ -238,8 +237,8 @@ func (s *Signer) processTransactions() {
 							s.logger.Error().Err(err).Interface("tx", item.TxOutItem).Msg("round 7 signing error")
 							item.Round7Retry = true
 							item.Checkpoint = checkpoint
-							if err := s.storage.Set(item); err != nil {
-								s.logger.Error().Err(err).Msg("fail to update tx out store item with round 7 retry")
+							if storeErr := s.storage.Set(item); storeErr != nil {
+								s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with round 7 retry")
 							}
 						}
 
@@ -312,7 +311,7 @@ func (s *Signer) processKeygen(ch <-chan ttypes.KeygenBlock) {
 				keygenStart := time.Now()
 				pubKey, blame, err := s.tssKeygen.GenerateNewKey(keygenBlock.Height, keygenReq.GetMembers())
 				if !blame.IsEmpty() {
-					err := fmt.Errorf("reason: %s, nodes %+v", blame.FailReason, blame.BlameNodes)
+					err = fmt.Errorf("reason: %s, nodes %+v", blame.FailReason, blame.BlameNodes)
 					s.logger.Error().Err(err).Msg("Blame")
 				}
 				keygenTime := time.Since(keygenStart).Milliseconds()
@@ -331,7 +330,7 @@ func (s *Signer) processKeygen(ch <-chan ttypes.KeygenBlock) {
 					s.pubkeyMgr.AddPubKey(pk, false)
 				}
 
-				if err := s.sendKeygenToThorchain(keygenBlock.Height, pubKey.Secp256k1, blame, keygenReq.GetMembers(), keygenReq.Type, keygenTime); err != nil {
+				if err = s.sendKeygenToThorchain(keygenBlock.Height, pubKey.Secp256k1, blame, keygenReq.GetMembers(), keygenReq.Type, keygenTime); err != nil {
 					s.errCounter.WithLabelValues("fail_to_broadcast_keygen", "").Inc()
 					s.logger.Error().Err(err).Msg("fail to broadcast keygen")
 				}
@@ -358,7 +357,8 @@ func (s *Signer) sendKeygenToThorchain(height int64, poolPk common.PubKey, blame
 	}
 	strHeight := strconv.FormatInt(height, 10)
 
-	txID, err := s.mayachainBridge.Broadcast(keygenMsg)
+	var txID common.TxID
+	txID, err = s.mayachainBridge.Broadcast(keygenMsg)
 	if err != nil {
 		s.errCounter.WithLabelValues("fail_to_send_to_thorchain", strHeight).Inc()
 		return fmt.Errorf("fail to send the tx to thorchain: %w", err)
@@ -385,7 +385,8 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, error) {
 		s.logger.Error().Err(err).Msgf("fail to get block height")
 		return nil, err
 	}
-	signingTransactionPeriod, err := s.constantsProvider.GetInt64Value(blockHeight, constants.SigningTransactionPeriod)
+	var signingTransactionPeriod int64
+	signingTransactionPeriod, err = s.constantsProvider.GetInt64Value(blockHeight, constants.SigningTransactionPeriod)
 	s.logger.Debug().Msgf("signing transaction period:%d", signingTransactionPeriod)
 	if err != nil {
 		s.logger.Error().Err(err).Msgf("fail to get constant value for(%s)", constants.SigningTransactionPeriod)
@@ -403,7 +404,8 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, error) {
 		s.logger.Error().Msgf("tx was created at block height(%d), now it is (%d), it is older than (%d) blocks , skip it ", height, blockHeight, signingTransactionPeriod)
 		return nil, nil
 	}
-	chain, err := s.getChain(tx.Chain)
+	var chain chainclients.ChainClient
+	chain, err = s.getChain(tx.Chain)
 	if err != nil {
 		s.logger.Error().Err(err).Msgf("not supported %s", tx.Chain.String())
 		return nil, err
@@ -505,14 +507,15 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, error) {
 		s.logger.Warn().Msgf("signed transaction is empty")
 		return nil, nil
 	}
-	hash, err := chain.BroadcastTx(tx, signedTx)
+	var hash string
+	hash, err = chain.BroadcastTx(tx, signedTx)
 	if err != nil {
 		s.logger.Error().Err(err).Str("memo", tx.Memo).Msg("fail to broadcast tx to chain")
 
 		// store the signed tx for the next retry
 		item.SignedTx = signedTx
-		if err := s.storage.Set(item); err != nil {
-			s.logger.Error().Err(err).Msg("fail to update tx out store item with signed tx")
+		if storeErr := s.storage.Set(item); storeErr != nil {
+			s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with signed tx")
 		}
 
 		return nil, err
@@ -539,7 +542,8 @@ func (s *Signer) handleYggReturn(height int64, tx types.TxOutItem) (types.TxOutI
 	}
 	// it is important to set the memo field to `yggdrasil-` , thus chain client can use it to decide leave some gas coin behind to pay the fees
 	tx.Memo = mayachain.NewYggdrasilReturn(height).String()
-	acct, err := chain.GetAccount(tx.VaultPubKey, nil)
+	var acct common.Account
+	acct, err = chain.GetAccount(tx.VaultPubKey, nil)
 	if err != nil {
 		return tx, fmt.Errorf("fail to get chain account info: %w", err)
 	}

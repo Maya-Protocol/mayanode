@@ -242,7 +242,8 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 	totalAmt := float64(0)
 	individualAmounts := make(map[string]int64, len(txes))
 	for _, item := range txes {
-		txID, err := chainhash.NewHashFromStr(item.TxID)
+		var txID *chainhash.Hash
+		txID, err = chainhash.NewHashFromStr(item.TxID)
 		if err != nil {
 			return nil, nil, fmt.Errorf("fail to parse txID(%s): %w", item.TxID, err)
 		}
@@ -251,7 +252,8 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		sourceTxIn := wire.NewTxIn(outputPoint, nil, nil)
 		redeemTx.AddTxIn(sourceTxIn)
 		totalAmt += item.Amount
-		amt, err := dogutil.NewAmount(item.Amount)
+		var amt dogutil.Amount
+		amt, err = dogutil.NewAmount(item.Amount)
 		if err != nil {
 			return nil, nil, fmt.Errorf("fail to parse amount(%f): %w", item.Amount, err)
 		}
@@ -403,10 +405,10 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []b
 	checkpoint := utxo.SignCheckpoint{}
 	redeemTx := &wire.MsgTx{}
 	if tx.Checkpoint != nil {
-		if err := json.Unmarshal(tx.Checkpoint, &checkpoint); err != nil {
+		if err = json.Unmarshal(tx.Checkpoint, &checkpoint); err != nil {
 			return nil, nil, fmt.Errorf("fail to unmarshal checkpoint: %w", err)
 		}
-		if err := redeemTx.Deserialize(bytes.NewReader(checkpoint.UnsignedTx)); err != nil {
+		if err = redeemTx.Deserialize(bytes.NewReader(checkpoint.UnsignedTx)); err != nil {
 			return nil, nil, fmt.Errorf("fail to deserialize tx: %w", err)
 		}
 	} else {
@@ -438,7 +440,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, thorchainHeight int64) ([]byte, []b
 		wg.Add(1)
 		go func(i int, amount int64) {
 			defer wg.Done()
-			if err := c.signUTXO(redeemTx, tx, amount, sourceScript, i, thorchainHeight); err != nil {
+			if err = c.signUTXO(redeemTx, tx, amount, sourceScript, i, thorchainHeight); err != nil {
 				if nil == utxoErr {
 					utxoErr = err
 				} else {
@@ -475,7 +477,8 @@ func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int6
 			}
 
 			// key sign error forward the keysign blame to thorchain
-			txID, err := c.bridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
+			var txID common.TxID
+			txID, err = c.bridge.PostKeysignFailure(keysignError.Blame, thorchainHeight, tx.Memo, tx.Coins, tx.VaultPubKey)
 			if err != nil {
 				c.logger.Error().Err(err).Msg("fail to post keysign failure to thorchain")
 				return fmt.Errorf("fail to post keysign failure to BASEChain: %w", err)
@@ -522,7 +525,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		bm = utxo.NewBlockMeta("", height, "")
 	}
 	defer func() {
-		if err := c.temporalStorage.SaveBlockMeta(height, bm); err != nil {
+		if err = c.temporalStorage.SaveBlockMeta(height, bm); err != nil {
 			c.logger.Err(err).Msg("fail to save block metadata")
 		}
 	}()
@@ -536,7 +539,7 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 			// this means the tx had been broadcast to chain, it must be another signer finished quicker then us
 			// save tx id to block meta in case we need to errata later
 			c.logger.Info().Str("hash", redeemTx.TxHash().String()).Msg("broadcast to DOGE chain by another node")
-			if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), redeemTx.TxHash().String()); err != nil {
+			if err = c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), redeemTx.TxHash().String()); err != nil {
 				c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 			}
 

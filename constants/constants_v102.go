@@ -11,7 +11,7 @@ func NewConstantValue102() *ConstantVals {
 			PoolCycle:                          43200,               // Make a pool available every 3 days
 			StagedPoolCost:                     1000_00000000,       // amount of cacao to take from a staged pool on every pool cycle
 			KillSwitchStart:                    0,                   // block height to start the kill switch of BEP2/ERC20 old CACAO
-			KillSwitchDuration:                 0,                   // number of blocks until swith no longer works
+			KillSwitchDuration:                 0,                   // number of blocks until switch no longer works
 			MinCacaoPoolDepth:                  1000_000_00000000,   // minimum cacao pool depth to be an available pool
 			MaxAvailablePools:                  100,                 // maximum number of available pools
 			MinimumNodesForYggdrasil:           6,                   // No yggdrasil pools if THORNode have less than 6 active nodes

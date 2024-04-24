@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -79,24 +78,24 @@ func (s *ObserverSuite) NewMockBinanceInstance(c *C, jsonData string) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		c.Logf("requestUri:%s", req.RequestURI)
 		if strings.EqualFold(req.RequestURI, "/abci_query?path=%22%2Faccount%2Ftbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf%22") { // nolint
-			_, err := rw.Write([]byte(accountInfoWithMemoFlag))
+			_, err = rw.Write([]byte(accountInfoWithMemoFlag))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/abci_query?") {
-			if _, err := rw.Write([]byte(accountInfo)); err != nil {
+			if _, err = rw.Write([]byte(accountInfo)); err != nil {
 				c.Error(err)
 			}
 		} else if strings.HasPrefix(req.RequestURI, "/status") {
-			if _, err := rw.Write([]byte(status)); err != nil {
+			if _, err = rw.Write([]byte(status)); err != nil {
 				c.Error(err)
 			}
 		} else if req.RequestURI == "/abci_info" {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "response": { "data": "BNBChain", "last_block_height": "0", "last_block_app_hash": "pwx4TJjXu3yaF6dNfLQ9F4nwAhjIqmzE8fNa+RXwAzQ=" } } }`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "response": { "data": "BNBChain", "last_block_height": "0", "last_block_app_hash": "pwx4TJjXu3yaF6dNfLQ9F4nwAhjIqmzE8fNa+RXwAzQ=" } } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/block") {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "block": { "header": { "height": "1" } } } }`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "block": { "header": { "height": "1" } } } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/tx_search") {
-			_, err := rw.Write([]byte(jsonData))
+			_, err = rw.Write([]byte(jsonData))
 			c.Assert(err, IsNil)
 		}
 	}))
@@ -140,30 +139,31 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		if strings.HasPrefix(req.RequestURI, "/errata") { // nolint
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "result": { "height": "1", "txhash": "AAAA000000000000000000000000000000000000000000000000000000000000", "logs": [{"success": "true", "log": ""}] } }`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "result": { "height": "1", "txhash": "AAAA000000000000000000000000000000000000000000000000000000000000", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, mayaclient.MimirEndpoint) {
-			buf, err := ioutil.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
+			var buf []byte
+			buf, err = os.ReadFile("../../test/fixtures/endpoints/mimir/mimir.json")
 			c.Assert(err, IsNil)
 			_, err = rw.Write(buf)
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock/BNB") {
-			_, err := rw.Write([]byte(`[{ "chain": "BNB", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
+			_, err = rw.Write([]byte(`[{ "chain": "BNB", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/mayachain/lastblock") {
-			_, err := rw.Write([]byte(`[{ "chain": "BASEChain", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
+			_, err = rw.Write([]byte(`[{ "chain": "BASEChain", "lastobservedin": 0, "lastsignedout": 0, "mayachain": 0 }]`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/auth/accounts/") {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "0", "result": { "value": { "account_number": "0", "sequence": "0" } } } |`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "height": "0", "result": { "value": { "account_number": "0", "sequence": "0" } } } |`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/mayachain/vaults/pubkeys") {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["tmayapub1addwnpepq2jgpsw2lalzuk7sgtmyakj7l6890f5cfpwjyfp8k4y4t7cw2vk8vvgpt43"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2"] } }`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": "", "result": { "asgard": ["tmayapub1addwnpepq2jgpsw2lalzuk7sgtmyakj7l6890f5cfpwjyfp8k4y4t7cw2vk8vvgpt43"], "yggdrasil": ["tmayapub1addwnpepqdqvd4r84lq9m54m5kk9sf4k6kdgavvch723pcgadulxd6ey9u70kujkcf2"] } }`))
 			c.Assert(err, IsNil)
 		} else if strings.HasPrefix(req.RequestURI, "/mayachain/keysign") {
-			_, err := rw.Write([]byte(`{"chains":{}}`))
+			_, err = rw.Write([]byte(`{"chains":{}}`))
 			c.Assert(err, IsNil)
 		} else if strings.HasSuffix(req.RequestURI, "/signers") {
-			_, err := rw.Write([]byte(`[
+			_, err = rw.Write([]byte(`[
   "tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr",
   "tmayapub1addwnpepq2flfr96skc5lkwdv0n5xjsnhmuju20x3zndgu42zd8dtkrud9m2vmzp38f",
   "tmayapub1addwnpepqwhnus6xs4208d4ynm05lv493amz3fexfjfx4vptntedd7k0ajlcu40le0r"
@@ -171,7 +171,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			c.Assert(err, IsNil)
 
 		} else if req.RequestURI == "/mayachain/mayaname/all-good" {
-			_, err := rw.Write([]byte(`{
+			_, err = rw.Write([]byte(`{
 				"name": "all-good",
 				"expire_block_height": 10000,
 				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sffuam7",
@@ -181,10 +181,10 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			}`))
 			c.Assert(err, IsNil)
 		} else if req.RequestURI == "/mayachain/mayaname/unknown" {
-			_, err := rw.Write([]byte(`{"error": "internal"}`))
+			_, err = rw.Write([]byte(`{"error": "internal"}`))
 			c.Assert(err, IsNil)
 		} else if req.RequestURI == "/mayachain/mayaname/bnb-memo" {
-			_, err := rw.Write([]byte(`{
+			_, err = rw.Write([]byte(`{
 				"name": "bnb-memo",
 				"expire_block_height": 10000,
 				"owner": "tmaya1tdfqy34uptx207scymqsy4k5uzfmry5sffuam7",
@@ -195,7 +195,7 @@ func (s *ObserverSuite) SetUpSuite(c *C) {
 			c.Assert(err, IsNil)
 
 		} else if strings.HasPrefix(req.RequestURI, "/") {
-			_, err := rw.Write([]byte(`{ "jsonrpc": "2.0", "id": 0, "result": { "height": "1", "hash": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "logs": [{"success": "true", "log": ""}] } }`))
+			_, err = rw.Write([]byte(`{ "jsonrpc": "2.0", "id": 0, "result": { "height": "1", "hash": "E7FDA9DE4D0AD37D823813CB5BC0D6E69AB0D41BB666B65B965D12D24A3AE83C", "logs": [{"success": "true", "log": ""}] } }`))
 			c.Assert(err, IsNil)
 		} else {
 			c.Errorf("invalid server query: %s", req.RequestURI)
@@ -519,7 +519,7 @@ func (s *ObserverSuite) TestGetSaversMemo(c *C) {
 	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
 	c.Assert(memo, Equals, "")
 
-	// memo should still be empty, amount is at the dust thresold, but you can't withdraw 0 basis points
+	// memo should still be empty, amount is at the dust threshold, but you can't withdraw 0 basis points
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(10_000)))
 	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
 	c.Assert(memo, Equals, "")

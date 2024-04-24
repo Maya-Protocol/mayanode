@@ -6,6 +6,7 @@ import (
 	"net"
 	"sort"
 
+	"github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	abci "github.com/tendermint/tendermint/abci/types"
 
@@ -113,27 +114,29 @@ func (vm *validatorMgrV107) BeginBlock(ctx cosmos.Context, constAccessor constan
 
 		// Mark bad, old, low, and old version validators
 		if minimumNodesForBFT+2 < int64(totalActiveNodes) {
-			redline, err := vm.k.GetMimir(ctx, constants.BadValidatorRedline.String())
+			var redline int64
+			redline, err = vm.k.GetMimir(ctx, constants.BadValidatorRedline.String())
 			if err != nil || redline < 0 {
 				redline = constAccessor.GetInt64Value(constants.BadValidatorRedline)
 			}
-			minSlashPointsForBadValidator, err := vm.k.GetMimir(ctx, constants.MinSlashPointsForBadValidator.String())
+			var minSlashPointsForBadValidator int64
+			minSlashPointsForBadValidator, err = vm.k.GetMimir(ctx, constants.MinSlashPointsForBadValidator.String())
 			if err != nil || minSlashPointsForBadValidator < 0 {
 				minSlashPointsForBadValidator = constAccessor.GetInt64Value(constants.MinSlashPointsForBadValidator)
 			}
-			if err := vm.markBadActor(ctx, minSlashPointsForBadValidator, redline); err != nil {
+			if err = vm.markBadActor(ctx, minSlashPointsForBadValidator, redline); err != nil {
 				return err
 			}
 			if !retryChurn { // Only mark old/low actors on initial churn
-				if err := vm.markOldActor(ctx); err != nil {
+				if err = vm.markOldActor(ctx); err != nil {
 					return err
 				}
-				if err := vm.markLowBondActor(ctx); err != nil {
+				if err = vm.markLowBondActor(ctx); err != nil {
 					return err
 				}
 			}
 			// when the active nodes didn't upgrade , boot them out one at a time
-			if err := vm.markLowVersionValidators(ctx, constAccessor); err != nil {
+			if err = vm.markLowVersionValidators(ctx, constAccessor); err != nil {
 				return err
 			}
 		}
@@ -226,7 +229,7 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 	// when ragnarok is in progress, just process ragnarok
 	if vm.k.RagnarokInProgress(ctx) {
 		// process ragnarok
-		if err := vm.processRagnarok(ctx, mgr); err != nil {
+		if err = vm.processRagnarok(ctx, mgr); err != nil {
 			ctx.Logger().Error("fail to process ragnarok protocol", "error", err)
 		}
 		return nil
@@ -252,13 +255,14 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 		// THORNode don't have enough validators for BFT
 
 		// Check we're not migrating funds
-		retiring, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
+		var retiring Vaults
+		retiring, err = vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
 		if err != nil {
 			ctx.Logger().Error("fail to get retiring vaults", "error", err)
 		}
 
 		if len(retiring) == 0 { // wait until all funds are migrated before starting ragnarok
-			if err := vm.processRagnarok(ctx, mgr); err != nil {
+			if err = vm.processRagnarok(ctx, mgr); err != nil {
 				ctx.Logger().Error("fail to process ragnarok protocol", "error", err)
 			}
 			return nil
@@ -272,7 +276,7 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 
 	// payout all active node accounts their rewards
 	// This including nodes churning out, and takes place before changing the activity status below.
-	if err := vm.ragnarokBondReward(ctx, mgr); err != nil {
+	if err = vm.ragnarokBondReward(ctx, mgr); err != nil {
 		ctx.Logger().Error("fail to pay node bond rewards", "error", err)
 	}
 
@@ -288,10 +292,11 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 		na.RequestedToLeave = false
 
 		vm.k.ResetNodeAccountSlashPoints(ctx, na.NodeAddress)
-		if err := vm.k.SetNodeAccount(ctx, na); err != nil {
+		if err = vm.k.SetNodeAccount(ctx, na); err != nil {
 			ctx.Logger().Error("fail to save node account", "error", err)
 		}
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
+		var pk types.PubKey
+		pk, err = cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to parse consensus public key", "key", na.ValidatorConsPubKey, "error", err)
 			continue
@@ -301,7 +306,8 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 	removedNodeKeys := common.PubKeys{}
 	for _, na := range removedNodes {
 		// retrieve the node from key value store again , as the node might get paid bond, thus the node properties has been changed
-		nodeRemove, err := vm.k.GetNodeAccount(ctx, na.NodeAddress)
+		var nodeRemove NodeAccount
+		nodeRemove, err = vm.k.GetNodeAccount(ctx, na.NodeAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to get node account from key value store", "node address", na.NodeAddress)
 			continue
@@ -321,16 +327,17 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 				cosmos.NewAttribute("Former:", nodeRemove.Status.String()),
 				cosmos.NewAttribute("Current:", status.String())))
 		nodeRemove.UpdateStatus(status, height)
-		if err := vm.k.SetNodeAccount(ctx, nodeRemove); err != nil {
+		if err = vm.k.SetNodeAccount(ctx, nodeRemove); err != nil {
 			ctx.Logger().Error("fail to save node account", "error", err)
 		}
 
 		// return yggdrasil funds
-		if err := vm.RequestYggReturn(ctx, nodeRemove, mgr); err != nil {
+		if err = vm.RequestYggReturn(ctx, nodeRemove, mgr); err != nil {
 			ctx.Logger().Error("fail to request yggdrasil funds return", "error", err)
 		}
 
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, nodeRemove.ValidatorConsPubKey)
+		var pk types.PubKey
+		pk, err = cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, nodeRemove.ValidatorConsPubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to parse consensus public key", "key", nodeRemove.ValidatorConsPubKey, "error", err)
 			continue
@@ -350,7 +357,7 @@ func (vm *validatorMgrV107) EndBlock(ctx cosmos.Context, mgr Manager) []abci.Val
 		}
 
 	}
-	if err := vm.checkContractUpgrade(ctx, mgr, removedNodeKeys); err != nil {
+	if err = vm.checkContractUpgrade(ctx, mgr, removedNodeKeys); err != nil {
 		ctx.Logger().Error("fail to check contract upgrade", "error", err)
 	}
 	// reset all nodes in ready status back to standby status
@@ -503,7 +510,7 @@ func (vm *validatorMgrV107) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 		cosmos.NewUint(uint64(totalActiveBlocks)),
 	)
 
-	if err := vm.k.SetNetwork(ctx, network); err != nil {
+	if err = vm.k.SetNetwork(ctx, network); err != nil {
 		return fmt.Errorf("fail to save network data: %w", err)
 	}
 
@@ -535,16 +542,16 @@ func (vm *validatorMgrV107) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 
 	for i := 0; i < len(bpBonds); i++ {
 		// calculate the bond reward for each bond provider
-		reward := common.GetSafeShare(bpBonds[i], nodeBond, reward)
-		bp.Providers[i].Reward = &reward
+		rewardShare := common.GetSafeShare(bpBonds[i], nodeBond, reward)
+		bp.Providers[i].Reward = &rewardShare
 	}
 
 	// Set node account and bond providers, then emit BondReward event (for the full pre-payout reward)
-	if err := vm.k.SetNodeAccount(ctx, na); err != nil {
+	if err = vm.k.SetNodeAccount(ctx, na); err != nil {
 		return fmt.Errorf("fail to save node account: %w", err)
 	}
 
-	if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+	if err = mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to set bond providers(%s)", na.NodeAddress))
 	}
 
@@ -624,11 +631,11 @@ func (vm *validatorMgrV107) processRagnarok(ctx cosmos.Context, mgr Manager) err
 
 		// request all yggdrasil pool to return the fund
 		// when THORNode observe the node return fund successfully, the node's bound will be refund.
-		if err := vm.recallYggFunds(ctx, mgr); err != nil {
+		if err = vm.recallYggFunds(ctx, mgr); err != nil {
 			return fmt.Errorf("fail to execute ragnarok protocol step 1: %w", err)
 		}
 
-		if err := vm.ragnarokBondReward(ctx, mgr); err != nil {
+		if err = vm.ragnarokBondReward(ctx, mgr); err != nil {
 			return fmt.Errorf("when ragnarok triggered ,fail to give all active node bond reward %w", err)
 		}
 		return nil
@@ -644,7 +651,7 @@ func (vm *validatorMgrV107) processRagnarok(ctx cosmos.Context, mgr Manager) err
 		return fmt.Errorf("fail to get ragnarok position: %w", err)
 	}
 	if !position.IsEmpty() {
-		if err := vm.ragnarokPools(ctx, nth, mgr); err != nil {
+		if err = vm.ragnarokPools(ctx, nth, mgr); err != nil {
 			ctx.Logger().Error("fail to ragnarok pools", "error", err)
 		}
 		return nil
@@ -656,7 +663,8 @@ func (vm *validatorMgrV107) processRagnarok(ctx cosmos.Context, mgr Manager) err
 		return fmt.Errorf("fail to get ragnarok pending: %w", err)
 	}
 	if pending > 0 {
-		txOutQueue, err := vm.getPendingTxOut(ctx, mgr.GetConstants())
+		var txOutQueue int64
+		txOutQueue, err = vm.getPendingTxOut(ctx, mgr.GetConstants())
 		if err != nil {
 			ctx.Logger().Error("fail to get pending tx out item", "error", err)
 			return nil
@@ -678,7 +686,7 @@ func (vm *validatorMgrV107) processRagnarok(ctx cosmos.Context, mgr Manager) err
 
 	// refund bonders and liquidity providers. This is last to ensure there is likely gas for the
 	// returning bond and reserve
-	if err := vm.ragnarokPools(ctx, nth, mgr); err != nil {
+	if err = vm.ragnarokPools(ctx, nth, mgr); err != nil {
 		ctx.Logger().Error("fail to ragnarok pools", "error", err)
 	}
 	if err != nil {
@@ -739,7 +747,9 @@ func (vm *validatorMgrV107) ragnarokBondReward(ctx cosmos.Context, mgr Manager) 
 
 	nodesBondInfo := make([]NodeBondInfo, 0)
 	for i := 0; i < len(active); i++ {
-		liquidityBond, bpBonds, err := vm.k.CalcNodeBondProvidersLiquidityBond(ctx, active[i])
+		var liquidityBond cosmos.Uint
+		var bpBonds []cosmos.Uint
+		liquidityBond, bpBonds, err = vm.k.CalcNodeBondProvidersLiquidityBond(ctx, active[i])
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get node liquidity bond(%s)", active[i].BondAddress))
 		}
@@ -790,12 +800,12 @@ func (vm *validatorMgrV107) ragnarokPools(ctx cosmos.Context, nth int64, mgr Man
 	for _, pool := range pools {
 		if pool.Status != PoolStaged {
 			poolEvent := NewEventPool(pool.Asset, PoolStaged)
-			if err := vm.eventMgr.EmitEvent(ctx, poolEvent); err != nil {
+			if err = vm.eventMgr.EmitEvent(ctx, poolEvent); err != nil {
 				ctx.Logger().Error("fail to emit pool event", "error", err)
 			}
 
 			pool.Status = PoolStaged
-			if err := vm.k.SetPool(ctx, pool); err != nil {
+			if err = vm.k.SetPool(ctx, pool); err != nil {
 				return fmt.Errorf("fail to set pool %s to Stage status: %w", pool.Asset, err)
 			}
 		}
@@ -844,7 +854,7 @@ Pool:
 			if j == position.Number {
 				position.Number++
 				var lp LiquidityProvider
-				if err := vm.k.Cdc().Unmarshal(iterator.Value(), &lp); err != nil {
+				if err = vm.k.Cdc().Unmarshal(iterator.Value(), &lp); err != nil {
 					ctx.Logger().Error("fail to unmarshal liquidity provider", "error", err)
 					continue
 				}
@@ -1440,7 +1450,8 @@ func (vm *validatorMgrV107) NodeAccountPreflightCheck(ctx cosmos.Context, na Nod
 	if len(VALIDATORS) > 0 {
 		found := false
 		for _, val := range VALIDATORS {
-			acc, err := cosmos.AccAddressFromBech32(val)
+			var acc cosmos.AccAddress
+			acc, err = cosmos.AccAddressFromBech32(val)
 			if err != nil {
 				continue
 			}
@@ -1501,12 +1512,13 @@ func (vm *validatorMgrV107) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 
 	// sort by bond size, descending
 	sort.SliceStable(ready, func(i, j int) bool {
-		iBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[i])
+		var iBond, jBond cosmos.Uint
+		iBond, err = vm.k.CalcNodeLiquidityBond(ctx, ready[i])
 		if err != nil {
 			return false
 		}
 
-		jBond, err := vm.k.CalcNodeLiquidityBond(ctx, ready[j])
+		jBond, err = vm.k.CalcNodeLiquidityBond(ctx, ready[j])
 		if err != nil {
 			return false
 		}
@@ -1527,7 +1539,8 @@ func (vm *validatorMgrV107) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 		if item.LeaveScore == 0 {
 			continue
 		}
-		slashPts, err := vm.k.GetNodeAccountSlashPoints(ctx, item.NodeAddress)
+		var slashPts int64
+		slashPts, err = vm.k.GetNodeAccountSlashPoints(ctx, item.NodeAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to get node account slash points", "error", err, "node address", item.NodeAddress.String())
 			continue

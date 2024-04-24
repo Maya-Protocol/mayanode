@@ -133,9 +133,10 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 		}
 	}
 	// price limit can be empty , when it is empty , there is no price protection
+	var amount cosmos.Uint
 	slip := cosmos.ZeroUint()
 	if len(parts) > 3 && len(parts[3]) > 0 {
-		amount, err := cosmos.ParseUint(parts[3])
+		amount, err = cosmos.ParseUint(parts[3])
 		if err != nil {
 			return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[3])
 		}
@@ -151,7 +152,8 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 		if err != nil {
 			return SwapMemo{}, err
 		}
-		pts, err := strconv.ParseUint(parts[5], 10, 64)
+		var pts uint64
+		pts, err = strconv.ParseUint(parts[5], 10, 64)
 		if err != nil {
 			return SwapMemo{}, err
 		}

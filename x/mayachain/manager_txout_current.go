@@ -23,8 +23,8 @@ type TxOutStorageV108 struct {
 	gasManager    GasManager
 }
 
-// newTxOutStorageV108 will create a new instance of TxOutStore.
-func newTxOutStorageV108(keeper keeper.Keeper, constAccessor constants.ConstantValues, eventMgr EventManager, gasManager GasManager) *TxOutStorageV108 {
+// newTxOutStorageVCUR will create a new instance of TxOutStore.
+func newTxOutStorageVCUR(keeper keeper.Keeper, constAccessor constants.ConstantValues, eventMgr EventManager, gasManager GasManager) *TxOutStorageV108 {
 	return &TxOutStorageV108{
 		keeper:        keeper,
 		eventMgr:      eventMgr,
@@ -350,7 +350,8 @@ func (tos *TxOutStorageV108) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			}
 			yggs := make(Vaults, 0)
 			if len(activeNodeAccounts) > 0 {
-				voter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
+				var voter ObservedTxVoter
+				voter, err = tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
 				if err != nil {
 					return nil, cosmos.ZeroUint(), fmt.Errorf("fail to get observed tx voter: %w", err)
 				}
@@ -726,7 +727,7 @@ func (tos *TxOutStorageV108) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 
 	// mint if we're sending from BASEChain module
 	if toi.ModuleName == ModuleName {
-		if err := tos.keeper.MintToModule(ctx, toi.ModuleName, toi.Coin); err != nil {
+		if err = tos.keeper.MintToModule(ctx, toi.ModuleName, toi.Coin); err != nil {
 			return fmt.Errorf("fail to mint coins during txout: %w", err)
 		}
 	}

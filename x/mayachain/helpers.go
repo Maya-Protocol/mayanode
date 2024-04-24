@@ -107,7 +107,8 @@ func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 				ModuleName:  nativeRuneModuleName,
 			}
 
-			success, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
+			var success bool
+			success, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
 			if err != nil {
 				ctx.Logger().Error("fail to prepare outbund tx", "error", err)
 				// concatenate the refund failure to refundReason
@@ -211,7 +212,8 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 			subsidiseRune: cosmos.ZeroUint(),
 		}
 
-		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset)
+		var pool Pool
+		pool, err = mgr.Keeper().GetPool(ctx, coin.Asset)
 		if err != nil {
 			return err
 		}
@@ -229,8 +231,9 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 	reserveBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
 	subsidizeReserveMultiplier := uint64(fetchConfigInt64(ctx, mgr, constants.SubsidizeReserveMultiplier))
 	if reserveBalance.GT(totalBaseStolen.MulUint64(subsidizeReserveMultiplier)) {
+		var pool Pool
 		for _, f := range subsidize {
-			pool, err := mgr.Keeper().GetPool(ctx, f.asset)
+			pool, err = mgr.Keeper().GetPool(ctx, f.asset)
 			if err != nil {
 				ctx.Logger().Error("fail to get pool", "asset", f.asset, "error", err)
 				continue
@@ -242,7 +245,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 			pool.BalanceCacao = pool.BalanceCacao.Add(f.subsidiseRune)
 			pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, f.stolenAsset)
 
-			if err := mgr.Keeper().SetPool(ctx, pool); err != nil {
+			if err = mgr.Keeper().SetPool(ctx, pool); err != nil {
 				ctx.Logger().Error("fail to save pool", "asset", pool.Asset, "error", err)
 				continue
 			}
@@ -252,7 +255,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 			// that the value is stored in there
 			runeToAsgard := common.NewCoin(common.BaseAsset(), f.subsidiseRune)
 			if !runeToAsgard.Amount.IsZero() {
-				if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(runeToAsgard)); err != nil {
+				if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(runeToAsgard)); err != nil {
 					ctx.Logger().Error("fail to send subsidy from bond to asgard", "error", err)
 					return err
 				}
@@ -269,7 +272,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 				},
 			}
 			eventSlash := NewEventSlash(pool.Asset, poolSlashAmt)
-			if err := mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
+			if err = mgr.EventMgr().EmitEvent(ctx, eventSlash); err != nil {
 				ctx.Logger().Error("fail to emit slash event", "error", err)
 			}
 		}
@@ -297,7 +300,8 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 	for _, asset := range liquidityPools {
 		// The POL key for the ETH.ETH pool would be POL-ETH-ETH .
 		key := "POL-" + asset.MimirString()
-		val, err := mgr.Keeper().GetMimir(ctx, key)
+		var val int64
+		val, err = mgr.Keeper().GetMimir(ctx, key)
 		if err != nil {
 			ctx.Logger().Error("fail to manage POL in pool", "pool", asset.String(), "error", err)
 			continue
@@ -414,7 +418,6 @@ func refundBondV109(
 
 	ygg := Vault{}
 	if mgr.Keeper().VaultExists(ctx, nodeAcc.PubKeySet.Secp256k1) {
-		var err error
 		ygg, err = mgr.Keeper().GetVault(ctx, nodeAcc.PubKeySet.Secp256k1)
 		if err != nil {
 			return err
@@ -469,7 +472,8 @@ func refundBondV109(
 
 	if !provider.IsEmpty() && !nodeBond.IsZero() {
 		var totalLPBonded cosmos.Uint
-		lps, err := mgr.Keeper().GetLiquidityProviderByAssets(ctx, assets, common.Address(acc.String()))
+		var lps types.LiquidityProviders
+		lps, err = mgr.Keeper().GetLiquidityProviderByAssets(ctx, assets, common.Address(acc.String()))
 		if err != nil {
 			return ErrInternal(err, fmt.Sprintf("fail to get liquidity provider %s, %s", acc, asset))
 		}
@@ -480,7 +484,8 @@ func refundBondV109(
 				withdrawUnits = lp.GetUnitsBondedToNode(nodeAcc.NodeAddress)
 			}
 
-			withdrawnBondInCacao, err := calcLiquidityInCacao(ctx, mgr, lp.Asset, withdrawUnits)
+			var withdrawnBondInCacao cosmos.Uint
+			withdrawnBondInCacao, err = calcLiquidityInCacao(ctx, mgr, lp.Asset, withdrawUnits)
 			if err != nil {
 				return fmt.Errorf("fail to calc liquidity in CACAO: %w", err)
 			}
@@ -502,7 +507,7 @@ func refundBondV109(
 			fakeTx.FromAddress = nodeAcc.BondAddress
 			fakeTx.ToAddress = common.Address(acc.String())
 			unbondEvent := NewEventBondV105(lp.Asset, withdrawUnits, BondReturned, tx)
-			if err := mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
+			if err = mgr.EventMgr().EmitEvent(ctx, unbondEvent); err != nil {
 				ctx.Logger().Error("fail to emit unbond event", "error", err)
 			}
 		}
@@ -528,25 +533,25 @@ func refundBondV109(
 		// so set the node to disabled status
 		nodeAcc.UpdateStatus(NodeDisabled, ctx.BlockHeight())
 	}
-	if err := mgr.Keeper().SetNodeAccount(ctx, *nodeAcc); err != nil {
+	if err = mgr.Keeper().SetNodeAccount(ctx, *nodeAcc); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("fail to save node account(%s)", nodeAcc), "error", err)
 		return err
 	}
-	if err := mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
+	if err = mgr.Keeper().SetBondProviders(ctx, bp); err != nil {
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
-	if err := subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, yggRune, slashedAmount, mgr); err != nil {
+	if err = subsidizePoolsWithSlashBond(ctx, ygg.Coins, ygg, yggRune, slashedAmount, mgr); err != nil {
 		ctx.Logger().Error("fail to subsidize pools with slash bond", "error", err)
 	}
 	// at this point , all coins in yggdrasil vault has been accounted for , and node already been slashed
 	ygg.SubFunds(ygg.Coins)
-	if err := mgr.Keeper().SetVault(ctx, ygg); err != nil {
+	if err = mgr.Keeper().SetVault(ctx, ygg); err != nil {
 		ctx.Logger().Error("fail to save yggdrasil vault", "error", err)
 		return err
 	}
 
-	if err := mgr.Keeper().DeleteVault(ctx, ygg.PubKey); err != nil {
+	if err = mgr.Keeper().DeleteVault(ctx, ygg.PubKey); err != nil {
 		return err
 	}
 
@@ -576,12 +581,14 @@ func payBondProviderReward(ctx cosmos.Context, mgr Manager, provider BondProvide
 		return ErrInternal(err, fmt.Sprintf("fail to save bond providers(%s)", bp.NodeAddress.String()))
 	}
 
-	toAddress, err := common.NewAddress(provider.BondAddress.String())
+	var toAddress common.Address
+	toAddress, err = common.NewAddress(provider.BondAddress.String())
 	if err != nil {
 		return fmt.Errorf("fail to parse bond address: %w", err)
 	}
 
-	fromAddress, err := mgr.Keeper().GetModuleAddress(BondName)
+	var fromAddress common.Address
+	fromAddress, err = mgr.Keeper().GetModuleAddress(BondName)
 	if err != nil {
 		return fmt.Errorf("fail to get bond module address: %w", err)
 	}
@@ -653,7 +660,8 @@ func polPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 		return total, err
 	}
 
-	pools, err := mgr.Keeper().GetPools(ctx)
+	var pools Pools
+	pools, err = mgr.Keeper().GetPools(ctx)
 	if err != nil {
 		return total, err
 	}
@@ -666,7 +674,8 @@ func polPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 		}
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
-		lp, err := mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, polAddress)
+		var lp LiquidityProvider
+		lp, err = mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, polAddress)
 		if err != nil {
 			return total, err
 		}
@@ -725,7 +734,7 @@ func addGasFeesV108(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 
 		vault.SubFunds(gasFee.ToCoins())
 
-		if err := mgr.Keeper().SetVault(ctx, vault); err != nil {
+		if err = mgr.Keeper().SetVault(ctx, vault); err != nil {
 			return err
 		}
 	}
@@ -762,7 +771,8 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 		return false
 	}
 
-	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
+	var liquidityAuction int64
+	liquidityAuction, err = mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
 	if liquidityAuction < 1 || err != nil {
 		return false
 	}
@@ -957,7 +967,8 @@ func isSynthMintPaused108(ctx cosmos.Context, mgr Manager, targetAsset common.As
 	}
 
 	synthSupply := mgr.Keeper().GetTotalSupply(ctx, targetAsset.GetSyntheticAsset())
-	pool, err := mgr.Keeper().GetPool(ctx, targetAsset.GetLayer1Asset())
+	var pool Pool
+	pool, err = mgr.Keeper().GetPool(ctx, targetAsset.GetLayer1Asset())
 	if err != nil {
 		return ErrInternal(err, "fail to get pool")
 	}
@@ -990,7 +1001,8 @@ func isLPPausedV1(ctx cosmos.Context, chain common.Chain, mgr Manager) bool {
 		return true
 	}
 
-	pauseLP, err := mgr.Keeper().GetMimir(ctx, fmt.Sprintf("PauseLP%s", chain))
+	var pauseLP int64
+	pauseLP, err = mgr.Keeper().GetMimir(ctx, fmt.Sprintf("PauseLP%s", chain))
 	if err == nil && pauseLP > 0 && pauseLP < ctx.BlockHeight() {
 		ctx.Logger().Info("chain has paused LP actions", "chain", chain)
 		return true
@@ -1016,7 +1028,8 @@ func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 		if isGlobalTradingHalted(ctx, mgr) || isChainTradingHalted(ctx, mgr, asset.Chain) {
 			continue
 		}
-		pool, err := mgr.Keeper().GetPool(ctx, asset)
+		var pool Pool
+		pool, err = mgr.Keeper().GetPool(ctx, asset)
 		if err != nil {
 			ctx.Logger().Error("fail to get usd pool", "asset", asset.String(), "error", err)
 			continue
@@ -1088,7 +1101,8 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	telemetry.SetGauge(float32(network.TotalBondUnits.Uint64()), "mayanode", "network", "total_bond_units")
 
 	// emit protocol owned liquidity data
-	pol, err := mgr.Keeper().GetPOL(ctx)
+	var pol ProtocolOwnedLiquidity
+	pol, err = mgr.Keeper().GetPOL(ctx)
 	if err != nil {
 		return err
 	}
@@ -1124,13 +1138,15 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	}
 	for _, node := range nodes {
 		if node.Status == NodeActive {
-			ygg, err := mgr.Keeper().GetVault(ctx, node.PubKeySet.Secp256k1)
+			var ygg Vault
+			ygg, err = mgr.Keeper().GetVault(ctx, node.PubKeySet.Secp256k1)
 			if err != nil {
 				continue
 			}
 			yggs = append(yggs, ygg)
 		}
-		nodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
+		var nodeBond cosmos.Uint
+		nodeBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
 		if err != nil {
 			return fmt.Errorf("fail to calculate node liquidity bond: %w", err)
 		}
@@ -1139,7 +1155,8 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			telem(cosmos.NewUint(nodeBond.Uint64())),
 			[]metrics.Label{telemetry.NewLabel("node_address", node.NodeAddress.String()), telemetry.NewLabel("status", node.Status.String())},
 		)
-		pts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, node.NodeAddress)
+		var pts int64
+		pts, err = mgr.Keeper().GetNodeAccountSlashPoints(ctx, node.NodeAddress)
 		if err != nil {
 			continue
 		}
@@ -1206,7 +1223,8 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			if coin.Asset.IsBase() {
 				totalValue = totalValue.Add(coin.Amount)
 			} else {
-				pool, err := mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+				var pool Pool
+				pool, err = mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
 				if err != nil {
 					continue
 				}
@@ -1287,7 +1305,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	return nil
 }
 
-// get tha total bond of a set of NodeAccounts
+// get the total bond of a set of NodeAccounts
 func getNodeAccountsBond(ctx cosmos.Context, mgr Manager, nas NodeAccounts) []cosmos.Uint {
 	var naBonds []cosmos.Uint
 	for _, na := range nas {
@@ -1451,6 +1469,7 @@ func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) 
 		return ErrInternal(err, "fail to get lps in whitelisted pools")
 	}
 
+	// trunk-ignore(golangci-lint/staticcheck)
 	liquidityProviders.SetNodeAccount(nil)
 	mgr.Keeper().SetLiquidityProviders(ctx, liquidityProviders)
 

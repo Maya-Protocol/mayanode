@@ -316,7 +316,8 @@ func (tos *TxOutStorageV104) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			}
 			yggs := make(Vaults, 0)
 			if len(activeNodeAccounts) > 0 {
-				voter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
+				var voter ObservedTxVoter
+				voter, err = tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
 				if err != nil {
 					return nil, fmt.Errorf("fail to get observed tx voter: %w", err)
 				}
@@ -692,7 +693,7 @@ func (tos *TxOutStorageV104) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 
 	// mint if we're sending from BASEChain module
 	if toi.ModuleName == ModuleName {
-		if err := tos.keeper.MintToModule(ctx, toi.ModuleName, toi.Coin); err != nil {
+		if err = tos.keeper.MintToModule(ctx, toi.ModuleName, toi.Coin); err != nil {
 			return fmt.Errorf("fail to mint coins during txout: %w", err)
 		}
 	}

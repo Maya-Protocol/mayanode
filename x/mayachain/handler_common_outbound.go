@@ -61,7 +61,7 @@ func (h CommonOutboundTxHandler) handleV96(ctx cosmos.Context, tx ObservedTx, in
 		return nil, ErrInternal(err, "fail to get observed tx voter")
 	}
 	if voter.AddOutTx(tx.Tx) {
-		if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventOutbound(inTxID, tx.Tx)); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventOutbound(inTxID, tx.Tx)); err != nil {
 			return nil, ErrInternal(err, "fail to emit outbound event")
 		}
 	}
@@ -91,7 +91,8 @@ func (h CommonOutboundTxHandler) handleV96(ctx cosmos.Context, tx ObservedTx, in
 		}
 
 		// update txOut record with our TxID that sent funds out of the pool
-		txOut, err := h.mgr.Keeper().GetTxOut(ctx, height)
+		var txOut *TxOut
+		txOut, err = h.mgr.Keeper().GetTxOut(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("unable to get txOut record", "error", err)
 			return nil, cosmos.ErrUnknownRequest(err.Error())

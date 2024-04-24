@@ -111,7 +111,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 
 	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
 	if memo.IsOutbound() || memo.IsInternal() {
-		return nil, fmt.Errorf("cannot send inbound an outbound or internal transacion")
+		return nil, fmt.Errorf("cannot send inbound an outbound or internal transaction")
 	}
 
 	// Only calculate percentages if the msg is not bond, otherwise send 100% to Reserve
@@ -245,7 +245,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 		if txIn.Tx.Coins.IsEmpty() {
 			return &cosmos.Result{}, nil
 		}
-		if err := refundTx(ctx, txIn, h.mgr, code, err.Error(), targetModule); err != nil {
+		if err = refundTx(ctx, txIn, h.mgr, code, err.Error(), targetModule); err != nil {
 			return nil, fmt.Errorf("fail to refund tx: %w", err)
 		}
 		return &cosmos.Result{}, nil

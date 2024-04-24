@@ -41,7 +41,7 @@ func (r *RouterUpgradeController) recallYggdrasilFundV94(ctx cosmos.Context, ver
 			continue
 		}
 		networkMgr := r.mgr.NetworkMgr()
-		if err := networkMgr.RecallChainFunds(ctx, chain, r.mgr, common.PubKeys{}); err != nil {
+		if err = networkMgr.RecallChainFunds(ctx, chain, r.mgr, common.PubKeys{}); err != nil {
 			ctx.Logger().Error("fail to recall chain funds", "chain", chain.String(), "error", err)
 			continue
 		}
@@ -133,7 +133,7 @@ func (r *RouterUpgradeController) upgradeContractV94(ctx cosmos.Context, version
 		defer vaultIter.Close()
 		for ; vaultIter.Valid(); vaultIter.Next() {
 			var vault Vault
-			if err := r.mgr.Keeper().Cdc().Unmarshal(vaultIter.Value(), &vault); err != nil {
+			if err = r.mgr.Keeper().Cdc().Unmarshal(vaultIter.Value(), &vault); err != nil {
 				ctx.Logger().Error("fail to unmarshal vault", "error", err)
 				continue
 			}
@@ -146,7 +146,7 @@ func (r *RouterUpgradeController) upgradeContractV94(ctx cosmos.Context, version
 				// update yggdrasil vault to use new router contract
 				vault.UpdateContract(newChainContract)
 			}
-			if err := r.mgr.Keeper().SetVault(ctx, vault); err != nil {
+			if err = r.mgr.Keeper().SetVault(ctx, vault); err != nil {
 				ctx.Logger().Error("fail to save vault", "error", err)
 			}
 

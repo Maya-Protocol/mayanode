@@ -68,16 +68,20 @@ unit-tests:
       #      - coverage*
 
 lint:
-  cache: []
+  variables:
+    CI_DEBUG_TRACE: "true"
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != "mayachain/mayanode"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "stagenet"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "mainnet"
+      when: never
+    - if: $CI == "true"
+      when: on_success
   stage: test
-  except:
-    - schedules
-    - mainnet
-    - stagenet
   before_script:
     - git fetch origin develop
-    - ./scripts/trunk check download
-    - go install mvdan.cc/gofumpt@latest
   script:
     - make lint-ci
 

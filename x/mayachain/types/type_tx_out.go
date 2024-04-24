@@ -90,7 +90,7 @@ func (m TxOutItem) String() string {
 	return sb.String()
 }
 
-// NewTxOut create a new item ot TxOut
+// NewTxOut create a new item to TxOut
 func NewTxOut(height int64) *TxOut {
 	return &TxOut{
 		Height:  height,

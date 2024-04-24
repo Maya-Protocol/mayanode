@@ -67,7 +67,7 @@ func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdr
 		return ErrInternal(err, errMsg)
 	}
 
-	if err := pool.EnsureValidPoolStatus(&msg); err != nil {
+	if err = pool.EnsureValidPoolStatus(&msg); err != nil {
 		return multierror.Append(errInvalidPoolStatus, err)
 	}
 
@@ -87,7 +87,7 @@ func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdr
 
 	// If it's a symmetric LP withdrawing from external chain, match the pair address unless it's ragnarok
 	if !msg.Tx.Chain.Equals(common.BASEChain) && msg.WithdrawAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) && !msg.Tx.ID.Equals(common.BlankTxID) {
-		// asymmetric LP trying symetric withdraw from external chain
+		// asymmetric LP trying symmetric withdraw from external chain
 		if !lp.AssetAddress.Equals(msg.Tx.FromAddress) {
 			return errWithdrawLiquidityMismatchAddr
 		}
@@ -148,7 +148,7 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 			runeHash,
 			assetHash,
 		)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			return nil, multierror.Append(errFailSaveEvent, err)
 		}
 	} else {
@@ -162,7 +162,7 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 			runeAmt,
 			impLossProtection,
 		)
-		if err := h.mgr.EventMgr().EmitEvent(ctx, withdrawEvt); err != nil {
+		if err = h.mgr.EventMgr().EmitEvent(ctx, withdrawEvt); err != nil {
 			return nil, multierror.Append(errFailSaveEvent, err)
 		}
 	}
@@ -189,7 +189,8 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 			toi.GasRate = int64(h.mgr.GasMgr().GetGasRate(ctx, msg.Asset.GetChain()).Uint64())
 		}
 
-		ok, err := h.mgr.TxOutStore().TryAddTxOutItem(ctx, h.mgr, toi, cosmos.ZeroUint())
+		var ok bool
+		ok, err = h.mgr.TxOutStore().TryAddTxOutItem(ctx, h.mgr, toi, cosmos.ZeroUint())
 		if err != nil {
 			return multierror.Append(errFailAddOutboundTx, err)
 		}
@@ -204,11 +205,11 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 		coin := common.NewCoin(msg.Asset, assetAmt)
 		// TODO: this might be an issue for single sided/AVAX->ETH, ETH -> AVAX
 		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.GetChain(), h.mgr.GetVersion()) {
-			if err := h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
+			if err = h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}
 		} else {
-			if err := transfer(coin, lp.AssetAddress); err != nil {
+			if err = transfer(coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}
 		}
@@ -225,7 +226,8 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 		// if the withdrawal comes from a genesis node, send it to the reserve
 		if len(GenesisNodes) > 0 {
 			for _, genesis := range GenesisNodes {
-				address, err := common.NewAddress(genesis)
+				var address common.Address
+				address, err = common.NewAddress(genesis)
 				if err != nil {
 					return nil, err
 				}
@@ -237,19 +239,20 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 			}
 		}
 
-		if err := transfer(coin, lp.CacaoAddress); err != nil {
+		if err = transfer(coin, lp.CacaoAddress); err != nil {
 			return nil, err
 		}
 
 		// if its the POL withdrawing, track rune withdrawn
 		if polAddress.Equals(lp.CacaoAddress) && isPolTriggered {
-			pol, err := h.mgr.Keeper().GetPOL(ctx)
+			var pol ProtocolOwnedLiquidity
+			pol, err = h.mgr.Keeper().GetPOL(ctx)
 			if err != nil {
 				return nil, err
 			}
 			pol.CacaoWithdrawn = pol.CacaoWithdrawn.Add(runeAmt)
 
-			if err := h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
+			if err = h.mgr.Keeper().SetPOL(ctx, pol); err != nil {
 				return nil, err
 			}
 
@@ -265,7 +268,7 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 	// any extra rune in the transaction will be donated to reserve
 	reserveCoin := msg.Tx.Coins.GetCoin(common.BaseAsset())
 	if !reserveCoin.IsEmpty() {
-		if err := h.mgr.Keeper().AddPoolFeeToReserve(ctx, reserveCoin.Amount); err != nil {
+		if err = h.mgr.Keeper().AddPoolFeeToReserve(ctx, reserveCoin.Amount); err != nil {
 			ctx.Logger().Error("fail to add fee to reserve", "error", err)
 			return nil, err
 		}

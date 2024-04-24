@@ -11,12 +11,12 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type OrderBookV94Suite struct{}
+type OrderBookVCURSuite struct{}
 
-var _ = Suite(&OrderBookV94Suite{})
+var _ = Suite(&OrderBookVCURSuite{})
 
-func (s OrderBookV94Suite) TestGetTodoNum(c *C) {
-	book := newOrderBookV1(keeper.KVStoreDummy{})
+func (s OrderBookVCURSuite) TestGetTodoNum(c *C) {
+	book := newOrderBookVCUR(keeper.KVStoreDummy{})
 
 	c.Check(book.getTodoNum(50, 10, 100), Equals, int64(25))     // halves it
 	c.Check(book.getTodoNum(11, 10, 100), Equals, int64(5))      // halves it
@@ -27,7 +27,7 @@ func (s OrderBookV94Suite) TestGetTodoNum(c *C) {
 	c.Check(book.getTodoNum(200, 10, 100), Equals, int64(100))   // does max 100
 }
 
-func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
+func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	_, mgr := setupManagerForTest(c)
 
@@ -42,7 +42,7 @@ func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
 	pool.BalanceAsset = cosmos.NewUint(1000 * common.One)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
-	book := newOrderBookV1(k)
+	book := newOrderBookVCUR(k)
 
 	// check that we sort by liquidity ok
 	msgs := []*MsgSwap{
@@ -251,9 +251,9 @@ func (s OrderBookV94Suite) TestScoreMsgs(c *C) {
 	c.Check(swaps[10].msg.Tx.Coins[0].Asset.Equals(common.BNBAsset), Equals, true)
 }
 
-func (s OrderBookV94Suite) TestFetchQueue(c *C) {
+func (s OrderBookVCURSuite) TestFetchQueue(c *C) {
 	ctx, mgr := setupManagerForTest(c)
-	book := newOrderBookV1(mgr.Keeper())
+	book := newOrderBookVCUR(mgr.Keeper())
 
 	pool := NewPool()
 	pool.Asset = common.BNBAsset
@@ -305,10 +305,10 @@ func (s OrderBookV94Suite) TestFetchQueue(c *C) {
 	c.Check(items, HasLen, 2, Commentf("%d", len(items)))
 }
 
-func (s OrderBookV94Suite) TestgetAssetPairs(c *C) {
+func (s OrderBookVCURSuite) TestgetAssetPairs(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
-	book := newOrderBookV1(k)
+	book := newOrderBookVCUR(k)
 
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
@@ -321,7 +321,7 @@ func (s OrderBookV94Suite) TestgetAssetPairs(c *C) {
 	c.Check(pairs, HasLen, len(pools)*(len(pools)+1))
 }
 
-func (s OrderBookV94Suite) TestTradePairsTodo(c *C) {
+func (s OrderBookVCURSuite) TestTradePairsTodo(c *C) {
 	pairs := tradePairs{
 		{common.BaseAsset(), common.BNBAsset},
 		{common.BNBAsset, common.BaseAsset()},
@@ -358,7 +358,7 @@ func (s OrderBookV94Suite) TestTradePairsTodo(c *C) {
 	c.Check(todo[2].Equals(genTradePair(common.BNBAsset, common.BTCAsset)), Equals, true, Commentf("%s", todo[2]))
 }
 
-func (s OrderBookV94Suite) TestConvertProc(c *C) {
+func (s OrderBookVCURSuite) TestConvertProc(c *C) {
 	_, k := setupKeeperForTest(c)
 
 	pairs := tradePairs{
@@ -370,7 +370,7 @@ func (s OrderBookV94Suite) TestConvertProc(c *C) {
 		{common.BTCAsset, common.BNBAsset},
 	}
 
-	book := newOrderBookV1(k)
+	book := newOrderBookVCUR(k)
 
 	result, ok := book.convertProcToAssetArrays(nil, pairs)
 	c.Assert(result, HasLen, 0)
@@ -411,12 +411,12 @@ func (s OrderBookV94Suite) TestConvertProc(c *C) {
 	c.Assert(ok, Equals, false)
 }
 
-func (s OrderBookV94Suite) TestEndBlock(c *C) {
+func (s OrderBookVCURSuite) TestEndBlock(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
 
 	mgr.txOutStore = NewTxStoreDummy()
-	book := newOrderBookV1(mgr.Keeper())
+	book := newOrderBookVCUR(mgr.Keeper())
 
 	pool := NewPool()
 	pool.Asset = common.BNBAsset

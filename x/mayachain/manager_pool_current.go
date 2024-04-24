@@ -13,7 +13,7 @@ type PoolMgrV108 struct {
 	keeper keeper.Keeper
 }
 
-func newPoolMgrV108(k keeper.Keeper) *PoolMgrV108 {
+func newPoolMgrVCUR(k keeper.Keeper) *PoolMgrV108 {
 	return &PoolMgrV108{
 		keeper: k,
 	}

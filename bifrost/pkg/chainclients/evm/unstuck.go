@@ -140,7 +140,7 @@ func (c *EVMClient) unstuckTx(vaultPubKey, txid string) error {
 		return fmt.Errorf("fail to sign tx for cancelling with nonce: %d,err: %w", tx.Nonce(), err)
 	}
 	broadcastTx := &etypes.Transaction{}
-	if err := broadcastTx.UnmarshalJSON(rawBytes); err != nil {
+	if err = broadcastTx.UnmarshalJSON(rawBytes); err != nil {
 		return fmt.Errorf("fail to unmarshal tx, err: %w", err)
 	}
 

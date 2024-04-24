@@ -652,7 +652,7 @@ func (t *SmartContractLogParserTestSuite) TestFakeDeposit(c *C) {
 			maliciousAddress,
 			NativeTokenAddr, big.NewInt(519600),
 			"SWAP:BTC.BTC:tb1q2mwvhprtsgtamrte23mptehnsjwe3a7j4yvdn4"),
-		// triger a vault transfer event with nil coins
+		// trigger a vault transfer event with nil coins
 		t.getVaultTransferEvent("0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44",
 			"0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473", asgardAddr, nil,
 			"YGGDRASIL-:1024"),

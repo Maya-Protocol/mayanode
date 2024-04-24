@@ -323,7 +323,7 @@ func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, er
 	constAcessor := constants.GetConstantValues(version)
 	switch {
 	case version.GTE(semver.MustParse("1.109.0")):
-		return newGasMgrV109(constAcessor, keeper), nil
+		return newGasMgrVCUR(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.108.0")):
 		return newGasMgrV108(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.106.0")):
@@ -356,7 +356,7 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 	constAccessor := constants.GetConstantValues(version)
 	switch {
 	case version.GTE(semver.MustParse("1.108.0")):
-		return newTxOutStorageV108(keeper, constAccessor, eventMgr, gasManager), nil
+		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.106.0")):
 		return newTxOutStorageV106(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.104.0")):
@@ -374,7 +374,7 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.109.0")):
-		return newNetworkMgrV109(keeper, txOutStore, eventMgr), nil
+		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.108.0")):
 		return newNetworkMgrV108(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.107.0")):
@@ -392,7 +392,7 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.108.0")):
-		return newValidatorMgrV108(keeper, networkMgr, txOutStore, eventMgr), nil
+		return newValidatorMgrVCUR(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.107.0")):
 		return newValidatorMgrV107(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.102.0")):
@@ -417,7 +417,7 @@ func GetObserverManager(version semver.Version) (ObserverManager, error) {
 func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.108.0")):
-		return newPoolMgrV108(keeper), nil
+		return newPoolMgrVCUR(keeper), nil
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newPoolMgrV95(keeper), nil
 	default:
@@ -429,7 +429,7 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.95.0")):
-		return newSwapQv95(keeper), nil
+		return newSwapQVCUR(keeper), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -439,7 +439,7 @@ func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, erro
 func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, error) {
 	switch {
 	case version.GTE(semver.MustParse("0.1.0")):
-		return newOrderBookV1(keeper), nil
+		return newOrderBookVCUR(keeper), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -449,7 +449,7 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.108.0")):
-		return newSlasherV108(keeper, eventMgr), nil
+		return newSlasherVCUR(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.105.0")):
 		return newSlasherV105(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.104.0")):

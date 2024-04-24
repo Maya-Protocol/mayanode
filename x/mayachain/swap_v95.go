@@ -226,7 +226,7 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 
 	// Check if pool exists
 	if !keeper.PoolExist(ctx, asset.GetLayer1Asset()) {
-		err := fmt.Errorf("pool %s doesn't exist", asset)
+		err = fmt.Errorf("pool %s doesn't exist", asset)
 		return cosmos.ZeroUint(), evt, err
 	}
 

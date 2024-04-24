@@ -64,7 +64,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	// check abandon yggdrasil
-	if err := ymgr.abandonYggdrasilVaults(ctx, mgr); err != nil {
+	if err = ymgr.abandonYggdrasilVaults(ctx, mgr); err != nil {
 		ctx.Logger().Error("fail to check whether need to abandon yggdrasil vault", "error", err)
 	}
 	// Gather list of all pools
@@ -74,7 +74,8 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	for _, na := range nodeAccs {
-		naBond, err := ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
+		var naBond cosmos.Uint
+		naBond, err = ymgr.keeper.CalcNodeLiquidityBond(ctx, na)
 		if err != nil {
 			return err
 		}
@@ -121,7 +122,8 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 			return fmt.Errorf("fail to get yggdrasil: %w", err)
 		}
 		// get what chain asgard currently support
-		asgards, err := ymgr.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
+		var asgards Vaults
+		asgards, err = ymgr.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 		if err != nil {
 			return fmt.Errorf("fail to get active asgards: %w", err)
 		}
@@ -133,7 +135,7 @@ func (ymgr YggMgrV79) Fund(ctx cosmos.Context, mgr Manager) error {
 		ygg = NewVault(ctx.BlockHeight(), ActiveVault, YggdrasilVault, na.PubKeySet.Secp256k1, supportChains.Strings(), ymgr.keeper.GetChainContracts(ctx, supportChains))
 		ygg.Membership = append(ygg.Membership, na.PubKeySet.Secp256k1.String())
 
-		if err := ymgr.keeper.SetVault(ctx, ygg); err != nil {
+		if err = ymgr.keeper.SetVault(ctx, ygg); err != nil {
 			return fmt.Errorf("fail to create yggdrasil pool: %w", err)
 		}
 	}
@@ -458,9 +460,10 @@ func (ymgr YggMgrV79) abandonYggdrasilVaults(ctx cosmos.Context, mgr Manager) er
 
 func (ymgr YggMgrV79) slash(ctx cosmos.Context, slasher Slasher, mgr Manager, pk common.PubKey, ygg Vault) error {
 	ctx.Logger().Info(fmt.Sprintf("slash, node account %s churned out , but fail to return yggdrasil fund", pk.String()), "coins", ygg.Coins.String())
+	// trunk-ignore(golangci-lint/ineffassign)
 	err := slasher.SlashVaultToLP(ctx, pk, ygg.Coins, mgr, true)
 	ygg.SubFunds(ygg.Coins)
-	if err := ymgr.keeper.SetVault(ctx, ygg); err != nil {
+	if err = ymgr.keeper.SetVault(ctx, ygg); err != nil {
 		return fmt.Errorf("fail to save yggdrasil vault: %w", err)
 	}
 	return err

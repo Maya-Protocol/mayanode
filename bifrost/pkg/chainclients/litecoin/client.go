@@ -172,7 +172,7 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		return c, fmt.Errorf("fail to create utxo storage: %w", err)
 	}
 
-	if err := c.registerAddressInWalletAsWatch(c.nodePubKey); err != nil {
+	if err = c.registerAddressInWalletAsWatch(c.nodePubKey); err != nil {
 		return nil, fmt.Errorf("fail to register (%s): %w", c.nodePubKey, err)
 	}
 	signerCacheManager, err := signercache.NewSignerCacheManager(storage.GetInternalDb())
@@ -377,7 +377,8 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 		c.logger.Error().Err(err).Str("txID", txIn.Tx).Msg("fail to add spendable utxo to storage")
 		return
 	}
-	blockMeta, err := c.temporalStorage.GetBlockMeta(blockHeight)
+	var blockMeta *utxo.BlockMeta
+	blockMeta, err = c.temporalStorage.GetBlockMeta(blockHeight)
 	if err != nil {
 		c.logger.Err(err).Msgf("fail to get block meta on block height(%d)", blockHeight)
 		return
@@ -385,7 +386,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err := c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -395,7 +396,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 		// add the transaction to block meta
 		blockMeta.AddCustomerTransaction(hash.String())
 	}
-	if err := c.temporalStorage.SaveBlockMeta(blockHeight, blockMeta); err != nil {
+	if err = c.temporalStorage.SaveBlockMeta(blockHeight, blockMeta); err != nil {
 		c.logger.Err(err).Msgf("fail to save block meta to storage,block height(%d)", blockHeight)
 	}
 	// update the signer cache
@@ -657,13 +658,13 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 		blockMeta.BlockHash = block.Hash
 	}
 
-	if err := c.temporalStorage.SaveBlockMeta(block.Height, blockMeta); err != nil {
+	if err = c.temporalStorage.SaveBlockMeta(block.Height, blockMeta); err != nil {
 		return txIn, fmt.Errorf("fail to save block meta into storage: %w", err)
 	}
 	pruneHeight := height - BlockCacheSize
 	if pruneHeight > 0 {
 		defer func() {
-			if err := c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
+			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
 			}
 		}()

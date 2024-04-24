@@ -75,7 +75,7 @@ func (AppModuleBasic) RegisterRESTRoutes(ctx client.Context, rtr *mux.Router) {
 }
 
 // RegisterGRPCGatewayRoutes registers the gRPC Gateway routes for the mint module.
-// thornode current doesn't have grpc enpoint yet
+// mayanode current doesn't have grpc endpoint yet
 func (AppModuleBasic) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *runtime.ServeMux) {
 	// types.RegisterQueryHandlerClient(context.Background(), mux, types.NewQueryClient(clientCtx))
 }
@@ -92,7 +92,7 @@ func (AppModuleBasic) GetTxCmd() *cobra.Command {
 
 // ____________________________________________________________________________
 
-// AppModule implements an application module for the thorchain module.
+// AppModule implements an application module for the mayachain module.
 type AppModule struct {
 	AppModuleBasic
 	mgr              *Mgrs

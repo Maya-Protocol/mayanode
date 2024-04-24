@@ -57,14 +57,14 @@ describe("ArbRouter", function () {
       const amount = ethers.utils.parseEther("1000");
 
       const startBal = BigNumber.from(
-        await ethers.provider.getBalance(asgard1)
+        await ethers.provider.getBalance(asgard1),
       );
       const tx = await arbRouter.deposit(
         asgard1,
         ETH,
         amount,
         "SWAP:MAYA.CACAO",
-        { value: amount }
+        { value: amount },
       );
       const receipt = await tx.wait();
 
@@ -88,8 +88,8 @@ describe("ArbRouter", function () {
           amount,
           "SWAP:MAYA.CACAO:tthor1uuds8pd92qnnq0udw0rpg0szpgcslc9p8lluej",
           BigNumber.from(0),
-          { value: amount }
-        )
+          { value: amount },
+        ),
       ).to.be.revertedWith("MAYAChain_Router: expired");
     });
     it("Should Deposit Token to Asgard1", async function () {
@@ -97,7 +97,7 @@ describe("ArbRouter", function () {
       const amount = "500000000";
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const arbRouterWallet1 = arbRouter.connect(wallet1Signer as Signer);
 
@@ -109,7 +109,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         amount,
-        "SWAP:MAYA.CACAO"
+        "SWAP:MAYA.CACAO",
       );
       const receipt: Receipt = await tx.wait();
 
@@ -122,7 +122,7 @@ describe("ArbRouter", function () {
 
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(amount);
       expect(
-        await arbRouterWallet1.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouterWallet1.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal(amount);
     });
     it("Should revert Deposit Token to Asgard1", async function () {
@@ -135,8 +135,8 @@ describe("ArbRouter", function () {
           usdtToken.address,
           amount,
           "SWAP:MAYA.CACAO:tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
-          BigNumber.from(0)
-        )
+          BigNumber.from(0),
+        ),
       ).to.be.revertedWith("MAYAChain_Router: expired");
     });
     it("Should revert when ETH sent during ERC20 Deposit", async function () {
@@ -149,8 +149,8 @@ describe("ArbRouter", function () {
           usdtToken.address,
           amount,
           "SWAP:MAYA.CACAO",
-          { value: amount }
-        )
+          { value: amount },
+        ),
       ).to.be.revertedWith("unexpected eth");
     });
   });
@@ -161,19 +161,19 @@ describe("ArbRouter", function () {
       const amount300 = ethers.utils.parseEther("300");
 
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
 
       const startBal = BigNumber.from(
-        await ethers.provider.getBalance(yggdrasil)
+        await ethers.provider.getBalance(yggdrasil),
       );
       const tx = await arbRouterAsgard1.transferOut(
         yggdrasil,
         ETH,
         amount300,
         "ygg+:123",
-        { value: amount400 }
+        { value: amount400 },
       );
       const receipt: Receipt = await tx.wait();
 
@@ -184,7 +184,7 @@ describe("ArbRouter", function () {
       expect(receipt.events?.[0].args?.memo).to.equal("ygg+:123");
 
       const endBal = BigNumber.from(
-        await ethers.provider.getBalance(yggdrasil)
+        await ethers.provider.getBalance(yggdrasil),
       );
       const changeBal = endBal.sub(startBal).toString();
       expect(changeBal).to.equal(amount400);
@@ -196,10 +196,10 @@ describe("ArbRouter", function () {
 
       // give asgard1 usdt
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
 
       const usdtWallet1 = usdtToken.connect(wallet1Signer as Signer);
@@ -211,7 +211,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         amount,
-        "SWAP:MAYA.CACAO"
+        "SWAP:MAYA.CACAO",
       );
 
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
@@ -225,7 +225,7 @@ describe("ArbRouter", function () {
         yggdrasil,
         usdtToken.address,
         amount,
-        "yggdrasil+:1234"
+        "yggdrasil+:1234",
       );
       const receipt: Receipt = await tx.wait();
       expect(receipt.events?.[0]?.event).to.equal("TransferAllowance");
@@ -234,10 +234,10 @@ describe("ArbRouter", function () {
 
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(amount);
       expect(
-        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address)
+        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address),
       ).to.equal(amount);
       expect(
-        await arbRouter.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal("0");
     });
 
@@ -247,19 +247,19 @@ describe("ArbRouter", function () {
       const amount = ethers.utils.parseEther("10");
 
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const arbRouterYggdrasil = arbRouter.connect(yggdrasilSigner as Signer);
 
       const startBal = BigNumber.from(
-        await ethers.provider.getBalance(wallet2)
+        await ethers.provider.getBalance(wallet2),
       );
       const tx = await arbRouterYggdrasil.transferOut(
         wallet2,
         ETH,
         amount,
         "OUT:",
-        { value: amount }
+        { value: amount },
       );
       const receipt: Receipt = await tx.wait();
 
@@ -281,19 +281,19 @@ describe("ArbRouter", function () {
       const amount10 = ethers.utils.parseEther("10");
 
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const arbRouterYggdrasil = arbRouter.connect(yggdrasilSigner as Signer);
 
       const startBal = BigNumber.from(
-        await ethers.provider.getBalance(wallet2)
+        await ethers.provider.getBalance(wallet2),
       );
       const tx = await arbRouterYggdrasil.transferOut(
         wallet2,
         ETH,
         amount20,
         "OUT:",
-        { value: amount10 }
+        { value: amount10 },
       );
       const receipt: Receipt = await tx.wait();
       expect(receipt.events?.[0]?.event).to.equal("TransferOut");
@@ -313,18 +313,18 @@ describe("ArbRouter", function () {
       const amount = initialAmount.div(2);
 
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const arbRouterYggdrasilSigner = arbRouter.connect(
-        yggdrasilSigner as Signer
+        yggdrasilSigner as Signer,
       );
 
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
 
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1Signer = arbRouter.connect(asgard1Signer as Signer);
 
@@ -337,7 +337,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         initialAmount,
-        "SWAP:MAYA.CACAO"
+        "SWAP:MAYA.CACAO",
       );
 
       await arbRouterAsgard1Signer.transferAllowance(
@@ -345,10 +345,10 @@ describe("ArbRouter", function () {
         yggdrasil,
         usdtToken.address,
         initialAmount,
-        "yggdrasil+:1234"
+        "yggdrasil+:1234",
       );
       expect(
-        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address)
+        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address),
       ).to.equal(initialAmount);
 
       const usdtWallet1 = usdtToken.connect(wallet2Signer as Signer);
@@ -358,7 +358,7 @@ describe("ArbRouter", function () {
         wallet2,
         usdtToken.address,
         amount,
-        "OUT:"
+        "OUT:",
       );
       const receipt: Receipt = await tx.wait();
 
@@ -371,7 +371,7 @@ describe("ArbRouter", function () {
       expect(event.args?.amount).to.equal(amount);
 
       expect(
-        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address)
+        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address),
       ).to.equal(amount);
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(amount);
     });
@@ -390,17 +390,17 @@ describe("ArbRouter", function () {
       };
 
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const arbRouterYggdrasil = arbRouter.connect(yggdrasilSigner as Signer);
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const arbRouterWallet1 = arbRouter.connect(wallet1Signer as Signer);
 
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
 
@@ -411,7 +411,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         tokenAmount,
-        "SWAP:MAYA.CACAO"
+        "SWAP:MAYA.CACAO",
       );
 
       // approve usdt transfer
@@ -419,10 +419,10 @@ describe("ArbRouter", function () {
       await usdtTokenAsgard1.approve(arbRouter.address, tokenAmount);
 
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(
-        tokenAmount
+        tokenAmount,
       );
       expect(
-        await arbRouterWallet1.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouterWallet1.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal(tokenAmount);
 
       tx = await arbRouterAsgard1.transferAllowance(
@@ -430,7 +430,7 @@ describe("ArbRouter", function () {
         yggdrasil,
         usdtToken.address,
         tokenAmount,
-        "yggdrasil+:1234"
+        "yggdrasil+:1234",
       );
 
       tx = await arbRouterYggdrasil.returnVaultAssets(
@@ -438,24 +438,24 @@ describe("ArbRouter", function () {
         asgard1,
         [coins],
         "yggdrasil-:1234",
-        { from: yggdrasil, value: arbBal }
+        { from: yggdrasil, value: arbBal },
       );
       const receipt = await tx.wait();
       expect(receipt.events?.[0]?.event).to.equal("VaultTransfer");
       expect(receipt.events?.[0]?.args?.coins[0].asset.toLowerCase()).to.equal(
-        usdtToken.address
+        usdtToken.address,
       );
       expect(receipt.events?.[0]?.args?.coins[0].amount).to.equal(tokenAmount);
       expect(receipt.events?.[0]?.args?.memo).to.equal("yggdrasil-:1234");
 
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(
-        tokenAmount
+        tokenAmount,
       );
       expect(
-        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address)
+        await arbRouter.vaultAllowance(yggdrasil, usdtToken.address),
       ).to.equal("0");
       expect(
-        await arbRouter.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal(tokenAmount);
     });
     it("Asgard Churns", async function () {
@@ -463,12 +463,12 @@ describe("ArbRouter", function () {
       const amount = "10000000000";
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const arbRouterWallet1 = arbRouter.connect(wallet1Signer as Signer);
 
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
 
@@ -479,7 +479,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         amount,
-        "SWAP:MAYA.CACAO"
+        "SWAP:MAYA.CACAO",
       );
 
       // approve usdt transfer
@@ -491,29 +491,29 @@ describe("ArbRouter", function () {
         asgard2,
         usdtToken.address,
         amount,
-        "migrate:1234"
+        "migrate:1234",
       );
       const receipt = await tx.wait();
 
       expect(receipt.events?.[0]?.event).to.equal("TransferAllowance");
       expect(receipt.events?.[0]?.args?.asset.toLowerCase()).to.equal(
-        usdtToken.address
+        usdtToken.address,
       );
       expect(receipt.events?.[0]?.args?.amount).to.equal(amount);
 
       expect(await usdtToken.balanceOf(arbRouter.address)).to.equal(amount);
       expect(
-        await arbRouter.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal("0");
       expect(
-        await arbRouter.vaultAllowance(asgard2, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard2, usdtToken.address),
       ).to.equal(amount);
     });
     it("Should fail to when old Asgard interacts", async function () {
       const { asgard1, asgard2, wallet2 } = await getNamedAccounts();
       const amount5k = ethers.utils.parseEther("5000");
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
 
@@ -523,23 +523,23 @@ describe("ArbRouter", function () {
           asgard2,
           usdtToken.address,
           amount5k,
-          "migrate:1234"
-        )
+          "migrate:1234",
+        ),
       ).to.be.reverted;
       await expect(
         arbRouterAsgard1.transferOut(
           wallet2,
           usdtToken.address,
           amount5k,
-          "OUT:"
-        )
+          "OUT:",
+        ),
       ).to.be.reverted;
     });
     it("Should fail to when old Yggdrasil interacts", async function () {
       const { yggdrasil, asgard2, wallet2 } = await getNamedAccounts();
 
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const arbRouterYggdrasil = arbRouter.connect(yggdrasilSigner as Signer);
 
@@ -551,16 +551,16 @@ describe("ArbRouter", function () {
           asgard2,
           usdtToken.address,
           amount5k,
-          "migrate:1234"
-        )
+          "migrate:1234",
+        ),
       ).to.be.reverted;
       await expect(
         arbRouterYggdrasil.transferOut(
           wallet2,
           usdtToken.address,
           amount5k,
-          "OUT:"
-        )
+          "OUT:",
+        ),
       ).to.be.reverted;
     });
   });
@@ -571,13 +571,13 @@ describe("ArbRouter", function () {
       const amount5kusdt = "5000000000";
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const yggdrasilSigner = accounts.find(
-        (account) => account.address === yggdrasil
+        (account) => account.address === yggdrasil,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterYggdrasil = arbRouter.connect(yggdrasilSigner as Signer);
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
@@ -591,7 +591,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         amount5kusdt,
-        "SEED"
+        "SEED",
       );
       // await ROUTER1.deposit(yggdrasil, usdt.address, _50k, 'SEED', { from: USER1 });
       // await arbRouterWallet2.deposit(yggdrasil, ETH, '0', 'SEED ETH', { value: amount1 });
@@ -614,7 +614,7 @@ describe("ArbRouter", function () {
         yggdrasil,
         usdtToken.address,
         amount5kusdt,
-        "yggdrasil+:1234"
+        "yggdrasil+:1234",
       );
 
       tx = await arbRouterYggdrasil.returnVaultAssets(
@@ -622,7 +622,7 @@ describe("ArbRouter", function () {
         asgard3,
         [coin1],
         "yggdrasil-:1234",
-        { value: arbBal }
+        { value: arbBal },
       );
       const receipt: Receipt = await tx.wait();
 
@@ -635,13 +635,13 @@ describe("ArbRouter", function () {
 
       // make sure the token had been transfer to asgardex3 and arbRouter2
       expect(await usdtToken.balanceOf(arbRouter2.address)).to.equal(
-        amount5kusdt
+        amount5kusdt,
       );
       expect(
-        await arbRouter2.vaultAllowance(asgard3, usdtToken.address)
+        await arbRouter2.vaultAllowance(asgard3, usdtToken.address),
       ).to.equal(amount5kusdt);
       expect(
-        await arbRouter.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal("0");
     });
 
@@ -652,20 +652,20 @@ describe("ArbRouter", function () {
       const amount1 = ethers.utils.parseEther("1");
 
       const wallet1Signer = accounts.find(
-        (account) => account.address === wallet1
+        (account) => account.address === wallet1,
       );
       const wallet2Signer = accounts.find(
-        (account) => account.address === wallet2
+        (account) => account.address === wallet2,
       );
       const asgard1Signer = accounts.find(
-        (account) => account.address === asgard1
+        (account) => account.address === asgard1,
       );
       const arbRouterAsgard1 = arbRouter.connect(asgard1Signer as Signer);
       const arbRouterWallet1 = arbRouter.connect(wallet1Signer as Signer);
       const arbRouterWallet2 = arbRouter.connect(wallet2Signer as Signer);
 
       const asgard1StartBalance = BigNumber.from(
-        await ethers.provider.getBalance(asgard1)
+        await ethers.provider.getBalance(asgard1),
       );
 
       const usdtTokenWallet1 = usdtToken.connect(wallet1Signer as Signer);
@@ -675,7 +675,7 @@ describe("ArbRouter", function () {
         asgard1,
         usdtToken.address,
         amount5kusdt,
-        "SEED"
+        "SEED",
       );
       // await arbRouterWallet1.deposit(asgard1, usdt.address, _50k, 'SEED');
       await arbRouterWallet2.deposit(asgard1, ETH, "0", "SEED ETH", {
@@ -683,7 +683,7 @@ describe("ArbRouter", function () {
       });
 
       const asgard1EndBalance = BigNumber.from(
-        await ethers.provider.getBalance(asgard1)
+        await ethers.provider.getBalance(asgard1),
       );
       expect(asgard1EndBalance.sub(asgard1StartBalance)).to.equal(amount1);
 
@@ -693,7 +693,7 @@ describe("ArbRouter", function () {
         asgard3,
         usdtToken.address,
         amount5kusdt,
-        "MIGRATE:1"
+        "MIGRATE:1",
       );
       const receipt: Receipt = await tx.wait();
 
@@ -706,13 +706,13 @@ describe("ArbRouter", function () {
 
       // make sure the token had been transfer to ASGARD3 and Router3
       expect(await usdtToken.balanceOf(arbRouter2.address)).to.equal(
-        amount5kusdt
+        amount5kusdt,
       );
       expect(
-        await arbRouter2.vaultAllowance(asgard3, usdtToken.address)
+        await arbRouter2.vaultAllowance(asgard3, usdtToken.address),
       ).to.equal(amount5kusdt);
       expect(
-        await arbRouter.vaultAllowance(asgard1, usdtToken.address)
+        await arbRouter.vaultAllowance(asgard1, usdtToken.address),
       ).to.equal("0");
 
       //   let tx2 = await arbRouterAsgard1.transferAllowance(ROUTER3.address, ASGARD3, usdt.address, _50k, 'MIGRATE:1', { from: asgard1 });
@@ -730,7 +730,7 @@ describe("ArbRouter", function () {
       //   expect((await arbRouter.vaultAllowance(asgard1, usdt.address))).to.equal('0');
 
       const asgard3StartBalance = BigNumber.from(
-        await ethers.provider.getBalance(asgard3)
+        await ethers.provider.getBalance(asgard3),
       );
       // this ignore the gas cost on ASGARD1
       // transfer out ARB.ETH
@@ -739,7 +739,7 @@ describe("ArbRouter", function () {
         ETH,
         "0",
         "MIGRATE:1",
-        { value: amount2k }
+        { value: amount2k },
       );
       const receipt3 = await tx3.wait();
 
@@ -750,7 +750,7 @@ describe("ArbRouter", function () {
       expect(receipt3.events?.[0]?.args?.memo).to.equal("MIGRATE:1");
 
       const asgard3EndBalance = BigNumber.from(
-        await ethers.provider.getBalance(asgard3)
+        await ethers.provider.getBalance(asgard3),
       );
       expect(asgard3EndBalance.sub(asgard3StartBalance)).to.equal(amount2k);
     });

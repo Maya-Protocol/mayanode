@@ -54,7 +54,7 @@ func (s *KeeperOrderBookSuite) TestKeeperOrderBook(c *C) {
 	for ; iter.Valid(); iter.Next() {
 		fmt.Println(iter.Key())
 		hashes := make([]string, 0)
-		ok, err := k.getStrings(ctx, string(iter.Key()), &hashes)
+		ok, err = k.getStrings(ctx, string(iter.Key()), &hashes)
 		c.Assert(err, IsNil)
 		c.Check(ok, Equals, true)
 		c.Check(hashes, HasLen, 2)

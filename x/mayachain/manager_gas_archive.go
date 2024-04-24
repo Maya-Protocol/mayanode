@@ -85,7 +85,7 @@ func (gm *GasMgrV94) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 		ctx.Logger().Error("fail to get network fee", "error", err)
 		return transactionFee
 	}
-	if err := networkFee.Valid(); err != nil {
+	if err = networkFee.Valid(); err != nil {
 		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
 		return transactionFee
 	}
@@ -101,7 +101,7 @@ func (gm *GasMgrV94) GetFee(ctx cosmos.Context, chain common.Chain, asset common
 		minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
 	}
 	oneDollarRune := cosmos.ZeroUint()
-	// since gm.mgr get set at BeginBlock , so here add a safeguard incase gm.mgr is nil
+	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
 	if gm.mgr != nil {
 		oneDollarRune = DollarInRune(ctx, gm.mgr)
 	}

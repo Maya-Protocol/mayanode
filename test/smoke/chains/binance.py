@@ -30,7 +30,7 @@ class MockBinance(HttpClient):
 
     def set_vault_address_by_pubkey(self, pubkey):
         """
-        Set vault adddress by pubkey
+        Set vault address by pubkey
         """
         self.set_vault_address(self.get_address_from_pubkey(pubkey))
 

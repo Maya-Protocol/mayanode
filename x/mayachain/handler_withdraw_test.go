@@ -256,7 +256,7 @@ func (HandlerWithdrawSuite) TestAsymmetricWithdraw(c *C) {
 	c.Assert(lp.PendingAsset.Uint64(), Equals, uint64(common.One*50))
 	c.Assert(lp.Units.IsZero(), Equals, true)
 
-	// sym lp withrawing assymetrically
+	// sym lp withrawing asymmetrically
 	tx = GetRandomTx()
 	tx.FromAddress = btcAddress1
 	tx.Chain = common.BTCChain

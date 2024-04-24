@@ -442,7 +442,8 @@ func (k KVStore) CalcNodeLiquidityBond(ctx cosmos.Context, na NodeAccount) (cosm
 			continue
 		}
 
-		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
+		var bond cosmos.Uint
+		bond, err = k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
 		if err != nil {
 			return nodeBond, err
 		}
@@ -466,7 +467,8 @@ func (k KVStore) CalcNodeBondProvidersLiquidityBond(ctx cosmos.Context, na NodeA
 			continue
 		}
 
-		bond, err := k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
+		var bond cosmos.Uint
+		bond, err = k.CalcLPLiquidityBond(ctx, common.Address(b.BondAddress.String()), na.NodeAddress)
 		if err != nil {
 			return nodeBond, nil, err
 		}

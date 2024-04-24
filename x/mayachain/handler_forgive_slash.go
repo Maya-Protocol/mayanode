@@ -70,7 +70,7 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 			err = wrapError(ctx, err, "fail to get node account")
 			return nil, err
 		}
-		if err := naToForgive.Valid(); err != nil {
+		if err = naToForgive.Valid(); err != nil {
 			return nil, err
 		}
 		switch naToForgive.Status {
@@ -87,7 +87,7 @@ func (h ForgiveSlash) handleV1(ctx cosmos.Context, msg MsgForgiveSlash) (*cosmos
 		err = wrapError(ctx, err, "failed to get forgiver node account")
 		return nil, err
 	}
-	if err := forgiver.Valid(); err != nil {
+	if err = forgiver.Valid(); err != nil {
 		return nil, err
 	}
 

@@ -1475,7 +1475,7 @@ components:
         slash_points:
           type: integer
           format: int64
-          description: the accumlated slash points, reset at churn but excessive slash points may carry over
+          description: the accumulated slash points, reset at churn but excessive slash points may carry over
           example: 42
         jail:
           type: object
@@ -1912,7 +1912,7 @@ components:
           dust_threshold:
             type: string
             example: "10000"
-            description: Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transctions with asset amounts lower than the dust_thresold are ignored.
+            description: Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transactions with asset amounts lower than the dust_threshold are ignored.
 
     LastBlockResponse:
       type: array
