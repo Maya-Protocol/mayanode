@@ -105,14 +105,16 @@ format:
 
 lint:
 	@./scripts/lint.sh
-	@go run tools/analyze/main.go ./common/... ./constants/... ./x/...
 	@./scripts/trunk check --no-fix --upstream origin/develop
 
 lint-ci:
 	@./scripts/lint.sh
-	@go run tools/analyze/main.go ./common/... ./constants/... ./x/...
-	@./scripts/trunk check --all --no-progress --monitor=false
-	@./scripts/lint-versions.bash
+ifdef CI_MERGE_REQUEST_ID
+	# only check changes on merge requests
+	@./scripts/trunk check --ci -j8 --upstream FETCH_HEAD
+else
+	@./scripts/trunk check --all --ci -j8
+endif
 
 clean:
 	rm -rf ~/.maya*

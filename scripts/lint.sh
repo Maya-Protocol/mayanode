@@ -28,3 +28,7 @@ go mod verify
 ./scripts/lint-managers.bash
 
 ./scripts/lint-erc20s.bash
+
+go run tools/analyze/main.go ./common/... ./constants/... ./x/...
+
+./scripts/lint-versions.bash
