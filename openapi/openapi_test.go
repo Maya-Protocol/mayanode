@@ -40,6 +40,7 @@ func (Test) TestJSONSpec(c *C) {
 	// queue and lp
 	assertJSONStructTagsMatch(c, types.QueryLiquidityProvider{}, gen.LiquidityProvider{})
 	assertJSONStructTagsMatch(c, types.QueryQueue{}, gen.QueueResponse{})
+	assertJSONStructTagsMatch(c, types.MsgSwap{}, gen.MsgSwap{})
 
 	// txs
 	assertJSONStructTagsMatch(c, types.ObservedTxVoter{}, gen.TxSignersResponse{})
