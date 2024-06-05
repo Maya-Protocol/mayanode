@@ -71,8 +71,6 @@ lint:
   variables:
     CI_DEBUG_TRACE: "true"
   rules:
-    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != "mayachain/mayanode"
-      when: never
     - if: $CI_COMMIT_BRANCH == "stagenet"
       when: never
     - if: $CI_COMMIT_BRANCH == "mainnet"
