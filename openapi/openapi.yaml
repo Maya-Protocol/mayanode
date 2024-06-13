@@ -164,6 +164,23 @@ paths:
       - $ref: "#/components/parameters/queryHeight"
       - $ref: "#/components/parameters/hash"
     get:
+      description: Deprecated - migrate to /mayachain/tx/details.
+      operationId: txSignersOld
+      tags:
+        - Transactions
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TxSignersResponse"
+
+  /mayachain/tx/details/{hash}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/hash"
+    get:
       description: Returns the signers for a provided inbound or outbound hash.
       operationId: txSigners
       tags:
@@ -174,7 +191,41 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TxSignersResponse"
+                $ref: "#/components/schemas/TxDetailsResponse"
+
+  /mayachain/tx/stages/{hash}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/hash"
+    get:
+      description: Returns the processing stages of a provided inbound hash.
+      operationId: txStages
+      tags:
+        - Transactions
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TxStagesResponse"
+
+  /mayachain/tx/status/{hash}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/hash"
+    get:
+      description: Returns the status of a provided inbound hash.
+      operationId: txStatus
+      tags:
+        - Transactions
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TxStatusResponse"
 
   # ------------------------------ nodes ------------------------------
 
@@ -955,7 +1006,7 @@ components:
           example: "BNB.BNB"
         rune_address:
           type: string
-          example: "thor1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          example: "maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         asset_address:
           type: string
           example: "bnb1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
@@ -1299,7 +1350,12 @@ components:
           type: integer
           format: int64
           example: 7581334
-          description: the block height of the observed transaction on the source chain, not provided if chain is MAYA
+          description: same as external_observed_height, to be deprecated in favour of external_observed_height
+        external_observed_height:
+          type: integer
+          format: int64
+          example: 7581334
+          description: the block height on the external source chain when the transaction was observed, not provided if chain is MAYA
         signers:
           type: array
           items:
@@ -1316,7 +1372,12 @@ components:
           type: integer
           format: int64
           example: 7581334
-          description: the finalised height of the observed transaction on the source chain, not provided if chain is MAYA
+          description: same as external_confirmation_delay_height, to be deprecated in favour of external_confirmation_delay_height
+        external_confirmation_delay_height:
+          type: integer
+          format: int64
+          example: 7581334
+          description: the block height on the external source chain when confirmation counting will be complete, not provided if chain is MAYA
         aggregator:
           type: string
           description: the outbound aggregator to use, will also match a suffix
@@ -1775,7 +1836,7 @@ components:
         keysign_metric:
           $ref: "#/components/schemas/TssKeysignMetric"
 
-    TxSignersResponse:
+    TxDetailsResponse: &tx-details-response
       type: object
       required:
         - tx
@@ -1788,10 +1849,6 @@ components:
           example: "CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7"
         tx:
           $ref: "#/components/schemas/ObservedTx"
-        height:
-          type: integer
-          format: int64
-          example: 1234
         txs:
           type: array
           items:
@@ -1799,11 +1856,16 @@ components:
         actions:
           type: array
           items:
-            $ref: "#/components/schemas/ObservedTx"
+            $ref: "#/components/schemas/TxOutItem"
         out_txs:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/Tx"
+        consensus_height:
+          type: integer
+          format: int64
+          example: 7581321
+          description: the mayachain height at which the inbound reached consensus
         finalised_height:
           type: integer
           format: int64
@@ -1819,6 +1881,201 @@ components:
           type: integer
           format: int64
           example: 1234
+          description: the mayachain height for which the outbound was scheduled
+
+    TxSignersResponse: *tx-details-response
+
+    TxStagesResponse:
+      type: object
+      required:
+        - inbound_observed
+      properties:
+        inbound_observed:
+          type: object
+          title: InboundObservedStage
+          required:
+            - final_count
+            - completed
+          properties:
+            started:
+              type: boolean
+              example: false
+              description: returns true if any nodes have observed the transaction (to be deprecated in favour of counts)
+            pre_confirmation_count:
+              type: integer
+              format: int64 # OpenAPI cannot generate a uint64 or int128 field, so using int64 instead.
+              example: 80
+              description: number of signers for pre-confirmation-counting observations
+            final_count:
+              type: integer
+              format: int64 # OpenAPI cannot generate a uint64 or int128 field, so using int64 instead.
+              example: 80
+              description: number of signers for final observations, after any confirmation counting complete
+            completed:
+              type: boolean
+              example: false
+              description: returns true if no transaction observation remains to be done
+        inbound_confirmation_counted:
+          type: object
+          title: InboundConfirmationCountedStage
+          required:
+            - completed
+          properties:
+            counting_start_height:
+              type: integer
+              format: int64
+              example: 1234
+              description: the MAYAChain block height when confirmation counting began
+            chain:
+              type: string
+              example: "BTC"
+              description: the external source chain for which confirmation counting takes place
+            external_observed_height:
+              type: integer
+              format: int64
+              example: 16042625
+              description: the block height on the external source chain when the transaction was observed
+            external_confirmation_delay_height:
+              type: integer
+              format: int64
+              example: 16042626
+              description: the block height on the external source chain when confirmation counting will be complete
+            remaining_confirmation_seconds:
+              type: integer
+              format: int64
+              example: 600
+              description: the estimated remaining seconds before confirmation counting completes
+            completed:
+              type: boolean
+              example: false
+              description: returns true if no transaction confirmation counting remains to be done
+        inbound_finalised:
+          type: object
+          title: InboundFinalisedStage
+          required:
+            - completed
+          properties:
+            completed:
+              type: boolean
+              example: false
+              description: returns true if the inbound transaction has been finalised (MAYAChain agreeing it exists)
+        swap_status:
+          type: object
+          title: SwapStatus
+          required:
+            - pending
+          properties:
+            pending:
+              type: boolean
+              example: false
+              description: true when awaiting a swap
+            streaming:
+              type: object
+              title: StreamingStatus
+              required:
+                - interval
+                - quantity
+                - count
+              properties:
+                interval:
+                  type: integer
+                  format: int64 # OpenAPI cannot generate a uint64 or int128 field, so using int64 instead.
+                  description: how often each swap is made, in blocks
+                quantity:
+                  type: integer
+                  format: int64 # OpenAPI cannot generate a uint64 or int128 field, so using int64 instead.
+                  description: the total number of swaps in a streaming swaps
+                count:
+                  type: integer
+                  format: int64 # OpenAPI cannot generate a uint64 or int128 field, so using int64 instead.
+                  description: the amount of swap attempts so far
+        swap_finalised:
+          type: object
+          title: SwapFinalisedStage
+          required:
+            - completed
+          properties:
+            completed:
+              type: boolean
+              example: false
+              description: (to be deprecated in favor of swap_status) returns true if an inbound transaction's swap (successful or refunded) is no longer pending
+        outbound_delay:
+          type: object
+          title: OutboundDelayStage
+          required:
+            - completed
+          properties:
+            remaining_delay_blocks:
+              type: integer
+              format: int64
+              example: 5
+              description: the number of remaining MAYAChain blocks the outbound will be delayed
+            remaining_delay_seconds:
+              type: integer
+              format: int64
+              example: 30
+              description: the estimated remaining seconds of the outbound delay before it will be sent
+            completed:
+              type: boolean
+              example: false
+              description: returns true if no transaction outbound delay remains
+        outbound_signed:
+          type: object
+          title: OutboundSignedStage
+          required:
+            - completed
+          properties:
+            scheduled_outbound_height:
+              type: integer
+              format: int64
+              example: 1234
+              description: MAYAChain height for which the external outbound is scheduled
+            blocks_since_scheduled:
+              type: integer
+              format: int64
+              example: 1234
+              description: MAYAChain blocks since the scheduled outbound height
+            completed:
+              type: boolean
+              example: false
+              description: returns true if an external transaction has been signed and broadcast (and observed in its mempool)
+
+    TxStatusResponse:
+      type: object
+      required:
+        - stages
+      properties:
+        tx:
+          $ref: "#/components/schemas/Tx"
+        planned_out_txs:
+          type: array
+          items:
+            type: object
+            title: PlannedOutTx
+            required:
+              - chain
+              - to_address
+              - coin
+              - refund
+            properties:
+              chain:
+                type: string
+                example: "BTC"
+              to_address:
+                type: string
+                example: "bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e"
+              coin:
+                $ref: "#/components/schemas/Coin"
+              refund:
+                type: boolean
+                example: false
+                description: returns true if the planned transaction has a refund memo
+        out_txs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tx"
+        stages:
+          $ref: "#/components/schemas/TxStagesResponse"
 
     NodeResponse:
       $ref: "#/components/schemas/Node"
@@ -2335,7 +2592,7 @@ components:
         outbound_delay_blocks:
           type: integer
           format: int64
-          description: the number of thorchain blocks the outbound will be delayed
+          description: the number of mayachain blocks the outbound will be delayed
         outbound_delay_seconds:
           type: integer
           format: int64
@@ -2394,7 +2651,7 @@ components:
         memo:
           type: string
           description: generated memo for the swap
-          example: "=:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:thor17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100"
+          example: "=:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:maya17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100"
         expected_amount_out:
           type: string
           description: the amount of the target asset the user can expect to receive after fees
@@ -2470,7 +2727,7 @@ components:
         memo:
           type: string
           description: generated memo for the withdraw, the client can use this OR send the dust amount
-          example: "-:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:thor17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100"
+          example: "-:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:maya17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100"
         dust_amount:
           type: string
           description: the dust amount of the target asset the user should send to initialize the withdraw, the client can send this OR provide the memo

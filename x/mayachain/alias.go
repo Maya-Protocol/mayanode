@@ -66,6 +66,7 @@ const (
 
 	// Memos
 	TxSwap            = mem.TxSwap
+	TxLimitOrder      = mem.TxLimitOrder
 	TxAdd             = mem.TxAdd
 	TxBond            = mem.TxBond
 	TxYggdrasilFund   = mem.TxYggdrasilFund
@@ -143,7 +144,11 @@ var (
 	NewMsgMigrate                  = types.NewMsgMigrate
 	NewMsgRagnarok                 = types.NewMsgRagnarok
 	NewQueryNodeAccount            = types.NewQueryNodeAccount
+	NewQueryObservedTx             = types.NewQueryObservedTx
 	NewQueryTxOutItem              = types.NewQueryTxOutItem
+	NewQueryTxDetails              = types.NewQueryTxDetails
+	NewQueryTxStages               = types.NewQueryTxStages
+	NewQueryTxStatus               = types.NewQueryTxStatus
 	NewQueryLiquidityProvider      = types.NewQueryLiquidityProvider
 	NewQuerySaver                  = types.NewQuerySaver
 	ModuleCdc                      = types.ModuleCdc
@@ -259,6 +264,9 @@ type (
 	QueryVaultPubKeyContract       = types.QueryVaultPubKeyContract
 	QueryNodeAccount               = types.QueryNodeAccount
 	QueryTxOutItem                 = types.QueryTxOutItem
+	QueryTxDetails                 = types.QueryTxDetails
+	QueryTxStages                  = types.QueryTxStages
+	QueryTxStatus                  = types.QueryTxStatus
 	QuerySaver                     = types.QuerySaver
 	QueryChainAddress              = types.QueryChainAddress
 	PoolStatus                     = types.PoolStatus
