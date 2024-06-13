@@ -43,8 +43,7 @@ func (Test) TestJSONSpec(c *C) {
 	assertJSONStructTagsMatch(c, types.MsgSwap{}, gen.MsgSwap{})
 
 	// txs
-	assertJSONStructTagsMatch(c, types.ObservedTxVoter{}, gen.TxSignersResponse{})
-	assertJSONStructTagsMatch(c, types.ObservedTx{}, gen.ObservedTx{})
+	assertJSONStructTagsMatch(c, types.QueryObservedTx{}, gen.ObservedTx{})
 	assertJSONStructTagsMatch(c, types.TxOut{}, gen.KeysignInfo{})
 	assertJSONStructTagsMatch(c, types.QueryTxOutItem{}, gen.TxOutItem{})
 

@@ -21,6 +21,7 @@ const (
 	TxAdd
 	TxWithdraw
 	TxSwap
+	TxLimitOrder
 	TxOutbound
 	TxDonate
 	TxBond

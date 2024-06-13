@@ -174,6 +174,42 @@ func NewQueryNodeAccount(na NodeAccount, naBond cosmos.Uint) QueryNodeAccount {
 	}
 }
 
+// QueryObservedTx holds all the information related to the ObservedTx
+type QueryObservedTx struct {
+	Tx                              common.Tx     `json:"tx"`
+	Status                          Status        `json:"status,omitempty"`
+	OutHashes                       []string      `json:"out_hashes,omitempty"`
+	BlockHeight                     int64         `json:"block_height,omitempty"`
+	ExternalObservedHeight          int64         `json:"external_observed_height,omitempty"`
+	Signers                         []string      `json:"signers,omitempty"`
+	ObservedPubKey                  common.PubKey `json:"observed_pub_key,omitempty"`
+	KeysignMs                       int64         `json:"keysign_ms,omitempty"`
+	FinaliseHeight                  int64         `json:"finalise_height,omitempty"`
+	ExternalConfirmationDelayHeight int64         `json:"external_confirmation_delay_height,omitempty"`
+	Aggregator                      string        `json:"aggregator,omitempty"`
+	AggregatorTarget                string        `json:"aggregator_target,omitempty"`
+	AggregatorTargetLimit           *cosmos.Uint  `json:"aggregator_target_limit,omitempty"`
+}
+
+// NewQueryObservedTx create a new QueryObservedTx based on the given ObservedTx parameters
+func NewQueryObservedTx(obTx ObservedTx) QueryObservedTx {
+	return QueryObservedTx{
+		Tx:                              obTx.Tx,
+		Status:                          obTx.Status,
+		OutHashes:                       obTx.OutHashes,
+		BlockHeight:                     obTx.BlockHeight,
+		ExternalObservedHeight:          obTx.BlockHeight,
+		Signers:                         obTx.Signers,
+		ObservedPubKey:                  obTx.ObservedPubKey,
+		KeysignMs:                       obTx.KeysignMs,
+		FinaliseHeight:                  obTx.FinaliseHeight,
+		ExternalConfirmationDelayHeight: obTx.FinaliseHeight,
+		Aggregator:                      obTx.Aggregator,
+		AggregatorTarget:                obTx.AggregatorTarget,
+		AggregatorTargetLimit:           obTx.AggregatorTargetLimit,
+	}
+}
+
 type QueryTxOutItem struct {
 	Chain       common.Chain   `json:"chain"`
 	ToAddress   common.Address `json:"to_address"`
@@ -201,6 +237,279 @@ func NewQueryTxOutItem(toi TxOutItem, height int64) QueryTxOutItem {
 		OutHash:     toi.OutHash,
 		Height:      height,
 	}
+}
+
+// TODO: Deprecate InboundObserved.Started field in favour of the observation counting.
+type InboundObservedStage struct {
+	Started              *bool  `json:"started,omitempty"`
+	PreConfirmationCount uint64 `json:"pre_confirmation_count,omitempty"`
+	FinalCount           uint64 `json:"final_count"`
+	Completed            bool   `json:"completed"`
+}
+
+// Querier context contains the query's provided height, but not the full block context,
+// so do not use BlockTime to provide a timestamp estimate.
+type InboundConfirmationCountedStage struct {
+	CountingStartHeight             int64        `json:"counting_start_height,omitempty"`
+	Chain                           common.Chain `json:"chain,omitempty"`
+	ExternalObservedHeight          int64        `json:"external_observed_height,omitempty"`
+	ExternalConfirmationDelayHeight int64        `json:"external_confirmation_delay_height,omitempty"`
+	RemainingConfirmationSeconds    *int64       `json:"remaining_confirmation_seconds,omitempty"`
+	Completed                       bool         `json:"completed"`
+}
+
+type DoneStage struct {
+	Completed bool `json:"completed"`
+}
+
+type OutboundDelayStage struct {
+	RemainingDelayBlocks  *int64 `json:"remaining_delay_blocks,omitempty"`
+	RemainingDelaySeconds *int64 `json:"remaining_delay_seconds,omitempty"`
+	Completed             bool   `json:"completed"`
+}
+
+type OutboundSignedStage struct {
+	ScheduledOutboundHeight *int64 `json:"scheduled_outbound_height,omitempty"`
+	BlocksSinceScheduled    *int64 `json:"blocks_since_scheduled,omitempty"`
+	Completed               bool   `json:"completed"`
+}
+
+// TODO: Deprecate SwapFinalised field in favour of SwapStatus.
+type QueryTxStages struct {
+	// Pointers so that the omitempty can recognise 'nil'.
+	// Structs used for all stages for easier user looping through 'Completed' fields.
+	InboundObserved            InboundObservedStage             `json:"inbound_observed"`
+	InboundConfirmationCounted *InboundConfirmationCountedStage `json:"inbound_confirmation_counted,omitempty"`
+	InboundFinalised           *DoneStage                       `json:"inbound_finalised,omitempty"`
+	OutboundDelay              *OutboundDelayStage              `json:"outbound_delay,omitempty"`
+	OutboundSigned             *OutboundSignedStage             `json:"outbound_signed,omitempty"`
+}
+
+// Get the largest number of signers for a not-final (pre-confirmation-counting) and final Txs respectively.
+func countSigners(voter ObservedTxVoter) (notFinalCount, finalCount uint64) {
+	for i, refTx := range voter.Txs {
+		signersMap := make(map[string]bool)
+		final := refTx.IsFinal()
+		for f, tx := range voter.Txs {
+			// Earlier Txs already checked against all, so no need to check,
+			// but do include the signers of the current Txs.
+			if f < i {
+				continue
+			}
+			// Count larger number of signers for not-final and final observations separately.
+			if tx.IsFinal() != final {
+				continue
+			}
+			if !refTx.Tx.EqualsEx(tx.Tx) {
+				continue
+			}
+
+			for _, signer := range tx.GetSigners() {
+				signersMap[signer.String()] = true
+			}
+		}
+		if final && uint64(len(signersMap)) > finalCount {
+			finalCount = uint64(len(signersMap))
+		} else if uint64(len(signersMap)) > notFinalCount {
+			notFinalCount = uint64(len(signersMap))
+		}
+	}
+	return
+}
+
+// TODO: Remove isSwap and isPending arguments when SwapFinalised deprecated.
+// TODO: Deprecate InboundObserved.Started field in favour of the observation counting.
+func NewQueryTxStages(ctx cosmos.Context, voter ObservedTxVoter, isSwap, isPending, pending bool) (result QueryTxStages) {
+	result.InboundObserved.PreConfirmationCount, result.InboundObserved.FinalCount = countSigners(voter)
+	result.InboundObserved.Completed = !voter.Tx.IsEmpty()
+
+	// If not Completed, fill in Started and do not proceed.
+	if !result.InboundObserved.Completed {
+		obStart := (len(voter.Txs) != 0)
+		result.InboundObserved.Started = &obStart
+		return result
+	}
+
+	// Current block height is relevant in the confirmation counting and outbound stages.
+	currentHeight := ctx.BlockHeight()
+
+	// Only fill in InboundConfirmationCounted when confirmation counting took place.
+	if voter.Height != 0 {
+		var confCount InboundConfirmationCountedStage
+
+		// Set the Completed state first.
+		confCount.Completed = !(voter.Tx.FinaliseHeight > voter.Tx.BlockHeight)
+
+		// Only fill in other fields if not Completed.
+		if !confCount.Completed {
+			confCount.CountingStartHeight = voter.Height
+			confCount.Chain = voter.Tx.Tx.Chain
+			confCount.ExternalObservedHeight = voter.Tx.BlockHeight
+			confCount.ExternalConfirmationDelayHeight = voter.Tx.FinaliseHeight
+
+			estConfMs := voter.Tx.Tx.Chain.ApproximateBlockMilliseconds() * (confCount.ExternalConfirmationDelayHeight - confCount.ExternalObservedHeight)
+			if currentHeight > confCount.CountingStartHeight {
+				estConfMs -= (currentHeight - confCount.CountingStartHeight) * common.THORChain.ApproximateBlockMilliseconds()
+			}
+			estConfSec := estConfMs / 1000
+			// Floor at 0.
+			if estConfSec < 0 {
+				estConfSec = 0
+			}
+			confCount.RemainingConfirmationSeconds = &estConfSec
+		}
+
+		result.InboundConfirmationCounted = &confCount
+	}
+
+	var inboundFinalised DoneStage
+	inboundFinalised.Completed = (voter.FinalisedHeight != 0)
+	result.InboundFinalised = &inboundFinalised
+
+	// Whether there's an external outbound or not, show the SwapFinalised stage from the start.
+	if isSwap {
+		var swapFinalisedState DoneStage
+
+		swapFinalisedState.Completed = false
+		if !isPending && result.InboundFinalised.Completed {
+			// Record as completed only when not pending after the inbound has already been finalised.
+			swapFinalisedState.Completed = true
+		}
+
+	}
+
+	// Only fill ExternalOutboundDelay and ExternalOutboundKeysign for inbound transactions with an external outbound;
+	// namely, transactions with an outbound_height .
+	if voter.OutboundHeight == 0 {
+		return result
+	}
+
+	// Only display the OutboundDelay stage when there's a delay.
+	if voter.OutboundHeight > voter.FinalisedHeight {
+		var outDelay OutboundDelayStage
+
+		// Set the Completed state first.
+		outDelay.Completed = (currentHeight >= voter.OutboundHeight)
+
+		// Only fill in other fields if not Completed.
+		if !outDelay.Completed {
+			remainBlocks := voter.OutboundHeight - currentHeight
+			outDelay.RemainingDelayBlocks = &remainBlocks
+
+			remainSec := remainBlocks * common.THORChain.ApproximateBlockMilliseconds() / 1000
+			outDelay.RemainingDelaySeconds = &remainSec
+		}
+
+		result.OutboundDelay = &outDelay
+	}
+
+	var outSigned OutboundSignedStage
+
+	// Set the Completed state first.
+	outSigned.Completed = (voter.Tx.Status != Status_incomplete)
+
+	// Only fill in other fields if not Completed.
+	if !outSigned.Completed {
+		scheduledHeight := voter.OutboundHeight
+		outSigned.ScheduledOutboundHeight = &scheduledHeight
+
+		// Only fill in BlocksSinceScheduled if the outbound delay is complete.
+		if currentHeight >= scheduledHeight {
+			sinceScheduled := currentHeight - scheduledHeight
+			outSigned.BlocksSinceScheduled = &sinceScheduled
+		}
+	}
+
+	result.OutboundSigned = &outSigned
+
+	return result
+}
+
+type QueryPlannedOutTx struct {
+	Chain     common.Chain   `json:"chain"`
+	ToAddress common.Address `json:"to_address"`
+	Coin      common.Coin    `json:"coin"`
+	Refund    bool           `json:"refund"`
+}
+
+func NewQueryPlannedOutTxs(outTxs ...TxOutItem) []QueryPlannedOutTx {
+	var result []QueryPlannedOutTx
+	var isRefund bool
+	for _, outTx := range outTxs {
+		// Assume that any outbound memo not matching the expected pattern isn't a refund memo.
+		isRefund = strings.HasPrefix(outTx.Memo, "REFUND")
+
+		result = append(result, QueryPlannedOutTx{outTx.Chain, outTx.ToAddress, outTx.Coin, isRefund})
+	}
+
+	return result
+}
+
+type QueryTxStatus struct {
+	// A Tx pointer so that the omitempty can recognise 'nil'.
+	Tx            *common.Tx          `json:"tx,omitempty"`
+	PlannedOutTxs []QueryPlannedOutTx `json:"planned_out_txs,omitempty"`
+	OutTxs        []common.Tx         `json:"out_txs,omitempty"`
+	Stages        QueryTxStages       `json:"stages"`
+}
+
+// TODO: Remove isSwap and isPending arguments when SwapFinalised deprecated.
+func NewQueryTxStatus(ctx cosmos.Context, voter ObservedTxVoter, isSwap, isPending, pending bool) QueryTxStatus {
+	var result QueryTxStatus
+
+	// If there's a consensus Tx, display that.
+	// If not, but there's at least one observation, display the first observation's Tx.
+	// If there are no observations yet, don't display a Tx (only showing the 'Observation' stage with 'Started' false).
+	if !voter.Tx.Tx.IsEmpty() {
+		result.Tx = &voter.Tx.Tx
+	} else if len(voter.Txs) > 0 {
+		result.Tx = &voter.Txs[0].Tx
+	}
+
+	// If there are no voter Actions yet, result PlannedOutTxs will stay empty and not be displayed.
+	result.PlannedOutTxs = NewQueryPlannedOutTxs(voter.Actions...)
+
+	// If there are no voter OutTxs yet, result OutTxs will stay empty and not be displayed.
+	result.OutTxs = voter.OutTxs
+
+	result.Stages = NewQueryTxStages(ctx, voter, isSwap, isPending, pending)
+
+	return result
+}
+
+type QueryTxDetails struct {
+	TxID            common.TxID       `json:"tx_id,omitempty"`
+	Tx              QueryObservedTx   `json:"tx"`
+	Txs             []QueryObservedTx `json:"txs"`
+	Actions         []TxOutItem       `json:"actions"`
+	OutTxs          []common.Tx       `json:"out_txs"`
+	ConsensusHeight int64             `json:"consensus_height,omitempty"`
+	FinalisedHeight int64             `json:"finalised_height,omitempty"`
+	UpdatedVault    bool              `json:"updated_vault,omitempty"`
+	Reverted        bool              `json:"reverted,omitempty"`
+	OutboundHeight  int64             `json:"outbound_height,omitempty"`
+}
+
+// NewQueryTxDetails creates a new QueryTxDetails based on the given ObservedTxVoter parameters
+func NewQueryTxDetails(voter ObservedTxVoter) QueryTxDetails {
+	result := QueryTxDetails{
+		TxID:            voter.TxID,
+		Actions:         voter.Actions,
+		OutTxs:          voter.OutTxs,
+		ConsensusHeight: voter.Height,
+		FinalisedHeight: voter.FinalisedHeight,
+		UpdatedVault:    voter.UpdatedVault,
+		Reverted:        voter.Reverted,
+		OutboundHeight:  voter.OutboundHeight,
+	}
+
+	result.Tx = NewQueryObservedTx(voter.Tx)
+
+	for _, obTx := range voter.Txs {
+		result.Txs = append(result.Txs, NewQueryObservedTx(obTx))
+	}
+
+	return result
 }
 
 // QueryLiquidityProvider holds all the information related to a liquidity provider

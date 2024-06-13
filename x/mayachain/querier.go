@@ -24,6 +24,7 @@ import (
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	q "gitlab.com/mayachain/mayanode/x/mayachain/query"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 	"gitlab.com/thorchain/tss/go-tss/conversion"
@@ -72,8 +73,14 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryLiquidityProviders(ctx, path[1:], req, mgr, false)
 		case q.QueryLiquidityProvider.Key:
 			return queryLiquidityProvider(ctx, path[1:], req, mgr, false)
+		case q.QueryTxStages.Key:
+			return queryTxStages(ctx, path[1:], req, mgr)
+		case q.QueryTxStatus.Key:
+			return queryTxStatus(ctx, path[1:], req, mgr)
 		case q.QueryTxVoter.Key:
 			return queryTxVoters(ctx, path[1:], req, mgr)
+		case q.QueryTxVoterOld.Key:
+			return queryTxVotersOld(ctx, path[1:], req, mgr)
 		case q.QueryTx.Key:
 			return queryTx(ctx, path[1:], req, mgr)
 		case q.QueryKeysignArray.Key:
@@ -1047,7 +1054,86 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 	return res, nil
 }
 
+// TODO: Remove isSwap and isPending code when SwapFinalised field deprecated.
+func checkPending(ctx cosmos.Context, keeper keeper.Keeper, voter ObservedTxVoter) (isSwap, isPending, pending bool) {
+	// If there's no (confirmation-counting-complete) consensus transaction yet, don't spend time checking the swap status.
+	if voter.Tx.IsEmpty() || !voter.Tx.IsFinal() {
+		return
+	}
+
+	pending = keeper.HasSwapQueueItem(ctx, voter.TxID, 0) || keeper.HasOrderBookItem(ctx, voter.TxID)
+
+	// Only look for streaming information when a swap is pending.
+	if pending {
+		var err error
+		if err != nil {
+			// Log the error, but continue without streaming information.
+			ctx.Logger().Error("fail to get streaming swap", "error", err)
+		}
+	}
+
+	memo, err := ParseMemoWithMAYANames(ctx, keeper, voter.Tx.Tx.Memo)
+	if err != nil {
+		// If unable to parse, assume not a (valid) swap or limit order memo.
+		return
+	}
+
+	memoType := memo.GetType()
+	// If the memo asset is a synth, as with Savers add liquidity or withdraw, a swap is assumed to be involved.
+	if memoType == TxSwap || memoType == TxLimitOrder || memo.GetAsset().IsVaultAsset() {
+		isSwap = true
+		// Only check the KVStore when the inbound transaction has already been finalised
+		// and when there haven't been any Actions planned.
+		// This will also check the KVStore when an inbound transaction has no output,
+		// such as the output being not enough to cover a fee.
+		if voter.FinalisedHeight != 0 && len(voter.Actions) == 0 {
+			// Use of Swap Queue or Order Book depends on Mimir key EnableOrderBooks rather than memo type, so check both.
+			isPending = pending
+		}
+	}
+
+	return
+}
+
+func extractVoter(ctx cosmos.Context, path []string, mgr *Mgrs) (common.TxID, ObservedTxVoter, error) {
+	if len(path) == 0 {
+		return "", ObservedTxVoter{}, errors.New("tx id not provided")
+	}
+	hash, err := common.NewTxID(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to parse tx id", "error", err)
+		return "", ObservedTxVoter{}, fmt.Errorf("fail to parse tx id: %w", err)
+	}
+	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, hash)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx voter", "error", err)
+		return "", ObservedTxVoter{}, fmt.Errorf("fail to get observed tx voter: %w", err)
+	}
+	return hash, voter, nil
+}
+
 func queryTxVoters(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	hash, voter, err := extractVoter(ctx, path, mgr)
+	if err != nil {
+		return nil, err
+	}
+	// when tx in voter doesn't exist , double check tx out voter
+	if len(voter.Txs) == 0 {
+		voter, err = mgr.Keeper().GetObservedTxOutVoter(ctx, hash)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get observed tx out voter: %w", err)
+		}
+		if len(voter.Txs) == 0 {
+			return nil, fmt.Errorf("tx: %s doesn't exist", hash)
+		}
+	}
+
+	result := NewQueryTxDetails(voter)
+
+	return jsonify(ctx, result)
+}
+
+func queryTxVotersOld(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("tx id not provided")
 	}
@@ -1078,6 +1164,38 @@ func queryTxVoters(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 		return nil, fmt.Errorf("fail to marshal tx hash to json: %w", err)
 	}
 	return res, nil
+}
+
+func queryTxStages(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	// First, get the ObservedTxVoter of interest.
+	_, voter, err := extractVoter(ctx, path, mgr)
+	if err != nil {
+		return nil, err
+	}
+	// when no TxIn voter don't check TxOut voter, as TxOut THORChain observation or not matters little to the user once signed and broadcast
+	// Rather than a "tx: %s doesn't exist" result, allow a response to an existing-but-unobserved hash with Observation.Started 'false'.
+
+	isSwap, isPending, pending := checkPending(ctx, mgr.Keeper(), voter)
+
+	result := NewQueryTxStages(ctx, voter, isSwap, isPending, pending)
+
+	return jsonify(ctx, result)
+}
+
+func queryTxStatus(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	// First, get the ObservedTxVoter of interest.
+	_, voter, err := extractVoter(ctx, path, mgr)
+	if err != nil {
+		return nil, err
+	}
+	// when no TxIn voter don't check TxOut voter, as TxOut THORChain observation or not matters little to the user once signed and broadcast
+	// Rather than a "tx: %s doesn't exist" result, allow a response to an existing-but-unobserved hash with Stages.Observation.Started 'false'.
+
+	isSwap, isPending, pending := checkPending(ctx, mgr.Keeper(), voter)
+
+	result := NewQueryTxStatus(ctx, voter, isSwap, isPending, pending)
+
+	return jsonify(ctx, result)
 }
 
 func queryTx(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
