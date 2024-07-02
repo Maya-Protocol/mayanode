@@ -1,22 +1,22 @@
 package common
 
-import "math/rand"
-
-const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const (
-	letterIdxBits = 6                    // 6 bits to represent a letter index
-	letterIdxMask = 1<<letterIdxBits - 1 // All 1-bits, as many as letterIdxBits
+import (
+	"crypto/rand"
+	"math/big"
 )
 
-// RandStringBytesMask generate random string used for test purpose
-func RandStringBytesMask(n int) string {
-	b := make([]byte, n)
-	for i := 0; i < n; {
-		// #nosec G404 this is a method only used for test purpose
-		if idx := int(rand.Int63() & letterIdxMask); idx < len(letterBytes) {
-			b[i] = letterBytes[idx]
-			i++
+const hexBytes = "abcdefABCDEF0123456789"
+
+// RandHexString generates random hex string used for test purpose
+func RandHexString(n int) string {
+	ret := make([]byte, n)
+	for i := 0; i < n; i++ {
+		num, err := rand.Int(rand.Reader, big.NewInt(int64(len(hexBytes))))
+		if err != nil {
+			return ""
 		}
+		ret[i] = hexBytes[num.Int64()]
 	}
-	return string(b)
+
+	return string(ret)
 }

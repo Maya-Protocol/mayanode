@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/mayanode:builder-v4@sha256:121369778ff891e34a750876306d4ce89f5069d13959aa39a0186d54f584ed1a
+image: registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a
 
 workflow:
   rules: &rules
@@ -9,21 +9,12 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "webide"
 
-cache:
-  paths:
-    - .cache
-
 variables:
-  DOCKER_HOST: tcp://docker:2376
   DOCKER_TLS_CERTDIR: "/certs"
   DOCKER_TLS_VERIFY: 1
   DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   SAST_EXCLUDED_ANALYZERS: "eslint,bandit,semgrep"
   SAST_EXCLUDED_PATHS: "spec, test, tests, tmp,.cache"
-
-before_script:
-  - mkdir -p .cache
-  - export GOPATH="$CI_PROJECT_DIR/.cache"
 
 stages:
   - generate
@@ -32,21 +23,23 @@ stages:
   - smoke-test
 
 generate:
-  cache: []
+  rules: &rules
+    - if: $CI == "true"
+      when: on_success
   stage: generate
   image: docker:20.10.12
   services:
     - docker:20.10.12-dind
-  artifacts:
-    untracked: true
   before_script:
-    - apk -U add bash curl findutils git go jq make protoc wget
+    - apk -U add bash curl findutils git go jq make protoc sed wget
   script:
-    - PATH="$PATH:/root/go/bin" make protob-docker smoke-protob-docker openapi
+    - |
+      export PATH="$PATH:/root/go/bin"
+      make generate
+      ./scripts/lint-generated.bash
 
 unit-tests:
   stage: test
-  cache: {}
   except:
     - schedules
   coverage: '/total:\s+\(statements\)\s+(\d+.\d+\%)/'
@@ -134,7 +127,6 @@ build-smoke:
 
 smoke-test:
   stage: smoke-test
-  cache: {}
   image: docker:20.10.12
   services:
     - name: docker:20.10.12-dind
