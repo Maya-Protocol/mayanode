@@ -10,9 +10,7 @@
 vendor
 .vendor-new
 observe
-*.pb.go
 openapi/openapi.json
-openapi/gen/
 test/smoke/mayanode_proto
 __pycache__
 

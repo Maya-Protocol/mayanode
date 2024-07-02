@@ -5,7 +5,7 @@ FROM registry.gitlab.com/mayachain/devops/node-launcher:litecoin-daemon-0.21.1rc
 FROM registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0 as dash
 FROM registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.126.0 as thorchain
 
-FROM golang:1.20.3 AS build
+FROM golang:1.22.3 AS build
 
 RUN apt-get update && \
   apt-get install --no-install-recommends -y protobuf-compiler=3.12.4-1+deb11u1 jq=1.6-1 && \

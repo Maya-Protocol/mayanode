@@ -48,6 +48,12 @@ all: lint install
 
 # ------------------------------ Generate ------------------------------
 
+generate: go-generate openapi protob-docker
+
+go-generate:
+	@go install golang.org/x/tools/cmd/stringer@v0.15.0
+	@go generate ./...
+
 SMOKE_PROTO_DIR=test/smoke/mayanode_proto
 
 protob:
@@ -55,7 +61,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v4@sha256:121369778ff891e34a750876306d4ce89f5069d13959aa39a0186d54f584ed1a \
+		registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a \
 		make protob
 
 smoke-protob:
@@ -72,7 +78,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v4@sha256:121369778ff891e34a750876306d4ce89f5069d13959aa39a0186d54f584ed1a \
+		registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):
@@ -109,12 +115,7 @@ lint:
 
 lint-ci:
 	@./scripts/lint.sh
-ifdef CI_MERGE_REQUEST_ID
-	# only check changes on merge requests
-	@./scripts/trunk check --ci -j8 --upstream FETCH_HEAD
-else
-	@./scripts/trunk check --all --ci -j8
-endif
+	@./scripts/trunk-ci.sh
 
 clean:
 	rm -rf ~/.maya*

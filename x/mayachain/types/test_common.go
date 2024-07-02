@@ -116,7 +116,7 @@ func GetRandomTx() common.Tx {
 
 // GetRandomBech32Addr is an account address used for test
 func GetRandomBech32Addr() cosmos.AccAddress {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	return cosmos.AccAddress(crypto.AddressHash([]byte(name)))
 }
 
@@ -132,7 +132,7 @@ func GetRandomBech32ConsensusPubKey() string {
 
 // GetRandomBaseAddress will just create a random base address used for test purpose
 func GetRandomBaseAddress() common.Address {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode(cmd.Bech32PrefixAccAddr, crypto.AddressHash([]byte(name)))
 	base, _ := common.NewAddress(str)
 	return base
@@ -140,7 +140,7 @@ func GetRandomBaseAddress() common.Address {
 
 // GetRandomAZTECAddress will just create a random aztec address used for test purpose
 func GetRandomAZTECAddress() common.Address {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("aztec", crypto.AddressHash([]byte(name)))
 	aztec, _ := common.NewAddress(str)
 	return aztec
@@ -148,7 +148,7 @@ func GetRandomAZTECAddress() common.Address {
 
 // GetRandomBNBAddress will just create a random bnb address used for test purpose
 func GetRandomBNBAddress() common.Address {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("tbnb", crypto.AddressHash([]byte(name)))
 	bnb, _ := common.NewAddress(str)
 	return bnb
@@ -163,7 +163,7 @@ func GetRandomETHAddress() common.Address {
 
 // GetRandomGAIAAddress will just create a random terra address used for test purpose
 func GetRandomGAIAAddress() common.Address {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("cosmos", crypto.AddressHash([]byte(name)))
 	gaia, _ := common.NewAddress(str)
 	return gaia
@@ -171,7 +171,7 @@ func GetRandomGAIAAddress() common.Address {
 
 // GetRandomKUJIAddress will just create a random terra address used for test purpose
 func GetRandomKUJIAddress() common.Address {
-	name := common.RandStringBytesMask(10)
+	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("kujira", crypto.AddressHash([]byte(name)))
 	kuji, _ := common.NewAddress(str)
 	return kuji
@@ -209,7 +209,7 @@ func GetRandomBCHAddress() common.Address {
 
 // GetRandomTxHash create a random txHash used for test purpose
 func GetRandomTxHash() common.TxID {
-	txHash, _ := common.NewTxID(common.RandStringBytesMask(64))
+	txHash, _ := common.NewTxID(common.RandHexString(64))
 	return txHash
 }
 
