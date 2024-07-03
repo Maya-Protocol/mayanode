@@ -379,7 +379,6 @@ func InitBifrost() {
 				Msg("chain failed validation")
 		}
 		// set shared backoff override
-		chain.BackOff = config.Bifrost.BackOff
 		chains[chain.ChainID] = chain
 	}
 	config.Bifrost.Chains = chains
@@ -570,21 +569,19 @@ type Bifrost struct {
 	Metrics   BifrostMetricsConfiguration                `mapstructure:"metrics"`
 	Chains    map[common.Chain]BifrostChainConfiguration `mapstructure:"chains"`
 	TSS       BifrostTSSConfiguration                    `mapstructure:"tss"`
-	BackOff   BifrostBackOff                             `mapstructure:"back_off"`
 }
 
 type BifrostSignerConfiguration struct {
 	SignerDbPath  string                           `mapstructure:"signer_db_path"`
 	BlockScanner  BifrostBlockScannerConfiguration `mapstructure:"block_scanner"`
 	RetryInterval time.Duration                    `mapstructure:"retry_interval"`
-}
 
-type BifrostBackOff struct {
-	InitialInterval     time.Duration `mapstructure:"initial_interval"`
-	RandomizationFactor float64       `mapstructure:"randomization_factor"`
-	Multiplier          float64       `mapstructure:"multiplier"`
-	MaxInterval         time.Duration `mapstructure:"max_interval"`
-	MaxElapsedTime      time.Duration `mapstructure:"max_elapsed_time"`
+	// -------------------- tss timeouts --------------------
+
+	KeygenTimeout   time.Duration `mapstructure:"keygen_timeout"`
+	KeysignTimeout  time.Duration `mapstructure:"keysign_timeout"`
+	PartyTimeout    time.Duration `mapstructure:"party_timeout"`
+	PreParamTimeout time.Duration `mapstructure:"pre_param_timeout"`
 }
 
 type BifrostChainConfiguration struct {
@@ -599,7 +596,6 @@ type BifrostChainConfiguration struct {
 	HTTPostMode         bool                             `mapstructure:"http_post_mode"` // Bitcoin core only supports HTTP POST mode
 	DisableTLS          bool                             `mapstructure:"disable_tls"`    // Bitcoin core does not provide TLS by default
 	BlockScanner        BifrostBlockScannerConfiguration `mapstructure:"block_scanner"`
-	BackOff             BifrostBackOff                   `mapstructure:"back_off"`
 	OptToRetire         bool                             `mapstructure:"opt_to_retire"` // don't emit support for this chain during keygen process
 	ParallelMempoolScan int                              `mapstructure:"parallel_mempool_scan"`
 	Disabled            bool                             `mapstructure:"disabled"`
@@ -676,7 +672,6 @@ type BifrostClientConfiguration struct {
 	ChainHomeFolder string       `mapstructure:"chain_home_folder"`
 	SignerName      string       `mapstructure:"signer_name"`
 	SignerPasswd    string
-	BackOff         BifrostBackOff `mapstructure:"back_off"`
 }
 
 type BifrostMetricsConfiguration struct {

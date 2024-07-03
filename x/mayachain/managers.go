@@ -77,7 +77,7 @@ type TxOutStore interface {
 	ClearOutboundItems(ctx cosmos.Context)
 	GetOutboundItems(ctx cosmos.Context) ([]TxOutItem, error)
 	TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error)
-	UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem) error
+	UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, height int64) error
 	GetOutboundItemByToAddress(cosmos.Context, common.Address) []TxOutItem
 	CalcTxOutHeight(cosmos.Context, semver.Version, TxOutItem) (int64, error)
 }
@@ -355,8 +355,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.108.0")):
+	case version.GTE(semver.MustParse("1.110.0")):
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newTxOutStorageV108(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.106.0")):
 		return newTxOutStorageV106(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.104.0")):
@@ -391,8 +393,10 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 // GetValidatorManager create a new instance of Validator Manager
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.108.0")):
+	case version.GTE(semver.MustParse("1.110.0")):
 		return newValidatorMgrVCUR(keeper, networkMgr, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newValidatorMgrV108(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.107.0")):
 		return newValidatorMgrV107(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.102.0")):
@@ -448,8 +452,10 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.108.0")):
+	case version.GTE(semver.MustParse("1.110.0")):
 		return newSlasherVCUR(keeper, eventMgr), nil
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newSlasherV108(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.105.0")):
 		return newSlasherV105(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.104.0")):

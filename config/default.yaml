@@ -28,12 +28,6 @@ bifrost:
     chain_rpc: ""
     chain_home_folder: ""
     signer_name: ""
-  back_off:
-    initial_interval: 500ms
-    randomization_factor: 0.5
-    multiplier: 1.5
-    max_interval: 3m
-    max_elapsed_time: 168h
   signer:
     signer_db_path: /var/data/bifrost/signer_db
     retry_interval: 2s
@@ -49,6 +43,10 @@ bifrost:
       http_request_read_timeout: 30s
       http_request_write_timeout: 30s
       max_http_request_retry: "10"
+    keygen_timeout: 5m
+    keysign_timeout: 45s
+    party_timeout: 45s
+    pre_param_timeout: 5m
   tss:
     rendezvous: asgard
     p2p_port: 5040
@@ -72,12 +70,6 @@ bifrost:
       cosmos_grpc_tls: ""
       opt_to_retire: false
       solvency_blocks: 0
-      back_off:
-        initial_interval: 0
-        randomization_factor: 0
-        multiplier: 0
-        max_interval: 0
-        max_elapsed_time: 0
 
       block_scanner: &default-block-scanner
         chain_id: BTC

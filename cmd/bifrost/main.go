@@ -32,6 +32,7 @@ import (
 	tcommon "gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // THORNode define version / revision here , so THORNode could inject the version from CI pipeline if THORNode want to
@@ -116,6 +117,23 @@ func main() {
 		log.Fatal().Err(err).Msg("fail to get bootstrap peers")
 	}
 	tmPrivateKey := tcommon.CosmosPrivateKeyToTMPrivateKey(priKey)
+
+	consts := constants.NewConstantValue010()
+	jailTimeKeygen := time.Duration(consts.GetInt64Value(constants.JailTimeKeygen)) * constants.MayachainBlockTime
+	jailTimeKeysign := time.Duration(consts.GetInt64Value(constants.JailTimeKeysign)) * constants.MayachainBlockTime
+	if cfg.Signer.KeygenTimeout >= jailTimeKeygen {
+		log.Fatal().
+			Stringer("keygenTimeout", cfg.Signer.KeygenTimeout).
+			Stringer("keygenJail", jailTimeKeygen).
+			Msg("keygen timeout must be shorter than jail time")
+	}
+	if cfg.Signer.KeysignTimeout >= jailTimeKeysign {
+		log.Fatal().
+			Stringer("keysignTimeout", cfg.Signer.KeysignTimeout).
+			Stringer("keysignJail", jailTimeKeysign).
+			Msg("keysign timeout must be shorter than jail time")
+	}
+
 	tssIns, err := tss.NewTss(
 		bootstrapPeers,
 		cfg.TSS.P2PPort,
@@ -124,10 +142,10 @@ func main() {
 		app.DefaultNodeHome(""),
 		common.TssConfig{
 			EnableMonitor:   true,
-			KeyGenTimeout:   300 * time.Second, // must be shorter than constants.JailTimeKeygen
-			KeySignTimeout:  60 * time.Second,  // must be shorter than constants.JailTimeKeysign
-			PartyTimeout:    45 * time.Second,
-			PreParamTimeout: 10 * time.Minute,
+			KeyGenTimeout:   cfg.Signer.KeygenTimeout,
+			KeySignTimeout:  cfg.Signer.KeysignTimeout,
+			PartyTimeout:    cfg.Signer.PartyTimeout,
+			PreParamTimeout: cfg.Signer.PreParamTimeout,
 		},
 		getLocalPreParam(*tssPreParam),
 		cfg.TSS.ExternalIP,
