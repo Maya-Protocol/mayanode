@@ -48,13 +48,17 @@ func (h TssHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, error
 
 func (h TssHandler) validate(ctx cosmos.Context, msg MsgTssPool) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.71.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.validateV110(ctx, msg)
+	case version.GTE(semver.MustParse("0.71.0")):
 		return h.validateV71(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h TssHandler) validateV71(ctx cosmos.Context, msg MsgTssPool) error {
+func (h TssHandler) validateV110(ctx cosmos.Context, msg MsgTssPool) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -66,7 +70,7 @@ func (h TssHandler) validateV71(ctx cosmos.Context, msg MsgTssPool) error {
 		return cosmos.ErrUnknownRequest("invalid tss message")
 	}
 
-	churnRetryBlocks := h.mgr.GetConstants().GetInt64Value(constants.ChurnRetryInterval)
+	churnRetryBlocks := h.mgr.GetConfigInt64(ctx, constants.ChurnRetryInterval)
 	if msg.Height <= ctx.BlockHeight()-churnRetryBlocks {
 		return cosmos.ErrUnknownRequest("invalid keygen block")
 	}

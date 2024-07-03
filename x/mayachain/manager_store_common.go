@@ -94,7 +94,7 @@ func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefun
 		voter.Actions = append(voter.Actions, toi)
 		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
 
-		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi); err != nil {
+		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
 			ctx.Logger().Error("fail to send manual refund", "address", item.toAddr, "error", err)
 		}
 	}
@@ -169,7 +169,7 @@ func requeueDanglingActions(ctx cosmos.Context, mgr *Mgrs, txIDs []common.TxID) 
 			actionItem.GasRate = int64(mgr.GasMgr().GetGasRate(ctx, actionItem.Chain).Uint64())
 
 			// UnSafeAddTxOutItem is used to queue the txout item directly, without for instance deducting another fee.
-			err = mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, *actionItem)
+			err = mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, *actionItem, ctx.BlockHeight())
 			if err != nil {
 				ctx.Logger().Error("fail to add outbound tx", "error", err)
 				continue

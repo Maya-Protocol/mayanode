@@ -1025,7 +1025,7 @@ func migrateStoreV105(ctx cosmos.Context, mgr *Mgrs) {
 		GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, common.ETHChain).Uint64()),
 		VaultPubKey: common.PubKey("mayapub1addwnpepqwuwsax7p3raecsn2k9uvqyykanlvhw47asz836se2h0nyg6knug6n9hklq"),
 	}
-	if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi); err != nil {
+	if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
 		ctx.Logger().Error("fail to save tx out item for refund transfers", "error", err)
 		return
 	}
