@@ -206,17 +206,18 @@ var (
 	GetLiquidityPools              = types.GetLiquidityPools
 
 	// Memo
-	ParseMemo              = mem.ParseMemo
-	ParseMemoWithMAYANames = mem.ParseMemoWithMAYANames
-	FetchAddress           = mem.FetchAddress
-	NewRefundMemo          = mem.NewRefundMemo
-	NewOutboundMemo        = mem.NewOutboundMemo
-	NewRagnarokMemo        = mem.NewRagnarokMemo
-	NewYggdrasilReturn     = mem.NewYggdrasilReturn
-	NewYggdrasilFund       = mem.NewYggdrasilFund
-	NewMigrateMemo         = mem.NewMigrateMemo
-	NewForgiveSlashMemo    = mem.NewForgiveSlashMemo
-	FetchDexAggregator     = aggregators.FetchDexAggregator
+	ParseMemo                  = mem.ParseMemo
+	ParseMemoWithMAYANames     = mem.ParseMemoWithMAYANames
+	FetchAddress               = mem.FetchAddress
+	NewRefundMemo              = mem.NewRefundMemo
+	NewOutboundMemo            = mem.NewOutboundMemo
+	NewRagnarokMemo            = mem.NewRagnarokMemo
+	NewYggdrasilReturn         = mem.NewYggdrasilReturn
+	NewYggdrasilFund           = mem.NewYggdrasilFund
+	NewMigrateMemo             = mem.NewMigrateMemo
+	NewForgiveSlashMemo        = mem.NewForgiveSlashMemo
+	FetchDexAggregator         = aggregators.FetchDexAggregator
+	FetchDexAggregatorGasLimit = aggregators.FetchDexAggregatorGasLimit
 )
 
 type (
