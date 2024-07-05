@@ -467,6 +467,7 @@ func (e *EVMScanner) reportNetworkFee(height int64) {
 	}
 
 	// post to mayachain
+	e.logger.Info().Uint64("last_gas_price", e.lastReportedGasPrice).Uint64("gas_price", gasPrice.Uint64()).Msg("posting network fee")
 	if _, err := e.bridge.PostNetworkFee(height, e.cfg.ChainID, e.cfg.MaxGasLimit, mcGasPrice.Uint64()); err != nil {
 		e.logger.Err(err).Msg("failed to post EVM chain single transfer fee to MAYANode")
 	} else {
