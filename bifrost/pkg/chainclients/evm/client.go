@@ -537,7 +537,7 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 
 	// compare the gas rate prescribed by MAYAChain against the price it can get from the chain
 	// ensure signer always pay enough higher gas price
-	// GasRate from mayachain is in 1e8, need to convert to Wei
+	// GasRate from mayachain is in 1e8, need to convert to Wei/CentiWei
 	var gasRate *big.Int
 	if c.cfg.ChainID.Equals(common.ARBChain) {
 		gasRate = convertThorchainAmountToCentiWei(big.NewInt(txOutItem.GasRate))
