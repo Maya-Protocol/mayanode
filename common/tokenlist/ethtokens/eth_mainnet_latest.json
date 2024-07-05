@@ -8070,6 +8070,70 @@
       "symbol": "WLEO",
       "decimals": 3,
       "logoURI": "https://img.inleo.io/DQmZhBmRaQx5tozZLZai579SjktJDigtmoXNP73jHmh6nWK/leoLogo.png"
+    },
+    {
+      "address": "0x58cB30368ceB2d194740b144EAB4c2da8a917Dcb",
+      "chainId": 1,
+      "name": "ZynCoin",
+      "symbol": "ZYN",
+      "decimals": 18,
+      "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/29640.png"
+    },
+    {
+      "address": "0x2C06BA9e7F0dACcbC1f6A33EA67e85bb68fbEE3a",
+      "chainId": 1,
+      "name": "Lends",
+      "symbol": "LENDS",
+      "decimals": 18,
+      "logoURI": "https://app.lends.so/tokens/eth.lends-0x2c06ba9e7f0daccbc1f6a33ea67e85bb68fbee3a.svg"
+    },
+    {
+      "address": "0xcE682c89C63d2850Cb2ca898E44D6c7c30d897a6",
+      "chainId": 1,
+      "name": "Yum",
+      "symbol": "YUM",
+      "decimals": 18,
+      "logoURI": "https://i.ibb.co/D1FNt8V/IMG-9250.png"
+    },
+    {
+      "address": "0x68749665FF8D2d112Fa859AA293F07A622782F38",
+      "chainId": 1,
+      "name": "Tether Gold",
+      "symbol": "XAUT",
+      "decimals": 6,
+      "logoURI": "https://etherscan.io/token/images/tethergoldnew_32.png"
+    },
+    {
+      "address": "0x576e2BeD8F7b46D34016198911Cdf9886f78bea7",
+      "chainId": 1,
+      "name": "MAGA",
+      "symbol": "TRUMP",
+      "decimals": 9,
+      "logoURI": "https://etherscan.io/token/images/magatrump_32.png"
+    },
+    {
+      "address": "0x594DaaD7D77592a2b97b725A7AD59D7E188b5bFa",
+      "chainId": 1,
+      "name": "Apu Apustaja",
+      "symbol": "APU",
+      "decimals": 18,
+      "logoURI": "https://etherscan.io/token/images/apuclub_32.png"
+    },
+    {
+      "address": "0xaaeE1A9723aaDB7afA2810263653A34bA2C21C7a",
+      "chainId": 1,
+      "name": "Mog Coin",
+      "symbol": "MOG",
+      "decimals": 18,
+      "logoURI": "https://etherscan.io/token/images/mogcoin_32.png?=v84"
+    },
+    {
+      "address": "0xba386A4Ca26B85FD057ab1Ef86e3DC7BdeB5ce70",
+      "chainId": 1,
+      "name": "Jesus Coin",
+      "symbol": "JESUS",
+      "decimals": 18,
+      "logoURI": "https://etherscan.io/token/images/jesuscoin_32.png?v=2"
     }
   ],
   "logoURI": "https://1inch.exchange/assets/images/logo.png"
