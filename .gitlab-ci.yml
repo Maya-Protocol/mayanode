@@ -61,8 +61,6 @@ unit-tests:
       #      - coverage*
 
 lint:
-  variables:
-    CI_DEBUG_TRACE: "true"
   rules:
     - if: $CI_COMMIT_BRANCH == "stagenet"
       when: never
