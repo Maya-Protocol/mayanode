@@ -137,7 +137,7 @@ if [ "$VALIDATOR" = "true" ]; then
 
   # calculate Kuji chain sync progress
   if [ -z "$KUJI_DISABLED" ]; then
-    KUJI_HEIGHT=$(curl -sL --fail -m 10 https://rpc-kujira.synergynodes.com/status | jq -r ".result.sync_info.latest_block_height")
+    KUJI_HEIGHT=$(curl -sL --fail -m 10 https://kuji.mayachain.info/status | jq -r ".result.sync_info.latest_block_height")
     KUJI_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$KUJI_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
     KUJI_PROGRESS=$(calc_progress "$KUJI_SYNC_HEIGHT" "$KUJI_HEIGHT")
   fi
