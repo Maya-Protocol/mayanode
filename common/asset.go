@@ -29,6 +29,8 @@ var (
 	DASHAsset = Asset{Chain: DASHChain, Symbol: "DASH", Ticker: "DASH", Synth: false}
 	// DOGEAsset DOGE
 	DOGEAsset = Asset{Chain: DOGEChain, Symbol: "DOGE", Ticker: "DOGE", Synth: false}
+	// AVAXAsset AVAX
+	AVAXAsset = Asset{Chain: AVAXChain, Symbol: "AVAX", Ticker: "AVAX", Synth: false}
 
 	// ETHAsset ETH
 	ETHAsset = Asset{Chain: ETHChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
@@ -36,14 +38,14 @@ var (
 	USDTAsset = Asset{Chain: ETHChain, Symbol: "USDT-0xdAC17F958D2ee523a2206206994597C13D831ec7", Ticker: "USDT", Synth: false}
 	// USDTAsset ETH
 	USDTAssetV1 = Asset{Chain: ETHChain, Symbol: "USDT-0xdAC17F958D2ee523a2206206994597C13D831ec7", Ticker: "ETH", Synth: false}
-	// AVAXAsset AVAX
-	AVAXAsset = Asset{Chain: AVAXChain, Symbol: "AVAX", Ticker: "AVAX", Synth: false}
 	// USDCAsset ETH
 	USDCAsset = Asset{Chain: ETHChain, Symbol: "USDC-0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", Ticker: "USDC", Synth: false}
 	// USDCAsset ETH
 	USDCAssetV1 = Asset{Chain: ETHChain, Symbol: "USDC-0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", Ticker: "ETH", Synth: false}
 	// WSTETHAsset ETH
-	WSTETHAsset = Asset{Chain: ETHChain, Symbol: "WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0", Ticker: "ETH", Synth: false}
+	WSTETHAssetV1 = Asset{Chain: ETHChain, Symbol: "WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0", Ticker: "ETH", Synth: false}
+	// WSTETHAsset ETH
+	WSTETHAsset = Asset{Chain: ETHChain, Symbol: "WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0", Ticker: "WSTETH", Synth: false}
 
 	// KUJIAsset KUJI
 	KUJIAsset = Asset{Chain: KUJIChain, Symbol: "KUJI", Ticker: "KUJI", Synth: false}
@@ -52,6 +54,14 @@ var (
 
 	// AETHAsset ARB
 	AETHAsset = Asset{Chain: ARBChain, Symbol: "ETH", Ticker: "ETH", Synth: false}
+	// USDCAsset ARB
+	AUSDCAsset = Asset{Chain: ARBChain, Symbol: "USDC-0xAF88D065E77C8CC2239327C5EDB3A432268E5831", Ticker: "USDC", Synth: false}
+	// USDTAsset ARB
+	AUSDTAsset = Asset{Chain: ARBChain, Symbol: "USDT-0xFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9", Ticker: "USDT", Synth: false}
+	// AWBTCAsset ARB
+	AWBTCAsset = Asset{Chain: ARBChain, Symbol: "WBTC-0x2F2A2543B76A4166549F7AAB2E75BEF0AEFC5B0F", Ticker: "WBTC", Synth: false}
+	// ATGTAsset ARB
+	ATGTAsset = Asset{Chain: ARBChain, Symbol: "TGT-0x429FED88F10285E61B12BDF00848315FBDFCC341", Ticker: "TGT", Synth: false}
 
 	// BaseNative CACAO on mayachain
 	BaseNative = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
