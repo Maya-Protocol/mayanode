@@ -61,6 +61,8 @@ unit-tests:
       #      - coverage*
 
 lint:
+  tags:
+    - mayachain
   rules:
     - if: $CI_COMMIT_BRANCH == "stagenet"
       when: never
