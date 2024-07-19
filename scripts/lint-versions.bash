@@ -8,26 +8,48 @@ set -euo pipefail
 VERSION=$(awk -F. '{ print $2 }' version)
 CI_MERGE_REQUEST_TITLE=${CI_MERGE_REQUEST_TITLE-}
 
-git fetch https://gitlab.com/mayachain/mayanode.git develop
-
 # skip for develop
-if git merge-base --is-ancestor "$(git rev-parse HEAD)" "$(git rev-parse FETCH_HEAD)"; then
-  echo "Skipping lint for commit in develop ($(git rev-parse FETCH_HEAD))."
+if git merge-base --is-ancestor "$(git rev-parse HEAD)" "$(git rev-parse origin/develop)"; then
+  echo "Skipping lint for commit in develop ($(git rev-parse origin/develop))."
   exit 0
 fi
 
-go run tools/versioned-functions/main.go --version="$VERSION" >/tmp/versioned-fns-current
-git checkout FETCH_HEAD
-git checkout - -- tools
-go run tools/versioned-functions/main.go --version="$VERSION" >/tmp/versioned-fns-develop
+FAILED=false
+
+# echo -n "Checking unversioned tests for versioned managers... "
+# go run tools/current-test-versions/main.go --managers >/tmp/testing-old-versions
+# if [ -s /tmp/testing-old-versions ]; then
+#   echo "Detected use of versioned manager in unversioned test."
+#   if [[ $CI_MERGE_REQUEST_TITLE == *"#check-lint-warning"* ]]; then
+#     echo "Merge request is marked unsafe."
+#   else
+#     echo 'In the following locations, switch to the current manager, or add "#check-lint-warning" to the PR description.'
+#     cat /tmp/testing-old-versions
+#     FAILED=true
+#   fi
+# fi
+# echo "OK"
+
+go run tools/versioned-functions/main.go --version="$VERSION" >/tmp/versioned-functions-current
+git checkout origin/develop
+git checkout - -- tools scripts
+go run tools/versioned-functions/main.go --version="$VERSION" >/tmp/versioned-functions-develop
 git checkout -
 
-if ! diff -u -F '^func' -I '^//' --color=always /tmp/versioned-fns-develop /tmp/versioned-fns-current; then
+gofumpt -w /tmp/versioned-functions-develop /tmp/versioned-functions-current
+
+echo "Linting versioned functions..."
+if ! diff -u -F '^func' -I '^//' --color=always /tmp/versioned-functions-develop /tmp/versioned-functions-current; then
   echo "Detected change in versioned function."
-  if [[ $CI_MERGE_REQUEST_TITLE == *"#unsafe"* ]]; then
+  if [[ $CI_MERGE_REQUEST_TITLE == *"#check-lint-warning"* ]]; then
     echo "Merge request is marked unsafe."
   else
-    echo 'Correct the change, add a new versioned function, or add "#unsafe" to the PR description.'
-    exit 1
+    echo 'Correct the change, add a new versioned function, or add "#check-lint-warning" to the PR description.'
+    FAILED=true
   fi
+fi
+
+if $FAILED; then
+  echo "Lint failed."
+  exit 1
 fi

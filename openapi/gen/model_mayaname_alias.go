@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -102,7 +101,7 @@ func (o *MayanameAlias) SetAddress(v string) {
 	o.Address = &v
 }
 
-func (o MayanameAlias) MarshalJSON() ([]byte, error) {
+func (o MayanameAlias) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Chain != nil {
 		toSerialize["chain"] = o.Chain
@@ -140,7 +139,7 @@ func NewNullableMayanameAlias(val *MayanameAlias) *NullableMayanameAlias {
 	return &NullableMayanameAlias{value: val, isSet: true}
 }
 
-func (v NullableMayanameAlias) MarshalJSON() ([]byte, error) {
+func (v NullableMayanameAlias) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

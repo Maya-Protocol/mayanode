@@ -3,7 +3,7 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.108.0
+API version: 1.107.3
 Contact: devs@mayachain.org
 */
 
@@ -141,7 +141,7 @@ func (o *Bucket) SetStatus(v string) {
 	o.Status = v
 }
 
-func (o Bucket) MarshalJSON() ([]byte, error) {
+func (o Bucket) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["balance_asset"] = o.BalanceAsset
@@ -185,7 +185,7 @@ func NewNullableBucket(val *Bucket) *NullableBucket {
 	return &NullableBucket{value: val, isSet: true}
 }
 
-func (v NullableBucket) MarshalJSON() ([]byte, error) {
+func (v NullableBucket) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

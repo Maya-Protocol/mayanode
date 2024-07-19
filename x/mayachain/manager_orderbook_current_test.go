@@ -52,6 +52,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("53C1A22436B385133BDD9157BB365DB7AAC885910D2FA7C9DC3578A04FFD4ADC"),
@@ -59,6 +60,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("6A470EB9AFE82981979A5EEEED3296E1E325597794BD5BFB3543A372CAF435E5"),
@@ -66,6 +68,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("5EE9A7CCC55A3EBAFA0E542388CA1B909B1E3CE96929ED34427B96B7CCE9F8E8"),
@@ -73,6 +76,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0FF2A521FB11FFEA4DFE3B7AD4066FF0A33202E652D846F8397EFC447C97A91B"),
@@ -80,6 +84,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -88,6 +93,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -96,6 +102,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 	}
 
@@ -130,6 +137,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000004"),
@@ -137,6 +145,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000005"),
@@ -144,6 +153,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000009"),
@@ -151,6 +161,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000007"),
@@ -158,6 +169,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000008"),
@@ -165,6 +177,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000006"),
@@ -172,6 +185,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000010"),
@@ -179,6 +193,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000013"),
@@ -186,6 +201,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000012"),
@@ -193,6 +209,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -201,6 +218,7 @@ func (s OrderBookVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 	}
 
@@ -275,6 +293,7 @@ func (s OrderBookVCURSuite) TestFetchQueue(c *C) {
 	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 		"", "", nil,
 		MarketOrder,
+		0, 0,
 		GetRandomBech32Addr())
 	limit1 := NewMsgSwap(common.Tx{
 		ID:    common.TxID("0000000000000000000000000000000000000000000000000000000000000015"),
@@ -282,6 +301,7 @@ func (s OrderBookVCURSuite) TestFetchQueue(c *C) {
 	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.NewUint(80*common.One), common.NoAddress, cosmos.ZeroUint(),
 		"", "", nil,
 		LimitOrder,
+		0, 0,
 		GetRandomBech32Addr())
 
 	limit2 := NewMsgSwap(common.Tx{
@@ -290,6 +310,7 @@ func (s OrderBookVCURSuite) TestFetchQueue(c *C) {
 	}, common.BNBAsset, GetRandomBNBAddress(), cosmos.NewUint(100*common.One), common.NoAddress, cosmos.ZeroUint(),
 		"", "", nil,
 		LimitOrder,
+		0, 0,
 		GetRandomBech32Addr())
 
 	c.Assert(mgr.Keeper().SetOrderBookItem(ctx, *market), IsNil)
@@ -443,6 +464,7 @@ func (s OrderBookVCURSuite) TestEndBlock(c *C) {
 		affilAddr, cosmos.NewUint(1_000),
 		"", "", nil,
 		MarketOrder,
+		0, 0,
 		GetRandomBech32Addr())
 
 	tx = GetRandomTx()
@@ -453,6 +475,7 @@ func (s OrderBookVCURSuite) TestEndBlock(c *C) {
 		affilAddr, cosmos.NewUint(1_000),
 		"", "", nil,
 		LimitOrder,
+		0, 0,
 		GetRandomBech32Addr())
 
 	c.Assert(mgr.Keeper().SetOrderBookItem(ctx, *market), IsNil)

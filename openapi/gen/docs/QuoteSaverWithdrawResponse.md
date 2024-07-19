@@ -10,13 +10,14 @@ Name | Type | Description | Notes
 **OutboundDelayBlocks** | **int64** | the number of mayachain blocks the outbound will be delayed | 
 **OutboundDelaySeconds** | **int64** | the approximate seconds for the outbound delay before it will be sent | 
 **Fees** | [**QuoteFees**](QuoteFees.md) |  | 
-**SlippageBps** | **int64** | Deprecated - migrate to fees object. | 
 **Router** | Pointer to **string** | the EVM chain router contract address | [optional] 
 **Expiry** | **int64** | expiration timestamp in unix seconds | 
 **Warning** | **string** | static warning message | 
 **Notes** | **string** | chain specific quote notes | 
 **DustThreshold** | Pointer to **string** | Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transactions with asset amounts lower than the dust_threshold are ignored. | [optional] 
 **RecommendedMinAmountIn** | Pointer to **string** | The recommended minimum inbound amount for this transaction type &amp; inbound asset. Sending less than this amount could result in failed refunds. | [optional] 
+**RecommendedGasRate** | **string** | the recommended gas rate to use for the inbound to ensure timely confirmation | 
+**GasRateUnits** | **string** | the units of the recommended gas rate | 
 **Memo** | **string** | generated memo for the withdraw, the client can use this OR send the dust amount | 
 **DustAmount** | **string** | the dust amount of the target asset the user should send to initialize the withdraw, the client can send this OR provide the memo | 
 **ExpectedAmountOut** | **string** | the amount of the target asset the user can expect to withdraw after fees in 1e8 decimals | 
@@ -25,7 +26,7 @@ Name | Type | Description | Notes
 
 ### NewQuoteSaverWithdrawResponse
 
-`func NewQuoteSaverWithdrawResponse(inboundAddress string, outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, slippageBps int64, expiry int64, warning string, notes string, memo string, dustAmount string, expectedAmountOut string, ) *QuoteSaverWithdrawResponse`
+`func NewQuoteSaverWithdrawResponse(inboundAddress string, outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, expiry int64, warning string, notes string, recommendedGasRate string, gasRateUnits string, memo string, dustAmount string, expectedAmountOut string, ) *QuoteSaverWithdrawResponse`
 
 NewQuoteSaverWithdrawResponse instantiates a new QuoteSaverWithdrawResponse object
 This constructor will assign default values to properties that have it defined,
@@ -170,26 +171,6 @@ and a boolean to check if the value has been set.
 SetFees sets Fees field to given value.
 
 
-### GetSlippageBps
-
-`func (o *QuoteSaverWithdrawResponse) GetSlippageBps() int64`
-
-GetSlippageBps returns the SlippageBps field if non-nil, zero value otherwise.
-
-### GetSlippageBpsOk
-
-`func (o *QuoteSaverWithdrawResponse) GetSlippageBpsOk() (*int64, bool)`
-
-GetSlippageBpsOk returns a tuple with the SlippageBps field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetSlippageBps
-
-`func (o *QuoteSaverWithdrawResponse) SetSlippageBps(v int64)`
-
-SetSlippageBps sets SlippageBps field to given value.
-
-
 ### GetRouter
 
 `func (o *QuoteSaverWithdrawResponse) GetRouter() string`
@@ -324,6 +305,46 @@ SetRecommendedMinAmountIn sets RecommendedMinAmountIn field to given value.
 `func (o *QuoteSaverWithdrawResponse) HasRecommendedMinAmountIn() bool`
 
 HasRecommendedMinAmountIn returns a boolean if a field has been set.
+
+### GetRecommendedGasRate
+
+`func (o *QuoteSaverWithdrawResponse) GetRecommendedGasRate() string`
+
+GetRecommendedGasRate returns the RecommendedGasRate field if non-nil, zero value otherwise.
+
+### GetRecommendedGasRateOk
+
+`func (o *QuoteSaverWithdrawResponse) GetRecommendedGasRateOk() (*string, bool)`
+
+GetRecommendedGasRateOk returns a tuple with the RecommendedGasRate field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRecommendedGasRate
+
+`func (o *QuoteSaverWithdrawResponse) SetRecommendedGasRate(v string)`
+
+SetRecommendedGasRate sets RecommendedGasRate field to given value.
+
+
+### GetGasRateUnits
+
+`func (o *QuoteSaverWithdrawResponse) GetGasRateUnits() string`
+
+GetGasRateUnits returns the GasRateUnits field if non-nil, zero value otherwise.
+
+### GetGasRateUnitsOk
+
+`func (o *QuoteSaverWithdrawResponse) GetGasRateUnitsOk() (*string, bool)`
+
+GetGasRateUnitsOk returns a tuple with the GasRateUnits field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetGasRateUnits
+
+`func (o *QuoteSaverWithdrawResponse) SetGasRateUnits(v string)`
+
+SetGasRateUnits sets GasRateUnits field to given value.
+
 
 ### GetMemo
 

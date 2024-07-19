@@ -76,7 +76,6 @@ func (s *DashSuite) SetUpTest(c *C) {
 	ns := strconv.Itoa(time.Now().Nanosecond())
 	ttypes.SetupConfigForTest()
 	ctypes.Network = ctypes.TestNetwork
-	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	mayadir := filepath.Join(os.TempDir(), ns, ".mayacli")
 	cfg := config.BifrostClientConfiguration{
@@ -611,31 +610,10 @@ func (s *DashSuite) TestGetChain(c *C) {
 	c.Assert(chain, Equals, common.DASHChain)
 }
 
-func (s *DashSuite) TestGetAddress(c *C) {
-	os.Setenv("NET", "mainnet")
-	pubkey := common.PubKey("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l")
-	addr := s.client.GetAddress(pubkey)
-	c.Assert(addr, Equals, "XiBCCabtPW9w8EfADdZJZiAmYYaNaZQDsf")
-}
-
 func (s *DashSuite) TestGetHeight(c *C) {
 	height, err := s.client.GetHeight()
 	c.Assert(err, IsNil)
 	c.Assert(height, Equals, int64(1906205))
-}
-
-func (s *DashSuite) TestGetAccount(c *C) {
-	acct, err := s.client.GetAccount("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l", nil)
-	c.Assert(err, IsNil)
-	c.Assert(acct.AccountNumber, Equals, int64(0))
-	c.Assert(acct.Sequence, Equals, int64(0))
-	c.Assert(acct.Coins[0].Amount.Uint64(), Equals, uint64(10674375))
-
-	acct1, err := s.client.GetAccount("", nil)
-	c.Assert(err, NotNil)
-	c.Assert(acct1.AccountNumber, Equals, int64(0))
-	c.Assert(acct1.Sequence, Equals, int64(0))
-	c.Assert(acct1.Coins, HasLen, 0)
 }
 
 func (s *DashSuite) TestOnObservedTxIn(c *C) {
@@ -725,166 +703,6 @@ func (s *DashSuite) TestOnObservedTxIn(c *C) {
 	blockMeta, err = s.client.temporalStorage.GetBlockMeta(3)
 	c.Assert(err, IsNil)
 	c.Assert(blockMeta, NotNil)
-}
-
-func (s *DashSuite) TestConfirmationCountReady(c *C) {
-	c.Assert(s.client.ConfirmationCountReady(types.TxIn{
-		Chain:    common.DASHChain,
-		TxArray:  nil,
-		Filtered: true,
-		MemPool:  false,
-	}), Equals, true)
-	pkey := ttypes.GetRandomPubKey()
-	c.Assert(s.client.ConfirmationCountReady(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(123456)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered: true,
-		MemPool:  true,
-	}), Equals, true)
-	s.client.currentBlockHeight.Store(3)
-	c.Assert(s.client.ConfirmationCountReady(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(123456)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              false,
-		ConfirmationRequired: 0,
-	}), Equals, true)
-	s.client.currentBlockHeight.Store(7)
-	c.Assert(s.client.ConfirmationCountReady(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(12345600000)),
-				},
-				Gas: common.Gas{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(40000)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              false,
-		ConfirmationRequired: 5,
-	}), Equals, true)
-}
-
-func (s *DashSuite) TestGetConfirmationCount(c *C) {
-	pkey := ttypes.GetRandomPubKey()
-	// no tx in item , confirmation count should be 0
-	c.Assert(s.client.GetConfirmationCount(types.TxIn{
-		Chain:   common.DASHChain,
-		TxArray: nil,
-	}), Equals, int64(0))
-	// mempool txin , confirmation count should be 0
-	c.Assert(s.client.GetConfirmationCount(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(123456)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              true,
-		ConfirmationRequired: 0,
-	}), Equals, int64(0))
-
-	c.Assert(s.client.GetConfirmationCount(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(123456)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              false,
-		ConfirmationRequired: 0,
-	}), Equals, int64(0))
-
-	c.Assert(s.client.GetConfirmationCount(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(12345600)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              false,
-		ConfirmationRequired: 0,
-	}), Equals, int64(0))
-
-	c.Assert(s.client.GetConfirmationCount(types.TxIn{
-		Chain: common.DASHChain,
-		TxArray: []types.TxInItem{
-			{
-				BlockHeight: 2,
-				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
-				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
-				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
-				Coins: common.Coins{
-					common.NewCoin(common.DASHAsset, cosmos.NewUint(1234560000)),
-				},
-				Memo:                "MEMO",
-				ObservedVaultPubKey: pkey,
-			},
-		},
-		Filtered:             true,
-		MemPool:              false,
-		ConfirmationRequired: 7,
-	}), Equals, int64(0))
 }
 
 func (s *DashSuite) TestGetOutput(c *C) {

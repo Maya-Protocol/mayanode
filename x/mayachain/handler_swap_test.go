@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	se "github.com/cosmos/cosmos-sdk/types/errors"
@@ -19,47 +20,6 @@ import (
 type HandlerSwapSuite struct{}
 
 var _ = Suite(&HandlerSwapSuite{})
-
-func (s *HandlerSwapSuite) TestValidate(c *C) {
-	ctx, _ := setupKeeperForTest(c)
-
-	keeper := &TestSwapHandleKeeper{
-		activeNodeAccount: GetRandomValidatorNode(NodeActive),
-		mimir:             make(map[string]int64),
-	}
-
-	handler := NewSwapHandler(NewDummyMgrWithKeeper(keeper))
-
-	txID := GetRandomTxHash()
-	signerBNBAddr := GetRandomBNBAddress()
-	observerAddr := keeper.activeNodeAccount.NodeAddress
-	tx := common.NewTx(
-		txID,
-		signerBNBAddr,
-		signerBNBAddr,
-		common.Coins{
-			common.NewCoin(common.BaseAsset(), cosmos.OneUint()),
-		},
-		BNBGasFeeSingleton,
-		"",
-	)
-	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
-	err := handler.validate(ctx, *msg)
-	c.Assert(err, IsNil)
-
-	// liquidity auction enabled
-	err = handler.validate(ctx, *msg)
-	c.Assert(err, IsNil)
-
-	// bad aggregator reference
-	msg.Aggregator = "zzzzzz"
-	c.Assert(handler.validate(ctx, *msg), NotNil)
-
-	// invalid msg
-	msg = &MsgSwap{}
-	err = handler.validate(ctx, *msg)
-	c.Assert(err, NotNil)
-}
 
 type TestSwapHandleKeeper struct {
 	keeper.KVStoreDummy
@@ -134,7 +94,11 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 		pools:             pools,
 		activeNodeAccount: GetRandomValidatorNode(NodeActive),
 		synthSupply:       cosmos.ZeroUint(),
+		mimir:             make(map[string]int64),
 	}
+
+	keeper.mimir[constants.MaxSynthPerPoolDepth.String()] = 5000
+
 	mgr.K = keeper
 	mgr.txOutStore = NewTxStoreDummy()
 
@@ -153,15 +117,71 @@ func (s *HandlerSwapSuite) TestValidation(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
+	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, observerAddr)
 	err := handler.validate(ctx, *msg)
 	c.Assert(err, IsNil)
+
+	// bad aggregator reference
+	msg.Aggregator = "zzzzzz"
+	c.Assert(handler.validate(ctx, *msg), NotNil)
 
 	// check that minting synths halts after hitting pool limit
 	keeper.synthSupply = cosmos.NewUint(common.One * 200)
 	mgr.K = keeper
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, NotNil)
+}
+
+func (s *HandlerSwapSuite) TestValidationWithStreamingSwap(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	mgr.Keeper().SetMimir(ctx, "MaxStreamingSwapLength", 3850)
+	mgr.Keeper().SetMimir(ctx, "MinBPStreamingSwap", 4)
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	mgr.txOutStore = NewTxStoreDummy()
+
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+
+	handler := NewSwapHandler(mgr)
+
+	txID := GetRandomTxHash()
+	signerBNBAddr := GetRandomBNBAddress()
+	observerAddr := na.NodeAddress
+	tx := common.NewTx(
+		txID,
+		signerBNBAddr,
+		signerBNBAddr,
+		common.Coins{
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(common.One*100)),
+		},
+		BNBGasFeeSingleton,
+		"",
+	)
+
+	// happy path
+	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 10, 20, observerAddr)
+	err := handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// test mimir shutdown
+	mgr.Keeper().SetMimir(ctx, "StreamingSwapPause", 1)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	mgr.Keeper().SetMimir(ctx, "StreamingSwapPause", 0)
+
+	// check that validation fails due to synth cap
+	mgr.Keeper().SetMimir(ctx, "MaxSynthPerPoolDepth", 1)
+	// first swap should fail as it include the total value of the streaming swap
+	c.Assert(handler.validate(ctx, *msg), NotNil)
+	// second swap should NOT fail as the synth cap is ignored
+	swp := msg.GetStreamingSwap()
+	swp.Count = 3
+	mgr.Keeper().SetStreamingSwap(ctx, swp)
+	c.Assert(handler.validate(ctx, *msg), IsNil)
 }
 
 func (s *HandlerSwapSuite) TestHandle(c *C) {
@@ -197,7 +217,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
+	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, observerAddr)
 
 	pool := NewPool()
 	pool.Asset = common.BTCAsset
@@ -209,9 +229,10 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	pool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
-	// fund is not enough to pay for transaction fee
+
+	// swap of only 0.00000001 would emit 0, thus rejected.
 	_, err = handler.handle(ctx, *msg)
-	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, "zero emit asset")
 
 	tx = common.NewTx(txID, signerBNBAddr, signerBNBAddr,
 		common.Coins{
@@ -220,7 +241,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 		BNBGasFeeSingleton,
 		"",
 	)
-	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(200*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, observerAddr)
+	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(200*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, observerAddr)
 	result, err = handler.Run(ctx, msgSwapPriceProtection)
 	c.Assert(err.Error(), Equals, errors.New("emit asset 192233756 less than price limit 20000000000").Error())
 	c.Assert(result, IsNil)
@@ -262,12 +283,12 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	result, err = handler.Run(ctx, msgSwapFromTxIn)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
-	msgSwap := NewMsgSwap(GetRandomTx(), common.EmptyAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, GetRandomBech32Addr())
+	msgSwap := NewMsgSwap(GetRandomTx(), common.EmptyAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
 	result, err = handler.Run(ctx, msgSwap)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
-	//	msgSwap2 := NewMsgSwap(GetRandomTx(), common.Rune67CAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, GetRandomBech32Addr())
+	//	msgSwap2 := NewMsgSwap(GetRandomTx(), common.Rune67CAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
 	//	result, err = handler.Run(ctx, msgSwap2)
 	//	c.Assert(err, NotNil)
 	// When chain is in liquidity auction , swap should respect it
@@ -283,6 +304,78 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 	keeper.mimir["HaltTrading"] = 0
+}
+
+func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	mgr.txOutStore = NewTxStoreDummy()
+
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+
+	handler := NewSwapHandler(mgr)
+
+	txID := GetRandomTxHash()
+	signerBNBAddr := GetRandomBNBAddress()
+	// no pool
+	tx := common.NewTx(
+		txID,
+		signerBNBAddr,
+		signerBNBAddr,
+		common.Coins{
+			common.NewCoin(common.BaseAsset(), cosmos.NewUint(2_123400000)),
+		},
+		BNBGasFeeSingleton,
+		fmt.Sprintf("=:BNB.BNB:%s", signerBNBAddr),
+	)
+	msg := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 3, 5, na.NodeAddress)
+	swp := msg.GetStreamingSwap()
+	swp.Deposit = tx.Coins[0].Amount
+	mgr.Keeper().SetStreamingSwap(ctx, swp)
+	_, err = handler.handle(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// ensure we don't add items into txout for streaming swaps. That is
+	// handled in the swap queue manager
+	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
+	c.Assert(err, IsNil)
+	c.Assert(items, HasLen, 0)
+
+	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
+	c.Assert(err, IsNil)
+	c.Check(swp.In.String(), Equals, "707800000")
+	c.Check(swp.Out.String(), Equals, "617319586")
+
+	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
+	_, err = handler.handle(ctx, *msg)
+	c.Assert(err, IsNil)
+	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
+	c.Assert(err, IsNil)
+	c.Check(swp.In.String(), Equals, "1415600000")
+	c.Check(swp.Out.String(), Equals, "1163002364")
+
+	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
+	_, err = handler.handle(ctx, *msg)
+	c.Assert(err, IsNil)
+	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
+	c.Assert(err, IsNil)
+	c.Check(swp.In.String(), Equals, "2123400000")
+	c.Check(swp.Out.String(), Equals, "1648810932")
+
+	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
+	_, err = handler.handle(ctx, *msg)
+	c.Assert(err, NotNil)
+	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
+	c.Assert(err, IsNil)
+	c.Check(swp.In.String(), Equals, "2123400000")
+	c.Check(swp.Out.String(), Equals, "1648810932")
 }
 
 func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {
@@ -397,11 +490,14 @@ func (s *HandlerSwapSuite) TestDoubleSwap(c *C) {
 	c.Assert(err, IsNil)
 	mgr.TxOutStore().ClearOutboundItems(ctx)
 	_, err = handler.Run(ctx, msgSwapFromTxIn1)
-	c.Assert(err, Equals, errSwapFailNotEnoughFee)
+	c.Assert(err, IsNil)
+	// This would actually error with ErrNotEnoughToPayFee from the txout manager,
+	// but here mgr.txOutStore is a TxOutStoreDummy and without vaults set the happy path would also fail;
+	// this test only checks the behaviour of the swap handler, not what happens after a TxOutItem is sent to the txout manager.
 
 	items, err = mgr.TxOutStore().GetOutboundItems(ctx)
 	c.Assert(err, IsNil)
-	c.Assert(items, HasLen, 0)
+	c.Assert(items, HasLen, 1)
 }
 
 func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {

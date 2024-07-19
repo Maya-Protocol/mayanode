@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -42,7 +41,6 @@ var (
 	xmlCheck  = regexp.MustCompile(`(?i:(?:application|text)/xml)`)
 )
 
-// APIClient manages communication with the Mayanode API API v1.110.0
 // In most cases there should be only one, shared, APIClient.
 type APIClient struct {
 	cfg    *Configuration
@@ -50,7 +48,11 @@ type APIClient struct {
 
 	// API Services
 
+	BlockApi *BlockApiService
+
 	HealthApi *HealthApiService
+
+	InvariantsApi *InvariantsApiService
 
 	LiquidityProvidersApi *LiquidityProvidersApiService
 
@@ -71,6 +73,8 @@ type APIClient struct {
 	QuoteApi *QuoteApiService
 
 	SaversApi *SaversApiService
+
+	StreamingSwapApi *StreamingSwapApiService
 
 	TSSApi *TSSApiService
 
@@ -95,7 +99,9 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.common.client = c
 
 	// API Services
+	c.BlockApi = (*BlockApiService)(&c.common)
 	c.HealthApi = (*HealthApiService)(&c.common)
+	c.InvariantsApi = (*InvariantsApiService)(&c.common)
 	c.LiquidityProvidersApi = (*LiquidityProvidersApiService)(&c.common)
 	c.MayanamesApi = (*MayanamesApiService)(&c.common)
 	c.MimirApi = (*MimirApiService)(&c.common)
@@ -106,6 +112,7 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.QueueApi = (*QueueApiService)(&c.common)
 	c.QuoteApi = (*QuoteApiService)(&c.common)
 	c.SaversApi = (*SaversApiService)(&c.common)
+	c.StreamingSwapApi = (*StreamingSwapApiService)(&c.common)
 	c.TSSApi = (*TSSApiService)(&c.common)
 	c.TransactionsApi = (*TransactionsApiService)(&c.common)
 	c.VaultsApi = (*VaultsApiService)(&c.common)

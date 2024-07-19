@@ -42,6 +42,7 @@ func (s *SwapperV95) Swap(ctx cosmos.Context,
 	dexAgg string,
 	dexAggTargetAsset string,
 	dexAggLimit *cosmos.Uint,
+	_ StreamingSwap,
 	transactionFee cosmos.Uint, synthVirtualDepthMult int64, mgr Manager,
 ) (cosmos.Uint, []*EventSwap, error) {
 	var swapEvents []*EventSwap
@@ -364,7 +365,7 @@ func (s *SwapperV95) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints co
 		return cosmos.ZeroUint()
 	}
 	swapSlipD := xD.Quo(denD)                                     // Division with DECs
-	swapSlip := swapSlipD.Mul(dec10k)                             // Adds 5 0's
+	swapSlip := swapSlipD.Mul(dec10k)                             // Adds_deprecated 5 0's
 	swapSlipUint := cosmos.NewUint(uint64(swapSlip.RoundInt64())) // Casts back to Uint as Basis Points
 	return swapSlipUint
 }

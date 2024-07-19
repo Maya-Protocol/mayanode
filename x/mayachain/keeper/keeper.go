@@ -44,6 +44,8 @@ type Keeper interface {
 	SendCoins(ctx cosmos.Context, from, to cosmos.AccAddress, coins cosmos.Coins) error
 	AddCoins(ctx cosmos.Context, addr cosmos.AccAddress, coins cosmos.Coins) error
 
+	InvariantRoutes() []common.InvariantRoute
+
 	// Keeper Interfaces
 	KeeperPool
 	KeeperLastHeight
@@ -71,6 +73,7 @@ type Keeper interface {
 	KeeperSolvencyVoter
 	KeeperMAYAName
 	KeeperForgiveSlashVoter
+	KeeperStreamingSwap
 }
 
 type KeeperPool interface {
@@ -82,6 +85,14 @@ type KeeperPool interface {
 	RemovePool(ctx cosmos.Context, asset common.Asset)
 	SetPoolLUVI(ctx cosmos.Context, asset common.Asset, luvi cosmos.Uint)
 	GetPoolLUVI(ctx cosmos.Context, asset common.Asset) (cosmos.Uint, error)
+}
+
+type KeeperStreamingSwap interface {
+	GetStreamingSwapIterator(ctx cosmos.Context) cosmos.Iterator
+	SetStreamingSwap(ctx cosmos.Context, _ StreamingSwap)
+	GetStreamingSwap(ctx cosmos.Context, _ common.TxID) (StreamingSwap, error)
+	StreamingSwapExists(ctx cosmos.Context, _ common.TxID) bool
+	RemoveStreamingSwap(ctx cosmos.Context, _ common.TxID)
 }
 
 type KeeperLastHeight interface {

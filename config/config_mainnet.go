@@ -35,7 +35,6 @@ func getSeedAddrs() (addrs []string) {
 	return seedsResponse
 }
 
-// trunk-ignore(golangci-lint/deadcode)
 func assertBifrostHasSeeds() {
 	// fail if seed file is missing or empty since bifrost will hang
 	seedPath := os.ExpandEnv("$HOME/.mayanode/address_book.seed")

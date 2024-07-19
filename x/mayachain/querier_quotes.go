@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,9 +40,9 @@ const (
 	toleranceBasisPointsParam = "tolerance_bps"
 	affiliateParam            = "affiliate"
 	affiliateBpsParam         = "affiliate_bps"
-	// minOutParam               = "min_out"
-	// intervalParam             = "streaming_interval"
-	// quantityParam             = "streaming_quantity"
+	minOutParam               = "min_out"
+	intervalParam             = "streaming_interval"
+	quantityParam             = "streaming_quantity"
 	// refundAddressParam = "refund_address"
 
 	quoteWarning    = "Do not cache this response. Do not send funds after the expiry."
@@ -200,13 +201,14 @@ func hasSuffixMatch(suffix string, values []string) bool {
 	return false
 }
 
+// NOTE: streamingQuantity > 0 is a precondition.
 func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgSwap, streamingQuantity uint64) (
 	res *openapi.QuoteSwapResponse, emitAmount, outboundFeeAmount sdk.Uint, err error,
 ) {
 	// should be unreachable
-	// if streamingQuantity == 0 {
-	// 	return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("streaming quantity must be greater than zero")
-	// }
+	if streamingQuantity == 0 {
+		return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("streaming quantity must be greater than zero")
+	}
 
 	msg.Tx.Coins[0].Amount = msg.Tx.Coins[0].Amount.QuoUint64(streamingQuantity)
 
@@ -242,7 +244,7 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}
 	finalSwap := swaps[len(swaps)-1]
 
-	// parse outbound fee from event
+	// parse outbound fee from event (except on trade assets with no outbound fee)
 	outboundFeeCoin, err := common.ParseCoin(fee["coins"])
 	if err != nil {
 		return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("unable to parse outbound fee coin: %w", err)
@@ -288,8 +290,11 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 		}
 	}
 
+	slipFeeAddedBasisPoints := fetchConfigInt64(ctx, mgr, constants.SlipFeeAddedBasisPoints)
+
 	// compute slip based on emit amount instead of slip in event to handle double swap
 	slippageBps := liquidityFee.MulUint64(10000).Quo(emitAmount.Add(liquidityFee))
+	slippageBps = slippageBps.AddUint64(uint64(slipFeeAddedBasisPoints))
 
 	// build fees
 	totalFees := affiliateFee.Add(liquidityFee).Add(outboundFeeAmount)
@@ -307,8 +312,6 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	return &openapi.QuoteSwapResponse{
 		ExpectedAmountOut: emitAmount.String(),
 		Fees:              fees,
-		// TODO: notify clients to migrate to fees object and deprecate
-		SlippageBps: slippageBps.BigInt().Int64(),
 	}, emitAmount, outboundFeeAmount, nil
 }
 
@@ -479,12 +482,12 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	// parse assets
-	fromAsset, err := common.NewAsset(params[fromAssetParam][0])
+	fromAsset, err := common.NewAssetWithShortCodes(mgr.GetVersion(), params[fromAssetParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad from asset: %w", err))
 	}
 	fromAsset = fuzzyAssetMatch(ctx, mgr.Keeper(), fromAsset)
-	toAsset, err := common.NewAsset(params[toAssetParam][0])
+	toAsset, err := common.NewAssetWithShortCodes(mgr.GetVersion(), params[toAssetParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad to asset: %w", err))
 	}
@@ -494,6 +497,35 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	amount, err := cosmos.ParseUint(params[amountParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad amount: %w", err))
+	}
+
+	// parse streaming interval
+	streamingInterval := uint64(0) // default value
+	if len(params[intervalParam]) > 0 {
+		streamingInterval, err = strconv.ParseUint(params[intervalParam][0], 10, 64)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad streaming interval amount: %w", err))
+		}
+	}
+	streamingQuantity := uint64(0) // default value
+	if len(params[quantityParam]) > 0 {
+		streamingQuantity, err = strconv.ParseUint(params[quantityParam][0], 10, 64)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad streaming quantity amount: %w", err))
+		}
+	}
+	swp := StreamingSwap{
+		Interval: streamingInterval,
+		Deposit:  amount,
+	}
+	maxSwapQuantity, err := getMaxSwapQuantity(ctx, mgr, fromAsset, toAsset, swp)
+	if err != nil {
+		return quoteErrorResponse(fmt.Errorf("failed to calculate max streaming swap quantity: %w", err))
+	}
+
+	// cap the streaming quantity to the max swap quantity
+	if streamingQuantity > maxSwapQuantity {
+		streamingQuantity = maxSwapQuantity
 	}
 
 	// if from asset is a synth, transfer asset to asgard module
@@ -515,6 +547,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	if err != nil {
 		return quoteErrorResponse(err)
 	}
+
 	// simulate/validate the affiliate swap
 	// if affAmt.GT(sdk.ZeroUint()) {
 	// 	if fromAsset.IsNativeBase() {
@@ -627,22 +660,24 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		SlipLimit:            limit,
 		AffiliateAddress:     common.Address(affiliateMemo),
 		AffiliateBasisPoints: affiliateBps,
+		StreamInterval:       streamingInterval,
+		StreamQuantity:       streamingQuantity,
 	}
 
 	// if from asset chain has memo length restrictions use a prefix
 	memoString := memo.String()
 	if !fromAsset.Synth && len(memoString) > fromAsset.Chain.MaxMemoLength() {
-		// if len(memo.ShortString()) < len(memoString) { // use short codes if available
-		// 	memoString = memo.ShortString()
-		// } else {
-		// attempt to shorten
-		var fuzzyAsset common.Asset
-		fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
-		if err == nil {
-			memo.Asset = fuzzyAsset
-			memoString = memo.String()
+		if len(memo.ShortString()) < len(memoString) { // use short codes if available
+			memoString = memo.ShortString()
+		} else {
+			// attempt to shorten
+			var fuzzyAsset common.Asset
+			fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
+			if err == nil {
+				memo.Asset = fuzzyAsset
+				memoString = memo.String()
+			}
 		}
-		//}
 
 		// this is the shortest we can make it
 		if len(memoString) > fromAsset.Chain.MaxMemoLength() {
@@ -682,23 +717,21 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		return quoteErrorResponse(fmt.Errorf("failed to simulate swap: %w", err))
 	}
 
-	// // if we're using a streaming swap, calculate emit amount by a sub-swap amount instead
-	// // of the full amount, then multiply the result by the swap count
-	// if streamingInterval > 0 && streamingQuantity == 0 {
-	// 	streamingQuantity = maxSwapQuantity
-	// }
-	// res.StreamingSlippageBps = res.SlippageBps
-	// if streamingInterval > 0 && streamingQuantity > 0 {
-	// 	msg.TradeTarget = msg.TradeTarget.QuoUint64(streamingQuantity)
-	// 	// simulate the swap
-	// 	var streamRes *openapi.QuoteSwapResponse
-	// 	streamRes, emitAmount, _, err = quoteSimulateSwap(ctx, mgr, amount, msg, streamingQuantity)
-	// 	if err != nil {
-	// 		return quoteErrorResponse(fmt.Errorf("failed to simulate swap: %w", err))
-	// 	}
-	// 	res.StreamingSlippageBps = streamRes.SlippageBps
-	// 	res.Fees = streamRes.Fees
-	// }
+	// if we're using a streaming swap, calculate emit amount by a sub-swap amount instead
+	// of the full amount, then multiply the result by the swap count
+	if streamingInterval > 0 && streamingQuantity == 0 {
+		streamingQuantity = maxSwapQuantity
+	}
+	if streamingInterval > 0 && streamingQuantity > 0 {
+		msg.TradeTarget = msg.TradeTarget.QuoUint64(streamingQuantity)
+		// simulate the swap
+		var streamRes *openapi.QuoteSwapResponse
+		streamRes, emitAmount, _, err = quoteSimulateSwap(ctx, mgr, amount, msg, streamingQuantity)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to simulate swap: %w", err))
+		}
+		res.Fees = streamRes.Fees
+	}
 
 	// TODO: After UIs have transitioned everything below the message definition above
 	// should reduce to the following:
@@ -722,19 +755,14 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	// the amount out will deduct the outbound fee
 	res.ExpectedAmountOut = emitAmount.Sub(outboundFeeAmount).String()
 
-	// TODO: temporary for transition to only use expected amount out.
-	// if streamingInterval > 0 && streamingQuantity > 0 {
-	// 	res.ExpectedAmountOutStreaming = res.ExpectedAmountOut
-	// }
-
-	// maxQ := int64(maxSwapQuantity)
-	// res.MaxStreamingQuantity = &maxQ
-	// var streamSwapBlocks int64
-	// if streamingQuantity > 0 {
-	// 	streamSwapBlocks = int64(streamingInterval) * int64(streamingQuantity-1)
-	// }
-	// res.StreamingSwapBlocks = &streamSwapBlocks
-	// res.StreamingSwapSeconds = wrapInt64(streamSwapBlocks * common.BASEChain.ApproximateBlockMilliseconds() / 1000)
+	maxQ := int64(maxSwapQuantity)
+	res.MaxStreamingQuantity = &maxQ
+	var streamSwapBlocks int64
+	if streamingQuantity > 0 {
+		streamSwapBlocks = int64(streamingInterval) * int64(streamingQuantity-1)
+	}
+	res.StreamingSwapBlocks = &streamSwapBlocks
+	res.StreamingSwapSeconds = wrapInt64(streamSwapBlocks * common.THORChain.ApproximateBlockMilliseconds() / 1000)
 
 	// estimate the inbound info
 	inboundAddress, routerAddress, inboundConfirmations, err := quoteInboundInfo(ctx, mgr, amount, fromAsset.GetChain(), fromAsset)
@@ -760,14 +788,14 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		res.OutboundDelaySeconds = outboundDelay * common.BASEChain.ApproximateBlockMilliseconds() / 1000
 	}
 
-	// totalSeconds := res.OutboundDelaySeconds
-	// if res.StreamingSwapSeconds != nil && res.OutboundDelaySeconds < *res.StreamingSwapSeconds {
-	// 	totalSeconds = *res.StreamingSwapSeconds
-	// }
-	// if inboundConfirmations > 0 {
-	// 	totalSeconds += *res.InboundConfirmationSeconds
-	// }
-	// res.TotalSwapSeconds = wrapInt64(totalSeconds)
+	totalSeconds := res.OutboundDelaySeconds
+	if res.StreamingSwapSeconds != nil && res.OutboundDelaySeconds < *res.StreamingSwapSeconds {
+		totalSeconds = *res.StreamingSwapSeconds
+	}
+	if inboundConfirmations > 0 {
+		totalSeconds += *res.InboundConfirmationSeconds
+	}
+	res.TotalSwapSeconds = wrapInt64(totalSeconds)
 
 	// send memo if the destination was provided
 	if sendMemo {
@@ -791,6 +819,13 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 	res.RecommendedMinAmountIn = wrapString(minSwapAmount.String())
 
+	// set inbound recommended gas for non-native swaps
+	if !fromAsset.Chain.IsBASEChain() {
+		inboundGas := mgr.GasMgr().GetGasRate(ctx, fromAsset.Chain)
+		res.RecommendedGasRate = wrapString(inboundGas.String())
+		res.GasRateUnits = wrapString(fromAsset.Chain.GetGasUnits())
+	}
+
 	return json.MarshalIndent(res, "", "  ")
 }
 
@@ -813,7 +848,7 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 	}
 
 	// parse asset
-	asset, err := common.NewAsset(params[assetParam][0])
+	asset, err := common.NewAssetWithShortCodes(mgr.GetVersion(), params[assetParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad asset: %w", err))
 	}
@@ -878,7 +913,6 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 		ExpectedAmountOut:          wrapString(depositAmount.String()),
 		ExpectedAmountDeposit:      depositAmount.String(),
 		Fees:                       swapRes.Fees,
-		SlippageBps:                swapRes.SlippageBps,
 		InboundConfirmationBlocks:  swapRes.InboundConfirmationBlocks,
 		InboundConfirmationSeconds: swapRes.InboundConfirmationSeconds,
 		Memo:                       depositMemo,
@@ -902,6 +936,11 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 	res.Warning = quoteWarning
 	res.Expiry = time.Now().Add(quoteExpiration).Unix()
 
+	// set inbound recommended gas
+	inboundGas := mgr.GasMgr().GetGasRate(ctx, chain)
+	res.RecommendedGasRate = inboundGas.String()
+	res.GasRateUnits = chain.GetGasUnits()
+
 	return json.MarshalIndent(res, "", "  ")
 }
 
@@ -924,7 +963,7 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	}
 
 	// parse asset
-	asset, err := common.NewAsset(params[assetParam][0])
+	asset, err := common.NewAssetWithShortCodes(mgr.GetVersion(), params[assetParam][0])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad asset: %w", err))
 	}
@@ -988,7 +1027,6 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	res := &openapi.QuoteSaverWithdrawResponse{
 		ExpectedAmountOut: swapRes.ExpectedAmountOut,
 		Fees:              swapRes.Fees,
-		SlippageBps:       swapRes.SlippageBps,
 		Memo:              fmt.Sprintf("-:%s:%s", asset.String(), basisPoints.String()),
 		DustAmount:        asset.GetLayer1Asset().Chain.DustThreshold().Add(basisPoints).String(),
 	}
@@ -1018,6 +1056,11 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	res.Notes = chain.InboundNotes()
 	res.Warning = quoteWarning
 	res.Expiry = time.Now().Add(quoteExpiration).Unix()
+
+	// set inbound recommended gas
+	inboundGas := mgr.GasMgr().GetGasRate(ctx, chain)
+	res.RecommendedGasRate = inboundGas.String()
+	res.GasRateUnits = chain.GetGasUnits()
 
 	return json.MarshalIndent(res, "", "  ")
 }

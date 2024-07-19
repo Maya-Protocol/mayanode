@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -18,7 +17,7 @@ import (
 // NetworkResponse struct for NetworkResponse
 type NetworkResponse struct {
 	// total amount of cacao awarded to node operators
-	BondRewardRune string `json:"bond_reward_rune"`
+	BondRewardCacao string `json:"bond_reward_cacao"`
 	// total bonded cacao
 	TotalBondUnits string `json:"total_bond_units"`
 	// total reserve cacao
@@ -37,9 +36,9 @@ type NetworkResponse struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewNetworkResponse(bondRewardRune string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string) *NetworkResponse {
+func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string) *NetworkResponse {
 	this := NetworkResponse{}
-	this.BondRewardRune = bondRewardRune
+	this.BondRewardCacao = bondRewardCacao
 	this.TotalBondUnits = totalBondUnits
 	this.TotalReserve = totalReserve
 	this.TotalAsgard = totalAsgard
@@ -56,28 +55,28 @@ func NewNetworkResponseWithDefaults() *NetworkResponse {
 	return &this
 }
 
-// GetBondRewardRune returns the BondRewardRune field value
-func (o *NetworkResponse) GetBondRewardRune() string {
+// GetBondRewardCacao returns the BondRewardCacao field value
+func (o *NetworkResponse) GetBondRewardCacao() string {
 	if o == nil {
 		var ret string
 		return ret
 	}
 
-	return o.BondRewardRune
+	return o.BondRewardCacao
 }
 
-// GetBondRewardRuneOk returns a tuple with the BondRewardRune field value
+// GetBondRewardCacaoOk returns a tuple with the BondRewardCacao field value
 // and a boolean to check if the value has been set.
-func (o *NetworkResponse) GetBondRewardRuneOk() (*string, bool) {
+func (o *NetworkResponse) GetBondRewardCacaoOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return &o.BondRewardRune, true
+	return &o.BondRewardCacao, true
 }
 
-// SetBondRewardRune sets field value
-func (o *NetworkResponse) SetBondRewardRune(v string) {
-	o.BondRewardRune = v
+// SetBondRewardCacao sets field value
+func (o *NetworkResponse) SetBondRewardCacao(v string) {
+	o.BondRewardCacao = v
 }
 
 // GetTotalBondUnits returns the TotalBondUnits field value
@@ -232,10 +231,10 @@ func (o *NetworkResponse) SetOutboundFeeMultiplier(v string) {
 	o.OutboundFeeMultiplier = &v
 }
 
-func (o NetworkResponse) MarshalJSON() ([]byte, error) {
+func (o NetworkResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
-		toSerialize["bond_reward_rune"] = o.BondRewardRune
+		toSerialize["bond_reward_cacao"] = o.BondRewardCacao
 	}
 	if true {
 		toSerialize["total_bond_units"] = o.TotalBondUnits
@@ -285,7 +284,7 @@ func NewNullableNetworkResponse(val *NetworkResponse) *NullableNetworkResponse {
 	return &NullableNetworkResponse{value: val, isSet: true}
 }
 
-func (v NullableNetworkResponse) MarshalJSON() ([]byte, error) {
+func (v NullableNetworkResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

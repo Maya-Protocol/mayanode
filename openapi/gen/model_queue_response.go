@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -21,7 +20,7 @@ type QueueResponse struct {
 	// number of signed outbound tx in the queue
 	Outbound int64 `json:"outbound"`
 	Internal int64 `json:"internal"`
-	// scheduled outbound value in RUNE
+	// scheduled outbound value in CACAO
 	ScheduledOutboundValue string `json:"scheduled_outbound_value"`
 }
 
@@ -142,7 +141,7 @@ func (o *QueueResponse) SetScheduledOutboundValue(v string) {
 	o.ScheduledOutboundValue = v
 }
 
-func (o QueueResponse) MarshalJSON() ([]byte, error) {
+func (o QueueResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["swap"] = o.Swap
@@ -186,7 +185,7 @@ func NewNullableQueueResponse(val *QueueResponse) *NullableQueueResponse {
 	return &NullableQueueResponse{value: val, isSet: true}
 }
 
-func (v NullableQueueResponse) MarshalJSON() ([]byte, error) {
+func (v NullableQueueResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

@@ -712,7 +712,7 @@ func (HandlerObservedTxInSuite) TestObservedTxHandler_validations(c *C) {
 func (s HandlerObservedTxInSuite) TestSwapWithAffiliate(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
-	queue := newSwapQVCUR(mgr.Keeper())
+	queue := newSwapQueueVCUR(mgr.Keeper())
 	handler := NewObservedTxInHandler(mgr)
 
 	msg := NewMsgSwap(common.Tx{
@@ -726,10 +726,11 @@ func (s HandlerObservedTxInSuite) TestSwapWithAffiliate(c *C) {
 		"",
 		"", nil,
 		MarketOrder,
+		0, 0,
 		GetRandomBech32Addr(),
 	)
 	handler.addSwap(ctx, *msg)
-	swaps, err := queue.FetchQueue(ctx)
+	swaps, err := queue.FetchQueue(ctx, mgr)
 	c.Assert(err, IsNil)
 	c.Assert(swaps, HasLen, 2, Commentf("%d", len(swaps)))
 	c.Check(swaps[0].msg.Tx.Coins[0].Amount.Uint64(), Equals, uint64(180000000))

@@ -2,7 +2,9 @@
 .travis.yml
 README.md
 api/openapi.yaml
+api_block.go
 api_health.go
+api_invariants.go
 api_liquidity_providers.go
 api_mayanames.go
 api_mimir.go
@@ -13,6 +15,7 @@ api_pools.go
 api_queue.go
 api_quote.go
 api_savers.go
+api_streaming_swap.go
 api_transactions.go
 api_tss.go
 api_vaults.go
@@ -20,6 +23,7 @@ client.go
 configuration.go
 docs/BanResponse.md
 docs/BaseQuoteResponse.md
+docs/BlockApi.md
 docs/BlockResponse.md
 docs/BlockResponseHeader.md
 docs/BlockResponseHeaderVersion.md
@@ -35,8 +39,13 @@ docs/InboundAddress.md
 docs/InboundConfirmationCountedStage.md
 docs/InboundFinalisedStage.md
 docs/InboundObservedStage.md
+docs/InvariantResponse.md
+docs/InvariantsApi.md
+docs/InvariantsResponse.md
+docs/Keygen.md
+docs/KeygenBlock.md
 docs/KeygenMetric.md
-docs/KeygenMetric1.md
+docs/KeygenResponse.md
 docs/KeysignInfo.md
 docs/KeysignMetrics.md
 docs/KeysignResponse.md
@@ -83,6 +92,8 @@ docs/QuoteSwapResponse.md
 docs/Saver.md
 docs/SaversApi.md
 docs/StreamingStatus.md
+docs/StreamingSwap.md
+docs/StreamingSwapApi.md
 docs/SwapFinalisedStage.md
 docs/SwapStatus.md
 docs/TSSApi.md
@@ -103,6 +114,7 @@ docs/VaultPubkeysResponse.md
 docs/VaultRouter.md
 docs/VaultsApi.md
 docs/VersionResponse.md
+docs/YggdrasilVault.md
 git_push.sh
 go.mod
 go.sum
@@ -122,8 +134,12 @@ model_inbound_address.go
 model_inbound_confirmation_counted_stage.go
 model_inbound_finalised_stage.go
 model_inbound_observed_stage.go
+model_invariant_response.go
+model_invariants_response.go
+model_keygen.go
+model_keygen_block.go
 model_keygen_metric.go
-model_keygen_metric_1.go
+model_keygen_response.go
 model_keysign_info.go
 model_keysign_metrics.go
 model_keysign_response.go
@@ -160,6 +176,7 @@ model_quote_saver_withdraw_response.go
 model_quote_swap_response.go
 model_saver.go
 model_streaming_status.go
+model_streaming_swap.go
 model_swap_finalised_stage.go
 model_swap_status.go
 model_tss_keysign_metric.go
@@ -177,5 +194,6 @@ model_vault_info.go
 model_vault_pubkeys_response.go
 model_vault_router.go
 model_version_response.go
+model_yggdrasil_vault.go
 response.go
 utils.go

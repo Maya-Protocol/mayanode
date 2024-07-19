@@ -168,7 +168,7 @@ func ConvertToNewBCHAddressFormat(addr Address, version semver.Version) (Address
 	if !addr.IsChain(BCHChain, version) {
 		return NoAddress, fmt.Errorf("address(%s) is not BCH chain", addr)
 	}
-	network := GetCurrentChainNetwork()
+	network := CurrentChainNetwork
 	var param *bchchaincfg.Params
 	switch network {
 	case MockNet:
@@ -210,7 +210,7 @@ func ConvertToNewBCHAddressFormatV83(addr Address, version semver.Version) (Addr
 	if !addr.IsChain(BCHChain, version) {
 		return NoAddress, fmt.Errorf("address(%s) is not BCH chain", addr)
 	}
-	network := GetCurrentChainNetwork()
+	network := CurrentChainNetwork
 	var param *bchchaincfg.Params
 	switch network {
 	case MockNet:
@@ -516,16 +516,15 @@ func (addr Address) getChainV105(version semver.Version) Chain {
 }
 
 func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
-	currentNetwork := GetCurrentChainNetwork()
 	mainNetPredicate := func() ChainNetwork {
-		if currentNetwork == StageNet {
+		if CurrentChainNetwork == StageNet {
 			return StageNet
 		}
 		return MainNet
 	}
 	// EVM addresses don't have different prefixes per network
 	if chain.IsEVM() {
-		return currentNetwork
+		return CurrentChainNetwork
 	}
 	switch chain {
 	case BNBChain:
@@ -537,7 +536,7 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 			return TestNet
 		}
 	case AZTECChain:
-		return currentNetwork
+		return CurrentChainNetwork
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		if strings.EqualFold(prefix, "maya") {
@@ -549,6 +548,8 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 		if strings.EqualFold(prefix, "smaya") {
 			return StageNet
 		}
+	case KUJIChain:
+		return CurrentChainNetwork
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		if strings.EqualFold(prefix, "thor") {
@@ -654,7 +655,7 @@ func (addr Address) GetNetwork(ver semver.Version, chain Chain) ChainNetwork {
 	}
 	switch {
 	case ver.GTE(semver.MustParse("1.93.0")):
-		return currentNetwork
+		return CurrentChainNetwork
 	default:
 		return MockNet
 	}

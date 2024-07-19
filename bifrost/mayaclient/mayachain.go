@@ -32,6 +32,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	stypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -450,18 +451,18 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	if s != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code %d", s)
 	}
-	var result stypes.QueryVaultsPubKeys
+	var result openapi.VaultPubkeysResponse
 	if err := json.Unmarshal(buf, &result); err != nil {
 		return nil, fmt.Errorf("fail to unmarshal pubkeys: %w", err)
 	}
 	var addressPairs []PubKeyContractAddressPair
 	for _, v := range append(result.Asgard, result.Yggdrasil...) {
 		kp := PubKeyContractAddressPair{
-			PubKey:    v.PubKey,
+			PubKey:    common.PubKey(v.PubKey),
 			Contracts: make(map[common.Chain]common.Address),
 		}
 		for _, item := range v.Routers {
-			kp.Contracts[item.Chain] = item.Router
+			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
 		}
 
 		addressPairs = append(addressPairs, kp)
@@ -530,11 +531,11 @@ func (b *mayachainBridge) GetMayachainVersion() (semver.Version, error) {
 	if s != http.StatusOK {
 		return semver.Version{}, fmt.Errorf("unexpected status code: %d", s)
 	}
-	var version stypes.QueryVersion
+	var version openapi.VersionResponse
 	if err := json.Unmarshal(buf, &version); err != nil {
 		return semver.Version{}, fmt.Errorf("fail to unmarshal BASEChain version : %w", err)
 	}
-	return version.Current, nil
+	return semver.MustParse(version.Current), nil
 }
 
 // GetMimir - get mimir settings

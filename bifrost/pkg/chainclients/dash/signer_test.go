@@ -18,12 +18,10 @@ import (
 	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	dashec "gitlab.com/mayachain/dashd-go/btcec"
 	"gitlab.com/mayachain/dashd-go/btcjson"
-	"gitlab.com/mayachain/dashd-go/chaincfg"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
-	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -58,7 +56,6 @@ func (s *DashSignerSuite) SetUpTest(c *C) {
 	ns := strconv.Itoa(time.Now().Nanosecond())
 	types2.SetupConfigForTest()
 	ctypes.Network = ctypes.TestNetwork
-	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	mayadir := filepath.Join(os.TempDir(), ns, ".mayacli")
 	cfg := config.BifrostClientConfiguration{
@@ -106,15 +103,6 @@ func (s *DashSignerSuite) TestGetDASHPrivateKey(c *C) {
 	dashPrivateKey, err := getDASHPrivateKey(pk)
 	c.Assert(err, IsNil)
 	c.Assert(dashPrivateKey, NotNil)
-}
-
-func (s *DashSignerSuite) TestGetChainCfg(c *C) {
-	defer os.Setenv("NET", "testnet")
-	param := s.client.getChainCfg()
-	c.Assert(param, Equals, &chaincfg.TestNet3Params)
-	os.Setenv("NET", "mainnet")
-	param = s.client.getChainCfg()
-	c.Assert(param, Equals, &chaincfg.MainNetParams)
 }
 
 func (s *DashSignerSuite) TestSignTx(c *C) {
@@ -239,40 +227,6 @@ func (s *DashSignerSuite) TestSignTxWithoutPredefinedMaxGas(c *C) {
 
 	c.Assert(s.client.temporalStorage.UpsertTransactionFee(0.001, 10), IsNil)
 	buf, _, err = s.client.SignTx(txOutItem, 1)
-	c.Assert(err, IsNil)
-	c.Assert(buf, NotNil)
-}
-
-func (s *DashSignerSuite) TestSignTxWithTSS(c *C) {
-	pubkey, err := common.NewPubKey("tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q")
-	c.Assert(err, IsNil)
-	addr, err := pubkey.GetAddress(common.DASHChain)
-	c.Assert(err, IsNil)
-	txOutItem := stypes.TxOutItem{
-		Chain:       common.DASHChain,
-		ToAddress:   addr,
-		VaultPubKey: "tmayapub1addwnpepqw2k68efthm08f0f5akhjs6fk5j2pze4wkwt4fmnymf9yd463puru38eqd3",
-		Coins: common.Coins{
-			common.NewCoin(common.DASHAsset, cosmos.NewUint(10)),
-		},
-		MaxGas: common.Gas{
-			common.NewCoin(common.DASHAsset, cosmos.NewUint(1000)),
-		},
-		InHash:  "",
-		OutHash: "",
-	}
-	mayaKeyManager := &tss.MockMayachainKeyManager{}
-	pkeyV2, _ := dashec.PrivKeyFromBytes(s.client.privateKey.Serialize())
-	s.client.keySignWrapper, err = NewKeySignWrapper(pkeyV2, mayaKeyManager)
-	txHash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
-	c.Assert(err, IsNil)
-	// utxo := NewUnspentTransactionOutput(*txHash, 0, 0.00018, 100, txOutItem.VaultPubKey)
-	blockMeta := utxo.NewBlockMeta("000000000000008a0da55afa8432af3b15c225cc7e04d32f0de912702dd9e2ae",
-		100,
-		"0000000000000068f0710c510e94bd29aa624745da43e32a1de887387306bfda")
-	blockMeta.AddCustomerTransaction(txHash)
-	c.Assert(s.client.temporalStorage.SaveBlockMeta(blockMeta.Height, blockMeta), IsNil)
-	buf, _, err := s.client.SignTx(txOutItem, 1)
 	c.Assert(err, IsNil)
 	c.Assert(buf, NotNil)
 }

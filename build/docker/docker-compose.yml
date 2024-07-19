@@ -2,6 +2,8 @@
 # Config
 ########################################################################################
 
+# trunk-ignore-all(yamllint/empty-values)
+
 volumes:
   cli:
   mayanode:

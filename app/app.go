@@ -63,7 +63,7 @@ import (
 
 var (
 	// DefaultNodeHome default home directories for the application daemon
-	DefaultNodeHome = func(appName string) string {
+	DefaultNodeHome = func() string {
 		return os.ExpandEnv("$HOME/.mayanode")
 	}
 
@@ -301,17 +301,6 @@ func New(
 
 // Name returns the name of the App
 func (app *BASEChainApp) Name() string { return app.BaseApp.Name() }
-
-// BeginBlocker application updates every begin block
-func (app *BASEChainApp) BeginBlocker(ctx sdk.Context, req abci.RequestBeginBlock) abci.ResponseBeginBlock {
-	res := app.mm.BeginBlock(ctx, req)
-	return res
-}
-
-// EndBlocker application updates every end block
-func (app *BASEChainApp) EndBlocker(ctx sdk.Context, req abci.RequestEndBlock) abci.ResponseEndBlock {
-	return app.mm.EndBlock(ctx, req)
-}
 
 // InitChainer application update at chain initialization
 func (app *BASEChainApp) InitChainer(ctx sdk.Context, req abci.RequestInitChain) abci.ResponseInitChain {

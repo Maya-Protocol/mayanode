@@ -44,6 +44,7 @@ const (
 var (
 	NewPool                    = types.NewPool
 	NewJail                    = types.NewJail
+	NewStreamingSwap           = types.NewStreamingSwap
 	NewNetwork                 = types.NewNetwork
 	NewProtocolOwnedLiquidity  = types.NewProtocolOwnedLiquidity
 	NewObservedTx              = types.NewObservedTx
@@ -87,6 +88,7 @@ type (
 	MsgSwap                  = types.MsgSwap
 	Pool                     = types.Pool
 	Pools                    = types.Pools
+	StreamingSwap            = types.StreamingSwap
 	LiquidityProvider        = types.LiquidityProvider
 	LiquidityProviders       = types.LiquidityProviders
 	ObservedTxs              = types.ObservedTxs

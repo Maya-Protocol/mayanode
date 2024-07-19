@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -299,6 +298,8 @@ type ApiQuoteswapRequest struct {
 	toAsset *string
 	amount *int64
 	destination *string
+	streamingInterval *int64
+	streamingQuantity *int64
 	toleranceBps *int64
 	affiliateBps *int64
 	affiliate *string
@@ -331,6 +332,18 @@ func (r ApiQuoteswapRequest) Amount(amount int64) ApiQuoteswapRequest {
 // the destination address, required to generate memo
 func (r ApiQuoteswapRequest) Destination(destination string) ApiQuoteswapRequest {
 	r.destination = &destination
+	return r
+}
+
+// the interval in which streaming swaps are swapped
+func (r ApiQuoteswapRequest) StreamingInterval(streamingInterval int64) ApiQuoteswapRequest {
+	r.streamingInterval = &streamingInterval
+	return r
+}
+
+// the quantity of swaps within a streaming swap
+func (r ApiQuoteswapRequest) StreamingQuantity(streamingQuantity int64) ApiQuoteswapRequest {
+	r.streamingQuantity = &streamingQuantity
 	return r
 }
 
@@ -406,6 +419,12 @@ func (a *QuoteApiService) QuoteswapExecute(r ApiQuoteswapRequest) (*QuoteSwapRes
 	}
 	if r.destination != nil {
 		localVarQueryParams.Add("destination", parameterToString(*r.destination, ""))
+	}
+	if r.streamingInterval != nil {
+		localVarQueryParams.Add("streaming_interval", parameterToString(*r.streamingInterval, ""))
+	}
+	if r.streamingQuantity != nil {
+		localVarQueryParams.Add("streaming_quantity", parameterToString(*r.streamingQuantity, ""))
 	}
 	if r.toleranceBps != nil {
 		localVarQueryParams.Add("tolerance_bps", parameterToString(*r.toleranceBps, ""))

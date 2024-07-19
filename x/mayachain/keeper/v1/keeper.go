@@ -45,6 +45,7 @@ const (
 	prefixVaultAsgardIndex        kvTypes.DbPrefix = "vault_asgard_index/"
 	prefixNetwork                 kvTypes.DbPrefix = "network/"
 	prefixPOL                     kvTypes.DbPrefix = "pol/"
+	prefixStreamingSwap           kvTypes.DbPrefix = "stream/"
 	prefixObservingAddresses      kvTypes.DbPrefix = "observing_addresses/"
 	prefixTss                     kvTypes.DbPrefix = "tss/"
 	prefixTssKeysignFailure       kvTypes.DbPrefix = "tssKeysignFailure/"

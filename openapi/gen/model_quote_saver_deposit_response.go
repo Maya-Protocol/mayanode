@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -28,8 +27,6 @@ type QuoteSaverDepositResponse struct {
 	// the approximate seconds for the outbound delay before it will be sent
 	OutboundDelaySeconds *int64 `json:"outbound_delay_seconds,omitempty"`
 	Fees QuoteFees `json:"fees"`
-	// Deprecated - migrate to fees object.
-	SlippageBps int64 `json:"slippage_bps"`
 	// the EVM chain router contract address
 	Router *string `json:"router,omitempty"`
 	// expiration timestamp in unix seconds
@@ -42,6 +39,10 @@ type QuoteSaverDepositResponse struct {
 	DustThreshold *string `json:"dust_threshold,omitempty"`
 	// The recommended minimum inbound amount for this transaction type & inbound asset. Sending less than this amount could result in failed refunds.
 	RecommendedMinAmountIn *string `json:"recommended_min_amount_in,omitempty"`
+	// the recommended gas rate to use for the inbound to ensure timely confirmation
+	RecommendedGasRate string `json:"recommended_gas_rate"`
+	// the units of the recommended gas rate
+	GasRateUnits string `json:"gas_rate_units"`
 	// generated memo for the deposit
 	Memo string `json:"memo"`
 	// same as expected_amount_deposit, to be deprecated in favour of expected_amount_deposit
@@ -54,14 +55,15 @@ type QuoteSaverDepositResponse struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewQuoteSaverDepositResponse(inboundAddress string, fees QuoteFees, slippageBps int64, expiry int64, warning string, notes string, memo string, expectedAmountDeposit string) *QuoteSaverDepositResponse {
+func NewQuoteSaverDepositResponse(inboundAddress string, fees QuoteFees, expiry int64, warning string, notes string, recommendedGasRate string, gasRateUnits string, memo string, expectedAmountDeposit string) *QuoteSaverDepositResponse {
 	this := QuoteSaverDepositResponse{}
 	this.InboundAddress = inboundAddress
 	this.Fees = fees
-	this.SlippageBps = slippageBps
 	this.Expiry = expiry
 	this.Warning = warning
 	this.Notes = notes
+	this.RecommendedGasRate = recommendedGasRate
+	this.GasRateUnits = gasRateUnits
 	this.Memo = memo
 	this.ExpectedAmountDeposit = expectedAmountDeposit
 	return &this
@@ -251,30 +253,6 @@ func (o *QuoteSaverDepositResponse) SetFees(v QuoteFees) {
 	o.Fees = v
 }
 
-// GetSlippageBps returns the SlippageBps field value
-func (o *QuoteSaverDepositResponse) GetSlippageBps() int64 {
-	if o == nil {
-		var ret int64
-		return ret
-	}
-
-	return o.SlippageBps
-}
-
-// GetSlippageBpsOk returns a tuple with the SlippageBps field value
-// and a boolean to check if the value has been set.
-func (o *QuoteSaverDepositResponse) GetSlippageBpsOk() (*int64, bool) {
-	if o == nil {
-		return nil, false
-	}
-	return &o.SlippageBps, true
-}
-
-// SetSlippageBps sets field value
-func (o *QuoteSaverDepositResponse) SetSlippageBps(v int64) {
-	o.SlippageBps = v
-}
-
 // GetRouter returns the Router field value if set, zero value otherwise.
 func (o *QuoteSaverDepositResponse) GetRouter() string {
 	if o == nil || o.Router == nil {
@@ -443,6 +421,54 @@ func (o *QuoteSaverDepositResponse) SetRecommendedMinAmountIn(v string) {
 	o.RecommendedMinAmountIn = &v
 }
 
+// GetRecommendedGasRate returns the RecommendedGasRate field value
+func (o *QuoteSaverDepositResponse) GetRecommendedGasRate() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.RecommendedGasRate
+}
+
+// GetRecommendedGasRateOk returns a tuple with the RecommendedGasRate field value
+// and a boolean to check if the value has been set.
+func (o *QuoteSaverDepositResponse) GetRecommendedGasRateOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.RecommendedGasRate, true
+}
+
+// SetRecommendedGasRate sets field value
+func (o *QuoteSaverDepositResponse) SetRecommendedGasRate(v string) {
+	o.RecommendedGasRate = v
+}
+
+// GetGasRateUnits returns the GasRateUnits field value
+func (o *QuoteSaverDepositResponse) GetGasRateUnits() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.GasRateUnits
+}
+
+// GetGasRateUnitsOk returns a tuple with the GasRateUnits field value
+// and a boolean to check if the value has been set.
+func (o *QuoteSaverDepositResponse) GetGasRateUnitsOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.GasRateUnits, true
+}
+
+// SetGasRateUnits sets field value
+func (o *QuoteSaverDepositResponse) SetGasRateUnits(v string) {
+	o.GasRateUnits = v
+}
+
 // GetMemo returns the Memo field value
 func (o *QuoteSaverDepositResponse) GetMemo() string {
 	if o == nil {
@@ -523,7 +549,7 @@ func (o *QuoteSaverDepositResponse) SetExpectedAmountDeposit(v string) {
 	o.ExpectedAmountDeposit = v
 }
 
-func (o QuoteSaverDepositResponse) MarshalJSON() ([]byte, error) {
+func (o QuoteSaverDepositResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["inbound_address"] = o.InboundAddress
@@ -543,9 +569,6 @@ func (o QuoteSaverDepositResponse) MarshalJSON() ([]byte, error) {
 	if true {
 		toSerialize["fees"] = o.Fees
 	}
-	if true {
-		toSerialize["slippage_bps"] = o.SlippageBps
-	}
 	if o.Router != nil {
 		toSerialize["router"] = o.Router
 	}
@@ -563,6 +586,12 @@ func (o QuoteSaverDepositResponse) MarshalJSON() ([]byte, error) {
 	}
 	if o.RecommendedMinAmountIn != nil {
 		toSerialize["recommended_min_amount_in"] = o.RecommendedMinAmountIn
+	}
+	if true {
+		toSerialize["recommended_gas_rate"] = o.RecommendedGasRate
+	}
+	if true {
+		toSerialize["gas_rate_units"] = o.GasRateUnits
 	}
 	if true {
 		toSerialize["memo"] = o.Memo
@@ -603,7 +632,7 @@ func NewNullableQuoteSaverDepositResponse(val *QuoteSaverDepositResponse) *Nulla
 	return &NullableQuoteSaverDepositResponse{value: val, isSet: true}
 }
 
-func (v NullableQuoteSaverDepositResponse) MarshalJSON() ([]byte, error) {
+func (v NullableQuoteSaverDepositResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

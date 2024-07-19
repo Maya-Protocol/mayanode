@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"math/big"
+	"sort"
+	"strings"
 
 	"github.com/armon/go-metrics"
 	"github.com/blang/semver"
@@ -141,7 +143,31 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
 	if !msg.Blame.IsEmpty() {
-		ctx.Logger().Error(msg.Blame.String())
+		blames := make([]string, len(msg.Blame.BlameNodes))
+		for i := range msg.Blame.BlameNodes {
+			pk, err := common.NewPubKey(msg.Blame.BlameNodes[i].Pubkey)
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.Blame.BlameNodes[i].Pubkey, "error", err)
+				continue
+			}
+			acc, err := pk.GetThorAddress()
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.Blame.BlameNodes[i].Pubkey, "error", err)
+				continue
+			}
+			blames[i] = acc.String()
+		}
+		sort.Strings(blames)
+		ctx.Logger().Info(
+			"tss keygen results blame",
+			"height", msg.Height,
+			"id", msg.ID,
+			"pubkey", msg.PoolPubKey,
+			"round", msg.Blame.Round,
+			"blames", strings.Join(blames, ", "),
+			"reason", msg.Blame.FailReason,
+			"blamer", msg.Signer,
+		)
 	}
 	// only record TSS metric when keygen is success
 	if msg.IsSuccess() && !msg.PoolPubKey.IsEmpty() {
@@ -167,7 +193,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 		voter.PoolPubKey = msg.PoolPubKey
 		voter.PubKeys = msg.PubKeys
 	}
-	// voter's pool pubkey is the same as the one in messasge
+	// voter's pool pubkey is the same as the one in message
 	if !voter.PoolPubKey.Equals(msg.PoolPubKey) {
 		return nil, fmt.Errorf("invalid pool pubkey")
 	}
@@ -204,6 +230,12 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 		h.mgr.Keeper().SetTssVoter(ctx, voter)
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
 		if msg.IsSuccess() {
+			ctx.Logger().Info(
+				"tss keygen results success",
+				"height", msg.Height,
+				"id", msg.ID,
+				"pubkey", msg.PoolPubKey,
+			)
 			vaultType := YggdrasilVault
 			if msg.KeygenType == AsgardKeygen {
 				vaultType = AsgardVault
@@ -242,6 +274,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 			}
 
 			if len(initVaults) == len(keygenBlock.Keygens) {
+				ctx.Logger().Info("tss keygen results churn", "asgards", len(initVaults))
 				for _, v := range initVaults {
 					if err = h.mgr.NetworkMgr().RotateVault(ctx, v); err != nil {
 						return nil, fmt.Errorf("fail to rotate vault: %w", err)

@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -18,15 +17,15 @@ import (
 // LiquidityProviderSummary struct for LiquidityProviderSummary
 type LiquidityProviderSummary struct {
 	Asset string `json:"asset"`
-	RuneAddress *string `json:"rune_address,omitempty"`
+	CacaoAddress *string `json:"cacao_address,omitempty"`
 	AssetAddress *string `json:"asset_address,omitempty"`
 	LastAddHeight *int64 `json:"last_add_height,omitempty"`
 	LastWithdrawHeight *int64 `json:"last_withdraw_height,omitempty"`
 	Units string `json:"units"`
-	PendingRune string `json:"pending_rune"`
+	PendingCacao string `json:"pending_cacao"`
 	PendingAsset string `json:"pending_asset"`
 	PendingTxId *string `json:"pending_tx_id,omitempty"`
-	RuneDepositValue string `json:"rune_deposit_value"`
+	CacaoDepositValue string `json:"cacao_deposit_value"`
 	AssetDepositValue string `json:"asset_deposit_value"`
 }
 
@@ -34,13 +33,13 @@ type LiquidityProviderSummary struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewLiquidityProviderSummary(asset string, units string, pendingRune string, pendingAsset string, runeDepositValue string, assetDepositValue string) *LiquidityProviderSummary {
+func NewLiquidityProviderSummary(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string) *LiquidityProviderSummary {
 	this := LiquidityProviderSummary{}
 	this.Asset = asset
 	this.Units = units
-	this.PendingRune = pendingRune
+	this.PendingCacao = pendingCacao
 	this.PendingAsset = pendingAsset
-	this.RuneDepositValue = runeDepositValue
+	this.CacaoDepositValue = cacaoDepositValue
 	this.AssetDepositValue = assetDepositValue
 	return &this
 }
@@ -77,36 +76,36 @@ func (o *LiquidityProviderSummary) SetAsset(v string) {
 	o.Asset = v
 }
 
-// GetRuneAddress returns the RuneAddress field value if set, zero value otherwise.
-func (o *LiquidityProviderSummary) GetRuneAddress() string {
-	if o == nil || o.RuneAddress == nil {
+// GetCacaoAddress returns the CacaoAddress field value if set, zero value otherwise.
+func (o *LiquidityProviderSummary) GetCacaoAddress() string {
+	if o == nil || o.CacaoAddress == nil {
 		var ret string
 		return ret
 	}
-	return *o.RuneAddress
+	return *o.CacaoAddress
 }
 
-// GetRuneAddressOk returns a tuple with the RuneAddress field value if set, nil otherwise
+// GetCacaoAddressOk returns a tuple with the CacaoAddress field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *LiquidityProviderSummary) GetRuneAddressOk() (*string, bool) {
-	if o == nil || o.RuneAddress == nil {
+func (o *LiquidityProviderSummary) GetCacaoAddressOk() (*string, bool) {
+	if o == nil || o.CacaoAddress == nil {
 		return nil, false
 	}
-	return o.RuneAddress, true
+	return o.CacaoAddress, true
 }
 
-// HasRuneAddress returns a boolean if a field has been set.
-func (o *LiquidityProviderSummary) HasRuneAddress() bool {
-	if o != nil && o.RuneAddress != nil {
+// HasCacaoAddress returns a boolean if a field has been set.
+func (o *LiquidityProviderSummary) HasCacaoAddress() bool {
+	if o != nil && o.CacaoAddress != nil {
 		return true
 	}
 
 	return false
 }
 
-// SetRuneAddress gets a reference to the given string and assigns it to the RuneAddress field.
-func (o *LiquidityProviderSummary) SetRuneAddress(v string) {
-	o.RuneAddress = &v
+// SetCacaoAddress gets a reference to the given string and assigns it to the CacaoAddress field.
+func (o *LiquidityProviderSummary) SetCacaoAddress(v string) {
+	o.CacaoAddress = &v
 }
 
 // GetAssetAddress returns the AssetAddress field value if set, zero value otherwise.
@@ -229,28 +228,28 @@ func (o *LiquidityProviderSummary) SetUnits(v string) {
 	o.Units = v
 }
 
-// GetPendingRune returns the PendingRune field value
-func (o *LiquidityProviderSummary) GetPendingRune() string {
+// GetPendingCacao returns the PendingCacao field value
+func (o *LiquidityProviderSummary) GetPendingCacao() string {
 	if o == nil {
 		var ret string
 		return ret
 	}
 
-	return o.PendingRune
+	return o.PendingCacao
 }
 
-// GetPendingRuneOk returns a tuple with the PendingRune field value
+// GetPendingCacaoOk returns a tuple with the PendingCacao field value
 // and a boolean to check if the value has been set.
-func (o *LiquidityProviderSummary) GetPendingRuneOk() (*string, bool) {
+func (o *LiquidityProviderSummary) GetPendingCacaoOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return &o.PendingRune, true
+	return &o.PendingCacao, true
 }
 
-// SetPendingRune sets field value
-func (o *LiquidityProviderSummary) SetPendingRune(v string) {
-	o.PendingRune = v
+// SetPendingCacao sets field value
+func (o *LiquidityProviderSummary) SetPendingCacao(v string) {
+	o.PendingCacao = v
 }
 
 // GetPendingAsset returns the PendingAsset field value
@@ -309,28 +308,28 @@ func (o *LiquidityProviderSummary) SetPendingTxId(v string) {
 	o.PendingTxId = &v
 }
 
-// GetRuneDepositValue returns the RuneDepositValue field value
-func (o *LiquidityProviderSummary) GetRuneDepositValue() string {
+// GetCacaoDepositValue returns the CacaoDepositValue field value
+func (o *LiquidityProviderSummary) GetCacaoDepositValue() string {
 	if o == nil {
 		var ret string
 		return ret
 	}
 
-	return o.RuneDepositValue
+	return o.CacaoDepositValue
 }
 
-// GetRuneDepositValueOk returns a tuple with the RuneDepositValue field value
+// GetCacaoDepositValueOk returns a tuple with the CacaoDepositValue field value
 // and a boolean to check if the value has been set.
-func (o *LiquidityProviderSummary) GetRuneDepositValueOk() (*string, bool) {
+func (o *LiquidityProviderSummary) GetCacaoDepositValueOk() (*string, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return &o.RuneDepositValue, true
+	return &o.CacaoDepositValue, true
 }
 
-// SetRuneDepositValue sets field value
-func (o *LiquidityProviderSummary) SetRuneDepositValue(v string) {
-	o.RuneDepositValue = v
+// SetCacaoDepositValue sets field value
+func (o *LiquidityProviderSummary) SetCacaoDepositValue(v string) {
+	o.CacaoDepositValue = v
 }
 
 // GetAssetDepositValue returns the AssetDepositValue field value
@@ -357,13 +356,13 @@ func (o *LiquidityProviderSummary) SetAssetDepositValue(v string) {
 	o.AssetDepositValue = v
 }
 
-func (o LiquidityProviderSummary) MarshalJSON() ([]byte, error) {
+func (o LiquidityProviderSummary) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["asset"] = o.Asset
 	}
-	if o.RuneAddress != nil {
-		toSerialize["rune_address"] = o.RuneAddress
+	if o.CacaoAddress != nil {
+		toSerialize["cacao_address"] = o.CacaoAddress
 	}
 	if o.AssetAddress != nil {
 		toSerialize["asset_address"] = o.AssetAddress
@@ -378,7 +377,7 @@ func (o LiquidityProviderSummary) MarshalJSON() ([]byte, error) {
 		toSerialize["units"] = o.Units
 	}
 	if true {
-		toSerialize["pending_rune"] = o.PendingRune
+		toSerialize["pending_cacao"] = o.PendingCacao
 	}
 	if true {
 		toSerialize["pending_asset"] = o.PendingAsset
@@ -387,7 +386,7 @@ func (o LiquidityProviderSummary) MarshalJSON() ([]byte, error) {
 		toSerialize["pending_tx_id"] = o.PendingTxId
 	}
 	if true {
-		toSerialize["rune_deposit_value"] = o.RuneDepositValue
+		toSerialize["cacao_deposit_value"] = o.CacaoDepositValue
 	}
 	if true {
 		toSerialize["asset_deposit_value"] = o.AssetDepositValue
@@ -422,7 +421,7 @@ func NewNullableLiquidityProviderSummary(val *LiquidityProviderSummary) *Nullabl
 	return &NullableLiquidityProviderSummary{value: val, isSet: true}
 }
 
-func (v NullableLiquidityProviderSummary) MarshalJSON() ([]byte, error) {
+func (v NullableLiquidityProviderSummary) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

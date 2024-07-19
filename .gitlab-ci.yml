@@ -20,7 +20,7 @@ stages:
   - generate
   - test
   - build
-  - smoke-test
+  - long-test
 
 generate:
   rules: &rules
@@ -63,6 +63,8 @@ unit-tests:
 lint:
   tags:
     - mayachain
+  variables:
+    CI_DEBUG_TRACE: "true"
   rules:
     - if: $CI_COMMIT_BRANCH == "stagenet"
       when: never
@@ -126,7 +128,8 @@ build-smoke:
     - make smoke-push-image
 
 smoke-test:
-  stage: smoke-test
+  stage: long-test
+  cache: {}
   image: docker:20.10.12
   services:
     - name: docker:20.10.12-dind
@@ -161,6 +164,24 @@ smoke-test:
     - make smoke
   after_script:
     - ./scripts/docker_logs.sh
+
+test-regression:
+  rules: *rules
+  stage: long-test
+  image: docker:20.10.12
+  services:
+    - docker:20.10.12-dind
+  environment:
+    name: integration
+  variables:
+    DOCKER_BUILDKIT: "1"
+    TIME_FACTOR: "2"
+    PARALLELISM: "4"
+    FAIL_FAST: "true"
+  before_script:
+    - apk -U add make git bash
+  script:
+    - make test-regression
 
 include:
   - template: Security/SAST.gitlab-ci.yml

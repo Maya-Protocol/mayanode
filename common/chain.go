@@ -37,6 +37,16 @@ var (
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
 )
 
+var AllChains = Chains{
+	ETHChain,
+	BTCChain,
+	DASHChain,
+	BASEChain,
+	THORChain,
+	KUJIChain,
+	ARBChain,
+}
+
 type SigningAlgo string
 
 type Chain string
@@ -205,7 +215,7 @@ func (c Chain) GetGasAssetDecimal() int64 {
 // IsValidAddress make sure the address is correct for the chain
 // And this also make sure testnet doesn't use mainnet address vice versa
 func (c Chain) IsValidAddress(addr Address) bool {
-	network := GetCurrentChainNetwork()
+	network := CurrentChainNetwork
 	prefix := c.AddressPrefix(network)
 	return strings.HasPrefix(addr.String(), prefix)
 }

@@ -140,6 +140,26 @@ type YggManager interface {
 	Fund(ctx cosmos.Context, mgr Manager) error
 }
 
+type Swapper interface {
+	Swap(ctx cosmos.Context,
+		keeper keeper.Keeper,
+		tx common.Tx,
+		target common.Asset,
+		destination common.Address,
+		swapTarget cosmos.Uint,
+		dexAgg string,
+		dexAggTargetAsset string,
+		dexAggLimit *cosmos.Uint,
+		swp StreamingSwap,
+		transactionFee cosmos.Uint,
+		synthVirtualDepthMult int64,
+		mgr Manager,
+	) (cosmos.Uint, []*EventSwap, error)
+	CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint
+	CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint
+	CalcSwapSlip(Xi, xi cosmos.Uint, feebasePoint cosmos.Uint) cosmos.Uint
+}
+
 // Mgrs is an implementation of Manager interface
 type Mgrs struct {
 	currentVersion semver.Version
@@ -432,8 +452,10 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return newSwapQueueVCUR(keeper), nil
 	case version.GTE(semver.MustParse("1.95.0")):
-		return newSwapQVCUR(keeper), nil
+		return newSwapQueueV95(keeper), nil
 	default:
 		return nil, errInvalidVersion
 	}
@@ -475,4 +497,20 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 		return newYggMgrV79(keeper), nil
 	}
 	return nil, errInvalidVersion
+}
+
+// GetSwapper return an implementation of Swapper
+func GetSwapper(version semver.Version) (Swapper, error) {
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.109.0")):
+		return newSwapperV109(), nil
+	case version.GTE(semver.MustParse("1.107.0")):
+		return newSwapperV107(), nil
+	case version.GTE(semver.MustParse("1.95.0")):
+		return newSwapperV95(), nil
+	default:
+		return nil, errInvalidVersion
+	}
 }

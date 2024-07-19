@@ -7,6 +7,7 @@ import "mayachain/v1/x/mayachain/types/type_pool.proto";
 import "mayachain/v1/x/mayachain/types/type_chain_contract.proto";
 import "mayachain/v1/x/mayachain/types/type_network_fee.proto";
 import "mayachain/v1/x/mayachain/types/msg_swap.proto";
+import "mayachain/v1/x/mayachain/types/type_streaming_swap.proto";
 import "mayachain/v1/x/mayachain/types/type_network.proto";
 import "mayachain/v1/x/mayachain/types/type_pol.proto";
 import "mayachain/v1/x/mayachain/types/type_reserve_contributor.proto";
@@ -53,4 +54,5 @@ message GenesisState {
   types.ProtocolOwnedLiquidity POL = 27 [(gogoproto.nullable) = false];
   uint64 maya_fund = 28;
   uint64 asgard = 29;
+  repeated types.StreamingSwap streaming_swaps = 30 [(gogoproto.nullable) = false];
 }

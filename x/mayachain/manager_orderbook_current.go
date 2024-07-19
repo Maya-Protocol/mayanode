@@ -533,6 +533,7 @@ func (ob *OrderBookVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 				"",
 				"", nil,
 				MarketOrder,
+				0, 0,
 				msg.Signer,
 			)
 			if affiliateSwap.Tx.Coins[0].Amount.GTE(affiliateAmt) {

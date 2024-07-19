@@ -59,6 +59,8 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.90.0")):
 		return h.handleV90(ctx, msg)
 	default:
@@ -66,7 +68,7 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	}
 }
 
-func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
+func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	var haltHeight int64
 	var err error
@@ -181,15 +183,9 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	// construct msg from memo
 	txIn := ObservedTx{Tx: tx}
 	txInVoter := NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
-	activeNodes, err := h.mgr.Keeper().ListActiveValidators(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get all active nodes: %w", err)
-	}
-	for _, node := range activeNodes {
-		txInVoter.Add(txIn, node.NodeAddress)
-	}
+	txInVoter.Height = ctx.BlockHeight() // While FinalisedHeight may be overwritten, Height records the consensus height
 	txInVoter.FinalisedHeight = ctx.BlockHeight()
-	txInVoter.Tx = txInVoter.GetTx(activeNodes)
+	txInVoter.Tx = txIn
 	h.mgr.Keeper().SetObservedTxInVoter(ctx, txInVoter)
 	m, txErr := processOneTxIn(ctx, h.mgr.GetVersion(), h.mgr.Keeper(), txIn, msg.Signer)
 	if txErr != nil {

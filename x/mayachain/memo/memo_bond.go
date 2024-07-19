@@ -37,7 +37,7 @@ func NewBondMemo(asset common.Asset, addr, additional cosmos.AccAddress, units c
 func ParseBondMemo(version semver.Version, parts []string) (BondMemo, error) {
 	switch {
 	case version.GTE(semver.MustParse("1.105.0")):
-		return ParseBondMemoV105(parts)
+		return ParseBondMemoV105(version, parts)
 	case version.GTE(semver.MustParse("1.88.0")):
 		return ParseBondMemoV88(parts)
 	case version.GTE(semver.MustParse("0.81.0")):
@@ -47,7 +47,7 @@ func ParseBondMemo(version semver.Version, parts []string) (BondMemo, error) {
 	}
 }
 
-func ParseBondMemoV105(parts []string) (BondMemo, error) {
+func ParseBondMemoV105(version semver.Version, parts []string) (BondMemo, error) {
 	var err error
 	var asset common.Asset
 	units := cosmos.ZeroUint()
@@ -57,7 +57,7 @@ func ParseBondMemoV105(parts []string) (BondMemo, error) {
 		return BondMemo{}, fmt.Errorf("not enough parameters")
 	}
 
-	if asset, err = common.NewAsset(parts[1]); err == nil {
+	if asset, err = common.NewAssetWithShortCodes(version, parts[1]); err == nil {
 		if len(parts) < 4 {
 			return BondMemo{}, fmt.Errorf("not enough parameters")
 		}

@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -151,7 +150,7 @@ func (r ApiQueueOutboundRequest) Execute() ([]TxOutItem, *http.Response, error) 
 /*
 QueueOutbound Method for QueueOutbound
 
-Returns the outbound queue including estimated RUNE values.
+Returns the outbound queue including estimated CACAO values.
 
  @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
  @return ApiQueueOutboundRequest

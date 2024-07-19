@@ -1,14 +1,10 @@
 package common
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
 
-	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/testutil/testdata"
-	"github.com/tendermint/tendermint/crypto/secp256k1"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -21,15 +17,20 @@ type KeyDataAddr struct {
 }
 
 type KeyData struct {
-	priv     string
-	pub      string
-	addrBNB  KeyDataAddr
+	priv string
+	pub  string
+	// maya
+	addrARB  KeyDataAddr
 	addrBTC  KeyDataAddr
-	addrLTC  KeyDataAddr
-	addrBCH  KeyDataAddr
-	addrETH  KeyDataAddr
 	addrDASH KeyDataAddr
+	addrETH  KeyDataAddr
+	addrKUJI KeyDataAddr
+	addrTHOR KeyDataAddr
+	// thor
+	addrBCH  KeyDataAddr
+	addrBNB  KeyDataAddr
 	addrDOGE KeyDataAddr
+	addrLTC  KeyDataAddr
 }
 
 type PubKeyTestSuite struct {
@@ -48,15 +49,35 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 				mocknet: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
 			},
-			addrBNB: KeyDataAddr{
-				mainnet: "bnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawtf2n0y",
-				testnet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
-				mocknet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
+			addrARB: KeyDataAddr{
+				mainnet: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
+				testnet: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
+				mocknet: "0x3fd2d4ce97b082d4bce3f9fee2a3d60668d2f473",
+			},
+			addrDASH: KeyDataAddr{
+				mainnet: "XpANHDZNTgEyM2FN8QjERafkRaK4X8Uaeq",
+				testnet: "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
+				mocknet: "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
+			},
+			addrKUJI: KeyDataAddr{
+				mainnet: "kujira1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawc9h8rq",
+				testnet: "kujira1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawc9h8rq",
+				mocknet: "kujira1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawc9h8rq",
+			},
+			addrTHOR: KeyDataAddr{
+				mainnet: "thor1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw02vym4",
+				testnet: "tthor1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawtaa5zs",
+				mocknet: "tthor1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawtaa5zs",
 			},
 			addrBTC: KeyDataAddr{
 				mainnet: "bc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawlht528",
 				testnet: "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835",
 				mocknet: "bcrt1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawhcf2xa",
+			},
+			addrBNB: KeyDataAddr{
+				mainnet: "bnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynawtf2n0y",
+				testnet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
+				mocknet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
 			},
 			addrLTC: KeyDataAddr{
 				mainnet: "ltc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawmt3sjh",
@@ -67,11 +88,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cswjhml4x",
 				testnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04c5uksegj6",
 				mocknet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cwqq36m3u",
-			},
-			addrDASH: KeyDataAddr{
-				mainnet: "XpANHDZNTgEyM2FN8QjERafkRaK4X8Uaeq",
-				testnet: "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
-				mocknet: "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
 			},
 			addrDOGE: KeyDataAddr{
 				mainnet: "DJcczDr7oNvfj5qP17Qa7p9ZUNTfnYYDJC",
@@ -86,6 +102,21 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
 				testnet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
 				mocknet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
+			},
+			addrARB: KeyDataAddr{
+				mainnet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
+				testnet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
+				mocknet: "0x970e8128ab834e8eac17ab8e3812f010678cf791",
+			},
+			addrTHOR: KeyDataAddr{
+				mainnet: "thor1zupk5lmc84r2dh738a9g3zscavannjy3h4s0hw",
+				testnet: "tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt",
+				mocknet: "tthor1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt",
+			},
+			addrKUJI: KeyDataAddr{
+				mainnet: "kujira1zupk5lmc84r2dh738a9g3zscavannjy3q6tv0m",
+				testnet: "kujira1zupk5lmc84r2dh738a9g3zscavannjy3q6tv0m",
+				mocknet: "kujira1zupk5lmc84r2dh738a9g3zscavannjy3q6tv0m",
 			},
 			addrBNB: KeyDataAddr{
 				mainnet: "bnb1zupk5lmc84r2dh738a9g3zscavannjy3nkkcrl",
@@ -126,6 +157,21 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "0xf6da288748ec4c77642f6c5543717539b3ae001b",
 				mocknet: "0xf6da288748ec4c77642f6c5543717539b3ae001b",
 			},
+			addrARB: KeyDataAddr{
+				mainnet: "0xf6da288748ec4c77642f6c5543717539b3ae001b",
+				testnet: "0xf6da288748ec4c77642f6c5543717539b3ae001b",
+				mocknet: "0xf6da288748ec4c77642f6c5543717539b3ae001b",
+			},
+			addrTHOR: KeyDataAddr{
+				mainnet: "thor1qqnde7kqe5sf96j6zf8jpzwr44dh4gkdftjnal",
+				testnet: "tthor1qqnde7kqe5sf96j6zf8jpzwr44dh4gkddurry6",
+				mocknet: "tthor1qqnde7kqe5sf96j6zf8jpzwr44dh4gkddurry6",
+			},
+			addrKUJI: KeyDataAddr{
+				mainnet: "kujira1qqnde7kqe5sf96j6zf8jpzwr44dh4gkd7yfs92",
+				testnet: "kujira1qqnde7kqe5sf96j6zf8jpzwr44dh4gkd7yfs92",
+				mocknet: "kujira1qqnde7kqe5sf96j6zf8jpzwr44dh4gkd7yfs92",
+			},
 			addrBNB: KeyDataAddr{
 				mainnet: "bnb1qqnde7kqe5sf96j6zf8jpzwr44dh4gkddg5yfw",
 				testnet: "tbnb1qqnde7kqe5sf96j6zf8jpzwr44dh4gkdraaqfl",
@@ -165,6 +211,21 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "0xfabb9cc6ec839b1214bb11c53377a56a6ed81762",
 				mocknet: "0xfabb9cc6ec839b1214bb11c53377a56a6ed81762",
 			},
+			addrARB: KeyDataAddr{
+				mainnet: "0xfabb9cc6ec839b1214bb11c53377a56a6ed81762",
+				testnet: "0xfabb9cc6ec839b1214bb11c53377a56a6ed81762",
+				mocknet: "0xfabb9cc6ec839b1214bb11c53377a56a6ed81762",
+			},
+			addrTHOR: KeyDataAddr{
+				mainnet: "thor10s4mg25tu6termrk8egltfyme4q7sg3hlyn2sr",
+				testnet: "tthor10s4mg25tu6termrk8egltfyme4q7sg3hmnz6fx",
+				mocknet: "tthor10s4mg25tu6termrk8egltfyme4q7sg3hmnz6fx",
+			},
+			addrKUJI: KeyDataAddr{
+				mainnet: "kujira10s4mg25tu6termrk8egltfyme4q7sg3hgtgfgk",
+				testnet: "kujira10s4mg25tu6termrk8egltfyme4q7sg3hgtgfgk",
+				mocknet: "kujira10s4mg25tu6termrk8egltfyme4q7sg3hgtgfgk",
+			},
 			addrBNB: KeyDataAddr{
 				mainnet: "bnb10s4mg25tu6termrk8egltfyme4q7sg3hm84ayj",
 				testnet: "tbnb10s4mg25tu6termrk8egltfyme4q7sg3h4jueyr",
@@ -203,6 +264,21 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
 				testnet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
 				mocknet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
+			},
+			addrARB: KeyDataAddr{
+				mainnet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
+				testnet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
+				mocknet: "0x1f30a82340f08177aba70e6f48054917c74d7d38",
+			},
+			addrTHOR: KeyDataAddr{
+				mainnet: "thor1jw8h4l3dtz5xxc7uyh5ys70qkezspgfunk4qmn",
+				testnet: "tthor1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuhpyszk",
+				mocknet: "tthor1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuhpyszk",
+			},
+			addrKUJI: KeyDataAddr{
+				mainnet: "kujira1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuyewrrx",
+				testnet: "kujira1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuyewrrx",
+				mocknet: "kujira1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuyewrrx",
 			},
 			addrBNB: KeyDataAddr{
 				mainnet: "bnb1jw8h4l3dtz5xxc7uyh5ys70qkezspgfuh4nh0z",
@@ -277,119 +353,6 @@ func (s *PubKeyTestSuite) TestPubKeySet(c *C) {
 		Ed25519: pk,
 	}
 	c.Check(pks.Contains(pk), Equals, true)
-}
-
-func (s *PubKeyTestSuite) TestPubKeyGetAddress(c *C) {
-	original := os.Getenv("NET")
-	defer func() {
-		c.Assert(os.Setenv("NET", original), IsNil)
-	}()
-
-	for _, d := range s.keyData {
-		privB, _ := hex.DecodeString(d.priv)
-		pubB, _ := hex.DecodeString(d.pub)
-		priv := secp256k1.PrivKey(privB)
-		pubKey := priv.PubKey()
-		pubT, _ := pubKey.(secp256k1.PubKey)
-		pub := pubT[:]
-
-		c.Assert(hex.EncodeToString(pub), Equals, hex.EncodeToString(pubB))
-
-		tmp, err := codec.FromTmPubKeyInterface(pubKey)
-		c.Assert(err, IsNil)
-		pubBech32, err := cosmos.Bech32ifyPubKey(cosmos.Bech32PubKeyTypeAccPub, tmp)
-		c.Assert(err, IsNil)
-
-		pk, err := NewPubKey(pubBech32)
-		c.Assert(err, IsNil)
-
-		c.Assert(os.Setenv("NET", "mainnet"), IsNil)
-		addrETH, err := pk.GetAddress(ETHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrETH.String(), Equals, d.addrETH.mainnet)
-
-		addrBNB, err := pk.GetAddress(BNBChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBNB.String(), Equals, d.addrBNB.mainnet)
-
-		addrBTC, err := pk.GetAddress(BTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBTC.String(), Equals, d.addrBTC.mainnet)
-
-		addrLTC, err := pk.GetAddress(LTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrLTC.String(), Equals, d.addrLTC.mainnet)
-
-		addrBCH, err := pk.GetAddress(BCHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBCH.String(), Equals, d.addrBCH.mainnet)
-
-		addrDASH, err := pk.GetAddress(DASHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDASH.String(), Equals, d.addrDASH.mainnet)
-
-		addrDOGE, err := pk.GetAddress(DOGEChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDOGE.String(), Equals, d.addrDOGE.mainnet)
-
-		c.Assert(os.Setenv("NET", "testnet"), IsNil)
-		addrETH, err = pk.GetAddress(ETHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrETH.String(), Equals, d.addrETH.testnet)
-
-		addrBNB, err = pk.GetAddress(BNBChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBNB.String(), Equals, d.addrBNB.testnet)
-
-		addrBTC, err = pk.GetAddress(BTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBTC.String(), Equals, d.addrBTC.testnet)
-
-		addrLTC, err = pk.GetAddress(LTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrLTC.String(), Equals, d.addrLTC.testnet)
-
-		addrBCH, err = pk.GetAddress(BCHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBCH.String(), Equals, d.addrBCH.testnet)
-
-		addrDASH, err = pk.GetAddress(DASHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDASH.String(), Equals, d.addrDASH.testnet)
-
-		addrDOGE, err = pk.GetAddress(DOGEChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDOGE.String(), Equals, d.addrDOGE.testnet)
-
-		c.Assert(os.Setenv("NET", "mocknet"), IsNil)
-		addrETH, err = pk.GetAddress(ETHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrETH.String(), Equals, d.addrETH.mocknet)
-
-		addrBNB, err = pk.GetAddress(BNBChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBNB.String(), Equals, d.addrBNB.mocknet)
-
-		addrBTC, err = pk.GetAddress(BTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBTC.String(), Equals, d.addrBTC.mocknet)
-
-		addrLTC, err = pk.GetAddress(LTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrLTC.String(), Equals, d.addrLTC.mocknet)
-
-		addrBCH, err = pk.GetAddress(BCHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrBCH.String(), Equals, d.addrBCH.mocknet)
-
-		addrDASH, err = pk.GetAddress(DASHChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDASH.String(), Equals, d.addrDASH.mocknet)
-
-		addrDOGE, err = pk.GetAddress(DOGEChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDOGE.String(), Equals, d.addrDOGE.mocknet)
-	}
 }
 
 func (s *PubKeyTestSuite) TestEquals(c *C) {

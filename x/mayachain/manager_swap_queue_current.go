@@ -86,18 +86,18 @@ func (items swapItems) Sort() swapItems {
 	return sorted
 }
 
-// SwapQVCUR is going to manage the swaps queue
-type SwapQVCUR struct {
+// SwapQueueVCUR is going to manage the swaps queue
+type SwapQueueVCUR struct {
 	k keeper.Keeper
 }
 
-// newSwapQVCUR create a new vault manager
-func newSwapQVCUR(k keeper.Keeper) *SwapQVCUR {
-	return &SwapQVCUR{k: k}
+// newSwapQueueVCUR create a new vault manager
+func newSwapQueueVCUR(k keeper.Keeper) *SwapQueueVCUR {
+	return &SwapQueueVCUR{k: k}
 }
 
 // FetchQueue - grabs all swap queue items from the kvstore and returns them
-func (vm *SwapQVCUR) FetchQueue(ctx cosmos.Context) (swapItems, error) { // nolint
+func (vm *SwapQueueVCUR) FetchQueue(ctx cosmos.Context, mgr Manager) (swapItems, error) { // nolint
 	items := make(swapItems, 0)
 	iterator := vm.k.GetSwapQueueIterator(ctx)
 	defer iterator.Close()
@@ -115,6 +115,37 @@ func (vm *SwapQVCUR) FetchQueue(ctx cosmos.Context) (swapItems, error) { // noli
 			continue
 		}
 
+		// exclude streaming swaps when its not "their time". Always want to
+		// allow the first sub-swap immediately (ie no LastHeight yet)
+		if msg.IsStreaming() {
+			pausedStreaming := fetchConfigInt64(ctx, mgr, constants.StreamingSwapPause)
+			if pausedStreaming > 0 {
+				continue
+			}
+			swp := msg.GetStreamingSwap()
+			if vm.k.StreamingSwapExists(ctx, msg.Tx.ID) {
+				var err error
+				swp, err = vm.k.GetStreamingSwap(ctx, msg.Tx.ID)
+				if err != nil {
+					ctx.Logger().Error("fail to fetch streaming swap", "error", err)
+					continue
+				}
+			}
+			if swp.LastHeight > 0 { // if we don't have a height, do first swap attempt now
+				if swp.LastHeight >= ctx.BlockHeight() {
+					// last swap must be in the past
+					continue // skip
+				}
+				if (ctx.BlockHeight()-swp.LastHeight)%int64(swp.Interval) != 0 {
+					continue // skip
+				}
+				if isTradingHalt(ctx, &msg, mgr) {
+					// if trading/chain is halted, skip
+					continue // skip
+				}
+			}
+		}
+
 		items = append(items, swapItem{
 			msg:   msg,
 			index: i,
@@ -127,7 +158,7 @@ func (vm *SwapQVCUR) FetchQueue(ctx cosmos.Context) (swapItems, error) { // noli
 }
 
 // EndBlock trigger the real swap to be processed
-func (vm *SwapQVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
+func (vm *SwapQueueVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 	handler := NewInternalHandler(mgr)
 
 	minSwapsPerBlock, err := vm.k.GetMimir(ctx, constants.MinSwapsPerBlock.String())
@@ -143,7 +174,7 @@ func (vm *SwapQVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		synthVirtualDepthMult = mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
 	}
 
-	swaps, err := vm.FetchQueue(ctx)
+	swaps, err := vm.FetchQueue(ctx, mgr)
 	if err != nil {
 		ctx.Logger().Error("fail to fetch swap queue from store", "error", err)
 		return err
@@ -157,20 +188,138 @@ func (vm *SwapQVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 
 	for i := int64(0); i < vm.getTodoNum(int64(len(swaps)), minSwapsPerBlock, maxSwapsPerBlock); i++ {
 		pick := swaps[i]
-		_, err := handler(ctx, &pick.msg)
-		if err != nil {
-			ctx.Logger().Error("fail to swap", "msg", pick.msg.Tx.String(), "error", err)
-			if newErr := refundTx(ctx, ObservedTx{Tx: pick.msg.Tx}, mgr, CodeSwapFail, err.Error(), ""); nil != newErr {
-				ctx.Logger().Error("fail to refund swap", "error", err)
+		// grab swp BEFORE a streaming swap modified the msg.Tx.Coins[0].Amount
+		// value. This is used later to refund the correct amount
+		swp := pick.msg.GetStreamingSwap()
+
+		triggerRefund := false
+		_, handleErr := handler(ctx, &pick.msg)
+		if handleErr != nil {
+			ctx.Logger().Error("fail to swap", "msg", pick.msg.Tx.String(), "error", handleErr)
+
+			var refundErr error
+			triggerRefund = !pick.msg.IsStreaming()
+
+			if pick.msg.IsStreaming() {
+				if vm.k.StreamingSwapExists(ctx, pick.msg.Tx.ID) {
+					var getErr error
+					swp, getErr = vm.k.GetStreamingSwap(ctx, pick.msg.Tx.ID)
+					if getErr != nil {
+						ctx.Logger().Error("fail to fetch streaming swap", "error", getErr)
+						return getErr
+					}
+				}
+
+				// if we haven't made any swaps yet, its safe to do a regular
+				// refund. Otherwise allow later code to do partial refunds
+				triggerRefund = swp.In.IsZero() && swp.Out.IsZero()
+				if triggerRefund {
+					// revert the tx amount to the be original deposit amount
+					pick.msg.Tx.Coins[0].Amount = swp.Deposit
+					vm.k.RemoveStreamingSwap(ctx, pick.msg.Tx.ID)
+					vm.k.RemoveSwapQueueItem(ctx, pick.msg.Tx.ID, pick.index)
+				}
+			}
+
+			if triggerRefund {
+				// Get the full ObservedTx from the TxID, for the vault ObservedPubKey to first try to refund from.
+				voter, voterErr := mgr.Keeper().GetObservedTxInVoter(ctx, pick.msg.Tx.ID)
+				if voterErr == nil && !voter.Tx.IsEmpty() {
+					refundErr = refundTx(ctx, ObservedTx{Tx: pick.msg.Tx, ObservedPubKey: voter.Tx.ObservedPubKey}, mgr, CodeSwapFail, handleErr.Error(), "")
+				} else {
+					// If the full ObservedTx could not be retrieved, proceed with just the MsgSwap's Tx (no ObservedPubKey).
+					ctx.Logger().Error("fail to get non-empty observed tx", "error", voterErr)
+					refundErr = refundTx(ctx, ObservedTx{Tx: pick.msg.Tx}, mgr, CodeSwapFail, handleErr.Error(), "")
+				}
+
+				if refundErr != nil {
+					ctx.Logger().Error("fail to refund swap", "error", refundErr)
+				}
 			}
 		}
-		vm.k.RemoveSwapQueueItem(ctx, pick.msg.Tx.ID, pick.index)
+
+		if pick.msg.IsStreaming() {
+			swp, err := vm.k.GetStreamingSwap(ctx, pick.msg.Tx.ID)
+			if err != nil {
+				ctx.Logger().Error("fail to fetch streaming swap", "error", err)
+				return err
+			}
+			swp.Count += 1
+			if handleErr != nil {
+				swp.FailedSwaps = append(swp.FailedSwaps, swp.Count)
+				swp.FailedSwapReasons = append(swp.FailedSwapReasons, handleErr.Error())
+			}
+			swp.LastHeight = ctx.BlockHeight()
+			if !triggerRefund {
+				mgr.Keeper().SetStreamingSwap(ctx, swp)
+			}
+			if swp.Valid() == nil && swp.IsDone() {
+				vm.k.RemoveSwapQueueItem(ctx, pick.msg.Tx.ID, pick.index)
+				vm.k.RemoveStreamingSwap(ctx, pick.msg.Tx.ID)
+
+				memo, err := ParseMemoWithMAYANames(ctx, vm.k, pick.msg.Tx.Memo)
+				if err != nil {
+					return err
+				}
+				isSaversAdd := memo.IsType(TxAdd)
+
+				// If this is a savers add skip scheduling outbound
+				if !swp.Out.IsZero() && !isSaversAdd {
+					dexAgg := ""
+					if len(pick.msg.Aggregator) > 0 {
+						dexAgg, err = FetchDexAggregator(
+							mgr.GetVersion(),
+							pick.msg.TargetAsset.GetChain(),
+							pick.msg.Aggregator,
+						)
+						if err != nil {
+							return err
+						}
+					}
+					dexAggTargetAsset := pick.msg.AggregatorTargetAddress
+
+					toi := TxOutItem{
+						Chain:                 pick.msg.TargetAsset.GetChain(),
+						InHash:                pick.msg.Tx.ID,
+						ToAddress:             pick.msg.Destination,
+						Coin:                  common.NewCoin(pick.msg.TargetAsset, swp.Out),
+						Aggregator:            dexAgg,
+						AggregatorTargetAsset: dexAggTargetAsset,
+						AggregatorTargetLimit: pick.msg.AggregatorTargetLimit,
+					}
+
+					if _, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint()); err != nil {
+						ctx.Logger().Error("fail streaming swap outbound", "error", err)
+						unrefundableCoinCleanup(ctx, mgr, toi, "failed_outbound")
+					}
+				}
+
+				if swp.Deposit.GT(swp.In) {
+					remainder := common.SafeSub(swp.Deposit, swp.In)
+					source := pick.msg.Tx.Coins[0].Asset
+					refundCoin := common.NewCoin(source, remainder)
+					refundCoinTx := pick.msg.Tx
+					refundCoinTx.Coins = common.NewCoins(refundCoin)
+					// As this is a streaming swap's partial refund, the vault context may have changed, so do vault selection.
+					if refundErr := refundTx(ctx, ObservedTx{Tx: refundCoinTx}, mgr, CodeSwapFail, handleErr.Error(), ""); refundErr != nil {
+						ctx.Logger().Error("fail to partial-refund swap", "error", refundErr)
+					}
+				}
+
+				evt := NewEventStreamingSwap(pick.msg.Tx.Coins[0].Asset, pick.msg.TargetAsset, swp)
+				if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
+					ctx.Logger().Error("fail to emit streaming swap event", "error", err)
+				}
+			}
+		} else {
+			vm.k.RemoveSwapQueueItem(ctx, pick.msg.Tx.ID, pick.index)
+		}
 	}
 	return nil
 }
 
 // getTodoNum - determine how many swaps to do.
-func (vm *SwapQVCUR) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int64) int64 {
+func (vm *SwapQueueVCUR) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int64) int64 {
 	// Do half the length of the queue. Unless...
 	//	1. The queue length is greater than maxSwapsPerBlock
 	//  2. The queue length is less than minSwapsPerBlock
@@ -186,7 +335,7 @@ func (vm *SwapQVCUR) getTodoNum(queueLen, minSwapsPerBlock, maxSwapsPerBlock int
 
 // scoreMsgs - this takes a list of MsgSwap, and converts them to a scored
 // swapItem list
-func (vm *SwapQVCUR) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64, mgr Manager) (swapItems, error) {
+func (vm *SwapQueueVCUR) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtualDepthMult int64, mgr Manager) (swapItems, error) {
 	pools := make(map[common.Asset]Pool)
 
 	for i, item := range items {
@@ -251,7 +400,7 @@ func (vm *SwapQVCUR) scoreMsgs(ctx cosmos.Context, items swapItems, synthVirtual
 }
 
 // getLiquidityFeeAndSlip calculate liquidity fee and slip, fee is in RUNE
-func (vm *SwapQVCUR) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64, mgr Manager) {
+func (vm *SwapQueueVCUR) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, sourceCoin common.Coin, item *swapItem, virtualDepthMult int64, mgr Manager) {
 	// Get our X, x, Y values
 	var X, x, Y cosmos.Uint
 	x = sourceCoin.Amount

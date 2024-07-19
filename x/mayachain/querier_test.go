@@ -261,7 +261,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount2), IsNil)
 
 	/* Check Bond-weighted rewards estimation works*/
-	var nodeAccountResp []QueryNodeAccount
+	var nodeAccountResp []openapi.Node
 
 	// Add bond rewards + set min bond for bond-weighted system
 	network, _ := keeper.GetNetwork(ctx)
@@ -277,8 +277,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(len(nodeAccountResp), Equals, 2)
 
 	for _, node := range nodeAccountResp {
-		c.Assert(node.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One), node.Reward))
-		continue
+		c.Assert(node.Reward, Equals, cosmos.NewUint(common.One*500).String(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One), node.Reward))
 	}
 
 	/* Check querier only returns nodes with bond */
@@ -374,10 +373,61 @@ func (s *QuerierSuite) TestQueryTxInVoter(c *C) {
 	result, err = s.querier(s.ctx, []string{query.QueryTxVoter.Key, tx.ID.String()}, req)
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
-	var voter ObservedTxVoter
+	var voter openapi.TxDetailsResponse
 	c.Assert(json.Unmarshal(result, &voter), IsNil)
-	c.Assert(voter.Valid(), IsNil)
+
+	// common.Tx Valid cannot be used for openapi.Tx, so checking some criteria individually.
+	c.Assert(voter.TxId == nil, Equals, false)
+	c.Assert(len(voter.Txs) == 1, Equals, true)
+	c.Assert(voter.Txs[0].ExternalObservedHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalObservedHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].ObservedPubKey == nil, Equals, false)
+	c.Assert(voter.Txs[0].ExternalConfirmationDelayHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalConfirmationDelayHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Id == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.FromAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.ToAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Chain == nil, Equals, false)
+	c.Assert(len(voter.Txs[0].Tx.Coins) == 0, Equals, false)
 }
+
+// func (s *QuerierSuite) TestQueryTxStages(c *C) {
+// 	req := abci.RequestQuery{
+// 		Data:   nil,
+// 		Path:   query.QueryTxStages.Key,
+// 		Height: s.ctx.BlockHeight(),
+// 		Prove:  false,
+// 	}
+// 	tx := GetRandomTx()
+// 	// test getTxInVoter
+// 	result, err := s.querier(s.ctx, []string{query.QueryTxStages.Key, tx.ID.String()}, req)
+// 	c.Assert(result, NotNil) // Expecting a not-started Observation stage.
+// 	c.Assert(err, IsNil)     // Expecting no error for an unobserved hash.
+// 	observedTxInVote := NewObservedTxVoter(tx.ID, []ObservedTx{NewObservedTx(tx, s.ctx.BlockHeight(), GetRandomPubKey(), s.ctx.BlockHeight())})
+// 	s.k.SetObservedTxInVoter(s.ctx, observedTxInVote)
+// 	result, err = s.querier(s.ctx, []string{query.QueryTxStages.Key, tx.ID.String()}, req)
+// 	c.Assert(err, IsNil)
+// 	c.Assert(result, NotNil)
+// }
+
+// func (s *QuerierSuite) TestQueryTxStatus(c *C) {
+// 	req := abci.RequestQuery{
+// 		Data:   nil,
+// 		Path:   query.QueryTxStatus.Key,
+// 		Height: s.ctx.BlockHeight(),
+// 		Prove:  false,
+// 	}
+// 	tx := GetRandomTx()
+// 	// test getTxInVoter
+// 	result, err := s.querier(s.ctx, []string{query.QueryTxStatus.Key, tx.ID.String()}, req)
+// 	c.Assert(result, NotNil) // Expecting a not-started Observation stage.
+// 	c.Assert(err, IsNil)     // Expecting no error for an unobserved hash.
+// 	observedTxInVote := NewObservedTxVoter(tx.ID, []ObservedTx{NewObservedTx(tx, s.ctx.BlockHeight(), GetRandomPubKey(), s.ctx.BlockHeight())})
+// 	s.k.SetObservedTxInVoter(s.ctx, observedTxInVote)
+// 	result, err = s.querier(s.ctx, []string{query.QueryTxStatus.Key, tx.ID.String()}, req)
+// 	c.Assert(err, IsNil)
+// 	c.Assert(result, NotNil)
+// }
 
 func (s *QuerierSuite) TestQueryTx(c *C) {
 	req := abci.RequestQuery{
@@ -400,11 +450,22 @@ func (s *QuerierSuite) TestQueryTx(c *C) {
 	result, err = s.querier(s.ctx, []string{query.QueryTx.Key, tx.ID.String()}, req)
 	c.Assert(err, IsNil)
 	var newTx struct {
-		ObservedTx    `json:"observed_tx"`
-		KeygenMetrics types.TssKeysignMetric `json:"keysign_metric,omitempty"`
+		openapi.ObservedTx `json:"observed_tx"`
+		KeysignMetrics     types.TssKeysignMetric `json:"keysign_metric,omitempty"`
 	}
 	c.Assert(json.Unmarshal(result, &newTx), IsNil)
-	c.Assert(newTx.Valid(), IsNil)
+
+	// common.Tx Valid cannot be used for openapi.Tx, so checking some criteria individually.
+	c.Assert(newTx.ExternalObservedHeight == nil, Equals, false)
+	c.Assert(*newTx.ExternalObservedHeight <= 0, Equals, false)
+	c.Assert(newTx.ObservedPubKey == nil, Equals, false)
+	c.Assert(newTx.ExternalConfirmationDelayHeight == nil, Equals, false)
+	c.Assert(*newTx.ExternalConfirmationDelayHeight <= 0, Equals, false)
+	c.Assert(newTx.Tx.Id == nil, Equals, false)
+	c.Assert(newTx.Tx.FromAddress == nil, Equals, false)
+	c.Assert(newTx.Tx.ToAddress == nil, Equals, false)
+	c.Assert(newTx.Tx.Chain == nil, Equals, false)
+	c.Assert(len(newTx.Tx.Coins) == 0, Equals, false)
 }
 
 func (s *QuerierSuite) TestQueryKeyGen(c *C) {
@@ -454,7 +515,7 @@ func (s *QuerierSuite) TestQueryQueue(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var q QueryQueue
+	var q openapi.QueueResponse
 	c.Assert(json.Unmarshal(result, &q), IsNil)
 }
 
@@ -471,7 +532,7 @@ func (s *QuerierSuite) TestQueryHeights(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var q []QueryResLastBlockHeights
+	var q []openapi.LastBlock
 	c.Assert(json.Unmarshal(result, &q), IsNil)
 
 	result, err = s.querier(s.ctx, []string{
@@ -508,6 +569,8 @@ func (s *QuerierSuite) TestQueryMimir(c *C) {
 	c.Assert(result, NotNil)
 	var m map[string]int64
 	c.Assert(json.Unmarshal(result, &m), IsNil)
+	c.Assert(m, HasLen, 1)
+	c.Assert(m["HELLO"], Equals, int64(111))
 }
 
 func (s *QuerierSuite) TestQueryBan(c *C) {
@@ -565,7 +628,7 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r QueryNodeAccount
+	var r openapi.Node
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 
 	/* Check bond-weighted rewards estimation works */
@@ -593,12 +656,12 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r2 QueryNodeAccount
+	var r2 openapi.Node
 	c.Assert(json.Unmarshal(result, &r2), IsNil)
 
 	// Node rewards are distributed equally, so 50% of the rewards
-	c.Assert(r2.Bond.Uint64(), Equals, cosmos.NewUint(common.One*2000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(2000*common.One).String(), r2.Bond.String()))
-	c.Assert(r2.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r2.Reward.String()))
+	c.Assert(r2.Bond, Equals, cosmos.NewUint(common.One*2000).String(), Commentf("expected %s, got %s", cosmos.NewUint(2000*common.One).String(), r2.Bond))
+	c.Assert(r2.Reward, Equals, cosmos.NewUint(common.One*500).String(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r2.Reward))
 
 	// Get second node
 	result, err = s.querier(s.ctx, []string{
@@ -607,12 +670,12 @@ func (s *QuerierSuite) TestQueryNodeAccount(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r3 QueryNodeAccount
+	var r3 openapi.Node
 	c.Assert(json.Unmarshal(result, &r3), IsNil)
 
 	// Second node has 75% of bond, but should have 50% of rewards too
-	c.Assert(r3.Bond.Uint64(), Equals, cosmos.NewUint(common.One*6000).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond.String()))
-	c.Assert(r3.Reward.Uint64(), Equals, cosmos.NewUint(common.One*500).Uint64(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r3.Reward.String()))
+	c.Assert(r3.Bond, Equals, cosmos.NewUint(common.One*6000).String(), Commentf("expected %s, got %s", cosmos.NewUint(6000*common.One).String(), r3.Bond))
+	c.Assert(r3.Reward, Equals, cosmos.NewUint(common.One*500).String(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One).String(), r3.Reward))
 }
 
 func (s *QuerierSuite) TestQueryPoolAddresses(c *C) {
@@ -658,7 +721,7 @@ func (s *QuerierSuite) TestQueryKeysignArrayPubKey(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
-	var r QueryKeysign
+	var r openapi.KeysignResponse
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 }
 
@@ -695,7 +758,7 @@ func (s *QuerierSuite) TestQueryYggdrasilVault(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r []QueryYggdrasilVaults
+	var r []openapi.YggdrasilVault
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 }
 
@@ -723,7 +786,7 @@ func (s *QuerierSuite) TestQueryVaultPubKeys(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r types.QueryVaultsPubKeys
+	var r openapi.VaultPubkeysResponse
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 }
 
@@ -776,11 +839,11 @@ func (s *QuerierSuite) TestQueryVersion(c *C) {
 	}, abci.RequestQuery{})
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
-	var r types.QueryVersion
+	var r openapi.VersionResponse
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 
 	verComputed := s.k.GetLowestActiveVersion(s.ctx)
-	c.Assert(r.Current.String(), Equals, verComputed.String(),
+	c.Assert(r.Current, Equals, verComputed.String(),
 		Commentf("query should return same version as computed"))
 
 	// override the version computed in BeginBlock
@@ -792,7 +855,7 @@ func (s *QuerierSuite) TestQueryVersion(c *C) {
 	c.Assert(result, NotNil)
 	c.Assert(err, IsNil)
 	c.Assert(json.Unmarshal(result, &r), IsNil)
-	c.Assert(r.Current.String(), Equals, "4.5.6",
+	c.Assert(r.Current, Equals, "4.5.6",
 		Commentf("query should use stored version"))
 }
 

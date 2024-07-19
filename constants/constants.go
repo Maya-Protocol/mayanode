@@ -28,6 +28,9 @@ var MayachainBlockTime = 5 * time.Second
 // MaxMemoSize Maximum Memo Size
 const MaxMemoSize = 250
 
+// streaming swap math
+const StreamingSwapMinBPFeeMulti = int64(100)
+
 // MaxETHGas define the maximum gas for a single transaction on ETH
 const MaxETHGas = 50000000
 

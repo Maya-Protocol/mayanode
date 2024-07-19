@@ -262,10 +262,20 @@ func (cs Coins) Add(coin Coin) Coins {
 	return append(cs, coin)
 }
 
+func (cs Coins) SafeSub(coin Coin) Coins {
+	for i, c := range cs {
+		if c.Asset.Equals(coin.Asset) {
+			cs[i].Amount = SafeSub(cs[i].Amount, coin.Amount)
+			return cs
+		}
+	}
+	return cs
+}
+
 // This overwrites cs by changing its slice-referenced values,
 // so it is recommended to use destination := make(Coins, len(source))
 // and copy(destination, source) first.
-func (cs Coins) Adds(coins Coins) Coins {
+func (cs Coins) Adds_deprecated(coins Coins) Coins {
 	for _, c := range coins {
 		cs = cs.Add(c)
 	}
@@ -318,4 +328,11 @@ func (g Gas) NoneEmpty() Gas {
 		newGas = append(newGas, item)
 	}
 	return newGas
+}
+
+// Copy returns a new copy of Coins.
+func (cs Coins) Copy() Coins {
+	newCoins := make(Coins, len(cs))
+	copy(newCoins, cs)
+	return newCoins
 }

@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -168,7 +167,7 @@ func (o *Mayaname1) SetExpireBlockHeight(v int64) {
 	o.ExpireBlockHeight = &v
 }
 
-func (o Mayaname1) MarshalJSON() ([]byte, error) {
+func (o Mayaname1) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Name != nil {
 		toSerialize["name"] = o.Name
@@ -212,7 +211,7 @@ func NewNullableMayaname1(val *Mayaname1) *NullableMayaname1 {
 	return &NullableMayaname1{value: val, isSet: true}
 }
 
-func (v NullableMayaname1) MarshalJSON() ([]byte, error) {
+func (v NullableMayaname1) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

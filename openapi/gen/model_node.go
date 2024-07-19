@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -618,7 +617,7 @@ func (o *Node) SetBondProviders(v NodeBondProviders) {
 	o.BondProviders = v
 }
 
-func (o Node) MarshalJSON() ([]byte, error) {
+func (o Node) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["node_address"] = o.NodeAddress
@@ -716,7 +715,7 @@ func NewNullableNode(val *Node) *NullableNode {
 	return &NullableNode{value: val, isSet: true}
 }
 
-func (v NullableNode) MarshalJSON() ([]byte, error) {
+func (v NullableNode) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

@@ -24,12 +24,12 @@ const (
 	CodeSwapFailInvalidBalance   uint32 = 114
 	CodeSwapFailNotEnoughBalance uint32 = 115
 
-	CodeAddLiquidityFailValidation   uint32 = 120
-	CodeFailGetLiquidityProvider     uint32 = 122
-	CodeAddLiquidityMismatchAddr     uint32 = 123
-	CodeLiquidityInvalidPoolAsset    uint32 = 124
-	CodeAddLiquidityRUNEOverLimit    uint32 = 125
-	CodeAddLiquidityRUNEMoreThanBond uint32 = 126
+	CodeAddLiquidityFailValidation    uint32 = 120
+	CodeFailGetLiquidityProvider      uint32 = 122
+	CodeAddLiquidityMismatchAddr      uint32 = 123
+	CodeLiquidityInvalidPoolAsset     uint32 = 124
+	CodeAddLiquidityRUNEOverLimit     uint32 = 125
+	CodeAddLiquidityCacaoMoreThanBond uint32 = 126
 
 	CodeWithdrawFailValidation         uint32 = 130
 	CodeFailAddOutboundTx              uint32 = 131
@@ -55,7 +55,7 @@ var (
 	errFailSaveEvent                  = se.Register(DefaultCodespace, CodeFailSaveEvent, "fail to save add events")
 	errAddLiquidityFailValidation     = se.Register(DefaultCodespace, CodeAddLiquidityFailValidation, "fail to validate add liquidity")
 	errAddLiquidityRUNEOverLimit      = se.Register(DefaultCodespace, CodeAddLiquidityRUNEOverLimit, "add liquidity rune is over limit")
-	errAddLiquidityRUNEMoreThanBond   = se.Register(DefaultCodespace, CodeAddLiquidityRUNEMoreThanBond, "add liquidity rune is more than bond")
+	errAddLiquidityCACAOMoreThanBond  = se.Register(DefaultCodespace, CodeAddLiquidityCacaoMoreThanBond, "add liquidity cacao is more than bond")
 	errInvalidPoolStatus              = se.Register(DefaultCodespace, CodeInvalidPoolStatus, "invalid pool status")
 	errFailAddOutboundTx              = se.Register(DefaultCodespace, CodeFailAddOutboundTx, "prepare outbound tx not successful")
 	errWithdrawFailValidation         = se.Register(DefaultCodespace, CodeWithdrawFailValidation, "fail to validate withdraw")

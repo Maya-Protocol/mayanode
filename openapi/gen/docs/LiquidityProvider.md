@@ -19,17 +19,17 @@ Name | Type | Description | Notes
 **WithdrawCounter** | **string** |  | 
 **LastWithdrawCounterHeight** | Pointer to **int64** |  | [optional] 
 **BondedNodes** | [**[]LPBondedNode**](LPBondedNode.md) |  | 
-**CacaoRedeemValue** | **string** |  | 
-**AssetRedeemValue** | **string** |  | 
-**LuviDepositValue** | **string** |  | 
-**LuviRedeemValue** | **string** |  | 
-**LuviGrowthPct** | **string** |  | 
+**CacaoRedeemValue** | Pointer to **string** |  | [optional] 
+**AssetRedeemValue** | Pointer to **string** |  | [optional] 
+**LuviDepositValue** | Pointer to **string** |  | [optional] 
+**LuviRedeemValue** | Pointer to **string** |  | [optional] 
+**LuviGrowthPct** | Pointer to **string** |  | [optional] 
 
 ## Methods
 
 ### NewLiquidityProvider
 
-`func NewLiquidityProvider(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string, withdrawCounter string, bondedNodes []LPBondedNode, cacaoRedeemValue string, assetRedeemValue string, luviDepositValue string, luviRedeemValue string, luviGrowthPct string, ) *LiquidityProvider`
+`func NewLiquidityProvider(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string, withdrawCounter string, bondedNodes []LPBondedNode, ) *LiquidityProvider`
 
 NewLiquidityProvider instantiates a new LiquidityProvider object
 This constructor will assign default values to properties that have it defined,
@@ -398,6 +398,11 @@ and a boolean to check if the value has been set.
 
 SetCacaoRedeemValue sets CacaoRedeemValue field to given value.
 
+### HasCacaoRedeemValue
+
+`func (o *LiquidityProvider) HasCacaoRedeemValue() bool`
+
+HasCacaoRedeemValue returns a boolean if a field has been set.
 
 ### GetAssetRedeemValue
 
@@ -418,6 +423,11 @@ and a boolean to check if the value has been set.
 
 SetAssetRedeemValue sets AssetRedeemValue field to given value.
 
+### HasAssetRedeemValue
+
+`func (o *LiquidityProvider) HasAssetRedeemValue() bool`
+
+HasAssetRedeemValue returns a boolean if a field has been set.
 
 ### GetLuviDepositValue
 
@@ -438,6 +448,11 @@ and a boolean to check if the value has been set.
 
 SetLuviDepositValue sets LuviDepositValue field to given value.
 
+### HasLuviDepositValue
+
+`func (o *LiquidityProvider) HasLuviDepositValue() bool`
+
+HasLuviDepositValue returns a boolean if a field has been set.
 
 ### GetLuviRedeemValue
 
@@ -458,6 +473,11 @@ and a boolean to check if the value has been set.
 
 SetLuviRedeemValue sets LuviRedeemValue field to given value.
 
+### HasLuviRedeemValue
+
+`func (o *LiquidityProvider) HasLuviRedeemValue() bool`
+
+HasLuviRedeemValue returns a boolean if a field has been set.
 
 ### GetLuviGrowthPct
 
@@ -478,6 +498,11 @@ and a boolean to check if the value has been set.
 
 SetLuviGrowthPct sets LuviGrowthPct field to given value.
 
+### HasLuviGrowthPct
+
+`func (o *LiquidityProvider) HasLuviGrowthPct() bool`
+
+HasLuviGrowthPct returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

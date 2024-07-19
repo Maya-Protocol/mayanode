@@ -4,14 +4,15 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**BondAddress** | Pointer to **string** |  | [optional] 
-**Bond** | Pointer to **string** |  | [optional] 
+**BondAddress** | **string** |  | 
+**Bonded** | **bool** |  | 
+**Reward** | **string** |  | 
 
 ## Methods
 
 ### NewNodeBondProvider
 
-`func NewNodeBondProvider() *NodeBondProvider`
+`func NewNodeBondProvider(bondAddress string, bonded bool, reward string, ) *NodeBondProvider`
 
 NewNodeBondProvider instantiates a new NodeBondProvider object
 This constructor will assign default values to properties that have it defined,
@@ -45,36 +46,46 @@ and a boolean to check if the value has been set.
 
 SetBondAddress sets BondAddress field to given value.
 
-### HasBondAddress
 
-`func (o *NodeBondProvider) HasBondAddress() bool`
+### GetBonded
 
-HasBondAddress returns a boolean if a field has been set.
+`func (o *NodeBondProvider) GetBonded() bool`
 
-### GetBond
+GetBonded returns the Bonded field if non-nil, zero value otherwise.
 
-`func (o *NodeBondProvider) GetBond() string`
+### GetBondedOk
 
-GetBond returns the Bond field if non-nil, zero value otherwise.
+`func (o *NodeBondProvider) GetBondedOk() (*bool, bool)`
 
-### GetBondOk
-
-`func (o *NodeBondProvider) GetBondOk() (*string, bool)`
-
-GetBondOk returns a tuple with the Bond field if it's non-nil, zero value otherwise
+GetBondedOk returns a tuple with the Bonded field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
-### SetBond
+### SetBonded
 
-`func (o *NodeBondProvider) SetBond(v string)`
+`func (o *NodeBondProvider) SetBonded(v bool)`
 
-SetBond sets Bond field to given value.
+SetBonded sets Bonded field to given value.
 
-### HasBond
 
-`func (o *NodeBondProvider) HasBond() bool`
+### GetReward
 
-HasBond returns a boolean if a field has been set.
+`func (o *NodeBondProvider) GetReward() string`
+
+GetReward returns the Reward field if non-nil, zero value otherwise.
+
+### GetRewardOk
+
+`func (o *NodeBondProvider) GetRewardOk() (*string, bool)`
+
+GetRewardOk returns a tuple with the Reward field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetReward
+
+`func (o *NodeBondProvider) SetReward(v string)`
+
+SetReward sets Reward field to given value.
+
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

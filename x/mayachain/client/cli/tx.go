@@ -360,7 +360,7 @@ func GetCmdObserveTxIns() *cobra.Command {
 	// setup flags
 	cmd.Flags().String("raw-observations", "", "raw json array of txs to observe")
 	cmd.Flags().String("txids", "", "comma separated list of tx ids to observe")
-	cmd.Flags().String("thornode-api", "", "thornode api endpoint")
+	cmd.Flags().String("mayanode-api", "", "mayanode api endpoint")
 
 	cmd.RunE = observeTxs(false)
 
@@ -378,7 +378,7 @@ func GetCmdObserveTxOuts() *cobra.Command {
 	// setup flags
 	cmd.Flags().String("raw-observations", "", "raw json array of txs to observe")
 	cmd.Flags().String("txids", "", "comma separated list of tx ids to observe")
-	cmd.Flags().String("thornode-api", "", "thornode api endpoint")
+	cmd.Flags().String("mayanode-api", "", "mayanode api endpoint")
 
 	cmd.RunE = observeTxs(true)
 
@@ -403,7 +403,7 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return err
 		}
-		thorNodeAPI, err := cmd.Flags().GetString("thornode-api")
+		mayaNodeAPI, err := cmd.Flags().GetString("mayanode-api")
 		if err != nil {
 			return err
 		}
@@ -416,9 +416,9 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 		if txids != "" && rawObservations != "" {
 			return fmt.Errorf("only one of --txids or --raw-observations flag can be set")
 		}
-		// if txids is set, the thornoode api endpoint must be set
-		if txids != "" && thorNodeAPI == "" {
-			return fmt.Errorf("--txids requires --thornode-api")
+		// if txids is set, the mayanode api endpoint must be set
+		if txids != "" && mayaNodeAPI == "" {
+			return fmt.Errorf("--txids requires --mayanode-api")
 		}
 
 		// ensure node address is set
@@ -433,7 +433,7 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 		if txids != "" {
 			txidList := strings.Split(txids, ",")
 			for _, txid := range txidList {
-				observation, err := findLackingObservation(txid, nodeAddress, thorNodeAPI)
+				observation, err := findLackingObservation(txid, nodeAddress, mayaNodeAPI)
 				if err != nil {
 					return fmt.Errorf("failed to find lacking observation: %w", err)
 				}
@@ -486,10 +486,10 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 
 // findLackingObservation retrieves the highest count observation this node did not
 // broadcast for the provided transaction ID.
-func findLackingObservation(txid, address, thornodeAPI string) (*types.ObservedTx, error) {
-	// get tx details from thornode API
-	url := fmt.Sprintf("%s/thorchain/tx/details/%s", thornodeAPI, txid)
-	resp, err := http.Get(url) // trunk-ignore(golangci-lint/gosec): variable url ok
+func findLackingObservation(txid, address, mayanodeAPI string) (*types.ObservedTx, error) {
+	// get tx details from mayanode API
+	url := fmt.Sprintf("%s/mayachain/tx/details/%s", mayanodeAPI, txid)
+	resp, err := http.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tx details: %w", err)
 	}

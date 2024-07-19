@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -141,6 +142,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryScheduledOutbound(ctx, mgr)
 		case q.QuerySwapQueue.Key:
 			return querySwapQueue(ctx, mgr)
+		case q.QueryStreamingSwap.Key:
+			return queryStreamingSwap(ctx, path[1:], mgr)
+		case q.QueryStreamingSwaps.Key:
+			return queryStreamingSwaps(ctx, mgr)
 		case q.QueryTssKeygenMetrics.Key:
 			return queryTssKeygenMetric(ctx, path[1:], req, mgr)
 		case q.QueryTssMetrics.Key:
@@ -155,6 +160,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryQuoteSaverDeposit(ctx, path[1:], req, mgr)
 		case q.QueryQuoteSaverWithdraw.Key:
 			return queryQuoteSaverWithdraw(ctx, path[1:], req, mgr)
+		case q.QueryInvariants.Key:
+			return queryInvariants(ctx, mgr)
+		case q.QueryInvariant.Key:
+			return queryInvariant(ctx, path[1:], mgr)
 		case q.QueryBlock.Key:
 			return queryBlock(ctx, mgr)
 		default:
@@ -184,11 +193,7 @@ func jsonify(ctx cosmos.Context, r any) ([]byte, error) {
 
 func queryRagnarok(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	ragnarokInProgress := mgr.Keeper().RagnarokInProgress(ctx)
-	res, err := json.MarshalIndent(ragnarokInProgress, "", "	")
-	if err != nil {
-		return nil, ErrInternal(err, "fail to marshal response to json")
-	}
-	return res, nil
+	return jsonify(ctx, ragnarokInProgress)
 }
 
 func queryBalanceModule(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
@@ -208,11 +213,7 @@ func queryBalanceModule(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, e
 		Address: modAddr,
 		Coins:   bal,
 	}
-	res, err := json.MarshalIndent(balance, "", "	")
-	if err != nil {
-		return nil, ErrInternal(err, "fail to marshal response to json")
-	}
-	return res, nil
+	return jsonify(ctx, balance)
 }
 
 func queryMAYAName(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -244,28 +245,23 @@ func queryVault(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
 		return nil, errors.New("vault not found")
 	}
 
-	resp := types.QueryVaultResp{
-		BlockHeight:           v.BlockHeight,
-		PubKey:                v.PubKey,
-		Coins:                 v.Coins,
-		Type:                  v.Type,
-		Status:                v.Status,
-		StatusSince:           v.StatusSince,
+	resp := openapi.Vault{
+		BlockHeight:           wrapInt64(v.BlockHeight),
+		PubKey:                wrapString(v.PubKey.String()),
+		Coins:                 castCoins(v.Coins...),
+		Type:                  wrapString(v.Type.String()),
+		Status:                v.Status.String(),
+		StatusSince:           wrapInt64(v.StatusSince),
 		Membership:            v.Membership,
 		Chains:                v.Chains,
-		InboundTxCount:        v.InboundTxCount,
-		OutboundTxCount:       v.OutboundTxCount,
+		InboundTxCount:        wrapInt64(v.InboundTxCount),
+		OutboundTxCount:       wrapInt64(v.OutboundTxCount),
 		PendingTxBlockHeights: v.PendingTxBlockHeights,
-		Routers:               v.Routers,
+		Routers:               castVaultRouters(v.Routers),
 		Frozen:                v.Frozen,
-		Addresses:             getVaultChainAddress(ctx, v),
+		Addresses:             getVaultChainAddresses(ctx, v),
 	}
-	res, err := json.MarshalIndent(resp, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal vaults response to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, resp)
 }
 
 func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -274,7 +270,7 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		return nil, fmt.Errorf("fail to get asgard vaults: %w", err)
 	}
 
-	var vaultsWithFunds []types.QueryVaultResp
+	var vaultsWithFunds []openapi.Vault
 	for _, vault := range vaults {
 		if vault.Status == InactiveVault {
 			continue
@@ -282,37 +278,32 @@ func queryAsgardVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		if !vault.IsAsgard() {
 			continue
 		}
-		if vault.HasFunds() || vault.Status == ActiveVault {
-			vaultsWithFunds = append(vaultsWithFunds, types.QueryVaultResp{
-				BlockHeight:           vault.BlockHeight,
-				PubKey:                vault.PubKey,
-				Coins:                 vault.Coins,
-				Type:                  vault.Type,
-				Status:                vault.Status,
-				StatusSince:           vault.StatusSince,
+		// Being in a RetiringVault blocks a node from unbonding, so display them even if having no funds.
+		if vault.HasFunds() || vault.Status == ActiveVault || vault.Status == RetiringVault {
+			vaultsWithFunds = append(vaultsWithFunds, openapi.Vault{
+				BlockHeight:           wrapInt64(vault.BlockHeight),
+				PubKey:                wrapString(vault.PubKey.String()),
+				Coins:                 castCoins(vault.Coins...),
+				Type:                  wrapString(vault.Type.String()),
+				Status:                vault.Status.String(),
+				StatusSince:           wrapInt64(vault.StatusSince),
 				Membership:            vault.Membership,
 				Chains:                vault.Chains,
-				InboundTxCount:        vault.InboundTxCount,
-				OutboundTxCount:       vault.OutboundTxCount,
+				InboundTxCount:        wrapInt64(vault.InboundTxCount),
+				OutboundTxCount:       wrapInt64(vault.OutboundTxCount),
 				PendingTxBlockHeights: vault.PendingTxBlockHeights,
-				Routers:               vault.Routers,
+				Routers:               castVaultRouters(vault.Routers),
 				Frozen:                vault.Frozen,
-				Addresses:             getVaultChainAddress(ctx, vault),
+				Addresses:             getVaultChainAddresses(ctx, vault),
 			})
 		}
 	}
 
-	res, err := json.MarshalIndent(vaultsWithFunds, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal vaults response to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-
-	return res, nil
+	return jsonify(ctx, vaultsWithFunds)
 }
 
-func getVaultChainAddress(ctx cosmos.Context, vault Vault) []QueryChainAddress {
-	var result []QueryChainAddress
+func getVaultChainAddresses(ctx cosmos.Context, vault Vault) []openapi.VaultAddress {
+	var result []openapi.VaultAddress
 	allChains := append(vault.GetChains(), common.BASEChain)
 	for _, c := range allChains.Distinct() {
 		addr, err := vault.PubKey.GetAddress(c)
@@ -321,9 +312,9 @@ func getVaultChainAddress(ctx cosmos.Context, vault Vault) []QueryChainAddress {
 			continue
 		}
 		result = append(result,
-			QueryChainAddress{
-				Chain:   c,
-				Address: addr,
+			openapi.VaultAddress{
+				Chain:   c.String(),
+				Address: addr.String(),
 			})
 	}
 	return result
@@ -344,7 +335,7 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		}
 	}
 
-	respVaults := make([]QueryYggdrasilVaults, len(vaults))
+	respVaults := make([]openapi.YggdrasilVault, len(vaults))
 	for i, vault := range vaults {
 		totalValue := cosmos.ZeroUint()
 
@@ -352,12 +343,6 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		na, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to get node account by pubkey", "error", err)
-			continue
-		}
-
-		naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-		if err != nil {
-			ctx.Logger().Error("fail to calculate node liquidity", "error", err)
 			continue
 		}
 
@@ -375,38 +360,32 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			}
 		}
 
-		respVaults[i] = QueryYggdrasilVaults{
-			BlockHeight:           vault.BlockHeight,
-			PubKey:                vault.PubKey,
-			Coins:                 vault.Coins,
-			Type:                  vault.Type,
-			StatusSince:           vault.StatusSince,
+		respVaults[i] = openapi.YggdrasilVault{
+			BlockHeight:           wrapInt64(vault.BlockHeight),
+			PubKey:                wrapString(vault.PubKey.String()),
+			Coins:                 castCoins(vault.Coins...),
+			Type:                  wrapString(vault.Type.String()),
+			StatusSince:           wrapInt64(vault.StatusSince),
 			Membership:            vault.Membership,
 			Chains:                vault.Chains,
-			InboundTxCount:        vault.InboundTxCount,
-			OutboundTxCount:       vault.OutboundTxCount,
+			InboundTxCount:        wrapInt64(vault.InboundTxCount),
+			OutboundTxCount:       wrapInt64(vault.OutboundTxCount),
 			PendingTxBlockHeights: vault.PendingTxBlockHeights,
-			Routers:               vault.Routers,
-			Status:                na.Status,
-			Bond:                  naBond,
-			TotalValue:            totalValue,
-			Addresses:             getVaultChainAddress(ctx, vault),
+			Routers:               castVaultRouters(vault.Routers),
+			Status:                na.Status.String(),
+			Bond:                  na.Bond.String(),
+			TotalValue:            totalValue.String(),
+			Addresses:             getVaultChainAddresses(ctx, vault),
 		}
 	}
 
-	res, err := json.MarshalIndent(respVaults, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal vaults response to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-
-	return res, nil
+	return jsonify(ctx, respVaults)
 }
 
 func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
-	var resp QueryVaultsPubKeys
-	resp.Asgard = make([]QueryVaultPubKeyContract, 0)
-	resp.Yggdrasil = make([]QueryVaultPubKeyContract, 0)
+	var resp openapi.VaultPubkeysResponse
+	resp.Asgard = make([]openapi.VaultInfo, 0)
+	resp.Yggdrasil = make([]openapi.VaultInfo, 0) // TODO remove on hard fork
 	iter := mgr.Keeper().GetVaultIterator(ctx)
 
 	defer iter.Close()
@@ -416,38 +395,47 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			ctx.Logger().Error("fail to unmarshal vault", "error", err)
 			return nil, fmt.Errorf("fail to unmarshal vault: %w", err)
 		}
-		if vault.IsYggdrasil() {
+		if vault.IsYggdrasil() { // TODO remove ygg on hard fork
 			na, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, vault.PubKey)
 			if err != nil {
 				ctx.Logger().Error("fail to unmarshal vault", "error", err)
 				return nil, fmt.Errorf("fail to unmarshal vault: %w", err)
 			}
-
-			naBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-			if err != nil {
-				return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
-			}
-			if !naBond.IsZero() {
-				resp.Yggdrasil = append(resp.Yggdrasil, QueryVaultPubKeyContract{
-					PubKey:  vault.PubKey,
-					Routers: vault.Routers,
+			if !na.Bond.IsZero() {
+				resp.Yggdrasil = append(resp.Yggdrasil, openapi.VaultInfo{
+					PubKey:  vault.PubKey.String(),
+					Routers: castVaultRouters(vault.Routers),
 				})
 			}
 		} else if vault.IsAsgard() {
-			if vault.Status == ActiveVault || vault.Status == RetiringVault {
-				resp.Asgard = append(resp.Asgard, QueryVaultPubKeyContract{
-					PubKey:  vault.PubKey,
-					Routers: vault.Routers,
+			switch vault.Status {
+			case ActiveVault, RetiringVault:
+				resp.Asgard = append(resp.Asgard, openapi.VaultInfo{
+					PubKey:  vault.PubKey.String(),
+					Routers: castVaultRouters(vault.Routers),
 				})
+				// case InactiveVault:
+				// // skip inactive vaults that have never received an inbound
+				// if vault.InboundTxCount == 0 {
+				// 	continue
+				// }
+
+				// activeMembers, err := vault.GetMembers(active.GetNodeAddresses())
+				// if err != nil {
+				// 	ctx.Logger().Error("fail to get active members of vault", "error", err)
+				// 	continue
+				// }
+				// allMembers := vault.Membership
+				// if HasSuperMajority(len(activeMembers), len(allMembers)) {
+				// 	resp.Inactive = append(resp.Inactive, openapi.VaultInfo{
+				// 		PubKey:  vault.PubKey.String(),
+				// 		Routers: castVaultRouters(vault.Routers),
+				// 	})
+				// }
 			}
 		}
 	}
-	res, err := json.MarshalIndent(resp, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal pubkeys response to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, resp)
 }
 
 func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -462,7 +450,7 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	outboundFeeMultiplier := mgr.gasMgr.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(data.OutboundGasSpentCacao), cosmos.NewUint(data.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
 
 	result := openapi.NetworkResponse{
-		BondRewardRune:        data.BondRewardRune.String(),
+		BondRewardCacao:       data.BondRewardRune.String(),
 		TotalBondUnits:        data.TotalBondUnits.String(),
 		TotalReserve:          mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
 		TotalAsgard:           mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
@@ -471,12 +459,7 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		OutboundFeeMultiplier: wrapString(outboundFeeMultiplier.String()),
 	}
 
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal network data to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, result)
 }
 
 func queryPOL(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -533,7 +516,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 	isGlobalTradingHalt := isGlobalTradingHalted(ctx, mgr)
 
 	for _, chain := range chains {
-		// tx send to thorchain doesn't need an address , thus here skip it
+		// tx send to mayachain doesn't need an address , thus here skip it
 		if chain == common.BASEChain {
 			continue
 		}
@@ -595,7 +578,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 }
 
 // queryNode return the Node information related to the request node address
-// /thorchain/node/{nodeaddress}
+// /mayachain/node/{nodeaddress}
 func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("node address not provided")
@@ -630,11 +613,54 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		return nil, fmt.Errorf("fail to get bond providers: %w", err)
 	}
 
-	result := NewQueryNodeAccount(nodeAcc, nodeAccBond)
-	result.PeerID = getPeerIDFromPubKey(nodeAcc.PubKeySet.Secp256k1)
+	result := openapi.Node{
+		NodeAddress: nodeAcc.NodeAddress.String(),
+		Status:      nodeAcc.Status.String(),
+		PubKeySet: openapi.NodePubKeySet{
+			Secp256k1: wrapString(nodeAcc.PubKeySet.Secp256k1.String()),
+			Ed25519:   wrapString(nodeAcc.PubKeySet.Ed25519.String()),
+		},
+		ValidatorConsPubKey: nodeAcc.ValidatorConsPubKey,
+		ActiveBlockHeight:   nodeAcc.ActiveBlockHeight,
+		StatusSince:         nodeAcc.StatusSince,
+		BondAddress:         nodeAcc.BondAddress.String(),
+		Bond:                nodeAccBond.String(),
+		SignerMembership:    nodeAcc.GetSignerMembership().Strings(),
+		RequestedToLeave:    nodeAcc.RequestedToLeave,
+		ForcedToLeave:       nodeAcc.ForcedToLeave,
+		LeaveHeight:         int64(nodeAcc.LeaveScore), // OpenAPI can only represent uint64 as int64
+		IpAddress:           nodeAcc.IPAddress,
+		Version:             nodeAcc.GetVersion().String(),
+		Reward:              nodeAcc.Reward.String(),
+	}
+	result.PeerId = getPeerIDFromPubKey(nodeAcc.PubKeySet.Secp256k1)
 	result.SlashPoints = slashPts
-	result.Jail = jail
-	result.BondProviders = bp
+	result.Jail = openapi.NodeJail{
+		// Since redundant, leave out the node address
+		ReleaseHeight: wrapInt64(jail.ReleaseHeight),
+		Reason:        wrapString(jail.Reason),
+	}
+
+	var providers []openapi.NodeBondProvider
+	// Leave this nil (null rather than []) if the source is nil.
+	if bp.Providers != nil {
+		providers = make([]openapi.NodeBondProvider, len(bp.Providers))
+		for i := range bp.Providers {
+			providers[i].BondAddress = bp.Providers[i].BondAddress.String()
+			providers[i].Bonded = bp.Providers[i].Bonded
+			if bp.Providers[i].Reward != nil {
+				providers[i].Reward = bp.Providers[i].Reward.String()
+			} else {
+				providers[i].Reward = "0"
+			}
+		}
+	}
+
+	result.BondProviders = openapi.NodeBondProviders{
+		// Since redundant, leave out the node address
+		NodeOperatorFee: bp.NodeOperatorFee.String(),
+		Providers:       providers,
+	}
 
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
@@ -668,7 +694,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 			return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 		}
 
-		result.Reward = reward
+		result.Reward = reward.String()
 	}
 
 	chainHeights, err := mgr.Keeper().GetLastObserveHeight(ctx, addr)
@@ -678,8 +704,8 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 
 	// analyze-ignore(map-iteration)
 	for c, h := range chainHeights {
-		result.ObserveChains = append(result.ObserveChains, types.QueryChainHeight{
-			Chain:  c,
+		result.ObserveChains = append(result.ObserveChains, openapi.ChainHeight{
+			Chain:  c.String(),
 			Height: h,
 		})
 	}
@@ -690,30 +716,25 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	} else {
 		result.PreflightStatus = preflightCheckResult
 	}
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		return nil, fmt.Errorf("fail to marshal node account to json: %w", err)
-	}
-
-	return res, nil
+	return jsonify(ctx, result)
 }
 
-func getNodePreflightResult(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount) (QueryNodeAccountPreflightCheck, error) {
+func getNodePreflightResult(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount) (openapi.NodePreflightStatus, error) {
 	constAccessor := mgr.GetConstants()
-	preflightResult := QueryNodeAccountPreflightCheck{}
+	preflightResult := openapi.NodePreflightStatus{}
 	status, err := mgr.ValidatorMgr().NodeAccountPreflightCheck(ctx, nodeAcc, constAccessor)
-	preflightResult.Status = status
+	preflightResult.Status = status.String()
 	if err != nil {
-		preflightResult.Description = err.Error()
+		preflightResult.Reason = err.Error()
 		preflightResult.Code = 1
 	} else {
-		preflightResult.Description = "OK"
+		preflightResult.Reason = "OK"
 		preflightResult.Code = 0
 	}
 	return preflightResult, nil
 }
 
-// Estimates current rewards for the NodeAccount taking into account bond-weighted rewards and slash points
+// Estimates current rewards for the NodeAccount taking into account slash points
 func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, lastChurnHeight int64, totalBondReward cosmos.Uint) (cosmos.Uint, error) {
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, nodeAcc.NodeAddress)
 	if err != nil {
@@ -762,27 +783,55 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 
 	lastChurnHeight := vaults[0].BlockHeight
-	result := make([]QueryNodeAccount, len(nodeAccounts))
+	result := make([]openapi.Node, len(nodeAccounts))
 	for i, na := range nodeAccounts {
-
-		var naBond cosmos.Uint
-		naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-		if err != nil {
-			return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
-		}
-
-		if na.RequestedToLeave && naBond.LTE(cosmos.NewUint(common.One)) {
+		if na.RequestedToLeave && na.Bond.LTE(cosmos.NewUint(common.One)) {
 			// ignore the node , it left and also has very little bond
+			// Set the default display for fields which would otherwise be "".
+			result[i] = openapi.Node{
+				Status:          types.NodeStatus_Unknown.String(),
+				Bond:            cosmos.ZeroUint().String(),
+				BondProviders:   openapi.NodeBondProviders{NodeOperatorFee: cosmos.ZeroUint().String()},
+				Version:         semver.MustParse("0.0.0").String(),
+				Reward:          cosmos.ZeroUint().String(),
+				PreflightStatus: openapi.NodePreflightStatus{Status: types.NodeStatus_Unknown.String()},
+			}
 			continue
 		}
+
 		var slashPts int64
 		slashPts, err = mgr.Keeper().GetNodeAccountSlashPoints(ctx, na.NodeAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get node slash points: %w", err)
 		}
 
-		result[i] = NewQueryNodeAccount(na, naBond)
-		result[i].PeerID = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
+		var naBond cosmos.Uint
+		naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get node liquidity bond: %w", err)
+		}
+
+		result[i] = openapi.Node{
+			NodeAddress: na.NodeAddress.String(),
+			Status:      na.Status.String(),
+			PubKeySet: openapi.NodePubKeySet{
+				Secp256k1: wrapString(na.PubKeySet.Secp256k1.String()),
+				Ed25519:   wrapString(na.PubKeySet.Ed25519.String()),
+			},
+			ValidatorConsPubKey: na.ValidatorConsPubKey,
+			ActiveBlockHeight:   na.ActiveBlockHeight,
+			StatusSince:         na.StatusSince,
+			BondAddress:         na.BondAddress.String(),
+			Bond:                naBond.String(),
+			SignerMembership:    na.GetSignerMembership().Strings(),
+			RequestedToLeave:    na.RequestedToLeave,
+			ForcedToLeave:       na.ForcedToLeave,
+			LeaveHeight:         int64(na.LeaveScore), // OpenAPI can only represent uint64 as int64
+			IpAddress:           na.IPAddress,
+			Version:             na.GetVersion().String(),
+			Reward:              cosmos.ZeroUint().String(), // Default display for if not overwritten.
+		}
+		result[i].PeerId = getPeerIDFromPubKey(na.PubKeySet.Secp256k1)
 		result[i].SlashPoints = slashPts
 		if na.Status == NodeActive {
 			var reward cosmos.Uint
@@ -791,7 +840,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 				return nil, fmt.Errorf("fail to get current node rewards: %w", err)
 			}
 
-			result[i].Reward = reward
+			result[i].Reward = reward.String()
 		}
 
 		var jail Jail
@@ -799,31 +848,60 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 		if err != nil {
 			return nil, fmt.Errorf("fail to get node jail: %w", err)
 		}
-		result[i].Jail = jail
+		result[i].Jail = openapi.NodeJail{
+			// Since redundant, leave out the node address
+			ReleaseHeight: wrapInt64(jail.ReleaseHeight),
+			Reason:        wrapString(jail.Reason),
+		}
+
+		// TODO: Represent this map as the field directly, instead of making an array?
+		// It would then always be represented in alphabetical order.
 		var chainHeights map[common.Chain]int64
 		chainHeights, err = mgr.Keeper().GetLastObserveHeight(ctx, na.NodeAddress)
 		if err != nil {
 			return nil, fmt.Errorf("fail to get last observe chain height: %w", err)
 		}
-
 		// analyze-ignore(map-iteration)
 		for c, h := range chainHeights {
-			result[i].ObserveChains = append(result[i].ObserveChains, types.QueryChainHeight{
-				Chain:  c,
+			result[i].ObserveChains = append(result[i].ObserveChains, openapi.ChainHeight{
+				Chain:  c.String(),
 				Height: h,
 			})
 		}
 
-		var preflightCheckResult QueryNodeAccountPreflightCheck
+		var preflightCheckResult openapi.NodePreflightStatus
 		preflightCheckResult, err = getNodePreflightResult(ctx, mgr, na)
 		if err != nil {
 			ctx.Logger().Error("fail to get node preflight result", "error", err)
 		} else {
 			result[i].PreflightStatus = preflightCheckResult
 		}
-		result[i].BondProviders, err = mgr.Keeper().GetBondProviders(ctx, result[i].NodeAddress)
+
+		var bp BondProviders
+		bp, err = mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
 		if err != nil {
 			ctx.Logger().Error("fail to get bond providers", "error", err)
+		}
+
+		var providers []openapi.NodeBondProvider
+		// Leave this nil (null rather than []) if the source is nil.
+		if bp.Providers != nil {
+			providers = make([]openapi.NodeBondProvider, len(bp.Providers))
+			for i := range bp.Providers {
+				providers[i].BondAddress = bp.Providers[i].BondAddress.String()
+				providers[i].Bonded = bp.Providers[i].Bonded
+				if bp.Providers[i].Reward != nil {
+					providers[i].Reward = bp.Providers[i].Reward.String()
+				} else {
+					providers[i].Reward = "0"
+				}
+			}
+		}
+
+		result[i].BondProviders = openapi.NodeBondProviders{
+			// Since redundant, leave out the node address
+			NodeOperatorFee: bp.NodeOperatorFee.String(),
+			Providers:       providers,
 		}
 	}
 
@@ -834,6 +912,29 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 
 	return res, nil
+}
+
+func newSaver(lp LiquidityProvider, pool Pool) openapi.Saver {
+	assetRedeemableValue := lp.GetSaversAssetRedeemValue(pool)
+
+	gp := cosmos.NewDec(0)
+	if !lp.AssetDepositValue.IsZero() {
+		adv := cosmos.NewDec(lp.AssetDepositValue.BigInt().Int64())
+		arv := cosmos.NewDec(assetRedeemableValue.BigInt().Int64())
+		gp = arv.Sub(adv)
+		gp = gp.Quo(adv)
+	}
+
+	return openapi.Saver{
+		Asset:              lp.Asset.GetLayer1Asset().String(),
+		AssetAddress:       lp.AssetAddress.String(),
+		LastAddHeight:      wrapInt64(lp.LastAddHeight),
+		LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
+		Units:              lp.Units.String(),
+		AssetDepositValue:  lp.AssetDepositValue.String(),
+		AssetRedeemValue:   assetRedeemableValue.String(),
+		GrowthPct:          gp.String(),
+	}
 }
 
 // queryLiquidityProviders
@@ -867,17 +968,41 @@ func queryLiquidityProviders(ctx cosmos.Context, path []string, req abci.Request
 		return nil, fmt.Errorf("fail to get pool: %w", err)
 	}
 
-	var lps LiquidityProviders
-	var savers []QuerySaver
+	var lps []openapi.LiquidityProvider
+	var savers []openapi.Saver
 	iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, asset)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
 		var lp LiquidityProvider
 		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
 		if !isSavers {
-			lps = append(lps, lp)
+			bondedNodes := make([]openapi.LPBondedNode, len(lp.BondedNodes))
+
+			for i := range lp.BondedNodes {
+				bondedNodes[i] = openapi.LPBondedNode{
+					NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
+					Units:       lp.BondedNodes[i].Units.String(),
+				}
+			}
+
+			lps = append(lps, openapi.LiquidityProvider{
+				// No redeem or LUVI calculations for the array response.
+				Asset:              lp.Asset.GetLayer1Asset().String(),
+				CacaoAddress:       wrapString(lp.CacaoAddress.String()),
+				AssetAddress:       wrapString(lp.AssetAddress.String()),
+				LastAddHeight:      wrapInt64(lp.LastAddHeight),
+				LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
+				Units:              lp.Units.String(),
+				PendingCacao:       lp.PendingCacao.String(),
+				PendingAsset:       lp.PendingAsset.String(),
+				PendingTxId:        wrapString(lp.PendingTxID.String()),
+				CacaoDepositValue:  lp.CacaoDepositValue.String(),
+				AssetDepositValue:  lp.AssetDepositValue.String(),
+				BondedNodes:        bondedNodes,
+				WithdrawCounter:    lp.WithdrawCounter.String(),
+			})
 		} else {
-			savers = append(savers, NewQuerySaver(lp, pool))
+			savers = append(savers, newSaver(lp, pool))
 		}
 	}
 	if !isSavers {
@@ -901,6 +1026,7 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 		ctx.Logger().Error("fail to get parse asset", "error", err)
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
+
 	if isSavers && !asset.IsVaultAsset() {
 		return nil, fmt.Errorf("invalid request: requested pool is not a SaversPool")
 	} else if !isSavers && asset.IsVaultAsset() {
@@ -931,15 +1057,151 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 
 	if !isSavers {
 		synthSupply := mgr.Keeper().GetTotalSupply(ctx, poolAsset.GetSyntheticAsset())
-		liqp := NewQueryLiquidityProvider(lp, pool, synthSupply, mgr.GetVersion())
+		_, cacaoRedeemValue := lp.GetRuneRedeemValue(mgr.GetVersion(), pool, synthSupply)
+		_, assetRedeemValue := lp.GetAssetRedeemValue(mgr.GetVersion(), pool, synthSupply)
+		_, luviDepositValue := lp.GetLuviDepositValue(pool)
+		_, luviRedeemValue := lp.GetLuviRedeemValue(cacaoRedeemValue, assetRedeemValue)
+
+		lgp := cosmos.NewDec(0)
+		if !luviDepositValue.IsZero() {
+			ldv := cosmos.NewDec(luviDepositValue.BigInt().Int64())
+			lrv := cosmos.NewDec(luviRedeemValue.BigInt().Int64())
+			lgp = lrv.Sub(ldv)
+			lgp = lgp.Quo(ldv)
+		}
+
+		liqp := openapi.LiquidityProvider{
+			Asset:              lp.Asset.GetLayer1Asset().String(),
+			CacaoAddress:       wrapString(lp.CacaoAddress.String()),
+			AssetAddress:       wrapString(lp.AssetAddress.String()),
+			LastAddHeight:      wrapInt64(lp.LastAddHeight),
+			LastWithdrawHeight: wrapInt64(lp.LastWithdrawHeight),
+			Units:              lp.Units.String(),
+			PendingCacao:       lp.PendingCacao.String(),
+			PendingAsset:       lp.PendingAsset.String(),
+			PendingTxId:        wrapString(lp.PendingTxID.String()),
+			CacaoDepositValue:  lp.CacaoDepositValue.String(),
+			AssetDepositValue:  lp.AssetDepositValue.String(),
+			CacaoRedeemValue:   wrapString(cacaoRedeemValue.String()),
+			AssetRedeemValue:   wrapString(assetRedeemValue.String()),
+			LuviDepositValue:   wrapString(luviDepositValue.String()),
+			LuviRedeemValue:    wrapString(luviRedeemValue.String()),
+			LuviGrowthPct:      wrapString(lgp.String()),
+			WithdrawCounter:    lp.WithdrawCounter.String(),
+		}
 		return jsonify(ctx, liqp)
 	} else {
-		saver := NewQuerySaver(lp, pool)
+		saver := newSaver(lp, pool)
 		return jsonify(ctx, saver)
 	}
 }
 
-// nolint: unparam
+func newStreamingSwap(streamingSwap StreamingSwap, msgSwap MsgSwap) openapi.StreamingSwap {
+	var sourceAsset common.Asset
+	// Leave the source_asset field empty if there is more than a single input Coin.
+	if len(msgSwap.Tx.Coins) == 1 {
+		sourceAsset = msgSwap.Tx.Coins[0].Asset
+	}
+
+	var failedSwaps []int64
+	// Leave this nil (null rather than []) if the source is nil.
+	if streamingSwap.FailedSwaps != nil {
+		failedSwaps = make([]int64, len(streamingSwap.FailedSwaps))
+		for i := range streamingSwap.FailedSwaps {
+			failedSwaps[i] = int64(streamingSwap.FailedSwaps[i])
+		}
+	}
+
+	return openapi.StreamingSwap{
+		TxId:              wrapString(streamingSwap.TxID.String()),
+		Interval:          wrapInt64(int64(streamingSwap.Interval)),
+		Quantity:          wrapInt64(int64(streamingSwap.Quantity)),
+		Count:             wrapInt64(int64(streamingSwap.Count)),
+		LastHeight:        wrapInt64(streamingSwap.LastHeight),
+		TradeTarget:       streamingSwap.TradeTarget.String(),
+		SourceAsset:       wrapString(sourceAsset.String()),
+		TargetAsset:       wrapString(msgSwap.TargetAsset.String()),
+		Destination:       wrapString(msgSwap.Destination.String()),
+		Deposit:           streamingSwap.Deposit.String(),
+		In:                streamingSwap.In.String(),
+		Out:               streamingSwap.Out.String(),
+		FailedSwaps:       failedSwaps,
+		FailedSwapReasons: streamingSwap.FailedSwapReasons,
+	}
+}
+
+func queryStreamingSwaps(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
+	var streams []openapi.StreamingSwap
+	iter := mgr.Keeper().GetStreamingSwapIterator(ctx)
+	defer iter.Close()
+	for ; iter.Valid(); iter.Next() {
+		var stream StreamingSwap
+		mgr.Keeper().Cdc().MustUnmarshal(iter.Value(), &stream)
+
+		var msgSwap MsgSwap
+		// Check up to the first two indices (0 through 1) for the MsgSwap; if not found, leave the fields blank.
+		for i := 0; i <= 1; i++ {
+			swapQueueItem, err := mgr.Keeper().GetSwapQueueItem(ctx, stream.TxID, i)
+			if err != nil {
+				// GetSwapQueueItem returns an error if there is no MsgSwap set for that index, a normal occurrence here.
+				continue
+			}
+			if !swapQueueItem.IsStreaming() {
+				continue
+			}
+			// In case there are multiple streaming swaps with the same TxID, check the input amount.
+			if len(swapQueueItem.Tx.Coins) == 0 || !swapQueueItem.Tx.Coins[0].Amount.Equal(stream.Deposit) {
+				continue
+			}
+			msgSwap = swapQueueItem
+			break
+		}
+
+		streams = append(streams, newStreamingSwap(stream, msgSwap))
+	}
+	return jsonify(ctx, streams)
+}
+
+func queryStreamingSwap(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
+	if len(path) == 0 {
+		return nil, errors.New("tx id not provided")
+	}
+	txid, err := common.NewTxID(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to parse txid", "error", err)
+		return nil, fmt.Errorf("could not parse txid: %w", err)
+	}
+
+	streamingSwap, err := mgr.Keeper().GetStreamingSwap(ctx, txid)
+	if err != nil {
+		ctx.Logger().Error("fail to get streaming swap", "error", err)
+		return nil, fmt.Errorf("could not get streaming swap: %w", err)
+	}
+
+	var msgSwap MsgSwap
+	// Check up to the first two indices (0 through 1) for the MsgSwap; if not found, leave the fields blank.
+	for i := 0; i <= 1; i++ {
+		swapQueueItem, err := mgr.Keeper().GetSwapQueueItem(ctx, txid, i)
+		if err != nil {
+			// GetSwapQueueItem returns an error if there is no MsgSwap set for that index, a normal occurrence here.
+			continue
+		}
+		if !swapQueueItem.IsStreaming() {
+			continue
+		}
+		// In case there are multiple streaming swaps with the same TxID, check the input amount.
+		if len(swapQueueItem.Tx.Coins) == 0 || !swapQueueItem.Tx.Coins[0].Amount.Equal(streamingSwap.Deposit) {
+			continue
+		}
+		msgSwap = swapQueueItem
+		break
+	}
+
+	result := newStreamingSwap(streamingSwap, msgSwap)
+
+	return jsonify(ctx, result)
+}
+
 func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("asset not provided")
@@ -1055,7 +1317,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 }
 
 // TODO: Remove isSwap and isPending code when SwapFinalised field deprecated.
-func checkPending(ctx cosmos.Context, keeper keeper.Keeper, voter ObservedTxVoter) (isSwap, isPending, pending bool) {
+func checkPending(ctx cosmos.Context, keeper keeper.Keeper, voter ObservedTxVoter) (isSwap, isPending, pending bool, streamingSwap StreamingSwap) {
 	// If there's no (confirmation-counting-complete) consensus transaction yet, don't spend time checking the swap status.
 	if voter.Tx.IsEmpty() || !voter.Tx.IsFinal() {
 		return
@@ -1066,6 +1328,7 @@ func checkPending(ctx cosmos.Context, keeper keeper.Keeper, voter ObservedTxVote
 	// Only look for streaming information when a swap is pending.
 	if pending {
 		var err error
+		streamingSwap, err = keeper.GetStreamingSwap(ctx, voter.TxID)
 		if err != nil {
 			// Log the error, but continue without streaming information.
 			ctx.Logger().Error("fail to get streaming swap", "error", err)
@@ -1128,7 +1391,46 @@ func queryTxVoters(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 		}
 	}
 
-	result := NewQueryTxDetails(voter)
+	var txs []openapi.ObservedTx
+	fmt.Println("voter", voter.String())
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Txs != nil {
+		txs = make([]openapi.ObservedTx, len(voter.Txs))
+		for i := range voter.Txs {
+			txs[i] = castObservedTx(voter.Txs[i])
+		}
+	}
+
+	var actions []openapi.TxOutItem
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Actions != nil {
+		actions = make([]openapi.TxOutItem, len(voter.Actions))
+		for i := range voter.Actions {
+			actions[i] = castTxOutItem(voter.Actions[i], 0) // Omitted Height field
+		}
+	}
+
+	var outTxs []openapi.Tx
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.OutTxs != nil {
+		outTxs = make([]openapi.Tx, len(voter.OutTxs))
+		for i := range voter.OutTxs {
+			outTxs[i] = castTx(voter.OutTxs[i])
+		}
+	}
+
+	result := openapi.TxDetailsResponse{
+		TxId:            wrapString(voter.TxID.String()),
+		Tx:              castObservedTx(voter.Tx),
+		Txs:             txs,
+		Actions:         actions,
+		OutTxs:          outTxs,
+		ConsensusHeight: wrapInt64(voter.Height),
+		FinalisedHeight: wrapInt64(voter.FinalisedHeight),
+		UpdatedVault:    wrapBool(voter.UpdatedVault),
+		Reverted:        wrapBool(voter.Reverted),
+		OutboundHeight:  wrapInt64(voter.OutboundHeight),
+	}
 
 	return jsonify(ctx, result)
 }
@@ -1158,12 +1460,171 @@ func queryTxVotersOld(ctx cosmos.Context, path []string, req abci.RequestQuery, 
 		}
 	}
 
-	res, err := json.MarshalIndent(voter, "", "	")
+	res, err := json.MarshalIndent(voter, "", "        ")
 	if err != nil {
 		ctx.Logger().Error("fail to marshal tx hash to json", "error", err)
 		return nil, fmt.Errorf("fail to marshal tx hash to json: %w", err)
 	}
 	return res, nil
+}
+
+// Get the largest number of signers for a not-final (pre-confirmation-counting) and final Txs respectively.
+func countSigners(voter ObservedTxVoter) (*int64, int64) {
+	var notFinalCount, finalCount int64
+	for i, refTx := range voter.Txs {
+		signersMap := make(map[string]bool)
+		final := refTx.IsFinal()
+		for f, tx := range voter.Txs {
+			// Earlier Txs already checked against all, so no need to check,
+			// but do include the signers of the current Txs.
+			if f < i {
+				continue
+			}
+			// Count larger number of signers for not-final and final observations separately.
+			if tx.IsFinal() != final {
+				continue
+			}
+			if !refTx.Tx.EqualsEx(tx.Tx) {
+				continue
+			}
+
+			for _, signer := range tx.GetSigners() {
+				signersMap[signer.String()] = true
+			}
+		}
+		if final && int64(len(signersMap)) > finalCount {
+			finalCount = int64(len(signersMap))
+		} else if int64(len(signersMap)) > notFinalCount {
+			notFinalCount = int64(len(signersMap))
+		}
+	}
+	return wrapInt64(notFinalCount), finalCount
+}
+
+// Call newTxStagesResponse from both queryTxStatus (which includes the stages) and queryTxStages.
+// TODO: Remove isSwap and isPending arguments when SwapFinalised deprecated in favour of SwapStatus.
+// TODO: Deprecate InboundObserved.Started field in favour of the observation counting.
+func newTxStagesResponse(ctx cosmos.Context, voter ObservedTxVoter, isSwap, isPending, pending bool, streamingSwap StreamingSwap) (result openapi.TxStagesResponse) {
+	result.InboundObserved.PreConfirmationCount, result.InboundObserved.FinalCount = countSigners(voter)
+	result.InboundObserved.Completed = !voter.Tx.IsEmpty()
+
+	// If not Completed, fill in Started and do not proceed.
+	if !result.InboundObserved.Completed {
+		obStart := (len(voter.Txs) != 0)
+		result.InboundObserved.Started = &obStart
+		return result
+	}
+
+	// Current block height is relevant in the confirmation counting and outbound stages.
+	currentHeight := ctx.BlockHeight()
+
+	// Only fill in InboundConfirmationCounted when confirmation counting took place.
+	if voter.Height != 0 {
+		var confCount openapi.InboundConfirmationCountedStage
+
+		// Set the Completed state first.
+		extObsHeight := voter.Tx.BlockHeight
+		extConfDelayHeight := voter.Tx.FinaliseHeight
+		confCount.Completed = !(extConfDelayHeight > extObsHeight)
+
+		// Only fill in other fields if not Completed.
+		if !confCount.Completed {
+			countStartHeight := voter.Height
+			confCount.CountingStartHeight = wrapInt64(countStartHeight)
+			confCount.Chain = wrapString(voter.Tx.Tx.Chain.String())
+			confCount.ExternalObservedHeight = wrapInt64(extObsHeight)
+			confCount.ExternalConfirmationDelayHeight = wrapInt64(extConfDelayHeight)
+
+			estConfMs := voter.Tx.Tx.Chain.ApproximateBlockMilliseconds() * (extConfDelayHeight - extObsHeight)
+			if currentHeight > countStartHeight {
+				estConfMs -= (currentHeight - countStartHeight) * common.BASEChain.ApproximateBlockMilliseconds()
+			}
+			estConfSec := estConfMs / 1000
+			// Floor at 0.
+			if estConfSec < 0 {
+				estConfSec = 0
+			}
+			confCount.RemainingConfirmationSeconds = &estConfSec
+		}
+
+		result.InboundConfirmationCounted = &confCount
+	}
+
+	var inboundFinalised openapi.InboundFinalisedStage
+	inboundFinalised.Completed = (voter.FinalisedHeight != 0)
+	result.InboundFinalised = &inboundFinalised
+
+	var swapStatus openapi.SwapStatus
+	swapStatus.Pending = pending
+	// Only display the SwapStatus stage's Streaming field when there's streaming information available.
+	if streamingSwap.Valid() == nil {
+		streaming := openapi.StreamingStatus{
+			Interval: int64(streamingSwap.Interval),
+			Quantity: int64(streamingSwap.Quantity),
+			Count:    int64(streamingSwap.Count),
+		}
+		swapStatus.Streaming = &streaming
+	}
+	result.SwapStatus = &swapStatus
+
+	// Whether there's an external outbound or not, show the SwapFinalised stage from the start.
+	if isSwap {
+		var swapFinalisedState openapi.SwapFinalisedStage
+
+		swapFinalisedState.Completed = false
+		if !isPending && result.InboundFinalised.Completed {
+			// Record as completed only when not pending after the inbound has already been finalised.
+			swapFinalisedState.Completed = true
+		}
+
+		result.SwapFinalised = &swapFinalisedState
+	}
+
+	// Only fill ExternalOutboundDelay and ExternalOutboundKeysign for inbound transactions with an external outbound;
+	// namely, transactions with an outbound_height .
+	if voter.OutboundHeight == 0 {
+		return result
+	}
+
+	// Only display the OutboundDelay stage when there's a delay.
+	if voter.OutboundHeight > voter.FinalisedHeight {
+		var outDelay openapi.OutboundDelayStage
+
+		// Set the Completed state first.
+		outDelay.Completed = (currentHeight >= voter.OutboundHeight)
+
+		// Only fill in other fields if not Completed.
+		if !outDelay.Completed {
+			remainBlocks := voter.OutboundHeight - currentHeight
+			outDelay.RemainingDelayBlocks = &remainBlocks
+
+			remainSec := remainBlocks * common.THORChain.ApproximateBlockMilliseconds() / 1000
+			outDelay.RemainingDelaySeconds = &remainSec
+		}
+
+		result.OutboundDelay = &outDelay
+	}
+
+	var outSigned openapi.OutboundSignedStage
+
+	// Set the Completed state first.
+	outSigned.Completed = (voter.Tx.Status != types.Status_incomplete)
+
+	// Only fill in other fields if not Completed.
+	if !outSigned.Completed {
+		scheduledHeight := voter.OutboundHeight
+		outSigned.ScheduledOutboundHeight = &scheduledHeight
+
+		// Only fill in BlocksSinceScheduled if the outbound delay is complete.
+		if currentHeight >= scheduledHeight {
+			sinceScheduled := currentHeight - scheduledHeight
+			outSigned.BlocksSinceScheduled = &sinceScheduled
+		}
+	}
+
+	result.OutboundSigned = &outSigned
+
+	return result
 }
 
 func queryTxStages(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1175,9 +1636,9 @@ func queryTxStages(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 	// when no TxIn voter don't check TxOut voter, as TxOut THORChain observation or not matters little to the user once signed and broadcast
 	// Rather than a "tx: %s doesn't exist" result, allow a response to an existing-but-unobserved hash with Observation.Started 'false'.
 
-	isSwap, isPending, pending := checkPending(ctx, mgr.Keeper(), voter)
+	isSwap, isPending, pending, streamingSwap := checkPending(ctx, mgr.Keeper(), voter)
 
-	result := NewQueryTxStages(ctx, voter, isSwap, isPending, pending)
+	result := newTxStagesResponse(ctx, voter, isSwap, isPending, pending, streamingSwap)
 
 	return jsonify(ctx, result)
 }
@@ -1191,26 +1652,52 @@ func queryTxStatus(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 	// when no TxIn voter don't check TxOut voter, as TxOut THORChain observation or not matters little to the user once signed and broadcast
 	// Rather than a "tx: %s doesn't exist" result, allow a response to an existing-but-unobserved hash with Stages.Observation.Started 'false'.
 
-	isSwap, isPending, pending := checkPending(ctx, mgr.Keeper(), voter)
+	// TODO: Remove isSwap and isPending arguments when SwapFinalised deprecated.
+	isSwap, isPending, pending, streamingSwap := checkPending(ctx, mgr.Keeper(), voter)
 
-	result := NewQueryTxStatus(ctx, voter, isSwap, isPending, pending)
+	var result openapi.TxStatusResponse
+
+	// If there's a consensus Tx, display that.
+	// If not, but there's at least one observation, display the first observation's Tx.
+	// If there are no observations yet, don't display a Tx (only showing the 'Observation' stage with 'Started' false).
+	if !voter.Tx.Tx.IsEmpty() {
+		tx := castTx(voter.Tx.Tx)
+		result.Tx = &tx
+	} else if len(voter.Txs) > 0 {
+		tx := castTx(voter.Txs[0].Tx)
+		result.Tx = &tx
+	}
+
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Actions != nil {
+		result.PlannedOutTxs = make([]openapi.PlannedOutTx, len(voter.Actions))
+		for i := range voter.Actions {
+			result.PlannedOutTxs[i] = openapi.PlannedOutTx{
+				Chain:     voter.Actions[i].Chain.String(),
+				ToAddress: voter.Actions[i].ToAddress.String(),
+				Coin:      castCoin(voter.Actions[i].Coin),
+				Refund:    strings.HasPrefix(voter.Actions[i].Memo, "REFUND"),
+			}
+		}
+	}
+
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.OutTxs != nil {
+		result.OutTxs = make([]openapi.Tx, len(voter.OutTxs))
+		for i := range voter.OutTxs {
+			result.OutTxs[i] = castTx(voter.OutTxs[i])
+		}
+	}
+
+	result.Stages = newTxStagesResponse(ctx, voter, isSwap, isPending, pending, streamingSwap)
 
 	return jsonify(ctx, result)
 }
 
 func queryTx(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	if len(path) == 0 {
-		return nil, errors.New("tx id not provided")
-	}
-	hash, err := common.NewTxID(path[0])
+	hash, voter, err := extractVoter(ctx, path, mgr)
 	if err != nil {
-		ctx.Logger().Error("fail to parse tx id", "error", err)
-		return nil, fmt.Errorf("fail to parse tx id: %w", err)
-	}
-	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, hash)
-	if err != nil {
-		ctx.Logger().Error("fail to get observed tx voter", "error", err)
-		return nil, fmt.Errorf("fail to get observed tx voter: %w", err)
+		return nil, err
 	}
 	if len(voter.Txs) == 0 {
 		voter, err = mgr.Keeper().GetObservedTxOutVoter(ctx, hash)
@@ -1231,33 +1718,40 @@ func queryTx(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs
 		ctx.Logger().Error("fail to get keysign metrics", "error", err)
 	}
 	result := struct {
-		ObservedTx     `json:"observed_tx"`
-		KeysignMetrics types.TssKeysignMetric `json:"keysign_metric"`
+		ObservedTx      openapi.ObservedTx     `json:"observed_tx"`
+		ConsensusHeight int64                  `json:"consensus_height,omitempty"`
+		FinalisedHeight int64                  `json:"finalised_height,omitempty"`
+		OutboundHeight  int64                  `json:"outbound_height,omitempty"`
+		KeysignMetrics  types.TssKeysignMetric `json:"keysign_metric"`
 	}{
-		KeysignMetrics: *keysignMetric,
+		ObservedTx:      castObservedTx(voter.GetTx(nodeAccounts)),
+		ConsensusHeight: voter.Height,
+		FinalisedHeight: voter.FinalisedHeight,
+		OutboundHeight:  voter.OutboundHeight,
+		KeysignMetrics:  *keysignMetric,
 	}
-	result.ObservedTx = voter.GetTx(nodeAccounts)
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal tx hash to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal tx hash to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, result)
 }
 
-func queryKeygen(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+func extractBlockHeight(ctx cosmos.Context, path []string) (int64, error) {
 	if len(path) == 0 {
-		return nil, errors.New("block height not provided")
+		return -1, errors.New("block height not provided")
 	}
-	var err error
 	height, err := strconv.ParseInt(path[0], 0, 64)
 	if err != nil {
 		ctx.Logger().Error("fail to parse block height", "error", err)
-		return nil, fmt.Errorf("fail to parse block height: %w", err)
+		return -1, fmt.Errorf("fail to parse block height: %w", err)
 	}
-
 	if height > ctx.BlockHeight() {
-		return nil, fmt.Errorf("block height not available yet")
+		return -1, fmt.Errorf("block height not available yet")
+	}
+	return height, nil
+}
+
+func queryKeygen(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	height, err := extractBlockHeight(ctx, path)
+	if err != nil {
+		return nil, err
 	}
 
 	keygenBlock, err := mgr.Keeper().GetKeygenBlock(ctx, height)
@@ -1294,32 +1788,34 @@ func queryKeygen(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, req
 		return nil, fmt.Errorf("fail to sign keygen: %w", err)
 	}
 
-	query := QueryKeygenBlock{
-		KeygenBlock: keygenBlock,
-		Signature:   base64.StdEncoding.EncodeToString(sig),
+	var keygens []openapi.Keygen
+	// Leave this nil (null rather than []) if the source is nil.
+	if keygenBlock.Keygens != nil {
+		keygens = make([]openapi.Keygen, len(keygenBlock.Keygens))
+		for i := range keygenBlock.Keygens {
+			keygens[i] = openapi.Keygen{
+				Id:      wrapString(keygenBlock.Keygens[i].ID.String()),
+				Type:    wrapString(keygenBlock.Keygens[i].Type.String()),
+				Members: keygenBlock.Keygens[i].Members,
+			}
+		}
 	}
 
-	res, err := json.MarshalIndent(query, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal keygen block to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal keygen block to json: %w", err)
+	query := openapi.KeygenResponse{
+		KeygenBlock: openapi.KeygenBlock{
+			Height:  wrapInt64(keygenBlock.Height),
+			Keygens: keygens,
+		},
+		Signature: base64.StdEncoding.EncodeToString(sig),
 	}
-	return res, nil
+
+	return jsonify(ctx, query)
 }
 
 func queryKeysign(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	if len(path) == 0 {
-		return nil, errors.New("block height not provided")
-	}
-	var err error
-	height, err := strconv.ParseInt(path[0], 0, 64)
+	height, err := extractBlockHeight(ctx, path)
 	if err != nil {
-		ctx.Logger().Error("fail to parse block height", "error", err)
-		return nil, fmt.Errorf("fail to parse block height: %w", err)
-	}
-
-	if height > ctx.BlockHeight() {
-		return nil, fmt.Errorf("block height not available yet")
+		return nil, err
 	}
 
 	pk := common.EmptyPubKey
@@ -1359,17 +1855,19 @@ func queryKeysign(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, re
 		ctx.Logger().Error("fail to sign keysign", "error", err)
 		return nil, fmt.Errorf("fail to sign keysign: %w", err)
 	}
+
+	// TODO: use openapi type after Bifrost uses the same so signatures match.
+	type QueryKeysign struct {
+		Keysign   TxOut  `json:"keysign"`
+		Signature string `json:"signature"`
+	}
+
 	query := QueryKeysign{
 		Keysign:   *txs,
 		Signature: base64.StdEncoding.EncodeToString(sig),
 	}
 
-	res, err := json.MarshalIndent(query, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal tx hash to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal tx hash to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, query)
 }
 
 // queryOutQueue - iterates over txout, counting how many transactions are waiting to be sent
@@ -1377,15 +1875,25 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	constAccessor := mgr.GetConstants()
 	signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 	startHeight := ctx.BlockHeight() - signingTransactionPeriod
-	query := QueryQueue{
-		ScheduledOutboundValue: cosmos.ZeroUint(),
-	}
+	var query openapi.QueueResponse
+	scheduledOutboundValue := cosmos.ZeroUint()
 
 	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
 		var msg MsgSwap
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
+			continue
+		}
+		query.Swap++
+	}
+
+	iter2 := mgr.Keeper().GetOrderBookItemIterator(ctx)
+	defer iter2.Close()
+	for ; iter2.Valid(); iter2.Next() {
+		var msg MsgSwap
+		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
+			ctx.Logger().Error("failed to load MsgSwap", "error", err)
 			continue
 		}
 		query.Swap++
@@ -1420,8 +1928,7 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		var value cosmos.Uint
-		value, err = mgr.Keeper().GetTxOutValue(ctx, height)
+		value, err := mgr.Keeper().GetTxOutValue(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -1431,15 +1938,12 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			// rest will be empty as well
 			break
 		}
-		query.ScheduledOutboundValue = query.ScheduledOutboundValue.Add(value)
+		scheduledOutboundValue = scheduledOutboundValue.Add(value)
 	}
 
-	res, err := json.MarshalIndent(query, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal out queue to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal out queue to json: %w", err)
-	}
-	return res, nil
+	query.ScheduledOutboundValue = scheduledOutboundValue.String()
+
+	return jsonify(ctx, query)
 }
 
 func queryLastBlockHeights(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1462,7 +1966,7 @@ func queryLastBlockHeights(ctx cosmos.Context, path []string, req abci.RequestQu
 			break
 		}
 	}
-	var result []QueryResLastBlockHeights
+	var result []openapi.LastBlock
 	for _, c := range chains {
 		if c == common.BASEChain {
 			continue
@@ -1476,30 +1980,20 @@ func queryLastBlockHeights(ctx cosmos.Context, path []string, req abci.RequestQu
 		if err != nil {
 			return nil, fmt.Errorf("fail to get last sign height: %w", err)
 		}
-		result = append(result, QueryResLastBlockHeights{
-			Chain:            c,
-			LastChainHeight:  chainHeight,
-			LastSignedHeight: signed,
-			Mayachain:        ctx.BlockHeight(),
+		result = append(result, openapi.LastBlock{
+			Chain:          c.String(),
+			LastObservedIn: chainHeight,
+			LastSignedOut:  signed,
+			Mayachain:      ctx.BlockHeight(),
 		})
 	}
 
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal query response to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal response to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, result)
 }
 
 func queryConstantValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	constAccessor := mgr.GetConstants()
-	res, err := json.MarshalIndent(constAccessor, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal constant values to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal constant values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, constAccessor)
 }
 
 func queryVersion(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1508,17 +2002,12 @@ func queryVersion(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr 
 		// re-compute version if not stored
 		v = mgr.Keeper().GetLowestActiveVersion(ctx)
 	}
-	ver := QueryVersion{
-		Current: v,
-		Next:    mgr.Keeper().GetMinJoinVersion(ctx),
-		Querier: constants.SWVersion,
+	ver := openapi.VersionResponse{
+		Current: v.String(),
+		Next:    mgr.Keeper().GetMinJoinVersion(ctx).String(),
+		Querier: constants.SWVersion.String(),
 	}
-	res, err := json.MarshalIndent(ver, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal version to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal version to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, ver)
 }
 
 func queryMimirWithKey(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1529,13 +2018,7 @@ func queryMimirWithKey(ctx cosmos.Context, path []string, req abci.RequestQuery,
 	if err != nil {
 		return nil, fmt.Errorf("fail to get mimir with key:%s, err : %w", path[0], err)
 	}
-
-	res, err := json.MarshalIndent(v, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal mimir value to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, v)
 }
 
 func queryMimirValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1571,12 +2054,7 @@ func queryMimirValues(ctx cosmos.Context, path []string, req abci.RequestQuery, 
 		values[k] = v
 	}
 
-	res, err := json.MarshalIndent(values, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal mimir values to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, values)
 }
 
 func queryMimirAdminValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1592,12 +2070,7 @@ func queryMimirAdminValues(ctx cosmos.Context, path []string, req abci.RequestQu
 		k := strings.TrimPrefix(string(iter.Key()), "mimir//")
 		values[k] = value.GetValue()
 	}
-	res, err := json.MarshalIndent(values, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal mimir values to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, values)
 }
 
 func queryMimirNodesAllValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1613,12 +2086,7 @@ func queryMimirNodesAllValues(ctx cosmos.Context, path []string, req abci.Reques
 		mimirs.Mimirs = append(mimirs.Mimirs, m.Mimirs...)
 	}
 
-	res, err := json.MarshalIndent(mimirs, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal mimir values to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, mimirs)
 }
 
 func queryMimirNodesValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1644,12 +2112,7 @@ func queryMimirNodesValues(ctx cosmos.Context, path []string, req abci.RequestQu
 		}
 	}
 
-	res, err := json.MarshalIndent(values, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal mimir values to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, values)
 }
 
 func queryMimirNodeValues(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -1708,15 +2171,14 @@ func queryBan(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgr
 }
 
 func queryScheduledOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
-	result := make([]QueryTxOutItem, 0)
+	result := make([]openapi.TxOutItem, 0)
 	constAccessor := mgr.GetConstants()
 	maxTxOutOffset, err := mgr.Keeper().GetMimir(ctx, constants.MaxTxOutOffset.String())
 	if maxTxOutOffset < 0 || err != nil {
 		maxTxOutOffset = constAccessor.GetInt64Value(constants.MaxTxOutOffset)
 	}
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+17280; height++ {
-		var txOut *TxOut
-		txOut, err = mgr.Keeper().GetTxOut(ctx, height)
+		txOut, err := mgr.Keeper().GetTxOut(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -1727,16 +2189,11 @@ func queryScheduledOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 			break
 		}
 		for _, toi := range txOut.TxArray {
-			result = append(result, NewQueryTxOutItem(toi, height))
+			result = append(result, castTxOutItem(toi, height))
 		}
 	}
 
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal scheduled outbound tx to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal scheduled outbound tx to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, result)
 }
 
 func queryPendingOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -1777,7 +2234,7 @@ func queryPendingOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 }
 
 func querySwapQueue(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
-	result := make([]MsgSwap, 0)
+	result := make([]openapi.MsgSwap, 0)
 
 	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
 	defer iterator.Close()
@@ -1786,7 +2243,7 @@ func querySwapQueue(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
 			continue
 		}
-		result = append(result, msg)
+		result = append(result, castMsgSwap(msg))
 	}
 
 	return jsonify(ctx, result)
@@ -1923,6 +2380,32 @@ func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.Reque
 	return res, nil
 }
 
+func queryInvariants(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
+	result := openapi.InvariantsResponse{}
+	for _, route := range mgr.Keeper().InvariantRoutes() {
+		result.Invariants = append(result.Invariants, route.Route)
+	}
+	return jsonify(ctx, result)
+}
+
+func queryInvariant(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
+	if len(path) < 1 {
+		return nil, fmt.Errorf("invalid path: %v", path)
+	}
+	for _, route := range mgr.Keeper().InvariantRoutes() {
+		if strings.EqualFold(route.Route, path[0]) {
+			msg, broken := route.Invariant(ctx)
+			result := openapi.InvariantResponse{
+				Invariant: route.Route,
+				Broken:    broken,
+				Msg:       msg,
+			}
+			return jsonify(ctx, result)
+		}
+	}
+	return nil, fmt.Errorf("invariant not registered: %s", path[0])
+}
+
 func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	initTendermintOnce.Do(initTendermint)
 	height := ctx.BlockHeight()
@@ -2019,6 +2502,13 @@ func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 // Generic Helpers
 // -------------------------------------------------------------------------------------
 
+func wrapBool(b bool) *bool {
+	if !b {
+		return nil
+	}
+	return &b
+}
+
 func wrapString(s string) *string {
 	if s == "" {
 		return nil
@@ -2033,6 +2523,126 @@ func wrapInt64(d int64) *int64 {
 	return &d
 }
 
+func wrapUintPtr(uintPtr *cosmos.Uint) *string {
+	if uintPtr == nil {
+		return nil
+	}
+	return wrapString(uintPtr.String())
+}
+
+func castCoin(sourceCoin common.Coin) openapi.Coin {
+	return openapi.Coin{
+		Asset:    sourceCoin.Asset.String(),
+		Amount:   sourceCoin.Amount.String(),
+		Decimals: wrapInt64(sourceCoin.Decimals),
+	}
+}
+
+func castCoins(sourceCoins ...common.Coin) []openapi.Coin {
+	// Leave this nil (null rather than []) if the source is nil.
+	if sourceCoins == nil {
+		return nil
+	}
+
+	coins := make([]openapi.Coin, len(sourceCoins))
+	for i := range sourceCoins {
+		coins[i] = castCoin(sourceCoins[i])
+	}
+	return coins
+}
+
+func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
+	return openapi.TxOutItem{
+		Chain:       toi.Chain.String(),
+		ToAddress:   toi.ToAddress.String(),
+		VaultPubKey: wrapString(toi.VaultPubKey.String()),
+		Coin:        castCoin(toi.Coin),
+		Memo:        wrapString(toi.Memo),
+		MaxGas:      castCoins(toi.MaxGas...),
+		GasRate:     wrapInt64(toi.GasRate),
+		InHash:      wrapString(toi.InHash.String()),
+		OutHash:     wrapString(toi.OutHash.String()),
+		Height:      wrapInt64(height), // Omitted if 0, for use in openapi.TxDetailsResponse
+	}
+}
+
+func castTx(tx common.Tx) openapi.Tx {
+	return openapi.Tx{
+		Id:          wrapString(tx.ID.String()),
+		Chain:       wrapString(tx.Chain.String()),
+		FromAddress: wrapString(tx.FromAddress.String()),
+		ToAddress:   wrapString(tx.ToAddress.String()),
+		Coins:       castCoins(tx.Coins...),
+		Gas:         castCoins(tx.Gas...),
+		Memo:        wrapString(tx.Memo),
+	}
+}
+
+func castObservedTx(observedTx ObservedTx) openapi.ObservedTx {
+	// Only display the Status if it is "done", not if "incomplete".
+	var status *string
+	if observedTx.Status != types.Status_incomplete {
+		status = wrapString(observedTx.Status.String())
+	}
+
+	return openapi.ObservedTx{
+		Tx:                              castTx(observedTx.Tx),
+		ObservedPubKey:                  wrapString(observedTx.ObservedPubKey.String()),
+		ExternalObservedHeight:          wrapInt64(observedTx.BlockHeight),
+		ExternalConfirmationDelayHeight: wrapInt64(observedTx.FinaliseHeight),
+		Aggregator:                      wrapString(observedTx.Aggregator),
+		AggregatorTarget:                wrapString(observedTx.AggregatorTarget),
+		AggregatorTargetLimit:           wrapUintPtr(observedTx.AggregatorTargetLimit),
+		Signers:                         observedTx.Signers,
+		KeysignMs:                       wrapInt64(observedTx.KeysignMs),
+		OutHashes:                       observedTx.OutHashes,
+		Status:                          status,
+	}
+}
+
+func castMsgSwap(msg MsgSwap) openapi.MsgSwap {
+	// Only display the OrderType if it is "limit", not if "market".
+	var orderType *string
+	if msg.OrderType != types.OrderType_market {
+		orderType = wrapString(msg.OrderType.String())
+	}
+	// TODO: After order books implementation,
+	// always display the OrderType?
+
+	return openapi.MsgSwap{
+		Tx:                      castTx(msg.Tx),
+		TargetAsset:             msg.TargetAsset.String(),
+		Destination:             wrapString(msg.Destination.String()),
+		TradeTarget:             msg.TradeTarget.String(),
+		AffiliateAddress:        wrapString(msg.AffiliateAddress.String()),
+		AffiliateBasisPoints:    msg.AffiliateBasisPoints.String(),
+		Signer:                  wrapString(msg.Signer.String()),
+		Aggregator:              wrapString(msg.Aggregator),
+		AggregatorTargetAddress: wrapString(msg.AggregatorTargetAddress),
+		AggregatorTargetLimit:   wrapUintPtr(msg.AggregatorTargetLimit),
+		OrderType:               orderType,
+		StreamQuantity:          wrapInt64(int64(msg.StreamQuantity)),
+		StreamInterval:          wrapInt64(int64(msg.StreamInterval)),
+	}
+}
+
+func castVaultRouters(chainContracts []ChainContract) []openapi.VaultRouter {
+	// Leave this nil (null rather than []) if the source is nil.
+	if chainContracts == nil {
+		return nil
+	}
+
+	routers := make([]openapi.VaultRouter, len(chainContracts))
+	for i := range chainContracts {
+		routers[i] = openapi.VaultRouter{
+			Chain:  wrapString(chainContracts[i].Chain.String()),
+			Router: wrapString(chainContracts[i].Router.String()),
+		}
+	}
+	return routers
+}
+
+// TODO: Migrate callers to use simulate instead.
 func simulateInternal(ctx cosmos.Context, mgr *Mgrs, msg sdk.Msg) (sdk.Events, error) {
 	// validate
 	err := msg.ValidateBasic()

@@ -10,21 +10,26 @@ Name | Type | Description | Notes
 **OutboundDelayBlocks** | **int64** | the number of mayachain blocks the outbound will be delayed | 
 **OutboundDelaySeconds** | **int64** | the approximate seconds for the outbound delay before it will be sent | 
 **Fees** | [**QuoteFees**](QuoteFees.md) |  | 
-**SlippageBps** | **int64** | Deprecated - migrate to fees object. | 
 **Router** | Pointer to **string** | the EVM chain router contract address | [optional] 
 **Expiry** | **int64** | expiration timestamp in unix seconds | 
 **Warning** | **string** | static warning message | 
 **Notes** | **string** | chain specific quote notes | 
 **DustThreshold** | Pointer to **string** | Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transactions with asset amounts lower than the dust_threshold are ignored. | [optional] 
 **RecommendedMinAmountIn** | Pointer to **string** | The recommended minimum inbound amount for this transaction type &amp; inbound asset. Sending less than this amount could result in failed refunds. | [optional] 
+**RecommendedGasRate** | Pointer to **string** | the recommended gas rate to use for the inbound to ensure timely confirmation | [optional] 
+**GasRateUnits** | Pointer to **string** | the units of the recommended gas rate | [optional] 
 **Memo** | Pointer to **string** | generated memo for the swap | [optional] 
 **ExpectedAmountOut** | **string** | the amount of the target asset the user can expect to receive after fees | 
+**MaxStreamingQuantity** | Pointer to **int64** | the maximum amount of trades a streaming swap can do for a trade | [optional] 
+**StreamingSwapBlocks** | Pointer to **int64** | the number of blocks the streaming swap will execute over | [optional] 
+**StreamingSwapSeconds** | Pointer to **int64** | approx the number of seconds the streaming swap will execute over | [optional] 
+**TotalSwapSeconds** | Pointer to **int64** | total number of seconds a swap is expected to take (inbound conf + streaming swap + outbound delay) | [optional] 
 
 ## Methods
 
 ### NewQuoteSwapResponse
 
-`func NewQuoteSwapResponse(outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, slippageBps int64, expiry int64, warning string, notes string, expectedAmountOut string, ) *QuoteSwapResponse`
+`func NewQuoteSwapResponse(outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, expiry int64, warning string, notes string, expectedAmountOut string, ) *QuoteSwapResponse`
 
 NewQuoteSwapResponse instantiates a new QuoteSwapResponse object
 This constructor will assign default values to properties that have it defined,
@@ -174,26 +179,6 @@ and a boolean to check if the value has been set.
 SetFees sets Fees field to given value.
 
 
-### GetSlippageBps
-
-`func (o *QuoteSwapResponse) GetSlippageBps() int64`
-
-GetSlippageBps returns the SlippageBps field if non-nil, zero value otherwise.
-
-### GetSlippageBpsOk
-
-`func (o *QuoteSwapResponse) GetSlippageBpsOk() (*int64, bool)`
-
-GetSlippageBpsOk returns a tuple with the SlippageBps field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetSlippageBps
-
-`func (o *QuoteSwapResponse) SetSlippageBps(v int64)`
-
-SetSlippageBps sets SlippageBps field to given value.
-
-
 ### GetRouter
 
 `func (o *QuoteSwapResponse) GetRouter() string`
@@ -329,6 +314,56 @@ SetRecommendedMinAmountIn sets RecommendedMinAmountIn field to given value.
 
 HasRecommendedMinAmountIn returns a boolean if a field has been set.
 
+### GetRecommendedGasRate
+
+`func (o *QuoteSwapResponse) GetRecommendedGasRate() string`
+
+GetRecommendedGasRate returns the RecommendedGasRate field if non-nil, zero value otherwise.
+
+### GetRecommendedGasRateOk
+
+`func (o *QuoteSwapResponse) GetRecommendedGasRateOk() (*string, bool)`
+
+GetRecommendedGasRateOk returns a tuple with the RecommendedGasRate field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRecommendedGasRate
+
+`func (o *QuoteSwapResponse) SetRecommendedGasRate(v string)`
+
+SetRecommendedGasRate sets RecommendedGasRate field to given value.
+
+### HasRecommendedGasRate
+
+`func (o *QuoteSwapResponse) HasRecommendedGasRate() bool`
+
+HasRecommendedGasRate returns a boolean if a field has been set.
+
+### GetGasRateUnits
+
+`func (o *QuoteSwapResponse) GetGasRateUnits() string`
+
+GetGasRateUnits returns the GasRateUnits field if non-nil, zero value otherwise.
+
+### GetGasRateUnitsOk
+
+`func (o *QuoteSwapResponse) GetGasRateUnitsOk() (*string, bool)`
+
+GetGasRateUnitsOk returns a tuple with the GasRateUnits field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetGasRateUnits
+
+`func (o *QuoteSwapResponse) SetGasRateUnits(v string)`
+
+SetGasRateUnits sets GasRateUnits field to given value.
+
+### HasGasRateUnits
+
+`func (o *QuoteSwapResponse) HasGasRateUnits() bool`
+
+HasGasRateUnits returns a boolean if a field has been set.
+
 ### GetMemo
 
 `func (o *QuoteSwapResponse) GetMemo() string`
@@ -373,6 +408,106 @@ and a boolean to check if the value has been set.
 
 SetExpectedAmountOut sets ExpectedAmountOut field to given value.
 
+
+### GetMaxStreamingQuantity
+
+`func (o *QuoteSwapResponse) GetMaxStreamingQuantity() int64`
+
+GetMaxStreamingQuantity returns the MaxStreamingQuantity field if non-nil, zero value otherwise.
+
+### GetMaxStreamingQuantityOk
+
+`func (o *QuoteSwapResponse) GetMaxStreamingQuantityOk() (*int64, bool)`
+
+GetMaxStreamingQuantityOk returns a tuple with the MaxStreamingQuantity field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaxStreamingQuantity
+
+`func (o *QuoteSwapResponse) SetMaxStreamingQuantity(v int64)`
+
+SetMaxStreamingQuantity sets MaxStreamingQuantity field to given value.
+
+### HasMaxStreamingQuantity
+
+`func (o *QuoteSwapResponse) HasMaxStreamingQuantity() bool`
+
+HasMaxStreamingQuantity returns a boolean if a field has been set.
+
+### GetStreamingSwapBlocks
+
+`func (o *QuoteSwapResponse) GetStreamingSwapBlocks() int64`
+
+GetStreamingSwapBlocks returns the StreamingSwapBlocks field if non-nil, zero value otherwise.
+
+### GetStreamingSwapBlocksOk
+
+`func (o *QuoteSwapResponse) GetStreamingSwapBlocksOk() (*int64, bool)`
+
+GetStreamingSwapBlocksOk returns a tuple with the StreamingSwapBlocks field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetStreamingSwapBlocks
+
+`func (o *QuoteSwapResponse) SetStreamingSwapBlocks(v int64)`
+
+SetStreamingSwapBlocks sets StreamingSwapBlocks field to given value.
+
+### HasStreamingSwapBlocks
+
+`func (o *QuoteSwapResponse) HasStreamingSwapBlocks() bool`
+
+HasStreamingSwapBlocks returns a boolean if a field has been set.
+
+### GetStreamingSwapSeconds
+
+`func (o *QuoteSwapResponse) GetStreamingSwapSeconds() int64`
+
+GetStreamingSwapSeconds returns the StreamingSwapSeconds field if non-nil, zero value otherwise.
+
+### GetStreamingSwapSecondsOk
+
+`func (o *QuoteSwapResponse) GetStreamingSwapSecondsOk() (*int64, bool)`
+
+GetStreamingSwapSecondsOk returns a tuple with the StreamingSwapSeconds field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetStreamingSwapSeconds
+
+`func (o *QuoteSwapResponse) SetStreamingSwapSeconds(v int64)`
+
+SetStreamingSwapSeconds sets StreamingSwapSeconds field to given value.
+
+### HasStreamingSwapSeconds
+
+`func (o *QuoteSwapResponse) HasStreamingSwapSeconds() bool`
+
+HasStreamingSwapSeconds returns a boolean if a field has been set.
+
+### GetTotalSwapSeconds
+
+`func (o *QuoteSwapResponse) GetTotalSwapSeconds() int64`
+
+GetTotalSwapSeconds returns the TotalSwapSeconds field if non-nil, zero value otherwise.
+
+### GetTotalSwapSecondsOk
+
+`func (o *QuoteSwapResponse) GetTotalSwapSecondsOk() (*int64, bool)`
+
+GetTotalSwapSecondsOk returns a tuple with the TotalSwapSeconds field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetTotalSwapSeconds
+
+`func (o *QuoteSwapResponse) SetTotalSwapSeconds(v int64)`
+
+SetTotalSwapSeconds sets TotalSwapSeconds field to given value.
+
+### HasTotalSwapSeconds
+
+`func (o *QuoteSwapResponse) HasTotalSwapSeconds() bool`
+
+HasTotalSwapSeconds returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

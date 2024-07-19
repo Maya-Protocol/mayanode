@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -17,7 +16,7 @@ import (
 
 // MetricsResponse struct for MetricsResponse
 type MetricsResponse struct {
-	Keygen []KeygenMetric1 `json:"keygen,omitempty"`
+	Keygen []KeygenMetric `json:"keygen,omitempty"`
 	Keysign *KeysignMetrics `json:"keysign,omitempty"`
 }
 
@@ -39,9 +38,9 @@ func NewMetricsResponseWithDefaults() *MetricsResponse {
 }
 
 // GetKeygen returns the Keygen field value if set, zero value otherwise.
-func (o *MetricsResponse) GetKeygen() []KeygenMetric1 {
+func (o *MetricsResponse) GetKeygen() []KeygenMetric {
 	if o == nil || o.Keygen == nil {
-		var ret []KeygenMetric1
+		var ret []KeygenMetric
 		return ret
 	}
 	return o.Keygen
@@ -49,7 +48,7 @@ func (o *MetricsResponse) GetKeygen() []KeygenMetric1 {
 
 // GetKeygenOk returns a tuple with the Keygen field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *MetricsResponse) GetKeygenOk() ([]KeygenMetric1, bool) {
+func (o *MetricsResponse) GetKeygenOk() ([]KeygenMetric, bool) {
 	if o == nil || o.Keygen == nil {
 		return nil, false
 	}
@@ -65,8 +64,8 @@ func (o *MetricsResponse) HasKeygen() bool {
 	return false
 }
 
-// SetKeygen gets a reference to the given []KeygenMetric1 and assigns it to the Keygen field.
-func (o *MetricsResponse) SetKeygen(v []KeygenMetric1) {
+// SetKeygen gets a reference to the given []KeygenMetric and assigns it to the Keygen field.
+func (o *MetricsResponse) SetKeygen(v []KeygenMetric) {
 	o.Keygen = v
 }
 
@@ -102,7 +101,7 @@ func (o *MetricsResponse) SetKeysign(v KeysignMetrics) {
 	o.Keysign = &v
 }
 
-func (o MetricsResponse) MarshalJSON() ([]byte, error) {
+func (o MetricsResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Keygen != nil {
 		toSerialize["keygen"] = o.Keygen
@@ -140,7 +139,7 @@ func NewNullableMetricsResponse(val *MetricsResponse) *NullableMetricsResponse {
 	return &NullableMetricsResponse{value: val, isSet: true}
 }
 
-func (v NullableMetricsResponse) MarshalJSON() ([]byte, error) {
+func (v NullableMetricsResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

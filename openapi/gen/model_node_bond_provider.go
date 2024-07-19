@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -17,16 +16,20 @@ import (
 
 // NodeBondProvider struct for NodeBondProvider
 type NodeBondProvider struct {
-	BondAddress *string `json:"bond_address,omitempty"`
-	Bond *string `json:"bond,omitempty"`
+	BondAddress string `json:"bond_address"`
+	Bonded bool `json:"bonded"`
+	Reward string `json:"reward"`
 }
 
 // NewNodeBondProvider instantiates a new NodeBondProvider object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewNodeBondProvider() *NodeBondProvider {
+func NewNodeBondProvider(bondAddress string, bonded bool, reward string) *NodeBondProvider {
 	this := NodeBondProvider{}
+	this.BondAddress = bondAddress
+	this.Bonded = bonded
+	this.Reward = reward
 	return &this
 }
 
@@ -38,77 +41,88 @@ func NewNodeBondProviderWithDefaults() *NodeBondProvider {
 	return &this
 }
 
-// GetBondAddress returns the BondAddress field value if set, zero value otherwise.
+// GetBondAddress returns the BondAddress field value
 func (o *NodeBondProvider) GetBondAddress() string {
-	if o == nil || o.BondAddress == nil {
+	if o == nil {
 		var ret string
 		return ret
 	}
-	return *o.BondAddress
+
+	return o.BondAddress
 }
 
-// GetBondAddressOk returns a tuple with the BondAddress field value if set, nil otherwise
+// GetBondAddressOk returns a tuple with the BondAddress field value
 // and a boolean to check if the value has been set.
 func (o *NodeBondProvider) GetBondAddressOk() (*string, bool) {
-	if o == nil || o.BondAddress == nil {
+	if o == nil {
 		return nil, false
 	}
-	return o.BondAddress, true
+	return &o.BondAddress, true
 }
 
-// HasBondAddress returns a boolean if a field has been set.
-func (o *NodeBondProvider) HasBondAddress() bool {
-	if o != nil && o.BondAddress != nil {
-		return true
+// SetBondAddress sets field value
+func (o *NodeBondProvider) SetBondAddress(v string) {
+	o.BondAddress = v
+}
+
+// GetBonded returns the Bonded field value
+func (o *NodeBondProvider) GetBonded() bool {
+	if o == nil {
+		var ret bool
+		return ret
 	}
 
-	return false
+	return o.Bonded
 }
 
-// SetBondAddress gets a reference to the given string and assigns it to the BondAddress field.
-func (o *NodeBondProvider) SetBondAddress(v string) {
-	o.BondAddress = &v
+// GetBondedOk returns a tuple with the Bonded field value
+// and a boolean to check if the value has been set.
+func (o *NodeBondProvider) GetBondedOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Bonded, true
 }
 
-// GetBond returns the Bond field value if set, zero value otherwise.
-func (o *NodeBondProvider) GetBond() string {
-	if o == nil || o.Bond == nil {
+// SetBonded sets field value
+func (o *NodeBondProvider) SetBonded(v bool) {
+	o.Bonded = v
+}
+
+// GetReward returns the Reward field value
+func (o *NodeBondProvider) GetReward() string {
+	if o == nil {
 		var ret string
 		return ret
 	}
-	return *o.Bond
+
+	return o.Reward
 }
 
-// GetBondOk returns a tuple with the Bond field value if set, nil otherwise
+// GetRewardOk returns a tuple with the Reward field value
 // and a boolean to check if the value has been set.
-func (o *NodeBondProvider) GetBondOk() (*string, bool) {
-	if o == nil || o.Bond == nil {
+func (o *NodeBondProvider) GetRewardOk() (*string, bool) {
+	if o == nil {
 		return nil, false
 	}
-	return o.Bond, true
+	return &o.Reward, true
 }
 
-// HasBond returns a boolean if a field has been set.
-func (o *NodeBondProvider) HasBond() bool {
-	if o != nil && o.Bond != nil {
-		return true
-	}
-
-	return false
+// SetReward sets field value
+func (o *NodeBondProvider) SetReward(v string) {
+	o.Reward = v
 }
 
-// SetBond gets a reference to the given string and assigns it to the Bond field.
-func (o *NodeBondProvider) SetBond(v string) {
-	o.Bond = &v
-}
-
-func (o NodeBondProvider) MarshalJSON() ([]byte, error) {
+func (o NodeBondProvider) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
-	if o.BondAddress != nil {
+	if true {
 		toSerialize["bond_address"] = o.BondAddress
 	}
-	if o.Bond != nil {
-		toSerialize["bond"] = o.Bond
+	if true {
+		toSerialize["bonded"] = o.Bonded
+	}
+	if true {
+		toSerialize["reward"] = o.Reward
 	}
 	return json.Marshal(toSerialize)
 }
@@ -140,7 +154,7 @@ func NewNullableNodeBondProvider(val *NodeBondProvider) *NullableNodeBondProvide
 	return &NullableNodeBondProvider{value: val, isSet: true}
 }
 
-func (v NullableNodeBondProvider) MarshalJSON() ([]byte, error) {
+func (v NullableNodeBondProvider) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

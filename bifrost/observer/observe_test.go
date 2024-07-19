@@ -297,171 +297,172 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 	c.Assert(obs.sendErrataTxToMayachain(25, mayachain.GetRandomTxHash(), common.BNBChain), IsNil)
 }
 
-func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
-	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
-	c.Assert(err, IsNil)
-	obs, err := NewObserver(pubkeyMgr, map[common.Chain]chainclients.ChainClient{
-		common.BNBChain: s.b,
-	}, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
-	c.Assert(obs, NotNil)
-	c.Assert(err, IsNil)
-
-	// swap destination
-	result := obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 0)
-
-	// sender has memo flag
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:" + mayachain.GetRandomBNBAddress().String(),
-			Sender:      "tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 0)
-
-	// swap from BTC chain to BNB chain
-	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 0)
-
-	// normal swap
-	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 1)
-
-	// mayaname resolves to a good bnb address, should pass filter
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:all-good",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 1)
-
-	// mayaname is not known, should pass filter
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:unknown",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 1)
-
-	// mayaname resolves to a bnb addr that requires a memo, should be filtered
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.LOK-3C0:bnb-memo",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 0)
-
-	// mayaname resolves to a bnb addr that requires a memo, should be filtered
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "ADD:BNB.BNB:bnb-memo",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 0)
-
-	// when there is no binance client , the check will be ignored
-	obs, err = NewObserver(pubkeyMgr, nil, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
-	c.Assert(obs, NotNil)
-	c.Assert(err, IsNil)
-	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
-		{
-			BlockHeight: 1024,
-			Tx:          "tx1",
-			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
-			Sender:      mayachain.GetRandomBNBAddress().String(),
-			To:          mayachain.GetRandomBNBAddress().String(),
-			Coins: common.Coins{
-				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
-			},
-			Gas:                 nil,
-			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
-		},
-	})
-	c.Assert(result, HasLen, 1)
-}
+// TODO Remove along with unused chains (https://gitlab.com/mayachain/mayanode/-/issues/51)
+// func (s *ObserverSuite) TestFilterMemoFlag(c *C) {
+// 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
+// 	c.Assert(err, IsNil)
+// 	obs, err := NewObserver(pubkeyMgr, map[common.Chain]chainclients.ChainClient{
+// 		common.BNBChain: s.b,
+// 	}, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
+// 	c.Assert(obs, NotNil)
+// 	c.Assert(err, IsNil)
+//
+// 	// swap destination
+// 	result := obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 0)
+//
+// 	// sender has memo flag
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:" + mayachain.GetRandomBNBAddress().String(),
+// 			Sender:      "tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 0)
+//
+// 	// swap from BTC chain to BNB chain
+// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 0)
+//
+// 	// normal swap
+// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 1)
+//
+// 	// mayaname resolves to a good bnb address, should pass filter
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:all-good",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 1)
+//
+// 	// mayaname is not known, should pass filter
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:unknown",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 1)
+//
+// 	// mayaname resolves to a bnb addr that requires a memo, should be filtered
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.LOK-3C0:bnb-memo",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 0)
+//
+// 	// mayaname resolves to a bnb addr that requires a memo, should be filtered
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "ADD:BNB.BNB:bnb-memo",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 0)
+//
+// 	// when there is no binance client , the check will be ignored
+// 	obs, err = NewObserver(pubkeyMgr, nil, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
+// 	c.Assert(obs, NotNil)
+// 	c.Assert(err, IsNil)
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 		{
+// 			BlockHeight: 1024,
+// 			Tx:          "tx1",
+// 			Memo:        "swap:BNB.RUNE-67C:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf",
+// 			Sender:      mayachain.GetRandomBNBAddress().String(),
+// 			To:          mayachain.GetRandomBNBAddress().String(),
+// 			Coins: common.Coins{
+// 				common.NewCoin(common.BNBAsset, cosmos.NewUint(1024)),
+// 			},
+// 			Gas:                 nil,
+// 			ObservedVaultPubKey: mayachain.GetRandomPubKey(),
+// 		},
+// 	})
+// 	c.Assert(result, HasLen, 1)
+// }
 
 func (s *ObserverSuite) TestGetSaversMemo(c *C) {
 	pubkeyMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)

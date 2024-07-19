@@ -34,6 +34,17 @@ BUILD_FLAGS := -ldflags '$(ldflags)' -tags ${TAG}
 TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
 BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
+BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
+      ./bifrost/pkg/chainclients/dash/... \
+      ./bifrost/pkg/chainclients/dogecoin/... \
+		  ./bifrost/pkg/chainclients/bitcoincash/... \
+		  ./bifrost/pkg/chainclients/litecoin/...
+
+
+# docker tty args are disabled in CI
+ifndef CI
+DOCKER_TTY_ARGS=-it
+endif
 
 # image build settings
 BRANCH?=$(shell git rev-parse --abbrev-ref HEAD | sed -e 's/master/mocknet/g')
@@ -66,10 +77,10 @@ protob-docker:
 
 smoke-protob:
 	@echo "Install betterproto..."
-	@pip3 install --upgrade markupsafe==2.0.1 betterproto[compiler]==2.0.0b4
+	@pip3 install --break-system-packages --upgrade markupsafe==2.0.1 betterproto[compiler]==2.0.0b4
 	@rm -rf "${SMOKE_PROTO_DIR}"
 	@mkdir -p "${SMOKE_PROTO_DIR}"
-	@echo "Processing thornode proto files..."
+	@echo "Processing mayanode proto files..."
 	@protoc \
   	-I ./proto \
   	-I ./third_party/proto \
@@ -91,6 +102,8 @@ openapi:
 		openapitools/openapi-generator-cli:v6.0.0@sha256:310bd0353c11863c0e51e5cb46035c9e0778d4b9c6fe6a7fc8307b3b41997a35 \
 		generate -i /mnt/openapi.yaml -g go -o /mnt/gen
 	@rm openapi/gen/go.mod openapi/gen/go.sum
+	@find ./openapi/gen -type f | xargs sed -i '/^[- ]*API version.*$(shell cat version)/d;/APIClient.*$(shell cat version)/d'
+	@find ./openapi/gen -type f | grep model | xargs sed -i 's/MarshalJSON(/MarshalJSON_deprecated(/'
 
 # ------------------------------ Build ------------------------------
 
@@ -137,8 +150,13 @@ test-coverage-sum:
 	@go tool cover -func=coverage.txt
 	@go tool cover -html=coverage.txt -o coverage.html
 
-test:
+test: test-network-specific
 	@CGO_ENABLED=0 go test ${TEST_BUILD_FLAGS} ${TEST_DIR}
+
+test-network-specific:
+	@CGO_ENABLED=0 go test -tags stagenet ./common
+	@CGO_ENABLED=0 go test -tags mainnet ./common ${BIFROST_UTXO_CLIENT_PKGS}
+	@CGO_ENABLED=0 go test -tags mocknet ./common ${BIFROST_UTXO_CLIENT_PKGS}
 
 test-race:
 	@go test -race ${TEST_BUILD_FLAGS} ${TEST_DIR}
@@ -198,6 +216,45 @@ smoke-remote-ci: reset-mocknet
 		registry.gitlab.com/mayachain/mayanode:smoke \
 		python scripts/smoke.py --fast-fail=True
 
+# ------------------------------ Regression Tests ------------------------------
+
+test-regression: build-test-regression
+	@docker run --rm ${DOCKER_TTY_ARGS} \
+		-e DEBUG -e RUN -e EXPORT -e TIME_FACTOR -e PARALLELISM -e FAIL_FAST \
+		-e UID=$(shell id -u) -e GID=$(shell id -g) \
+		-p 1317:1317 -p 26657:26657 \
+		-v $(shell pwd)/test/regression/mnt:/mnt \
+		-v $(shell pwd)/test/regression/suites:/app/test/regression/suites \
+		-v $(shell pwd)/test/regression/templates:/app/test/regression/templates \
+		-w /app mayanode-regtest sh -c 'make _test-regression'
+
+build-test-regression:
+	@DOCKER_BUILDKIT=1 docker build . \
+		-t mayanode-regtest \
+		-f ci/Dockerfile.regtest \
+		--build-arg COMMIT=$(COMMIT)
+
+test-regression-coverage:
+	@go tool cover -html=test/regression/mnt/coverage/coverage.txt
+
+# internal target used in docker build - version pinned for consistent app hashes
+_build-test-regression:
+	@go install -ldflags '$(ldflags)' -tags=mocknet,regtest ./cmd/mayanode
+	@go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
+		-cover -tags=mocknet,regtest -o /regtest/cover-mayanode ./cmd/mayanode
+	@go build -ldflags '$(ldflags) -X gitlab.com/mayachain/mayanode/constants.Version=1.999.0' \
+		-tags mocknet -o /regtest/regtest ./test/regression/cmd
+
+# internal target used in test run
+_test-regression:
+	@rm -rf /mnt/coverage && mkdir -p /mnt/coverage
+	@cd test/regression && /regtest/regtest
+	@go tool covdata textfmt -i /mnt/coverage -o /mnt/coverage/coverage.txt
+	@grep -v -E -e archive.go -e 'v[0-9]+.go' -e openapi/gen /mnt/coverage/coverage.txt > /mnt/coverage/coverage-filtered.txt
+	@go tool cover -func /mnt/coverage/coverage-filtered.txt > /mnt/coverage/func-coverage.txt
+	@awk '/^total:/ {print "Regression Coverage: " $$3}' /mnt/coverage/func-coverage.txt
+	@chown -R ${UID}:${GID} /mnt
+
 # ------------------------------ Single Node Mocknet ------------------------------
 
 cli-mocknet:
@@ -224,7 +281,7 @@ ps-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard ps
 
 logs-mocknet:
-	@docker compose -f build/docker/docker-compose.yml --profile midgard logs -f mayanode bifrost
+	@docker compose -f build/docker/docker-compose.yml logs -f mayanode bifrost
 
 reset-mayanode-mocknet: stop-mayanode-mocknet build-mayanode-mocknet run-mayanode-mocknet
 
