@@ -213,7 +213,7 @@ func parseBase(version semver.Version, memo string) (MemoBase, []string, error) 
 		if len(parts) < 2 {
 			return mem, parts, fmt.Errorf("cannot parse given memo: length %d", len(parts))
 		}
-		mem.Asset, err = common.NewAsset(parts[1])
+		mem.Asset, err = common.NewAssetWithShortCodes(version, parts[1])
 		if err != nil {
 			return mem, parts, err
 		}
@@ -324,7 +324,7 @@ func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 	case TxConsolidate:
 		return ParseConsolidateMemo(parts)
 	case TxMAYAName:
-		return ParseManageMAYANameMemo(parts)
+		return ParseManageMAYANameMemo(keeper.GetVersion(), parts)
 	case TxForgiveSlash:
 		return ParseForgiveSlashMemo(parts)
 	default:

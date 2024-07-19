@@ -40,52 +40,24 @@ var WhitelistedArbsV107 = []string{ // treasury addresses
 	"kujira1a7gg93dgwlulsrqf6qtage985ujhpu06s66sqm",
 }
 
-func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return refundTxV110(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.104.0")):
-		return refundTxV104(ctx, tx, mgr, refundCode, refundReason, nativeRuneModuleName)
+		return refundTxV104(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("0.47.0")):
-		return refundTxV47(ctx, tx, mgr, refundCode, refundReason, nativeRuneModuleName)
+		return refundTxV47(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	default:
 		return errBadVersion
 	}
 }
 
-func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTxV110(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	// If THORNode recognize one of the coins, and therefore able to refund
 	// withholding fees, refund all coins.
 
-	addEvent := func(refundCoins common.Coins) error {
-		eventRefund := NewEventRefund(refundCode, refundReason, tx.Tx, common.NewFee(common.Coins{}, cosmos.ZeroUint()))
-		if len(refundCoins) > 0 {
-			// create a new TX based on the coins thorchain refund , some of the coins thorchain doesn't refund
-			// coin thorchain doesn't have pool with , likely airdrop
-			newTx := common.NewTx(tx.Tx.ID, tx.Tx.FromAddress, tx.Tx.ToAddress, tx.Tx.Coins, tx.Tx.Gas, tx.Tx.Memo)
-
-			// all the coins in tx.Tx should belongs to the same chain
-			transactionFee := mgr.GasMgr().GetFee(ctx, tx.Tx.Chain, common.BaseAsset())
-			fee := getFee(tx.Tx.Coins, refundCoins, transactionFee)
-			eventRefund = NewEventRefund(refundCode, refundReason, newTx, fee)
-		}
-		if err := mgr.EventMgr().EmitEvent(ctx, eventRefund); err != nil {
-			return fmt.Errorf("fail to emit refund event: %w", err)
-		}
-		return nil
-	}
-
-	// for BASEChain transactions, create the event before we txout. For other
-	// chains, do it after. The reason for this is we need to make sure the
-	// first event (refund) is created, before we create the outbound events
-	// (second). Because its BASEChain, its safe to assume all the coins are
-	// safe to send back. Where as for external coins, we cannot make this
-	// assumption (ie coins we don't have pools for and therefore, don't know
-	// the value of it relative to rune)
-	if tx.Tx.Chain.Equals(common.BASEChain) {
-		if err := addEvent(tx.Tx.Coins); err != nil {
-			return err
-		}
-	}
 	refundCoins := make(common.Coins, 0)
 	for _, coin := range tx.Tx.Coins {
 		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
@@ -96,7 +68,8 @@ func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 			return fmt.Errorf("fail to get pool: %w", err)
 		}
 
-		if coin.Asset.IsBase() || !pool.BalanceCacao.IsZero() {
+		// Only attempt an outbound if a fee can be taken from the coin.
+		if coin.Asset.IsNativeBase() || !pool.BalanceCacao.IsZero() {
 			toi := TxOutItem{
 				Chain:       coin.Asset.GetChain(),
 				InHash:      tx.Tx.ID,
@@ -104,15 +77,16 @@ func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 				VaultPubKey: tx.ObservedPubKey,
 				Coin:        coin,
 				Memo:        NewRefundMemo(tx.Tx.ID).String(),
-				ModuleName:  nativeRuneModuleName,
+				ModuleName:  sourceModuleName,
 			}
 
-			var success bool
-			success, err = mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
+			success, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
 			if err != nil {
-				ctx.Logger().Error("fail to prepare outbund tx", "error", err)
+				ctx.Logger().Error("fail to prepare outbound tx", "error", err)
 				// concatenate the refund failure to refundReason
 				refundReason = fmt.Sprintf("%s; fail to refund (%s): %s", refundReason, toi.Coin.String(), err)
+
+				unrefundableCoinCleanup(ctx, mgr, toi, "failed_refund")
 			}
 			if success {
 				refundCoins = append(refundCoins, toi.Coin)
@@ -120,10 +94,17 @@ func refundTxV104(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 		}
 		// Zombie coins are just dropped.
 	}
-	if !tx.Tx.Chain.Equals(common.BASEChain) {
-		if err := addEvent(refundCoins); err != nil {
-			return err
-		}
+
+	// For refund events, emit the event after the txout attempt in order to include the 'fail to refund' reason if unsuccessful.
+	eventRefund := NewEventRefund(refundCode, refundReason, tx.Tx, common.NewFee(common.Coins{}, cosmos.ZeroUint()))
+	if len(refundCoins) > 0 {
+		// create a new TX based on the coins thorchain refund , some of the coins thorchain doesn't refund
+		// coin thorchain doesn't have pool with , likely airdrop
+		newTx := common.NewTx(tx.Tx.ID, tx.Tx.FromAddress, tx.Tx.ToAddress, tx.Tx.Coins, tx.Tx.Gas, tx.Tx.Memo)
+		eventRefund = NewEventRefund(refundCode, refundReason, newTx, common.Fee{}) // fee param not used in downstream event
+	}
+	if err := mgr.EventMgr().EmitEvent(ctx, eventRefund); err != nil {
+		return fmt.Errorf("fail to emit refund event: %w", err)
 	}
 
 	return nil
@@ -1255,9 +1236,8 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	if maxTxOutOffset <= 0 || err != nil {
 		maxTxOutOffset = mgr.GetConstants().GetInt64Value(constants.MaxTxOutOffset)
 	}
-	query := QueryQueue{
-		ScheduledOutboundValue: cosmos.ZeroUint(),
-	}
+	var queueSwap, queueInternal, queueOutbound int64
+	queueScheduledOutboundValue := cosmos.ZeroUint()
 	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
 	defer iterator.Close()
 	for ; iterator.Valid(); iterator.Next() {
@@ -1265,7 +1245,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
 			continue
 		}
-		query.Swap++
+		queueSwap++
 	}
 	for height := startHeight; height <= ctx.BlockHeight(); height++ {
 		txs, err := mgr.Keeper().GetTxOut(ctx, height)
@@ -1276,9 +1256,9 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			if tx.OutHash.IsEmpty() {
 				memo, _ := ParseMemo(mgr.GetVersion(), tx.Memo)
 				if memo.IsInternal() {
-					query.Internal++
+					queueInternal++
 				} else if memo.IsOutbound() {
-					query.Outbound++
+					queueOutbound++
 				}
 			}
 		}
@@ -1294,13 +1274,13 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			// rest will be empty as well
 			break
 		}
-		query.ScheduledOutboundValue = query.ScheduledOutboundValue.Add(value)
+		queueScheduledOutboundValue = queueScheduledOutboundValue.Add(value)
 	}
-	telemetry.SetGauge(float32(query.Internal), "mayanode", "queue", "internal")
-	telemetry.SetGauge(float32(query.Outbound), "mayanode", "queue", "outbound")
-	telemetry.SetGauge(float32(query.Swap), "mayanode", "queue", "swap")
-	telemetry.SetGauge(telem(query.ScheduledOutboundValue), "mayanode", "queue", "scheduled", "value", "rune")
-	telemetry.SetGauge(telem(query.ScheduledOutboundValue)*runeUSDPrice, "mayanode", "queue", "scheduled", "value", "usd")
+	telemetry.SetGauge(float32(queueInternal), "mayanode", "queue", "internal")
+	telemetry.SetGauge(float32(queueOutbound), "mayanode", "queue", "outbound")
+	telemetry.SetGauge(float32(queueSwap), "mayanode", "queue", "swap")
+	telemetry.SetGauge(telem(queueScheduledOutboundValue), "mayanode", "queue", "scheduled", "value", "rune")
+	telemetry.SetGauge(telem(queueScheduledOutboundValue)*runeUSDPrice, "mayanode", "queue", "scheduled", "value", "usd")
 
 	return nil
 }
@@ -1497,4 +1477,245 @@ func getSlipFeeAddedBasisPoints(ctx cosmos.Context, mgr Manager) uint64 {
 		return 0
 	}
 	return uint64(slipFeeAddedBasisPoints)
+}
+
+func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+	version := keeper.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return isModuleAccAddressV110(keeper, accAddr)
+	default:
+		return false
+	}
+}
+
+func isModuleAccAddressV110(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund))
+}
+
+func getMaxSwapQuantity(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return getMaxSwapQuantityV110(ctx, mgr, sourceAsset, targetAsset, swp)
+	default:
+		return 0, errBadVersion
+	}
+}
+
+func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
+	if swp.Interval == 0 {
+		return 0, nil
+	}
+	// collect pools involved in this swap
+	var pools Pools
+	totalCacaoDepth := cosmos.ZeroUint()
+	for _, asset := range []common.Asset{sourceAsset, targetAsset} {
+		if asset.IsNativeBase() {
+			continue
+		}
+
+		pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())
+		if err != nil {
+			ctx.Logger().Error("fail to fetch pool", "error", err)
+			return 0, err
+		}
+		pools = append(pools, pool)
+		totalCacaoDepth = totalCacaoDepth.Add(pool.BalanceCacao)
+	}
+	if len(pools) == 0 {
+		return 0, fmt.Errorf("dev error: no pools selected during a streaming swap")
+	}
+	var virtualDepth cosmos.Uint
+	switch len(pools) {
+	case 1:
+		// single swap, virtual depth is the same size as the single pool
+		virtualDepth = totalCacaoDepth
+	case 2:
+		// double swap, dynamically calculate a virtual pool that is between the
+		// depth of pool1 and pool2. This calculation should result in a
+		// consistent swap fee (in bps) no matter the depth of the pools. The
+		// larger the difference between the pools, the more the virtual pool
+		// skews towards the smaller pool. This results in less rewards given
+		// to the larger pool, and more rewards given to the smaller pool.
+
+		// (2*r1*r2) / (r1+r2)
+		r1 := pools[0].BalanceCacao
+		r2 := pools[1].BalanceCacao
+		num := r1.Mul(r2).MulUint64(2)
+		denom := r1.Add(r2)
+		if denom.IsZero() {
+			return 0, fmt.Errorf("dev error: both pools have no rune balance")
+		}
+		virtualDepth = num.Quo(denom)
+	default:
+		return 0, fmt.Errorf("dev error: unsupported number of pools in a streaming swap: %d", len(pools))
+	}
+	if !sourceAsset.IsNativeBase() {
+		// since the inbound asset is not rune, the virtual depth needs to be
+		// recalculated to be the asset side
+		virtualDepth = common.GetUncappedShare(virtualDepth, pools[0].BalanceCacao, pools[0].BalanceAsset)
+	}
+	// we multiply by 100 to ensure we can support decimal points (ie 5bps / 2 / 2 == 1.25)
+	minBP := fetchConfigInt64(ctx, mgr, constants.StreamingSwapMinBPFee) * constants.StreamingSwapMinBPFeeMulti
+	minBP /= int64(len(pools)) // since multiple swaps are executed, then minBP should be adjusted
+	if minBP == 0 {
+		return 0, fmt.Errorf("streaming swaps are not allowed with a min BP of zero")
+	}
+	// constants.StreamingSwapMinBPFee is in 10k basis point x 10, so we add an
+	// addition zero here (_0)
+	minSize := common.GetSafeShare(cosmos.SafeUintFromInt64(minBP), cosmos.SafeUintFromInt64(10_000*constants.StreamingSwapMinBPFeeMulti), virtualDepth)
+	if minSize.IsZero() {
+		return 1, nil
+	}
+	maxSwapQuantity := swp.Deposit.Quo(minSize)
+
+	// make sure maxSwapQuantity doesn't infringe on max length that a
+	// streaming swap can exist
+	var maxLength int64
+	if sourceAsset.IsNative() && targetAsset.IsNative() {
+		maxLength = fetchConfigInt64(ctx, mgr, constants.StreamingSwapMaxLengthNative)
+	} else {
+		maxLength = fetchConfigInt64(ctx, mgr, constants.StreamingSwapMaxLength)
+	}
+	if swp.Interval == 0 {
+		return 1, nil
+	}
+	maxSwapInMaxLength := uint64(maxLength) / swp.Interval
+	if maxSwapQuantity.GT(cosmos.NewUint(maxSwapInMaxLength)) {
+		return maxSwapInMaxLength, nil
+	}
+
+	// sanity check that max swap quantity is not zero
+	if maxSwapQuantity.IsZero() {
+		return 1, nil
+	}
+
+	return maxSwapQuantity.Uint64(), nil
+}
+
+// unrefundableCoinCleanup - update the accounting for a failed outbound of toi.Coin
+// native rune: send to the reserve
+// native coin besides rune: burn
+// non-native coin: donate to its pool
+func unrefundableCoinCleanup(ctx cosmos.Context, mgr Manager, toi TxOutItem, burnReason string) {
+	coin := toi.Coin
+
+	// if coin.Asset.IsTradeAsset() {
+	// 	return
+	// }
+
+	sourceModuleName := toi.GetModuleName() // Ensure that non-"".
+
+	// For context in emitted events, retrieve the original transaction that prompted the cleanup.
+	// If there is no retrievable transaction, leave those fields empty.
+	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, toi.InHash)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in", "error", err, "hash", toi.InHash.String())
+		return
+	}
+	tx := voter.Tx.Tx
+	// For emitted events' amounts (such as EventDonate), replace the Coins with the coin being cleaned up.
+	tx.Coins = common.NewCoins(toi.Coin)
+
+	// Select course of action according to coin type:
+	// External coin, native coin which isn't CACAO, or native CACAO (not from the Reserve).
+	switch {
+	case !coin.Asset.IsNative():
+		// If unable to refund external-chain coins, add them to their pools
+		// (so they aren't left in the vaults with no reflection in the pools).
+		// Failed-refund external coins have earlier been established to have existing pools with non-zero BalanceCacao.
+
+		ctx.Logger().Error("fail to refund non-native tx, leaving coins in vault", "toi.InHash", toi.InHash, "toi.Coin", toi.Coin)
+		return
+	case sourceModuleName != ReserveName:
+		// If unable to refund MAYA.CACAO, send it to the Reserve.
+		err := mgr.Keeper().SendFromModuleToModule(ctx, sourceModuleName, ReserveName, common.NewCoins(coin))
+		if err != nil {
+			ctx.Logger().Error("fail to send native coin to Reserve during cleanup", "error", err)
+			return
+		}
+
+		reserveContributor := NewReserveContributor(tx.FromAddress, coin.Amount)
+		reserveEvent := NewEventReserve(reserveContributor, tx)
+		if err := mgr.EventMgr().EmitEvent(ctx, reserveEvent); err != nil {
+			ctx.Logger().Error("fail to emit reserve event", "error", err)
+		}
+	default:
+		// If not satisfying the other conditions this coin should be a native coin in the Reserve,
+		// so leave it there.
+	}
+}
+
+// atTVLCap - returns bool on if we've hit the TVL hard cap. Coins passed in
+// are included in the calculation
+func atTVLCap(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return atTVLCapV110(ctx, coins, mgr)
+	default:
+		return false
+	}
+}
+
+func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
+	vaults, err := mgr.Keeper().GetAsgardVaults(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get vaults for atTVLCap", "error", err)
+		return true
+	}
+
+	// coins must be copied to a new variable to avoid modifying the original
+	coins = coins.Copy()
+	for _, vault := range vaults {
+		if vault.IsAsgard() && (vault.IsActive() || vault.IsRetiring()) {
+			coins = coins.Adds_deprecated(vault.Coins)
+		}
+	}
+
+	cacaoCoin := coins.GetCoin(common.BaseAsset())
+	totalCacaoValue := cacaoCoin.Amount
+	for _, coin := range coins {
+		if coin.IsEmpty() {
+			continue
+		}
+		asset := coin.Asset
+		// while asgard vaults don't contain native assets, the `coins`
+		// parameter might
+		if asset.IsSyntheticAsset() {
+			asset = asset.GetLayer1Asset()
+		}
+		var pool Pool
+		pool, err = mgr.Keeper().GetPool(ctx, asset)
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for atTVLCap", "asset", coin.Asset, "error", err)
+			continue
+		}
+		if !pool.IsAvailable() && !pool.IsStaged() {
+			continue
+		}
+		if pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
+			continue
+		}
+		totalCacaoValue = totalCacaoValue.Add(pool.AssetValueInRune(coin.Amount))
+	}
+
+	// get effectiveSecurity
+	nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get validators to calculate TVL cap", "error", err)
+		return true
+	}
+	effectiveSecurity := getEffectiveSecurityBond(ctx, mgr, nodeAccounts)
+
+	if totalCacaoValue.GT(effectiveSecurity) {
+		ctx.Logger().Debug("reached TVL cap", "total cacao value", totalCacaoValue.String(), "effective security", effectiveSecurity.String())
+		return true
+	}
+	return false
 }

@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/constants"
-	"gitlab.com/mayachain/mayanode/x/mayachain/types"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 )
 
 // GetLastObservedInHeight returns the lastobservedin value for the chain past in
@@ -17,8 +17,8 @@ func (b *mayachainBridge) GetLastObservedInHeight(chain common.Chain) (int64, er
 		return 0, fmt.Errorf("failed to GetLastObservedInHeight: %w", err)
 	}
 	for _, item := range lastblock {
-		if item.Chain == chain {
-			return item.LastChainHeight, nil
+		if item.Chain == chain.String() {
+			return item.LastObservedIn, nil
 		}
 	}
 	return 0, fmt.Errorf("fail to GetLastObservedInHeight,chain(%s)", chain)
@@ -31,8 +31,8 @@ func (b *mayachainBridge) GetLastSignedOutHeight(chain common.Chain) (int64, err
 		return 0, fmt.Errorf("failed to GetLastSignedOutHeight: %w", err)
 	}
 	for _, item := range lastblock {
-		if item.Chain == chain {
-			return item.LastSignedHeight, nil
+		if item.Chain == chain.String() {
+			return item.LastSignedOut, nil
 		}
 	}
 	return 0, fmt.Errorf("fail to GetLastSignedOutHeight,chain(%s)", chain)
@@ -56,7 +56,7 @@ func (b *mayachainBridge) GetBlockHeight() (int64, error) {
 }
 
 // getLastBlock calls the /lastblock/{chain} endpoint and Unmarshal's into the QueryResLastBlockHeights type
-func (b *mayachainBridge) getLastBlock(chain common.Chain) ([]types.QueryResLastBlockHeights, error) {
+func (b *mayachainBridge) getLastBlock(chain common.Chain) ([]openapi.LastBlock, error) {
 	path := LastBlockEndpoint
 	if !chain.IsEmpty() {
 		path = fmt.Sprintf("%s/%s", path, chain.String())
@@ -65,7 +65,7 @@ func (b *mayachainBridge) getLastBlock(chain common.Chain) ([]types.QueryResLast
 	if err != nil {
 		return nil, fmt.Errorf("failed to get lastblock: %w", err)
 	}
-	var lastBlock []types.QueryResLastBlockHeights
+	var lastBlock []openapi.LastBlock
 	if err := json.Unmarshal(buf, &lastBlock); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal last block: %w", err)
 	}

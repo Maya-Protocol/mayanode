@@ -360,6 +360,14 @@ func Init() {
 	if err := viper.Unmarshal(&config); err != nil {
 		log.Fatal().Err(err).Msg("failed to unmarshal config")
 	}
+
+	// dynamically set rpc listen address
+	if config.Thornode.Tendermint.RPC.ListenAddress == "" {
+		config.Thornode.Tendermint.RPC.ListenAddress = fmt.Sprintf("tcp://0.0.0.0:%d", rpcPort)
+	}
+	if config.Thornode.Tendermint.P2P.ListenAddress == "" {
+		config.Thornode.Tendermint.P2P.ListenAddress = fmt.Sprintf("tcp://0.0.0.0:%d", p2pPort)
+	}
 }
 
 func InitBifrost() {
@@ -427,10 +435,6 @@ func InitThornode(ctx context.Context) {
 	seedAddrs, tmSeeds := thornodeSeeds()
 	config.Thornode.Tendermint.P2P.Seeds = strings.Join(tmSeeds, ",")
 
-	// dynamically set rpc listen address
-	config.Thornode.Tendermint.RPC.ListenAddress = fmt.Sprintf("tcp://0.0.0.0:%d", rpcPort)
-	config.Thornode.Tendermint.P2P.ListenAddress = fmt.Sprintf("tcp://0.0.0.0:%d", p2pPort)
-
 	// set the Tendermint external address
 	if os.Getenv("EXTERNAL_IP") != "" {
 		config.Thornode.Tendermint.P2P.ExternalAddress = fmt.Sprintf("%s:%d", os.Getenv("EXTERNAL_IP"), p2pPort)
@@ -463,7 +467,11 @@ func InitThornode(ctx context.Context) {
 	}
 
 	// fetch genesis
-	thornodeFetchGenesis(seedAddrs)
+	if len(seedAddrs) > 0 {
+		thornodeFetchGenesis(seedAddrs)
+	} else {
+		log.Warn().Msg("no seeds, skipping genesis fetch")
+	}
 }
 
 // -------------------------------------------------------------------------------------
@@ -505,9 +513,15 @@ type Thornode struct {
 		} `mapstructure:"telemetry"`
 
 		API struct {
-			Enable            bool `mapstructure:"enable"`
-			EnabledUnsafeCORS bool `mapstructure:"enabled_unsafe_cors"`
+			Enable            bool   `mapstructure:"enable"`
+			EnabledUnsafeCORS bool   `mapstructure:"enabled_unsafe_cors"`
+			Address           string `mapstructure:"address"`
 		} `mapstructure:"api"`
+
+		GRPC struct {
+			Enable  bool   `mapstructure:"enable"`
+			Address string `mapstructure:"address"`
+		} `mapstructure:"grpc"`
 
 		StateSync struct {
 			SnapshotInterval   int64 `mapstructure:"snapshot_interval"`
@@ -530,8 +544,10 @@ type Thornode struct {
 		} `mapstructure:"log"`
 
 		RPC struct {
-			ListenAddress     string `mapstructure:"listen_address"`
-			CORSAllowedOrigin string `mapstructure:"cors_allowed_origin"`
+			ListenAddress                        string `mapstructure:"listen_address"`
+			CORSAllowedOrigin                    string `mapstructure:"cors_allowed_origin"`
+			ExperimentalSubscriptionBufferSize   int64  `mapstructure:"experimental_subscription_buffer_size"`
+			ExperimentalWebsocketWriteBufferSize int64  `mapstructure:"experimental_websocket_write_buffer_size"`
 		} `mapstructure:"rpc"`
 
 		P2P struct {
@@ -763,7 +779,7 @@ func resolveAddrs(addrs []string) []string {
 	return resolvedAddrs
 }
 
-func thornodeSeeds() (seedAddrs []string, tmSeeds []string) {
+func thornodeSeeds() (seedAddrs, tmSeeds []string) {
 	// use environment variable if set
 	seeds := os.Getenv("SEEDS")
 	if seeds != "" {
@@ -775,6 +791,12 @@ func thornodeSeeds() (seedAddrs []string, tmSeeds []string) {
 
 	// resolve any hostnames
 	seedAddrs = resolveAddrs(seedAddrs)
+
+	// skip further steps if there were no seeds to check
+	if len(seedAddrs) == 0 {
+		log.Warn().Msg("no seeds found")
+		return
+	}
 
 	// initialize seed with their node id if the network matches
 	wg := sync.WaitGroup{}

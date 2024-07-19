@@ -345,13 +345,13 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 
 				// Change AccAddress to strings
 				// Can't use AccAddress.String() because uses cosmos config with Maya prefixes
-				fromAddr, err := accAddressToString(msg.FromAddress, common.THORChain.AddressPrefix(common.GetCurrentChainNetwork()))
+				fromAddr, err := accAddressToString(msg.FromAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
 				if err != nil {
 					c.logger.Error().Err(err).Msg("unable to convert from address")
 					continue
 				}
 
-				toAddr, err := accAddressToString(msg.ToAddress, common.THORChain.AddressPrefix(common.GetCurrentChainNetwork()))
+				toAddr, err := accAddressToString(msg.ToAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
 				if err != nil {
 					c.logger.Error().Err(err).Msg("unable to convert to address")
 					continue

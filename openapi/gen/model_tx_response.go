@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -18,6 +17,12 @@ import (
 // TxResponse struct for TxResponse
 type TxResponse struct {
 	ObservedTx *ObservedTx `json:"observed_tx,omitempty"`
+	// the mayachain height at which the inbound reached consensus
+	ConsensusHeight *int64 `json:"consensus_height,omitempty"`
+	// the mayachain height at which the outbound was finalised
+	FinalisedHeight *int64 `json:"finalised_height,omitempty"`
+	// the mayachain height for which the outbound was scheduled
+	OutboundHeight *int64 `json:"outbound_height,omitempty"`
 	KeysignMetric *TssKeysignMetric `json:"keysign_metric,omitempty"`
 }
 
@@ -70,6 +75,102 @@ func (o *TxResponse) SetObservedTx(v ObservedTx) {
 	o.ObservedTx = &v
 }
 
+// GetConsensusHeight returns the ConsensusHeight field value if set, zero value otherwise.
+func (o *TxResponse) GetConsensusHeight() int64 {
+	if o == nil || o.ConsensusHeight == nil {
+		var ret int64
+		return ret
+	}
+	return *o.ConsensusHeight
+}
+
+// GetConsensusHeightOk returns a tuple with the ConsensusHeight field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxResponse) GetConsensusHeightOk() (*int64, bool) {
+	if o == nil || o.ConsensusHeight == nil {
+		return nil, false
+	}
+	return o.ConsensusHeight, true
+}
+
+// HasConsensusHeight returns a boolean if a field has been set.
+func (o *TxResponse) HasConsensusHeight() bool {
+	if o != nil && o.ConsensusHeight != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetConsensusHeight gets a reference to the given int64 and assigns it to the ConsensusHeight field.
+func (o *TxResponse) SetConsensusHeight(v int64) {
+	o.ConsensusHeight = &v
+}
+
+// GetFinalisedHeight returns the FinalisedHeight field value if set, zero value otherwise.
+func (o *TxResponse) GetFinalisedHeight() int64 {
+	if o == nil || o.FinalisedHeight == nil {
+		var ret int64
+		return ret
+	}
+	return *o.FinalisedHeight
+}
+
+// GetFinalisedHeightOk returns a tuple with the FinalisedHeight field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxResponse) GetFinalisedHeightOk() (*int64, bool) {
+	if o == nil || o.FinalisedHeight == nil {
+		return nil, false
+	}
+	return o.FinalisedHeight, true
+}
+
+// HasFinalisedHeight returns a boolean if a field has been set.
+func (o *TxResponse) HasFinalisedHeight() bool {
+	if o != nil && o.FinalisedHeight != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetFinalisedHeight gets a reference to the given int64 and assigns it to the FinalisedHeight field.
+func (o *TxResponse) SetFinalisedHeight(v int64) {
+	o.FinalisedHeight = &v
+}
+
+// GetOutboundHeight returns the OutboundHeight field value if set, zero value otherwise.
+func (o *TxResponse) GetOutboundHeight() int64 {
+	if o == nil || o.OutboundHeight == nil {
+		var ret int64
+		return ret
+	}
+	return *o.OutboundHeight
+}
+
+// GetOutboundHeightOk returns a tuple with the OutboundHeight field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxResponse) GetOutboundHeightOk() (*int64, bool) {
+	if o == nil || o.OutboundHeight == nil {
+		return nil, false
+	}
+	return o.OutboundHeight, true
+}
+
+// HasOutboundHeight returns a boolean if a field has been set.
+func (o *TxResponse) HasOutboundHeight() bool {
+	if o != nil && o.OutboundHeight != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetOutboundHeight gets a reference to the given int64 and assigns it to the OutboundHeight field.
+func (o *TxResponse) SetOutboundHeight(v int64) {
+	o.OutboundHeight = &v
+}
+
 // GetKeysignMetric returns the KeysignMetric field value if set, zero value otherwise.
 func (o *TxResponse) GetKeysignMetric() TssKeysignMetric {
 	if o == nil || o.KeysignMetric == nil {
@@ -102,10 +203,19 @@ func (o *TxResponse) SetKeysignMetric(v TssKeysignMetric) {
 	o.KeysignMetric = &v
 }
 
-func (o TxResponse) MarshalJSON() ([]byte, error) {
+func (o TxResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.ObservedTx != nil {
 		toSerialize["observed_tx"] = o.ObservedTx
+	}
+	if o.ConsensusHeight != nil {
+		toSerialize["consensus_height"] = o.ConsensusHeight
+	}
+	if o.FinalisedHeight != nil {
+		toSerialize["finalised_height"] = o.FinalisedHeight
+	}
+	if o.OutboundHeight != nil {
+		toSerialize["outbound_height"] = o.OutboundHeight
 	}
 	if o.KeysignMetric != nil {
 		toSerialize["keysign_metric"] = o.KeysignMetric
@@ -140,7 +250,7 @@ func NewNullableTxResponse(val *TxResponse) *NullableTxResponse {
 	return &NullableTxResponse{value: val, isSet: true}
 }
 
-func (v NullableTxResponse) MarshalJSON() ([]byte, error) {
+func (v NullableTxResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

@@ -1,7 +1,7 @@
 rules:
   quoted-strings: disable
   empty-values:
-    forbid-in-block-mappings: false
+    forbid-in-block-mappings: true
     forbid-in-flow-mappings: true
   key-duplicates: {}
   octal-values:

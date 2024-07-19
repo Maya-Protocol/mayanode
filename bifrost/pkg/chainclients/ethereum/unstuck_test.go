@@ -18,7 +18,8 @@ import (
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
-	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 	. "gopkg.in/check.v1"
 )
 
@@ -34,7 +35,7 @@ var _ = Suite(&UnstuckTestSuite{})
 func (s *UnstuckTestSuite) SetUpTest(c *C) {
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
-	types2.SetupConfigForTest()
+	types.SetupConfigForTest()
 	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
@@ -46,14 +47,16 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 			c.Assert(err, IsNil)
 			content, err := os.ReadFile("../../../../test/fixtures/endpoints/vaults/pubKeys.json")
 			c.Assert(err, IsNil)
-			var pubKeysVault types2.QueryVaultsPubKeys
+			var pubKeysVault openapi.VaultPubkeysResponse
 			c.Assert(json.Unmarshal(content, &pubKeysVault), IsNil)
-			pubKeysVault.Yggdrasil = append(pubKeysVault.Yggdrasil, types2.QueryVaultPubKeyContract{
-				PubKey: pk,
-				Routers: []types2.ChainContract{
+			chain := common.ETHChain.String()
+			router := "0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44"
+			pubKeysVault.Asgard = append(pubKeysVault.Asgard, openapi.VaultInfo{
+				PubKey: pk.String(),
+				Routers: []openapi.VaultRouter{
 					{
-						Chain:  common.ETHChain,
-						Router: "0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44",
+						Chain:  &chain,
+						Router: &router,
 					},
 				},
 			})
@@ -189,8 +192,8 @@ func (s *UnstuckTestSuite) TestUnstuckProcess(c *C) {
 	defer func() { c.Assert(pubkeyMgr.Stop(), IsNil) }()
 	pubkey := e.kw.GetPubKey().String()
 
-	txID1 := types2.GetRandomTxHash().String()
-	txID2 := types2.GetRandomTxHash().String()
+	txID1 := types.GetRandomTxHash().String()
+	txID2 := types.GetRandomTxHash().String()
 	// add some thing here
 	c.Assert(e.ethScanner.blockMetaAccessor.AddSignedTxItem(SignedTxItem{
 		Hash:        txID1,

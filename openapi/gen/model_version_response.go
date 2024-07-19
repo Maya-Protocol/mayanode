@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -117,7 +116,7 @@ func (o *VersionResponse) SetQuerier(v string) {
 	o.Querier = v
 }
 
-func (o VersionResponse) MarshalJSON() ([]byte, error) {
+func (o VersionResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["current"] = o.Current
@@ -158,7 +157,7 @@ func NewNullableVersionResponse(val *VersionResponse) *NullableVersionResponse {
 	return &NullableVersionResponse{value: val, isSet: true}
 }
 
-func (v NullableVersionResponse) MarshalJSON() ([]byte, error) {
+func (v NullableVersionResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

@@ -162,7 +162,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
 
-	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:c:bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
 	c.Assert(err, IsNil)
 	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
@@ -172,6 +172,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsInbound(), Equals, true)
 	c.Check(memo.IsInternal(), Equals, false)
 	c.Check(memo.IsOutbound(), Equals, false)
+	c.Check(memo.GetAsset().String(), Equals, "MAYA.CACAO")
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Assert(err, IsNil)
@@ -258,6 +259,47 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.GetAsset().String(), Equals, common.EmptyAsset.String())
 	c.Check(memo.GetAccAddress().String(), Equals, addr1.String())
 
+	// test streaming swap
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:1200/10/20")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(1200)), Equals, true)
+	c.Check(memo.IsInbound(), Equals, true)
+	c.Check(memo.IsInternal(), Equals, false)
+	c.Check(memo.IsOutbound(), Equals, false)
+	swapMemo, ok := memo.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	c.Check(swapMemo.GetStreamQuantity(), Equals, uint64(20), Commentf("%d", swapMemo.GetStreamQuantity()))
+	c.Check(swapMemo.GetStreamInterval(), Equals, uint64(10))
+	c.Check(swapMemo.String(), Equals, "=:MAYA.CACAO:bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:1200/10/20")
+
+	// test streaming swap
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.ETHAsset.String()+":0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.ETHAsset.String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(0)), Equals, true)
+	c.Check(memo.IsInbound(), Equals, true)
+	c.Check(memo.IsInternal(), Equals, false)
+	c.Check(memo.IsOutbound(), Equals, false)
+	swapMemo, ok = memo.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	c.Check(swapMemo.GetStreamQuantity(), Equals, uint64(0), Commentf("%d", swapMemo.GetStreamQuantity()))
+	c.Check(swapMemo.GetStreamInterval(), Equals, uint64(1))
+	c.Check(swapMemo.String(), Equals, "=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1/0")
+
+	// empty limit, quantity and interval
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6://")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetSlipLimit().String(), Equals, "0")
+	swapMemo, ok = memo.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	c.Check(swapMemo.GetStreamQuantity(), Equals, uint64(0))
+	c.Check(swapMemo.GetStreamInterval(), Equals, uint64(0))
+
 	// unhappy paths
 	memo, err = ParseMemoWithMAYANames(ctx, k, "")
 	c.Assert(err, NotNil)
@@ -329,7 +371,6 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
-	c.Log(memo.GetSlipLimit().String())
 	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")

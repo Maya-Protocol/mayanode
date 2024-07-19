@@ -1,3 +1,5 @@
+run:
+  timeout: 60m
 linters:
   enable:
     - errcheck
@@ -28,6 +30,10 @@ linters-settings:
   govet:
     enable:
       - shadow
-    # settings:
-    #   shadow:
-    #    strict: false
+  # TODO: disable above and uncomment these on future versions
+  # settings:
+  #   shadow:
+  #     strict: true
+  gosec:
+    excludes:
+      - G107 # variable urls

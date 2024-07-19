@@ -52,6 +52,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.validateV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return h.validateV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -61,7 +63,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidity) error {
+func (h AddLiquidityHandler) validateV110(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	if err := msg.ValidateBasicV108(); err != nil {
 		ctx.Logger().Error(err.Error())
 		return errAddLiquidityFailValidation
@@ -177,6 +179,7 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 	} else {
 		ensureLiquidityNoLargerThanBond = ensureLiquidityNoLargerThanBondInt64 == 1
 	}
+
 	// if the pool is THORChain no need to check economic security
 	if msg.Asset.IsVaultAsset() || !ensureLiquidityNoLargerThanBond {
 		return nil
@@ -184,7 +187,7 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 
 	totalLiquidity, err := h.getTotalLiquidityBase(ctx)
 	if err != nil {
-		return ErrInternal(err, "fail to get total liquidity RUNE")
+		return ErrInternal(err, "fail to get total liquidity CACAO")
 	}
 
 	// total liquidity RUNE after current add liquidity
@@ -204,20 +207,13 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 		}
 	}
 
-	if !ensureLiquidityNoLargerThanBond {
-		return nil
-	}
+	coins := common.NewCoins(
+		common.NewCoin(common.BaseAsset(), msg.CacaoAmount),
+		common.NewCoin(msg.Asset, msg.AssetAmount),
+	)
 
-	// the following  only applicable for chaosnet
-	totalBondRune, err := h.getTotalActiveBond(ctx)
-	if err != nil {
-		return ErrInternal(err, "fail to get total bond RUNE")
-	}
-
-	totalNonNodeLiquidity := common.SafeSub(totalLiquidity, totalBondRune)
-	if totalNonNodeLiquidity.GT(totalBondRune) {
-		ctx.Logger().Info("total non node liquidity RUNE is more than total Bond", "rune", totalNonNodeLiquidity.String(), "bond", totalBondRune.String())
-		return errAddLiquidityRUNEMoreThanBond
+	if atTVLCap(ctx, coins, h.mgr) {
+		return errAddLiquidityCACAOMoreThanBond
 	}
 
 	return nil
@@ -226,6 +222,8 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.109.0")):
 		return h.handleV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -237,10 +235,10 @@ func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) err
 	}
 }
 
-func (h AddLiquidityHandler) handleV109(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
+func (h AddLiquidityHandler) handleV110(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
 	// check if we need to swap before adding asset
 	if h.needsSwap(msg) {
-		return h.swapV93(ctx, msg)
+		return h.swap(ctx, msg)
 	}
 
 	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
@@ -357,7 +355,17 @@ func (h AddLiquidityHandler) handleV109(ctx cosmos.Context, msg MsgAddLiquidity)
 	return nil
 }
 
-func (h AddLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgAddLiquidity) error {
+func (h AddLiquidityHandler) swap(ctx cosmos.Context, msg MsgAddLiquidity) error {
+	version := h.mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.swapV110(ctx, msg)
+	default:
+		return h.swapV93(ctx, msg)
+	}
+}
+
+func (h AddLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	// ensure TxID does NOT have a collision with another swap, this could
 	// happen if the user submits two identical loan requests in the same
 	// block
@@ -371,7 +379,14 @@ func (h AddLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgAddLiquidity) er
 	}
 	memo := fmt.Sprintf("+:%s::%s:%d", msg.Asset, msg.AffiliateAddress, msg.AffiliateBasisPoints.Uint64())
 	msg.Tx.Memo = memo
-	swapMsg := NewMsgSwap(msg.Tx, msg.Asset, common.NoopAddress, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, msg.Signer)
+
+	// Get streaming swaps interval to use for native -> synth swap
+	ssInterval := fetchConfigInt64(ctx, h.mgr, constants.SaversStreamingSwapsInterval)
+	if ssInterval <= 0 {
+		ssInterval = 0
+	}
+
+	swapMsg := NewMsgSwap(msg.Tx, msg.Asset, common.NoopAddress, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, uint64(ssInterval), msg.Signer)
 
 	// sanity check swap msg
 	handler := NewSwapHandler(h.mgr)

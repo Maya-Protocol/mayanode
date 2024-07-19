@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**BondRewardRune** | **string** | total amount of cacao awarded to node operators | 
+**BondRewardCacao** | **string** | total amount of cacao awarded to node operators | 
 **TotalBondUnits** | **string** | total bonded cacao | 
 **TotalReserve** | **string** | total reserve cacao | 
 **TotalAsgard** | **string** | total asgard cacao | 
@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 
 ### NewNetworkResponse
 
-`func NewNetworkResponse(bondRewardRune string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string, ) *NetworkResponse`
+`func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string, ) *NetworkResponse`
 
 NewNetworkResponse instantiates a new NetworkResponse object
 This constructor will assign default values to properties that have it defined,
@@ -31,24 +31,24 @@ NewNetworkResponseWithDefaults instantiates a new NetworkResponse object
 This constructor will only assign default values to properties that have it defined,
 but it doesn't guarantee that properties required by API are set
 
-### GetBondRewardRune
+### GetBondRewardCacao
 
-`func (o *NetworkResponse) GetBondRewardRune() string`
+`func (o *NetworkResponse) GetBondRewardCacao() string`
 
-GetBondRewardRune returns the BondRewardRune field if non-nil, zero value otherwise.
+GetBondRewardCacao returns the BondRewardCacao field if non-nil, zero value otherwise.
 
-### GetBondRewardRuneOk
+### GetBondRewardCacaoOk
 
-`func (o *NetworkResponse) GetBondRewardRuneOk() (*string, bool)`
+`func (o *NetworkResponse) GetBondRewardCacaoOk() (*string, bool)`
 
-GetBondRewardRuneOk returns a tuple with the BondRewardRune field if it's non-nil, zero value otherwise
+GetBondRewardCacaoOk returns a tuple with the BondRewardCacao field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
-### SetBondRewardRune
+### SetBondRewardCacao
 
-`func (o *NetworkResponse) SetBondRewardRune(v string)`
+`func (o *NetworkResponse) SetBondRewardCacao(v string)`
 
-SetBondRewardRune sets BondRewardRune field to given value.
+SetBondRewardCacao sets BondRewardCacao field to given value.
 
 
 ### GetTotalBondUnits

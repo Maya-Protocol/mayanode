@@ -172,6 +172,14 @@ func (k KVStoreDummy) GetPoolLUVI(ctx cosmos.Context, asset common.Asset) (cosmo
 	return cosmos.ZeroUint(), kaboom
 }
 
+func (k KVStoreDummy) GetStreamingSwapIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
+func (k KVStoreDummy) SetStreamingSwap(ctx cosmos.Context, _ StreamingSwap)        {}
+func (k KVStoreDummy) GetStreamingSwap(ctx cosmos.Context, _ common.TxID) (StreamingSwap, error) {
+	return StreamingSwap{}, kaboom
+}
+func (k KVStoreDummy) StreamingSwapExists(ctx cosmos.Context, _ common.TxID) bool { return false }
+func (k KVStoreDummy) RemoveStreamingSwap(ctx cosmos.Context, _ common.TxID)      {}
+
 func (k KVStoreDummy) GetLiquidityProviderIterator(_ cosmos.Context, _ common.Asset) cosmos.Iterator {
 	return nil
 }
@@ -555,6 +563,10 @@ func (k KVStoreDummy) SetMAYAName(ctx cosmos.Context, name MAYAName)          {}
 func (k KVStoreDummy) GetMAYANameIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
 func (k KVStoreDummy) DeleteMAYAName(ctx cosmos.Context, _ string) error      { return kaboom }
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
+}
+
+func (k KVStoreDummy) InvariantRoutes() []common.InvariantRoute {
+	return nil
 }
 
 func (k KVStoreDummy) DynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues) error {

@@ -38,6 +38,7 @@ type (
 	PoolStatus               = types.PoolStatus
 	Pool                     = types.Pool
 	Pools                    = types.Pools
+	StreamingSwap            = types.StreamingSwap
 	LiquidityProvider        = types.LiquidityProvider
 	LiquidityProviders       = types.LiquidityProviders
 	ObservedTxVoter          = types.ObservedTxVoter

@@ -13,7 +13,7 @@ type SwapQueueVCURSuite struct{}
 var _ = Suite(&SwapQueueVCURSuite{})
 
 func (s SwapQueueVCURSuite) TestGetTodoNum(c *C) {
-	queue := newSwapQVCUR(keeper.KVStoreDummy{})
+	queue := newSwapQueueVCUR(keeper.KVStoreDummy{})
 
 	c.Check(queue.getTodoNum(50, 10, 100), Equals, int64(25))     // halves it
 	c.Check(queue.getTodoNum(11, 10, 100), Equals, int64(5))      // halves it
@@ -45,7 +45,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 	pool.Status = PoolStaged
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
-	queue := newSwapQVCUR(k)
+	queue := newSwapQueueVCUR(k)
 
 	// check that we sort by liquidity ok
 	msgs := []*MsgSwap{
@@ -55,6 +55,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("53C1A22436B385133BDD9157BB365DB7AAC885910D2FA7C9DC3578A04FFD4ADC"),
@@ -62,6 +63,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("6A470EB9AFE82981979A5EEEED3296E1E325597794BD5BFB3543A372CAF435E5"),
@@ -69,6 +71,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("5EE9A7CCC55A3EBAFA0E542388CA1B909B1E3CE96929ED34427B96B7CCE9F8E8"),
@@ -76,6 +79,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    common.TxID("0FF2A521FB11FFEA4DFE3B7AD4066FF0A33202E652D846F8397EFC447C97A91B"),
@@ -83,6 +87,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -91,6 +96,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -99,6 +105,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		// synthetics can be redeemed on unavailable pools, should score
@@ -108,6 +115,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 	}
 
@@ -141,6 +149,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -148,6 +157,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -155,6 +165,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -162,6 +173,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -169,6 +181,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -176,6 +189,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -183,6 +197,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -190,6 +205,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -197,6 +213,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 		NewMsgSwap(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -204,6 +221,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BaseAsset(), GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 
 		NewMsgSwap(common.Tx{
@@ -212,6 +230,7 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 		}, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(),
 			"", "", nil,
 			MarketOrder,
+			0, 0,
 			GetRandomBech32Addr()),
 	}
 
@@ -260,4 +279,56 @@ func (s SwapQueueVCURSuite) TestScoreMsgs(c *C) {
 
 	c.Check(swaps[10].msg.Tx.Coins[0].Amount.Equal(cosmos.NewUint(1*common.One)), Equals, true, Commentf("%d", swaps[10].msg.Tx.Coins[0].Amount.Uint64()))
 	c.Check(swaps[10].msg.Tx.Coins[0].Asset.Equals(common.BNBAsset), Equals, true)
+}
+
+func (s SwapQueueVCURSuite) TestStreamingSwapSelection(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	k := mgr.Keeper()
+	queue := newSwapQueueVCUR(k)
+
+	bnbAddr := GetRandomBNBAddress()
+	txID := GetRandomTxHash()
+	tx := common.NewTx(
+		txID,
+		bnbAddr,
+		bnbAddr,
+		common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.NewUint(common.One*100))),
+		BNBGasFeeSingleton,
+		"",
+	)
+
+	// happy path
+	msg := NewMsgSwap(tx, common.BNBAsset.GetSyntheticAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 10, 20, GetRandomBech32Addr())
+	c.Assert(k.SetSwapQueueItem(ctx, *msg, 0), IsNil)
+
+	// no saved streaming swap, should swap now
+	items, err := queue.FetchQueue(ctx, mgr)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 1)
+
+	// save streaming swap data, should have same result
+	swp := msg.GetStreamingSwap()
+	k.SetStreamingSwap(ctx, swp)
+	items, err = queue.FetchQueue(ctx, mgr)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 1)
+
+	// last height is this block, no result
+	swp.LastHeight = ctx.BlockHeight()
+	k.SetStreamingSwap(ctx, swp)
+	items, err = queue.FetchQueue(ctx, mgr)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 0)
+
+	// last height is halfway there
+	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + (int64(swp.Interval) / 2))
+	items, err = queue.FetchQueue(ctx, mgr)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 0)
+
+	// last height is interval blocks ago
+	ctx = ctx.WithBlockHeight(swp.LastHeight + int64(swp.Interval))
+	items, err = queue.FetchQueue(ctx, mgr)
+	c.Assert(err, IsNil)
+	c.Check(items, HasLen, 1)
 }

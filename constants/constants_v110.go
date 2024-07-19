@@ -101,6 +101,11 @@ func NewConstantValue110() *ConstantVals {
 			SlipFeeAddedBasisPoints:             0,                   // Default slip fee for swap
 			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
 			MaxSynthsForSaversYield:             1500,                // Maximum perc of synths that can be used for savers yield
+			StreamingSwapPause:                  0,                   // pause streaming swaps from being processed or accepted
+			StreamingSwapMinBPFee:               0,                   // min basis points for a streaming swap trade
+			StreamingSwapMaxLength:              14400,               // max number of blocks a streaming swap can trade for
+			StreamingSwapMaxLengthNative:        14400 * 365,         // max number of blocks native streaming swaps can trade over
+			SaversStreamingSwapsInterval:        0,                   // For Savers deposits and withdraws, the streaming swaps interval to use for the Native <> Synth swap
 			RescheduleCoalesceBlocks:            0,                   // number of blocks to coalesce rescheduled outbounds
 		},
 		boolValues: map[ConstantName]bool{

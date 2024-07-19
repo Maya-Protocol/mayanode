@@ -11,16 +11,10 @@ bifrost:
     write_timeout: 30s
     chains:
       - ARB
-      - AVAX
-      - BCH
-      - BNB
       - BTC
-      - DOGE
       - DASH
       - ETH
-      - GAIA
       - KUJI
-      - LTC
       - THOR
   mayachain:
     chain_id: mayachain
@@ -236,7 +230,7 @@ maya:
   auto_state_sync:
     enabled: false
     block_buffer: 150_000
-    peers:
+    peers: ""
   api:
     limit_count: 60
     limit_duration: 1m
@@ -250,6 +244,10 @@ maya:
     api:
       enable: true
       enabled_unsafe_cors: true
+      address: tcp://0.0.0.0:1317
+    grpc:
+      enable: false
+      address: 0.0.0.0:9090
     state_sync:
       snapshot_interval: 0
       snapshot_keep_recent: 2
@@ -258,11 +256,13 @@ maya:
       level: info
       format: plain
     rpc:
-      listen_address: "<set-dynamically>"
+      listen_address: "" # set dynamically
       cors_allowed_origin: "*"
+      experimental_subscription_buffer_size: 200
+      experimental_websocket_write_buffer_size: 200
     p2p:
-      listen_address: "<set-dynamically>"
-      seeds: "<set-dynamically>"
+      listen_address: "" # set dynamically
+      seeds: "" # set dynamically
       external_address: ""
       persistent_peers: ""
       addr_book_strict: false
@@ -272,9 +272,9 @@ maya:
     consensus:
       timeout_commit: 5s
       # these are temporarily set to recover from consensus failure
-      timeout_propose_delta: 1ms
-      timeout_prevote_delta: 1ms
-      timeout_precommit_delta: 1ms
+      timeout_propose_delta: 500ms
+      timeout_prevote_delta: 500ms
+      timeout_precommit_delta: 500ms
     state_sync:
       enable: false
       rpc_servers: ""

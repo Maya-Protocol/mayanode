@@ -120,6 +120,11 @@ const (
 	MinOutboundFeeMultiplierBasisPoints
 	SlipFeeAddedBasisPoints
 	PayBPNodeRewards
+	StreamingSwapPause
+	StreamingSwapMinBPFee
+	StreamingSwapMaxLength
+	StreamingSwapMaxLengthNative
+	SaversStreamingSwapsInterval
 	KeygenRetryInterval
 	RescheduleCoalesceBlocks
 )
@@ -235,6 +240,11 @@ var nameToString = map[ConstantName]string{
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
 	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints",
 	PayBPNodeRewards:                    "PayBPNodeRewards",
+	StreamingSwapPause:                  "StreamingSwapPause",
+	StreamingSwapMinBPFee:               "StreamingSwapMinBPFee",
+	StreamingSwapMaxLength:              "StreamingSwapMaxLength",
+	StreamingSwapMaxLengthNative:        "StreamingSwapMaxLengthNative",
+	SaversStreamingSwapsInterval:        "SaversStreamingSwapsInterval",
 	KeygenRetryInterval:                 "KeygenRetryInterval",
 	RescheduleCoalesceBlocks:            "RescheduleCoalesceBlocks",
 }

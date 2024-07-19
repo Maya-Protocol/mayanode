@@ -31,8 +31,7 @@ func (c *EVMClient) unstuck() {
 
 	for {
 		select {
-		case <-c.stopchan:
-			// exit when stopchan is closed
+		case <-c.stopchan: // exit when stopchan is closed
 			return
 		case <-time.After(constants.MayachainBlockTime):
 			c.unstuckAction()

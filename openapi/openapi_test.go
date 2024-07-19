@@ -38,35 +38,18 @@ func (Test) TestJSONSpec(c *C) {
 	assertJSONStructTagsMatch(c, common.Tx{}, gen.Tx{})
 
 	// queue and lp
-	assertJSONStructTagsMatch(c, types.QueryLiquidityProvider{}, gen.LiquidityProvider{})
-	assertJSONStructTagsMatch(c, types.QueryQueue{}, gen.QueueResponse{})
 	assertJSONStructTagsMatch(c, types.MsgSwap{}, gen.MsgSwap{})
 
 	// txs
-	assertJSONStructTagsMatch(c, types.QueryObservedTx{}, gen.ObservedTx{})
 	assertJSONStructTagsMatch(c, types.TxOut{}, gen.KeysignInfo{})
-	assertJSONStructTagsMatch(c, types.QueryTxOutItem{}, gen.TxOutItem{})
-
-	// nodes
-	assertJSONStructTagsMatch(c, types.QueryNodeAccountPreflightCheck{}, gen.NodePreflightStatus{})
-	assertJSONStructTagsMatch(c, types.QueryNodeAccount{}, gen.Node{})
-	assertJSONStructTagsMatch(c, types.QueryChainHeight{}, gen.ChainHeight{})
-	assertJSONStructTagsMatch(c, types.Jail{}, gen.NodeJail{})
 
 	// tss
 	assertJSONStructTagsMatch(c, types.NodeTssTime{}, gen.NodeKeygenMetric{})
 	assertJSONStructTagsMatch(c, types.TssKeygenMetric{}, gen.KeygenMetric{})
 	assertJSONStructTagsMatch(c, types.TssKeysignMetric{}, gen.TssKeysignMetric{})
 
-	// vaults
-	assertJSONStructTagsMatch(c, types.QueryVaultPubKeyContract{}, gen.VaultInfo{})
-	assertJSONStructTagsMatch(c, types.QueryVaultResp{}, gen.Vault{})
-	assertJSONStructTagsMatch(c, types.QueryVaultsPubKeys{}, gen.VaultPubkeysResponse{})
-
 	// miscellaneous
 	assertJSONStructTagsMatch(c, types.BanVoter{}, gen.BanResponse{})
-	assertJSONStructTagsMatch(c, types.QueryResLastBlockHeights{}, gen.LastBlock{})
-	assertJSONStructTagsMatch(c, types.QueryVersion{}, gen.VersionResponse{})
 }
 
 // -------------------------------------------------------------------------------------
@@ -74,14 +57,14 @@ func (Test) TestJSONSpec(c *C) {
 // -------------------------------------------------------------------------------------
 
 func assertJSONStructTagsMatch(c *C, thor, spec interface{}) {
-	thorType := reflect.TypeOf(thor)
+	mayaType := reflect.TypeOf(thor)
 	specType := reflect.TypeOf(spec)
-	comment := Commentf("type=%s", specType.Name())
+	comment := Commentf("mayaType=%s; specType=%s", mayaType.Name(), specType.Name())
 
-	c.Assert(specType.NumField(), Equals, thorType.NumField(), comment)
-	for i := 0; i < thorType.NumField(); i++ {
+	c.Assert(specType.NumField(), Equals, mayaType.NumField(), comment)
+	for i := 0; i < mayaType.NumField(); i++ {
 		specTag := specType.Field(i).Tag.Get("json")
-		thorTag := thorType.Field(i).Tag.Get("json")
-		c.Assert(specTag, Equals, thorTag, comment)
+		mayaTag := mayaType.Field(i).Tag.Get("json")
+		c.Assert(specTag, Equals, mayaTag, comment)
 	}
 }

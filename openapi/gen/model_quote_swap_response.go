@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -28,8 +27,6 @@ type QuoteSwapResponse struct {
 	// the approximate seconds for the outbound delay before it will be sent
 	OutboundDelaySeconds int64 `json:"outbound_delay_seconds"`
 	Fees QuoteFees `json:"fees"`
-	// Deprecated - migrate to fees object.
-	SlippageBps int64 `json:"slippage_bps"`
 	// the EVM chain router contract address
 	Router *string `json:"router,omitempty"`
 	// expiration timestamp in unix seconds
@@ -42,22 +39,33 @@ type QuoteSwapResponse struct {
 	DustThreshold *string `json:"dust_threshold,omitempty"`
 	// The recommended minimum inbound amount for this transaction type & inbound asset. Sending less than this amount could result in failed refunds.
 	RecommendedMinAmountIn *string `json:"recommended_min_amount_in,omitempty"`
+	// the recommended gas rate to use for the inbound to ensure timely confirmation
+	RecommendedGasRate *string `json:"recommended_gas_rate,omitempty"`
+	// the units of the recommended gas rate
+	GasRateUnits *string `json:"gas_rate_units,omitempty"`
 	// generated memo for the swap
 	Memo *string `json:"memo,omitempty"`
 	// the amount of the target asset the user can expect to receive after fees
 	ExpectedAmountOut string `json:"expected_amount_out"`
+	// the maximum amount of trades a streaming swap can do for a trade
+	MaxStreamingQuantity *int64 `json:"max_streaming_quantity,omitempty"`
+	// the number of blocks the streaming swap will execute over
+	StreamingSwapBlocks *int64 `json:"streaming_swap_blocks,omitempty"`
+	// approx the number of seconds the streaming swap will execute over
+	StreamingSwapSeconds *int64 `json:"streaming_swap_seconds,omitempty"`
+	// total number of seconds a swap is expected to take (inbound conf + streaming swap + outbound delay)
+	TotalSwapSeconds *int64 `json:"total_swap_seconds,omitempty"`
 }
 
 // NewQuoteSwapResponse instantiates a new QuoteSwapResponse object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewQuoteSwapResponse(outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, slippageBps int64, expiry int64, warning string, notes string, expectedAmountOut string) *QuoteSwapResponse {
+func NewQuoteSwapResponse(outboundDelayBlocks int64, outboundDelaySeconds int64, fees QuoteFees, expiry int64, warning string, notes string, expectedAmountOut string) *QuoteSwapResponse {
 	this := QuoteSwapResponse{}
 	this.OutboundDelayBlocks = outboundDelayBlocks
 	this.OutboundDelaySeconds = outboundDelaySeconds
 	this.Fees = fees
-	this.SlippageBps = slippageBps
 	this.Expiry = expiry
 	this.Warning = warning
 	this.Notes = notes
@@ -241,30 +249,6 @@ func (o *QuoteSwapResponse) SetFees(v QuoteFees) {
 	o.Fees = v
 }
 
-// GetSlippageBps returns the SlippageBps field value
-func (o *QuoteSwapResponse) GetSlippageBps() int64 {
-	if o == nil {
-		var ret int64
-		return ret
-	}
-
-	return o.SlippageBps
-}
-
-// GetSlippageBpsOk returns a tuple with the SlippageBps field value
-// and a boolean to check if the value has been set.
-func (o *QuoteSwapResponse) GetSlippageBpsOk() (*int64, bool) {
-	if o == nil {
-		return nil, false
-	}
-	return &o.SlippageBps, true
-}
-
-// SetSlippageBps sets field value
-func (o *QuoteSwapResponse) SetSlippageBps(v int64) {
-	o.SlippageBps = v
-}
-
 // GetRouter returns the Router field value if set, zero value otherwise.
 func (o *QuoteSwapResponse) GetRouter() string {
 	if o == nil || o.Router == nil {
@@ -433,6 +417,70 @@ func (o *QuoteSwapResponse) SetRecommendedMinAmountIn(v string) {
 	o.RecommendedMinAmountIn = &v
 }
 
+// GetRecommendedGasRate returns the RecommendedGasRate field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetRecommendedGasRate() string {
+	if o == nil || o.RecommendedGasRate == nil {
+		var ret string
+		return ret
+	}
+	return *o.RecommendedGasRate
+}
+
+// GetRecommendedGasRateOk returns a tuple with the RecommendedGasRate field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetRecommendedGasRateOk() (*string, bool) {
+	if o == nil || o.RecommendedGasRate == nil {
+		return nil, false
+	}
+	return o.RecommendedGasRate, true
+}
+
+// HasRecommendedGasRate returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasRecommendedGasRate() bool {
+	if o != nil && o.RecommendedGasRate != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetRecommendedGasRate gets a reference to the given string and assigns it to the RecommendedGasRate field.
+func (o *QuoteSwapResponse) SetRecommendedGasRate(v string) {
+	o.RecommendedGasRate = &v
+}
+
+// GetGasRateUnits returns the GasRateUnits field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetGasRateUnits() string {
+	if o == nil || o.GasRateUnits == nil {
+		var ret string
+		return ret
+	}
+	return *o.GasRateUnits
+}
+
+// GetGasRateUnitsOk returns a tuple with the GasRateUnits field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetGasRateUnitsOk() (*string, bool) {
+	if o == nil || o.GasRateUnits == nil {
+		return nil, false
+	}
+	return o.GasRateUnits, true
+}
+
+// HasGasRateUnits returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasGasRateUnits() bool {
+	if o != nil && o.GasRateUnits != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetGasRateUnits gets a reference to the given string and assigns it to the GasRateUnits field.
+func (o *QuoteSwapResponse) SetGasRateUnits(v string) {
+	o.GasRateUnits = &v
+}
+
 // GetMemo returns the Memo field value if set, zero value otherwise.
 func (o *QuoteSwapResponse) GetMemo() string {
 	if o == nil || o.Memo == nil {
@@ -489,7 +537,135 @@ func (o *QuoteSwapResponse) SetExpectedAmountOut(v string) {
 	o.ExpectedAmountOut = v
 }
 
-func (o QuoteSwapResponse) MarshalJSON() ([]byte, error) {
+// GetMaxStreamingQuantity returns the MaxStreamingQuantity field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetMaxStreamingQuantity() int64 {
+	if o == nil || o.MaxStreamingQuantity == nil {
+		var ret int64
+		return ret
+	}
+	return *o.MaxStreamingQuantity
+}
+
+// GetMaxStreamingQuantityOk returns a tuple with the MaxStreamingQuantity field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetMaxStreamingQuantityOk() (*int64, bool) {
+	if o == nil || o.MaxStreamingQuantity == nil {
+		return nil, false
+	}
+	return o.MaxStreamingQuantity, true
+}
+
+// HasMaxStreamingQuantity returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasMaxStreamingQuantity() bool {
+	if o != nil && o.MaxStreamingQuantity != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetMaxStreamingQuantity gets a reference to the given int64 and assigns it to the MaxStreamingQuantity field.
+func (o *QuoteSwapResponse) SetMaxStreamingQuantity(v int64) {
+	o.MaxStreamingQuantity = &v
+}
+
+// GetStreamingSwapBlocks returns the StreamingSwapBlocks field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetStreamingSwapBlocks() int64 {
+	if o == nil || o.StreamingSwapBlocks == nil {
+		var ret int64
+		return ret
+	}
+	return *o.StreamingSwapBlocks
+}
+
+// GetStreamingSwapBlocksOk returns a tuple with the StreamingSwapBlocks field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetStreamingSwapBlocksOk() (*int64, bool) {
+	if o == nil || o.StreamingSwapBlocks == nil {
+		return nil, false
+	}
+	return o.StreamingSwapBlocks, true
+}
+
+// HasStreamingSwapBlocks returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasStreamingSwapBlocks() bool {
+	if o != nil && o.StreamingSwapBlocks != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetStreamingSwapBlocks gets a reference to the given int64 and assigns it to the StreamingSwapBlocks field.
+func (o *QuoteSwapResponse) SetStreamingSwapBlocks(v int64) {
+	o.StreamingSwapBlocks = &v
+}
+
+// GetStreamingSwapSeconds returns the StreamingSwapSeconds field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetStreamingSwapSeconds() int64 {
+	if o == nil || o.StreamingSwapSeconds == nil {
+		var ret int64
+		return ret
+	}
+	return *o.StreamingSwapSeconds
+}
+
+// GetStreamingSwapSecondsOk returns a tuple with the StreamingSwapSeconds field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetStreamingSwapSecondsOk() (*int64, bool) {
+	if o == nil || o.StreamingSwapSeconds == nil {
+		return nil, false
+	}
+	return o.StreamingSwapSeconds, true
+}
+
+// HasStreamingSwapSeconds returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasStreamingSwapSeconds() bool {
+	if o != nil && o.StreamingSwapSeconds != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetStreamingSwapSeconds gets a reference to the given int64 and assigns it to the StreamingSwapSeconds field.
+func (o *QuoteSwapResponse) SetStreamingSwapSeconds(v int64) {
+	o.StreamingSwapSeconds = &v
+}
+
+// GetTotalSwapSeconds returns the TotalSwapSeconds field value if set, zero value otherwise.
+func (o *QuoteSwapResponse) GetTotalSwapSeconds() int64 {
+	if o == nil || o.TotalSwapSeconds == nil {
+		var ret int64
+		return ret
+	}
+	return *o.TotalSwapSeconds
+}
+
+// GetTotalSwapSecondsOk returns a tuple with the TotalSwapSeconds field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *QuoteSwapResponse) GetTotalSwapSecondsOk() (*int64, bool) {
+	if o == nil || o.TotalSwapSeconds == nil {
+		return nil, false
+	}
+	return o.TotalSwapSeconds, true
+}
+
+// HasTotalSwapSeconds returns a boolean if a field has been set.
+func (o *QuoteSwapResponse) HasTotalSwapSeconds() bool {
+	if o != nil && o.TotalSwapSeconds != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetTotalSwapSeconds gets a reference to the given int64 and assigns it to the TotalSwapSeconds field.
+func (o *QuoteSwapResponse) SetTotalSwapSeconds(v int64) {
+	o.TotalSwapSeconds = &v
+}
+
+func (o QuoteSwapResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.InboundAddress != nil {
 		toSerialize["inbound_address"] = o.InboundAddress
@@ -509,9 +685,6 @@ func (o QuoteSwapResponse) MarshalJSON() ([]byte, error) {
 	if true {
 		toSerialize["fees"] = o.Fees
 	}
-	if true {
-		toSerialize["slippage_bps"] = o.SlippageBps
-	}
 	if o.Router != nil {
 		toSerialize["router"] = o.Router
 	}
@@ -530,11 +703,29 @@ func (o QuoteSwapResponse) MarshalJSON() ([]byte, error) {
 	if o.RecommendedMinAmountIn != nil {
 		toSerialize["recommended_min_amount_in"] = o.RecommendedMinAmountIn
 	}
+	if o.RecommendedGasRate != nil {
+		toSerialize["recommended_gas_rate"] = o.RecommendedGasRate
+	}
+	if o.GasRateUnits != nil {
+		toSerialize["gas_rate_units"] = o.GasRateUnits
+	}
 	if o.Memo != nil {
 		toSerialize["memo"] = o.Memo
 	}
 	if true {
 		toSerialize["expected_amount_out"] = o.ExpectedAmountOut
+	}
+	if o.MaxStreamingQuantity != nil {
+		toSerialize["max_streaming_quantity"] = o.MaxStreamingQuantity
+	}
+	if o.StreamingSwapBlocks != nil {
+		toSerialize["streaming_swap_blocks"] = o.StreamingSwapBlocks
+	}
+	if o.StreamingSwapSeconds != nil {
+		toSerialize["streaming_swap_seconds"] = o.StreamingSwapSeconds
+	}
+	if o.TotalSwapSeconds != nil {
+		toSerialize["total_swap_seconds"] = o.TotalSwapSeconds
 	}
 	return json.Marshal(toSerialize)
 }
@@ -566,7 +757,7 @@ func NewNullableQuoteSwapResponse(val *QuoteSwapResponse) *NullableQuoteSwapResp
 	return &NullableQuoteSwapResponse{value: val, isSet: true}
 }
 
-func (v NullableQuoteSwapResponse) MarshalJSON() ([]byte, error) {
+func (v NullableQuoteSwapResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

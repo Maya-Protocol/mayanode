@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -161,7 +160,7 @@ func (o *TxStatusResponse) SetStages(v TxStagesResponse) {
 	o.Stages = v
 }
 
-func (o TxStatusResponse) MarshalJSON() ([]byte, error) {
+func (o TxStatusResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Tx != nil {
 		toSerialize["tx"] = o.Tx
@@ -205,7 +204,7 @@ func NewNullableTxStatusResponse(val *TxStatusResponse) *NullableTxStatusRespons
 	return &NullableTxStatusResponse{value: val, isSet: true}
 }
 
-func (v NullableTxStatusResponse) MarshalJSON() ([]byte, error) {
+func (v NullableTxStatusResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

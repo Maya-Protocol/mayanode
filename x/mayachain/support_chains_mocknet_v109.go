@@ -7,6 +7,7 @@ import "gitlab.com/mayachain/mayanode/common"
 
 // Supported chains for mainnet
 var SUPPORT_CHAINS_V109 = common.Chains{
+	common.ARBChain,
 	common.BASEChain,
 	common.BTCChain,
 	common.DASHChain,
@@ -14,11 +15,10 @@ var SUPPORT_CHAINS_V109 = common.Chains{
 	common.KUJIChain,
 	common.THORChain,
 	// Smoke
-	common.AVAXChain,
-	common.BCHChain,
-	common.DOGEChain,
-	common.BNBChain,
-	common.GAIAChain,
-	common.LTCChain,
-	common.ARBChain,
+	// common.AVAXChain,
+	// common.BCHChain,
+	// common.DOGEChain,
+	// common.BNBChain,
+	// common.GAIAChain,
+	// common.LTCChain,
 }

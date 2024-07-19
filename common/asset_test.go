@@ -1,6 +1,7 @@
 package common
 
 import (
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 )
 
@@ -93,4 +94,21 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.Equals(BTCAsset), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "BTC/BTC")
+
+	// test shorts
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.110.0"), "b")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "BTC.BTC")
+
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.110.0"), "et")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.110.0"), "BLAH.BLAH")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "BLAH.BLAH")
+
+	asset, err = NewAssetWithShortCodes(semver.MustParse("0.0.0"), "BTC.BTC")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "BTC.BTC")
 }

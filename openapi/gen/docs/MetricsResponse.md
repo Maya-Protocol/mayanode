@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Keygen** | Pointer to [**[]KeygenMetric1**](KeygenMetric1.md) |  | [optional] 
+**Keygen** | Pointer to [**[]KeygenMetric**](KeygenMetric.md) |  | [optional] 
 **Keysign** | Pointer to [**KeysignMetrics**](KeysignMetrics.md) |  | [optional] 
 
 ## Methods
@@ -28,20 +28,20 @@ but it doesn't guarantee that properties required by API are set
 
 ### GetKeygen
 
-`func (o *MetricsResponse) GetKeygen() []KeygenMetric1`
+`func (o *MetricsResponse) GetKeygen() []KeygenMetric`
 
 GetKeygen returns the Keygen field if non-nil, zero value otherwise.
 
 ### GetKeygenOk
 
-`func (o *MetricsResponse) GetKeygenOk() (*[]KeygenMetric1, bool)`
+`func (o *MetricsResponse) GetKeygenOk() (*[]KeygenMetric, bool)`
 
 GetKeygenOk returns a tuple with the Keygen field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetKeygen
 
-`func (o *MetricsResponse) SetKeygen(v []KeygenMetric1)`
+`func (o *MetricsResponse) SetKeygen(v []KeygenMetric)`
 
 SetKeygen sets Keygen field to given value.
 

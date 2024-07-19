@@ -38,6 +38,14 @@ func (m TxOutItem) Valid() error {
 	return nil
 }
 
+func (toi TxOutItem) GetModuleName() string {
+	// toi.ModuleName is frequently "", assumed to be AsgardName by default.
+	if toi.ModuleName == "" {
+		return AsgardName
+	}
+	return toi.ModuleName
+}
+
 // TxHash return a hash value generated based on the TxOutItem
 func (m TxOutItem) TxHash() (string, error) {
 	fromAddr, err := m.VaultPubKey.GetAddress(m.Chain)

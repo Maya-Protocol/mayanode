@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // WithdrawLiquidityHandler to process withdraw requests
@@ -99,6 +100,8 @@ func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdr
 func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return h.handleV108(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -110,7 +113,7 @@ func (h WithdrawLiquidityHandler) handle(ctx cosmos.Context, msg MsgWithdrawLiqu
 	}
 }
 
-func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
+func (h WithdrawLiquidityHandler) handleV110(ctx cosmos.Context, msg MsgWithdrawLiquidity) (*cosmos.Result, error) {
 	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
 	if err != nil {
 		return nil, multierror.Append(errFailGetLiquidityProvider, err)
@@ -205,7 +208,7 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 		coin := common.NewCoin(msg.Asset, assetAmt)
 		// TODO: this might be an issue for single sided/AVAX->ETH, ETH -> AVAX
 		if !msg.Asset.IsNativeBase() && !lp.AssetAddress.IsChain(msg.Asset.GetChain(), h.mgr.GetVersion()) {
-			if err = h.swapV93(ctx, msg, coin, lp.AssetAddress); err != nil {
+			if err = h.swap(ctx, msg, coin, lp.AssetAddress); err != nil {
 				return nil, err
 			}
 		} else {
@@ -283,7 +286,17 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 	return &cosmos.Result{}, nil
 }
 
-func (h WithdrawLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgWithdrawLiquidity, coin common.Coin, addr common.Address) error {
+func (h WithdrawLiquidityHandler) swap(ctx cosmos.Context, msg MsgWithdrawLiquidity, coin common.Coin, addr common.Address) error {
+	version := h.mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.swapV110(ctx, msg, coin, addr)
+	default:
+		return h.swapV93(ctx, msg, coin, addr)
+	}
+}
+
+func (h WithdrawLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgWithdrawLiquidity, coin common.Coin, addr common.Address) error {
 	// ensure TxID does NOT have a collision with another swap, this could
 	// happen if the user submits two identical loan requests in the same
 	// block
@@ -291,11 +304,27 @@ func (h WithdrawLiquidityHandler) swapV93(ctx cosmos.Context, msg MsgWithdrawLiq
 		return fmt.Errorf("txn hash conflict")
 	}
 
+	// Use layer 1 asset in case msg.Asset is synthetic (i.e. savers withdraw)
+	targetAsset := msg.Asset.GetLayer1Asset()
+
+	// Get streaming swaps interval to use for synth -> native swap
+	ssInterval := fetchConfigInt64(ctx, h.mgr, constants.SaversStreamingSwapsInterval)
+	if ssInterval <= 0 {
+		ssInterval = 0
+	}
+
+	// if the asset is in ragnarok, disable streaming withdraw
+	key := "RAGNAROK-" + targetAsset.MimirString()
+	ragnarok, err := h.mgr.Keeper().GetMimir(ctx, key)
+	if err == nil && ragnarok > 0 {
+		ssInterval = 0
+	}
+
 	target := addr.GetChain(h.mgr.GetVersion()).GetGasAsset()
 	memo := fmt.Sprintf("=:%s:%s", target, addr)
 	msg.Tx.Memo = memo
 	msg.Tx.Coins = common.NewCoins(coin)
-	swapMsg := NewMsgSwap(msg.Tx, target, addr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, msg.Signer)
+	swapMsg := NewMsgSwap(msg.Tx, target, addr, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, uint64(ssInterval), msg.Signer)
 
 	// sanity check swap msg
 	handler := NewSwapHandler(h.mgr)

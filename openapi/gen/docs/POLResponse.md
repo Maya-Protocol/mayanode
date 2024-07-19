@@ -4,11 +4,11 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**CacaoDeposited** | **string** | total amount of RUNE deposited into the pools | 
-**CacaoWithdrawn** | **string** | total amount of RUNE withdrawn from the pools | 
-**Value** | **string** | total value of protocol&#39;s LP position in RUNE value | 
+**CacaoDeposited** | **string** | total amount of CACAO deposited into the pools | 
+**CacaoWithdrawn** | **string** | total amount of CACAO withdrawn from the pools | 
+**Value** | **string** | total value of protocol&#39;s LP position in CACAO value | 
 **Pnl** | **string** | profit and loss of protocol owned liquidity | 
-**CurrentDeposit** | **string** | current amount of rune deposited | 
+**CurrentDeposit** | **string** | current amount of cacao deposited | 
 
 ## Methods
 

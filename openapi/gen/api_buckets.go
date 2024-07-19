@@ -3,7 +3,7 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.108.0
+API version: 1.107.3
 Contact: devs@mayachain.org
 */
 

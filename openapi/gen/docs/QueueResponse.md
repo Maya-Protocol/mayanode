@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 **Swap** | **int64** |  | 
 **Outbound** | **int64** | number of signed outbound tx in the queue | 
 **Internal** | **int64** |  | 
-**ScheduledOutboundValue** | **string** | scheduled outbound value in RUNE | 
+**ScheduledOutboundValue** | **string** | scheduled outbound value in CACAO | 
 
 ## Methods
 

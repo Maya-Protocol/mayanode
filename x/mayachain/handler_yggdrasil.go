@@ -99,7 +99,7 @@ func (h YggdrasilHandler) handleYggdrasilFundV1(ctx cosmos.Context, msg MsgYggdr
 func (h YggdrasilHandler) slashV96(ctx cosmos.Context, pk common.PubKey, tx common.Tx, slashed bool) error {
 	toSlash := make(common.Coins, len(tx.Coins))
 	copy(toSlash, tx.Coins)
-	toSlash = toSlash.Adds(tx.Gas.ToCoins())
+	toSlash = toSlash.Adds_deprecated(tx.Gas.ToCoins())
 	// if it was already slashed by wrong amount, don't subsidize again
 	return h.mgr.Slasher().SlashVaultToLP(ctx, pk, toSlash, h.mgr, !slashed)
 }

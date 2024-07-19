@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -33,18 +32,18 @@ type LiquidityProvider struct {
 	WithdrawCounter string `json:"withdraw_counter"`
 	LastWithdrawCounterHeight *int64 `json:"last_withdraw_counter_height,omitempty"`
 	BondedNodes []LPBondedNode `json:"bonded_nodes"`
-	CacaoRedeemValue string `json:"cacao_redeem_value"`
-	AssetRedeemValue string `json:"asset_redeem_value"`
-	LuviDepositValue string `json:"luvi_deposit_value"`
-	LuviRedeemValue string `json:"luvi_redeem_value"`
-	LuviGrowthPct string `json:"luvi_growth_pct"`
+	CacaoRedeemValue *string `json:"cacao_redeem_value,omitempty"`
+	AssetRedeemValue *string `json:"asset_redeem_value,omitempty"`
+	LuviDepositValue *string `json:"luvi_deposit_value,omitempty"`
+	LuviRedeemValue *string `json:"luvi_redeem_value,omitempty"`
+	LuviGrowthPct *string `json:"luvi_growth_pct,omitempty"`
 }
 
 // NewLiquidityProvider instantiates a new LiquidityProvider object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewLiquidityProvider(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string, withdrawCounter string, bondedNodes []LPBondedNode, cacaoRedeemValue string, assetRedeemValue string, luviDepositValue string, luviRedeemValue string, luviGrowthPct string) *LiquidityProvider {
+func NewLiquidityProvider(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string, withdrawCounter string, bondedNodes []LPBondedNode) *LiquidityProvider {
 	this := LiquidityProvider{}
 	this.Asset = asset
 	this.Units = units
@@ -54,11 +53,6 @@ func NewLiquidityProvider(asset string, units string, pendingCacao string, pendi
 	this.AssetDepositValue = assetDepositValue
 	this.WithdrawCounter = withdrawCounter
 	this.BondedNodes = bondedNodes
-	this.CacaoRedeemValue = cacaoRedeemValue
-	this.AssetRedeemValue = assetRedeemValue
-	this.LuviDepositValue = luviDepositValue
-	this.LuviRedeemValue = luviRedeemValue
-	this.LuviGrowthPct = luviGrowthPct
 	return &this
 }
 
@@ -489,127 +483,167 @@ func (o *LiquidityProvider) SetBondedNodes(v []LPBondedNode) {
 	o.BondedNodes = v
 }
 
-// GetCacaoRedeemValue returns the CacaoRedeemValue field value
+// GetCacaoRedeemValue returns the CacaoRedeemValue field value if set, zero value otherwise.
 func (o *LiquidityProvider) GetCacaoRedeemValue() string {
-	if o == nil {
+	if o == nil || o.CacaoRedeemValue == nil {
 		var ret string
 		return ret
 	}
-
-	return o.CacaoRedeemValue
+	return *o.CacaoRedeemValue
 }
 
-// GetCacaoRedeemValueOk returns a tuple with the CacaoRedeemValue field value
+// GetCacaoRedeemValueOk returns a tuple with the CacaoRedeemValue field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *LiquidityProvider) GetCacaoRedeemValueOk() (*string, bool) {
-	if o == nil {
+	if o == nil || o.CacaoRedeemValue == nil {
 		return nil, false
 	}
-	return &o.CacaoRedeemValue, true
+	return o.CacaoRedeemValue, true
 }
 
-// SetCacaoRedeemValue sets field value
+// HasCacaoRedeemValue returns a boolean if a field has been set.
+func (o *LiquidityProvider) HasCacaoRedeemValue() bool {
+	if o != nil && o.CacaoRedeemValue != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetCacaoRedeemValue gets a reference to the given string and assigns it to the CacaoRedeemValue field.
 func (o *LiquidityProvider) SetCacaoRedeemValue(v string) {
-	o.CacaoRedeemValue = v
+	o.CacaoRedeemValue = &v
 }
 
-// GetAssetRedeemValue returns the AssetRedeemValue field value
+// GetAssetRedeemValue returns the AssetRedeemValue field value if set, zero value otherwise.
 func (o *LiquidityProvider) GetAssetRedeemValue() string {
-	if o == nil {
+	if o == nil || o.AssetRedeemValue == nil {
 		var ret string
 		return ret
 	}
-
-	return o.AssetRedeemValue
+	return *o.AssetRedeemValue
 }
 
-// GetAssetRedeemValueOk returns a tuple with the AssetRedeemValue field value
+// GetAssetRedeemValueOk returns a tuple with the AssetRedeemValue field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *LiquidityProvider) GetAssetRedeemValueOk() (*string, bool) {
-	if o == nil {
+	if o == nil || o.AssetRedeemValue == nil {
 		return nil, false
 	}
-	return &o.AssetRedeemValue, true
+	return o.AssetRedeemValue, true
 }
 
-// SetAssetRedeemValue sets field value
+// HasAssetRedeemValue returns a boolean if a field has been set.
+func (o *LiquidityProvider) HasAssetRedeemValue() bool {
+	if o != nil && o.AssetRedeemValue != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAssetRedeemValue gets a reference to the given string and assigns it to the AssetRedeemValue field.
 func (o *LiquidityProvider) SetAssetRedeemValue(v string) {
-	o.AssetRedeemValue = v
+	o.AssetRedeemValue = &v
 }
 
-// GetLuviDepositValue returns the LuviDepositValue field value
+// GetLuviDepositValue returns the LuviDepositValue field value if set, zero value otherwise.
 func (o *LiquidityProvider) GetLuviDepositValue() string {
-	if o == nil {
+	if o == nil || o.LuviDepositValue == nil {
 		var ret string
 		return ret
 	}
-
-	return o.LuviDepositValue
+	return *o.LuviDepositValue
 }
 
-// GetLuviDepositValueOk returns a tuple with the LuviDepositValue field value
+// GetLuviDepositValueOk returns a tuple with the LuviDepositValue field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *LiquidityProvider) GetLuviDepositValueOk() (*string, bool) {
-	if o == nil {
+	if o == nil || o.LuviDepositValue == nil {
 		return nil, false
 	}
-	return &o.LuviDepositValue, true
+	return o.LuviDepositValue, true
 }
 
-// SetLuviDepositValue sets field value
+// HasLuviDepositValue returns a boolean if a field has been set.
+func (o *LiquidityProvider) HasLuviDepositValue() bool {
+	if o != nil && o.LuviDepositValue != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetLuviDepositValue gets a reference to the given string and assigns it to the LuviDepositValue field.
 func (o *LiquidityProvider) SetLuviDepositValue(v string) {
-	o.LuviDepositValue = v
+	o.LuviDepositValue = &v
 }
 
-// GetLuviRedeemValue returns the LuviRedeemValue field value
+// GetLuviRedeemValue returns the LuviRedeemValue field value if set, zero value otherwise.
 func (o *LiquidityProvider) GetLuviRedeemValue() string {
-	if o == nil {
+	if o == nil || o.LuviRedeemValue == nil {
 		var ret string
 		return ret
 	}
-
-	return o.LuviRedeemValue
+	return *o.LuviRedeemValue
 }
 
-// GetLuviRedeemValueOk returns a tuple with the LuviRedeemValue field value
+// GetLuviRedeemValueOk returns a tuple with the LuviRedeemValue field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *LiquidityProvider) GetLuviRedeemValueOk() (*string, bool) {
-	if o == nil {
+	if o == nil || o.LuviRedeemValue == nil {
 		return nil, false
 	}
-	return &o.LuviRedeemValue, true
+	return o.LuviRedeemValue, true
 }
 
-// SetLuviRedeemValue sets field value
+// HasLuviRedeemValue returns a boolean if a field has been set.
+func (o *LiquidityProvider) HasLuviRedeemValue() bool {
+	if o != nil && o.LuviRedeemValue != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetLuviRedeemValue gets a reference to the given string and assigns it to the LuviRedeemValue field.
 func (o *LiquidityProvider) SetLuviRedeemValue(v string) {
-	o.LuviRedeemValue = v
+	o.LuviRedeemValue = &v
 }
 
-// GetLuviGrowthPct returns the LuviGrowthPct field value
+// GetLuviGrowthPct returns the LuviGrowthPct field value if set, zero value otherwise.
 func (o *LiquidityProvider) GetLuviGrowthPct() string {
-	if o == nil {
+	if o == nil || o.LuviGrowthPct == nil {
 		var ret string
 		return ret
 	}
-
-	return o.LuviGrowthPct
+	return *o.LuviGrowthPct
 }
 
-// GetLuviGrowthPctOk returns a tuple with the LuviGrowthPct field value
+// GetLuviGrowthPctOk returns a tuple with the LuviGrowthPct field value if set, nil otherwise
 // and a boolean to check if the value has been set.
 func (o *LiquidityProvider) GetLuviGrowthPctOk() (*string, bool) {
-	if o == nil {
+	if o == nil || o.LuviGrowthPct == nil {
 		return nil, false
 	}
-	return &o.LuviGrowthPct, true
+	return o.LuviGrowthPct, true
 }
 
-// SetLuviGrowthPct sets field value
+// HasLuviGrowthPct returns a boolean if a field has been set.
+func (o *LiquidityProvider) HasLuviGrowthPct() bool {
+	if o != nil && o.LuviGrowthPct != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetLuviGrowthPct gets a reference to the given string and assigns it to the LuviGrowthPct field.
 func (o *LiquidityProvider) SetLuviGrowthPct(v string) {
-	o.LuviGrowthPct = v
+	o.LuviGrowthPct = &v
 }
 
-func (o LiquidityProvider) MarshalJSON() ([]byte, error) {
+func (o LiquidityProvider) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["asset"] = o.Asset
@@ -656,19 +690,19 @@ func (o LiquidityProvider) MarshalJSON() ([]byte, error) {
 	if true {
 		toSerialize["bonded_nodes"] = o.BondedNodes
 	}
-	if true {
+	if o.CacaoRedeemValue != nil {
 		toSerialize["cacao_redeem_value"] = o.CacaoRedeemValue
 	}
-	if true {
+	if o.AssetRedeemValue != nil {
 		toSerialize["asset_redeem_value"] = o.AssetRedeemValue
 	}
-	if true {
+	if o.LuviDepositValue != nil {
 		toSerialize["luvi_deposit_value"] = o.LuviDepositValue
 	}
-	if true {
+	if o.LuviRedeemValue != nil {
 		toSerialize["luvi_redeem_value"] = o.LuviRedeemValue
 	}
-	if true {
+	if o.LuviGrowthPct != nil {
 		toSerialize["luvi_growth_pct"] = o.LuviGrowthPct
 	}
 	return json.Marshal(toSerialize)
@@ -701,7 +735,7 @@ func NewNullableLiquidityProvider(val *LiquidityProvider) *NullableLiquidityProv
 	return &NullableLiquidityProvider{value: val, isSet: true}
 }
 
-func (v NullableLiquidityProvider) MarshalJSON() ([]byte, error) {
+func (v NullableLiquidityProvider) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

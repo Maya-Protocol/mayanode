@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -416,7 +415,7 @@ func (o *Pool) SetSynthMintPaused(v bool) {
 	o.SynthMintPaused = v
 }
 
-func (o Pool) MarshalJSON() ([]byte, error) {
+func (o Pool) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["balance_cacao"] = o.BalanceCacao
@@ -490,7 +489,7 @@ func NewNullablePool(val *Pool) *NullablePool {
 	return &NullablePool{value: val, isSet: true}
 }
 
-func (v NullablePool) MarshalJSON() ([]byte, error) {
+func (v NullablePool) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

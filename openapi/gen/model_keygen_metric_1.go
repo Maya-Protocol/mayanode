@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -95,7 +94,7 @@ func (o *KeygenMetric1) SetNodeTssTimes(v []NodeKeygenMetric) {
 	o.NodeTssTimes = v
 }
 
-func (o KeygenMetric1) MarshalJSON() ([]byte, error) {
+func (o KeygenMetric1) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.PubKey != nil {
 		toSerialize["pub_key"] = o.PubKey
@@ -133,7 +132,7 @@ func NewNullableKeygenMetric1(val *KeygenMetric1) *NullableKeygenMetric1 {
 	return &NullableKeygenMetric1{value: val, isSet: true}
 }
 
-func (v NullableKeygenMetric1) MarshalJSON() ([]byte, error) {
+func (v NullableKeygenMetric1) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

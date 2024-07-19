@@ -34,6 +34,7 @@ func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset 
 	if len(parts) < 2 {
 		return WithdrawLiquidityMemo{}, fmt.Errorf("not enough parameters")
 	}
+	version := keeper.GetVersion()
 	withdrawalBasisPts := cosmos.ZeroUint()
 	withdrawalAsset := common.EmptyAsset
 	pairAddress := common.NoAddress
@@ -47,7 +48,7 @@ func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset 
 		}
 	}
 	if len(parts) > 3 {
-		withdrawalAsset, err = common.NewAsset(parts[3])
+		withdrawalAsset, err = common.NewAssetWithShortCodes(version, parts[3])
 		if err != nil {
 			return WithdrawLiquidityMemo{}, err
 		}

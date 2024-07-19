@@ -5,22 +5,22 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Asset** | **string** |  | 
-**RuneAddress** | Pointer to **string** |  | [optional] 
+**CacaoAddress** | Pointer to **string** |  | [optional] 
 **AssetAddress** | Pointer to **string** |  | [optional] 
 **LastAddHeight** | Pointer to **int64** |  | [optional] 
 **LastWithdrawHeight** | Pointer to **int64** |  | [optional] 
 **Units** | **string** |  | 
-**PendingRune** | **string** |  | 
+**PendingCacao** | **string** |  | 
 **PendingAsset** | **string** |  | 
 **PendingTxId** | Pointer to **string** |  | [optional] 
-**RuneDepositValue** | **string** |  | 
+**CacaoDepositValue** | **string** |  | 
 **AssetDepositValue** | **string** |  | 
 
 ## Methods
 
 ### NewLiquidityProviderSummary
 
-`func NewLiquidityProviderSummary(asset string, units string, pendingRune string, pendingAsset string, runeDepositValue string, assetDepositValue string, ) *LiquidityProviderSummary`
+`func NewLiquidityProviderSummary(asset string, units string, pendingCacao string, pendingAsset string, cacaoDepositValue string, assetDepositValue string, ) *LiquidityProviderSummary`
 
 NewLiquidityProviderSummary instantiates a new LiquidityProviderSummary object
 This constructor will assign default values to properties that have it defined,
@@ -55,30 +55,30 @@ and a boolean to check if the value has been set.
 SetAsset sets Asset field to given value.
 
 
-### GetRuneAddress
+### GetCacaoAddress
 
-`func (o *LiquidityProviderSummary) GetRuneAddress() string`
+`func (o *LiquidityProviderSummary) GetCacaoAddress() string`
 
-GetRuneAddress returns the RuneAddress field if non-nil, zero value otherwise.
+GetCacaoAddress returns the CacaoAddress field if non-nil, zero value otherwise.
 
-### GetRuneAddressOk
+### GetCacaoAddressOk
 
-`func (o *LiquidityProviderSummary) GetRuneAddressOk() (*string, bool)`
+`func (o *LiquidityProviderSummary) GetCacaoAddressOk() (*string, bool)`
 
-GetRuneAddressOk returns a tuple with the RuneAddress field if it's non-nil, zero value otherwise
+GetCacaoAddressOk returns a tuple with the CacaoAddress field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
-### SetRuneAddress
+### SetCacaoAddress
 
-`func (o *LiquidityProviderSummary) SetRuneAddress(v string)`
+`func (o *LiquidityProviderSummary) SetCacaoAddress(v string)`
 
-SetRuneAddress sets RuneAddress field to given value.
+SetCacaoAddress sets CacaoAddress field to given value.
 
-### HasRuneAddress
+### HasCacaoAddress
 
-`func (o *LiquidityProviderSummary) HasRuneAddress() bool`
+`func (o *LiquidityProviderSummary) HasCacaoAddress() bool`
 
-HasRuneAddress returns a boolean if a field has been set.
+HasCacaoAddress returns a boolean if a field has been set.
 
 ### GetAssetAddress
 
@@ -175,24 +175,24 @@ and a boolean to check if the value has been set.
 SetUnits sets Units field to given value.
 
 
-### GetPendingRune
+### GetPendingCacao
 
-`func (o *LiquidityProviderSummary) GetPendingRune() string`
+`func (o *LiquidityProviderSummary) GetPendingCacao() string`
 
-GetPendingRune returns the PendingRune field if non-nil, zero value otherwise.
+GetPendingCacao returns the PendingCacao field if non-nil, zero value otherwise.
 
-### GetPendingRuneOk
+### GetPendingCacaoOk
 
-`func (o *LiquidityProviderSummary) GetPendingRuneOk() (*string, bool)`
+`func (o *LiquidityProviderSummary) GetPendingCacaoOk() (*string, bool)`
 
-GetPendingRuneOk returns a tuple with the PendingRune field if it's non-nil, zero value otherwise
+GetPendingCacaoOk returns a tuple with the PendingCacao field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
-### SetPendingRune
+### SetPendingCacao
 
-`func (o *LiquidityProviderSummary) SetPendingRune(v string)`
+`func (o *LiquidityProviderSummary) SetPendingCacao(v string)`
 
-SetPendingRune sets PendingRune field to given value.
+SetPendingCacao sets PendingCacao field to given value.
 
 
 ### GetPendingAsset
@@ -240,24 +240,24 @@ SetPendingTxId sets PendingTxId field to given value.
 
 HasPendingTxId returns a boolean if a field has been set.
 
-### GetRuneDepositValue
+### GetCacaoDepositValue
 
-`func (o *LiquidityProviderSummary) GetRuneDepositValue() string`
+`func (o *LiquidityProviderSummary) GetCacaoDepositValue() string`
 
-GetRuneDepositValue returns the RuneDepositValue field if non-nil, zero value otherwise.
+GetCacaoDepositValue returns the CacaoDepositValue field if non-nil, zero value otherwise.
 
-### GetRuneDepositValueOk
+### GetCacaoDepositValueOk
 
-`func (o *LiquidityProviderSummary) GetRuneDepositValueOk() (*string, bool)`
+`func (o *LiquidityProviderSummary) GetCacaoDepositValueOk() (*string, bool)`
 
-GetRuneDepositValueOk returns a tuple with the RuneDepositValue field if it's non-nil, zero value otherwise
+GetCacaoDepositValueOk returns a tuple with the CacaoDepositValue field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
-### SetRuneDepositValue
+### SetCacaoDepositValue
 
-`func (o *LiquidityProviderSummary) SetRuneDepositValue(v string)`
+`func (o *LiquidityProviderSummary) SetCacaoDepositValue(v string)`
 
-SetRuneDepositValue sets RuneDepositValue field to given value.
+SetCacaoDepositValue sets CacaoDepositValue field to given value.
 
 
 ### GetAssetDepositValue

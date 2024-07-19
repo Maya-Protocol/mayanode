@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
@@ -191,9 +190,9 @@ func (b *BinanceBlockScanner) updateFees(height int64) error {
 			}
 		}
 	}
-	b.m.GetGauge(metrics.GasPrice(common.BNBChain)).Set(float64(b.singleFee))
+	// b.m.GetGauge(metrics.GasPrice(common.BNBChain)).Set(float64(b.singleFee))
 	if changed {
-		b.m.GetCounter(metrics.GasPriceChange(common.BNBChain)).Inc()
+		// b.m.GetCounter(metrics.GasPriceChange(common.BNBChain)).Inc()
 		if _, err := b.bridge.PostNetworkFee(height, common.BNBChain, 1, b.singleFee); err != nil {
 			b.logger.Err(err).Msg("fail to post Binance chain single transfer fee to THORNode")
 		}
@@ -210,7 +209,7 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 
 	b.logger.Debug().Int64("block", block.Height).Int("txs", len(block.Txs)).Msg("txs")
 	if len(block.Txs) == 0 {
-		b.m.GetCounter(metrics.BlockWithoutTx("BNB")).Inc()
+		// b.m.GetCounter(metrics.BlockWithoutTx("BNB")).Inc()
 		b.logger.Debug().Int64("block", block.Height).Msg("there are no txs in this block")
 		return txIn, nil
 	}
@@ -237,12 +236,12 @@ func (b *BinanceBlockScanner) processBlock(block blockscanner.Block) (stypes.TxI
 		}
 		if len(txItemIns) > 0 {
 			txIn.TxArray = append(txIn.TxArray, txItemIns...)
-			b.m.GetCounter(metrics.BlockWithTxIn("BNB")).Inc()
+			// b.m.GetCounter(metrics.BlockWithTxIn("BNB")).Inc()
 			b.logger.Debug().Str("hash", hash).Msgf("%s got %d tx", b.cfg.ChainID, len(txItemIns))
 		}
 	}
 	if len(txIn.TxArray) == 0 {
-		b.m.GetCounter(metrics.BlockNoTxIn("BNB")).Inc()
+		// b.m.GetCounter(metrics.BlockNoTxIn("BNB")).Inc()
 		b.logger.Debug().Int64("block", block.Height).Msg("no tx need to be processed in this block")
 		return txIn, nil
 	}
@@ -300,13 +299,13 @@ func (b *BinanceBlockScanner) getFromHTTP(url string) ([]byte, error) {
 }
 
 func (b *BinanceBlockScanner) getRPCBlock(height int64) ([]string, error) {
-	start := time.Now()
+	// start := time.Now()
 	defer func() {
 		if err := recover(); err != nil {
 			b.logger.Error().Msgf("fail to get RPCBlock:%s", err)
 		}
-		duration := time.Since(start)
-		b.m.GetHistograms(metrics.BlockDiscoveryDuration).Observe(duration.Seconds())
+		// duration := time.Since(start)
+		// b.m.GetHistograms(metrics.BlockDiscoveryDuration).Observe(duration.Seconds())
 	}()
 	url := b.BlockRequest(height)
 	buf, err := b.getFromHTTP(url)

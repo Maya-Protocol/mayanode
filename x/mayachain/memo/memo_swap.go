@@ -23,6 +23,8 @@ type SwapMemo struct {
 	DexTargetAddress     string
 	DexTargetLimit       *cosmos.Uint
 	OrderType            types.OrderType
+	StreamInterval       uint64
+	StreamQuantity       uint64
 }
 
 func (m SwapMemo) GetDestination() common.Address       { return m.Destination }
@@ -33,8 +35,18 @@ func (m SwapMemo) GetDexAggregator() string             { return m.DexAggregator
 func (m SwapMemo) GetDexTargetAddress() string          { return m.DexTargetAddress }
 func (m SwapMemo) GetDexTargetLimit() *cosmos.Uint      { return m.DexTargetLimit }
 func (m SwapMemo) GetOrderType() types.OrderType        { return m.OrderType }
+func (m SwapMemo) GetStreamInterval() uint64            { return m.StreamInterval }
+func (m SwapMemo) GetStreamQuantity() uint64            { return m.StreamQuantity }
 
 func (m SwapMemo) String() string {
+	return m.string(false)
+}
+
+func (m SwapMemo) ShortString() string {
+	return m.string(true)
+}
+
+func (m SwapMemo) string(short bool) string {
 	slipLimit := m.SlipLimit.String()
 	if m.SlipLimit.IsZero() {
 		slipLimit = ""
@@ -46,9 +58,20 @@ func (m SwapMemo) String() string {
 		txType = "="
 	}
 
+	if m.StreamInterval > 0 || m.StreamQuantity > 1 {
+		slipLimit = fmt.Sprintf("%s/%d/%d", m.SlipLimit.String(), m.StreamInterval, m.StreamQuantity)
+	}
+
+	var assetString string
+	if short && len(m.Asset.ShortCode()) > 0 {
+		assetString = m.Asset.ShortCode()
+	} else {
+		assetString = m.Asset.String()
+	}
+
 	args := []string{
 		txType,
-		m.Asset.String(),
+		assetString,
 		m.Destination.String(),
 		slipLimit,
 		m.AffiliateAddress.String(),
@@ -58,7 +81,7 @@ func (m SwapMemo) String() string {
 	}
 
 	last := 3
-	if !m.SlipLimit.IsZero() {
+	if !m.SlipLimit.IsZero() || m.StreamInterval > 0 || m.StreamQuantity > 1 {
 		last = 4
 	}
 
@@ -78,7 +101,7 @@ func (m SwapMemo) String() string {
 	return strings.Join(args[:last], ":")
 }
 
-func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affAddr common.Address, affPts cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint, orderType types.OrderType) SwapMemo {
+func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affAddr common.Address, affPts cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint, orderType types.OrderType, interval uint64, quan uint64) SwapMemo {
 	swapMemo := SwapMemo{
 		MemoBase:             MemoBase{TxType: TxSwap, Asset: asset},
 		Destination:          dest,
@@ -88,6 +111,8 @@ func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affA
 		DexAggregator:        dexAgg,
 		DexTargetAddress:     dexTargetAddress,
 		OrderType:            orderType,
+		StreamInterval:       interval,
+		StreamQuantity:       quan,
 	}
 	if !dexTargetLimit.IsZero() {
 		swapMemo.DexTargetLimit = &dexTargetLimit
@@ -100,6 +125,9 @@ func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset,
 		return ParseSwapMemoV1(ctx, keeper, asset, parts)
 	}
 	switch {
+
+	case keeper.GetVersion().GTE(semver.MustParse("1.110.0")):
+		return ParseSwapMemoV110(ctx, keeper, asset, parts)
 	case keeper.GetVersion().GTE(semver.MustParse("1.92.0")):
 		return ParseSwapMemoV92(ctx, keeper, asset, parts)
 	default:
@@ -107,7 +135,7 @@ func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset,
 	}
 }
 
-func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (SwapMemo, error) {
+func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (SwapMemo, error) {
 	var err error
 	var order types.OrderType
 	dexAgg := ""
@@ -133,14 +161,47 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 		}
 	}
 	// price limit can be empty , when it is empty , there is no price protection
-	var amount cosmos.Uint
+	var limitStr string
 	slip := cosmos.ZeroUint()
+	streamInterval := uint64(0)
+	streamQuantity := uint64(0)
 	if len(parts) > 3 && len(parts[3]) > 0 {
-		amount, err = cosmos.ParseUint(parts[3])
-		if err != nil {
-			return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[3])
+		limitStr = parts[3]
+		if strings.Contains(parts[3], "/") {
+			split := strings.SplitN(limitStr, "/", 3)
+			for i := range split {
+				if split[i] == "" {
+					split[i] = "0"
+				}
+			}
+			if len(split) < 1 {
+				return SwapMemo{}, fmt.Errorf("invalid streaming swap format: %s", parts[3])
+			}
+			slip, err = cosmos.ParseUint(split[0])
+			if err != nil {
+				return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[3])
+			}
+			if len(split) > 1 {
+				streamInterval, err = strconv.ParseUint(split[1], 10, 64)
+				if err != nil {
+					return SwapMemo{}, fmt.Errorf("swap stream interval:%s is invalid", parts[3])
+				}
+			}
+
+			if len(split) > 2 {
+				streamQuantity, err = strconv.ParseUint(split[2], 10, 64)
+				if err != nil {
+					return SwapMemo{}, fmt.Errorf("swap stream quantity:%s is invalid", parts[3])
+				}
+			}
+		} else {
+			var amount cosmos.Uint
+			amount, err = cosmos.ParseUint(parts[3])
+			if err != nil {
+				return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[3])
+			}
+			slip = amount
 		}
-		slip = amount
 	}
 
 	if len(parts) > 5 && len(parts[4]) > 0 && len(parts[5]) > 0 {
@@ -176,5 +237,5 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 		}
 	}
 
-	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit, order), nil
+	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit, order, streamInterval, streamQuantity), nil
 }

@@ -88,6 +88,12 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
+	for _, item := range data.StreamingSwaps {
+		if err := item.Valid(); err != nil {
+			return fmt.Errorf("invalid streaming swap: %w", err)
+		}
+	}
+
 	for _, cc := range data.ChainContracts {
 		if cc.IsEmpty() {
 			return fmt.Errorf("chain contract cannot be empty")
@@ -122,6 +128,7 @@ func DefaultGenesisState() GenesisState {
 		Network:             NewNetwork(),
 		POL:                 NewProtocolOwnedLiquidity(),
 		MsgSwaps:            make([]MsgSwap, 0),
+		StreamingSwaps:      make(StreamingSwaps, 0),
 		NetworkFees:         make([]NetworkFee, 0),
 		ChainContracts:      make([]ChainContract, 0),
 		Mayanames:           make([]MAYAName, 0),
@@ -129,8 +136,8 @@ func DefaultGenesisState() GenesisState {
 	}
 }
 
-// InitGenesis read the data in GenesisState and apply it to data store
-func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []abci.ValidatorUpdate {
+// initGenesis read the data in GenesisState and apply it to data store
+func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []abci.ValidatorUpdate {
 	for _, record := range data.Pools {
 		if err := keeper.SetPool(ctx, record); err != nil {
 			panic(err)
@@ -201,6 +208,11 @@ func InitGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 			panic(err)
 		}
 	}
+
+	for _, item := range data.StreamingSwaps {
+		keeper.SetStreamingSwap(ctx, item)
+	}
+
 	if err := keeper.SetNetwork(ctx, data.Network); err != nil {
 		panic(err)
 	}
@@ -455,6 +467,15 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		swapMsgs = append(swapMsgs, m)
 	}
 
+	streamSwaps := make([]StreamingSwap, 0)
+	iterStreamingSwap := k.GetStreamingSwapIterator(ctx)
+	defer iterStreamingSwap.Close()
+	for ; iterStreamingSwap.Valid(); iterStreamingSwap.Next() {
+		var s StreamingSwap
+		k.Cdc().MustUnmarshal(iterStreamingSwap.Value(), &s)
+		streamSwaps = append(streamSwaps, s)
+	}
+
 	networkFees := make([]NetworkFee, 0)
 	iterNetworkFee := k.GetNetworkFeeIterator(ctx)
 	defer iterNetworkFee.Close()
@@ -509,6 +530,7 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		Network:            network,
 		POL:                pol,
 		MsgSwaps:           swapMsgs,
+		StreamingSwaps:     streamSwaps,
 		NetworkFees:        networkFees,
 		ChainContracts:     chainContracts,
 		Mayanames:          names,

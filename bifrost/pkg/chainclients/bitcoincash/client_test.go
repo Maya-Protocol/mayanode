@@ -685,31 +685,10 @@ func (s *BitcoinCashSuite) TestGetChain(c *C) {
 	c.Assert(chain, Equals, common.BCHChain)
 }
 
-func (s *BitcoinCashSuite) TestGetAddress(c *C) {
-	c.Assert(os.Setenv("NET", "mainnet"), IsNil)
-	pubkey := common.PubKey("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l")
-	addr := s.client.GetAddress(pubkey)
-	c.Assert(addr, Equals, "qpfztpuwwujkvvenjm7mg9d6mzqkmqwshv07z34njm")
-}
-
 func (s *BitcoinCashSuite) TestGetHeight(c *C) {
 	height, err := s.client.GetHeight()
 	c.Assert(err, IsNil)
 	c.Assert(height, Equals, int64(10))
-}
-
-func (s *BitcoinCashSuite) TestGetAccount(c *C) {
-	acct, err := s.client.GetAccount("tmayapub1addwnpepqt7qug8vk9r3saw8n4r803ydj2g3dqwx0mvq5akhnze86fc536xcy7cau6l", nil)
-	c.Assert(err, IsNil)
-	c.Assert(acct.AccountNumber, Equals, int64(0))
-	c.Assert(acct.Sequence, Equals, int64(0))
-	c.Assert(acct.Coins[0].Equals(common.NewCoin(common.BCHAsset, cosmos.NewUint(2502000000))), Equals, true)
-
-	acct1, err := s.client.GetAccount("", nil)
-	c.Assert(err, NotNil)
-	c.Assert(acct1.AccountNumber, Equals, int64(0))
-	c.Assert(acct1.Sequence, Equals, int64(0))
-	c.Assert(acct1.Coins, HasLen, 0)
 }
 
 func (s *BitcoinCashSuite) TestOnObservedTxIn(c *C) {

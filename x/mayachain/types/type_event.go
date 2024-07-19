@@ -31,6 +31,7 @@ const (
 	SlashEventType             = "slash"
 	SlashLiquidityEventType    = "slash_liquidity"
 	SlashPointEventType        = "slash_points"
+	StreamingSwapEventType     = "streaming_swap"
 	SwapEventType              = "swap"
 	SwitchEventType            = "switch"
 	MAYANameEventType          = "mayaname"
@@ -56,14 +57,16 @@ func NewPoolMod(asset common.Asset, runeAmt cosmos.Uint, runeAdd bool, assetAmt 
 // NewEventSwap create a new swap event
 func NewEventSwap(pool common.Asset, swapTarget, fee, swapSlip, liquidityFeeInRune cosmos.Uint, inTx common.Tx, emitAsset common.Coin, synthUnits cosmos.Uint) *EventSwap {
 	return &EventSwap{
-		Pool:                pool,
-		SwapTarget:          swapTarget,
-		SwapSlip:            swapSlip,
-		LiquidityFee:        fee,
-		LiquidityFeeInCacao: liquidityFeeInRune,
-		InTx:                inTx,
-		EmitAsset:           emitAsset,
-		SynthUnits:          synthUnits,
+		Pool:                  pool,
+		SwapTarget:            swapTarget,
+		SwapSlip:              swapSlip,
+		LiquidityFee:          fee,
+		LiquidityFeeInCacao:   liquidityFeeInRune,
+		InTx:                  inTx,
+		EmitAsset:             emitAsset,
+		SynthUnits:            synthUnits,
+		StreamingSwapQuantity: 0,
+		StreamingSwapCount:    0,
 	}
 }
 
@@ -81,11 +84,56 @@ func (m *EventSwap) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("liquidity_fee", m.LiquidityFee.String()),
 		cosmos.NewAttribute("liquidity_fee_in_cacao", m.LiquidityFeeInCacao.String()),
 		cosmos.NewAttribute("emit_asset", m.EmitAsset.String()),
+		cosmos.NewAttribute("streaming_swap_quantity", strconv.FormatUint(m.StreamingSwapQuantity, 10)),
+		cosmos.NewAttribute("streaming_swap_count", strconv.FormatUint(m.StreamingSwapCount, 10)),
 	)
 	if !m.SynthUnits.IsZero() {
 		evt = evt.AppendAttributes(cosmos.NewAttribute("synth_units", m.SynthUnits.String()))
 	}
 	evt = evt.AppendAttributes(m.InTx.ToAttributes()...)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventStreamingSwap create a new streaming swap event
+func NewEventStreamingSwap(inAsset, outAsset common.Asset, swp StreamingSwap) *EventStreamingSwap {
+	return &EventStreamingSwap{
+		TxID:              swp.TxID,
+		Interval:          swp.Interval,
+		Quantity:          swp.Quantity,
+		Count:             swp.Count,
+		LastHeight:        swp.LastHeight,
+		Deposit:           common.NewCoin(inAsset, swp.Deposit),
+		In:                common.NewCoin(inAsset, swp.In),
+		Out:               common.NewCoin(outAsset, swp.Out),
+		FailedSwaps:       swp.FailedSwaps,
+		FailedSwapReasons: swp.FailedSwapReasons,
+	}
+}
+
+// Type return a string that represent the type, it should not duplicated with other event
+func (m *EventStreamingSwap) Type() string {
+	return StreamingSwapEventType
+}
+
+// Events convert EventSwap to key value pairs used in cosmos
+func (m *EventStreamingSwap) Events() (cosmos.Events, error) {
+	failedSwaps := make([]string, len(m.FailedSwaps))
+	for i, num := range m.FailedSwaps {
+		failedSwaps[i] = strconv.FormatUint(num, 10)
+	}
+
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("tx_id", m.TxID.String()),
+		cosmos.NewAttribute("interval", strconv.FormatUint(m.Interval, 10)),
+		cosmos.NewAttribute("quantity", strconv.FormatUint(m.Quantity, 10)),
+		cosmos.NewAttribute("count", strconv.FormatUint(m.Count, 10)),
+		cosmos.NewAttribute("last_height", strconv.FormatInt(m.LastHeight, 10)),
+		cosmos.NewAttribute("deposit", m.Deposit.String()),
+		cosmos.NewAttribute("in", m.In.String()),
+		cosmos.NewAttribute("out", m.Out.String()),
+		cosmos.NewAttribute("failed_swaps", strings.Join(failedSwaps, ", ")),
+		cosmos.NewAttribute("failed_swap_reasons", strings.Join(m.FailedSwapReasons, "\n ")),
+	)
 	return cosmos.Events{evt}, nil
 }
 

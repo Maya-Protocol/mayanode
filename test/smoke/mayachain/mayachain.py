@@ -504,7 +504,7 @@ class MayachainState:
         pool = self.get_pool(gas_asset)
         return pool.get_cacao_in_asset(self.cacao_fee)
 
-    def handle_fee(self, in_tx, txs, code):
+    def handle_fee(self, in_tx, txs):
         """
         Subtract transaction fee from given transactions
         using dynamic fees calculated from averages on chains
@@ -525,19 +525,21 @@ class MayachainState:
                         cacao_fee = coin.amount
                     coin.amount -= cacao_fee
                     if coin.amount > 0:
-                        outbounds.append(tx)
-                    if cacao_fee > 0:
-                        # add fee event
-                        event = Event(
-                            "fee",
-                            [
-                                {"tx_id": in_tx.id},
-                                {"coins": f"{cacao_fee} {coin.asset}"},
-                                {"pool_deduct": 0},
-                            ],
-                        )
-                        self.events.append(event)
-                        tx.fee = Coin(coin.asset, cacao_fee)
+                      outbounds.append(tx)
+
+                      # only do the fee logic state changes if there's an outbound
+                      if cacao_fee > 0:
+                          # add fee event
+                          event = Event(
+                              "fee",
+                              [
+                                  {"tx_id": in_tx.id},
+                                  {"coins": f"{cacao_fee} {coin.asset}"},
+                                  {"pool_deduct": 0},
+                              ],
+                          )
+                          self.events.append(event)
+                          tx.fee = Coin(coin.asset, cacao_fee)
 
                 else:
                     pool = self.get_pool(coin.asset)
@@ -838,18 +840,34 @@ class MayachainState:
 
         in_tx = deepcopy(tx)  # copy of transaction
 
+        out_txs = self.handle_fee(tx, out_txs)
+
+        if len(out_txs) == 0:
+            reason = f"{reason}; fail to refund ({in_tx.coins[0].amount} {in_tx.coins[0].asset.upper()}): not enough asset to pay for fees"
+
         # generate event REFUND for the transaction
         event = Event(
             "refund",
             [{"code": code}, {"reason": reason}, *in_tx.get_attributes()],
         )
-        if tx.chain == "MAYA":
-            self.events.append(event)
-            out_txs = self.handle_fee(tx, out_txs, code)
-        else:
-            out_txs = self.handle_fee(tx, out_txs, code)
-            if len(out_txs):
-                self.events.append(event)
+
+        self.events.append(event)
+        if len(out_txs) == 0:
+          # Since no refund txout, burn all synths and send RUNE to the Reserve
+          for coin in in_tx.coins:
+              if coin.asset.is_synth:
+                  self.events.append(
+                      Event(
+                          "reserve",
+                          [
+                              {"contributor_address": in_tx.from_address},
+                              {"amount": f"{coin.amount}"},
+                              *in_tx.get_attributes(),
+                          ],
+                      )
+                  )
+              if coin.is_cacao():
+                  self.reserve += coin.amount
 
         return out_txs
 
@@ -1369,8 +1387,7 @@ class MayachainState:
                 ],
             )
             self.events.append(event)
-
-        outbound = self.handle_fee(tx, out_txs, 0)
+        outbound = self.handle_fee(tx, out_txs)
         return outbound
 
     def handle_swap(self, tx):
@@ -1486,6 +1503,8 @@ class MayachainState:
                     {"liquidity_fee": liquidity_fee},
                     {"liquidity_fee_in_cacao": liquidity_fee_in_cacao},
                     {"emit_asset": f"{emit.amount} {emit.asset}"},
+                    {"streaming_swap_quantity": "1"},
+                    {"streaming_swap_count": "1"},
                     *in_tx.get_attributes(),
                 ],
             )
@@ -1577,6 +1596,8 @@ class MayachainState:
                 {"liquidity_fee": liquidity_fee},
                 {"liquidity_fee_in_cacao": liquidity_fee_in_cacao},
                 {"emit_asset": f"{emit.amount} {emit.asset}"},
+                {"streaming_swap_quantity": "1"},
+                {"streaming_swap_count": "1"},
                 *in_tx.get_attributes(),
             ],
         )
@@ -1586,7 +1607,7 @@ class MayachainState:
         for e in swap_events:
             self.events.append(e)
 
-        outbound = self.handle_fee(tx, out_txs, 0)
+        outbound = self.handle_fee(tx, out_txs)
         return outbound
 
     def swap(self, coin, asset):

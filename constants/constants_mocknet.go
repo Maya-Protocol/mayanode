@@ -1,5 +1,5 @@
-//go:build mocknet
-// +build mocknet
+//go:build mocknet && !regtest
+// +build mocknet,!regtest
 
 // For internal testing and mockneting
 package constants
@@ -32,6 +32,7 @@ func init() {
 		MinOutboundFeeMultiplierBasisPoints: 15_000,
 		MaxSynthPerAssetDepth:               3300,
 		MaxSynthPerPoolDepth:                3_500,
+		StreamingSwapMinBPFee:               100,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

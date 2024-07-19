@@ -43,25 +43,25 @@ func (h SendHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 
 func (h SendHandler) validate(ctx cosmos.Context, msg MsgSend) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.87.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return h.validateV110(ctx, msg)
+	case version.GTE(semver.MustParse("1.87.0")):
 		return h.validateV87(ctx, msg)
-	} else if version.GTE(semver.MustParse("0.1.0")) {
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.validateV1(ctx, msg)
+	default:
+		return errInvalidVersion
 	}
-	return errInvalidVersion
 }
 
-func (h SendHandler) validateV87(ctx cosmos.Context, msg MsgSend) error {
+func (h SendHandler) validateV110(ctx cosmos.Context, msg MsgSend) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
 
 	// disallow sends to modules, they should only be interacted with via deposit messages
-	if msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(AsgardName)) ||
-		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(BondName)) ||
-		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(ReserveName)) ||
-		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(ModuleName)) ||
-		msg.ToAddress.Equals(h.mgr.Keeper().GetModuleAccAddress(MayaFund)) {
+	if IsModuleAccAddress(h.mgr.Keeper(), msg.ToAddress) {
 		return errors.New("cannot use MsgSend for Module transactions, use MsgDeposit instead")
 	}
 

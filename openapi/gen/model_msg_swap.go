@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -30,14 +29,18 @@ type MsgSwap struct {
 	AffiliateBasisPoints string `json:"affiliate_basis_points"`
 	// the signer (sender) of the transaction
 	Signer *string `json:"signer,omitempty"`
-	// the contract address if an aggregator is specified for a non-MAYAChain SwapOut
+	// the contract address if an aggregator is specified for a non-mayachain SwapOut
 	Aggregator *string `json:"aggregator,omitempty"`
 	// the desired output asset of the aggregator SwapOut
 	AggregatorTargetAddress *string `json:"aggregator_target_address,omitempty"`
-	// the minimum amount of SwapOut asset to receive (else cancelling the SwapOut and receiving MAYAChain's output)
+	// the minimum amount of SwapOut asset to receive (else cancelling the SwapOut and receiving mayachain's output)
 	AggregatorTargetLimit *string `json:"aggregator_target_limit,omitempty"`
-	// 0 if a market order (immediately completed or refunded), 1 if a limit order (held until fulfillable)
-	OrderType *int64 `json:"order_type,omitempty"`
+	// market if immediately completed or refunded, limit if held until fulfillable
+	OrderType *string `json:"order_type,omitempty"`
+	// number of swaps to execute in a streaming swap
+	StreamQuantity *int64 `json:"stream_quantity,omitempty"`
+	// the interval (in blocks) to execute the streaming swap
+	StreamInterval *int64 `json:"stream_interval,omitempty"`
 }
 
 // NewMsgSwap instantiates a new MsgSwap object
@@ -350,9 +353,9 @@ func (o *MsgSwap) SetAggregatorTargetLimit(v string) {
 }
 
 // GetOrderType returns the OrderType field value if set, zero value otherwise.
-func (o *MsgSwap) GetOrderType() int64 {
+func (o *MsgSwap) GetOrderType() string {
 	if o == nil || o.OrderType == nil {
-		var ret int64
+		var ret string
 		return ret
 	}
 	return *o.OrderType
@@ -360,7 +363,7 @@ func (o *MsgSwap) GetOrderType() int64 {
 
 // GetOrderTypeOk returns a tuple with the OrderType field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *MsgSwap) GetOrderTypeOk() (*int64, bool) {
+func (o *MsgSwap) GetOrderTypeOk() (*string, bool) {
 	if o == nil || o.OrderType == nil {
 		return nil, false
 	}
@@ -376,12 +379,76 @@ func (o *MsgSwap) HasOrderType() bool {
 	return false
 }
 
-// SetOrderType gets a reference to the given int64 and assigns it to the OrderType field.
-func (o *MsgSwap) SetOrderType(v int64) {
+// SetOrderType gets a reference to the given string and assigns it to the OrderType field.
+func (o *MsgSwap) SetOrderType(v string) {
 	o.OrderType = &v
 }
 
-func (o MsgSwap) MarshalJSON() ([]byte, error) {
+// GetStreamQuantity returns the StreamQuantity field value if set, zero value otherwise.
+func (o *MsgSwap) GetStreamQuantity() int64 {
+	if o == nil || o.StreamQuantity == nil {
+		var ret int64
+		return ret
+	}
+	return *o.StreamQuantity
+}
+
+// GetStreamQuantityOk returns a tuple with the StreamQuantity field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MsgSwap) GetStreamQuantityOk() (*int64, bool) {
+	if o == nil || o.StreamQuantity == nil {
+		return nil, false
+	}
+	return o.StreamQuantity, true
+}
+
+// HasStreamQuantity returns a boolean if a field has been set.
+func (o *MsgSwap) HasStreamQuantity() bool {
+	if o != nil && o.StreamQuantity != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetStreamQuantity gets a reference to the given int64 and assigns it to the StreamQuantity field.
+func (o *MsgSwap) SetStreamQuantity(v int64) {
+	o.StreamQuantity = &v
+}
+
+// GetStreamInterval returns the StreamInterval field value if set, zero value otherwise.
+func (o *MsgSwap) GetStreamInterval() int64 {
+	if o == nil || o.StreamInterval == nil {
+		var ret int64
+		return ret
+	}
+	return *o.StreamInterval
+}
+
+// GetStreamIntervalOk returns a tuple with the StreamInterval field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MsgSwap) GetStreamIntervalOk() (*int64, bool) {
+	if o == nil || o.StreamInterval == nil {
+		return nil, false
+	}
+	return o.StreamInterval, true
+}
+
+// HasStreamInterval returns a boolean if a field has been set.
+func (o *MsgSwap) HasStreamInterval() bool {
+	if o != nil && o.StreamInterval != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetStreamInterval gets a reference to the given int64 and assigns it to the StreamInterval field.
+func (o *MsgSwap) SetStreamInterval(v int64) {
+	o.StreamInterval = &v
+}
+
+func (o MsgSwap) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["tx"] = o.Tx
@@ -416,6 +483,12 @@ func (o MsgSwap) MarshalJSON() ([]byte, error) {
 	if o.OrderType != nil {
 		toSerialize["order_type"] = o.OrderType
 	}
+	if o.StreamQuantity != nil {
+		toSerialize["stream_quantity"] = o.StreamQuantity
+	}
+	if o.StreamInterval != nil {
+		toSerialize["stream_interval"] = o.StreamInterval
+	}
 	return json.Marshal(toSerialize)
 }
 
@@ -446,7 +519,7 @@ func NewNullableMsgSwap(val *MsgSwap) *NullableMsgSwap {
 	return &NullableMsgSwap{value: val, isSet: true}
 }
 
-func (v NullableMsgSwap) MarshalJSON() ([]byte, error) {
+func (v NullableMsgSwap) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

@@ -283,7 +283,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandler_NoPool_ShouldCreateNe
 	mgr.constAccessor = constants.NewDummyConstants(map[constants.ConstantName]int64{
 		constants.MaximumLiquidityCacao: 600_000_00000000,
 	}, map[constants.ConstantName]bool{
-		constants.StrictBondLiquidityRatio: true,
+		constants.StrictBondLiquidityRatio: false,
 	}, map[constants.ConstantName]string{})
 
 	msg := NewMsgAddLiquidity(
@@ -371,7 +371,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityHandlerValidation(c *C) {
 		{
 			name:           "total liquidity provider is more than total bond should fail",
 			msg:            NewMsgAddLiquidity(GetRandomTx(), common.BNBAsset, cosmos.NewUint(common.One*5000), cosmos.NewUint(common.One*5000), GetRandomBaseAddress(), GetRandomBNBAddress(), common.NoAddress, cosmos.ZeroUint(), activeNodeAccount.NodeAddress, 1),
-			expectedResult: errAddLiquidityRUNEMoreThanBond,
+			expectedResult: errAddLiquidityCACAOMoreThanBond,
 		},
 		{
 			name:           "total liquidity more than bond should not fail when ensureLiquidityNoLargerThanBond active",

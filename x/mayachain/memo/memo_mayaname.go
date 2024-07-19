@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -35,7 +36,7 @@ func NewManageMAYANameMemo(name string, chain common.Chain, addr common.Address,
 	}
 }
 
-func ParseManageMAYANameMemo(parts []string) (ManageMAYANameMemo, error) {
+func ParseManageMAYANameMemo(version semver.Version, parts []string) (ManageMAYANameMemo, error) {
 	var err error
 	var name string
 	var owner cosmos.AccAddress
@@ -65,7 +66,7 @@ func ParseManageMAYANameMemo(parts []string) (ManageMAYANameMemo, error) {
 	}
 
 	if len(parts) >= 6 {
-		preferredAsset, err = common.NewAsset(parts[5])
+		preferredAsset, err = common.NewAssetWithShortCodes(version, parts[5])
 		if err != nil {
 			return ManageMAYANameMemo{}, err
 		}

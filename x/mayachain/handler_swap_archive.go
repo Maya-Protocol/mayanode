@@ -9,6 +9,104 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
+func (h SwapHandler) validateV108(ctx cosmos.Context, msg MsgSwap) error {
+	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
+		return err
+	}
+
+	target := msg.TargetAsset
+	if isTradingHalt(ctx, &msg, h.mgr) {
+		return errors.New("trading is halted, can't process swap")
+	}
+
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
+		return errors.New("liquidity auction is in progress, can't process swap")
+	}
+
+	if target.IsSyntheticAsset() {
+		if target.GetLayer1Asset().IsNative() {
+			return errors.New("minting a synthetic of a native coin is not allowed")
+		}
+
+		// the following  only applicable for chaosnet
+		totalLiquidityRUNE, err := h.getTotalLiquidityRUNE(ctx)
+		if err != nil {
+			return ErrInternal(err, "fail to get total liquidity RUNE")
+		}
+
+		var sourceAsset common.Asset
+		// total liquidity RUNE after current add liquidity
+		if len(msg.Tx.Coins) > 0 {
+			// calculate rune value on incoming swap, and add to total liquidity.
+			coin := msg.Tx.Coins[0]
+			sourceAsset = coin.Asset
+			runeVal := coin.Amount
+			if !coin.Asset.IsBase() {
+				var pool Pool
+				pool, err = h.mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+				if err != nil {
+					return ErrInternal(err, "fail to get pool")
+				}
+				runeVal = pool.AssetValueInRune(coin.Amount)
+			}
+			totalLiquidityRUNE = totalLiquidityRUNE.Add(runeVal)
+		}
+		maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityCacao.String())
+		if maximumLiquidityRune < 0 || err != nil {
+			maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityCacao)
+		}
+		if maximumLiquidityRune > 0 {
+			if totalLiquidityRUNE.GT(cosmos.NewUint(uint64(maximumLiquidityRune))) {
+				return errAddLiquidityRUNEOverLimit
+			}
+		}
+
+		// fail validation if synth supply is already too high, relative to pool depth
+		err = isSynthMintPaused(ctx, h.mgr, target, cosmos.ZeroUint())
+		if err != nil {
+			return err
+		}
+
+		ensureLiquidityNoLargerThanBond := h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
+		if !ensureLiquidityNoLargerThanBond {
+			return nil
+		}
+		securityBond, err := h.getEffectiveSecurityBond(ctx, h.mgr)
+		if err != nil {
+			return ErrInternal(err, "fail to get security bond RUNE")
+		}
+		// If source and target are synthetic assets there is no net liquidity gain (RUNE is just moved from pool A to pool B),
+		// so skip this check
+		if totalLiquidityRUNE.GT(securityBond) && !sourceAsset.IsSyntheticAsset() {
+			ctx.Logger().Info("total liquidity RUNE is more than effective security bond", "liquidity rune", totalLiquidityRUNE, "effective security bond", securityBond)
+			return errAddLiquidityCACAOMoreThanBond
+		}
+	}
+
+	if len(msg.Aggregator) > 0 {
+		swapOutDisabled := fetchConfigInt64(ctx, h.mgr, constants.SwapOutDexAggregationDisabled)
+		if swapOutDisabled > 0 {
+			return errors.New("swap out dex integration disabled")
+		}
+		if !msg.TargetAsset.Equals(msg.TargetAsset.Chain.GetGasAsset()) {
+			return fmt.Errorf("target asset (%s) is not gas asset , can't use dex feature", msg.TargetAsset)
+		}
+		// validate that a referenced dex aggregator is legit
+		addr, err := FetchDexAggregator(h.mgr.GetVersion(), target.Chain, msg.Aggregator)
+		if err != nil {
+			return err
+		}
+		if addr == "" {
+			return fmt.Errorf("aggregator address is empty")
+		}
+		if len(msg.AggregatorTargetAddress) == 0 {
+			return fmt.Errorf("aggregator target address is empty")
+		}
+	}
+
+	return nil
+}
+
 func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
 		return err
@@ -79,7 +177,7 @@ func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 		}
 		if totalLiquidityRUNE.GT(securityBond) {
 			ctx.Logger().Info("total liquidity RUNE is more than effective security bond", "liquidity rune", totalLiquidityRUNE, "effective security bond", securityBond)
-			return errAddLiquidityRUNEMoreThanBond
+			return errAddLiquidityCACAOMoreThanBond
 		}
 	}
 
@@ -181,7 +279,7 @@ func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 		}
 		if totalLiquidityRUNE.GT(securityBond) {
 			ctx.Logger().Info("total liquidity RUNE is more than effective security bond", "liquidity rune", totalLiquidityRUNE, "effective security bond", securityBond)
-			return errAddLiquidityRUNEMoreThanBond
+			return errAddLiquidityCACAOMoreThanBond
 		}
 	}
 
@@ -212,7 +310,7 @@ func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	destinationChain := msg.Destination.GetChain(h.mgr.GetVersion())
 	// test that the network we are running matches the destination network
-	if !common.GetCurrentChainNetwork().SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
+	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
 	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
@@ -250,6 +348,7 @@ func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 		dexAgg,
 		dexAggTargetAsset,
 		msg.AggregatorTargetLimit,
+		StreamingSwap{},
 		transactionFee,
 		synthVirtualDepthMult,
 		h.mgr)
@@ -288,7 +387,7 @@ func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 func (h SwapHandler) handleV108(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	destinationChain := msg.Destination.GetChain(h.mgr.GetVersion())
 	// test that the network we are running matches the destination network
-	if !common.GetCurrentChainNetwork().SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
+	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
 	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
@@ -326,6 +425,7 @@ func (h SwapHandler) handleV108(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		dexAgg,
 		dexAggTargetAsset,
 		msg.AggregatorTargetLimit,
+		StreamingSwap{},
 		transactionFee,
 		synthVirtualDepthMult,
 		h.mgr)

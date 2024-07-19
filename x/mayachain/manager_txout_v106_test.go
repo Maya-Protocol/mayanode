@@ -20,7 +20,7 @@ func (s TxOutStoreSuiteV106) TestAddGasFees(c *C) {
 
 	version := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(version)
-	mgr.gasMgr = newGasMgrV98(constAccessor, mgr.Keeper())
+	mgr.gasMgr = newGasMgrV106(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)
 	c.Assert(err, IsNil)
 	c.Assert(mgr.GasMgr().GetGas(), HasLen, 1)

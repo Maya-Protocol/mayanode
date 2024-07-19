@@ -776,6 +776,62 @@ paths:
           description: OK
       tags:
       - Network
+  /mayachain/swap/streaming/{hash}:
+    get:
+      description: Returns the state of a streaming swap
+      operationId: stream_swap
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      - explode: false
+        in: path
+        name: hash
+        required: true
+        schema:
+          example: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamingSwapResponse'
+          description: OK
+      tags:
+      - StreamingSwap
+  /mayachain/swaps/streaming:
+    get:
+      description: Returns the state of all streaming swaps
+      operationId: stream_swaps
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamingSwapsResponse'
+          description: OK
+      tags:
+      - StreamingSwap
   /mayachain/queue:
     get:
       description: Returns queue statistics.
@@ -850,7 +906,7 @@ paths:
       - Queue
   /mayachain/queue/outbound:
     get:
-      description: Returns the outbound queue including estimated RUNE values.
+      description: Returns the outbound queue including estimated CACAO values.
       operationId: queueOutbound
       parameters:
       - description: "optional block height, defaults to current tip"
@@ -927,6 +983,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/KeysignResponse'
+          description: OK
+      tags:
+      - TSS
+  /mayachain/keygen/{height}/{pubkey}:
+    get:
+      description: Returns keygen information for the provided height and pubkey -
+        the pubkey being of one of the members of a keygen block for that height
+      operationId: keygenPubkey
+      parameters:
+      - explode: false
+        in: path
+        name: height
+        required: true
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: simple
+      - explode: false
+        in: path
+        name: pubkey
+        required: true
+        schema:
+          example: mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeygenResponse'
           description: OK
       tags:
       - TSS
@@ -1208,6 +1296,26 @@ paths:
           example: 0x1c7b17362c84287bd1184447e6dfeaf920c31bbe
           type: string
         style: form
+      - description: the interval in which streaming swaps are swapped
+        explode: true
+        in: query
+        name: streaming_interval
+        required: false
+        schema:
+          example: 10
+          format: int64
+          type: integer
+        style: form
+      - description: the quantity of swaps within a streaming swap
+        explode: true
+        in: query
+        name: streaming_quantity
+        required: false
+        schema:
+          example: 10
+          format: int64
+          type: integer
+        style: form
       - description: the maximum basis points from the current feeless swap price
           to set the limit in the generated memo
         explode: true
@@ -1342,6 +1450,86 @@ paths:
           description: OK
       tags:
       - Quote
+  /mayachain/invariant/{invariant}:
+    get:
+      description: Returns result of running the given invariant.
+      operationId: invariant
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      - explode: false
+        in: path
+        name: invariant
+        required: true
+        schema:
+          example: asgard
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvariantResponse'
+          description: OK
+      tags:
+      - Invariants
+  /mayachain/invariants:
+    get:
+      description: Returns a list of available invariants.
+      operationId: invariants
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvariantsResponse'
+          description: OK
+      tags:
+      - Invariants
+  /mayachain/block:
+    get:
+      description: Returns verbose details of the block.
+      operationId: block
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockResponse'
+          description: OK
+      tags:
+      - Block
 components:
   parameters:
     queryHeight:
@@ -1408,6 +1596,15 @@ components:
       required: true
       schema:
         example: BTC
+        type: string
+      style: simple
+    invariant:
+      explode: false
+      in: path
+      name: invariant
+      required: true
+      schema:
+        example: asgard
         type: string
       style: simple
   schemas:
@@ -1494,22 +1691,22 @@ components:
       type: object
     LiquidityProviderSummary:
       example:
+        pending_cacao: "0"
         pending_asset: "242000000"
+        cacao_deposit_value: "0"
         asset_address: bnb1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
         last_withdraw_height: 82745
         pending_tx_id: C4C876802xxxxxxxxxxBC408829878446A37011EBBA0C5CAA3DD64A548879CB228
-        rune_address: maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        cacao_address: maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
         units: "0"
-        pending_rune: "0"
         asset: BNB.BNB
         asset_deposit_value: "0"
         last_add_height: 82745
-        rune_deposit_value: "0"
       properties:
         asset:
           example: BNB.BNB
           type: string
-        rune_address:
+        cacao_address:
           example: maya1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           type: string
         asset_address:
@@ -1526,7 +1723,7 @@ components:
         units:
           example: "0"
           type: string
-        pending_rune:
+        pending_cacao:
           example: "0"
           type: string
         pending_asset:
@@ -1535,7 +1732,7 @@ components:
         pending_tx_id:
           example: C4C876802xxxxxxxxxxBC408829878446A37011EBBA0C5CAA3DD64A548879CB228
           type: string
-        rune_deposit_value:
+        cacao_deposit_value:
           example: "0"
           type: string
         asset_deposit_value:
@@ -1544,9 +1741,9 @@ components:
       required:
       - asset
       - asset_deposit_value
+      - cacao_deposit_value
       - pending_asset
-      - pending_rune
-      - rune_deposit_value
+      - pending_cacao
       - units
       type: object
     LiquidityProvider:
@@ -1644,13 +1841,8 @@ components:
       required:
       - asset
       - asset_deposit_value
-      - asset_redeem_value
       - bonded_nodes
       - cacao_deposit_value
-      - cacao_redeem_value
-      - luvi_deposit_value
-      - luvi_growth_pct
-      - luvi_redeem_value
       - pending_asset
       - pending_cacao
       - units
@@ -1830,6 +2022,72 @@ components:
       - addresses
       - coins
       - routers
+      - status
+      type: object
+    YggdrasilVault:
+      properties:
+        block_height:
+          format: int64
+          type: integer
+        pub_key:
+          type: string
+        coins:
+          items:
+            $ref: '#/components/schemas/Coin'
+          type: array
+        type:
+          enum:
+          - AsgardVault
+          - YggdrasilVault
+          type: string
+        status_since:
+          format: int64
+          type: integer
+        membership:
+          description: the list of node public keys which are members of the vault
+          items:
+            type: string
+          type: array
+        chains:
+          items:
+            type: string
+          type: array
+        inbound_tx_count:
+          format: int64
+          type: integer
+        outbound_tx_count:
+          format: int64
+          type: integer
+        pending_tx_block_heights:
+          items:
+            format: int64
+            type: integer
+          type: array
+        routers:
+          items:
+            $ref: '#/components/schemas/VaultRouter'
+          type: array
+        status:
+          type: string
+        bond:
+          description: current node bond
+          example: "123456789"
+          type: string
+        total_value:
+          description: value in cacao of the vault's assets
+          example: "83456789"
+          type: string
+        addresses:
+          items:
+            $ref: '#/components/schemas/VaultAddress'
+          type: array
+      required:
+      - addresses
+      - bond
+      - coins
+      - routers
+      - status
+      - total_value
       type: object
     VaultRouter:
       example:
@@ -1854,6 +2112,9 @@ components:
         address:
           example: bc1qd45uzetakjvdy5ynjjyp4nlnj89am88e4e5jeq
           type: string
+      required:
+      - address
+      - chain
       type: object
     VaultInfo:
       example:
@@ -1874,6 +2135,93 @@ components:
       required:
       - pub_key
       - routers
+      type: object
+    StreamingSwap:
+      example:
+        failed_swaps:
+        - 5
+        - 5
+        quantity: 6
+        in: "100"
+        trade_target: "100"
+        count: 1
+        destination: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+        failed_swap_reasons:
+        - failed_swap_reasons
+        - failed_swap_reasons
+        tx_id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+        last_height: 5
+        out: "100"
+        target_asset: ETH.ETH
+        deposit: "100"
+        interval: 0
+        source_asset: BTC.BTC
+      properties:
+        tx_id:
+          description: the hash of a transaction
+          example: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          type: string
+        interval:
+          description: "how often each swap is made, in blocks"
+          format: int64
+          type: integer
+        quantity:
+          description: the total number of swaps in a streaming swaps
+          format: int64
+          type: integer
+        count:
+          description: the amount of swap attempts so far
+          format: int64
+          type: integer
+        last_height:
+          description: the block height of the latest swap
+          format: int64
+          type: integer
+        trade_target:
+          description: the total number of tokens the swapper wants to receive of
+            the output asset
+          example: "100"
+          type: string
+        source_asset:
+          description: the asset to be swapped from
+          example: BTC.BTC
+          type: string
+        target_asset:
+          description: the asset to be swapped to
+          example: ETH.ETH
+          type: string
+        destination:
+          description: the destination address to receive the swap output
+          example: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+          type: string
+        deposit:
+          description: the number of input tokens the swapper has deposited
+          example: "100"
+          type: string
+        in:
+          description: the amount of input tokens that have been swapped so far
+          example: "100"
+          type: string
+        out:
+          description: the amount of output tokens that have been swapped so far
+          example: "100"
+          type: string
+        failed_swaps:
+          description: the list of swap indexes that failed
+          items:
+            format: int64
+            type: integer
+          type: array
+        failed_swap_reasons:
+          description: the list of reasons that sub-swaps have failed
+          items:
+            type: string
+          type: array
+      required:
+      - deposit
+      - in
+      - out
+      - trade_target
       type: object
     Tx:
       example:
@@ -1973,8 +2321,8 @@ components:
         aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
         observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
         external_confirmation_delay_height: 7581334
-        block_height: 7581334
         aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+        block_height: 7581334
         signers:
         - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
         - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -1989,50 +2337,18 @@ components:
       properties:
         tx:
           $ref: '#/components/schemas/Tx'
-        status:
-          enum:
-          - done
-          - incomplete
-          example: done
-          type: string
-        out_hashes:
-          items:
-            example: E17A0906E015F0C343691C18E475C8CB5F3F6C63F5BCDE0F3A341909763CC92B
-            type: string
-          type: array
-        block_height:
-          description: "same as external_observed_height, to be deprecated in favour\
-            \ of external_observed_height"
-          example: 7581334
-          format: int64
-          type: integer
-        external_observed_height:
-          description: "the block height on the external source chain when the transaction\
-            \ was observed, not provided if chain is MAYA"
-          example: 7581334
-          format: int64
-          type: integer
-        signers:
-          items:
-            example: maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
-            type: string
-          type: array
         observed_pub_key:
           example: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           type: string
-        keysign_ms:
-          example: 10000
-          format: int64
-          type: integer
-        finalise_height:
-          description: "same as external_confirmation_delay_height, to be deprecated\
-            \ in favour of external_confirmation_delay_height"
+        external_observed_height:
+          description: "the block height on the external source chain when the transaction\
+            \ was observed, not provided if chain is maya"
           example: 7581334
           format: int64
           type: integer
         external_confirmation_delay_height:
           description: "the block height on the external source chain when confirmation\
-            \ counting will be complete, not provided if chain is MAYA"
+            \ counting will be complete, not provided if chain is maya"
           example: 7581334
           format: int64
           type: integer
@@ -2048,6 +2364,38 @@ components:
           description: the aggregator target asset limit provided to transferOutAndCall
           example: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
           type: string
+        signers:
+          items:
+            example: maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
+            type: string
+          type: array
+        keysign_ms:
+          example: 10000
+          format: int64
+          type: integer
+        out_hashes:
+          items:
+            example: E17A0906E015F0C343691C18E475C8CB5F3F6C63F5BCDE0F3A341909763CC92B
+            type: string
+          type: array
+        status:
+          enum:
+          - done
+          - incomplete
+          example: done
+          type: string
+        block_height:
+          description: "the block height of the observed transaction on the source\
+            \ chain, not provided if chain is MAYA"
+          example: 7581334
+          format: int64
+          type: integer
+        finalise_height:
+          description: "the finalised height of the observed transaction on the source\
+            \ chain, not provided if chain is MAYA"
+          example: 7581334
+          format: int64
+          type: integer
       required:
       - tx
       type: object
@@ -2074,14 +2422,16 @@ components:
           to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
           id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
           from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
-        target_asset: ETH.ETH
         trade_target: trade_target
         aggregator: aggregator
         destination: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
         affiliate_basis_points: affiliate_basis_points
-        affiliate_address: maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
         aggregator_target_limit: aggregator_target_limit
-        order_type: 0
+        stream_quantity: 0
+        target_asset: ETH.ETH
+        stream_interval: 6
+        affiliate_address: maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
+        order_type: order_type
         signer: signer
       properties:
         tx:
@@ -2109,7 +2459,7 @@ components:
           description: the signer (sender) of the transaction
           type: string
         aggregator:
-          description: the contract address if an aggregator is specified for a non-MAYAChain
+          description: the contract address if an aggregator is specified for a non-mayachain
             SwapOut
           type: string
         aggregator_target_address:
@@ -2117,11 +2467,18 @@ components:
           type: string
         aggregator_target_limit:
           description: the minimum amount of SwapOut asset to receive (else cancelling
-            the SwapOut and receiving MAYAChain's output)
+            the SwapOut and receiving mayachain's output)
           type: string
         order_type:
-          description: "0 if a market order (immediately completed or refunded), 1\
-            \ if a limit order (held until fulfillable)"
+          description: "market if immediately completed or refunded, limit if held\
+            \ until fulfillable"
+          type: string
+        stream_quantity:
+          description: number of swaps to execute in a streaming swap
+          format: int64
+          type: integer
+        stream_interval:
+          description: the interval (in blocks) to execute the streaming swap
           format: int64
           type: integer
       required:
@@ -2186,7 +2543,6 @@ components:
       required:
       - chain
       - coin
-      - height
       - max_gas
       - to_address
       type: object
@@ -2259,8 +2615,12 @@ components:
           node_address: node_address
           node_operator_fee: node_operator_fee
           providers:
+          - reward: reward
             bond_address: bond_address
-            bond: bond
+            bonded: true
+          - reward: reward
+            bond_address: bond_address
+            bonded: true
         status: Active
       properties:
         node_address:
@@ -2373,6 +2733,13 @@ components:
       - version
       type: object
     KeygenMetric:
+      example:
+        node_tss_times:
+        - address: address
+          tss_time: tss_time
+        - address: address
+          tss_time: tss_time
+        pub_key: pub_key
       properties:
         pub_key:
           type: string
@@ -2416,6 +2783,21 @@ components:
       - preferred_asset
       type: object
     BlockTx:
+      example:
+        result:
+          code: 0
+          codespace: ibc
+          data: ""
+          log: not enough gas
+          gas_used: "100"
+          gas_wanted: "100"
+          events:
+          - key: events
+          - key: events
+          info: ""
+        tx:
+          key: ""
+        hash: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
       properties:
         hash:
           example: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
@@ -2519,8 +2901,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2539,9 +2921,27 @@ components:
             tss_time: 0
           - address: address
             tss_time: 0
+        outbound_height: 1234
+        consensus_height: 7581321
+        finalised_height: 7581334
       properties:
         observed_tx:
           $ref: '#/components/schemas/ObservedTx'
+        consensus_height:
+          description: the mayachain height at which the inbound reached consensus
+          example: 7581321
+          format: int64
+          type: integer
+        finalised_height:
+          description: the mayachain height at which the outbound was finalised
+          example: 7581334
+          format: int64
+          type: integer
+        outbound_height:
+          description: the mayachain height for which the outbound was scheduled
+          example: 1234
+          format: int64
+          type: integer
         keysign_metric:
           $ref: '#/components/schemas/TssKeysignMetric'
       type: object
@@ -2571,8 +2971,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2690,8 +3090,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2726,8 +3126,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2812,8 +3212,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2931,8 +3331,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -2967,8 +3367,8 @@ components:
           aggregator: 0x69800327b38A4CeF30367Dec3f64c2f2386f3848
           observed_pub_key: mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe
           external_confirmation_delay_height: 7581334
-          block_height: 7581334
           aggregator_target_limit: 0x0a44986b70527154e9F4290eC14e5f0D1C861822
+          block_height: 7581334
           signers:
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
           - maya1f3s7q037eancht7sg0aj995dht25rwrnu4ats5
@@ -3206,6 +3606,12 @@ components:
       items:
         $ref: '#/components/schemas/Node'
       type: array
+    StreamingSwapsResponse:
+      items:
+        $ref: '#/components/schemas/StreamingSwap'
+      type: array
+    StreamingSwapResponse:
+      $ref: '#/components/schemas/StreamingSwap'
     VaultsResponse:
       items:
         $ref: '#/components/schemas/Vault'
@@ -3255,15 +3661,15 @@ components:
       type: object
     NetworkResponse:
       example:
-        bond_reward_rune: "857134475040"
         gas_spent_cacao: "1000000000"
         gas_withheld_cacao: "1500000000"
+        bond_reward_cacao: "857134475040"
         total_bond_units: "0"
         outbound_fee_multiplier: "15000"
         total_reserve: "21999180112172346"
         total_asgard: "21999180112172346"
       properties:
-        bond_reward_rune:
+        bond_reward_cacao:
           description: total amount of cacao awarded to node operators
           example: "857134475040"
           type: string
@@ -3292,7 +3698,7 @@ components:
           example: "15000"
           type: string
       required:
-      - bond_reward_rune
+      - bond_reward_cacao
       - gas_spent_cacao
       - gas_withheld_cacao
       - total_asgard
@@ -3308,15 +3714,15 @@ components:
         pnl: "21999180112172346"
       properties:
         cacao_deposited:
-          description: total amount of RUNE deposited into the pools
+          description: total amount of CACAO deposited into the pools
           example: "857134475040"
           type: string
         cacao_withdrawn:
-          description: total amount of RUNE withdrawn from the pools
+          description: total amount of CACAO withdrawn from the pools
           example: "0"
           type: string
         value:
-          description: total value of protocol's LP position in RUNE value
+          description: total value of protocol's LP position in CACAO value
           example: "21999180112172346"
           type: string
         pnl:
@@ -3324,7 +3730,7 @@ components:
           example: "21999180112172346"
           type: string
         current_deposit:
-          description: current amount of rune deposited
+          description: current amount of cacao deposited
           example: "21999180112172346"
           type: string
       required:
@@ -3436,7 +3842,7 @@ components:
           format: int64
           type: integer
         scheduled_outbound_value:
-          description: scheduled outbound value in RUNE
+          description: scheduled outbound value in CACAO
           type: string
       required:
       - internal
@@ -3505,10 +3911,38 @@ components:
           $ref: '#/components/schemas/KeysignInfo'
         signature:
           type: string
+      required:
+      - keysign
+      - signature
+      type: object
+    KeygenResponse:
+      example:
+        signature: signature
+        keygen_block:
+          height: 0
+          keygens:
+          - members:
+            - members
+            - members
+            id: id
+            type: type
+          - members:
+            - members
+            - members
+            id: id
+            type: type
+      properties:
+        keygen_block:
+          $ref: '#/components/schemas/KeygenBlock'
+        signature:
+          type: string
+      required:
+      - keygen_block
+      - signature
       type: object
     KeygenMetricsResponse:
       items:
-        $ref: '#/components/schemas/KeygenMetric_1'
+        $ref: '#/components/schemas/KeygenMetric'
       type: array
     MetricsResponse:
       example:
@@ -3535,7 +3969,7 @@ components:
       properties:
         keygen:
           items:
-            $ref: '#/components/schemas/KeygenMetric_1'
+            $ref: '#/components/schemas/KeygenMetric'
           type: array
         keysign:
           $ref: '#/components/schemas/KeysignMetrics'
@@ -3566,7 +4000,109 @@ components:
             $ref: '#/components/schemas/MimirVote'
           type: array
       type: object
+    InvariantResponse:
+      example:
+        broken: false
+        msg:
+        - "insolvent: 200000cacao"
+        - "oversolvent: 1btc/btc"
+        invariant: asgard
+      properties:
+        invariant:
+          description: The name of the invariant.
+          example: asgard
+          type: string
+        broken:
+          description: Returns true if the invariant is broken.
+          example: false
+          type: boolean
+        msg:
+          description: Informative message about the invariant result.
+          example:
+          - "insolvent: 200000cacao"
+          - "oversolvent: 1btc/btc"
+          items:
+            type: string
+          type: array
+      required:
+      - broken
+      - invariant
+      - msg
+      type: object
+    InvariantsResponse:
+      example:
+        invariants:
+        - invariants
+        - invariants
+      properties:
+        invariants:
+          items:
+            type: string
+          type: array
+      type: object
     BlockResponse:
+      example:
+        begin_block_events:
+        - key: begin_block_events
+        - key: begin_block_events
+        end_block_events:
+        - key: end_block_events
+        - key: end_block_events
+        header:
+          validators_hash: D658BFD100CA8025CFD3BECFE86194322731D387286FBD26E059115FD5F2BCA0
+          chain_id: cosmoshub-2
+          consensus_hash: 0F2908883A105C793B74495EB7D6DF2EEA479ED7FC9349206A65CB0F9987A0B8
+          proposer_address: D540AB022088612AC74B287D076DBFBC4A377A2E
+          next_validators_hash: D658BFD100CA8025CFD3BECFE86194322731D387286FBD26E059115FD5F2BCA0
+          version:
+            app: "0"
+            block: "10"
+          data_hash: 970886F99E77ED0D60DA8FCE0447C2676E59F2F77302B0C4AA10E1D02F18EF73
+          last_results_hash: ""
+          last_block_id:
+            parts:
+              total: 1
+              hash: 38D4B26B5B725C4F13571EFE022C030390E4C33C8CF6F88EDD142EA769642DBD
+            hash: 112BC173FD838FB68EB43476816CD7B4C6661B6884A9E357B417EE957E1CF8F7
+          evidence_hash: ""
+          app_hash: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
+          time: 2019-04-22T17:01:51.701356223Z
+          height: 123
+          last_commit_hash: 21B9BC845AD2CB2C4193CDD17BFC506F1EBE5A7402E84AD96E64171287A34812
+        id:
+          parts:
+            total: 1
+            hash: 38D4B26B5B725C4F13571EFE022C030390E4C33C8CF6F88EDD142EA769642DBD
+          hash: 112BC173FD838FB68EB43476816CD7B4C6661B6884A9E357B417EE957E1CF8F7
+        txs:
+        - result:
+            code: 0
+            codespace: ibc
+            data: ""
+            log: not enough gas
+            gas_used: "100"
+            gas_wanted: "100"
+            events:
+            - key: events
+            - key: events
+            info: ""
+          tx:
+            key: ""
+          hash: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
+        - result:
+            code: 0
+            codespace: ibc
+            data: ""
+            log: not enough gas
+            gas_used: "100"
+            gas_wanted: "100"
+            events:
+            - key: events
+            - key: events
+            info: ""
+          tx:
+            key: ""
+          hash: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
       properties:
         id:
           $ref: '#/components/schemas/BlockResponse_id'
@@ -3623,10 +4159,6 @@ components:
           type: integer
         fees:
           $ref: '#/components/schemas/QuoteFees'
-        slippage_bps:
-          description: Deprecated - migrate to fees object.
-          format: int64
-          type: integer
         router:
           description: the EVM chain router contract address
           example: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
@@ -3657,6 +4189,15 @@ components:
             refunds.
           example: "15000"
           type: string
+        recommended_gas_rate:
+          description: the recommended gas rate to use for the inbound to ensure timely
+            confirmation
+          example: "10"
+          type: string
+        gas_rate_units:
+          description: the units of the recommended gas rate
+          example: gwei
+          type: string
     QuoteSwapResponse:
       example:
         fees:
@@ -3667,17 +4208,22 @@ components:
           liquidity: "1234"
           asset: ETH.ETH
           affiliate: "1234"
-        slippage_bps: 7
+        recommended_gas_rate: "10"
         notes: "Transfer the inbound_address the asset with the memo. Do not use multi-in,\
           \ multi-out transactions."
         outbound_delay_seconds: 5
         recommended_min_amount_in: "15000"
+        total_swap_seconds: 600
         outbound_delay_blocks: 1
         memo: =:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:maya17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100
         dust_threshold: "10000"
+        streaming_swap_seconds: 600
         inbound_confirmation_seconds: 6
+        max_streaming_quantity: 10
         router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
         expected_amount_out: "10000"
+        streaming_swap_blocks: 100
+        gas_rate_units: gwei
         warning: Do not cache this response. Do not send funds after the expiry.
         expiry: 1671660285
         inbound_confirmation_blocks: 0
@@ -3708,10 +4254,6 @@ components:
           type: integer
         fees:
           $ref: '#/components/schemas/QuoteFees'
-        slippage_bps:
-          description: Deprecated - migrate to fees object.
-          format: int64
-          type: integer
         router:
           description: the EVM chain router contract address
           example: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
@@ -3742,6 +4284,15 @@ components:
             refunds.
           example: "15000"
           type: string
+        recommended_gas_rate:
+          description: the recommended gas rate to use for the inbound to ensure timely
+            confirmation
+          example: "10"
+          type: string
+        gas_rate_units:
+          description: the units of the recommended gas rate
+          example: gwei
+          type: string
         memo:
           description: generated memo for the swap
           example: =:ETH.ETH:0x1c7b17362c84287bd1184447e6dfeaf920c31bbe:1440450000:maya17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv:100
@@ -3751,6 +4302,29 @@ components:
             after fees
           example: "10000"
           type: string
+        max_streaming_quantity:
+          description: the maximum amount of trades a streaming swap can do for a
+            trade
+          example: 10
+          format: int64
+          type: integer
+        streaming_swap_blocks:
+          description: the number of blocks the streaming swap will execute over
+          example: 100
+          format: int64
+          type: integer
+        streaming_swap_seconds:
+          description: approx the number of seconds the streaming swap will execute
+            over
+          example: 600
+          format: int64
+          type: integer
+        total_swap_seconds:
+          description: total number of seconds a swap is expected to take (inbound
+            conf + streaming swap + outbound delay)
+          example: 600
+          format: int64
+          type: integer
       required:
       - expected_amount_out
       - expiry
@@ -3758,7 +4332,6 @@ components:
       - notes
       - outbound_delay_blocks
       - outbound_delay_seconds
-      - slippage_bps
       - warning
       type: object
     QuoteSaverDepositResponse:
@@ -3771,7 +4344,7 @@ components:
           liquidity: "1234"
           asset: ETH.ETH
           affiliate: "1234"
-        slippage_bps: 5
+        recommended_gas_rate: "10"
         notes: "Transfer the inbound_address the asset with the memo. Do not use multi-in,\
           \ multi-out transactions."
         outbound_delay_seconds: 5
@@ -3783,6 +4356,7 @@ components:
         inbound_confirmation_seconds: 6
         router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
         expected_amount_out: "10000"
+        gas_rate_units: gwei
         warning: Do not cache this response. Do not send funds after the expiry.
         expiry: 1671660285
         inbound_confirmation_blocks: 0
@@ -3813,10 +4387,6 @@ components:
           type: integer
         fees:
           $ref: '#/components/schemas/QuoteFees'
-        slippage_bps:
-          description: Deprecated - migrate to fees object.
-          format: int64
-          type: integer
         router:
           description: the EVM chain router contract address
           example: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
@@ -3846,6 +4416,15 @@ components:
             type & inbound asset. Sending less than this amount could result in failed
             refunds.
           example: "15000"
+          type: string
+        recommended_gas_rate:
+          description: the recommended gas rate to use for the inbound to ensure timely
+            confirmation
+          example: "10"
+          type: string
+        gas_rate_units:
+          description: the units of the recommended gas rate
+          example: gwei
           type: string
         memo:
           description: generated memo for the deposit
@@ -3865,9 +4444,11 @@ components:
       - expected_amount_deposit
       - expiry
       - fees
+      - gas_rate_units
       - inbound_address
       - memo
       - notes
+      - recommended_gas_rate
       - slippage_bps
       - warning
       type: object
@@ -3881,7 +4462,7 @@ components:
           liquidity: "1234"
           asset: ETH.ETH
           affiliate: "1234"
-        slippage_bps: 5
+        recommended_gas_rate: "10"
         notes: "Transfer the inbound_address the asset with the memo. Do not use multi-in,\
           \ multi-out transactions."
         outbound_delay_seconds: 5
@@ -3893,6 +4474,7 @@ components:
         router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
         dust_amount: "10000"
         expected_amount_out: "10000"
+        gas_rate_units: gwei
         warning: Do not cache this response. Do not send funds after the expiry.
         expiry: 1671660285
         inbound_confirmation_blocks: 0
@@ -3923,10 +4505,6 @@ components:
           type: integer
         fees:
           $ref: '#/components/schemas/QuoteFees'
-        slippage_bps:
-          description: Deprecated - migrate to fees object.
-          format: int64
-          type: integer
         router:
           description: the EVM chain router contract address
           example: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
@@ -3956,6 +4534,15 @@ components:
             type & inbound asset. Sending less than this amount could result in failed
             refunds.
           example: "15000"
+          type: string
+        recommended_gas_rate:
+          description: the recommended gas rate to use for the inbound to ensure timely
+            confirmation
+          example: "10"
+          type: string
+        gas_rate_units:
+          description: the units of the recommended gas rate
+          example: gwei
           type: string
         memo:
           description: "generated memo for the withdraw, the client can use this OR\
@@ -3977,11 +4564,13 @@ components:
       - expected_amount_out
       - expiry
       - fees
+      - gas_rate_units
       - inbound_address
       - memo
       - notes
       - outbound_delay_blocks
       - outbound_delay_seconds
+      - recommended_gas_rate
       - slippage_bps
       - warning
       type: object
@@ -4067,13 +4656,20 @@ components:
       type: object
     NodeBondProvider:
       example:
+        reward: reward
         bond_address: bond_address
-        bond: bond
+        bonded: true
       properties:
         bond_address:
           type: string
-        bond:
+        bonded:
+          type: boolean
+        reward:
           type: string
+      required:
+      - bond_address
+      - bonded
+      - reward
       title: NodeBondProvider
       type: object
     NodeBondProviders:
@@ -4081,15 +4677,24 @@ components:
         node_address: node_address
         node_operator_fee: node_operator_fee
         providers:
+        - reward: reward
           bond_address: bond_address
-          bond: bond
+          bonded: true
+        - reward: reward
+          bond_address: bond_address
+          bonded: true
       properties:
         node_address:
           type: string
         node_operator_fee:
           type: string
         providers:
-          $ref: '#/components/schemas/NodeBondProvider'
+          items:
+            $ref: '#/components/schemas/NodeBondProvider'
+          type: array
+      required:
+      - node_operator_fee
+      - providers
       title: NodeBondProviders
       type: object
     NodeKeygenMetric:
@@ -4104,6 +4709,17 @@ components:
       title: NodeKeygenMetric
       type: object
     BlockTx_result:
+      example:
+        code: 0
+        codespace: ibc
+        data: ""
+        log: not enough gas
+        gas_used: "100"
+        gas_wanted: "100"
+        events:
+        - key: events
+        - key: events
+        info: ""
       properties:
         code:
           example: 0
@@ -4490,24 +5106,51 @@ components:
       - tx_array
       title: KeysignInfo
       type: object
-    KeygenMetric_1:
+    keygen:
       example:
-        node_tss_times:
-        - address: address
-          tss_time: tss_time
-        - address: address
-          tss_time: tss_time
-        pub_key: pub_key
+        members:
+        - members
+        - members
+        id: id
+        type: type
       properties:
-        pub_key:
+        id:
           type: string
-        node_tss_times:
+        type:
+          type: string
+        members:
           items:
-            $ref: '#/components/schemas/NodeKeygenMetric'
+            description: pubkeys of the keygen block member nodes
+            type: string
+          type: array
+      title: keygen
+      type: object
+    KeygenBlock:
+      example:
+        height: 0
+        keygens:
+        - members:
+          - members
+          - members
+          id: id
+          type: type
+        - members:
+          - members
+          - members
+          id: id
+          type: type
+      properties:
+        height:
+          description: the height of the keygen block
+          format: int64
+          type: integer
+        keygens:
+          items:
+            $ref: '#/components/schemas/keygen'
           type: array
       required:
-      - node_tss_times
-      title: KeygenMetric
+      - keygens
+      title: KeygenBlock
       type: object
     KeysignMetrics:
       example:
@@ -4564,6 +5207,9 @@ components:
       title: MimirVote
       type: object
     BlockResponse_id_parts:
+      example:
+        total: 1
+        hash: 38D4B26B5B725C4F13571EFE022C030390E4C33C8CF6F88EDD142EA769642DBD
       properties:
         total:
           example: 1
@@ -4577,6 +5223,11 @@ components:
       - total
       type: object
     BlockResponse_id:
+      example:
+        parts:
+          total: 1
+          hash: 38D4B26B5B725C4F13571EFE022C030390E4C33C8CF6F88EDD142EA769642DBD
+        hash: 112BC173FD838FB68EB43476816CD7B4C6661B6884A9E357B417EE957E1CF8F7
       properties:
         hash:
           example: 112BC173FD838FB68EB43476816CD7B4C6661B6884A9E357B417EE957E1CF8F7
@@ -4588,6 +5239,9 @@ components:
       - parts
       type: object
     BlockResponse_header_version:
+      example:
+        app: "0"
+        block: "10"
       properties:
         block:
           example: "10"
@@ -4600,6 +5254,27 @@ components:
       - block
       type: object
     BlockResponse_header:
+      example:
+        validators_hash: D658BFD100CA8025CFD3BECFE86194322731D387286FBD26E059115FD5F2BCA0
+        chain_id: cosmoshub-2
+        consensus_hash: 0F2908883A105C793B74495EB7D6DF2EEA479ED7FC9349206A65CB0F9987A0B8
+        proposer_address: D540AB022088612AC74B287D076DBFBC4A377A2E
+        next_validators_hash: D658BFD100CA8025CFD3BECFE86194322731D387286FBD26E059115FD5F2BCA0
+        version:
+          app: "0"
+          block: "10"
+        data_hash: 970886F99E77ED0D60DA8FCE0447C2676E59F2F77302B0C4AA10E1D02F18EF73
+        last_results_hash: ""
+        last_block_id:
+          parts:
+            total: 1
+            hash: 38D4B26B5B725C4F13571EFE022C030390E4C33C8CF6F88EDD142EA769642DBD
+          hash: 112BC173FD838FB68EB43476816CD7B4C6661B6884A9E357B417EE957E1CF8F7
+        evidence_hash: ""
+        app_hash: 223BF64D4A01074DC523A80E76B9BBC786C791FB0A1893AC5B14866356FCFD6C
+        time: 2019-04-22T17:01:51.701356223Z
+        height: 123
+        last_commit_hash: 21B9BC845AD2CB2C4193CDD17BFC506F1EBE5A7402E84AD96E64171287A34812
       properties:
         version:
           $ref: '#/components/schemas/BlockResponse_header_version'

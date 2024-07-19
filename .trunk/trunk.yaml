@@ -1,27 +1,27 @@
 version: 0.1
 cli:
-  version: 1.20.1
+  version: 1.22.1
 repo:
   trunk_branch: develop
 lint:
   definitions:
     - name: codespell
       commands:
-        - run: codespell --uri-ignore-words-list=* --ignore-words=${workspace}/.trunk/configs/words.txt ${target}
+        - run: codespell --uri-ignore-words-list=* --ignore-words-list=toi,amountIn ${target}
   enabled:
     # - gitleaks@8.16.2
     # - gitleaks@8.18.2
     # - oxipng@9.0.0
     # - ruff@0.2.2
     - black@24.4.0
-    - codespell@2.2.6
+    - codespell@2.3.0
     - flake8@7.0.0
     - git-diff-check
     - gofmt@1.20.4
-    - golangci-lint@1.57.1
+    - golangci-lint@1.57.2
     - hadolint@2.12.0
     - isort@5.13.2
-    - markdownlint@0.39.0
+    - markdownlint@0.41.0
     - prettier@3.2.5
     - shellcheck@0.9.0
     - shfmt@3.6.0
@@ -39,7 +39,12 @@ lint:
         - prettier
         - yamllint
       paths:
-        - "test/fixtures/endpoints/auth/accounts/malformed.json"
+        - test/fixtures/endpoints/auth/accounts/malformed.json
+        - test/regression/README.md
+        - test/regression/mnt/exports/**
+        - test/regression/mnt/blocks/**
+        - test/regression/suites/**
+        - test/regression/templates/**
     - linters:
         - hadolint
         - terrascan
@@ -54,10 +59,12 @@ lint:
         - common/tokenlist/*/*.json
         - x/mayachain/preregister_mayanames.json
         - third_party/**
+        - test/regression/mnt/exports/**
+        - test/regression/mnt/blocks/**
 plugins:
   sources:
     - id: trunk
-      ref: v0.0.15
+      ref: v1.4.3
       uri: https://github.com/trunk-io/plugins
 actions:
   enabled:

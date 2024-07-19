@@ -3,7 +3,6 @@ Mayanode API
 
 Mayanode REST API.
 
-API version: 1.110.0
 Contact: devs@mayachain.org
 */
 
@@ -17,15 +16,15 @@ import (
 
 // POLResponse struct for POLResponse
 type POLResponse struct {
-	// total amount of RUNE deposited into the pools
+	// total amount of CACAO deposited into the pools
 	CacaoDeposited string `json:"cacao_deposited"`
-	// total amount of RUNE withdrawn from the pools
+	// total amount of CACAO withdrawn from the pools
 	CacaoWithdrawn string `json:"cacao_withdrawn"`
-	// total value of protocol's LP position in RUNE value
+	// total value of protocol's LP position in CACAO value
 	Value string `json:"value"`
 	// profit and loss of protocol owned liquidity
 	Pnl string `json:"pnl"`
-	// current amount of rune deposited
+	// current amount of cacao deposited
 	CurrentDeposit string `json:"current_deposit"`
 }
 
@@ -171,7 +170,7 @@ func (o *POLResponse) SetCurrentDeposit(v string) {
 	o.CurrentDeposit = v
 }
 
-func (o POLResponse) MarshalJSON() ([]byte, error) {
+func (o POLResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
 		toSerialize["cacao_deposited"] = o.CacaoDeposited
@@ -218,7 +217,7 @@ func NewNullablePOLResponse(val *POLResponse) *NullablePOLResponse {
 	return &NullablePOLResponse{value: val, isSet: true}
 }
 
-func (v NullablePOLResponse) MarshalJSON() ([]byte, error) {
+func (v NullablePOLResponse) MarshalJSON_deprecated() ([]byte, error) {
 	return json.Marshal(v.value)
 }
 

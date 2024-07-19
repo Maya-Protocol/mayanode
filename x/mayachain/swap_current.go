@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/armon/go-metrics"
-	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -13,47 +12,14 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type Swapper interface {
-	Swap(ctx cosmos.Context,
-		keeper keeper.Keeper,
-		tx common.Tx,
-		target common.Asset,
-		destination common.Address,
-		swapTarget cosmos.Uint,
-		dexAgg string,
-		dexAggTargetAsset string,
-		dexAggLimit *cosmos.Uint,
-		transactionFee cosmos.Uint,
-		synthVirtualDepthMult int64,
-		mgr Manager,
-	) (cosmos.Uint, []*EventSwap, error)
-	CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint
-	CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint
-	CalcSwapSlip(Xi, xi cosmos.Uint, feebasePoint cosmos.Uint) cosmos.Uint
-}
+type SwapperVCUR struct{}
 
-// GetSwapper return an implementation of Swapper
-func GetSwapper(version semver.Version) (Swapper, error) {
-	switch {
-	case version.GTE(semver.MustParse("1.109.0")):
-		return newSwapperV109(), nil
-	case version.GTE(semver.MustParse("1.107.0")):
-		return newSwapperV107(), nil
-	case version.GTE(semver.MustParse("1.95.0")):
-		return newSwapperV95(), nil
-	default:
-		return nil, errInvalidVersion
-	}
-}
-
-type SwapperV109 struct{}
-
-func newSwapperV109() *SwapperV109 {
-	return &SwapperV109{}
+func newSwapperVCUR() *SwapperVCUR {
+	return &SwapperVCUR{}
 }
 
 // validateMessage is trying to validate the legitimacy of the incoming message and decide whether THORNode can handle it
-func (s *SwapperV109) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
+func (s *SwapperVCUR) validateMessage(tx common.Tx, target common.Asset, destination common.Address) error {
 	if err := tx.Valid(); err != nil {
 		return err
 	}
@@ -67,7 +33,7 @@ func (s *SwapperV109) validateMessage(tx common.Tx, target common.Asset, destina
 	return nil
 }
 
-func (s *SwapperV109) Swap(ctx cosmos.Context,
+func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 	keeper keeper.Keeper,
 	tx common.Tx,
 	target common.Asset,
@@ -76,7 +42,8 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 	dexAgg string,
 	dexAggTargetAsset string,
 	dexAggLimit *cosmos.Uint,
-	transactionFee cosmos.Uint, synthVirtualDepthMult int64, mgr Manager,
+	swp StreamingSwap,
+	_ cosmos.Uint, synthVirtualDepthMult int64, mgr Manager,
 ) (cosmos.Uint, []*EventSwap, error) {
 	var swapEvents []*EventSwap
 
@@ -111,7 +78,7 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 		var swapEvt *EventSwap
 		var amt cosmos.Uint
 		// Here we use a swapTarget of 0 because the target is for the next swap asset in a double swap
-		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), transactionFee, synthVirtualDepthMult, mgr)
+		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), synthVirtualDepthMult, mgr)
 		if swapErr != nil {
 			return cosmos.ZeroUint(), swapEvents, swapErr
 		}
@@ -120,7 +87,7 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 		swapEvt.OutTxs = common.NewTx(common.BlankTxID, tx.FromAddress, tx.ToAddress, tx.Coins, tx.Gas, tx.Memo)
 		swapEvents = append(swapEvents, swapEvt)
 	}
-	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, transactionFee, synthVirtualDepthMult, mgr)
+	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, synthVirtualDepthMult, mgr)
 	if swapErr != nil {
 		return cosmos.ZeroUint(), swapEvents, swapErr
 	}
@@ -131,11 +98,6 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 		// the order book manager as well
 		return cosmos.ZeroUint(), swapEvents, fmt.Errorf("emit asset %s less than price limit %s", assetAmount, swapTarget)
 	}
-	if target.IsBase() {
-		if assetAmount.LTE(transactionFee) {
-			return cosmos.ZeroUint(), swapEvents, fmt.Errorf("output CACAO (%s) is not enough to pay transaction fee", assetAmount)
-		}
-	}
 	// emit asset is zero
 	if assetAmount.IsZero() {
 		return cosmos.ZeroUint(), swapEvents, errors.New("zero emit asset")
@@ -144,6 +106,14 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 	// Thanks to CacheContext, the swap event can be emitted before handling outbounds,
 	// since if there's a later error the event emission will not take place.
 	for _, evt := range swapEvents {
+		if swp.Quantity > evt.StreamingSwapQuantity {
+			evt.StreamingSwapQuantity = swp.Quantity
+			evt.StreamingSwapCount = swp.Count + 1 // first swap count is "zero"
+		} else {
+			evt.StreamingSwapQuantity = 1
+			evt.StreamingSwapCount = 1
+		}
+
 		if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			ctx.Logger().Error("fail to emit swap event", "error", err)
 		}
@@ -188,19 +158,22 @@ func (s *SwapperV109) Swap(ctx cosmos.Context,
 			toi.ModuleName = ModuleName
 		}
 
-		ok, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, swapTarget)
-		if err != nil {
-			return assetAmount, swapEvents, ErrInternal(err, "fail to add outbound tx")
-		}
-		if !ok {
-			return assetAmount, swapEvents, errFailAddOutboundTx
+		// streaming swap outbounds are handled in the swap queue manager
+		if swp.Valid() != nil {
+			ok, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, swapTarget)
+			if err != nil {
+				return assetAmount, swapEvents, ErrInternal(err, "fail to add outbound tx")
+			}
+			if !ok {
+				return assetAmount, swapEvents, errFailAddOutboundTx
+			}
 		}
 	}
 
 	return assetAmount, swapEvents, nil
 }
 
-func (s *SwapperV109) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins common.Coins) error {
+func (s *SwapperVCUR) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins common.Coins) error {
 	err := keeper.SendFromModuleToModule(ctx, AsgardName, ModuleName, coins)
 	if err != nil {
 		ctx.Logger().Error("fail to move coins during swap", "error", err)
@@ -215,33 +188,28 @@ func (s *SwapperV109) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins 
 	return nil
 }
 
-func (s *SwapperV109) swapOne(ctx cosmos.Context,
+func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	keeper keeper.Keeper, tx common.Tx,
 	target common.Asset,
 	destination common.Address,
 	swapTarget cosmos.Uint,
-	transactionFee cosmos.Uint,
 	synthVirtualDepthMult int64,
 	mgr Manager,
 ) (amt cosmos.Uint, evt *EventSwap, swapErr error) {
 	source := tx.Coins[0].Asset
 	amount := tx.Coins[0].Amount
 
-	ctx.Logger().Info("swapping", "from", tx.FromAddress, "coins", tx.Coins[0], "target", target, "to", destination, "fee", transactionFee)
+	ctx.Logger().Info("swapping", "from", tx.FromAddress, "coins", tx.Coins[0], "target", target, "to", destination)
 
 	var X, x, Y, liquidityFee, emitAssets cosmos.Uint
 	var swapSlip cosmos.Uint
 	var pool Pool
 	var err error
 
-	// Set asset to our non-rune asset
+	// Set asset to our non-cacao asset
 	asset := source
 	if source.IsBase() {
 		asset = target
-		if amount.LTE(transactionFee) {
-			// stop swap , because the output will not enough to pay for transaction fee
-			return cosmos.ZeroUint(), evt, errSwapFailNotEnoughFee
-		}
 	}
 	if asset.IsSyntheticAsset() {
 		asset = asset.GetLayer1Asset()
@@ -323,7 +291,7 @@ func (s *SwapperV109) swapOne(ctx cosmos.Context,
 	if source.IsBase() {
 		swapEvt.LiquidityFeeInCacao = pool.AssetValueInRune(liquidityFee)
 	} else {
-		// because the output asset is RUNE , so liqualidtyFee is already in RUNE
+		// because the output asset is CACAO, so liqualidtyFee is already in CACAO
 		swapEvt.LiquidityFeeInCacao = liquidityFee
 	}
 	swapEvt.SwapSlip = swapSlip
@@ -334,7 +302,7 @@ func (s *SwapperV109) swapOne(ctx cosmos.Context,
 		return cosmos.ZeroUint(), evt, errSwapFailNotEnoughBalance
 	}
 
-	ctx.Logger().Info("pre swap", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits)
+	ctx.Logger().Info("pre swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits)
 
 	if source.IsSyntheticAsset() || target.IsSyntheticAsset() {
 		// we're doing a synth swap
@@ -356,7 +324,7 @@ func (s *SwapperV109) swapOne(ctx cosmos.Context,
 			pool.BalanceCacao = common.SafeSub(Y, emitAssets)
 		}
 	}
-	ctx.Logger().Info("post swap", "pool", pool.Asset, "rune", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
+	ctx.Logger().Info("post swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
 
 	if err := keeper.SetPool(ctx, pool); err != nil {
 		return cosmos.ZeroUint(), evt, fmt.Errorf("fail to set pool")
@@ -367,7 +335,7 @@ func (s *SwapperV109) swapOne(ctx cosmos.Context,
 
 // calculate the number of assets sent to the address (includes liquidity fee)
 // nolint
-func (s *SwapperV109) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
+func (s *SwapperVCUR) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
 	// ( x * X * Y ) / ( x + X )^2
 	numerator := x.Mul(X).Mul(Y)
 	denominator := x.Add(X).Mul(x.Add(X))
@@ -379,7 +347,7 @@ func (s *SwapperV109) CalcAssetEmission(X, x, Y cosmos.Uint) cosmos.Uint {
 
 // CalculateLiquidityFee the fee of the swap
 // nolint
-func (s *SwapperV109) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
+func (s *SwapperVCUR) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
 	// ( x^2 *  Y ) / ( x + X )^2
 	numerator := x.Mul(x).Mul(Y)
 	denominator := x.Add(X).Mul(x.Add(X))
@@ -391,7 +359,7 @@ func (s *SwapperV109) CalcLiquidityFee(X, x, Y cosmos.Uint) cosmos.Uint {
 
 // CalcSwapSlip - calculate the swap slip, expressed in basis points (10000)
 // nolint
-func (s *SwapperV109) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints cosmos.Uint) cosmos.Uint {
+func (s *SwapperVCUR) CalcSwapSlip(Xi, xi cosmos.Uint, slipFeeAddedBasisPoints cosmos.Uint) cosmos.Uint {
 	// Cast to DECs
 	xD := cosmos.NewDecFromBigInt(xi.BigInt())
 	XD := cosmos.NewDecFromBigInt(Xi.BigInt())

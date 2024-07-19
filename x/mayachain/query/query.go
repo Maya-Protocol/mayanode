@@ -55,6 +55,8 @@ var (
 	QueryInboundAddresses     = Query{Key: "inboundaddresses", EndpointTemplate: "/%s/inbound_addresses"}
 	QueryNetwork              = Query{Key: "network", EndpointTemplate: "/%s/network"}
 	QueryPOL                  = Query{Key: "pol", EndpointTemplate: "/%s/pol"}
+	QueryStreamingSwap        = Query{Key: "streamingswap", EndpointTemplate: "/%s/swap/streaming/{%s}"}
+	QueryStreamingSwaps       = Query{Key: "streamingswaps", EndpointTemplate: "/%s/swaps/streaming"}
 	QueryBalanceModule        = Query{Key: "balancemodule", EndpointTemplate: "/%s/balance/module/{%s}"}
 	QueryVaultsAsgard         = Query{Key: "vaultsasgard", EndpointTemplate: "/%s/vaults/asgard"}
 	QueryVaultsYggdrasil      = Query{Key: "vaultsyggdrasil", EndpointTemplate: "/%s/vaults/yggdrasil"}
@@ -81,6 +83,11 @@ var (
 	QueryQuoteSaverDeposit    = Query{Key: "quotesaverdeposit", EndpointTemplate: "/%s/quote/saver/deposit"}
 	QueryQuoteSaverWithdraw   = Query{Key: "quotesaverwithdraw", EndpointTemplate: "/%s/quote/saver/withdraw"}
 	QueryBlock                = Query{Key: "block", EndpointTemplate: "/%s/block"}
+	QueryInvariants           = Query{Key: "invariants", EndpointTemplate: "/%s/invariants"}
+	QueryInvariant            = Query{Key: "invariant", EndpointTemplate: "/%s/invariant/{%s}"}
+
+	// queries only available on regtest builds
+	QueryExport = Query{Key: "export", EndpointTemplate: "/%s/export"}
 )
 
 // Queries all queries
@@ -106,6 +113,8 @@ var Queries = []Query{
 	QueryInboundAddresses,
 	QueryNetwork,
 	QueryPOL,
+	QueryStreamingSwap,
+	QueryStreamingSwaps,
 	QueryBalanceModule,
 	QueryVaultsAsgard,
 	QueryVaultsYggdrasil,
@@ -133,4 +142,7 @@ var Queries = []Query{
 	QueryQuoteSaverDeposit,
 	QueryQuoteSaverWithdraw,
 	QueryBlock,
+	QueryInvariants,
+	QueryInvariant,
+	QueryExport,
 }
