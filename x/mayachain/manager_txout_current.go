@@ -117,6 +117,24 @@ func (tos *TxOutStorageVCUR) ClearOutboundItems(ctx cosmos.Context) {
 // including funds movements or fee events from prepareTxOutItem.
 // So, use CacheContext to only commit state changes when cachedTryAddTxOutItem doesn't return an error.
 func (tos *TxOutStorageVCUR) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error) {
+	// EVM outbounds to the null address should be dropped and a security event emitted
+	if toi.Chain.IsEVM() && toi.ToAddress.Equals(common.EVMNullAddress) {
+		ctx.Logger().Error("evm outbound to null address", "txout", toi)
+		etx := common.Tx{
+			ID:        toi.InHash,
+			Chain:     toi.Chain,
+			ToAddress: toi.ToAddress,
+			Coins:     common.Coins{toi.Coin},
+			Gas:       toi.MaxGas,
+			Memo:      toi.Memo,
+		}
+		event := NewEventSecurity(etx, "evm outbound to null address")
+		if err := tos.eventMgr.EmitEvent(ctx, event); err != nil {
+			ctx.Logger().Error("failed to emit security event", "error", err)
+		}
+		return true, nil
+	}
+
 	cacheCtx, commit := ctx.CacheContext()
 	success, err := tos.cachedTryAddTxOutItem(cacheCtx, mgr, toi, minOut)
 	if err == nil {
