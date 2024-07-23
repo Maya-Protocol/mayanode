@@ -167,7 +167,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "426562",
+              "amount": "65740455",
               "denom": "btc/btc"
             },
             {
@@ -175,7 +175,7 @@
               "denom": "cacao"
             },
             {
-              "amount": "149820",
+              "amount": "656290550",
               "denom": "eth/eth"
             }
           ]
@@ -242,7 +242,7 @@
       },
       "supply": [
         {
-          "amount": "426562",
+          "amount": "65740455",
           "denom": "btc/btc"
         },
         {
@@ -250,7 +250,7 @@
           "denom": "cacao"
         },
         {
-          "amount": "149820",
+          "amount": "656290550",
           "denom": "eth/eth"
         },
         {
@@ -476,12 +476,12 @@
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
-          "synth_units": "0"
+          "synth_units": "1535087693033"
         },
         {
           "LP_units": "65624999",
           "asset": "BTC/BTC",
-          "balance_asset": "66051561",
+          "balance_asset": "65740455",
           "balance_cacao": "0",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -497,12 +497,12 @@
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
-          "synth_units": "0"
+          "synth_units": "1535087716671"
         },
         {
           "LP_units": "656249999",
           "asset": "ETH/ETH",
-          "balance_asset": "656399819",
+          "balance_asset": "656290550",
           "balance_cacao": "0",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",

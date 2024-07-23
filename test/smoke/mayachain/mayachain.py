@@ -677,15 +677,27 @@ class MayachainState:
 
                         if (cacao_fee > 0 or asset_fee > 0):
                             # add fee event
-                            event = Event(
+                            self.events.append(Event(
                                 "fee",
                                 [
                                     {"tx_id": in_tx.id},
                                     {"coins": f"{asset_fee} {coin.asset}"},
                                     {"pool_deduct": cacao_fee},
                                 ],
-                            )
-                            self.events.append(event)
+                            ))
+                            # TODO: Uncomment after implementing mint event
+                            # # Note that currently this lacks a check for Derived status.
+                            # if coin.asset.is_synth and asset_fee > 0:
+                            #     self.events.append(Event(
+                            #         "mint_burn",
+                            #         [
+                            #             {"supply": "burn"},
+                            #             {"denom": f"{tx.coins[0].asset.upper()}"},
+                            #             {"amount": f"{asset_fee}"},
+                            #             {"reason": "burn_native_fee"},
+                            #         ],
+                            #     ))
+
                     if coin.amount > 0:
                         tx.fee = Coin(coin.asset, asset_fee)
                         outbounds.append(tx)
@@ -1573,7 +1585,7 @@ class MayachainState:
         if from_address != "VAULT":  # don't replace for unit tests
             from_alias = get_alias(in_tx.chain, from_address)
             if target.is_synth:
-                from_address = get_alias_address(target.get_chain(), "SYNTH")
+                from_address = get_alias_address(target.get_chain(), "VAULT")
             else:
                 from_address = get_alias_address(
                     target.get_chain(), from_alias)
@@ -1587,6 +1599,20 @@ class MayachainState:
                 f"OUT:{tx.id.upper()}",
             )
         ]
+
+        if emit.asset.is_synth:
+            out_txs[0].id = Transaction.empty_id
+            # TODO: Uncomment after implementing mint event
+            # self.events.append(Event(
+            #     "mint_burn",
+            #     [
+            #            {"supply": "mint"},
+            #            {"denom": f"{emit.asset.lower()}"},
+            #            {"amount": f"{emit.amount}"},
+            #         {"reason": "swap"},
+            #     ],
+            #    ))
+
         event = Event(
             "swap",
             [

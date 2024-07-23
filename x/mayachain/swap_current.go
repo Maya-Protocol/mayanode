@@ -153,10 +153,6 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 			AggregatorTargetAsset: dexAggTargetAsset,
 			AggregatorTargetLimit: dexAggLimit,
 		}
-		// let the txout manager mint our outbound asset if it is a synthetic asset
-		if toi.Chain.IsBASEChain() && toi.Coin.Asset.IsSyntheticAsset() {
-			toi.ModuleName = ModuleName
-		}
 
 		// streaming swap outbounds are handled in the swap queue manager
 		if swp.Valid() != nil {
@@ -173,21 +169,6 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 	return assetAmount, swapEvents, nil
 }
 
-func (s *SwapperVCUR) burnCoins(ctx cosmos.Context, keeper keeper.Keeper, coins common.Coins) error {
-	err := keeper.SendFromModuleToModule(ctx, AsgardName, ModuleName, coins)
-	if err != nil {
-		ctx.Logger().Error("fail to move coins during swap", "error", err)
-		return err
-	}
-	for _, coin := range coins {
-		err := keeper.BurnFromModule(ctx, ModuleName, coin)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	keeper keeper.Keeper, tx common.Tx,
 	target common.Asset,
@@ -201,22 +182,16 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 
 	ctx.Logger().Info("swapping", "from", tx.FromAddress, "coins", tx.Coins[0], "target", target, "to", destination)
 
-	var X, x, Y, liquidityFee, emitAssets cosmos.Uint
-	var swapSlip cosmos.Uint
-	var pool Pool
-	var err error
-
-	// Set asset to our non-cacao asset
-	asset := source
+	// Set asset to our pool asset
+	var poolAsset common.Asset
 	if source.IsBase() {
-		asset = target
-	}
-	if asset.IsSyntheticAsset() {
-		asset = asset.GetLayer1Asset()
+		poolAsset = target.GetLayer1Asset()
+	} else {
+		poolAsset = source.GetLayer1Asset()
 	}
 
 	swapEvt := NewEventSwap(
-		asset,
+		poolAsset,
 		swapTarget,
 		cosmos.ZeroUint(),
 		cosmos.ZeroUint(),
@@ -227,19 +202,19 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	)
 
 	// Check if pool exists
-	if !keeper.PoolExist(ctx, asset.GetLayer1Asset()) {
-		err = fmt.Errorf("pool %s doesn't exist", asset)
+	if !keeper.PoolExist(ctx, poolAsset) {
+		err := fmt.Errorf("pool %s doesn't exist", poolAsset)
 		return cosmos.ZeroUint(), evt, err
 	}
 
-	pool, err = keeper.GetPool(ctx, asset.GetLayer1Asset())
+	pool, err := keeper.GetPool(ctx, poolAsset)
 	if err != nil {
-		return cosmos.ZeroUint(), evt, ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", asset))
+		return cosmos.ZeroUint(), evt, ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", poolAsset))
 	}
 	// sanity check: ensure we're never swapping with the vault
 	// (technically is actually the yield bearing synth vault)
 	if pool.Asset.IsVaultAsset() {
-		return cosmos.ZeroUint(), evt, ErrInternal(err, fmt.Sprintf("dev error: swapping with a vault(%s) is not allowed", asset))
+		return cosmos.ZeroUint(), evt, ErrInternal(err, fmt.Sprintf("dev error: swapping with a vault(%s) is not allowed", pool.Asset))
 	}
 	synthSupply := keeper.GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 	pool.CalcUnits(keeper.GetVersion(), synthSupply)
@@ -247,10 +222,11 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	// pool must be available unless source is synthetic
 	// synths may be redeemed regardless of pool status
 	if !source.IsSyntheticAsset() && !pool.IsAvailable() {
-		return cosmos.ZeroUint(), evt, fmt.Errorf("pool(%s) is not available", asset)
+		return cosmos.ZeroUint(), evt, fmt.Errorf("pool(%s) is not available", pool.Asset)
 	}
 
 	// Get our X, x, Y values
+	var X, Y cosmos.Uint
 	if source.IsBase() {
 		X = pool.BalanceCacao
 		Y = pool.BalanceAsset
@@ -258,7 +234,7 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 		Y = pool.BalanceCacao
 		X = pool.BalanceAsset
 	}
-	x = amount
+	x := amount
 
 	// give virtual pool depth if we're swapping with a synthetic asset
 	if source.IsSyntheticAsset() || target.IsSyntheticAsset() {
@@ -274,11 +250,11 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 		return cosmos.ZeroUint(), evt, errSwapFailInvalidBalance
 	}
 
-	liquidityFee = s.CalcLiquidityFee(X, x, Y)
+	liquidityFee := s.CalcLiquidityFee(X, x, Y)
 
 	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
-	swapSlip = s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
-	emitAssets = s.CalcAssetEmission(X, x, Y)
+	swapSlip := s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
+	emitAssets := s.CalcAssetEmission(X, x, Y)
 
 	if slipFeeAddedBasisPoints > 0 {
 		spotAmount := common.GetSafeShare(x, X.Add(x), Y)
@@ -297,33 +273,73 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	swapEvt.SwapSlip = swapSlip
 	swapEvt.EmitAsset = common.NewCoin(target, emitAssets)
 
-	// do THORNode have enough balance to swap?
+	// do MAYANode have enough balance to swap?
 	if emitAssets.GTE(Y) {
 		return cosmos.ZeroUint(), evt, errSwapFailNotEnoughBalance
 	}
 
 	ctx.Logger().Info("pre swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits)
 
-	if source.IsSyntheticAsset() || target.IsSyntheticAsset() {
-		// we're doing a synth swap
-		if source.IsSyntheticAsset() {
-			// our source is a pegged asset, burn it all
-			pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, emitAssets)
-			if err := s.burnCoins(ctx, keeper, tx.Coins); err != nil {
+	// Burning of input synth or derived pool input (Asset or CACAO).
+	// TODO: Add pool.Asset.IsDerivedAsset() condition after integrating Derived Asset
+	if source.IsSyntheticAsset() {
+		burnCoin := tx.Coins[0]
+		if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ModuleName, common.NewCoins(burnCoin)); err != nil {
+			ctx.Logger().Error("fail to move coins during swap", "error", err)
+			return cosmos.ZeroUint(), evt, err
+		} else if err := mgr.Keeper().BurnFromModule(ctx, ModuleName, burnCoin); err != nil {
+			ctx.Logger().Error("fail to burn coins during swap", "error", err)
+		} // else {
+		// TODO: Add minting event after integrating Derived Asset
+		// burnEvt := NewEventMintBurn(BurnSupplyType, burnCoin.Asset.Native(), burnCoin.Amount, "swap")
+		// if err := mgr.EventMgr().EmitEvent(ctx, burnEvt); err != nil {
+		// 	ctx.Logger().Error("fail to emit burn event", "error", err)
+		// }
+		// }
+	}
+
+	// Minting of output synth or derived pool output (Asset or CACAO).
+	// TODO: Add pool.Asset.IsDerivedAsset() condition after integrating Derived Asset
+	if target.IsSyntheticAsset() &&
+		!emitAssets.IsZero() {
+		// If the source isn't CACAO, the target should be CACAO.
+		mintCoin := common.NewCoin(target, emitAssets)
+		if err := mgr.Keeper().MintToModule(ctx, ModuleName, mintCoin); err != nil {
+			ctx.Logger().Error("fail to mint coins during swap", "error", err)
+			return cosmos.ZeroUint(), evt, err
+		} else {
+			// TODO: Add minting event after integrating Derived Asset
+			// mintEvt := NewEventMintBurn(MintSupplyType, mintCoin.Asset.Native(), mintCoin.Amount, "swap")
+			// if err := mgr.EventMgr().EmitEvent(ctx, mintEvt); err != nil {
+			// 	ctx.Logger().Error("fail to emit mint event", "error", err)
+			// }
+
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(mintCoin)); err != nil {
+				ctx.Logger().Error("fail to move coins during swap", "error", err)
 				return cosmos.ZeroUint(), evt, err
 			}
-		} else {
-			pool.BalanceCacao = pool.BalanceCacao.Add(x)
-		}
-	} else {
-		if source.IsBase() {
-			pool.BalanceCacao = X.Add(x)
-			pool.BalanceAsset = common.SafeSub(Y, emitAssets)
-		} else {
-			pool.BalanceAsset = X.Add(x)
-			pool.BalanceCacao = common.SafeSub(Y, emitAssets)
 		}
 	}
+
+	// Use pool fields here rather than X and Y as synthVirtualDepthMult could affect X and Y.
+	// Only alter BalanceAsset when the non-CACAO asset isn't a synth.
+	if source.IsBase() {
+		pool.BalanceCacao = pool.BalanceCacao.Add(x)
+		if !target.IsSyntheticAsset() {
+			pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, emitAssets)
+		}
+	} else {
+		// The target should be CACAO.
+		pool.BalanceCacao = common.SafeSub(pool.BalanceCacao, emitAssets)
+		if !source.IsSyntheticAsset() {
+			pool.BalanceAsset = pool.BalanceAsset.Add(x)
+		}
+	}
+	if source.IsSyntheticAsset() || target.IsSyntheticAsset() {
+		synthSupply = keeper.GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
+		pool.CalcUnits(keeper.GetVersion(), synthSupply)
+	}
+
 	ctx.Logger().Info("post swap", "pool", pool.Asset, "cacao", pool.BalanceCacao, "asset", pool.BalanceAsset, "lp units", pool.LPUnits, "synth units", pool.SynthUnits, "emit asset", emitAssets)
 
 	if err := keeper.SetPool(ctx, pool); err != nil {
