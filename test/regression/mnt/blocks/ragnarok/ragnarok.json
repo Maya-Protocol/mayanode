@@ -1231,6 +1231,36 @@
     "begin_block_events": [],
     "end_block_events": [
       {
+        "amount": "9518682eth/eth",
+        "receiver": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9518682eth/eth",
+        "minter": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coinbase"
+      },
+      {
+        "amount": "9518682eth/eth",
+        "spender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_spent"
+      },
+      {
+        "amount": "9518682eth/eth",
+        "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9518682eth/eth",
+        "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "transfer"
+      },
+      {
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "message"
+      },
+      {
         "chain": "ETH",
         "coin": "10000000 ETH.ETH",
         "emit_asset": "18140589 MAYA.CACAO",
@@ -1290,6 +1320,36 @@
         "type": "add_liquidity"
       },
       {
+        "amount": "9540760eth/eth",
+        "receiver": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9540760eth/eth",
+        "minter": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coinbase"
+      },
+      {
+        "amount": "9540760eth/eth",
+        "spender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_spent"
+      },
+      {
+        "amount": "9540760eth/eth",
+        "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9540760eth/eth",
+        "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "transfer"
+      },
+      {
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "message"
+      },
+      {
         "chain": "ETH",
         "coin": "10000000 ETH.ETH",
         "emit_asset": "17355371 MAYA.CACAO",
@@ -1342,6 +1402,36 @@
         "liquidity_provider_units": "9540760",
         "pool": "ETH/ETH",
         "type": "add_liquidity"
+      },
+      {
+        "amount": "9560903eth/eth",
+        "receiver": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9560903eth/eth",
+        "minter": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coinbase"
+      },
+      {
+        "amount": "9560903eth/eth",
+        "spender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "coin_spent"
+      },
+      {
+        "amount": "9560903eth/eth",
+        "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "type": "coin_received"
+      },
+      {
+        "amount": "9560903eth/eth",
+        "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "transfer"
+      },
+      {
+        "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
+        "type": "message"
       },
       {
         "chain": "ETH",
@@ -1398,27 +1488,27 @@
         "type": "add_liquidity"
       },
       {
-        "amount": "62212eth/eth",
+        "amount": "36415eth/eth",
         "receiver": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
         "type": "coin_received"
       },
       {
-        "amount": "62212eth/eth",
+        "amount": "36415eth/eth",
         "minter": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
         "type": "coinbase"
       },
       {
-        "amount": "62212eth/eth",
+        "amount": "36415eth/eth",
         "spender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
         "type": "coin_spent"
       },
       {
-        "amount": "62212eth/eth",
+        "amount": "36415eth/eth",
         "receiver": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_received"
       },
       {
-        "amount": "62212eth/eth",
+        "amount": "36415eth/eth",
         "recipient": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "sender": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
         "type": "transfer"
@@ -1429,7 +1519,7 @@
       },
       {
         "chain": "MAYA",
-        "coin": "62212 ETH/ETH",
+        "coin": "36415 ETH/ETH",
         "from": "tmaya1zxw7mpq9zc4pe97unf85lljcwnhf4h2ky5dcyf",
         "id": "0000000000000000000000000000000000000000000000000000000000000000",
         "memo": "SAVERS-YIELD",
