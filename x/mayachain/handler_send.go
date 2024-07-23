@@ -44,6 +44,8 @@ func (h SendHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h SendHandler) validate(ctx cosmos.Context, msg MsgSend) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.111.0")):
+		return h.validateV111(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.validateV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.87.0")):
@@ -55,9 +57,13 @@ func (h SendHandler) validate(ctx cosmos.Context, msg MsgSend) error {
 	}
 }
 
-func (h SendHandler) validateV110(ctx cosmos.Context, msg MsgSend) error {
+func (h SendHandler) validateV111(ctx cosmos.Context, msg MsgSend) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
+	}
+
+	if len(msg.Amount) != 1 {
+		return errors.New("only one coin is allowed")
 	}
 
 	// disallow sends to modules, they should only be interacted with via deposit messages

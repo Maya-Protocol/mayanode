@@ -203,3 +203,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 	}
 	return result, nil
 }
+
+func (h DepositHandler) validateV1(ctx cosmos.Context, msg MsgDeposit) error {
+	return msg.ValidateBasic()
+}

@@ -46,3 +46,26 @@ func (h SendHandler) validateV87(ctx cosmos.Context, msg MsgSend) error {
 
 	return nil
 }
+
+func (h SendHandler) validateV110(ctx cosmos.Context, msg MsgSend) error {
+	if err := msg.ValidateBasic(); err != nil {
+		return err
+	}
+
+	// disallow sends to modules, they should only be interacted with via deposit messages
+	if IsModuleAccAddress(h.mgr.Keeper(), msg.ToAddress) {
+		return errors.New("cannot use MsgSend for Module transactions, use MsgDeposit instead")
+	}
+
+	accFounders, err := cosmos.AccAddressFromBech32(FOUNDERS)
+	if err != nil {
+		return errors.New("fail to get founders account")
+	}
+
+	ctx.Logger().Info("validateV87", "msg.FromAddress", msg.FromAddress, "accFounders", accFounders, "msg.Amount", msg.Amount, "msg.Amount.AmountOf(common.MayaNative.Native())", msg.Amount.AmountOf(common.MayaNative.Native()), "cosmos.ZeroInt()", cosmos.ZeroInt())
+	if msg.FromAddress.Equals(accFounders) && msg.Amount.AmountOf(common.MayaNative.Native()).GT(cosmos.ZeroInt()) {
+		return errors.New("cannot send maya from founders address")
+	}
+
+	return nil
+}
