@@ -1,7 +1,7 @@
 image: registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a
 
 workflow:
-  rules: &rules
+  rules:
     - if: $CI_MERGE_REQUEST_IID
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_REF_PROTECTED == "true"
@@ -10,26 +10,52 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "webide"
 
 variables:
-  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_TLS_CERTDIR: /certs
   DOCKER_TLS_VERIFY: 1
-  DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
-  SAST_EXCLUDED_ANALYZERS: "eslint,bandit,semgrep"
-  SAST_EXCLUDED_PATHS: "spec, test, tests, tmp,.cache"
+  DOCKER_CERT_PATH: $DOCKER_TLS_CERTDIR/client
+  SAST_EXCLUDED_ANALYZERS: eslint,bandit,semgrep
+  SAST_EXCLUDED_PATHS: spec, test, tests, tmp,.cache
+
+.use_dind: &use_dind
+  image: docker:27.0
+  services:
+    - docker:27.0-dind
 
 stages:
+  - fork
   - generate
   - test
   - build
   - long-test
 
+fork:
+  stage: fork
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: always
+  script:
+    - |
+      echo Project ID: $CI_PROJECT_ID
+      echo Merge project ID: $CI_MERGE_REQUEST_PROJECT_ID
+      echo Commit SHA: $CI_COMMIT_SHA
+      if ! curl https://gitlab.com/api/v4/projects/$CI_MERGE_REQUEST_PROJECT_ID/pipelines?sha=$CI_COMMIT_SHA | tee /dev/stderr | jq -e '.[]|select(.status=="success")'; then
+        echo
+        echo
+        echo '1. Ensure the following passes locally: `make generate lint test smoke test-regression`'
+        echo '2. Have a contributor run `make gitlab-trigger-ci`.'
+        echo '3. Re-run this job.'
+        exit 1
+      fi
+
 generate:
   rules: &rules
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
     - if: $CI == "true"
       when: on_success
   stage: generate
-  image: docker:20.10.12
-  services:
-    - docker:20.10.12-dind
+  <<: *use_dind
   before_script:
     - apk -U add bash curl findutils git go jq make protoc sed wget
   script:
@@ -40,8 +66,7 @@ generate:
 
 unit-tests:
   stage: test
-  except:
-    - schedules
+  rules: *rules
   coverage: '/total:\s+\(statements\)\s+(\d+.\d+\%)/'
   before_script:
     - make protob
@@ -63,9 +88,9 @@ unit-tests:
 lint:
   tags:
     - mayachain
-  variables:
-    CI_DEBUG_TRACE: "true"
   rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
     - if: $CI_COMMIT_BRANCH == "stagenet"
       when: never
     - if: $CI_COMMIT_BRANCH == "mainnet"
@@ -79,15 +104,17 @@ lint:
     - make lint-ci
 
 build-mayanode:
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: always
+    - if: $CI_COMMIT_BRANCH == "stagenet"
+      when: always
+    - if: $CI_COMMIT_BRANCH == "mainnet"
+      when: always
   stage: build
-  image: docker:20.10.12
-  only:
-    - master # build mocknet image
-    - develop # build mocknet image multichain
-    - mainnet
-    - stagenet
-  services:
-    - docker:20.10.12-dind
+  <<: *use_dind
   before_script:
     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
     - |
@@ -102,14 +129,45 @@ build-mayanode:
   script:
     - make docker-gitlab-build
     - make docker-gitlab-push
+    # also push mocknet from develop
+    - BUILDTAG=mocknet BRANCH=mocknet make docker-gitlab-build
+    - BUILDTAG=mocknet BRANCH=mocknet make docker-gitlab-push
+
+# TODO: Fix and uncomment
+# chain-arbitrum:
+#   rules:
+#     - changes:
+#         paths:
+#           - chain/arbitrum/**/*
+#   stage: test
+#   image: node:16
+#   script:
+#     - cd chain/arbitrum/
+#     - yarn install --non-interactive
+#     - yarn hardhat compile
+#     - yarn hardhat test
+
+# TODO: Fix and uncomment
+# chain-ethereum:
+#   rules:
+#     - changes:
+#         paths:
+#           - chain/ethereum/**/*
+#   stage: test
+#   image: node:18
+#   script:
+#     - cd chain/ethereum/
+#     - yarn install --non-interactive
+#     - yarn hardhat test
 
 build-smoke:
   stage: build
-  image: docker:20.10.12
-  only:
-    - develop
-  services:
-    - docker:20.10.12-dind
+  <<: *use_dind
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: always
   before_script:
     # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
     - |
@@ -128,19 +186,15 @@ build-smoke:
     - make smoke-push-image
 
 smoke-test:
+  rules: *rules
   stage: long-test
   cache: {}
-  image: docker:20.10.12
-  services:
-    - name: docker:20.10.12-dind
-      alias: docker
+  <<: *use_dind
   artifacts:
     when: on_failure
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
     paths:
       - ./logs/
-  except:
-    - schedules
   environment:
     name: integration
   variables:
@@ -168,9 +222,7 @@ smoke-test:
 test-regression:
   rules: *rules
   stage: long-test
-  image: docker:20.10.12
-  services:
-    - docker:20.10.12-dind
+  <<: *use_dind
   environment:
     name: integration
   variables:
