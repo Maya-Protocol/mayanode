@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
@@ -23,6 +25,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
 	atypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto"
@@ -116,18 +119,19 @@ func NewCosmosClient(
 		return nil, fmt.Errorf("fail to create grpc connection,err: %w", err)
 	}
 
+	statusUrl := os.Getenv("THOR_STATUS_URL")
+	if statusUrl == "" {
+		statusUrl = fmt.Sprintf("%s/status", cfg.RPCHost)
+	}
+	chainID, err := getThorchainsChainID(statusUrl)
+	if err != nil {
+		return nil, fmt.Errorf("fail to fetch thorchain chain ID: %w", err)
+	}
+
 	interfaceRegistry := codectypes.NewInterfaceRegistry()
 	interfaceRegistry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
 	marshaler := codec.NewProtoCodec(interfaceRegistry)
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
-
-	chainID := ""
-	switch os.Getenv("NET") {
-	case "mainnet", "stagenet":
-		chainID = "thorchain-mainnet-v1"
-	case "mocknet":
-		chainID = "thorchain"
-	}
 
 	c := &CosmosClient{
 		chainID:         chainID,
@@ -639,4 +643,31 @@ func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	if err = c.signerCacheManager.SetSigned(txIn.CacheHash(c.GetChain(), m.GetTxID().String()), txIn.CacheVault(c.GetChain()), txIn.Tx); err != nil {
 		c.logger.Err(err).Msg("fail to update signer cache")
 	}
+}
+
+// getThorchainsChainID queries THORChains chain id for stagenet/mainnet, for mocknet returns THORChainMocknetChainID
+func getThorchainsChainID(url string) (string, error) {
+	httpClient := retryablehttp.NewClient()
+	resp, err := httpClient.Get(url)
+	if err != nil {
+		return "", fmt.Errorf("failed to GET Chain ID: %w", err)
+	}
+
+	defer resp.Body.Close()
+
+	buf, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return "", errors.New("Status code: " + resp.Status + " returned")
+	}
+	if err != nil {
+		return "", fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	var response ThorchainStatusResponse
+	err = json.Unmarshal(buf, &response)
+	if err != nil {
+		return "", fmt.Errorf("error unmarshalling JSON: %v", err)
+	}
+
+	return response.Result.NodeInfo.Network, nil
 }

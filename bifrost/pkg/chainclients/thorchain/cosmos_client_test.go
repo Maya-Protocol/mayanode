@@ -3,6 +3,7 @@ package thorchain
 import (
 	// btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"bytes"
+	"io"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -130,8 +131,19 @@ func (s *ThorTestSuite) TestGetAddress(c *C) {
 }
 
 func (s *ThorTestSuite) TestProcessOutboundTx(c *C) {
-	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-	}))
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		jsonFile, err := os.Open("./test-data/status.json")
+		if err != nil {
+			c.Fatal("unable to load status.json")
+		}
+		defer jsonFile.Close()
+
+		res, _ := io.ReadAll(jsonFile)
+		if _, err := w.Write(res); err != nil {
+			c.Fatal("unable to write /status", err)
+		}
+	})
+	server := httptest.NewServer(h)
 
 	client, err := NewCosmosClient(s.thorKeys, config.BifrostChainConfiguration{
 		ChainID: common.THORChain,
@@ -280,4 +292,25 @@ func (s *ThorTestSuite) TestSign(c *C) {
 		uint64(meta.SeqNumber),
 	)
 	c.Assert(err, IsNil)
+}
+
+func (s *ThorTestSuite) TestGetThorchainChainID(c *C) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		jsonFile, err := os.Open("./test-data/status.json")
+		if err != nil {
+			c.Fatal("unable to load status.json")
+		}
+		defer jsonFile.Close()
+
+		res, _ := io.ReadAll(jsonFile)
+		if _, err := w.Write(res); err != nil {
+			c.Fatal("unable to write /status", err)
+		}
+	})
+	server := httptest.NewServer(h)
+	defer server.Close()
+
+	chainID, err := getThorchainsChainID(server.URL)
+	c.Assert(err, IsNil)
+	c.Assert(chainID, Equals, "thorchain-mainnet-v2")
 }
