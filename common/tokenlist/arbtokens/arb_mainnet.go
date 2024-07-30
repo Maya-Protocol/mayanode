@@ -10,5 +10,8 @@ import (
 //go:embed arb_mainnet_V109.json
 var ARBTokenListRawV109 []byte
 
-//go:embed arb_mainnet_latest.json
+//go:embed arb_mainnet_V110.json
 var ARBTokenListRawV110 []byte
+
+//go:embed arb_mainnet_latest.json
+var ARBTokenListRawV111 []byte
