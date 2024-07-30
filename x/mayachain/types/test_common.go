@@ -134,7 +134,7 @@ func GetRandomBech32ConsensusPubKey() string {
 func GetRandomBaseAddress() common.Address {
 	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode(cmd.Bech32PrefixAccAddr, crypto.AddressHash([]byte(name)))
-	base, _ := common.NewAddress(str)
+	base, _ := common.NewAddress(str, GetCurrentVersion())
 	return base
 }
 
@@ -142,7 +142,7 @@ func GetRandomBaseAddress() common.Address {
 func GetRandomAZTECAddress() common.Address {
 	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("aztec", crypto.AddressHash([]byte(name)))
-	aztec, _ := common.NewAddress(str)
+	aztec, _ := common.NewAddress(str, GetCurrentVersion())
 	return aztec
 }
 
@@ -150,7 +150,7 @@ func GetRandomAZTECAddress() common.Address {
 func GetRandomBNBAddress() common.Address {
 	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("tbnb", crypto.AddressHash([]byte(name)))
-	bnb, _ := common.NewAddress(str)
+	bnb, _ := common.NewAddress(str, GetCurrentVersion())
 	return bnb
 }
 
@@ -165,7 +165,7 @@ func GetRandomETHAddress() common.Address {
 func GetRandomGAIAAddress() common.Address {
 	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("cosmos", crypto.AddressHash([]byte(name)))
-	gaia, _ := common.NewAddress(str)
+	gaia, _ := common.NewAddress(str, GetCurrentVersion())
 	return gaia
 }
 
@@ -173,7 +173,7 @@ func GetRandomGAIAAddress() common.Address {
 func GetRandomKUJIAddress() common.Address {
 	name := common.RandHexString(10)
 	str, _ := common.ConvertAndEncode("kujira", crypto.AddressHash([]byte(name)))
-	kuji, _ := common.NewAddress(str)
+	kuji, _ := common.NewAddress(str, GetCurrentVersion())
 	return kuji
 }
 
@@ -204,6 +204,12 @@ func GetRandomDOGEAddress() common.Address {
 func GetRandomBCHAddress() common.Address {
 	pubKey := GetRandomPubKey()
 	addr, _ := pubKey.GetAddress(common.BCHChain)
+	return addr
+}
+
+func GetRandomXRDAddress() common.Address {
+	pubKey := GetRandomPubKey()
+	addr, _ := pubKey.GetAddress(common.XRDChain)
 	return addr
 }
 

@@ -53,7 +53,7 @@ endpoint: http://localhost:1317/mayachain/vault/tmayapub1addwnpepqfshsq2y6ejy2ys
 asserts:
   - .frozen|length == 1
   - .frozen[0] == "BTC"
----
+#---
 ########################################################################################
 # outbound should reschedule to the same vault after the signing period
 ########################################################################################

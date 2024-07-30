@@ -158,7 +158,7 @@ func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 	if err != nil {
 		return nil, fmt.Errorf("fail to get tx hash: %w", err)
 	}
-	from, err := common.NewAddress(msg.GetSigners()[0].String())
+	from, err := common.NewAddress(msg.GetSigners()[0].String(), version)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get from address: %w", err)
 	}

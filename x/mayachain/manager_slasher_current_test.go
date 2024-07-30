@@ -706,7 +706,7 @@ func (s *SlashingVCURSuite) TestSlashNodeAccountLP(c *C) {
 	// when node is genesis node it should return nil
 	acc, err := cosmos.AccAddressFromBech32(GenesisNodes[0])
 	c.Assert(err, IsNil)
-	add, err := common.NewAddress(GenesisNodes[0])
+	add, err := common.NewAddress(GenesisNodes[0], GetCurrentVersion())
 	c.Assert(err, IsNil)
 	na := GetRandomValidatorNode(NodeActive)
 	na.NodeAddress = acc

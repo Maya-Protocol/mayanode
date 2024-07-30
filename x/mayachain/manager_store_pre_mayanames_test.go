@@ -20,7 +20,7 @@ func (s *PreMAYANameTestSuite) TestLoadingJson(c *C) {
 	ctx, _ := setupKeeperForTest(c)
 	config := cosmos.GetConfig()
 	config.SetBech32PrefixForAccount("smaya", "smayapub")
-	names, err := getPreRegisterMAYANames(ctx, 100)
+	names, err := getPreRegisterMAYANames(ctx, 100, GetCurrentVersion())
 	c.Assert(err, IsNil)
 	c.Check(names, HasLen, 1, Commentf("%d", len(names)))
 }

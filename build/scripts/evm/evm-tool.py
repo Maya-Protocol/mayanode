@@ -28,7 +28,9 @@ class EVMSetupTool:
 
     default_gas = 65000
     gas_per_byte = 68
-    zero_address = Web3.toChecksumAddress("0x0000000000000000000000000000000000000000")
+    zero_address = Web3.to_checksum_address(
+        "0x0000000000000000000000000000000000000000"
+    )
     headers = {"content-type": "application/json", "cache-control": "no-cache"}
     admin_key = "56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027"
     password = ""
@@ -51,7 +53,7 @@ class EVMSetupTool:
             admin_key = self.arb_admin_key
 
         # get admin account address
-        self.account = self.web3.eth.account.privateKeyToAccount(admin_key)
+        self.account = self.web3.eth.account.from_key(admin_key)
         self.addr = self.account.address
 
         # import admin key (assume loaded if running hardhat)
@@ -70,7 +72,7 @@ class EVMSetupTool:
                 self.chain != "AVAX" and self.chain != "ARB"
             ):  # geth creates a random first account so skip it
                 coinbase_addr = self.web3.geth.personal.list_accounts()[0]
-                if self.web3.eth.getBalance(self.addr) == 0:
+                if self.web3.eth.get_balance(self.addr) == 0:
                     self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
                 # Setup Arb accounts from ETH
                 if self.chain == "ETH":
@@ -97,12 +99,12 @@ class EVMSetupTool:
                     # l1 traffic for arb
                     # self.fund_account(coinbase_addr, "0x058E6C774025ade66153C65672219191c72c7095", int(1000e18))  # 1k ETH for user 1
             else:
-                balance = self.web3.eth.getBalance(self.addr)
+                balance = self.web3.eth.get_balance(self.addr)
                 print(f"{self.addr} balance: {balance}")
 
         # unlock default account (assume unlocked if running hardhat)
         if self.web3.net.version != "31337":
-            self.web3.eth.defaultAccount = self.addr
+            self.web3.eth.default_account = self.addr
             if self.chain != "ARB":
                 self.web3.geth.personal.unlock_account(self.addr, self.password)
 
@@ -119,15 +121,15 @@ class EVMSetupTool:
     def fund_account(self, from_address, to_address, amount):
         print(f"funding account: {to_address} {amount}")
         tx: TxParams = {
-            "from": Web3.toChecksumAddress(from_address),
-            "to": Web3.toChecksumAddress(to_address),
+            "from": Web3.to_checksum_address(from_address),
+            "to": Web3.to_checksum_address(to_address),
             "value": amount,
             "gas": self.calculate_gas(""),
         }
 
         # wait for the transaction to be mined
         tx_hash = self.web3.geth.personal.send_transaction(tx, self.password)
-        self.web3.eth.waitForTransactionReceipt(tx_hash)
+        self.web3.eth.wait_for_transaction_receipt(tx_hash)
 
     def calculate_gas(self, msg) -> Wei:
         return Wei(self.default_gas + self.gas_per_byte * len(msg))
@@ -136,9 +138,9 @@ class EVMSetupTool:
         if self.chain == "ARB":
             self.bridge_arb_funds()
             # Check for brdiged funds
-            balance = self.web3.eth.getBalance(self.addr)
+            balance = self.web3.eth.get_balance(self.addr)
             while balance == 0:
-                balance = self.web3.eth.getBalance(self.addr)
+                balance = self.web3.eth.get_balance(self.addr)
                 print(f"Waiting bridge funds to be available in arb: {balance}")
                 time.sleep(20)
         if self.chain != "ARB":
@@ -148,7 +150,7 @@ class EVMSetupTool:
     def deploy_token(self):
         print("deploying token contract...")
         tx_hash = self.token_contract().constructor().transact()
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Token Contract Address: {receipt.contractAddress}")
 
     def deploy_router(self):
@@ -158,69 +160,70 @@ class EVMSetupTool:
             tx_hash = router.constructor(*args).transact()
         else:
             tx_hash = self.send_router_tx_arb(router)
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Router Contract Address: {receipt.contractAddress}")
 
     def bridge_arb_funds(self):
         # Set up the transaction
-        from_address_with_checksum = Web3.toChecksumAddress(
+        from_address_with_checksum = Web3.to_checksum_address(
             "0x3f1Eae7D46d88F08fc2F8ed27FCb2AB183EB2d0E"
         )
-        to_address_with_checksum = Web3.toChecksumAddress(
+        to_address_with_checksum = Web3.to_checksum_address(
             "0xa5d8d368c4fc06d71724d91561d6f2a880fd4fd9"
         )
         tx = {
-            "nonce": self.w3eth.eth.getTransactionCount(from_address_with_checksum),
+            "nonce": self.w3eth.eth.get_transaction_count(from_address_with_checksum),
             "to": to_address_with_checksum,
-            "value": self.w3eth.toWei(100000, "ether"),
+            "value": self.w3eth.to_wei(100000, "ether"),
             "gas": 2000000,
-            "gasPrice": self.w3eth.toWei("50", "gwei"),
+            "gasPrice": self.w3eth.to_wei("50", "gwei"),
             "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
             "chainId": 1337,
         }
 
         tx_2 = {
-            "nonce": self.w3eth.eth.getTransactionCount(from_address_with_checksum) + 1,
+            "nonce": self.w3eth.eth.get_transaction_count(from_address_with_checksum)
+            + 1,
             "to": to_address_with_checksum,
-            "value": self.w3eth.toWei(1000, "ether"),
+            "value": self.w3eth.to_wei(1000, "ether"),
             "gas": 2000000,
-            "gasPrice": self.w3eth.toWei("50", "gwei"),
+            "gasPrice": self.w3eth.to_wei("50", "gwei"),
             "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
             "chainId": 1337,
         }
 
         # Sign and send the transactions
-        signed_tx = self.w3eth.eth.account.signTransaction(tx, self.arb_admin_key)
-        tx_hash = self.w3eth.eth.sendRawTransaction(signed_tx.rawTransaction)
+        signed_tx = self.w3eth.eth.account.sign_transaction(tx, self.arb_admin_key)
+        tx_hash = self.w3eth.eth.send_raw_transaction(signed_tx.rawTransaction)
 
-        signed_tx_2 = self.w3eth.eth.account.signTransaction(tx_2, self.arb_admin_key)
-        tx_hash_2 = self.w3eth.eth.sendRawTransaction(signed_tx_2.rawTransaction)
+        signed_tx_2 = self.w3eth.eth.account.sign_transaction(tx_2, self.arb_admin_key)
+        tx_hash_2 = self.w3eth.eth.send_raw_transaction(signed_tx_2.rawTransaction)
 
         # Get the transaction hash
-        print("Bridge first hash:", self.w3eth.toHex(tx_hash))
-        print("Bridge second hash:", self.w3eth.toHex(tx_hash_2))
+        print("Bridge first hash:", self.w3eth.to_hex(tx_hash))
+        print("Bridge second hash:", self.w3eth.to_hex(tx_hash_2))
 
         # Wait for balance in arb to change
-        balance = self.web3.eth.getBalance(self.addr)
+        balance = self.web3.eth.get_balance(self.addr)
         while balance == 0:
-            balance = self.web3.eth.getBalance(self.addr)
+            balance = self.web3.eth.get_balance(self.addr)
             print(f"Waiting bridge funds to be available in arb: {balance}")
             time.sleep(20)
 
     def send_router_tx_arb(self, router):
-        nonce = self.web3.eth.getTransactionCount(self.addr)
-        transaction = router.constructor().buildTransaction(
+        nonce = self.web3.eth.get_transaction_count(self.addr)
+        transaction = router.constructor().build_transaction(
             {
                 "chainId": 412346,
                 "gas": 2000000,
-                "gasPrice": self.web3.toWei("50", "gwei"),
+                "gasPrice": self.web3.to_wei("50", "gwei"),
                 "nonce": nonce,
             }
         )
-        signed_txn = self.web3.eth.account.signTransaction(
+        signed_txn = self.web3.eth.account.sign_transaction(
             transaction, self.arb_admin_key
         )
-        return self.web3.eth.sendRawTransaction(signed_txn.rawTransaction)
+        return self.web3.eth.send_raw_transaction(signed_txn.rawTransaction)
 
     # --------------------------------- helpers ---------------------------------
 
@@ -257,7 +260,7 @@ class EVMSetupTool:
         data = requests.get("http://localhost:1317/thorchain/inbound_addresses").json()
         for vault in data:
             if vault["chain"] == self.chain:
-                return Web3.toChecksumAddress(vault["address"])
+                return Web3.to_checksum_address(vault["address"])
 
         raise ValueError(f"could not find {self.chain} vault")
 
@@ -266,7 +269,7 @@ class EVMSetupTool:
         data = requests.get("http://localhost:1317/thorchain/inbound_addresses").json()
         for vault in data:
             if vault["chain"] == self.chain:
-                return Web3.toChecksumAddress(vault["router"])
+                return Web3.to_checksum_address(vault["router"])
 
         raise ValueError(f"could not find {self.chain} router")
 
@@ -276,8 +279,12 @@ class EVMSetupTool:
         if args.token_address is None:
             raise ValueError("token-address is required")
 
-        token = self.token_contract(address=Web3.toChecksumAddress(args.token_address))
-        balance = token.functions.balanceOf(Web3.toChecksumAddress(args.address)).call()
+        token = self.token_contract(
+            address=Web3.to_checksum_address(args.token_address)
+        )
+        balance = token.functions.balanceOf(
+            Web3.to_checksum_address(args.address)
+        ).call()
         print(f"Token Balance: {balance}")
 
     def swap_in(self, args):
@@ -294,37 +301,39 @@ class EVMSetupTool:
         agg = self.web3.eth.contract(address=args.agg_address, abi=abi)
 
         # approve spending
-        token = self.token_contract(address=Web3.toChecksumAddress(args.token_address))
+        token = self.token_contract(
+            address=Web3.to_checksum_address(args.token_address)
+        )
         approve_tx_hash = token.functions.approve(
             agg.functions.tokenTransferProxy().call(), args.amount
         ).transact()
-        approve_receipt = self.web3.eth.waitForTransactionReceipt(approve_tx_hash)
+        approve_receipt = self.web3.eth.wait_for_transaction_receipt(approve_tx_hash)
         print(f"Approve Spending Receipt: {approve_receipt}")
 
         # swap in
         tx_hash = agg.functions.swapIn(
-            Web3.toChecksumAddress(self.get_router_addr()),
-            Web3.toChecksumAddress(self.get_vault_addr()),
+            Web3.to_checksum_address(self.get_router_addr()),
+            Web3.to_checksum_address(self.get_vault_addr()),
             f"SWAP:THOR.RUNE:{args.thor_address}",
-            Web3.toChecksumAddress(args.token_address),
+            Web3.to_checksum_address(args.token_address),
             args.amount,
             0,
             9999999999,
         ).transact()
 
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Swap-In Receipt: {receipt}")
 
     def deposit(self, args):
         router, _ = self.router_contract(address=self.get_router_addr())
         memo = args.memo or f"ADD:{self.gas_asset()}:{args.thor_address}"
         tx_hash = router.functions.deposit(
-            Web3.toChecksumAddress(self.get_vault_addr()),
+            Web3.to_checksum_address(self.get_vault_addr()),
             self.zero_address,
             0,
             memo,
         ).transact({"value": Wei(args.amount)})
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Deposit Receipt: {receipt}")
 
     def deposit_token(self, args):
@@ -334,12 +343,14 @@ class EVMSetupTool:
             raise ValueError("thor-address is required")
 
         router, _ = self.router_contract(address=self.get_router_addr())
-        token = self.token_contract(address=Web3.toChecksumAddress(args.token_address))
+        token = self.token_contract(
+            address=Web3.to_checksum_address(args.token_address)
+        )
 
         tx_hash = token.functions.approve(
             self.get_router_addr(), args.amount
         ).transact()
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Approve Receipt: {receipt}")
 
         memo = (
@@ -348,11 +359,11 @@ class EVMSetupTool:
         )
         tx_hash = router.functions.deposit(
             self.get_vault_addr(),
-            Web3.toChecksumAddress(args.token_address),
+            Web3.to_checksum_address(args.token_address),
             args.amount,
             memo,
         ).transact()
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Deposit Receipt: {receipt}")
 
     def vault_allowance(self, args):
@@ -362,7 +373,7 @@ class EVMSetupTool:
         router, _ = self.router_contract(address=self.get_router_addr())
         result = router.functions.vaultAllowance(
             self.get_vault_addr(),
-            Web3.toChecksumAddress(args.token_address),
+            Web3.to_checksum_address(args.token_address),
         ).call()
         print(f"Vault Allowance Result: {result}")
 

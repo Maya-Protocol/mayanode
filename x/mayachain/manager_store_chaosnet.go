@@ -11,7 +11,7 @@ import (
 
 func importPreRegistrationMAYANames(ctx cosmos.Context, mgr Manager) error {
 	oneYear := fetchConfigInt64(ctx, mgr, constants.BlocksPerYear)
-	names, err := getPreRegisterMAYANames(ctx, ctx.BlockHeight()+oneYear)
+	names, err := getPreRegisterMAYANames(ctx, ctx.BlockHeight()+oneYear, mgr.GetVersion())
 	if err != nil {
 		return err
 	}
@@ -323,7 +323,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 	var address common.Address
 	for _, sender := range lps {
-		address, err = common.NewAddress(sender.MayaAddress)
+		address, err = common.NewAddress(sender.MayaAddress, mgr.GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "error", err)
 			continue
@@ -351,7 +351,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 		if lp.AssetAddress.IsEmpty() {
 			var thorAdd common.Address
-			thorAdd, err = common.NewAddress(sender.ThorAddress)
+			thorAdd, err = common.NewAddress(sender.ThorAddress, mgr.GetVersion())
 			if err != nil {
 				ctx.Logger().Error("fail to parse address", "address", sender.MayaAddress, "error", err)
 				continue
@@ -381,7 +381,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	// Remove duplicated THOR address LP position
 	// https://mayanode.mayachain.info/mayachain/liquidity_auction_tier/thor.rune/maya1dy6c9tmu7qgpd6cw2unumew3sknduwx7s0myr6?height=488436
 	// https://mayanode.mayachain.info/mayachain/liquidity_auction_tier/thor.rune/maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e?height=488436
-	add1, err := common.NewAddress("maya1dy6c9tmu7qgpd6cw2unumew3sknduwx7s0myr6")
+	add1, err := common.NewAddress("maya1dy6c9tmu7qgpd6cw2unumew3sknduwx7s0myr6", mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to parse address", "error", err)
 		return
@@ -393,7 +393,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 
-	add2, err := common.NewAddress("maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e")
+	add2, err := common.NewAddress("maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e", mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to parse address", "error", err)
 		return
@@ -760,7 +760,7 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	// 8. Increase by 38089_5898484080 the LP UNITS on Asgard Pool for RUNE
 	// 9. Move 3210_34000000 Asset from Pending_Asset in Asgard Pool for RUNE to Balance_Asset in Asgard Pool for RUNE
 	// 10. Emit Add Liquidity Event
-	addr1, err := common.NewAddress("maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e")
+	addr1, err := common.NewAddress("maya1yf0sglxse7jkq0laddtve2fskkrv6vzclu3u6e", mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to parse address", "error", err)
 		return
@@ -816,7 +816,7 @@ func migrateStoreV104(ctx cosmos.Context, mgr *Mgrs) {
 	// 6. Increase in 4050_84304660322 CACAO the balance_cacao of Asgard Pool for RUNE (twice as much on purpose, to account for asset side, will be arbed away)
 	// 7. Increase by 2025_4215233016 the LP UNITS on Asgard Pool for RUNE
 	// 8. Emit Add Liquidity Event
-	addr2, err := common.NewAddress("maya1jwq4zu4v3tfktwemwh2lwwnlu3nvvrhuhs6k0h")
+	addr2, err := common.NewAddress("maya1jwq4zu4v3tfktwemwh2lwwnlu3nvvrhuhs6k0h", mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to parse address", "error", err)
 		return

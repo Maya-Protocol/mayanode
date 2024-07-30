@@ -3,26 +3,29 @@ package chainclients
 import (
 	"time"
 
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/evm"
+
 	"github.com/rs/zerolog/log"
 	"gitlab.com/thorchain/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/evm"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoincash"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/litecoin"
-	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
-	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
 )
 
 // LoadChains returns chain clients from chain configuration
@@ -64,6 +67,8 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			return litecoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.THORChain:
 			return thorchain.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
+		case common.XRDChain:
+			return radix.NewClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator)
 		default:
 			log.Fatal().Msgf("chain %s is not supported", chain.ChainID)
 			return nil, nil

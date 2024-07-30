@@ -95,6 +95,15 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "BTC/BTC")
 
+	// radix test
+	asset, err = NewAsset("xrd.xrd")
+	c.Assert(err, IsNil)
+	c.Check(asset.Chain.Equals(XRDChain), Equals, true)
+	c.Check(asset.Equals(XRDAsset), Equals, true)
+	c.Check(asset.IsBase(), Equals, false)
+	c.Check(asset.IsEmpty(), Equals, false)
+	c.Check(asset.String(), Equals, "XRD.XRD")
+
 	// test shorts
 	asset, err = NewAssetWithShortCodes(semver.MustParse("1.110.0"), "b")
 	c.Assert(err, IsNil)

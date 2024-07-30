@@ -46,7 +46,7 @@ func (s *RouterUpgradeControllerTestSuite) TestUpgradeProcess(c *C) {
 		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNodes[i]), IsNil)
 	}
-	oldContractAddr, err := common.NewAddress(ethOldRouter)
+	oldContractAddr, err := common.NewAddress(ethOldRouter, mgr.GetVersion())
 	c.Assert(err, IsNil)
 	oldChainContract := ChainContract{
 		Chain:  common.ETHChain,

@@ -80,7 +80,7 @@ func quoteParseAddress(ctx cosmos.Context, mgr *Mgrs, addrString string, chain c
 	}
 
 	// attempt to parse a raw address
-	addr, err := common.NewAddress(addrString)
+	addr, err := common.NewAddress(addrString, mgr.GetVersion())
 	if err == nil {
 		return addr, nil
 	}
@@ -971,7 +971,7 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	asset = asset.GetSyntheticAsset() // always use the vault asset
 
 	// parse address
-	address, err := common.NewAddress(params[addressParam][0])
+	address, err := common.NewAddress(params[addressParam][0], mgr.GetVersion())
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad address: %w", err))
 	}

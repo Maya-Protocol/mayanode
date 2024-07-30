@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/exp/slices"
+
 	"github.com/cenkalti/backoff"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
@@ -238,8 +240,9 @@ func (o *Observer) processTxIns() {
 					o.logger.Debug().Msg("skipping due to filtered")
 					continue
 				}
-				// at the moment BNB chain has very short block time , so allow multiple BNB block to bundle together , but not BTC
-				if (!in.Chain.Equals(common.ARBChain) || !in.Chain.Equals(common.KUJIChain) || !in.Chain.Equals(common.BNBChain)) && len(in.TxArray) > 0 && len(txIn.TxArray) > 0 {
+
+				// If possible bundle the transactions from multiple blocks in a single TxIn
+				if (!slices.Contains(common.ChainsThatCanBundleMultipleBlocks(), in.Chain)) && len(in.TxArray) > 0 && len(txIn.TxArray) > 0 {
 					if in.TxArray[0].BlockHeight != txIn.TxArray[0].BlockHeight {
 						continue
 					}
@@ -578,13 +581,17 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 			o.errCounter.WithLabelValues("fail_to_parse_tx_hash", blockHeight).Inc()
 			return nil, fmt.Errorf("fail to parse tx hash, %s is invalid: %w", item.Tx, err)
 		}
-		sender, err := common.NewAddress(item.Sender)
+		version, err := o.mayachainBridge.GetMayachainVersion()
+		if err != nil {
+			o.logger.Error().Err(err).Msgf("fail to get version: err:%s", err)
+		}
+		sender, err := common.NewAddress(item.Sender, version)
 		if err != nil {
 			o.errCounter.WithLabelValues("fail_to_parse_sender", item.Sender).Inc()
 			return nil, fmt.Errorf("fail to parse sender,%s is invalid sender address: %w", item.Sender, err)
 		}
 
-		to, err := common.NewAddress(item.To)
+		to, err := common.NewAddress(item.To, version)
 		if err != nil {
 			o.errCounter.WithLabelValues("fail_to_parse_sender", item.Sender).Inc()
 			return nil, fmt.Errorf("fail to parse sender,%s is invalid sender address: %w", item.Sender, err)

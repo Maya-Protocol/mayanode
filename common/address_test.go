@@ -14,7 +14,7 @@ var _ = Suite(&AddressSuite{})
 
 func (s *AddressSuite) TestAddress(c *C) {
 	// bnb tests
-	addr, err := NewAddress("bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	addr, err := NewAddress("bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsEmpty(), Equals, false)
 	c.Check(addr.Equals(Address("bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")), Equals, true)
@@ -28,10 +28,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BNBChain), Equals, MainNet)
 
-	addr, err = NewAddress("tbnb12ymaslcrhnkj0tvmecyuejdvk25k2nnurqjvyp")
+	addr, err = NewAddress("tbnb12ymaslcrhnkj0tvmecyuejdvk25k2nnurqjvyp", LatestVersion)
 	c.Check(addr.IsChain(BNBChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)
@@ -41,24 +42,25 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BNBChain), Equals, TestNet)
 
 	// random
 	c.Check(err, IsNil)
-	_, err = NewAddress("1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	_, err = NewAddress("1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6", LatestVersion)
 	c.Check(err, NotNil)
-	_, err = NewAddress("bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6X")
+	_, err = NewAddress("bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6X", LatestVersion)
 	c.Check(err, NotNil)
-	_, err = NewAddress("bogus")
+	_, err = NewAddress("bogus", LatestVersion)
 	c.Check(err, NotNil)
 	c.Check(Address("").IsEmpty(), Equals, true)
 	c.Check(NoAddress.Equals(Address("")), Equals, true)
-	_, err = NewAddress("")
+	_, err = NewAddress("", LatestVersion)
 	c.Assert(err, IsNil)
 
 	// maya tests
-	addr, err = NewAddress("maya1kljxxccrheghavaw97u78le6yy3sdj7h6jylf9")
+	addr, err = NewAddress("maya1kljxxccrheghavaw97u78le6yy3sdj7h6jylf9", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, false)
@@ -68,9 +70,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, MainNet)
-	addr, err = NewAddress("tmaya1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auytle0w")
+	addr, err = NewAddress("tmaya1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auytle0w", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, false)
@@ -80,11 +83,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BASEChain), Equals, TestNet)
 
 	// thor tests
-	addr, err = NewAddress("thor1kljxxccrheghavaw97u78le6yy3sdj7h696nl4")
+	addr, err = NewAddress("thor1kljxxccrheghavaw97u78le6yy3sdj7h696nl4", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, false)
@@ -95,9 +99,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), THORChain), Equals, MainNet)
-	addr, err = NewAddress("tthor1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auf9mv4h")
+	addr, err = NewAddress("tthor1x6m28lezv00ugcahqv5w2eagrm9396j2gf6zjpd4auf9mv4h", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, false)
@@ -108,11 +113,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), THORChain), Equals, TestNet)
 
 	// eth tests
-	addr, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635a")
+	addr, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635a", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(BNBChain, semver.Version{}), Equals, false)
@@ -124,18 +130,19 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	// wrong length
-	_, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635aaaaaaaaa")
+	_, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab635aaaaaaaaa", LatestVersion)
 	c.Check(err, NotNil)
 
 	// good length but not valid hex string
-	_, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab63zz")
+	_, err = NewAddress("0x90f2b1ae50e6018230e90a33f98c7844a0ab63zz", LatestVersion)
 	c.Check(err, NotNil)
 
 	// btc tests
 	// mainnet p2pkh
-	addr, err = NewAddress("1MirQ9bwyQcGVJPwKUgapu5ouK2E2Ey4gX")
+	addr, err = NewAddress("1MirQ9bwyQcGVJPwKUgapu5ouK2E2Ey4gX", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -146,11 +153,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// tesnet p2pkh
-	addr, err = NewAddress("mrX9vMRYLfVy1BnZbc5gZjuyaqH3ZW2ZHz")
+	addr, err = NewAddress("mrX9vMRYLfVy1BnZbc5gZjuyaqH3ZW2ZHz", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, true)
@@ -161,11 +169,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
 	// mainnet p2pkh
-	addr, err = NewAddress("12MzCDwodF9G1e7jfwLXfR164RNtx4BRVG")
+	addr, err = NewAddress("12MzCDwodF9G1e7jfwLXfR164RNtx4BRVG", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -176,11 +185,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2sh
-	addr, err = NewAddress("3QJmV3qfvL9SuYo34YihAf3sRCW3qSinyC")
+	addr, err = NewAddress("3QJmV3qfvL9SuYo34YihAf3sRCW3qSinyC", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -190,11 +200,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2sh 2
-	addr, err = NewAddress("3NukJ6fYZJ5Kk8bPjycAnruZkE5Q7UW7i8")
+	addr, err = NewAddress("3NukJ6fYZJ5Kk8bPjycAnruZkE5Q7UW7i8", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -204,11 +215,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// testnet p2sh
-	addr, err = NewAddress("2NBFNJTktNa7GZusGbDbGKRZTxdK9VVez3n")
+	addr, err = NewAddress("2NBFNJTktNa7GZusGbDbGKRZTxdK9VVez3n", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -218,11 +230,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
 	// mainnet p2pk compressed (0x02)
-	addr, err = NewAddress("02192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4")
+	addr, err = NewAddress("02192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -232,11 +245,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2pk compressed (0x03)
-	addr, err = NewAddress("03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65")
+	addr, err = NewAddress("03b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -246,12 +260,13 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2pk uncompressed (0x04)
-	addr, err = NewAddress("0411db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cb2" +
-		"e0eaddfb84ccf9744464f82e160bfa9b8b64f9d4c03f999b8643f656b412a3")
+	addr, err = NewAddress("0411db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cb2"+
+		"e0eaddfb84ccf9744464f82e160bfa9b8b64f9d4c03f999b8643f656b412a3", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -261,12 +276,13 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2pk hybrid (0x06)
-	addr, err = NewAddress("06192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4" +
-		"0d45264838c0bd96852662ce6a847b197376830160c6d2eb5e6a4c44d33f453e")
+	addr, err = NewAddress("06192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4"+
+		"0d45264838c0bd96852662ce6a847b197376830160c6d2eb5e6a4c44d33f453e", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -276,12 +292,13 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// mainnet p2pk hybrid (0x07)
-	addr, err = NewAddress("07b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65" +
-		"37a576782eba668a7ef8bd3b3cfb1edb7117ab65129b8a2e681f3c1e0908ef7b")
+	addr, err = NewAddress("07b0bd634234abbb1ba1e986e884185c61cf43e001f9137f23c2c409273eb16e65"+
+		"37a576782eba668a7ef8bd3b3cfb1edb7117ab65129b8a2e681f3c1e0908ef7b", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -291,11 +308,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// testnet p2pk compressed (0x02)
-	addr, err = NewAddress("02192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4")
+	addr, err = NewAddress("02192d74d0cb94344c9569c2e77901573d8d7903c3ebec3a957724895dca52c6b4", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
@@ -305,11 +323,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// segwithmainnet p2wpkh v0
-	addr, err = NewAddress("BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4")
+	addr, err = NewAddress("BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -320,11 +339,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// segwithmainnet p2wsh v0
-	addr, err = NewAddress("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3")
+	addr, err = NewAddress("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -335,11 +355,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// segwithtestnet p2wpkh v0
-	addr, err = NewAddress("tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx")
+	addr, err = NewAddress("tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -350,11 +371,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
 	// segwithtestnet p2wsh witness v0
-	addr, err = NewAddress("tb1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesrxh6hy")
+	addr, err = NewAddress("tb1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesrxh6hy", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -365,11 +387,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, TestNet)
 
 	// segwithmainnet witness v1
-	addr, err = NewAddress("bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx")
+	addr, err = NewAddress("bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -380,11 +403,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// segwithmainnet p2tr v1
-	// addr, err = NewAddress("bc1ppgj0l0jng3s2t54h5tckjxjdv4zkzpcwfdd4u7vhp63dgml96hds9eyvn6")
+	// addr, err = NewAddress("bc1ppgj0l0jng3s2t54h5tckjxjdv4zkzpcwfdd4u7vhp63dgml96hds9eyvn6", LatestVersion)
 	// TODO: Change to IsNil after hard fork (together with go.mod btcutil hard fork TODO), and uncomment the below.
 	// c.Check(err, NotNil)
 	// c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)
@@ -396,11 +420,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	// c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	// c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	// c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	// c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	// c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	// c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
 
 	// segwithmainnet witness v16
-	addr, err = NewAddress("BC1SW50QA3JX3S")
+	addr, err = NewAddress("BC1SW50QA3JX3S", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -411,9 +436,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MainNet)
-	addr, err = NewAddress("bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh")
+	addr, err = NewAddress("bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -424,11 +450,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BTCChain), Equals, MockNet)
 
 	// segwithinvalid hrp bech32 succeed but IsChain fails
-	addr, err = NewAddress("tc1qw508d6qejxtdg4y5r3zarvary0c5xw7kg3g4ty")
+	addr, err = NewAddress("tc1qw508d6qejxtdg4y5r3zarvary0c5xw7kg3g4ty", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -439,11 +466,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 
 	// bch tests
 	// testnet bech32 address
-	addr, err = NewAddress("qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8")
+	addr, err = NewAddress("qq0y8fmkq48rt3z5dlkv87ged93ranf2ggkuz9gfl8", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(BTCChain, semver.Version{}), Equals, false)
@@ -454,11 +482,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), BCHChain), Equals, TestNet)
 
 	// doge tests
-	addr, err = NewAddress("DJbKker23xfz3ufxAbqUuQwp1EBibGJJHu")
+	addr, err = NewAddress("DJbKker23xfz3ufxAbqUuQwp1EBibGJJHu", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -469,10 +498,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, MainNet)
 
-	addr, err = NewAddress("nfWiQeddE4zsYsDuYhvpgVC7y4gjr5RyqK")
+	addr, err = NewAddress("nfWiQeddE4zsYsDuYhvpgVC7y4gjr5RyqK", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -483,10 +513,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, TestNet)
 
-	addr, err = NewAddress("mtyBWSzMZaCxJ1xy9apJBZzXz648BZrpJg")
+	addr, err = NewAddress("mtyBWSzMZaCxJ1xy9apJBZzXz648BZrpJg", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, true)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, true)
@@ -497,10 +528,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(BASEChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DOGEChain), Equals, MockNet)
 
-	addr, err = NewAddress("XnaAwMFdebTu1W51q59zf2dzAT3MQRoWSB")
+	addr, err = NewAddress("XnaAwMFdebTu1W51q59zf2dzAT3MQRoWSB", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -510,10 +542,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DASHChain), Equals, MainNet)
 
-	addr, err = NewAddress("yYCmxJL5697yMEzZPvUPh44LSjXitgWyBc")
+	addr, err = NewAddress("yYCmxJL5697yMEzZPvUPh44LSjXitgWyBc", LatestVersion)
 	c.Check(err, IsNil)
 	c.Check(addr.IsChain(BCHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(LTCChain, semver.Version{}), Equals, false)
@@ -523,11 +556,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.Version{}), Equals, true)
+	c.Check(addr.IsChain(XRDChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), DASHChain), Equals, TestNet)
 
 	// kuji tests
-	addr, err = NewAddress("kujira1jq7n8p38p33cazfd5dqrlq2s580fd9cy5m4j3y")
+	addr, err = NewAddress("kujira1jq7n8p38p33cazfd5dqrlq2s580fd9cy5m4j3y", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.IsChain(THORChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.IsChain(BASEChain, semver.MustParse("999.0.0")), Equals, false)
@@ -538,5 +572,23 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(LTCChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.IsChain(DASHChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.IsChain(DOGEChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.MustParse("999.0.0")), Equals, false)
 	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, true)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), KUJIChain), Equals, CurrentChainNetwork)
+
+	// radix tests
+	addr, err = NewAddress("account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj", LatestVersion)
+	c.Assert(err, IsNil)
+	c.Check(addr.IsChain(THORChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(BASEChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(BNBChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(ETHChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(BTCChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(BCHChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(LTCChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(DASHChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(DOGEChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
+	c.Check(addr.IsChain(XRDChain, semver.MustParse("999.0.0")), Equals, true)
+	c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), XRDChain), Equals, MainNet)
 }

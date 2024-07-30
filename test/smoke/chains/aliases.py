@@ -112,6 +112,15 @@ aliases_maya = {
     "BOND": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
 }
 
+aliases_xrd = {
+    "MASTER": "account_loc16xdw5jm4l70r37p8fzk29777e52e99dh5dk443ygwpg2ql3h7um770",
+    "CONTRIB": "account_loc168u46dsk3ae4v8s3uvccwyxsu90zc6ewmhp7rd0k7hs32xavsjkf49",
+    "USER-1": "account_loc1693rhqss8thtsv5jlsta5mkxl2l27qqnrc6dp699a84vcd2cjlc7c5",
+    "PROVIDER-1": "account_loc169h7jctav80kpm4h9sw7n9egh80admp44ctqfm0d0u9sj3hvu9xqvu",
+    "PROVIDER-2": "account_loc168wpt8m8s9h200d4cs7gtge5akr6exyzwylxng9v0jwaj8hc0cux2g",
+    "VAULT": ""
+}
+
 
 def get_aliases():
     return aliases_btc.keys()
@@ -132,6 +141,8 @@ def get_address_prefix(chain):
         return "tmaya"
     if chain == "THOR":
         return "tthor"
+    if chain == "XRD":
+      return "account_"
     raise Exception(f"Address prefix not found, chain not supported ({chain})")
 
 
@@ -162,6 +173,8 @@ def get_alias_address(chain, alias):
         return aliases_maya[alias]
     if chain == "THOR":
         return aliases_thor[alias]
+    if chain == "XRD":
+        return aliases_xrd[alias]
     raise Exception(f"Address for alias not found, chain not supported ({chain})")
 
 
@@ -190,6 +203,8 @@ def get_alias(chain, addr):
         aliases = aliases_maya
     if chain == "THOR":
         aliases = aliases_thor
+    if chain == "XRD":
+        aliases = aliases_xrd
     for name, alias_addr in aliases.items():
         if alias_addr == addr:
             return name

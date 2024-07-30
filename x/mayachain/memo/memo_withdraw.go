@@ -3,6 +3,8 @@ package mayachain
 import (
 	"fmt"
 
+	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
@@ -29,12 +31,11 @@ func NewWithdrawLiquidityMemo(asset common.Asset, amt cosmos.Uint, withdrawalAss
 	}
 }
 
-func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (WithdrawLiquidityMemo, error) {
+func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string, version semver.Version) (WithdrawLiquidityMemo, error) {
 	var err error
 	if len(parts) < 2 {
 		return WithdrawLiquidityMemo{}, fmt.Errorf("not enough parameters")
 	}
-	version := keeper.GetVersion()
 	withdrawalBasisPts := cosmos.ZeroUint()
 	withdrawalAsset := common.EmptyAsset
 	pairAddress := common.NoAddress
@@ -55,7 +56,7 @@ func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset 
 	}
 	if len(parts) > 4 {
 		if keeper == nil {
-			pairAddress, err = common.NewAddress(parts[4])
+			pairAddress, err = common.NewAddress(parts[4], semver.MustParse("0.1.0"))
 			if err != nil {
 				return WithdrawLiquidityMemo{}, err
 			}

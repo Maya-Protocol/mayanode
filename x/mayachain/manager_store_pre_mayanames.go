@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -13,7 +15,7 @@ type PreRegisterMAYAName struct {
 	Address string
 }
 
-func getPreRegisterMAYANames(ctx cosmos.Context, blockheight int64) ([]MAYAName, error) {
+func getPreRegisterMAYANames(ctx cosmos.Context, blockheight int64, version semver.Version) ([]MAYAName, error) {
 	var register []PreRegisterMAYAName
 	if err := json.Unmarshal(preregisterMAYANames, &register); err != nil {
 		return nil, fmt.Errorf("fail to load preregistation mayaname list,err: %w", err)
@@ -21,7 +23,7 @@ func getPreRegisterMAYANames(ctx cosmos.Context, blockheight int64) ([]MAYAName,
 
 	names := make([]MAYAName, 0)
 	for _, reg := range register {
-		addr, err := common.NewAddress(reg.Address)
+		addr, err := common.NewAddress(reg.Address, version)
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "address", reg.Address, "error", err)
 			continue

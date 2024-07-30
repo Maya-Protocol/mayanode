@@ -143,7 +143,7 @@ func (s *WithdrawSuiteV108) SetUpSuite(c *C) {
 // TestValidateWithdraw is to test validateWithdraw function
 func (s WithdrawSuiteV108) TestValidateWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress, err := common.NewAddress("bnb1g0xakzh03tpa54khxyvheeu92hwzypkdce77rm")
+	runeAddress, err := common.NewAddress("bnb1g0xakzh03tpa54khxyvheeu92hwzypkdce77rm", GetCurrentVersion())
 	if err != nil {
 		c.Error("fail to create new BNB Address")
 	}

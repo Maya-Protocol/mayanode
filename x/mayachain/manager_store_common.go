@@ -58,7 +58,7 @@ func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefun
 			ctx.Logger().Error("fail to parse hash", "hash", item.inboundHash, "error", err)
 			continue
 		}
-		addr, err := common.NewAddress(item.toAddr)
+		addr, err := common.NewAddress(item.toAddr, mgr.Keeper().GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "address", item.toAddr, "error", err)
 			continue

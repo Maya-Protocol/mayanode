@@ -69,12 +69,16 @@ func (m SwapMemo) string(short bool) string {
 		assetString = m.Asset.String()
 	}
 
+	// shorten the addresses, if possible
+	destination := m.Destination.AbbreviatedString(common.LatestVersion)
+	affiliateAddress := m.AffiliateAddress.AbbreviatedString(common.LatestVersion)
+
 	args := []string{
 		txType,
 		assetString,
-		m.Destination.String(),
+		destination,
 		slipLimit,
-		m.AffiliateAddress.String(),
+		affiliateAddress,
 		m.AffiliateBasisPoints.String(),
 		m.DexAggregator,
 		m.DexTargetAddress,
@@ -124,18 +128,18 @@ func ParseSwapMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset,
 	if keeper == nil {
 		return ParseSwapMemoV1(ctx, keeper, asset, parts)
 	}
+	version := keeper.GetVersion()
 	switch {
-
-	case keeper.GetVersion().GTE(semver.MustParse("1.110.0")):
-		return ParseSwapMemoV110(ctx, keeper, asset, parts)
-	case keeper.GetVersion().GTE(semver.MustParse("1.92.0")):
+	case version.GTE(semver.MustParse("1.110.0")):
+		return ParseSwapMemoV110(ctx, keeper, version, asset, parts)
+	case version.GTE(semver.MustParse("1.92.0")):
 		return ParseSwapMemoV92(ctx, keeper, asset, parts)
 	default:
 		return ParseSwapMemoV1(ctx, keeper, asset, parts)
 	}
 }
 
-func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (SwapMemo, error) {
+func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, version semver.Version, asset common.Asset, parts []string) (SwapMemo, error) {
 	var err error
 	var order types.OrderType
 	dexAgg := ""
@@ -151,7 +155,7 @@ func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.As
 	if len(parts) > 2 {
 		if len(parts[2]) > 0 {
 			if keeper == nil {
-				destination, err = common.NewAddress(parts[2])
+				destination, err = common.NewAddress(parts[2], version)
 			} else {
 				destination, err = FetchAddress(ctx, keeper, parts[2], asset.Chain)
 			}
@@ -206,7 +210,7 @@ func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.As
 
 	if len(parts) > 5 && len(parts[4]) > 0 && len(parts[5]) > 0 {
 		if keeper == nil {
-			affAddr, err = common.NewAddress(parts[4])
+			affAddr, err = common.NewAddress(parts[4], version)
 		} else {
 			affAddr, err = FetchAddress(ctx, keeper, parts[4], common.BASEChain)
 		}

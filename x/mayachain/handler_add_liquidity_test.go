@@ -716,7 +716,7 @@ func (s *HandlerAddLiquiditySuite) TestAddLiquidityV1(c *C) {
 
 	runeAddress := GetRandomBaseAddress()
 	assetAddress := GetRandomBNBAddress()
-	btcAddress, err := common.NewAddress("bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej")
+	btcAddress, err := common.NewAddress("bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej", GetCurrentVersion())
 	c.Assert(err, IsNil)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(ps))

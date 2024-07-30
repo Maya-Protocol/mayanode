@@ -7,6 +7,8 @@ import (
 
 func GetSupportChains(version semver.Version) common.Chains {
 	switch {
+	case version.GTE(semver.MustParse("1.111.0")):
+		return SUPPORT_CHAINS_V111
 	case version.GTE(semver.MustParse("1.109.0")):
 		return SUPPORT_CHAINS_V109
 	case version.GTE(semver.MustParse("1.107.0")):

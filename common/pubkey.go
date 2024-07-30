@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 
+	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
+
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 
@@ -95,7 +97,7 @@ func (pubKey PubKey) EVMPubkeyToAddress() (Address, error) {
 		return NoAddress, err
 	}
 	str := strings.ToLower(eth.PubkeyToAddress(*pub.ToECDSA()).String())
-	return NewAddress(str)
+	return NewAddress(str, LatestVersion)
 }
 
 // GetAddress will return an address for the given chain
@@ -117,7 +119,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
-		return NewAddress(str)
+		return NewAddress(str, LatestVersion)
 	case BTCChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -136,7 +138,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String())
+		return NewAddress(addr.String(), LatestVersion)
 	case LTCChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -155,7 +157,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String())
+		return NewAddress(addr.String(), LatestVersion)
 	case DASHChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -174,7 +176,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String())
+		return NewAddress(addr.String(), LatestVersion)
 	case DOGEChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -193,7 +195,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String())
+		return NewAddress(addr.String(), LatestVersion)
 	case BCHChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -212,7 +214,37 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String())
+		return NewAddress(addr.String(), LatestVersion)
+	case XRDChain:
+		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
+		if err != nil {
+			return NoAddress, err
+		}
+		var networkId uint8
+		switch chainNetwork {
+		case MainNet, StageNet:
+			networkId = 1
+		case TestNet:
+			networkId = 34
+		case MockNet:
+			networkId = 240
+		}
+		var radixPk ret.PublicKey
+		switch SigningAlgo(pk.Type()) {
+		case SigningAlgoSecp256k1:
+			radixPk = ret.PublicKeySecp256k1{
+				Value: pk.Bytes(),
+			}
+		default:
+			// See chain.GetSigningAlgo
+			return NoAddress, fmt.Errorf("%v key type not supported, only secp256k1 is supported for now", pk.Type())
+		}
+
+		addr, err := ret.DeriveVirtualAccountAddressFromPublicKey(radixPk, networkId)
+		if err != nil {
+			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
+		}
+		return NewAddress(addr.AsStr(), LatestVersion)
 	}
 
 	return NoAddress, nil

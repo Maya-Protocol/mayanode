@@ -1049,7 +1049,7 @@ func (vm *validatorMgrV102) findBadActors(ctx cosmos.Context, minSlashPointsForB
 	for _, na := range nas {
 		isGenesis := false
 		for _, genesis := range GenesisNodes {
-			add, err := common.NewAddress(genesis)
+			add, err := common.NewAddress(genesis, vm.k.GetVersion())
 			if err != nil {
 				return nas, err
 			}
@@ -1132,7 +1132,7 @@ func (vm *validatorMgrV102) findOldActor(ctx cosmos.Context) (NodeAccount, error
 		if n.StatusSince < na.StatusSince {
 			isGenesis := false
 			for _, genesis := range GenesisNodes {
-				add, err := common.NewAddress(genesis)
+				add, err := common.NewAddress(genesis, vm.k.GetVersion())
 				if err != nil {
 					return na, err
 				}
@@ -1171,7 +1171,7 @@ func (vm *validatorMgrV102) findLowBondActor(ctx cosmos.Context) (NodeAccount, e
 		for _, n := range nas {
 			isGenesis := false
 			for _, genesis := range GenesisNodes {
-				add, err := common.NewAddress(genesis)
+				add, err := common.NewAddress(genesis, vm.k.GetVersion())
 				if err != nil {
 					return na, err
 				}
@@ -1290,7 +1290,7 @@ func (vm *validatorMgrV102) findLowVersionValidators(ctx cosmos.Context, maxNode
 			// Genesis Nodes should not be marked
 			isGenesis := false
 			for _, genesis := range GenesisNodes {
-				add, err := common.NewAddress(genesis)
+				add, err := common.NewAddress(genesis, vm.k.GetVersion())
 				if err != nil {
 					return nodeAccs, err
 				}

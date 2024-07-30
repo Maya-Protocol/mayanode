@@ -252,6 +252,93 @@
         "height": null
     },
     {
+      "type": "pending_liquidity",
+      "attributes": [
+        {
+          "pool": "XRD.XRD"
+        },
+        {
+          "type": "add"
+        },
+        {
+          "cacao_address": "PROVIDER-1"
+        },
+        {
+          "cacao_amount": "10000000000000"
+        },
+        {
+          "asset_amount": "0"
+        },
+        {
+          "asset_address": "PROVIDER-1"
+        },
+        {
+          "MAYA_txid": "TODO"
+        }
+      ],
+      "height": null
+    },
+    {
+      "type": "rewards",
+      "attributes": [
+        {
+          "bond_reward": "0"
+        }
+      ],
+      "height": null
+    },
+    {
+      "type": "pool",
+      "attributes": [
+        {
+          "pool": "XRD.XRD"
+        },
+        {
+          "pool_status": "Available"
+        }
+      ],
+      "height": null
+    },
+    {
+      "type": "add_liquidity",
+      "attributes": [
+        {
+          "pool": "XRD.XRD"
+        },
+        {
+          "liquidity_provider_units": "10000000000000"
+        },
+        {
+          "cacao_address": "PROVIDER-1"
+        },
+        {
+          "cacao_amount": "10000000000000"
+        },
+        {
+          "asset_amount": "1000"
+        },
+        {
+          "asset_address": "PROVIDER-1"
+        },
+        {
+          "XRD_txid": "TODO"
+        },
+        {
+          "MAYA_txid": "TODO"
+        }
+      ],
+      "height": null
+    },
+    {
+      "type": "rewards",
+      "attributes": [
+        {
+          "bond_reward": "0"
+        }
+      ],
+      "height": null
+    },
+    {
         "type": "pending_liquidity",
         "attributes": [
             {

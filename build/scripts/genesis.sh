@@ -92,6 +92,7 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       # deploy evm contracts
       deploy_evm_contracts
+      deploy_radix_router
     else
       echo "ETH Contract Address: $CONTRACT"
       set_eth_contract "$CONTRACT"

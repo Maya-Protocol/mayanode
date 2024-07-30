@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
@@ -23,7 +25,7 @@ func ParseSwapMemoV1(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asse
 	if len(parts) > 2 {
 		if len(parts[2]) > 0 {
 			if keeper == nil {
-				destination, err = common.NewAddress(parts[2])
+				destination, err = common.NewAddress(parts[2], semver.MustParse("0.1.0"))
 			} else {
 				destination, err = FetchAddress(ctx, keeper, parts[2], asset.Chain)
 			}
@@ -45,7 +47,7 @@ func ParseSwapMemoV1(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asse
 
 	if len(parts) > 5 && len(parts[4]) > 0 && len(parts[5]) > 0 {
 		if keeper == nil {
-			affAddr, err = common.NewAddress(parts[4])
+			affAddr, err = common.NewAddress(parts[4], semver.MustParse("0.1.0"))
 		} else {
 			affAddr, err = FetchAddress(ctx, keeper, parts[4], common.THORChain)
 		}
@@ -79,7 +81,7 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 	if len(parts) > 2 {
 		if len(parts[2]) > 0 {
 			if keeper == nil {
-				destination, err = common.NewAddress(parts[2])
+				destination, err = common.NewAddress(parts[2], semver.MustParse("1.92.0"))
 			} else {
 				destination, err = FetchAddress(ctx, keeper, parts[2], asset.Chain)
 			}
@@ -101,7 +103,7 @@ func ParseSwapMemoV92(ctx cosmos.Context, keeper keeper.Keeper, asset common.Ass
 
 	if len(parts) > 5 && len(parts[4]) > 0 && len(parts[5]) > 0 {
 		if keeper == nil {
-			affAddr, err = common.NewAddress(parts[4])
+			affAddr, err = common.NewAddress(parts[4], semver.MustParse("1.92.0"))
 		} else {
 			affAddr, err = FetchAddress(ctx, keeper, parts[4], common.BASEChain)
 		}

@@ -32,7 +32,7 @@ func (s *HandlerSendSuiteV87) TestValidate(c *C) {
 		c.Assert(err, NotNil, Commentf("cannot send to module: %s", moduleName))
 	}
 
-	founders, err := common.NewAddress(FOUNDERS)
+	founders, err := common.NewAddress(FOUNDERS, GetCurrentVersion())
 	c.Assert(err, IsNil)
 	foundersAcc, err := founders.AccAddress()
 	c.Assert(err, IsNil)

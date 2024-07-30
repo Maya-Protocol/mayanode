@@ -244,7 +244,7 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	case TxAdd:
 		return ParseAddLiquidityMemo(cosmos.Context{}, nil, asset, parts)
 	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(cosmos.Context{}, nil, asset, parts)
+		return ParseWithdrawLiquidityMemo(cosmos.Context{}, nil, asset, parts, version)
 	case TxSwap:
 		return ParseSwapMemo(cosmos.Context{}, nil, asset, parts)
 	case TxOutbound:
@@ -298,7 +298,7 @@ func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 	case TxAdd:
 		return ParseAddLiquidityMemo(ctx, keeper, asset, parts)
 	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(ctx, keeper, asset, parts)
+		return ParseWithdrawLiquidityMemo(ctx, keeper, asset, parts, keeper.GetVersion())
 	case TxSwap:
 		return ParseSwapMemo(ctx, keeper, asset, parts)
 	case TxOutbound:
@@ -333,8 +333,7 @@ func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 }
 
 func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain common.Chain) (common.Address, error) {
-	// if name is an address, return as is
-	addr, err := common.NewAddress(name)
+	addr, err := common.NewAddress(name, keeper.GetVersion())
 	if err == nil {
 		return addr, nil
 	}

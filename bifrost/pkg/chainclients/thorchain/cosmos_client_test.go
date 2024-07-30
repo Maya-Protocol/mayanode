@@ -165,7 +165,7 @@ func (s *ThorTestSuite) TestProcessOutboundTx(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc")
+	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.THORChain,
@@ -236,7 +236,7 @@ func (s *ThorTestSuite) TestSign(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("THOR.RUNE")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc")
+	toAddress, err := common.NewAddress("tthor10tjz4ave7znpctgd2rfu6v2r6zkeup2datgqsc", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.THORChain,
