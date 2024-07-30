@@ -17,4 +17,8 @@ var (
 	// ARB Router
 	arbOldRouter = ``
 	arbNewRouter = `0xe00d8f3dCA2ac474F4D7F177570f77de0774e754`
+
+	// XRD Router
+	xrdOldRouter = ``
+	xrdNewRouter = `component_rdx1crmqapq887fuu4vr84qpx9uq0746eflw6jj2nm4pzn7knrud4jc6fy`
 )

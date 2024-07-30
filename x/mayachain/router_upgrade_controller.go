@@ -37,6 +37,8 @@ func (r *RouterUpgradeController) getChainOldAndNewRouters(chain common.Chain) (
 		return avaxOldRouter, avaxNewRouter, nil
 	case common.ARBChain:
 		return arbOldRouter, arbNewRouter, nil
+	case common.XRDChain:
+		return xrdOldRouter, xrdNewRouter, nil
 	default:
 		return "", "", fmt.Errorf("Failed to get old and new routers for chain %s: invalid chain", chain)
 	}
@@ -45,6 +47,8 @@ func (r *RouterUpgradeController) getChainOldAndNewRouters(chain common.Chain) (
 // getRouterChains gets the chains that have routers for the current version
 func (r *RouterUpgradeController) getRouterChains(version semver.Version) ([]common.Chain, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.111.0")):
+		return []common.Chain{common.ETHChain, common.AVAXChain, common.ARBChain, common.XRDChain}, nil
 	case version.GTE(semver.MustParse("1.109.0")):
 		return []common.Chain{common.ETHChain, common.AVAXChain, common.ARBChain}, nil
 	case version.GTE(semver.MustParse("1.94.0")):
