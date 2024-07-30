@@ -225,7 +225,10 @@ func (h ErrataTxHandler) handleV58(ctx cosmos.Context, msg MsgErrataTx) (*cosmos
 
 func (h ErrataTxHandler) processErrataOutboundTx(ctx cosmos.Context, msg MsgErrataTx) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.65.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.111.0")):
+		return h.processErrataOutboundTxV111(ctx, msg)
+	case version.GTE(semver.MustParse("0.65.0")):
 		return h.processErrataOutboundTxV65(ctx, msg)
 	}
 	return nil, errBadVersion
@@ -233,7 +236,7 @@ func (h ErrataTxHandler) processErrataOutboundTx(ctx cosmos.Context, msg MsgErra
 
 // processErrataOutboundTx when the network detect an outbound tx which previously had been sent out to customer , however it get re-org , and it doesn't
 // exist on the external chain anymore , then it will need to reschedule the tx
-func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgErrataTx) (*cosmos.Result, error) {
+func (h ErrataTxHandler) processErrataOutboundTxV111(ctx cosmos.Context, msg MsgErrataTx) (*cosmos.Result, error) {
 	txOutVoter, err := h.mgr.Keeper().GetObservedTxOutVoter(ctx, msg.GetTxID())
 	if err != nil {
 		return nil, fmt.Errorf("fail to get observed tx out voter for tx (%s) : %w", msg.GetTxID(), err)
@@ -275,32 +278,8 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 			}
 		}
 
-		if v.IsYggdrasil() {
-			var node NodeAccount
-			node, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, v.PubKey)
-			if err != nil {
-				return nil, fmt.Errorf("fail to get node account with pubkey: %s,err: %w", v.PubKey, err)
-			}
-
-			var nodeBond cosmos.Uint
-			nodeBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, node)
-			if err != nil {
-				return nil, fmt.Errorf("fail to calculate node liquidity with pubkey: %s,err: %w", v.PubKey, err)
-			}
-
-			if !node.IsEmpty() && !nodeBond.IsZero() {
-				// as long as the node still has bond , we can just credit it back to it's yggdrasil vault.
-				// if the node request to leave , but has not refund it's bond yet , then they will be slashed,
-				// if the node stay in the network , then they can still hold the fund until they leave
-				// if the node already left , but only has little bond left , the slash logic will take it all , and then
-				// subsidise pool with reserve
-				v.AddFunds(tx.Coins)
-				compensate = false
-			}
-		}
-
 		if !v.IsEmpty() {
-			if err = h.mgr.Keeper().SetVault(ctx, v); err != nil {
+			if err := h.mgr.Keeper().SetVault(ctx, v); err != nil {
 				return nil, fmt.Errorf("fail to save vault: %w", err)
 			}
 		}
@@ -310,20 +289,19 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 					// it is using native rune, so outbound can't be RUNE
 					continue
 				}
-				var p Pool
-				p, err = h.mgr.Keeper().GetPool(ctx, coin.Asset)
+				p, err := h.mgr.Keeper().GetPool(ctx, coin.Asset)
 				if err != nil {
 					return nil, fmt.Errorf("fail to get pool(%s): %w", coin.Asset, err)
 				}
 				runeValue := p.AssetValueInRune(coin.Amount)
 				p.BalanceCacao = p.BalanceCacao.Add(runeValue)
 				p.BalanceAsset = common.SafeSub(p.BalanceAsset, coin.Amount)
-				if err = h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
+				if err := h.mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, AsgardName, common.Coins{
 					common.NewCoin(common.BaseAsset(), runeValue),
 				}); err != nil {
 					return nil, fmt.Errorf("fail to send fund from reserve to asgard: %w", err)
 				}
-				if err = h.mgr.Keeper().SetPool(ctx, p); err != nil {
+				if err := h.mgr.Keeper().SetPool(ctx, p); err != nil {
 					return nil, fmt.Errorf("fail to save pool (%s) : %w", p.Asset, err)
 				}
 				// send errata event
@@ -332,38 +310,19 @@ func (h ErrataTxHandler) processErrataOutboundTxV65(ctx cosmos.Context, msg MsgE
 				}
 
 				eventErrata := NewEventErrata(msg.TxID, mods)
-				if err = h.mgr.EventMgr().EmitEvent(ctx, eventErrata); err != nil {
+				if err := h.mgr.EventMgr().EmitEvent(ctx, eventErrata); err != nil {
 					return nil, ErrInternal(err, "fail to emit errata event")
 				}
 			}
 		}
 	}
 
-	if !m.IsInternal() && !m.GetTxID().IsEmpty() && !m.GetTxID().Equals(common.BlankTxID) {
-		var txInVoter ObservedTxVoter
-		txInVoter, err = h.mgr.Keeper().GetObservedTxInVoter(ctx, m.GetTxID())
-		if err != nil {
-			return nil, fmt.Errorf("fail to get tx in voter for tx (%s): %w", m.GetTxID(), err)
-		}
-
-		for _, item := range txInVoter.Actions {
-			if !item.OutHash.Equals(msg.GetTxID()) {
-				continue
-			}
-			newTxOutItem := TxOutItem{
-				Chain:     item.Chain,
-				InHash:    item.InHash,
-				ToAddress: item.ToAddress,
-				Coin:      item.Coin,
-				Memo:      item.Memo,
-			}
-			_, err = h.mgr.TxOutStore().TryAddTxOutItem(ctx, h.mgr, newTxOutItem, cosmos.ZeroUint())
-			if err != nil {
-				return nil, fmt.Errorf("fail to reschedule tx out item: %w", err)
-			}
-			break
-		}
+	// emit security event
+	event := NewEventSecurity(tx, "outbound errata")
+	if err := h.mgr.EventMgr().EmitEvent(ctx, event); err != nil {
+		return nil, ErrInternal(err, "fail to emit security event")
 	}
+
 	txOutVoter.SetReverted()
 	h.mgr.Keeper().SetObservedTxOutVoter(ctx, txOutVoter)
 	return &cosmos.Result{}, nil

@@ -20,11 +20,9 @@ func (s AssetSuite) TestAsset(c *C) {
 
 	asset, err = NewAsset("maya/cacao")
 	c.Assert(err, IsNil)
-	c.Check(asset.Equals(BaseNative), Equals, false)
-	c.Check(asset.IsBase(), Equals, false)
-	c.Check(asset.IsEmpty(), Equals, false)
-	c.Check(asset.Synth, Equals, true)
-	c.Check(asset.String(), Equals, "MAYA/CACAO")
+	err = asset.Valid()
+	c.Check(err, NotNil)
+	c.Check(err.Error(), Equals, "synth asset cannot have chain MAYA: MAYA/CACAO")
 
 	c.Check(asset.Chain.Equals(BASEChain), Equals, true)
 	c.Check(asset.Symbol.Equals(Symbol("CACAO")), Equals, true)

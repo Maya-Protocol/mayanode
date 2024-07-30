@@ -166,6 +166,19 @@ func NewAssetWithShortCodesV110(input string) (Asset, error) {
 	return NewAsset(input)
 }
 
+func (a Asset) Valid() error {
+	if err := a.Chain.Valid(); err != nil {
+		return fmt.Errorf("invalid chain: %w", err)
+	}
+	if err := a.Symbol.Valid(); err != nil {
+		return fmt.Errorf("invalid symbol: %w", err)
+	}
+	if a.Synth && a.Chain.IsBASEChain() {
+		return fmt.Errorf("synth asset cannot have chain MAYA: %s", a)
+	}
+	return nil
+}
+
 // Equals determinate whether two assets are equivalent
 func (a Asset) Equals(a2 Asset) bool {
 	return a.Chain.Equals(a2.Chain) && a.Symbol.Equals(a2.Symbol) && a.Ticker.Equals(a2.Ticker) && a.Synth == a2.Synth
