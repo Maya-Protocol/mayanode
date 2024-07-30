@@ -629,7 +629,7 @@ func (s *SlasherV108) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 	}
 
 	for _, genesis := range GenesisNodes {
-		add, err := common.NewAddress(genesis)
+		add, err := common.NewAddress(genesis, s.keeper.GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to process genesis node address", "error", err)
 			continue

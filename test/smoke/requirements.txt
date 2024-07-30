@@ -22,3 +22,4 @@ terra-sdk==2.0.4
 terra-proto==1.0.1
 durationpy==0.5
 responses==0.15.0
+radix-engine-toolkit==1.0.12

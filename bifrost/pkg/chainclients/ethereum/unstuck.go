@@ -31,7 +31,7 @@ func (st SignedTxItem) String() string {
 
 func (c *Client) unstuck() {
 	c.logger.Info().Msg("start ETH chain unstuck process")
-	defer c.logger.Info().Msg("stop ETH chain unstock process")
+	defer c.logger.Info().Msg("stop ETH chain unstuck process")
 	defer c.wg.Done()
 	for {
 		select {

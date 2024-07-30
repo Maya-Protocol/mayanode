@@ -333,7 +333,7 @@ func GetCmdSetAztecAddress() *cobra.Command {
 			}
 
 			fmt.Println(args[0])
-			aztecAddress, err := common.NewAddress(args[0])
+			aztecAddress, err := common.NewAddress(args[0], common.LatestVersion)
 			if err != nil {
 				return fmt.Errorf("fail to parse bech32 address ,err:%w", err)
 			}
@@ -553,12 +553,12 @@ func extractOpenAPIObservedTx(otx openapi.ObservedTx) (*types.ObservedTx, error)
 		return nil, fmt.Errorf("failed to parse chain: %w", err)
 	}
 
-	tx.Tx.FromAddress, err = common.NewAddress(*otx.Tx.FromAddress)
+	tx.Tx.FromAddress, err = common.NewAddress(*otx.Tx.FromAddress, common.LatestVersion)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse from address: %w", err)
 	}
 
-	tx.Tx.ToAddress, err = common.NewAddress(*otx.Tx.ToAddress)
+	tx.Tx.ToAddress, err = common.NewAddress(*otx.Tx.ToAddress, common.LatestVersion)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse to address: %w", err)
 	}

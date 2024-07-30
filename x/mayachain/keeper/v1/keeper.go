@@ -429,7 +429,7 @@ func (k KVStore) MintAndSendToAccount(ctx cosmos.Context, to cosmos.AccAddress, 
 }
 
 func (k KVStore) GetModuleAddress(module string) (common.Address, error) {
-	return common.NewAddress(k.accountKeeper.GetModuleAddress(module).String())
+	return common.NewAddress(k.accountKeeper.GetModuleAddress(module).String(), k.GetVersion())
 }
 
 func (k KVStore) GetModuleAccAddress(module string) cosmos.AccAddress {

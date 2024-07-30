@@ -11,7 +11,7 @@ import (
 
 func importPreRegistrationMAYANames(ctx cosmos.Context, mgr Manager) error {
 	oneYear := fetchConfigInt64(ctx, mgr, constants.BlocksPerYear)
-	names, err := getPreRegisterMAYANames(ctx, ctx.BlockHeight()+oneYear)
+	names, err := getPreRegisterMAYANames(ctx, ctx.BlockHeight()+oneYear, mgr.GetVersion())
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 
 	txOutStore := mgr.TxOutStore()
 	for _, refundAccount := range refundAccounts {
-		addr, err := common.NewAddress(refundAccount.Address)
+		addr, err := common.NewAddress(refundAccount.Address, mgr.GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "error", err)
 			return

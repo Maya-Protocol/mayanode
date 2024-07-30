@@ -161,7 +161,7 @@ func (vts *ValidatorMgrV108TestSuite) TestLowerVersion(c *C) {
 	lowVersionAddresses := []common.Address{activeNode1.BondAddress, activeNode2.BondAddress, activeNode3.BondAddress, activeNode4.BondAddress}
 
 	// should have marked 3 of the correct validators as low version
-	genesisAdd, err := common.NewAddress(GenesisNodes[0])
+	genesisAdd, err := common.NewAddress(GenesisNodes[0], common.LatestVersion)
 	c.Assert(err, IsNil)
 	for _, na := range activeNas {
 

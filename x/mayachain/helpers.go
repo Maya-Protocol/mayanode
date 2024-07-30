@@ -563,7 +563,7 @@ func payBondProviderReward(ctx cosmos.Context, mgr Manager, provider BondProvide
 	}
 
 	var toAddress common.Address
-	toAddress, err = common.NewAddress(provider.BondAddress.String())
+	toAddress, err = common.NewAddress(provider.BondAddress.String(), mgr.GetVersion())
 	if err != nil {
 		return fmt.Errorf("fail to parse bond address: %w", err)
 	}
@@ -819,7 +819,7 @@ func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	case *MsgSwap:
 		whitelistedArbs := getWhitelistedArbs(ctx, mgr)
 		for _, raw := range whitelistedArbs {
-			address, err := common.NewAddress(strings.TrimSpace(raw))
+			address, err := common.NewAddress(strings.TrimSpace(raw), mgr.GetVersion())
 			if err != nil {
 				ctx.Logger().Error("fail to parse address for trading halt check", "address", raw, "error", err)
 				continue

@@ -35,6 +35,7 @@ GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
 KUJI_ENDPOINT="${KUJI_HOST:-http://kuji-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
 ARBITRUM_ENDPOINT="${ARB_HOST:-http://arbitrum-daemon:${ARBITRUM_DAEMON_SERVICE_PORT_RPC:-8547}}"
+RADIX_ENDPOINT="${XRD_HOST:-http://radix:${XRD_DAEMON_SERVICE_PORT_RPC:-3333}}"
 
 ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
 JSON=$(curl -sL --fail -m 10 "$API/mayachain/node/$ADDRESS")
@@ -166,6 +167,19 @@ if [ "$VALIDATOR" = "true" ]; then
     ARB_PROGRESS=$(calc_progress "$ARB_SYNC_HEIGHT" "$ARB_HEIGHT")
   fi
 
+  # calculate XRD chain sync progress
+  if [ -z "$XRD_DISABLED" ]; then
+    XRD_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 -H 'Content-Type: application/json' https://mainnet.radixdlt.com/status/gateway-status)
+    XRD_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 -H 'Content-Type: application/json' --data '{"network": "mainnet"}' "$RADIX_ENDPOINT")
+    XRD_HEIGHT=$(printf "%d" "$(echo "$XRD_HEIGHT_RESULT" | jq -r .ledger_state.state_version)")
+    if [ -n "$XRD_SYNC_HEIGHT_RESULT" ]; then
+      XRD_SYNC_HEIGHT=$(printf "%.0f" "$(echo "$XRD_SYNC_HEIGHT_RESULT" | jq -r .current_state_identifier.state_version)")
+    else
+      XRD_SYNC_HEIGHT=0
+    fi
+    XRD_PROGRESS=$(calc_progress "$XRD_SYNC_HEIGHT" "$XRD_HEIGHT")
+  fi
+
   # calculate THOR chain sync progress
   if [ -z "$THORNODE_DISABLED" ]; then
     # calculate THOR chain sync progress
@@ -245,6 +259,8 @@ KUJI_HEIGHT=${KUJI_HEIGHT:=0}
 KUJI_SYNC_HEIGHT=${KUJI_SYNC_HEIGHT:=0}
 ARB_HEIGHT=${ARB_HEIGHT:=0}
 ARB_SYNC_HEIGHT=${ARB_SYNC_HEIGHT:=0}
+XRD_HEIGHT=${XRD_HEIGHT:=0}
+XRD_SYNC_HEIGHT=${XRD_SYNC_HEIGHT:=0}
 
 echo
 printf "%-10s %-10s %-14s %-10s\n" CHAIN SYNC BEHIND TIP
@@ -279,5 +295,8 @@ if [ "$VALIDATOR" = "true" ] && [ -z "$AVAX_DISABLED" ]; then
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$ARB_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" ARB "$ARB_PROGRESS" "$(format_int $((ARB_SYNC_HEIGHT - ARB_HEIGHT)))" "$(format_int "$ARB_HEIGHT")"
+fi
+if [ "$VALIDATOR" = "true" ] && [ -z "$XRD_DISABLED" ]; then
+  printf "%-10s %-10s %-14s %-10s\n" XRD "$XRD_PROGRESS" "$(format_int $((XRD_SYNC_HEIGHT - XRD_HEIGHT)))" "$(format_int "$XRD_HEIGHT")"
 fi
 exit 0

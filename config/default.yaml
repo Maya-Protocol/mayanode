@@ -16,6 +16,7 @@ bifrost:
       - ETH
       - KUJI
       - THOR
+      - XRD
   mayachain:
     chain_id: mayachain
     chain_host: localhost:1317
@@ -220,6 +221,14 @@ bifrost:
       block_scanner:
         <<: *default-block-scanner
         chain_id: BCH
+        chain_api: ""
+    xrd:
+      <<: *default-chain
+      chain_id: XRD
+      disabled: false
+      block_scanner:
+        <<: *default-block-scanner
+        chain_id: XRD
         chain_api: ""
 
 ########################################################################################

@@ -65,6 +65,35 @@ deploy_evm_contracts() {
   done
 }
 
+deploy_radix_router() {
+  CORE_API_URL="http://radix:3333/core"
+  echo "Deploying Radix router blueprint..."
+  while true; do
+    CURRENT_PROTOCOL_VERSION=$(curl $CORE_API_URL/status/network-status -s -X POST -H 'Content-Type: application/json' --data '{"network": "localnet"}' |
+      jq -r '.current_protocol_version')
+    if [ "$CURRENT_PROTOCOL_VERSION" = "bottlenose" ]; then
+      break
+    else
+      echo 'Waiting for Radix "bottlenose" protocol update...'
+      sleep 5
+    fi
+  done
+  echo "Bottlenose protocol update has been enacted, deploying the router..."
+
+  if ! python3 ./docker/mocknet/radix/deploy-radix-router.py "$CORE_API_URL" "./docker/mocknet/radix/maya_router.wasm" "./docker/mocknet/radix/maya_router.rpd" >/tmp/deploy-radix-router.log 2>&1; then
+    cat /tmp/deploy-radix-router.log && exit 1
+  fi
+
+  AGGREGATOR_ADDRESS=$(grep </tmp/deploy-radix-router.log "Aggregator component address" | awk '{print $NF}')
+  echo "Radix aggregator address is $AGGREGATOR_ADDRESS"
+
+  ROUTER_ADDRESS=$(grep </tmp/deploy-radix-router.log "Router component address" | awk '{print $NF}')
+  echo "Radix router address is $ROUTER_ADDRESS"
+
+  jq --arg COMPONENT "$ROUTER_ADDRESS" '.app_state.mayachain.chain_contracts += [{"chain": "XRD", "router": $COMPONENT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
 gen_bnb_address() {
   if [ ! -f ~/.bond/private_key.txt ]; then
     echo "Generating BNB address"

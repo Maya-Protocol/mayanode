@@ -53,7 +53,7 @@ func ParseManageMAYANameMemo(version semver.Version, parts []string) (ManageMAYA
 		return ManageMAYANameMemo{}, err
 	}
 
-	addr, err := common.NewAddress(parts[3])
+	addr, err := common.NewAddress(parts[3], version)
 	if err != nil {
 		return ManageMAYANameMemo{}, err
 	}

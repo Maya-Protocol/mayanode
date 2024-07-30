@@ -19,6 +19,7 @@ from chains.dash import Dash, MockDash
 from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
 from chains.arbitrum import Arbitrum, MockArbitrum
+from chains.radix import Radix, MockRadix
 from chains.mayachain import Mayachain, MockMayachain
 from mayachain.mayachain import MayachainState, MayachainClient, INIT_BTC_CACAO_BALANCE, INIT_BTC_LP_UNITS
 from scripts.health import Health
@@ -92,6 +93,11 @@ def main():
         help="Localnet arbitrum server",
     )
     parser.add_argument(
+        "--radix",
+        default="http://localhost:3333/core",
+        help="Localnet radix server",
+    )
+    parser.add_argument(
         "--mayachain", default="http://localhost:1317", help="Mayachain API url"
     )
     parser.add_argument(
@@ -160,6 +166,7 @@ def main():
         args.thor,
         args.ethereum,
         args.arbitrum,
+        args.radix,
         args.mayachain,
         health,
         txns,
@@ -194,6 +201,7 @@ class Smoker:
         thor_url,
         eth,
         arb,
+        xrd,
         maya,
         health,
         txns,
@@ -215,6 +223,7 @@ class Smoker:
         self.dash = Dash()
         self.thor = Thorchain()
         self.ethereum = Ethereum()
+        self.radix = Radix()
         self.arbitrum = Arbitrum()
         self.mayachain = Mayachain()
         self.mayachain_state = MayachainState()
@@ -275,6 +284,10 @@ class Smoker:
         self.mock_arbitrum = MockArbitrum(arb)
         arbitrum_address = MockArbitrum.get_address_from_pubkey(raw_pubkey)
         self.mock_arbitrum.set_vault_address(arbitrum_address)
+
+        # setup radix
+        self.mock_radix = MockRadix(xrd, self.mayachain_client.get_router_address("XRD"))
+        self.mock_radix.set_vault_address_by_pubkey(raw_pubkey)
 
         # setup binance
         self.mock_binance = MockBinance(bnb)
@@ -396,7 +409,9 @@ class Smoker:
             if name == "VAULT" and chain.chain == "MAYA":
                 continue  # don't care about vault for mayachain
             mock_coin = Coin(chain.coin, mock.get_balance(addr))
+
             sim_coin = Coin(chain.coin, sim_acct.get(chain.coin))
+
             # dont raise error on reorg balance being invalidated
             # sim is not smart enough to subtract funds on reorg
             if mock_coin.amount == 0 and reorg:
@@ -506,6 +521,8 @@ class Smoker:
             return self.mock_gaia.transfer(txn)
         if txn.chain == Kuji.chain:
             return self.mock_kuji.transfer(txn)
+        if txn.chain == Radix.chain:
+            return self.mock_radix.transfer(txn)
         if txn.chain == MockMayachain.chain:
             return self.mock_mayachain.transfer(txn)
 
@@ -539,6 +556,8 @@ class Smoker:
             return self.thor.transfer(txn)
         if txn.chain == Mayachain.chain:
             return self.mayachain.transfer(txn)
+        if txn.chain == Radix.chain:
+            return self.radix.transfer(txn)
 
     def set_network_fees(self):
         """
@@ -566,6 +585,7 @@ class Smoker:
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
             "THOR": thor["tx_size"] * thor["tx_rate"],
+            "XRD": self.mock_radix.estimated_txn_fee
         }
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
@@ -810,6 +830,7 @@ class Smoker:
                 self.bitcoin_cash, self.mock_bitcoin_cash, self.bitcoin_reorg
             )
             self.check_ethereum()
+            self.check_chain(self.radix, self.mock_radix, False)
             self.check_arbitrum()
 
             if CACAO.get_chain() == "MAYA":

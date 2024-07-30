@@ -8,6 +8,14 @@ lint:
     - name: codespell
       commands:
         - run: codespell --uri-ignore-words-list=* --ignore-words-list=toi,amountIn ${target}
+    - name: golangci-lint
+      environment:
+        - name: PATH
+          list: ["${linter}/bin", "/usr/bin"]
+        - name: CGO_LDFLAGS
+          value: "-lradix_engine_toolkit_uniffi"
+        - name: CGO_ENABLED
+          value: "1"
   enabled:
     # - gitleaks@8.16.2
     # - gitleaks@8.18.2
@@ -72,6 +80,6 @@ actions:
     - trunk-upgrade-available
 runtimes:
   enabled:
-    - go@1.22.3
+    - go@1.22.1
     - node@18.12.1
     - python@3.10.8

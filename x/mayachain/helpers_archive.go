@@ -486,7 +486,7 @@ func refundBondV105(
 			// calculate rewards for bond provider
 			// Rewards * (withdrawnBondInCACAO / NodeBond)
 			if !nodeAcc.Reward.IsZero() {
-				toAddress, err := common.NewAddress(provider.BondAddress.String())
+				toAddress, err := common.NewAddress(provider.BondAddress.String(), GetCurrentVersion())
 				if err != nil {
 					return fmt.Errorf("fail to parse bond address: %w", err)
 				}
@@ -782,7 +782,7 @@ func refundBondV92(ctx cosmos.Context, tx common.Tx, acc cosmos.AccAddress, node
 
 		bp.Unbond(provider.BondAddress)
 
-		toAddress, err := common.NewAddress(provider.BondAddress.String())
+		toAddress, err := common.NewAddress(provider.BondAddress.String(), GetCurrentVersion())
 		if err != nil {
 			return fmt.Errorf("fail to parse bond address: %w", err)
 		}

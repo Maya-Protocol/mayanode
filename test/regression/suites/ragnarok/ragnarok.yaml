@@ -239,7 +239,7 @@ type: check
 endpoint: http://localhost:1317/mayachain/pool/ETH.ETH/savers
 asserts:
   - .|length == 3
----
+#---
 ########################################################################################
 # enable streaming withdraw to verify later on that withdraws remain non-streaming
 ########################################################################################

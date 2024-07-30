@@ -348,6 +348,12 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("CACAO")
 
+    def is_xrd(self):
+        """
+        Is this asset radix?
+        """
+        return self.get_chain() == "XRD"
+
     def get_symbol(self):
         """
         Return symbol part of the asset string

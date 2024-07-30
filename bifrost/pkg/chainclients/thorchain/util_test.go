@@ -63,14 +63,14 @@ func (s *UtilTestSuite) TestAccAddressToString(c *C) {
 
 func (s *UtilTestSuite) TestAccAddressFromBech32(c *C) {
 	// happy path
-	add, err := common.NewAddress("thor126xjtvyc4gygpa0vffqwluclhmvnfgtznlpzyg")
+	add, err := common.NewAddress("thor126xjtvyc4gygpa0vffqwluclhmvnfgtznlpzyg", common.LatestVersion)
 	c.Assert(err, IsNil)
 	acc, err := accAddressFromBech32(add)
 	c.Assert(err, IsNil)
 	c.Assert(bytes.Equal(acc.Bytes(), []byte{86, 141, 37, 176, 152, 170, 8, 128, 245, 236, 74, 64, 239, 243, 31, 190, 217, 52, 161, 98}), Equals, true)
 
 	// wrong prefix
-	add, err = common.NewAddress("maya126xjtvyc4gygpa0vffqwluclhmvnfgtznglwjc")
+	add, err = common.NewAddress("maya126xjtvyc4gygpa0vffqwluclhmvnfgtznglwjc", common.LatestVersion)
 	c.Assert(err, IsNil)
 	acc, err = accAddressFromBech32(add)
 	c.Check(err.Error(), Equals, "invalid address prefix maya")

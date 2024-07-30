@@ -71,6 +71,7 @@ services:
       LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
+      XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
@@ -113,6 +114,7 @@ services:
       - 6060:6060
     volumes:
       - "../scripts:/docker/scripts"
+      - "../docker/mocknet/radix:/docker/mocknet/radix"
       - mayanode:/root/.mayanode
     entrypoint: /docker/scripts/genesis.sh
     command:
@@ -157,6 +159,7 @@ services:
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
       ARB_DISABLED: false
+      XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
       GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
       GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
       GAIA_GRPC_TLS: false
@@ -636,3 +639,22 @@ services:
       - "./mocknet/arbitrum/l1keystore:/home/user/l1keystore"
       - "./mocknet/arbitrum/config:/config"
     entrypoint: /docker/scripts/mock/start-arb.sh
+
+  # -------------------------- radix -------------------------------------
+  radix:
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    image: radixdlt/babylon-node:v1.2.1
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: "--enable-preview -server -Xms8g -Xmx8g  -XX:MaxDirectMemorySize=2048m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseCompressedOops -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=jks -Djava.security.egd=file:/dev/urandom -DLog4jContextSelector=org.apache.logging.log4j.core.async.AsyncLoggerContextSelector"
+      RADIXDLT_LOG_LEVEL: info
+      RADIXDLT_NODE_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY="
+      RADIXDLT_HOST_IP_ADDRESS: "radix"
+      # Using a universe with a single initial validator
+      RADIXDLT_GENESIS_DATA: "/wYAAHNOYVBwWQAHAgCfdxlxngUUXCEGCgEACQEABQkHKAAAIQoJZAAAAAr0DRoICrgLCRsMCuCTBAUKFTQYoABAehDzWgUVMgEAIKAAAGSns7bgDTIWAAFWDVUuRAAYABBjLV7HaxWBDQHAICICAAEgIQEGIAchA//5e9V1Xu6kIEU6FDVSNdOC9kcvhWihiy8FehRgKXVWAQEBAWJ1APCVICECAgwEbmFtZSIAAQwTRGVmYXVsdCB2YWxpZGF0b3IgMQIMCGluZm9fdXJsIg0BDBhodHRwczovL3d3dy5yYWRpeGRsdC5jb22A0V2lblLuqlWNSPddLPYcqXQbJq7Y9QscHefNoU86AQIggAHR0ouStuhEmbg7B5fvUjVVPut+2qDOokPBEowv5zcgIQECIAchA//5dtEAASgACSEKAKBeSwE0oAAAAEDq7XRG0JwsnwwBKw0B4CAMCgx0cmFuc2Zlcl94cmQIcmFkaXN3YXAIbWV0YWRhdGERZnVuZ2libGVfcmVzb3VyY2UVbm9uX0IWAPBpHWFjY291bnRfYXV0aG9yaXplZF9kZXBvc2l0b3JzDmdsb2JhbF9uX293bmVkJm5vbl9mdW5naWJsZV9yZXNvdXJjZV93aXRoX3JlbW90ZV90eXBlGWt2X3N0b3JlX3dpdGhfcmVtb3RlXwEaPA9tYXhfdHJhbnNhY3Rpb24="
+      RADIXDLT_NETWORK_SEEDS_REMOTE: ""
+    ports:
+      - 3333:3333
+      - 3334:3334

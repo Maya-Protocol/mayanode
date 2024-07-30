@@ -561,6 +561,27 @@ func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
 	c.Assert(err.Error(), Equals, "wrongaddress is not recognizable")
 }
 
+func (s *MemoSuite) TestParseMemoWithAbbreviatedAddress(c *C) {
+	ctx, k := setupKeeperForTest(c)
+
+	abbreviatedAddr := "6xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu"
+	expectedAddr, _ := common.NewAddress("account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu", k.GetVersion())
+
+	memo, err := ParseMemoWithMAYANames(ctx, k, "withdraw:"+common.XRDAsset.String()+":25:"+common.XRDAsset.String()+":"+abbreviatedAddr)
+	c.Assert(err, IsNil)
+	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetAsset().String(), Equals, common.XRDAsset.String())
+	c.Check(memo.GetAmount().Equal(cosmos.NewUint(25)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
+	withdrawMemo, ok := memo.(WithdrawLiquidityMemo)
+	c.Assert(ok, Equals, true)
+	c.Check(withdrawMemo.GetPairAddress(), Equals, expectedAddr)
+
+	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.XRDAsset.String()+":"+abbreviatedAddr+":870000000")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.XRDAsset.String())
+	c.Check(memo.GetDestination(), Equals, expectedAddr)
+}
+
 func (s *MemoSuite) TestParseAddLiquidityMemoTier(c *C) {
 	ctx := cosmos.Context{}
 	k := kv1.KVStore{}

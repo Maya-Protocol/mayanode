@@ -117,7 +117,7 @@ func (r *RouterUpgradeController) upgradeContractV94(ctx cosmos.Context, version
 
 		// Update ChainContract
 		// TODO: make this non-EVM agnostic (should not need to be an address)
-		newRouterAddr, err := common.NewAddress(newRouter)
+		newRouterAddr, err := common.NewAddress(newRouter, r.mgr.GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to parse new contract address", "chain", chain.String(), "addr", newRouter, "error", err)
 			continue
@@ -173,7 +173,7 @@ func (r *RouterUpgradeController) upgradeContractV1(ctx cosmos.Context) error {
 		return nil
 	}
 
-	newRouterAddr, err := common.NewAddress(ethNewRouter)
+	newRouterAddr, err := common.NewAddress(ethNewRouter, r.mgr.GetVersion())
 	if err != nil {
 		return fmt.Errorf("fail to parse router address, err: %w", err)
 	}

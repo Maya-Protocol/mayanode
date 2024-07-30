@@ -1,21 +1,23 @@
-import unittest
-import os
-import logging
 import json
-from pprint import pformat
-from deepdiff import DeepDiff
+import logging
+import os
+import unittest
 from copy import deepcopy
+from pprint import pformat
+
+from deepdiff import DeepDiff
 
 from chains.arbitrum import Arbitrum
 from chains.binance import Binance
 from chains.bitcoin import Bitcoin
-from chains.litecoin import Litecoin
-from chains.dogecoin import Dogecoin
+from chains.bitcoin_cash import BitcoinCash
 from chains.dash import Dash
+from chains.dogecoin import Dogecoin
+from chains.ethereum import Ethereum
 from chains.gaia import Gaia
 from chains.kuji import Kuji
-from chains.bitcoin_cash import BitcoinCash
-from chains.ethereum import Ethereum
+from chains.litecoin import Litecoin
+from chains.radix import Radix
 from chains.thorchain import Thorchain
 from mayachain.mayachain import MayachainState, Event
 from utils.breakpoint import Breakpoint
@@ -80,6 +82,7 @@ class TestSmoke(unittest.TestCase):
         kuji = Kuji()  # init local kuji chain
         bch = BitcoinCash()  # init local bitcoin cash chain
         eth = Ethereum()  # init local ethereum chain
+        xrd = Radix()  # init local radix chain
         thor = Thorchain()  # init local thorchain chain
         mayachain = MayachainState()  # init local mayachain
         mayachain.network_fees = {  # init fixed network fees
@@ -94,6 +97,7 @@ class TestSmoke(unittest.TestCase):
             "KUJI": 20000,
             "ETH": 65000,
             "THOR": 20000,
+            "XRD": 20000
         }
 
         file = "data/smoke_test_transactions.json"
@@ -124,6 +128,8 @@ class TestSmoke(unittest.TestCase):
                 bch.transfer(txn)  # send transfer on bitcoin cash chain
             if txn.chain == Thorchain.chain:
                 thor.transfer(txn)  # send transfer on thorchain chain
+            if txn.chain == Radix.chain:
+                xrd.transfer(txn)  # send transfer on radix chain
             if txn.chain == Ethereum.chain or txn.chain == Arbitrum.chain:
                 if txn.chain == Ethereum.chain:
                     eth.transfer(txn)  # send transfer on ethereum chain
@@ -158,6 +164,8 @@ class TestSmoke(unittest.TestCase):
                     bch.transfer(txn)  # send outbound txns back to Bitcoin Cash
                 if txn.chain == Thorchain.chain:
                     thor.transfer(txn)  # send transfer on thorchain chain
+                if txn.chain == Radix.chain:
+                    xrd.transfer(txn)  # send transfer on radix chain
                 if txn.chain == Ethereum.chain or txn.chain == Arbitrum.chain:
                     temp_txn = deepcopy(txn)
                     for idx, c in enumerate(temp_txn.coins):
@@ -212,6 +220,10 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "THOR":
                     thor_out.append(out)
+            xrd_out = []
+            for out in outbounds:
+                if out.coins[0].asset.get_chain() == "XRD":
+                    xrd_out.append(out)
             eth_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "ETH":
@@ -226,6 +238,7 @@ class TestSmoke(unittest.TestCase):
             mayachain.handle_gas(kuji_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bch_out)  # subtract gas from pool(s)
             mayachain.handle_gas(eth_out)  # subtract gas from pool(s)
+            mayachain.handle_gas(xrd_out)  # subtract gas from pool(s)
             mayachain.handle_gas(thor_out)  # subtract gas from pool(s)
 
             # generated a snapshop picture of mayachain and bnb

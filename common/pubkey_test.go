@@ -26,6 +26,7 @@ type KeyData struct {
 	addrETH  KeyDataAddr
 	addrKUJI KeyDataAddr
 	addrTHOR KeyDataAddr
+	addrXRD  KeyDataAddr
 	// thor
 	addrBCH  KeyDataAddr
 	addrBNB  KeyDataAddr
@@ -94,6 +95,11 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "nhfgiEb2jMPPc4Qa2w42NDjriEqxmHeSRG",
 				mocknet: "mtzUk1zTJzTdyC8Pz6PPPyCHTEL5RLVyDJ",
 			},
+			addrXRD: KeyDataAddr{
+				mainnet: "account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu",
+				testnet: "account_tdx_18_16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jheth6443",
+				mocknet: "account_loc16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe6zhn4a",
+			},
 		},
 		{
 			priv: "289c2857d4598e37fb9647507e47a309d6133539bf21a8b9cb6df88fd5232032",
@@ -147,6 +153,11 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "D7EnB23qxiWTBGD1z9N6Ui7VXonCgY9eeE",
 				testnet: "nWHqu2nktgyB4EnD1y1Yj7hnmgAVhpTUgC",
 				mocknet: "mhcdvpCBUL3RRNW2y8LuksADWfecEmkzju",
+			},
+			addrXRD: KeyDataAddr{
+				mainnet: "account_rdx169uvf7dwf9glm5fmkq3ra5vv3v5pjdaekalc4at7xs0568h6c7mtm4",
+				testnet: "account_tdx_18_169uvf7dwf9glm5fmkq3ra5vv3v5pjdaekalc4at7xs0568h6xk2p0c",
+				mocknet: "account_loc169uvf7dwf9glm5fmkq3ra5vv3v5pjdaekalc4at7xs0568h6hr8805",
 			},
 		},
 		{
@@ -202,6 +213,11 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "nUCxpXuoLBSKWtpN6NyxXUHRrBTjXLqFz1",
 				mocknet: "mfXkrKKDupWZt2YC3YKKZDjrbAwrBFwj8W",
 			},
+			addrXRD: KeyDataAddr{
+				mainnet: "account_rdx168l0lxnq5g03cc30d8eq3pzy8ur5v37yhqnfgje89xwxuvx8xd6tlp",
+				testnet: "account_tdx_18_168l0lxnq5g03cc30d8eq3pzy8ur5v37yhqnfgje89xwxuvx8c9tptv",
+				mocknet: "account_loc168l0lxnq5g03cc30d8eq3pzy8ur5v37yhqnfgje89xwxuvx8fsx8tq",
+			},
 		},
 		{
 			priv: "a96e62ed3955e65be32703f12d87b6b5cf26039ecfa948dc5107a495418e5330",
@@ -256,6 +272,11 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "nfWiQeddE4zsYsDuYhvpgVC7y4gjr5RyqK",
 				mocknet: "mrqWSS33oi57uzwjVsGBiEeYi4ArRRWHV4",
 			},
+			addrXRD: KeyDataAddr{
+				mainnet: "account_rdx169py5t2f9kvx9hlpxm5sf636wusxcjqm3v2kwykpaa62g7flke47x5",
+				testnet: "account_tdx_18_169py5t2f9kvx9hlpxm5sf636wusxcjqm3v2kwykpaa62g7flg3y5je",
+				mocknet: "account_loc169py5t2f9kvx9hlpxm5sf636wusxcjqm3v2kwykpaa62g7fleyfjj4",
+			},
 		},
 		{
 			priv: "9294f4d108465fd293f7fe299e6923ef71a77f2cb1eb6d4394839c64ec25d5c0",
@@ -309,6 +330,11 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "DJbKker23xfz3ufxAbqUuQwp1EBibGJJHu",
 				testnet: "nhePUfavyw8hvtF9CRUw9pY7F6a1YXDtbY",
 				mocknet: "mtyBWSzMZaCxJ1xy9apJBZzXz648BZrpJg",
+			},
+			addrXRD: KeyDataAddr{
+				mainnet: "account_rdx168zrqawc4z4wutaenmxvmczgn8pxusp285dy6sqdmje5tydgkdtu8s",
+				testnet: "account_tdx_18_168zrqawc4z4wutaenmxvmczgn8pxusp285dy6sqdmje5tydgg96kna",
+				mocknet: "account_loc168zrqawc4z4wutaenmxvmczgn8pxusp285dy6sqdmje5tydgeshsn3",
 			},
 		},
 	}

@@ -132,7 +132,7 @@ func areLpsEqualAssert(c *C, lp1 types.LiquidityProvider, lp2 types.LiquidityPro
 // TestValidateWithdraw is to test validateWithdraw function
 func (s WithdrawSuiteV105) TestValidateWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
-	runeAddress, err := common.NewAddress("bnb1g0xakzh03tpa54khxyvheeu92hwzypkdce77rm")
+	runeAddress, err := common.NewAddress("bnb1g0xakzh03tpa54khxyvheeu92hwzypkdce77rm", GetCurrentVersion())
 	if err != nil {
 		c.Error("fail to create new BNB Address")
 	}

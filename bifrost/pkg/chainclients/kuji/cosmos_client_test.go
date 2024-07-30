@@ -151,7 +151,7 @@ func (s *KujiTestSuite) TestProcessOutboundTx(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("KUJI.KUJI")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("kujira1my9h2fzjsvt67ntdcd4zwf2p7828qz6f4ete2r")
+	toAddress, err := common.NewAddress("kujira1my9h2fzjsvt67ntdcd4zwf2p7828qz6f4ete2r", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.KUJIChain,
@@ -219,7 +219,7 @@ func (s *KujiTestSuite) TestSign(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("KUJI.KUJI")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("kujira1my9h2fzjsvt67ntdcd4zwf2p7828qz6f4ete2r")
+	toAddress, err := common.NewAddress("kujira1my9h2fzjsvt67ntdcd4zwf2p7828qz6f4ete2r", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.KUJIChain,

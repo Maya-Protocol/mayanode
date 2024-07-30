@@ -641,7 +641,7 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 	pool.LPUnits = cosmos.NewUint(530237037742827)
 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
 
-	add, err := common.NewAddress(GenesisNodes[0])
+	add, err := common.NewAddress(GenesisNodes[0], GetCurrentVersion())
 	c.Assert(err, IsNil)
 	genesisNode := LiquidityProvider{
 		CacaoAddress:      add,

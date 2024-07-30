@@ -40,7 +40,7 @@ endpoint: http://localhost:1317/mayachain/block
 asserts:
   - .txs|length == 1
   - .txs[0]|.result.log|contains("insufficient funds")
----
+#---
 ## Currently we don't support single side cacao bonding
 #type: tx-deposit
 #signer: {{ addr_maya_fox }}

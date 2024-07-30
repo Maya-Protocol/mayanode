@@ -32,6 +32,7 @@ var (
 	AVAXChain  = Chain("AVAX")
 	KUJIChain  = Chain("KUJI")
 	ARBChain   = Chain("ARB")
+	XRDChain   = Chain("XRD")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -45,6 +46,7 @@ var AllChains = Chains{
 	THORChain,
 	KUJIChain,
 	ARBChain,
+	XRDChain,
 }
 
 type SigningAlgo string
@@ -162,6 +164,8 @@ func (c Chain) GetGasAsset() Asset {
 		return KUJIAsset
 	case ARBChain:
 		return AETHAsset
+	case XRDChain:
+		return XRDAsset
 	default:
 		return EmptyAsset
 	}
@@ -194,6 +198,8 @@ func (c Chain) GetGasUnits() string {
 		return "satsperbyte"
 	case THORChain:
 		return "rune"
+	case XRDChain:
+		return "costunits"
 	default:
 		return ""
 	}
@@ -251,6 +257,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.RegressionNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.RegressionNetParams.Bech32HRPSegwit
+		case XRDChain:
+			return "account_loc"
 		}
 	case TestNet:
 		switch c {
@@ -277,6 +285,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.TestNet3Params.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.TestNet3Params.Bech32HRPSegwit
+		case XRDChain:
+			return "account_tdx_22_"
 		}
 	case StageNet:
 		switch c {
@@ -302,6 +312,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.MainNetParams.Bech32HRPSegwit
+		case XRDChain:
+			return "account_rdx"
 		}
 	case MainNet:
 		switch c {
@@ -327,6 +339,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case DOGEChain:
 			return dogchaincfg.MainNetParams.Bech32HRPSegwit
+		case XRDChain:
+			return "account_rdx"
 		}
 	}
 	return ""
@@ -411,6 +425,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 6_000
 	case ARBChain:
 		return 260
+	case XRDChain:
+		return 500
 	default:
 		return 0
 	}
@@ -472,4 +488,12 @@ func (chains Chains) Strings() []string {
 		strings[i] = c.String()
 	}
 	return strings
+}
+
+// ChainsThatCanBundleMultipleBlocks
+// Returns a list of chains for which bifrost observer is allowed to bundle
+// transactions from multiple blocks in a single TxIn.
+// These are the chains with a very short block time (e.g. shorter than `MayachainBlockTime`).
+func ChainsThatCanBundleMultipleBlocks() []Chain {
+	return []Chain{ARBChain, BNBChain, KUJIChain, XRDChain}
 }

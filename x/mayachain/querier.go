@@ -1033,7 +1033,7 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 		return nil, fmt.Errorf("invalid request: requested pool is a SaversPool")
 	}
 
-	addr, err := common.NewAddress(path[1])
+	addr, err := common.NewAddress(path[1], mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to get parse address", "error", err)
 		return nil, fmt.Errorf("fail to parse address: %w", err)
@@ -2321,7 +2321,7 @@ func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.Reque
 		return nil, fmt.Errorf("fail to parse asset: %w", err)
 	}
 
-	addr, err := common.NewAddress(path[1])
+	addr, err := common.NewAddress(path[1], mgr.GetVersion())
 	if err != nil {
 		ctx.Logger().Error("fail to get parse address", "error", err)
 		return nil, fmt.Errorf("fail to parse address: %w", err)

@@ -355,12 +355,12 @@ func (scp *SmartContractLogParser) getTxInItem(logs []*etypes.Log, txInItem *typ
 			txInItem.Coins = common.Coins{
 				common.NewCoin(common.ETHAsset, scp.amtConverter(ethToken, transferOutAndCall.Amount)).WithDecimals(decimals),
 			}
-			aggregatorAddr, err := common.NewAddress(transferOutAndCall.Target.String())
+			aggregatorAddr, err := common.NewAddress(transferOutAndCall.Target.String(), common.LatestVersion)
 			if err != nil {
 				scp.logger.Err(err).Str("aggregator_address", transferOutAndCall.Target.String()).Msg("fail to parse aggregator address")
 				continue
 			}
-			aggregatorTargetAddr, err := common.NewAddress(transferOutAndCall.FinalAsset.String())
+			aggregatorTargetAddr, err := common.NewAddress(transferOutAndCall.FinalAsset.String(), common.LatestVersion)
 			if err != nil {
 				scp.logger.Err(err).Str("final_asset", transferOutAndCall.FinalAsset.String()).Msg("fail to parse aggregator target address")
 				continue

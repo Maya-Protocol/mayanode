@@ -7,7 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-func DexAggregatorsV110() []Aggregator {
+func DexAggregatorsV111() []Aggregator {
 	return []Aggregator{
 		// RangoDiamond Ethereum
 		{common.ETHChain, `0x69460570c93f9DE5E2edbC3052bf10125f0Ca22d`, 400_000},
@@ -87,5 +87,6 @@ func DexAggregatorsV110() []Aggregator {
 		{common.ARBChain, `0x1C7F7e0258c81CF41bcEa31ea4bB5191914Bf7D7`, 600_000},
 		// Unizen (Dev) - ETH
 		{common.ETHChain, `0x4432d5179E29FBBd1a91F5c6949a220999790AAC`, 600_000},
+		// TODO(radix): add Radix aggregators here
 	}
 }

@@ -348,9 +348,9 @@ func (TypeObservedTxSuite) TestObservedTxEquals(c *C) {
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
-	bnb, err := common.NewAddress("bnb1xlvns0n2mxh77mzaspn2hgav4rr4m8eerfju38")
+	bnb, err := common.NewAddress("bnb1xlvns0n2mxh77mzaspn2hgav4rr4m8eerfju38", GetCurrentVersion())
 	c.Assert(err, IsNil)
-	bnb1, err := common.NewAddress("bnb1yk882gllgv3rt2rqrsudf6kn2agr94etnxu9a7")
+	bnb1, err := common.NewAddress("bnb1yk882gllgv3rt2rqrsudf6kn2agr94etnxu9a7", GetCurrentVersion())
 	c.Assert(err, IsNil)
 	observePoolAddr := GetRandomPubKey()
 	observePoolAddr1 := GetRandomPubKey()

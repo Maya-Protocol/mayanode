@@ -151,7 +151,7 @@ func (s *CosmosTestSuite) TestProcessOutboundTx(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("GAIA.ATOM")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("cosmos10tjz4ave7znpctgd2rfu6v2r6zkeup2dlmqtuz")
+	toAddress, err := common.NewAddress("cosmos10tjz4ave7znpctgd2rfu6v2r6zkeup2dlmqtuz", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.GAIAChain,
@@ -219,7 +219,7 @@ func (s *CosmosTestSuite) TestSign(c *C) {
 	c.Assert(err, IsNil)
 	outAsset, err := common.NewAsset("GAIA.ATOM")
 	c.Assert(err, IsNil)
-	toAddress, err := common.NewAddress("cosmos10tjz4ave7znpctgd2rfu6v2r6zkeup2dlmqtuz")
+	toAddress, err := common.NewAddress("cosmos10tjz4ave7znpctgd2rfu6v2r6zkeup2dlmqtuz", common.LatestVersion)
 	c.Assert(err, IsNil)
 	txOut := stypes.TxOutItem{
 		Chain:       common.GAIAChain,

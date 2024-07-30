@@ -3,6 +3,8 @@ package mayachain
 import (
 	"strconv"
 
+	"github.com/blang/semver"
+
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
@@ -32,6 +34,21 @@ func NewAddLiquidityMemo(asset common.Asset, addr, affAddr common.Address, affPt
 }
 
 func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (AddLiquidityMemo, error) {
+	if keeper == nil {
+		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+	}
+
+	version := keeper.GetVersion()
+
+	switch {
+	case version.GTE(semver.MustParse("1.110.0")):
+		return ParseAddLiquidityMemoV110(ctx, keeper, asset, parts, version)
+	default:
+		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+	}
+}
+
+func ParseAddLiquidityMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string, version semver.Version) (AddLiquidityMemo, error) {
 	var err error
 	tier := DefaultTierValue
 	addr := common.NoAddress
@@ -39,7 +56,7 @@ func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset commo
 	affPts := cosmos.ZeroUint()
 	if len(parts) >= 3 && len(parts[2]) > 0 {
 		if keeper == nil {
-			addr, err = common.NewAddress(parts[2])
+			addr, err = common.NewAddress(parts[2], version)
 		} else {
 			addr, err = FetchAddress(ctx, keeper, parts[2], asset.Chain)
 		}
@@ -56,7 +73,7 @@ func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset commo
 		}
 	} else if len(parts) > 4 && len(parts[3]) > 0 && len(parts[4]) > 0 {
 		if keeper == nil {
-			affAddr, err = common.NewAddress(parts[3])
+			affAddr, err = common.NewAddress(parts[3], version)
 		} else {
 			affAddr, err = FetchAddress(ctx, keeper, parts[3], common.BASEChain)
 		}

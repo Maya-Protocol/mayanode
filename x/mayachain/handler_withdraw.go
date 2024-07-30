@@ -230,7 +230,7 @@ func (h WithdrawLiquidityHandler) handleV110(ctx cosmos.Context, msg MsgWithdraw
 		if len(GenesisNodes) > 0 {
 			for _, genesis := range GenesisNodes {
 				var address common.Address
-				address, err = common.NewAddress(genesis)
+				address, err = common.NewAddress(genesis, h.mgr.GetVersion())
 				if err != nil {
 					return nil, err
 				}

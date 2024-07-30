@@ -29,6 +29,7 @@ from chains.bitcoin_cash import BitcoinCash
 from chains.ethereum import Ethereum
 from chains.arbitrum import Arbitrum
 from chains.binance import Binance
+from chains.radix import Radix
 from chains.mayachain import Mayachain
 from tenacity import retry, stop_after_delay, wait_fixed
 
@@ -186,6 +187,14 @@ class MayachainClient(HttpClient):
 
     def get_pools(self):
         return self.fetch("/mayachain/pools")
+
+    def get_router_address(self, chain):
+        data = self.fetch("/mayachain/vaults/pubkeys")
+        routers = data["asgard"][0]["routers"]
+        for router in routers:
+          if router["chain"] == chain:
+            return router["router"]
+        raise Exception("router not found for chain " + chain)
 
     def get_pool(self, asset):
         for p in self.get_pools():
@@ -422,6 +431,8 @@ class MayachainState:
             return Arbitrum.coin
         if chain == "THOR":
             return Thorchain.coin
+        if chain == "XRD":
+            return Radix.coin
         return None
 
     def get_gas(self, chain, tx):
@@ -429,6 +440,8 @@ class MayachainState:
             return Ethereum._calculate_gas(None, tx)
         elif chain == "ARB":
             return Arbitrum._calculate_gas(None, tx)
+        elif chain == "XRD":
+            return Radix._calculate_gas(None, tx)
         return self.get_max_gas(chain)
 
     def get_max_gas(self, chain):
@@ -453,6 +466,8 @@ class MayachainState:
         if chain == "KUJI":
             amount = int(self.kuji_tx_rate * 3 / 2) * self.kuji_estimate_size
             amount = int(amount / 100) * 100  # round KUJI to 6 digits max
+        if chain == "XRD":
+            amount = int(self.network_fees["XRD"] * 3/2)
         if chain == "BNB":
             amount = self.network_fees["BNB"]
         return Coin(gas_asset, amount)
@@ -491,7 +506,8 @@ class MayachainState:
     def get_asset_fee(self, chain):
         if chain in self.network_fees:
             multiplier_bps = self._calc_outbound_fee_multiplier()
-            asset_fee = get_share(self.network_fees[chain], 10_000,
+            net_fee = self.network_fees[chain]
+            asset_fee = get_share(net_fee, 10_000,
                                   multiplier_bps)
             if chain == "GAIA":
                 asset_fee = int(asset_fee / 100) * 100
@@ -640,6 +656,14 @@ class MayachainState:
                                 self.kuji_tx_rate * 3 / 2
                             )
                             gap = int(gap / 100) * 100
+
+                        if coin.asset.is_xrd() and not coin.asset.is_synth_asset() and not asset_fee == 0:
+                            max_fee = self.network_fees["XRD"] * 3/2
+                            asset_fee = int(asset_fee / 100) * 100
+                            tx.max_gas = [Coin(self.get_gas_asset(Radix.chain), max_fee)]
+                            gap = int(asset_fee / 2) - max_fee
+                            gap = int(gap / 100) * 100
+
                         if coin.asset.is_thor() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             asset_fee = int(asset_fee)
                             tx.max_gas = [Coin(coin.asset, int(self.network_fees["THOR"]))]
@@ -1334,6 +1358,11 @@ class MayachainState:
                 outbound_asset_amt -= int(estimate_gas_asset)
                 pool.asset_balance += dynamic_fee
                 asset_amt = outbound_asset_amt
+            elif pool.asset.is_xrd():
+                emit_asset -= gas.amount
+                outbound_asset_amt -= dynamic_fee
+                pool.asset_balance += gas.amount
+                asset_amt = asset_amt - dynamic_fee
 
         self.set_pool(pool)
 
@@ -1718,7 +1747,7 @@ class MayachainState:
         :returns: (int) liquidity fee
 
         """
-        liquidity_fee = float((x**2) * Y) / float((x + X) ** 2)
+        liquidity_fee = (x**2) * Y // (x + X) ** 2
         return round_bankers(liquidity_fee, 0.992533)
 
     def _calc_swap_slip(self, X, x):
@@ -1747,7 +1776,8 @@ class MayachainState:
         :returns: (int) asset emission
 
         """
-        return int((x * X * Y) / (x + X) ** 2)
+        return int((x * X * Y) // (x + X) ** 2)
+
 
 
 class Event(Jsonable):

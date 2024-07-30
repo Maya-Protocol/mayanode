@@ -105,7 +105,7 @@ func (k *TestRagnarokChainKeeperV107) GetLiquidityProviderIterator(ctx cosmos.Co
 }
 
 func (k *TestRagnarokChainKeeperV107) AddOwnership(ctx cosmos.Context, coin common.Coin, addr cosmos.AccAddress) error {
-	lp, _ := common.NewAddress(addr.String())
+	lp, _ := common.NewAddress(addr.String(), GetCurrentVersion())
 	for i, skr := range k.lps {
 		if lp.Equals(skr.CacaoAddress) {
 			k.lps[i].Units = k.lps[i].Units.Add(coin.Amount)
@@ -115,7 +115,7 @@ func (k *TestRagnarokChainKeeperV107) AddOwnership(ctx cosmos.Context, coin comm
 }
 
 func (k *TestRagnarokChainKeeperV107) RemoveOwnership(ctx cosmos.Context, coin common.Coin, addr cosmos.AccAddress) error {
-	lp, _ := common.NewAddress(addr.String())
+	lp, _ := common.NewAddress(addr.String(), GetCurrentVersion())
 	for i, skr := range k.lps {
 		if lp.Equals(skr.CacaoAddress) {
 			k.lps[i].Units = k.lps[i].Units.Sub(coin.Amount)

@@ -191,7 +191,7 @@ func (h WithdrawLiquidityHandler) handleV95(ctx cosmos.Context, msg MsgWithdrawL
 		if len(GenesisNodes) > 0 {
 			for _, genesis := range GenesisNodes {
 				var address common.Address
-				address, err = common.NewAddress(genesis)
+				address, err = common.NewAddress(genesis, GetCurrentVersion())
 				if err != nil {
 					return nil, err
 				}
@@ -365,7 +365,7 @@ func (h WithdrawLiquidityHandler) handleV105(ctx cosmos.Context, msg MsgWithdraw
 		if len(GenesisNodes) > 0 {
 			for _, genesis := range GenesisNodes {
 				var address common.Address
-				address, err = common.NewAddress(genesis)
+				address, err = common.NewAddress(genesis, GetCurrentVersion())
 				if err != nil {
 					return nil, err
 				}
@@ -538,7 +538,7 @@ func (h WithdrawLiquidityHandler) handleV108(ctx cosmos.Context, msg MsgWithdraw
 		if len(GenesisNodes) > 0 {
 			for _, genesis := range GenesisNodes {
 				var address common.Address
-				address, err = common.NewAddress(genesis)
+				address, err = common.NewAddress(genesis, h.mgr.Keeper().GetVersion())
 				if err != nil {
 					return nil, err
 				}

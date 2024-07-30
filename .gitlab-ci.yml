@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a
+image: registry.gitlab.com/mayachain/mayanode:builder-v6@sha256:0ff9c939773306b8afc7d3b9393e1774765ceb7b7f09754bbd042834126e1679
 
 workflow:
   rules:
@@ -187,6 +187,8 @@ build-smoke:
 
 smoke-test:
   rules: *rules
+  tags:
+    - mayachain
   stage: long-test
   cache: {}
   <<: *use_dind

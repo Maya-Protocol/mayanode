@@ -30,6 +30,7 @@ ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
 
 # golang settings
 TEST_DIR?="./..."
+CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" LD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
 BUILD_FLAGS := -ldflags '$(ldflags)' -tags ${TAG}
 TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
@@ -72,7 +73,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a \
+		registry.gitlab.com/mayachain/mayanode:builder-v6@sha256:0ff9c939773306b8afc7d3b9393e1774765ceb7b7f09754bbd042834126e1679 \
 		make protob
 
 smoke-protob:
@@ -89,7 +90,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v5@sha256:b3a025996892ec307a62a0e0da054856fa81aa4747e78a3a7e58253bc4228b7a \
+		registry.gitlab.com/mayachain/mayanode:builder-v6@sha256:0ff9c939773306b8afc7d3b9393e1774765ceb7b7f09754bbd042834126e1679 \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):
@@ -108,14 +109,19 @@ openapi:
 # ------------------------------ Build ------------------------------
 
 build: protob
-	go build ${BUILD_FLAGS} ${BINARIES}
+	@${CGO_VARS} go build ${BUILD_FLAGS} ${BINARIES}
 
 install: protob
-	go install ${BUILD_FLAGS} ${BINARIES}
+	@${CGO_VARS} go install ${BUILD_FLAGS} ${BINARIES}
 
 tools:
-	go install -tags ${TAG} ./tools/generate
-	go install -tags ${TAG} ./tools/pubkey2address
+	${CGO_VARS} go install -tags ${TAG} ./tools/generate
+	${CGO_VARS} go install -tags ${TAG} ./tools/pubkey2address
+
+# ------------------------------ Gitlab CI ------------------------------
+
+gitlab-trigger-ci:
+	@./scripts/gitlab-trigger-ci.sh
 
 # ------------------------------ Gitlab CI ------------------------------
 
@@ -128,11 +134,11 @@ format:
 	@git ls-files '*.go' | grep -v -e '^docs/' | xargs gofumpt -w
 
 lint:
-	@./scripts/lint.sh
-	@./scripts/trunk check --no-fix --upstream origin/develop
+	@${CGO_VARS} ./scripts/lint.sh
+	./scripts/trunk check -j8 --no-fix --upstream origin/develop
 
 lint-ci:
-	@./scripts/lint.sh
+	@${CGO_VARS} ./scripts/lint.sh
 	@./scripts/trunk-ci.sh
 
 clean:
@@ -141,33 +147,33 @@ clean:
 
 # ------------------------------ Testing ------------------------------
 
-test-coverage:
-	@go test ${TEST_BUILD_FLAGS} -v -coverprofile=coverage.txt -covermode count ${TEST_DIR}
+test-coverage: test-network-specific
+	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} -v -coverprofile=coverage.txt -covermode count ${TEST_DIR}
 	sed -i '/\.pb\.go:/d' coverage.txt
 
 coverage-report: test-coverage
 	@go tool cover -html=coverage.txt
 
-test-coverage-sum:
-	@go run gotest.tools/gotestsum --junitfile report.xml --format testname -- ${TEST_BUILD_FLAGS} -v -coverprofile=coverage.txt -covermode count ${TEST_DIR}
-	sed -i '/\.pb\.go:/d' coverage.txt
-	@GOFLAGS='${TEST_BUILD_FLAGS}' go run github.com/boumenot/gocover-cobertura < coverage.txt > coverage.xml
-	@go tool cover -func=coverage.txt
-	@go tool cover -html=coverage.txt -o coverage.html
+# test-coverage-sum:
+# 	@go run gotest.tools/gotestsum --junitfile report.xml --format testname -- ${TEST_BUILD_FLAGS} -v -coverprofile=coverage.txt -covermode count ${TEST_DIR}
+# 	sed -i '/\.pb\.go:/d' coverage.txt
+# 	@GOFLAGS='${TEST_BUILD_FLAGS}' go run github.com/boumenot/gocover-cobertura < coverage.txt > coverage.xml
+# 	@go tool cover -func=coverage.txt
+# 	@go tool cover -html=coverage.txt -o coverage.html
 
 test: test-network-specific
-	@CGO_ENABLED=0 go test ${TEST_BUILD_FLAGS} ${TEST_DIR}
+	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} ${TEST_DIR}
 
 test-network-specific:
-	@CGO_ENABLED=0 go test -tags stagenet ./common
-	@CGO_ENABLED=0 go test -tags mainnet ./common ${BIFROST_UTXO_CLIENT_PKGS}
-	@CGO_ENABLED=0 go test -tags mocknet ./common ${BIFROST_UTXO_CLIENT_PKGS}
+	@${CGO_VARS} go test -tags stagenet ./common
+	@${CGO_VARS} go test -tags mainnet ./common ${BIFROST_UTXO_CLIENT_PKGS}
+	@${CGO_VARS} go test -tags mocknet ./common ${BIFROST_UTXO_CLIENT_PKGS}
 
 test-race:
-	@go test -race ${TEST_BUILD_FLAGS} ${TEST_DIR}
+	@${CGO_VARS} go test -race ${TEST_BUILD_FLAGS} ${TEST_DIR}
 
-test-watch:
-	@gow -c test ${TEST_BUILD_FLAGS} ${TEST_DIR}
+# test-watch:
+# 	@gow -c test ${TEST_BUILD_FLAGS} ${TEST_DIR}
 
 test-sync-mainnet:
 	@BUILDTAG=mainnet BRANCH=mainnet $(MAKE) docker-gitlab-build
@@ -201,7 +207,7 @@ smoke-unit-test:
 
 smoke-build-image:
 	@docker pull registry.gitlab.com/mayachain/mayanode:smoke || true
-	@docker buildx build --cache-from registry.gitlab.com/mayachain/mayanode:smoke \
+	@docker buildx build --platform linux/amd64 --cache-from registry.gitlab.com/mayachain/mayanode:smoke \
 		-f test/smoke/Dockerfile -t registry.gitlab.com/mayachain/mayanode:smoke \
 		./test/smoke
 
@@ -209,6 +215,13 @@ smoke-push-image:
 	@docker push registry.gitlab.com/mayachain/mayanode:smoke
 
 smoke: reset-mocknet smoke-build-image
+	@docker run ${SMOKE_DOCKER_OPTS} \
+		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
+		-v ${PWD}/test/smoke:/app \
+		registry.gitlab.com/mayachain/mayanode:smoke \
+		python scripts/smoke.py --fast-fail=True
+
+smoke-no-reset:
 	@docker run ${SMOKE_DOCKER_OPTS} \
 		-e BLOCK_SCANNER_BACKOFF=${BLOCK_SCANNER_BACKOFF} \
 		-v ${PWD}/test/smoke:/app \

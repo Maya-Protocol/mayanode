@@ -397,6 +397,8 @@ func fuzzyAssetMatchV83(ctx cosmos.Context, keeper keeper.Keeper, origAsset comm
 
 func externalAssetMatch(version semver.Version, chain common.Chain, hint string) string {
 	switch {
+	case version.GTE(semver.MustParse("1.111.0")):
+		return externalAssetMatchV111(version, chain, hint)
 	case version.GTE(semver.MustParse("1.95.0")):
 		return externalAssetMatchV95(version, chain, hint)
 	case version.GTE(semver.MustParse("1.93.0")):
@@ -406,59 +408,46 @@ func externalAssetMatch(version semver.Version, chain common.Chain, hint string)
 	}
 }
 
-func externalAssetMatchV95(version semver.Version, chain common.Chain, hint string) string {
+func externalAssetMatchV111(version semver.Version, chain common.Chain, hint string) string {
 	if len(hint) == 0 {
 		return hint
 	}
+	tokenAddresses := []string{}
 	if chain.IsEVM() {
-		// find all potential matches
-		matches := []string{}
 		for _, token := range tokenlist.GetEVMTokenList(chain, version).Tokens {
-			if strings.HasSuffix(strings.ToLower(token.Address), strings.ToLower(hint)) {
-				matches = append(matches, token.Address)
-				if len(matches) > 1 {
-					break
-				}
-			}
+			tokenAddresses = append(tokenAddresses, token.Address)
 		}
-		// if we only have one match, lets go with it, otherwise leave the
-		// user's input alone. It may still work, if it doesn't, should get the
-		// gas asset instead of the erc20 desired.
-		if len(matches) == 1 {
-			return matches[0]
+	} else if chain == common.XRDChain {
+		for _, token := range tokenlist.GetRadixTokenList(version) {
+			tokenAddresses = append(tokenAddresses, token.Address)
 		}
-
-		return hint
 	}
-	return hint
+	uniqueMatchedToken := findUniqueItemBySuffixIgnoreCase(tokenAddresses, hint)
+	// if we only have one match, lets go with it, otherwise leave the
+	// user's input alone. It may still work, if it doesn't, should get the
+	// gas asset instead of the erc20 desired.
+	if len(uniqueMatchedToken) == 0 {
+		return hint
+	} else {
+		return uniqueMatchedToken
+	}
 }
 
-func externalAssetMatchV93(version semver.Version, chain common.Chain, hint string) string {
-	if len(hint) == 0 {
-		return hint
-	}
-	switch chain {
-	case common.ETHChain:
-		// find all potential matches
-		matches := []string{}
-		for _, token := range tokenlist.GetETHTokenList(version).Tokens {
-			if strings.HasSuffix(strings.ToLower(token.Address), strings.ToLower(hint)) {
-				matches = append(matches, token.Address)
-				if len(matches) > 1 {
-					break
-				}
+// Returns a unique item from a list matched by suffix.
+// Returns an empty string is there aren't any matches or if there's more than 1 match.
+func findUniqueItemBySuffixIgnoreCase(items []string, suffix string) string {
+	suffixLowerCase := strings.ToLower(suffix)
+	matches := []string{}
+	for _, item := range items {
+		if strings.HasSuffix(strings.ToLower(item), suffixLowerCase) {
+			matches = append(matches, item)
+			if len(matches) > 1 {
+				break
 			}
 		}
-
-		// if we only have one match, lets go with it, otherwise leave the
-		// user's input alone. It may still work, if it doesn't, should get the
-		// gas asset instead of the erc20 desired.
-		if len(matches) == 1 {
-			return matches[0]
-		}
-
-		return hint
-	default:
-		return hint
 	}
+	if len(matches) == 1 {
+		return matches[0]
+	}
+	return ""
 }
