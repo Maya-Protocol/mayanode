@@ -14,4 +14,8 @@ var (
 	// ARB Router
 	arbOldRouter = ``
 	arbNewRouter = ``
+
+	// XRD Router
+	xrdOldRouter = ``
+	xrdNewRouter = ``
 )
