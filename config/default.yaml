@@ -164,6 +164,7 @@ bifrost:
           - 0x680447595e8b7b3Aa1B43beB9f6098C79ac2Ab3f # USDD
           - 0x354A6dA3fcde098F8389cad84b0182725c6C91dE # Compound
           - 0x9623063377AD1B27544C965cCd7342f7EA7e88C7 # The Graph
+          - 0x7787bfD77E1caac0A6AcADA87f4CF97031569824 # WEWE
     doge:
       <<: *default-chain
       chain_id: DOGE

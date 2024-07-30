@@ -4993,6 +4993,14 @@
       "symbol": "FORTUN",
       "decimals": 18,
       "logoURI": "https://assets.coingecko.com/coins/images/22308/thumb/ezgif-2-e7fb84364d.png?1696521653"
+    },
+    {
+      "chainId": 42161,
+      "address": "0x7787bfD77E1caac0A6AcADA87f4CF97031569824",
+      "name": "WEWECOIN",
+      "symbol": "WEWE",
+      "decimals": 18,
+      "logoURI": ""
     }
   ],
   "logoURI": "https://www.coingecko.com/assets/thumbnail-007177f3eca19695592f0b8b0eabbdae282b54154e1be912285c9034ea6cbaf2.png"
