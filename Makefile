@@ -123,11 +123,6 @@ tools:
 gitlab-trigger-ci:
 	@./scripts/gitlab-trigger-ci.sh
 
-# ------------------------------ Gitlab CI ------------------------------
-
-gitlab-trigger-ci:
-	@./scripts/gitlab-trigger-ci.sh
-
 # ------------------------------ Housekeeping ------------------------------
 
 format:
