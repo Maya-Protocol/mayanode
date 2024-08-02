@@ -158,7 +158,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 	}
 
 	for _, sender := range lps {
-		address, err := common.NewAddress(sender.MayaAddress)
+		address, err := common.NewAddress(sender.MayaAddress, mgr.GetVersion())
 		if err != nil {
 			ctx.Logger().Error("fail to parse address", "error", err)
 			continue
@@ -175,7 +175,7 @@ func migrateStoreV102(ctx cosmos.Context, mgr *Mgrs) {
 		lp.PendingTxID = common.BlankTxID
 
 		if lp.AssetAddress.IsEmpty() {
-			thorAdd, err := common.NewAddress(sender.ThorAddress)
+			thorAdd, err := common.NewAddress(sender.ThorAddress, mgr.GetVersion())
 			if err != nil {
 				ctx.Logger().Error("fail to parse address", "error", err)
 				continue
@@ -358,5 +358,72 @@ func migrateStoreV111(ctx cosmos.Context, mgr *Mgrs) {
 
 	if err := mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, coinsToTransfer); err != nil {
 		ctx.Logger().Error("fail to move coins during swap", "error", err)
+	}
+
+	// Refund LP units and bonded nodes to LPs. Example:
+	// from https://stagenet.mayanode.mayachain.info/mayachain/pool/btc.btc/liquidity_providers?height=1705337
+	// to https://stagenet.mayanode.mayachain.info/mayachain/pool/btc.btc/liquidity_providers?height=1705338
+	liquidityProvidersSlash := []LiquidityProvidersSlash{
+		{
+			Asset:             common.BTCAsset,
+			BondAddressString: "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+			LPAddressString:   "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+			LPUnits:           cosmos.NewUint(5679541434897),
+		},
+		{
+			Asset:             common.RUNEAsset,
+			BondAddressString: "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+			LPAddressString:   "smaya1vadp3gyygxem8znar4l39eddgfqlx596lnxckg",
+			LPUnits:           cosmos.NewUint(992501226097),
+		},
+		{
+			Asset:             common.RUNEAsset,
+			BondAddressString: "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+			LPAddressString:   "smaya182zqrtzvgutxnxn3a7yvw3j83ndskggk5s67ld",
+			LPUnits:           cosmos.NewUint(35185458502),
+		},
+		{
+			Asset:             common.AWBTCAsset,
+			BondAddressString: "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09",
+			LPAddressString:   "smaya1n38hxceec5kppjzk5h8c9ccw3g25k87ld5r7me",
+			LPUnits:           cosmos.NewUint(13269),
+		},
+		{
+			Asset:             common.BTCAsset,
+			BondAddressString: "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd",
+			LPAddressString:   "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd",
+			LPUnits:           cosmos.NewUint(5679541434897),
+		},
+		{
+			Asset:             common.BTCAsset,
+			BondAddressString: "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k",
+			LPAddressString:   "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k",
+			LPUnits:           cosmos.NewUint(5679541434897),
+		},
+		{
+			Asset:             common.BTCAsset,
+			BondAddressString: "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w",
+			LPAddressString:   "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w",
+			LPUnits:           cosmos.NewUint(5679541434897),
+		},
+		{
+			Asset:             common.BTCAsset,
+			BondAddressString: "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg",
+			LPAddressString:   "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg",
+			LPUnits:           cosmos.NewUint(5679541434897),
+		},
+		{
+			Asset:             common.RUNEAsset,
+			BondAddressString: "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg",
+			LPAddressString:   "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg",
+			LPUnits:           cosmos.NewUint(14198853587242),
+		},
+	}
+	reserveAddressString := "smaya1dheycdevq39qlkxs2a6wuuzyn4aqxhvepwy3x9"
+
+	err := refundLPSlashes(ctx, mgr, liquidityProvidersSlash, reserveAddressString)
+	if err != nil {
+		ctx.Logger().Error("failed to refundLPSlashes", "error", err)
+		return
 	}
 }

@@ -30,7 +30,17 @@ ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
 
 # golang settings
 TEST_DIR?="./..."
-CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" LD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
+
+# check kernel to set CGO_VARS
+KERNEL_NAME = $(shell uname)
+ifeq ($(KERNEL_NAME), Linux)
+	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" LD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
+else ifeq ($(KERNEL_NAME), Darwin)
+	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" DYLD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
+else
+	@echo "Invalid kernel, can't set CGO_VARS"
+endif
+
 BUILD_FLAGS := -ldflags '$(ldflags)' -tags ${TAG}
 TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
