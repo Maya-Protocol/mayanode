@@ -6,7 +6,7 @@ package mayachain
 import "gitlab.com/mayachain/mayanode/common"
 
 // Supported chains for stagenet
-var SUPPORT_CHAINS_V109 = common.Chains{
+var SUPPORT_CHAINS_V111 = common.Chains{
 	common.BASEChain,
 	common.BTCChain,
 	common.DASHChain,

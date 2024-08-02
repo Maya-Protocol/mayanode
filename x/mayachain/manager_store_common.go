@@ -7,6 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 // removeTransactions is a method used to remove a tx out item in the queue
@@ -273,4 +274,84 @@ func refundTxsCACAO(ctx cosmos.Context, mgr *Mgrs, refunds []RefundTxCACAO) {
 			ctx.Logger().Error("fail to send provider reward: %s", refund.sendAddress, "error", err)
 		}
 	}
+}
+
+type LiquidityProvidersSlash struct {
+	Asset             common.Asset
+	BondAddressString string
+	LPAddressString   string
+	LPUnits           cosmos.Uint
+}
+
+type ReserveSlash struct {
+	Asset common.Asset
+	Units cosmos.Uint
+}
+
+func refundLPSlashes(ctx cosmos.Context, mgr *Mgrs, lpSlashes []LiquidityProvidersSlash, reserveAddressString string) error {
+	var reserveSlash []ReserveSlash
+	for _, lpSlash := range lpSlashes {
+		bondAddress, err := cosmos.AccAddressFromBech32(lpSlash.BondAddressString)
+		if err != nil {
+			ctx.Logger().Error("failed to get address", "error", err)
+			return err
+		}
+
+		lpAddress, err := common.NewAddress(lpSlash.LPAddressString, GetCurrentVersion())
+		if err != nil {
+			ctx.Logger().Error("failed to get address", "error", err)
+			return err
+		}
+
+		lp, err := mgr.Keeper().GetLiquidityProvider(ctx, lpSlash.Asset, lpAddress)
+		if err != nil {
+			ctx.Logger().Error("failed to get liquidity provider", "error", err)
+			return err
+		}
+
+		// Move units and bonded nodes back to LP
+		lp.Units = lpSlash.LPUnits
+		lp.BondedNodes = []types.LPBondedNode{
+			{
+				NodeAddress: bondAddress,
+				Units:       lpSlash.LPUnits,
+			},
+		}
+
+		mgr.Keeper().SetLiquidityProvider(ctx, lp)
+		hasAsset := false
+		for i, reserve := range reserveSlash {
+			if reserve.Asset == lpSlash.Asset {
+				reserveSlash[i].Units = reserveSlash[i].Units.Add(lpSlash.LPUnits)
+				hasAsset = true
+				break
+			}
+		}
+
+		if !hasAsset {
+			reserveSlash = append(reserveSlash, ReserveSlash{
+				Asset: lpSlash.Asset,
+				Units: lpSlash.LPUnits,
+			})
+		}
+	}
+
+	// LP units went to Reserve, after moving units back, remove from there
+	for _, lpReserve := range reserveSlash {
+		reserveAddress, err := common.NewAddress(reserveAddressString, GetCurrentVersion())
+		if err != nil {
+			ctx.Logger().Error("failed to get address", "error", err)
+			return err
+		}
+		reserveLP, err := mgr.Keeper().GetLiquidityProvider(ctx, lpReserve.Asset, reserveAddress)
+		if err != nil {
+			ctx.Logger().Error("failed to get liquidity provider", "error", err)
+			return err
+		}
+
+		reserveLP.Units = reserveLP.Units.Sub(lpReserve.Units)
+		mgr.Keeper().SetLiquidityProvider(ctx, reserveLP)
+	}
+
+	return nil
 }
