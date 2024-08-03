@@ -452,7 +452,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			if len(retiringAsgards) > 0 {
 				// evaluate the outputs if we process it using retiring asgards only
 				outputsC, remainingC := tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, retiringAsgards)
-				if len(outputs) > len(outputsC) && remaining.GTE(remainingC) {
+				if (len(outputs) == 0 || len(outputs) > len(outputsC)) && remaining.GTE(remainingC) {
 					outputs = outputsC
 					remaining = remainingC
 				}
