@@ -170,7 +170,7 @@ if [ "$VALIDATOR" = "true" ]; then
   # calculate XRD chain sync progress
   if [ -z "$XRD_DISABLED" ]; then
     XRD_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 -H 'Content-Type: application/json' https://mainnet.radixdlt.com/status/gateway-status)
-    XRD_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 -H 'Content-Type: application/json' --data '{"network": "mainnet"}' "$RADIX_ENDPOINT")
+    XRD_SYNC_HEIGHT_RESULT=$(curl -X POST -sL --fail -m 10 -H 'Content-Type: application/json' --data '{"network": "mainnet"}' "$RADIX_ENDPOINT"/status/network-status)
     XRD_HEIGHT=$(printf "%d" "$(echo "$XRD_HEIGHT_RESULT" | jq -r .ledger_state.state_version)")
     if [ -n "$XRD_SYNC_HEIGHT_RESULT" ]; then
       XRD_SYNC_HEIGHT=$(printf "%.0f" "$(echo "$XRD_SYNC_HEIGHT_RESULT" | jq -r .current_state_identifier.state_version)")
