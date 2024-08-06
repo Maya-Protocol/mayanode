@@ -3,6 +3,8 @@ package radix
 import (
 	"fmt"
 
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 
 	"github.com/radixdlt/maya/radix_core_api_client/models"
@@ -10,7 +12,10 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-var FeeEstimateInXrdSubunits uint64 = 1000000000000000000 // 1 XRD
+var (
+	XrdFeeEstimateInRadixSubunits = cosmos.NewUint(1000000000000000000) // 1 XRD
+	XrdFeeEstimateInMayaSubunits  = XrdSubunitsToMayaRoundingDown(XrdFeeEstimateInRadixSubunits)
+)
 
 func GetTotalTxnFee(receipt models.TransactionReceiptable) (common.Gas, error) {
 	feeSummary := receipt.GetFeeSummary()
@@ -78,7 +83,7 @@ func GetTotalTxnFee(receipt models.TransactionReceiptable) (common.Gas, error) {
 	return common.Gas{
 		{
 			Asset:  common.XRDAsset,
-			Amount: totalUintSubunits,
+			Amount: XrdSubunitsToMayaRoundingUp(totalUintSubunits),
 		},
 	}, nil
 }

@@ -17,15 +17,16 @@ logging.basicConfig(
     level=os.environ.get("LOGLEVEL", "INFO"),
 )
 
-def decimal_string_to_int_subunits(dec):
+def decimal_string_to_maya_subunits(dec):
   parts = dec.split(".")
   integer_part = parts[0]
   fractional_part = parts[1] if len(parts) > 1 else ''
-  return int(integer_part + fractional_part.ljust(18, '0'))
+  radix_subunits = int(integer_part + fractional_part.ljust(18, '0'))
+  return int(radix_subunits / pow(10, 10))
 
-def subunits_to_decimal_string(subunits):
+def maya_subunits_to_decimal_string(subunits):
     # this is super hacky but works okay for the amounts we're using
-    subunits_str = str(subunits)
+    subunits_str = str(subunits) + "0" * 10
     amount_dec = Decimal(subunits_str[:-18] + '.' + subunits_str[-18:])
     return amount_dec.as_str()
 
@@ -36,7 +37,7 @@ class MockRadix(HttpClient):
 
     network_id = 0xF0
 
-    estimated_txn_fee = 1000000000000000000
+    estimated_txn_fee = 100000000
 
     private_keys = {}  # a map of private keys to radix network addresses
 
@@ -76,7 +77,7 @@ class MockRadix(HttpClient):
         if not response['vaults'] or len(response['vaults']) == 0:
           return 0
         dec_amt = response['vaults'][0]['resource_amount']['amount']
-        return decimal_string_to_int_subunits(dec_amt)
+        return decimal_string_to_maya_subunits(dec_amt)
 
     def get_vault_balance(self):
         vault_addr = Address(aliases_xrd["VAULT"])
@@ -96,7 +97,7 @@ class MockRadix(HttpClient):
           ]
         })
         dec_value = response["output"]["programmatic_json"]["value"]
-        return decimal_string_to_int_subunits(dec_value)
+        return decimal_string_to_maya_subunits(dec_value)
 
     @classmethod
     def get_address_from_pubkey(cls, pubkey):
@@ -176,7 +177,7 @@ class MockRadix(HttpClient):
                 self.__deposit_to_maya_router(txn)
 
     def __native_token_transfer(self, txn):
-        amount = Decimal(subunits_to_decimal_string(txn.coins[0].amount))
+        amount = Decimal(maya_subunits_to_decimal_string(txn.coins[0].amount))
         manifest = (
             ManifestBuilder()
             .faucet_lock_fee()
@@ -197,7 +198,7 @@ class MockRadix(HttpClient):
         return address
 
     def __deposit_to_maya_router(self, txn):
-        amount = "Decimal(\"{amount}\")".format(amount=subunits_to_decimal_string(txn.coins[0].amount))
+        amount = "Decimal(\"{amount}\")".format(amount=maya_subunits_to_decimal_string(txn.coins[0].amount))
         maya_memo_address = (
                 "ADD:XRD.XRD:" + aliases_maya["PROVIDER-1"]) if txn.memo.startswith("ADD:") else \
             "SWAP:MAYA.CACAO:" + aliases_maya["USER-1"]
@@ -290,10 +291,10 @@ class Radix(GenericChain):
         Calculate gas according to CACAO mayachain fee
         """
         if txn.memo == "WITHDRAW:XRD.XRD:1000":
-          return Coin(cls.coin, 627828077450000000)
+          return Coin(cls.coin, 62782808)
         elif txn.memo == "WITHDRAW:XRD.XRD":
-          return Coin(cls.coin, 627829627450000000)
+          return Coin(cls.coin, 62782928)
         elif txn.memo.startswith("SWAP:XRD.XRD"):
-            return Coin(cls.coin, 627828077450000000)
+            return Coin(cls.coin, 62782808)
         else:
           return Coin(cls.coin, 0)

@@ -1,9 +1,7 @@
-package radix
+package decimal
 
 import (
 	"testing"
-
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 
 	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -23,7 +21,7 @@ func TestConvertUintToDecimal(t *testing.T) {
 		uintInputStr := testData[i]
 		expectedDecimalStr := testData[i+1]
 		cosmosUint := cosmos.NewUintFromString(uintInputStr)
-		retDecimal, err := decimal.UintSubunitsToDecimal(cosmosUint)
+		retDecimal, err := UintSubunitsToDecimal(cosmosUint)
 		if err != nil {
 			t.Error(err)
 		}
@@ -35,7 +33,7 @@ func TestConvertUintToDecimal(t *testing.T) {
 
 func TestDecimalOverflowError(t *testing.T) {
 	cosmosUint := cosmos.NewUintFromString("3138550867693340381917894711603833208051177722232017256448")
-	_, err := decimal.UintSubunitsToDecimal(cosmosUint)
+	_, err := UintSubunitsToDecimal(cosmosUint)
 	if err == nil {
 		t.Fatalf("expected an error")
 	}
@@ -59,7 +57,7 @@ func TestConvertDecimalToUint(t *testing.T) {
 		if err != nil {
 			t.Error(err)
 		}
-		cosmosUint, err := decimal.NonNegativeDecimalToUintSubunits(retDecimal)
+		cosmosUint, err := NonNegativeDecimalToUintSubunits(retDecimal)
 		if err != nil {
 			t.Error(err)
 		}
@@ -74,7 +72,7 @@ func TestNegativeDecimalToUintError(t *testing.T) {
 	if err != nil {
 		t.Error(err)
 	}
-	_, err = decimal.NonNegativeDecimalToUintSubunits(retDecimal)
+	_, err = NonNegativeDecimalToUintSubunits(retDecimal)
 	if err == nil {
 		t.Fatalf("expected an error")
 	}

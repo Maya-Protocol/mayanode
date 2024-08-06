@@ -127,7 +127,7 @@ func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.Committe
 			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
 			common.XRDChain,
 			1,
-			FeeEstimateInXrdSubunits)
+			XrdFeeEstimateInMayaSubunits.Uint64())
 		return err
 	}
 	return nil
@@ -197,14 +197,15 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 						e.logger.Warn().Msgf("ignoring deposit event for non-xrd resource at state version %d", stateVersion)
 						continue
 					}
-					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, depositEvent.Amount)}
+					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, XrdSubunitsToMayaRoundingDown(depositEvent.AmountXrdSubunits))}
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
 						return []stypes.TxInItem{}, fmt.Errorf("could not calculate transaction fee: %w", err)
 					}
 					txInItem.Gas = totalFee
-					e.logger.Info().Msgf("extracted deposit txIn item at height %d memo %s sender %s to %s", stateVersion, depositEvent.Memo, txInItem.Sender, txInItem.To)
+					e.logger.Info().Msgf("extracted deposit txIn item at height %d memo %s sender %s to %s coins %s gas %s xrd amount %s",
+						stateVersion, depositEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Coins, txInItem.Gas, depositEvent.AmountXrdSubunits)
 					resultantTxInItems = append(resultantTxInItems, txInItem)
 				case router.WithdrawEventName:
 					withdrawEvent, err := router.DecodeWithdrawEventFromApiEvent(event, e.network)
@@ -223,7 +224,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 						e.logger.Warn().Msgf("ignoring withdraw event for non-xrd resource at state version %d", stateVersion)
 						continue
 					}
-					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, withdrawEvent.Amount)}
+					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, XrdSubunitsToMayaRoundingUp(withdrawEvent.AmountXrdSubunits))}
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
@@ -233,8 +234,8 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					txInItem.Aggregator = withdrawEvent.AggregatorAddress
 					txInItem.AggregatorTarget = withdrawEvent.AggregatorTargetAddress
 					txInItem.AggregatorTargetLimit = withdrawEvent.AggregatorMinAmount
-					e.logger.Info().Msgf("extracted withdrawal txIn item at height %d memo %s sender %s to %s aggregator (%s %s %s)",
-						stateVersion, withdrawEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Aggregator, txInItem.AggregatorTarget, txInItem.AggregatorTargetLimit)
+					e.logger.Info().Msgf("extracted withdrawal txIn item at height %d memo %s sender %s to %s aggregator (%s %s %s) coins %s gas %s xrd amount %s",
+						stateVersion, withdrawEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Aggregator, txInItem.AggregatorTarget, txInItem.AggregatorTargetLimit, txInItem.Coins, txInItem.Gas, withdrawEvent.AmountXrdSubunits)
 					resultantTxInItems = append(resultantTxInItems, txInItem)
 				}
 			}
