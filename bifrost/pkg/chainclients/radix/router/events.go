@@ -18,18 +18,18 @@ var (
 )
 
 type DepositEvent struct {
-	Sender          string
-	VaultAddress    string
-	ResourceAddress string
-	Amount          cosmos.Uint
-	Memo            string
+	Sender            string
+	VaultAddress      string
+	ResourceAddress   string
+	AmountXrdSubunits cosmos.Uint
+	Memo              string
 }
 
 type WithdrawEvent struct {
 	VaultAddress            string
 	IntendedRecipient       string
 	ResourceAddress         string
-	Amount                  cosmos.Uint
+	AmountXrdSubunits       cosmos.Uint
 	Memo                    string
 	AggregatorAddress       string
 	AggregatorTargetAddress string
@@ -80,11 +80,11 @@ func DecodeDepositEventFromApiEvent(event models.Eventable, network types.Networ
 	}
 
 	return DepositEvent{
-		Sender:          *sender,
-		VaultAddress:    *vaultAddress,
-		ResourceAddress: *resourceAddress,
-		Amount:          amountUintSubunits,
-		Memo:            *memo,
+		Sender:            *sender,
+		VaultAddress:      *vaultAddress,
+		ResourceAddress:   *resourceAddress,
+		AmountXrdSubunits: amountUintSubunits,
+		Memo:              *memo,
 	}, nil
 }
 
@@ -200,7 +200,7 @@ func DecodeWithdrawEventFromApiEvent(event models.Eventable, network types.Netwo
 		VaultAddress:            *vaultAddress,
 		IntendedRecipient:       *intendedRecipient,
 		ResourceAddress:         *resourceAddress,
-		Amount:                  amountUintSubunits,
+		AmountXrdSubunits:       amountUintSubunits,
 		Memo:                    *memo,
 		AggregatorAddress:       *aggregatorAddress,
 		AggregatorTargetAddress: *aggregatorTargetAddress,

@@ -8,12 +8,10 @@ import (
 	"sync"
 	"time"
 
+	ecrypto "github.com/ethereum/go-ethereum/crypto"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/router"
-	"gitlab.com/mayachain/mayanode/common/cosmos"
-
-	ecrypto "github.com/ethereum/go-ethereum/crypto"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/types"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
@@ -229,7 +227,8 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 		return nil, nil, fmt.Errorf("only XRD is supported for now")
 	}
 
-	decimalAmount, err := decimal.UintSubunitsToDecimal(coin.Amount)
+	amountInXrdSubunits := MayaSubunitsToXrd(coin.Amount)
+	decimalAmount, err := decimal.UintSubunitsToDecimal(amountInXrdSubunits)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create decimal amount: %w", err)
 	}
@@ -237,9 +236,8 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 	if len(tx.MaxGas) != 1 || tx.MaxGas[0].Asset != common.XRDAsset {
 		return nil, nil, fmt.Errorf("maxGas must contain exactly one XRD asset amount")
 	}
-	maxGasAmount := tx.MaxGas[0].Amount
-
-	maxFeeDecimal, err := decimal.UintSubunitsToDecimal(maxGasAmount)
+	maxGasAmountInXrdSubunits := MayaSubunitsToXrd(tx.MaxGas[0].Amount)
+	maxFeeDecimal, err := decimal.UintSubunitsToDecimal(maxGasAmountInXrdSubunits)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to convert max gas amount to decimal: %w", err)
 	}
@@ -399,12 +397,13 @@ func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account
 	if err != nil {
 		return common.Account{}, fmt.Errorf("failed to get vault XRD balance: %w", err)
 	}
-	xrdBalanceUint, err := decimal.NonNegativeDecimalToUintSubunits(xrdBalance)
+	xrdBalanceUintSubunits, err := decimal.NonNegativeDecimalToUintSubunits(xrdBalance)
 	if err != nil {
 		return common.Account{}, fmt.Errorf("failed to convert XRD balance to uint: %w", err)
 	}
+	xrdBalanceMayaSubunits := XrdSubunitsToMayaRoundingDown(xrdBalanceUintSubunits)
 
-	coins = append(coins, common.NewCoin(common.XRDAsset, xrdBalanceUint))
+	coins = append(coins, common.NewCoin(common.XRDAsset, xrdBalanceMayaSubunits))
 
 	return common.Account{
 		Sequence:      0,
@@ -498,7 +497,7 @@ func (c *Client) ReportSolvency(xrdHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(acct, asgard, cosmos.NewUint(FeeEstimateInXrdSubunits)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(acct, asgard, XrdFeeEstimateInMayaSubunits) && c.IsBlockScannerHealthy() {
 			// We don't need to report solvency when the vault is solvent.
 			// When block scanner is not healthy, usually that means the chain is halted, in that scenario, we continue to report solvency.
 			continue
