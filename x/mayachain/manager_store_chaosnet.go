@@ -2206,4 +2206,14 @@ func migrateStoreV111(ctx cosmos.Context, mgr *Mgrs) {
 	if err := mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, coinsToTransfer); err != nil {
 		ctx.Logger().Error("fail to move coins during swap", "error", err)
 	}
+
+	manualRefunds := []RefundTxCACAO{
+		// Manual refunds by team from stream to synth bug
+		// https://viewblock.io/thorchain/tx/318C1D461D1097864E6BE497366614EFCF55F7E88B713491AE046E9FEE7090BC
+		// https://mayascan.org/tx/7B8096E60D6B12C4478060E96D37C26115635961F39E45E54F2BDCD97A58916E
+		// https://mayascan.org/tx/3BB20B5F6231D420A54E387C050DA6BBF4C5493CA6AD0266433C27DB0305D0DD
+		// https://runescan.io/tx/589C08AD0254FFEB20D4A7A2BB43B6173AE7E11C3AEADB8FA6B2F7C4E37802B8
+		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(73584_0000000000)},
+	}
+	refundTxsCACAO(ctx, mgr, manualRefunds)
 }
