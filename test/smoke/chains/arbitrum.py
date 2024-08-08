@@ -34,8 +34,8 @@ class MockArbitrum:
     """
     An client implementation for a localnet/rinkebye/ropston Arbitrum server
     """
-    default_gas = int(500000 / 1000)
-    gas_price = 21
+    default_gas = int(500000000 / 1000)
+    gas_price = 20
     block_stats = {
         "tx_rate": 20,
         "tx_size": default_gas,
