@@ -515,6 +515,8 @@ class MayachainState:
                 asset_fee = int(asset_fee / 100) * 100
             if chain == "THOR":
                 asset_fee = int(asset_fee)
+            if chain == "ARB":
+                asset_fee = int(asset_fee / 1000)
             return asset_fee
         gas_asset = self.get_gas_asset(chain)
         pool = self.get_pool(gas_asset)

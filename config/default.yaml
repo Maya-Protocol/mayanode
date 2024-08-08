@@ -135,7 +135,7 @@ bifrost:
         chain_id: ARB
         chain_api: ""
         gas_cache_blocks: 40
-        gas_price_resolution: 1_000_000 # 0.01 gwei
+        gas_price_resolution: 10_000_000 # 0.1 gwei
         observation_flexibility_blocks: 960 # 4 minutes
         max_gas_limit: 500000
         whitelist_tokens: # stable coins only
