@@ -35,6 +35,7 @@ const (
 var (
 	addressRegexV111          = regexp.MustCompile("^[:_A-Za-z0-9]*$")
 	RadixAccountAddressPrefix = "account_rdx1"
+	RadixPrefixAbbreviations  = []string{"ardx1", "rdx1", "1"}
 )
 
 func NewAddress(address string, version semver.Version) (Address, error) {
@@ -214,7 +215,15 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 	if chain == XRDChain {
 		// unabbreviate into an account address, but only if this isn't already a valid address
 		if _, err := ret.NewAddress(addr); err != nil {
-			return RadixAccountAddressPrefix + addr
+			addrWithoutPrefix := addr
+			match := false
+			for _, nextPrefix := range RadixPrefixAbbreviations {
+				addrWithoutPrefix, match = strings.CutPrefix(addr, nextPrefix)
+				if match {
+					break
+				}
+			}
+			return RadixAccountAddressPrefix + addrWithoutPrefix
 		}
 	}
 
@@ -783,7 +792,7 @@ func (addr Address) getNetworkV111(chain Chain) ChainNetwork {
 		}
 		switch retAddr.NetworkId() {
 		case 1:
-			return MainNet
+			return mainNetPredicate()
 		case 2:
 			return StageNet
 		case 34:
