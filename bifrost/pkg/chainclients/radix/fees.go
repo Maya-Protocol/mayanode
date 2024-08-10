@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	XrdFeeEstimateInRadixSubunits = cosmos.NewUint(1000000000000000000) // 1 XRD
+	XrdFeeEstimateInRadixSubunits = cosmos.NewUint(5000000000000000000) // 5 XRD
 	XrdFeeEstimateInMayaSubunits  = XrdSubunitsToMayaRoundingDown(XrdFeeEstimateInRadixSubunits)
 )
 

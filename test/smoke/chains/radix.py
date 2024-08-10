@@ -37,7 +37,7 @@ class MockRadix(HttpClient):
 
     network_id = 0xF0
 
-    estimated_txn_fee = 100000000
+    estimated_txn_fee = 500000000
 
     private_keys = {}  # a map of private keys to radix network addresses
 
