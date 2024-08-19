@@ -161,7 +161,7 @@ func NewClient(
 	if err != nil {
 		return nil, err
 	}
-	signerHelper := NewSignerHelper(ecdsaPrivateKey, localPubKey, tssKeySign)
+	signerHelper := NewSignerHelper(ecdsaPrivateKey, localPubKey, tssKeySign, mayaBridge)
 
 	client := &Client{
 		logger:             logger,

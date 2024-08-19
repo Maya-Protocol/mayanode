@@ -24,12 +24,13 @@ type SignerHelper struct {
 	logger        zerolog.Logger
 }
 
-func NewSignerHelper(privateKey *ecdsa.PrivateKey, pubKey common.PubKey, keyManager tss.ThorchainKeyManager) *SignerHelper {
+func NewSignerHelper(privateKey *ecdsa.PrivateKey, pubKey common.PubKey, keyManager tss.ThorchainKeyManager, mayaBridge mayaclient.MayachainBridge) *SignerHelper {
 	return &SignerHelper{
 		privKey:       privateKey,
 		pubKey:        pubKey,
 		tssKeyManager: keyManager,
 		logger:        log.With().Str("module", "signer").Str("chain", common.XRDChain.String()).Logger(),
+		mayaBridge:    mayaBridge,
 	}
 }
 
