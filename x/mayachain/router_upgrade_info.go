@@ -21,5 +21,5 @@ var (
 
 	// XRD Router
 	xrdOldRouter = ``
-	xrdNewRouter = ``
+	xrdNewRouter = `component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as`
 )
