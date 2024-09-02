@@ -600,4 +600,8 @@ func (s *AddressSuite) TestAddress(c *C) {
 		c.Check(addr.IsChain(XRDChain, semver.MustParse("999.0.0")), Equals, true)
 		c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), XRDChain), Equals, MainNet)
 	}
+	addr, err = NewAddress("account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj", LatestVersion)
+	c.Assert(err, IsNil)
+	c.Check(addr.GetChain(LatestVersion), Equals, XRDChain)
+	c.Check(addr.AbbreviatedString(LatestVersion), Equals, "28ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj")
 }

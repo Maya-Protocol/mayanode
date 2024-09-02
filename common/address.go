@@ -250,12 +250,133 @@ func getBCHAddressV83(address bchutil.Address, cfg *bchchaincfg.Params, version 
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return addr.IsChainV112(chain)
 	case version.GTE(semver.MustParse("1.111.0")):
 		return addr.IsChainV111(chain)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return addr.IsChainV108(chain)
 	default:
 		return addr.IsChainV107(chain)
+	}
+}
+
+func (addr Address) IsChainV112(chain Chain) bool {
+	if addr.String() == "" {
+		return false
+	}
+
+	if chain.IsEVM() {
+		return strings.HasPrefix(addr.String(), "0x")
+	}
+	switch chain {
+	case BNBChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "bnb" || prefix == "tbnb"
+	case AZTECChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
+	case BASEChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
+	case GAIAChain:
+		// Note: Gaia does not use a special prefix for testnet
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "cosmos"
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "thor" || prefix == "tthor"
+	case KUJIChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "kujira"
+	case BTCChain:
+		prefix, _, err := bech32.Decode(addr.String())
+		if err == nil && (prefix == "bc" || prefix == "tb") {
+			return true
+		}
+		// Check mainnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		return false
+	case LTCChain:
+		prefix, _, err := bech32.Decode(addr.String())
+		if err == nil && (prefix == "ltc" || prefix == "tltc" || prefix == "rltc") {
+			return true
+		}
+		// Check mainnet other formats
+		_, err = ltcutil.DecodeAddress(addr.String(), &ltcchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = ltcutil.DecodeAddress(addr.String(), &ltcchaincfg.TestNet4Params)
+		if err == nil {
+			return true
+		}
+		return false
+	case BCHChain:
+		// Check mainnet other formats
+		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case DOGEChain:
+		// Check mainnet other formats
+		_, err := dogutil.DecodeAddress(addr.String(), &dogchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dogutil.DecodeAddress(addr.String(), &dogchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dogutil.DecodeAddress(addr.String(), &dogchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case XRDChain:
+		_, err := ret.NewAddress(addr.String())
+		return err == nil
+	default:
+		return true // if THORNode don't specifically check a chain yet, assume its ok.
 	}
 }
 
@@ -600,6 +721,8 @@ func (addr Address) IsChainV107(chain Chain) bool {
 
 func (addr Address) GetChain(version semver.Version) Chain {
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return addr.getChainV112(version)
 	case version.GTE(semver.MustParse("1.109.0")):
 		return addr.getChainV109(version)
 	case version.GTE(semver.MustParse("1.107.0")):
@@ -607,6 +730,15 @@ func (addr Address) GetChain(version semver.Version) Chain {
 	default:
 		return addr.getChainV105(version)
 	}
+}
+
+func (addr Address) getChainV112(version semver.Version) Chain {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, LTCChain, BCHChain, DASHChain, DOGEChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain, XRDChain} {
+		if addr.IsChain(chain, version) {
+			return chain
+		}
+	}
+	return EmptyChain
 }
 
 func (addr Address) getChainV109(version semver.Version) Chain {
