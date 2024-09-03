@@ -115,6 +115,19 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(asset.String(), Equals, "BLAH.BLAH")
 
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.110.0"), "")
+	c.Assert(err, IsNil)
+	c.Check(asset.IsEmpty(), Equals, false)
+
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.111.0"), "")
+	c.Assert(err, IsNil)
+	c.Check(asset.IsEmpty(), Equals, false)
+
+	// Empty input should return empty asset on latest version
+	asset, err = NewAssetWithShortCodes(semver.MustParse("1.999.0"), "")
+	c.Assert(err, NotNil)
+	c.Check(asset.IsEmpty(), Equals, true)
+
 	asset, err = NewAssetWithShortCodes(semver.MustParse("0.0.0"), "BTC.BTC")
 	c.Assert(err, IsNil)
 	c.Check(asset.String(), Equals, "BTC.BTC")
