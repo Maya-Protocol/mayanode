@@ -161,9 +161,9 @@
         "result": {
           "code": 0,
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"refund\",\"attributes\":[{\"key\":\"code\",\"value\":\"105\"},{\"key\":\"reason\",\"value\":\"rune and asset amount cannot be zero; fail to refund (200000000 BTC.BTC): fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"to\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"coin\",\"value\":\"200000000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"donate:\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"refund\",\"attributes\":[{\"key\":\"code\",\"value\":\"105\"},{\"key\":\"reason\",\"value\":\"invalid symbol; fail to refund (200000000 BTC.BTC): fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"to\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"coin\",\"value\":\"200000000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"donate:\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "177899",
+          "gas_used": "176347",
           "events": [
             {
               "fee": "",
@@ -189,7 +189,7 @@
               "from": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
               "id": "0000000000000000000000000000000000000000000000000000000000000001",
               "memo": "donate:",
-              "reason": "rune and asset amount cannot be zero; fail to refund (200000000 BTC.BTC): fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]",
+              "reason": "invalid symbol; fail to refund (200000000 BTC.BTC): fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]",
               "to": "bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk",
               "type": "refund"
             }
@@ -227,7 +227,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "B15FBABBD2EA15D3E456F20B005F681A82E31FC6F5C7FF2E74DA331E0164DE48",
-      "last_results_hash": "EAA3DCABBE20F005CF905B6C78F176B822CA17EE41026B3FBE9C3015841C346A",
+      "last_results_hash": "A4E35E580FFC6393D0086ED298737A5E998C37B0CEF5EDA03CD11FAE48EC2356",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
