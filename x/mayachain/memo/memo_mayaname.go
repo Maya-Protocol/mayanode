@@ -1,9 +1,6 @@
 package mayachain
 
 import (
-	"fmt"
-	"strconv"
-
 	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -36,48 +33,20 @@ func NewManageMAYANameMemo(name string, chain common.Chain, addr common.Address,
 	}
 }
 
-func ParseManageMAYANameMemo(version semver.Version, parts []string) (ManageMAYANameMemo, error) {
-	var err error
-	var name string
-	var owner cosmos.AccAddress
-	preferredAsset := common.EmptyAsset
-	expire := int64(0)
-
-	if len(parts) < 4 {
-		return ManageMAYANameMemo{}, fmt.Errorf("not enough parameters")
+func (p *parser) ParseManageMAYANameMemo() (ManageMAYANameMemo, error) {
+	switch {
+	case p.version.GTE(semver.MustParse("1.112.0")):
+		return p.ParseManageMAYANameMemoV112()
+	default:
+		return ParseManageMAYANameMemoV1(p.version, p.parts)
 	}
+}
 
-	name = parts[1]
-	chain, err := common.NewChain(parts[2])
-	if err != nil {
-		return ManageMAYANameMemo{}, err
-	}
-
-	addr, err := common.NewAddress(parts[3], version)
-	if err != nil {
-		return ManageMAYANameMemo{}, err
-	}
-
-	if len(parts) >= 5 {
-		owner, err = cosmos.AccAddressFromBech32(parts[4])
-		if err != nil {
-			return ManageMAYANameMemo{}, err
-		}
-	}
-
-	if len(parts) >= 6 {
-		preferredAsset, err = common.NewAssetWithShortCodes(version, parts[5])
-		if err != nil {
-			return ManageMAYANameMemo{}, err
-		}
-	}
-
-	if len(parts) >= 7 {
-		expire, err = strconv.ParseInt(parts[6], 10, 64)
-		if err != nil {
-			return ManageMAYANameMemo{}, err
-		}
-	}
-
-	return NewManageMAYANameMemo(name, chain, addr, expire, preferredAsset, owner), nil
+func (p *parser) ParseManageMAYANameMemoV112() (ManageMAYANameMemo, error) {
+	chain := p.getChain(2, true, common.EmptyChain)
+	addr := p.getAddress(3, true, common.NoAddress, p.version)
+	owner := p.getAccAddress(4, false, nil)
+	preferredAsset := p.getAsset(5, false, common.EmptyAsset)
+	expire := p.getInt64(6, false, 0)
+	return NewManageMAYANameMemo(p.get(1), chain, addr, expire, preferredAsset, owner), p.Error()
 }

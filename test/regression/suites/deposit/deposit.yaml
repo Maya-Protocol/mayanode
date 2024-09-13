@@ -14,7 +14,7 @@ signer: {{ addr_maya_fox }}
 coins:
   - amount: "2500000000000000"
     asset: "cacao"
-memo: "bond:{{ addr_maya_fox }}"
+memo: "bond:::{{ addr_maya_fox }}"
 ---
 type: create-blocks
 count: 1

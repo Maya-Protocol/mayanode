@@ -8,7 +8,7 @@ signer: {{ addr_maya_cat }}
 coins:
   - amount: "10000000000"
     asset: "cacao"
-memo: "bond:{{ addr_maya_cat }}:{{ addr_maya_cat }}"
+memo: "bond:::{{ addr_maya_cat }}:{{ addr_maya_cat }}"
 ---
 type: create-blocks
 count: 1
@@ -68,7 +68,7 @@ signer: {{ addr_maya_fox }}
 coins:
   - asset: "cacao"
     amount: "1"
-memo: "BOND:{{ addr_maya_fox }}:{{ addr_maya_fox }}"
+memo: "BOND:::{{ addr_maya_fox }}:{{ addr_maya_fox }}"
 ---
 type: create-blocks
 count: 1

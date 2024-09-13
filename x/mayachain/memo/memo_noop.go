@@ -2,6 +2,8 @@ package mayachain
 
 import (
 	"fmt"
+
+	"github.com/blang/semver"
 )
 
 type NoOpMemo struct {
@@ -25,10 +27,15 @@ func NewNoOpMemo(action string) NoOpMemo {
 	}
 }
 
-// ParseNoOpMemo try to parse the memo
-func ParseNoOpMemo(parts []string) (NoOpMemo, error) {
-	if len(parts) > 1 {
-		return NewNoOpMemo(parts[1]), nil
+func (p *parser) ParseNoOpMemo() (NoOpMemo, error) {
+	switch {
+	case p.version.GTE(semver.MustParse("1.112.0")):
+		return p.ParseNoOpMemoV112()
+	default:
+		return ParseNoOpMemoV1(p.parts)
 	}
-	return NewNoOpMemo(""), nil
+}
+
+func (p *parser) ParseNoOpMemoV112() (NoOpMemo, error) {
+	return NewNoOpMemo(p.get(1)), p.Error()
 }

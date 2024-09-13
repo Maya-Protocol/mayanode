@@ -214,7 +214,7 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "AE3F673D54B220BE729BB276D8D211D2A4DC266EA019E55CA641C0A7E237F72B",
+      "data_hash": "E971DEBB52A8AE6EA86AA6684C50FF2A6A8B56EACE1B40F65BF354873341FB1E",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
@@ -232,7 +232,7 @@
     ],
     "txs": [
       {
-        "hash": "8A430BB702969F94AB81B490492F72373DA2CFCB0D3DE5B9BA472A730024A5FD",
+        "hash": "4634FF66FCCDA264A7D9414B4EACDF78792339109A9DEE383152B64B78331B28",
         "tx": {
           "auth_info": {
             "fee": {
@@ -269,7 +269,7 @@
                     "decimals": "0"
                   }
                 ],
-                "memo": "BOND:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+                "memo": "BOND:::tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
                 "signer": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn"
               }
             ],
@@ -277,15 +277,15 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "XRVmpY3rgTtH+9B5VfRbmGxCLdxSLoTBruDQDDtgTKh68K1AKAh4ZIv0qB/ka+TiEQMfqy/xrgjbCHQ5/yLYiQ=="
+            "ShWsKVPKQq37FUUP0ASU08JO34jlAIHWQxdst9DdOYYI2Lp4QU5XVTtfrvKZjzgtpDNsQAUeFKPEL/vmkLILsw=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0013\n\u0011/types.MsgDeposit",
-          "log": "[{\"events\":[{\"type\":\"bond\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"bond_type\",\"value\":\"\\u0000\"},{\"key\":\"id\",\"value\":\"8A430BB702969F94AB81B490492F72373DA2CFCB0D3DE5B9BA472A730024A5FD\"},{\"key\":\"chain\",\"value\":\"MAYA\"},{\"key\":\"from\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"to\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"coin\",\"value\":\"1 MAYA.CACAO\"},{\"key\":\"memo\",\"value\":\"BOND:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"new_node\",\"attributes\":[{\"key\":\"address\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"bond\",\"attributes\":[{\"key\":\"amount\",\"value\":\"0\"},{\"key\":\"bond_type\",\"value\":\"\\u0000\"},{\"key\":\"id\",\"value\":\"4634FF66FCCDA264A7D9414B4EACDF78792339109A9DEE383152B64B78331B28\"},{\"key\":\"chain\",\"value\":\"MAYA\"},{\"key\":\"from\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"to\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"coin\",\"value\":\"1 MAYA.CACAO\"},{\"key\":\"memo\",\"value\":\"BOND:::tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"new_node\",\"attributes\":[{\"key\":\"address\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"2000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle\"},{\"key\":\"sender\",\"value\":\"tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn\"},{\"key\":\"amount\",\"value\":\"1cacao\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "153872",
+          "gas_used": "154132",
           "events": [
             {
               "fee": "",
@@ -297,7 +297,7 @@
               "type": "tx"
             },
             {
-              "signature": "XRVmpY3rgTtH+9B5VfRbmGxCLdxSLoTBruDQDDtgTKh68K1AKAh4ZIv0qB/ka+TiEQMfqy/xrgjbCHQ5/yLYiQ==",
+              "signature": "ShWsKVPKQq37FUUP0ASU08JO34jlAIHWQxdst9DdOYYI2Lp4QU5XVTtfrvKZjzgtpDNsQAUeFKPEL/vmkLILsw==",
               "type": "tx"
             },
             {
@@ -354,8 +354,8 @@
               "chain": "MAYA",
               "coin": "1 MAYA.CACAO",
               "from": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
-              "id": "8A430BB702969F94AB81B490492F72373DA2CFCB0D3DE5B9BA472A730024A5FD",
-              "memo": "BOND:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+              "id": "4634FF66FCCDA264A7D9414B4EACDF78792339109A9DEE383152B64B78331B28",
+              "memo": "BOND:::tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
               "to": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
               "type": "bond"
             }
@@ -392,8 +392,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "6B8B7D85830B9B62D4BD44423044F9D133396EB0963E218C8697118723282820",
-      "last_results_hash": "2E466EAF6627E703E0FE70407D23132D17375B561D35B8EF53458274C8683913",
+      "app_hash": "C29910ADB25BC2906295E00DBB6F6411D3C92FECD5A7B1922496CF218088D0F6",
+      "last_results_hash": "BF225EB7932E914D02291F7218977F4F76327DC9D9CC652A934CB11521D920BE",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
