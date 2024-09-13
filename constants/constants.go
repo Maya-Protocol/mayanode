@@ -25,6 +25,9 @@ var SWVersion, _ = semver.Make(Version)
 // MayachainBlockTime Block time of BASEChain
 var MayachainBlockTime = 5 * time.Second
 
+// max basis points
+const MaxBasisPts = uint64(10_000)
+
 // MaxMemoSize Maximum Memo Size
 const MaxMemoSize = 250
 

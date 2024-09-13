@@ -65,7 +65,7 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "4D46B256EB0007AE1BB350BA2A1172398A7CAE4348319C6BC9C7BE9E5C70F3CB",
+      "data_hash": "53A344E2B5F92B5C7A3CEE8CA9B9182F7AF1F5E8F0941AF09E2729E09DFED7A8",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
@@ -83,7 +83,7 @@
     ],
     "txs": [
       {
-        "hash": "3487C56F39BEBA8D6A9812EBB3873985B4ABBCB950D53A5987731B015529BDC8",
+        "hash": "057A22F82DD47416869C21D4B61E6B6674A4498B9839BC35500C0A616078FBFF",
         "tx": {
           "auth_info": {
             "fee": {
@@ -120,7 +120,7 @@
                     "decimals": "0"
                   }
                 ],
-                "memo": "bond:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+                "memo": "bond:::tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
                 "signer": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn"
               }
             ],
@@ -128,14 +128,14 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "krh4dl0CKf0OHHFoc1f1qlb8ZwJsQkrPSbTN7QDFkeJCvRXBJhq7M/iumh02ISyrsXMtTCLvfc6GHlzzQvTQAg=="
+            "O1pA1yw1QShEN5W3Cs1YFcfxkMpzLBkccP7CWUJha9ZzSuErKVJQnoe8CVqeNWhawA3dRhYLkbDaStEsCYgoTg=="
           ]
         },
         "result": {
           "code": 1,
           "log": "failed to execute message; message index: 0: insufficient funds: 1 error occurred:\n\t* insufficient funds\n\n",
           "gas_wanted": "2000000",
-          "gas_used": "51843",
+          "gas_used": "51863",
           "events": [
             {
               "fee": "",
@@ -147,7 +147,7 @@
               "type": "tx"
             },
             {
-              "signature": "krh4dl0CKf0OHHFoc1f1qlb8ZwJsQkrPSbTN7QDFkeJCvRXBJhq7M/iumh02ISyrsXMtTCLvfc6GHlzzQvTQAg==",
+              "signature": "O1pA1yw1QShEN5W3Cs1YFcfxkMpzLBkccP7CWUJha9ZzSuErKVJQnoe8CVqeNWhawA3dRhYLkbDaStEsCYgoTg==",
               "type": "tx"
             }
           ]

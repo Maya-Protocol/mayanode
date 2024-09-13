@@ -175,6 +175,8 @@ type MemoBase struct {
 	Asset  common.Asset
 }
 
+var EmptyMemo = MemoBase{TxType: TxUnknown, Asset: common.EmptyAsset}
+
 func (m MemoBase) String() string                   { return "" }
 func (m MemoBase) GetType() TxType                  { return m.TxType }
 func (m MemoBase) IsType(tx TxType) bool            { return m.TxType.Equals(tx) }
@@ -193,35 +195,6 @@ func (m MemoBase) GetDexAggregator() string         { return "" }
 func (m MemoBase) GetDexTargetAddress() string      { return "" }
 func (m MemoBase) GetDexTargetLimit() *cosmos.Uint  { return nil }
 
-func parseBase(version semver.Version, memo string) (MemoBase, []string, error) {
-	if version.GTE(semver.MustParse("1.108.0")) {
-		memo = strings.Split(memo, "|")[0]
-	}
-	parts := strings.Split(memo, ":")
-	mem := MemoBase{TxType: TxUnknown}
-	if len(memo) == 0 {
-		return mem, parts, fmt.Errorf("memo can't be empty")
-	}
-	var err error
-	mem.TxType, err = StringToTxType(parts[0])
-	if err != nil {
-		return mem, parts, err
-	}
-
-	switch mem.TxType {
-	case TxDonate, TxAdd, TxSwap, TxWithdraw:
-		if len(parts) < 2 {
-			return mem, parts, fmt.Errorf("cannot parse given memo: length %d", len(parts))
-		}
-		mem.Asset, err = common.NewAssetWithShortCodes(version, parts[1])
-		if err != nil {
-			return mem, parts, err
-		}
-	}
-
-	return mem, parts, nil
-}
-
 func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -229,51 +202,12 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 		}
 	}()
 
-	mem, parts, err := parseBase(version, memo)
+	parser, err := newParser(cosmos.Context{}, nil, version, memo)
 	if err != nil {
-		return mem, err
+		return EmptyMemo, err
 	}
 
-	asset := mem.GetAsset()
-
-	switch mem.GetType() {
-	case TxLeave:
-		return ParseLeaveMemo(parts)
-	case TxDonate:
-		return NewDonateMemo(asset), nil
-	case TxAdd:
-		return ParseAddLiquidityMemo(cosmos.Context{}, nil, asset, parts)
-	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(cosmos.Context{}, nil, asset, parts, version)
-	case TxSwap:
-		return ParseSwapMemo(cosmos.Context{}, nil, asset, parts)
-	case TxOutbound:
-		return ParseOutboundMemo(parts)
-	case TxRefund:
-		return ParseRefundMemo(parts)
-	case TxBond:
-		return ParseBondMemo(version, parts)
-	case TxUnbond:
-		return ParseUnbondMemo(version, parts)
-	case TxYggdrasilFund:
-		return ParseYggdrasilFundMemo(parts)
-	case TxYggdrasilReturn:
-		return ParseYggdrasilReturnMemo(parts)
-	case TxReserve:
-		return NewReserveMemo(), nil
-	case TxMigrate:
-		return ParseMigrateMemo(parts)
-	case TxRagnarok:
-		return ParseRagnarokMemo(parts)
-	case TxNoOp:
-		return ParseNoOpMemo(parts)
-	case TxConsolidate:
-		return ParseConsolidateMemo(parts)
-	case TxForgiveSlash:
-		return ParseForgiveSlashMemo(parts)
-	default:
-		return mem, fmt.Errorf("TxType not supported: %s", mem.GetType().String())
-	}
+	return parser.parse()
 }
 
 func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo string) (mem Memo, err error) {
@@ -283,53 +217,12 @@ func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo strin
 		}
 	}()
 
-	mem, parts, err := parseBase(keeper.GetVersion(), memo)
+	parser, err := newParser(ctx, keeper, keeper.GetVersion(), memo)
 	if err != nil {
-		return mem, err
+		return EmptyMemo, err
 	}
 
-	asset := mem.GetAsset()
-
-	switch mem.GetType() {
-	case TxLeave:
-		return ParseLeaveMemo(parts)
-	case TxDonate:
-		return NewDonateMemo(asset), nil
-	case TxAdd:
-		return ParseAddLiquidityMemo(ctx, keeper, asset, parts)
-	case TxWithdraw:
-		return ParseWithdrawLiquidityMemo(ctx, keeper, asset, parts, keeper.GetVersion())
-	case TxSwap:
-		return ParseSwapMemo(ctx, keeper, asset, parts)
-	case TxOutbound:
-		return ParseOutboundMemo(parts)
-	case TxRefund:
-		return ParseRefundMemo(parts)
-	case TxBond:
-		return ParseBondMemo(keeper.GetVersion(), parts)
-	case TxUnbond:
-		return ParseUnbondMemo(keeper.GetVersion(), parts)
-	case TxYggdrasilFund:
-		return ParseYggdrasilFundMemo(parts)
-	case TxYggdrasilReturn:
-		return ParseYggdrasilReturnMemo(parts)
-	case TxReserve:
-		return NewReserveMemo(), nil
-	case TxMigrate:
-		return ParseMigrateMemo(parts)
-	case TxRagnarok:
-		return ParseRagnarokMemo(parts)
-	case TxNoOp:
-		return ParseNoOpMemo(parts)
-	case TxConsolidate:
-		return ParseConsolidateMemo(parts)
-	case TxMAYAName:
-		return ParseManageMAYANameMemo(keeper.GetVersion(), parts)
-	case TxForgiveSlash:
-		return ParseForgiveSlashMemo(parts)
-	default:
-		return mem, fmt.Errorf("TxType not supported: %s", mem.GetType().String())
-	}
+	return parser.parse()
 }
 
 func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain common.Chain) (common.Address, error) {

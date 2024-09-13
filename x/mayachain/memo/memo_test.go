@@ -3,7 +3,6 @@ package mayachain
 import (
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/cosmos/cosmos-sdk/simapp"
@@ -37,13 +36,17 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-type MemoSuite struct{}
+type MemoSuite struct {
+	ctx sdk.Context
+	k   keeper.Keeper
+}
 
 func TestPackage(t *testing.T) { TestingT(t) }
 
 var _ = Suite(&MemoSuite{})
 
-func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
+func (s *MemoSuite) SetUpSuite(c *C) {
+	types.SetupConfigForTest()
 	keyThorchain := cosmos.NewKVStoreKey(types.StoreKey)
 	types.SetupConfigForTest()
 	keyAcc := cosmos.NewKVStoreKey(authtypes.StoreKey)
@@ -68,8 +71,8 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	err := ms.LoadLatestVersion()
 	c.Assert(err, IsNil)
 
-	ctx := cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
-	ctx = ctx.WithBlockHeight(18)
+	s.ctx = cosmos.NewContext(ms, tmproto.Header{ChainID: "mayachain"}, false, log.NewNopLogger())
+	s.ctx = s.ctx.WithBlockHeight(18)
 	legacyCodec := types.MakeTestCodec()
 	marshaler := simapp.MakeTestEncodingConfig().Marshaler
 
@@ -93,18 +96,18 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 	ck.Seal()
 	IBCKeeper := ibckeeper.NewKeeper(marshaler, keyIBCHost, sSIBC, stakingkeeper.Keeper{}, upgradekeeper.Keeper{}, scopedIBCKeeper)
 	ibck := ibctransferkeeper.NewKeeper(marshaler, keyIBC, sSIBC, IBCKeeper.ChannelKeeper, &IBCKeeper.PortKeeper, ak, bk, scopedTransferKeeper)
-	ibck.SetParams(ctx, ibctransfertypes.Params{})
-	c.Assert(bk.MintCoins(ctx, types.ModuleName, cosmos.Coins{
+	ibck.SetParams(s.ctx, ibctransfertypes.Params{})
+	c.Assert(bk.MintCoins(s.ctx, types.ModuleName, cosmos.Coins{
 		cosmos.NewCoin(common.BaseAsset().Native(), cosmos.NewInt(200_000_000_00000000)),
 	}), IsNil)
-	k := kv1.NewKVStore(marshaler, bk, ak, ibck, keyThorchain, types.GetCurrentVersion())
-	err = k.SaveNetworkFee(ctx, common.BNBChain, types.NetworkFee{
+	s.k = kv1.NewKVStore(marshaler, bk, ak, ibck, keyThorchain, types.GetCurrentVersion())
+	err = s.k.SaveNetworkFee(s.ctx, common.BNBChain, types.NetworkFee{
 		Chain:              common.BNBChain,
 		TransactionSize:    1,
 		TransactionFeeRate: 37500,
 	})
 	c.Assert(err, IsNil)
-	err = k.SaveNetworkFee(ctx, common.BASEChain, types.NetworkFee{
+	err = s.k.SaveNetworkFee(s.ctx, common.BASEChain, types.NetworkFee{
 		Chain:              common.BASEChain,
 		TransactionSize:    1,
 		TransactionFeeRate: 2_000000,
@@ -112,11 +115,6 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")
-	return ctx, k
-}
-
-func (s *MemoSuite) SetUpSuite(c *C) {
-	types.SetupConfigForTest()
 }
 
 func (s *MemoSuite) TestTxType(c *C) {
@@ -129,9 +127,8 @@ func (s *MemoSuite) TestTxType(c *C) {
 }
 
 func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
-	ctx := cosmos.Context{}
-	k := kv1.KVStore{}
-	k.SetVersion(kv1.GetCurrentVersion())
+	ctx := s.ctx
+	k := s.k
 
 	// happy paths
 	memo, err := ParseMemoWithMAYANames(ctx, k, "d:"+common.BaseAsset().String())
@@ -151,7 +148,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsOutbound(), Equals, false)
 
 	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx")
-	c.Assert(err, IsNil)
+	c.Assert(err.Error(), Equals, "MEMO: add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx\n"+"PARSE FAILURE(S): cannot parse 'xxxx' as an Address: xxxx is not recognizable")
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("-:%s:25", common.BaseAsset().String()))
 	c.Assert(err, IsNil)
@@ -203,7 +200,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "leave:whatever")
 	c.Assert(err, NotNil)
-	c.Check(memo.IsType(TxUnknown), Equals, true)
+	c.Check(memo.IsType(TxLeave), Equals, true)
 
 	addr := types.GetRandomBech32Addr()
 	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("leave:%s", addr.String()))
@@ -253,7 +250,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 
 	addr1 := types.GetRandomBaseAddress()
 	addr2 := types.GetRandomBaseAddress()
-	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("unbond:%s:%s", addr1.String(), addr2.String()))
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("unbond:::%s:%s", addr1.String(), addr2.String()))
 	c.Check(err, IsNil)
 	c.Check(memo.IsType(TxUnbond), Equals, true)
 	c.Check(memo.GetAsset().String(), Equals, common.EmptyAsset.String())
@@ -333,9 +330,7 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 }
 
 func (s *MemoSuite) TestParse(c *C) {
-	ctx := cosmos.Context{}
-	k := kv1.KVStore{}
-	k.SetVersion(types.GetCurrentVersion())
+	ctx, k := s.ctx, s.k
 
 	// happy paths
 	memo, err := ParseMemoWithMAYANames(ctx, k, "d:"+common.BaseAsset().String())
@@ -395,7 +390,8 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(memo.GetAsset().String(), Equals, common.BNBAsset.String())
 	c.Assert(memo.GetAmount().Equal(cosmos.NewUint(1000)), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	mem, err := ParseBondMemo(k.GetVersion(), []string{"BOND", common.BTCAsset.String(), "1000", whiteListAddr.String(), bondProvider.String()})
+	parser, _ := newParser(ctx, k, k.GetVersion(), fmt.Sprintf("BOND:%s:%s:%s:%s", common.BTCAsset.String(), "1000", whiteListAddr.String(), bondProvider.String()))
+	mem, err := parser.ParseBondMemo()
 	c.Assert(err, IsNil)
 	c.Assert(mem.Asset.String(), Equals, common.BTCAsset.String())
 	c.Assert(mem.Units.Equal(cosmos.NewUint(1000)), Equals, true)
@@ -403,20 +399,23 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(-1))
 	// Bond as invite
-	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String()})
+	parser, _ = newParser(ctx, k, k.GetVersion(), fmt.Sprintf("BOND:::%s:%s", whiteListAddr.String(), bondProvider.String()))
+	mem, err = parser.ParseBondMemo()
 	c.Assert(err, IsNil)
 	c.Assert(mem.Asset.String(), Equals, common.EmptyAsset.String())
 	c.Assert(mem.Units.Equal(cosmos.ZeroUint()), Equals, true)
 	c.Assert(mem.NodeAddress.String(), Equals, whiteListAddr.String())
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(-1))
-	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", whiteListAddr.String(), bondProvider.String(), "1000"})
+	parser, _ = newParser(ctx, k, k.GetVersion(), fmt.Sprintf("BOND:::%s:%s:%s", whiteListAddr.String(), bondProvider.String(), "1000"))
+	mem, err = parser.ParseBondMemo()
 	c.Assert(err, IsNil)
 	c.Assert(mem.Asset.String(), Equals, common.EmptyAsset.String())
 	c.Assert(mem.Units.Equal(cosmos.NewUint(0)), Equals, true)
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(1000))
-	mem, err = ParseBondMemo(k.GetVersion(), []string{"BOND", common.ETHAsset.String(), "1000", whiteListAddr.String(), bondProvider.String(), "1000"})
+	parser, _ = newParser(ctx, k, k.GetVersion(), fmt.Sprintf("BOND:%s:%s:%s:%s:%s", common.ETHAsset.String(), "1000", whiteListAddr.String(), bondProvider.String(), "1000"))
+	mem, err = parser.ParseBondMemo()
 	c.Assert(err, IsNil)
 	c.Assert(mem.BondProviderAddress.String(), Equals, bondProvider.String())
 	c.Assert(mem.NodeOperatorFee, Equals, int64(1000))
@@ -425,11 +424,12 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxLeave), Equals, true)
 
-	memo, err = ParseMemoWithMAYANames(ctx, k, "unbond:"+whiteListAddr.String())
+	memo, err = ParseMemoWithMAYANames(ctx, k, "unbond:::"+whiteListAddr.String())
 	c.Assert(err, IsNil)
 	c.Assert(memo.IsType(TxUnbond), Equals, true)
 	c.Assert(memo.GetAccAddress().String(), Equals, whiteListAddr.String())
-	unbondMemo, err := ParseUnbondMemo(k.GetVersion(), []string{"UNBOND", whiteListAddr.String(), bondProvider.String()})
+	parser, _ = newParser(ctx, k, k.GetVersion(), fmt.Sprintf("UNBOND:::%s:%s", whiteListAddr.String(), bondProvider.String()))
+	unbondMemo, err := parser.ParseUnbondMemo()
 	c.Assert(err, IsNil)
 	c.Assert(unbondMemo.BondProviderAddress.String(), Equals, bondProvider.String())
 
@@ -544,7 +544,7 @@ func (s *MemoSuite) TestParse(c *C) {
 }
 
 func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
-	ctx, k := setupKeeperForTest(c)
+	ctx, k := s.ctx, s.k
 	memo, err := ParseMemoWithMAYANames(ctx, k, "withdraw:"+common.BNBAsset.String()+":25:"+common.BNBAsset.String()+":tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll")
 	c.Assert(err, IsNil)
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
@@ -558,11 +558,11 @@ func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(9999)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
 	_, err = ParseMemoWithMAYANames(ctx, k, "-:"+common.BTCAsset.String()+":10000:"+common.BTCAsset.String()+":wrongaddress")
-	c.Assert(err.Error(), Equals, "wrongaddress is not recognizable")
+	c.Assert(err.Error(), Equals, ""+"MEMO: -:BTC.BTC:10000:BTC.BTC:wrongaddress\n"+"PARSE FAILURE(S): cannot parse 'wrongaddress' as an Address: wrongaddress is not recognizable")
 }
 
 func (s *MemoSuite) TestParseMemoWithAbbreviatedAddress(c *C) {
-	ctx, k := setupKeeperForTest(c)
+	ctx, k := s.ctx, s.k
 
 	abbreviatedAddr := "6xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu"
 	expectedAddr, _ := common.NewAddress("account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu", k.GetVersion())
@@ -580,55 +580,4 @@ func (s *MemoSuite) TestParseMemoWithAbbreviatedAddress(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(memo.GetAsset().String(), Equals, common.XRDAsset.String())
 	c.Check(memo.GetDestination(), Equals, expectedAddr)
-}
-
-func (s *MemoSuite) TestParseAddLiquidityMemoTier(c *C) {
-	ctx := cosmos.Context{}
-	k := kv1.KVStore{}
-	k.SetVersion(types.GetCurrentVersion())
-
-	asset, err := common.NewAsset("BNB.BNB")
-	c.Assert(err, IsNil)
-
-	// happy paths
-	parts := strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000:TIER1", ":")
-	addMemo, err := ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(1))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER1", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(1))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER2", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(2))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER3", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(3))
-
-	// if tear is not between 1 and 3 or is not set, tier by default is set to 3
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000:TIER4", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(3))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:TIER4", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(3))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(3))
-
-	parts = strings.Split("ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll", ":")
-	addMemo, err = ParseAddLiquidityMemo(ctx, k, asset, parts)
-	c.Assert(err, IsNil)
-	c.Assert(addMemo.Tier, Equals, int64(3))
 }

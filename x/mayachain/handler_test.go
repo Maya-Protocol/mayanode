@@ -468,7 +468,7 @@ func (HandlerSuite) TestGetMsgSwapFromMemo(c *C) {
 func (HandlerSuite) TestGetMsgWithdrawFromMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 	tx := GetRandomTx()
-	tx.Memo = "withdraw:10000"
+	tx.Memo = "withdraw:BTC.BTC:10000"
 	if common.BaseAsset().Equals(common.BaseNative) {
 		tx.FromAddress = GetRandomBaseAddress()
 	}
@@ -550,7 +550,7 @@ func (HandlerSuite) TestGetMsgUnBondFromMemo(c *C) {
 	tx.Coins = common.Coins{
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(100*common.One)),
 	}
-	tx.Memo = "unbond:" + GetRandomBaseAddress().String()
+	tx.Memo = "unbond:::" + GetRandomBaseAddress().String()
 	obTx := NewObservedTx(tx, w.ctx.BlockHeight(), GetRandomPubKey(), w.ctx.BlockHeight())
 	msg, err := processOneTxIn(w.ctx, GetCurrentVersion(), w.keeper, obTx, w.activeNodeAccount.NodeAddress)
 	c.Assert(err, IsNil)

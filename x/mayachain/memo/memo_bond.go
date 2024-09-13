@@ -2,7 +2,6 @@ package mayachain
 
 import (
 	"fmt"
-	"strconv"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -34,101 +33,27 @@ func NewBondMemo(asset common.Asset, addr, additional cosmos.AccAddress, units c
 	}
 }
 
-func ParseBondMemo(version semver.Version, parts []string) (BondMemo, error) {
+func (p *parser) ParseBondMemo() (BondMemo, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.105.0")):
-		return ParseBondMemoV105(version, parts)
-	case version.GTE(semver.MustParse("1.88.0")):
-		return ParseBondMemoV88(parts)
-	case version.GTE(semver.MustParse("0.81.0")):
-		return ParseBondMemoV81(parts)
+	case p.version.GTE(semver.MustParse("1.112.0")):
+		return p.ParseBondMemoV112()
+	case p.version.GTE(semver.MustParse("1.105.0")):
+		return ParseBondMemoV105(p.parts)
+	case p.version.GTE(semver.MustParse("1.88.0")):
+		return ParseBondMemoV88(p.parts)
+	case p.version.GTE(semver.MustParse("0.81.0")):
+		return ParseBondMemoV81(p.parts)
 	default:
-		return BondMemo{}, fmt.Errorf("invalid version(%s)", version.String())
+		return BondMemo{}, fmt.Errorf("invalid version(%s)", p.version.String())
 	}
 }
 
-func ParseBondMemoV105(version semver.Version, parts []string) (BondMemo, error) {
-	var err error
-	var asset common.Asset
-	units := cosmos.ZeroUint()
-	additional := cosmos.AccAddress{}
-	var operatorFee int64 = -1
-	if len(parts) < 3 {
-		return BondMemo{}, fmt.Errorf("not enough parameters")
-	}
+func (p *parser) ParseBondMemoV112() (BondMemo, error) {
+	asset := p.getAsset(1, false, common.EmptyAsset)
+	units := p.getUint(2, false, 0)
+	addr := p.getAccAddress(3, true, nil)
+	additional := p.getAccAddress(4, false, nil)
+	operatorFee := p.getInt64(5, false, -1)
 
-	if asset, err = common.NewAssetWithShortCodes(version, parts[1]); err == nil {
-		if len(parts) < 4 {
-			return BondMemo{}, fmt.Errorf("not enough parameters")
-		}
-
-		units, err = cosmos.ParseUint(parts[2])
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s is an invalid bond units: %w", parts[2], err)
-		}
-
-		// Remove asset and units from parts
-		parts = parts[2:]
-	}
-	addr, err := cosmos.AccAddressFromBech32(parts[1])
-	if err != nil {
-		return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[3], err)
-	}
-	if len(parts) >= 3 {
-		additional, err = cosmos.AccAddressFromBech32(parts[2])
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[4], err)
-		}
-	}
-	if len(parts) >= 4 {
-		operatorFee, err = strconv.ParseInt(parts[3], 10, 64)
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s invalid operator fee: %w", parts[5], err)
-		}
-	}
-	mem := NewBondMemo(asset, addr, additional, units, operatorFee)
-	return mem, nil
-}
-
-func ParseBondMemoV88(parts []string) (BondMemo, error) {
-	additional := cosmos.AccAddress{}
-	var operatorFee int64 = -1
-	if len(parts) < 2 {
-		return BondMemo{}, fmt.Errorf("not enough parameters")
-	}
-	addr, err := cosmos.AccAddressFromBech32(parts[1])
-	if err != nil {
-		return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[1], err)
-	}
-	if len(parts) == 3 || len(parts) == 4 {
-		additional, err = cosmos.AccAddressFromBech32(parts[2])
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[2], err)
-		}
-	}
-	if len(parts) == 4 {
-		operatorFee, err = strconv.ParseInt(parts[3], 10, 64)
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s invalid operator fee: %w", parts[3], err)
-		}
-	}
-	return NewBondMemo(common.EmptyAsset, addr, additional, cosmos.ZeroUint(), operatorFee), nil
-}
-
-func ParseBondMemoV81(parts []string) (BondMemo, error) {
-	additional := cosmos.AccAddress{}
-	if len(parts) < 2 {
-		return BondMemo{}, fmt.Errorf("not enough parameters")
-	}
-	addr, err := cosmos.AccAddressFromBech32(parts[1])
-	if err != nil {
-		return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[1], err)
-	}
-	if len(parts) >= 3 {
-		additional, err = cosmos.AccAddressFromBech32(parts[2])
-		if err != nil {
-			return BondMemo{}, fmt.Errorf("%s is an invalid thorchain address: %w", parts[2], err)
-		}
-	}
-	return NewBondMemo(common.EmptyAsset, addr, additional, cosmos.ZeroUint(), -1), nil
+	return NewBondMemo(asset, addr, additional, units, operatorFee), p.Error()
 }

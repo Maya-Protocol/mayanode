@@ -1,13 +1,10 @@
 package mayachain
 
 import (
-	"strconv"
-
 	"github.com/blang/semver"
-
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // By default tier is set to 3
@@ -33,67 +30,25 @@ func NewAddLiquidityMemo(asset common.Asset, addr, affAddr common.Address, affPt
 	}
 }
 
-func ParseAddLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string) (AddLiquidityMemo, error) {
-	if keeper == nil {
-		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+func (p *parser) ParseAddLiquidityMemo() (AddLiquidityMemo, error) {
+	if p.keeper == nil {
+		return ParseAddLiquidityMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts)
 	}
-
-	version := keeper.GetVersion()
-
 	switch {
-	case version.GTE(semver.MustParse("1.110.0")):
-		return ParseAddLiquidityMemoV110(ctx, keeper, asset, parts, version)
+	case p.version.GTE(semver.MustParse("1.112.0")):
+		return p.ParseAddLiquidityMemoV112()
+	case p.version.GTE(semver.MustParse("1.110.0")):
+		return ParseAddLiquidityMemoV110(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts, p.version)
 	default:
-		return ParseAddLiquidityMemoV1(ctx, keeper, asset, parts)
+		return ParseAddLiquidityMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts)
 	}
 }
 
-func ParseAddLiquidityMemoV110(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string, version semver.Version) (AddLiquidityMemo, error) {
-	var err error
-	tier := DefaultTierValue
-	addr := common.NoAddress
-	affAddr := common.NoAddress
-	affPts := cosmos.ZeroUint()
-	if len(parts) >= 3 && len(parts[2]) > 0 {
-		if keeper == nil {
-			addr, err = common.NewAddress(parts[2], version)
-		} else {
-			addr, err = FetchAddress(ctx, keeper, parts[2], asset.Chain)
-		}
-		if err != nil {
-			return AddLiquidityMemo{}, err
-		}
-	}
+func (p *parser) ParseAddLiquidityMemoV112() (AddLiquidityMemo, error) {
+	asset := p.getAsset(1, true, common.EmptyAsset)
+	addr := p.getAddressWithKeeper(2, false, common.NoAddress, asset.Chain, p.version)
+	affAddr := p.getAddressWithKeeper(3, false, common.NoAddress, common.BASEChain, p.version)
+	affPts := p.getUintWithMaxValue(4, false, 0, constants.MaxBasisPts)
 
-	// Check optional parameters
-	if len(parts) == 4 && len(parts[3]) > 0 && (parts[3] == "TIER1" || parts[3] == "TIER2") {
-		tier, err = strconv.Atoi(parts[3][4:5])
-		if err != nil {
-			return AddLiquidityMemo{}, err
-		}
-	} else if len(parts) > 4 && len(parts[3]) > 0 && len(parts[4]) > 0 {
-		if keeper == nil {
-			affAddr, err = common.NewAddress(parts[3], version)
-		} else {
-			affAddr, err = FetchAddress(ctx, keeper, parts[3], common.BASEChain)
-		}
-		if err != nil {
-			return AddLiquidityMemo{}, err
-		}
-		var pts uint64
-		pts, err = strconv.ParseUint(parts[4], 10, 64)
-		if err != nil {
-			return AddLiquidityMemo{}, err
-		}
-		affPts = cosmos.NewUint(pts)
-
-		if len(parts) > 5 && len(parts[5]) > 0 && (parts[5] == "TIER1" || parts[5] == "TIER2") {
-			tier, err = strconv.Atoi(parts[5][4:5])
-			if err != nil {
-				return AddLiquidityMemo{}, err
-			}
-		}
-	}
-
-	return NewAddLiquidityMemo(asset, addr, affAddr, affPts, int64(tier)), nil
+	return NewAddLiquidityMemo(asset, addr, affAddr, affPts, 0), p.Error()
 }

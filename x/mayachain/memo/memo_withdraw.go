@@ -1,13 +1,9 @@
 package mayachain
 
 import (
-	"fmt"
-
 	"github.com/blang/semver"
-
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -31,41 +27,19 @@ func NewWithdrawLiquidityMemo(asset common.Asset, amt cosmos.Uint, withdrawalAss
 	}
 }
 
-func ParseWithdrawLiquidityMemo(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset, parts []string, version semver.Version) (WithdrawLiquidityMemo, error) {
-	var err error
-	if len(parts) < 2 {
-		return WithdrawLiquidityMemo{}, fmt.Errorf("not enough parameters")
+func (p *parser) ParseWithdrawLiquidityMemo() (WithdrawLiquidityMemo, error) {
+	switch {
+	case p.version.GTE(semver.MustParse("1.112.0")):
+		return p.ParseWithdrawLiquidityMemoV112()
+	default:
+		return ParseWithdrawLiquidityMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts, p.version)
 	}
-	withdrawalBasisPts := cosmos.ZeroUint()
-	withdrawalAsset := common.EmptyAsset
-	pairAddress := common.NoAddress
-	if len(parts) > 2 {
-		withdrawalBasisPts, err = cosmos.ParseUint(parts[2])
-		if err != nil {
-			return WithdrawLiquidityMemo{}, err
-		}
-		if withdrawalBasisPts.IsZero() || withdrawalBasisPts.GT(cosmos.NewUint(types.MaxWithdrawBasisPoints)) {
-			return WithdrawLiquidityMemo{}, fmt.Errorf("withdraw amount %s is invalid", parts[2])
-		}
-	}
-	if len(parts) > 3 {
-		withdrawalAsset, err = common.NewAssetWithShortCodes(version, parts[3])
-		if err != nil {
-			return WithdrawLiquidityMemo{}, err
-		}
-	}
-	if len(parts) > 4 {
-		if keeper == nil {
-			pairAddress, err = common.NewAddress(parts[4], semver.MustParse("0.1.0"))
-			if err != nil {
-				return WithdrawLiquidityMemo{}, err
-			}
-		} else {
-			pairAddress, err = FetchAddress(ctx, keeper, parts[4], asset.Chain)
-			if err != nil {
-				return WithdrawLiquidityMemo{}, err
-			}
-		}
-	}
-	return NewWithdrawLiquidityMemo(asset, withdrawalBasisPts, withdrawalAsset, pairAddress), nil
+}
+
+func (p *parser) ParseWithdrawLiquidityMemoV112() (WithdrawLiquidityMemo, error) {
+	asset := p.getAsset(1, true, common.EmptyAsset)
+	withdrawalBasisPts := p.getUintWithMaxValue(2, false, types.MaxWithdrawBasisPoints, types.MaxWithdrawBasisPoints)
+	withdrawalAsset := p.getAsset(3, false, common.EmptyAsset)
+	pairAddress := p.getAddressWithKeeper(4, false, common.NoAddress, asset.GetChain(), p.version)
+	return NewWithdrawLiquidityMemo(asset, withdrawalBasisPts, withdrawalAsset, pairAddress), p.Error()
 }
