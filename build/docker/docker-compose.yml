@@ -386,7 +386,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/thorchain/bepswap/mock-binance
+    image: registry.gitlab.com/mayachain/binance/mock-binance:latest
     ports:
       - 26660:26660
 
