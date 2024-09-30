@@ -7,5 +7,8 @@ import (
 	_ "embed"
 )
 
-//go:embed radix_testnet_latest.json
+//go:embed radix_testnet_V111.json
 var RadixTokenListRawV111 []byte
+
+//go:embed radix_testnet_latest.json
+var RadixTokenListRawV112 []byte
