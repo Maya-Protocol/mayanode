@@ -11,6 +11,8 @@ import (
 
 func DexAggregators(version semver.Version) []Aggregator {
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return DexAggregatorsV112()
 	case version.GTE(semver.MustParse("1.111.0")):
 		return DexAggregatorsV111()
 	case version.GTE(semver.MustParse("1.110.0")):
