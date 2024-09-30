@@ -7,7 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-func DexAggregatorsV111() []Aggregator {
+func DexAggregatorsV112() []Aggregator {
 	return []Aggregator{
 		// RangoDiamond Ethereum
 		{common.ETHChain, `0x69460570c93f9DE5E2edbC3052bf10125f0Ca22d`, 400_000},
@@ -76,7 +76,7 @@ func DexAggregatorsV111() []Aggregator {
 		// SquidRouter MultiCall Ethereum
 		{common.ETHChain, `0x4fd39C9E151e50580779bd04B1f7eCc310079fd3`, 800_000},
 		// TSAggregatorChainflip V1
-		{common.ETHChain, `0xd917C32Cfa50b0FcA692A208118AfE4d1d06f1f1`, 800_000},
+		{common.ETHChain, `0xd917C32Cfa50b0FcA692A208118AfE4d1d06f1f1`, 250_000},
 		// TSAggregatorWoofi - ARB
 		{common.ARBChain, `0xcD6f8B17d19077f7f5a8Fa30C9b645B689626ceb`, 400_000},
 		// Corn - Uniswap 500
@@ -87,6 +87,21 @@ func DexAggregatorsV111() []Aggregator {
 		{common.ARBChain, `0x1C7F7e0258c81CF41bcEa31ea4bB5191914Bf7D7`, 600_000},
 		// Unizen (Dev) - ETH
 		{common.ETHChain, `0x4432d5179E29FBBd1a91F5c6949a220999790AAC`, 600_000},
-		// TODO(radix): add Radix aggregators here
+		// Thorswap Eth Wrapper V1
+		{common.ETHChain, `0xDd40F17b848cE3a30b4F71652535E744F45fA5A3`, 400_000},
+		// TSAggregatorTokenTransferProxy Arbitrum
+		{common.ARBChain, `0x8bAF33E755Ee29E5E37F370a11A0a889DaC5d5f7`, 400_000},
+		// TSAggregatorGeneric_V1 Arbitrum
+		{common.ARBChain, `0x6e5Add41C751e89432CdA5763156A3f41F1b17aC`, 400_000},
+		// TSAggregatorUniswap_V2 Arbitrum
+		{common.ARBChain, `0xE378FBDed20d6A21A61a7B84189265F4944fBb70`, 400_000},
+		// TSAggregatorUniswapV3_V1 100 - short notation Arbitrum
+		{common.ARBChain, `0x33d241aB15c2861347fB886Ff6C4A90aB99c463B`, 400_000},
+		// TSAggregatorUniswapV3_V1 500 - short notation Arbitrum
+		{common.ARBChain, `0x4D32857A09df8D4ef610B9cDc9450E28b900fEC6`, 400_000},
+		// TSAggregatorUniswapV3_V1 3000 - short notation Arbitrum
+		{common.ARBChain, `0x50Cbe1330100df9086F6fBc994a300b75dd78012`, 400_000},
+		// TSAggregatorUniswapV3_V1 10000 - short notation Arbitrum
+		{common.ARBChain, `0x2F661FE1441FE5dD9197660c9030FE71b9632E60`, 400_000},
 	}
 }
