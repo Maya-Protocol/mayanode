@@ -8,6 +8,8 @@ import (
 
 func GetLiquidityPools(version semver.Version) common.Assets {
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return liquiditypools.LiquidityPoolsVCUR
 	case version.GTE(semver.MustParse("1.111.0")):
 		return liquiditypools.LiquidityPoolsV111
 	case version.GTE(semver.MustParse("1.110.0")):
