@@ -94,14 +94,6 @@ func Init() {
 		"BLOCK_SCANNER_BACKOFF",
 	))
 	assert(viper.BindEnv(
-		"bifrost.chains.doge.block_scanner.block_height_discover_back_off",
-		"BLOCK_SCANNER_BACKOFF",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.ltc.block_scanner.block_height_discover_back_off",
-		"BLOCK_SCANNER_BACKOFF",
-	))
-	assert(viper.BindEnv(
 		"bifrost.chains.bch.block_scanner.block_height_discover_back_off",
 		"BLOCK_SCANNER_BACKOFF",
 	))
@@ -190,18 +182,6 @@ func Init() {
 		"AVAX_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
-		"bifrost.chains.DOGE.rpc_host",
-		"DOGE_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.DOGE.block_scanner.rpc_host",
-		"DOGE_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.DOGE.block_scanner.start_block_height",
-		"DOGE_START_BLOCK_HEIGHT",
-	))
-	assert(viper.BindEnv(
 		"bifrost.chains.DASH.rpc_host",
 		"DASH_HOST",
 	))
@@ -268,18 +248,6 @@ func Init() {
 	assert(viper.BindEnv(
 		"bifrost.chains.KUJI.block_scanner.start_block_height",
 		"KUJI_START_BLOCK_HEIGHT",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.LTC.rpc_host",
-		"LTC_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.LTC.block_scanner.rpc_host",
-		"LTC_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.LTC.block_scanner.start_block_height",
-		"LTC_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
 		"bifrost.chains.BCH.rpc_host",
@@ -350,9 +318,7 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BCH.disabled", "BCH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
-	assert(viper.BindEnv("bifrost.chains.DOGE.disabled", "DOGE_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.DASH.disabled", "DASH_DISABLED"))
-	assert(viper.BindEnv("bifrost.chains.LTC.disabled", "LTC_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ARB.disabled", "ARB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.XRD.disabled", "XRD_DISABLED"))

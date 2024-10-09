@@ -34,24 +34,6 @@ aliases_btc = {
     "VAULT": "",
 }
 
-aliases_ltc = {
-    "MASTER": "rltc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawf4nr3r",
-    "CONTRIB": "rltc1qzupk5lmc84r2dh738a9g3zscavannjy3320gac",
-    "USER-1": "rltc1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd05d5hf",
-    "PROVIDER-1": "rltc1q0s4mg25tu6termrk8egltfyme4q7sg3hemvd64",
-    "PROVIDER-2": "rltc1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfu4f2839",
-    "VAULT": "",
-}
-
-aliases_doge = {
-    "MASTER": "mtzUk1zTJzTdyC8Pz6PPPyCHTEL5RLVyDJ",
-    "CONTRIB": "mhcdvpCBUL3RRNW2y8LuksADWfecEmkzju",
-    "USER-1": "mfXkrKKDupWZt2YC3YKKZDjrbAwrBFwj8W",
-    "PROVIDER-1": "mrqWSS33oi57uzwjVsGBiEeYi4ArRRWHV4",
-    "PROVIDER-2": "mtyBWSzMZaCxJ1xy9apJBZzXz648BZrpJg",
-    "VAULT": "",
-}
-
 aliases_dash = {
     "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
     "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
@@ -135,8 +117,6 @@ def get_address_prefix(chain):
         return "gaia"
     if chain == "KUJI":
         return "kujira"
-    if chain == "LTC":
-        return "tltc"
     if chain == "MAYA":
         return "tmaya"
     if chain == "THOR":
@@ -157,8 +137,6 @@ def get_alias_address(chain, alias):
         return aliases_btc[alias]
     if chain == "DASH":
         return aliases_dash[alias]
-    if chain == "DOGE":
-        return aliases_doge[alias]
     if chain == "ETH":
         return aliases_eth[alias]
     if chain == "ARB":
@@ -167,8 +145,6 @@ def get_alias_address(chain, alias):
         return aliases_gaia[alias]
     if chain == "KUJI":
         return aliases_kuji[alias]
-    if chain == "LTC":
-        return aliases_ltc[alias]
     if chain == "MAYA":
         return aliases_maya[alias]
     if chain == "THOR":
@@ -187,8 +163,6 @@ def get_alias(chain, addr):
         aliases = aliases_btc
     if chain == "DASH":
         aliases = aliases_dash
-    if chain == "DOGE":
-        aliases = aliases_doge
     if chain == "ETH":
         aliases = aliases_eth
     if chain == "ARB":
@@ -197,8 +171,6 @@ def get_alias(chain, addr):
         aliases = aliases_gaia
     if chain == "KUJI":
         aliases = aliases_kuji
-    if chain == "LTC":
-        aliases = aliases_ltc
     if chain == "MAYA":
         aliases = aliases_maya
     if chain == "THOR":

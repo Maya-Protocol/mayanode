@@ -28,10 +28,8 @@ type KeyData struct {
 	addrTHOR KeyDataAddr
 	addrXRD  KeyDataAddr
 	// thor
-	addrBCH  KeyDataAddr
-	addrBNB  KeyDataAddr
-	addrDOGE KeyDataAddr
-	addrLTC  KeyDataAddr
+	addrBCH KeyDataAddr
+	addrBNB KeyDataAddr
 }
 
 type PubKeyTestSuite struct {
@@ -80,20 +78,10 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
 				mocknet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
 			},
-			addrLTC: KeyDataAddr{
-				mainnet: "ltc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawmt3sjh",
-				testnet: "tltc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawvejepa",
-				mocknet: "rltc1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawf4nr3r",
-			},
 			addrBCH: KeyDataAddr{
 				mainnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cswjhml4x",
 				testnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04c5uksegj6",
 				mocknet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cwqq36m3u",
-			},
-			addrDOGE: KeyDataAddr{
-				mainnet: "DJcczDr7oNvfj5qP17Qa7p9ZUNTfnYYDJC",
-				testnet: "nhfgiEb2jMPPc4Qa2w42NDjriEqxmHeSRG",
-				mocknet: "mtzUk1zTJzTdyC8Pz6PPPyCHTEL5RLVyDJ",
 			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu",
@@ -134,11 +122,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1qzupk5lmc84r2dh738a9g3zscavannjy3dwvva0",
 				mocknet: "bcrt1qzupk5lmc84r2dh738a9g3zscavannjy3084p2x",
 			},
-			addrLTC: KeyDataAddr{
-				mainnet: "ltc1qzupk5lmc84r2dh738a9g3zscavannjy3r5dm7v",
-				testnet: "tltc1qzupk5lmc84r2dh738a9g3zscavannjy35xwjdx",
-				mocknet: "rltc1qzupk5lmc84r2dh738a9g3zscavannjy3320gac",
-			},
 			addrBCH: KeyDataAddr{
 				mainnet: "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyzgwf5228",
 				testnet: "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyx62wkadm",
@@ -148,11 +131,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "XcnXU1m6d1pkoCd17SgknUdgV1dbPvBrcU",
 				testnet: "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
 				mocknet: "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
-			},
-			addrDOGE: KeyDataAddr{
-				mainnet: "D7EnB23qxiWTBGD1z9N6Ui7VXonCgY9eeE",
-				testnet: "nWHqu2nktgyB4EnD1y1Yj7hnmgAVhpTUgC",
-				mocknet: "mhcdvpCBUL3RRNW2y8LuksADWfecEmkzju",
 			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx169uvf7dwf9glm5fmkq3ra5vv3v5pjdaekalc4at7xs0568h6c7mtm4",
@@ -193,11 +171,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkdnswsh7",
 				mocknet: "bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh",
 			},
-			addrLTC: KeyDataAddr{
-				mainnet: "ltc1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkda2085a",
-				testnet: "tltc1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd2cvw8h",
-				mocknet: "rltc1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd05d5hf",
-			},
 			addrBCH: KeyDataAddr{
 				mainnet: "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze522f8panm",
 				testnet: "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze5wcdqr258",
@@ -207,11 +180,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "XahePWt94WHuFrfABrfAaqDKZWvqEjuqVV",
 				testnet: "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
 				mocknet: "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
-			},
-			addrDOGE: KeyDataAddr{
-				mainnet: "D59u6XAtQCybdvFB4ZLWH4h8cK5SY8show",
-				testnet: "nUCxpXuoLBSKWtpN6NyxXUHRrBTjXLqFz1",
-				mocknet: "mfXkrKKDupWZt2YC3YKKZDjrbAwrBFwj8W",
 			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx168l0lxnq5g03cc30d8eq3pzy8ur5v37yhqnfgje89xwxuvx8xd6tlp",
@@ -252,11 +220,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1q0s4mg25tu6termrk8egltfyme4q7sg3h9l0f6z",
 				mocknet: "bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt",
 			},
-			addrLTC: KeyDataAddr{
-				mainnet: "ltc1q0s4mg25tu6termrk8egltfyme4q7sg3ht9w7ep",
-				testnet: "tltc1q0s4mg25tu6termrk8egltfyme4q7sg3huhdh2t",
-				mocknet: "rltc1q0s4mg25tu6termrk8egltfyme4q7sg3hemvd64",
-			},
 			addrBCH: KeyDataAddr{
 				mainnet: "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuqvhx5vs3",
 				testnet: "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuy7npkmhd",
@@ -266,11 +229,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "Xn1PydbxxPrTHq4heBc2jr81gQ9qcdUp1X",
 				testnet: "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
 				mocknet: "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
-			},
-			addrDOGE: KeyDataAddr{
-				mainnet: "DGTegdtiJ6Y9fteiWtHNS5bpjCJSrY4Kiz",
-				testnet: "nfWiQeddE4zsYsDuYhvpgVC7y4gjr5RyqK",
-				mocknet: "mrqWSS33oi57uzwjVsGBiEeYi4ArRRWHV4",
 			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx169py5t2f9kvx9hlpxm5sf636wusxcjqm3v2kwykpaa62g7flke47x5",
@@ -311,11 +269,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfufdfr3j",
 				mocknet: "bcrt1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfutyswxm",
 			},
-			addrLTC: KeyDataAddr{
-				mainnet: "ltc1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfu8hg5j3",
-				testnet: "tltc1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfus9tapm",
-				mocknet: "rltc1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfu4f2839",
-			},
 			addrBCH: KeyDataAddr{
 				mainnet: "qzfc77h794v2scmrmsj7sjreuzmy2q9p8sxs8lu34e",
 				testnet: "qzfc77h794v2scmrmsj7sjreuzmy2q9p8szzrc7xj9",
@@ -325,11 +278,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "Xp953eZGiFzHfr5wHuA9DBTzxS37JMNykT",
 				testnet: "yZmg4bdi9oeN1b1UrkUYFCtMEiXUoSazYy",
 				mocknet: "yZmg4bdi9oeN1b1UrkUYFCtMEiXUoSazYy",
-			},
-			addrDOGE: KeyDataAddr{
-				mainnet: "DJbKker23xfz3ufxAbqUuQwp1EBibGJJHu",
-				testnet: "nhePUfavyw8hvtF9CRUw9pY7F6a1YXDtbY",
-				mocknet: "mtyBWSzMZaCxJ1xy9apJBZzXz648BZrpJg",
 			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx168zrqawc4z4wutaenmxvmczgn8pxusp285dy6sqdmje5tydgkdtu8s",

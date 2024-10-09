@@ -16,10 +16,6 @@ import (
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
-	dogchaincfg "github.com/eager7/dogd/chaincfg"
-	"github.com/eager7/dogutil"
-	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
-	"github.com/ltcsuite/ltcutil"
 
 	bchchaincfg "github.com/gcash/bchd/chaincfg"
 	"github.com/gcash/bchutil"
@@ -139,25 +135,6 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
 		return NewAddress(addr.String(), LatestVersion)
-	case LTCChain:
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
-		if err != nil {
-			return NoAddress, err
-		}
-		var net *ltcchaincfg.Params
-		switch chainNetwork {
-		case MockNet:
-			net = &ltcchaincfg.RegressionNetParams
-		case TestNet:
-			net = &ltcchaincfg.TestNet4Params
-		case MainNet, StageNet:
-			net = &ltcchaincfg.MainNetParams
-		}
-		addr, err := ltcutil.NewAddressWitnessPubKeyHash(pk.Address().Bytes(), net)
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
-		}
-		return NewAddress(addr.String(), LatestVersion)
 	case DASHChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -173,25 +150,6 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			net = &dashchaincfg.MainNetParams
 		}
 		addr, err := dashutil.NewAddressPubKeyHash(pk.Address().Bytes(), net)
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
-		}
-		return NewAddress(addr.String(), LatestVersion)
-	case DOGEChain:
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
-		if err != nil {
-			return NoAddress, err
-		}
-		var net *dogchaincfg.Params
-		switch chainNetwork {
-		case MockNet:
-			net = &dogchaincfg.RegressionNetParams
-		case TestNet:
-			net = &dogchaincfg.TestNet3Params
-		case MainNet, StageNet:
-			net = &dogchaincfg.MainNetParams
-		}
-		addr, err := dogutil.NewAddressPubKeyHash(pk.Address().Bytes(), net)
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}

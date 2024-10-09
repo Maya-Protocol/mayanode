@@ -60,16 +60,8 @@ func (s *PubKeyTestSuite) TestPubKeyGetAddress(c *C) {
 		c.Assert(err, IsNil)
 		c.Assert(addrBNB.String(), Equals, d.addrBNB.mocknet)
 
-		addrLTC, err := pk.GetAddress(LTCChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrLTC.String(), Equals, d.addrLTC.mocknet)
-
 		addrBCH, err := pk.GetAddress(BCHChain)
 		c.Assert(err, IsNil)
 		c.Assert(addrBCH.String(), Equals, d.addrBCH.mocknet)
-
-		addrDOGE, err := pk.GetAddress(DOGEChain)
-		c.Assert(err, IsNil)
-		c.Assert(addrDOGE.String(), Equals, d.addrDOGE.mocknet)
 	}
 }

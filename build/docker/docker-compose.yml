@@ -66,9 +66,7 @@ services:
       CHAIN_RPC: mayanode:26657
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
-      DOGE_HOST: ${DOGE_HOST:-dogecoin:18332}
       BCH_HOST: ${BCH_HOST:-bitcoin-cash:28443}
-      LTC_HOST: ${LTC_HOST:-litecoin:38443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
       XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
@@ -136,9 +134,7 @@ services:
       - bitcoin
       - bitcoin-cash
       - dash1
-      - dogecoin
       - ethereum
-      - litecoin
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment: &bifrost-environment
@@ -153,8 +149,6 @@ services:
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BNB_DISABLED: false
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
-      DOGE_HOST: ${DOGE_HOST:-dogecoin:18332}
-      DOGE_DISABLED: false
       DASH_HOST: ${DASH_HOST:-dash1:19898}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
@@ -167,8 +161,6 @@ services:
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
       KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
       KUJI_GRPC_TLS: false
-      LTC_HOST: ${LTC_HOST:-litecoin:38443}
-      LTC_DISABLED: false
       THOR_API: thorchain:1317
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
@@ -495,21 +487,6 @@ services:
       - 28443:28443
     entrypoint: "/scripts/entrypoint-mock.sh"
 
-  # ------------------------------ dogecoin ------------------------------
-
-  dogecoin:
-    user: root
-    profiles:
-      - mocknet
-      - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:dogecoin-daemon-1.14.6
-    restart: unless-stopped
-    environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1}
-    ports:
-      - 18332:18332
-    entrypoint: "/scripts/entrypoint-mock.sh"
-
   # ------------------------------ dash ------------------------------
 
   dash1:
@@ -583,21 +560,6 @@ services:
     volumes:
       - "../scripts:/docker/scripts"
     entrypoint: /docker/scripts/mock/start-eth.sh
-
-  # ------------------------------ litecoin ------------------------------
-
-  litecoin:
-    profiles:
-      - mocknet
-      - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:litecoin-daemon-0.21.1rc1 # 0.21.1rc1 is the version can be used with mocknet, 0.21.2 will fail with mocknet at block height 431
-    restart: unless-stopped
-    environment:
-      RPC_PORT: "38443"
-      BLOCK_TIME: ${BLOCK_TIME:-1}
-    ports:
-      - 38443:38443
-    entrypoint: "/scripts/entrypoint-mock.sh"
 
   # ------------------------------ avalanche ------------------------------
 

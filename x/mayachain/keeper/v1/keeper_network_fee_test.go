@@ -280,18 +280,18 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnPools(c *C) {
 	pBTC.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, pBTC), IsNil)
 
-	// Set DOGE pool
-	pDOGE, err := k.GetPool(ctx, common.DOGEAsset)
+	// Set ETH pool
+	pETH, err := k.GetPool(ctx, common.ETHAsset)
 	c.Assert(err, IsNil)
-	pDOGE.Asset = common.DOGEAsset
-	pDOGE.BalanceCacao = cosmos.NewUint(common.One)
-	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
-	pDOGE.LPUnits = cosmos.NewUint(common.One)
-	pDOGE.Status = PoolStaged
-	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
+	pETH.Asset = common.ETHAsset
+	pETH.BalanceCacao = cosmos.NewUint(common.One)
+	pETH.BalanceAsset = cosmos.NewUint(common.One)
+	pETH.LPUnits = cosmos.NewUint(common.One)
+	pETH.Status = PoolStaged
+	c.Assert(k.SetPool(ctx, pETH), IsNil)
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnPools
-	poolSum := pBNB.BalanceCacao.Add(pBTC.BalanceCacao).Add(pDOGE.BalanceCacao)
+	poolSum := pBNB.BalanceCacao.Add(pBTC.BalanceCacao).Add(pETH.BalanceCacao)
 	cacao, err := k.GetCacaoOnPools(ctx, AllPoolStatus)
 	c.Assert(err, IsNil)
 	c.Assert(cacao.Equal(poolSum), Equals, true)
@@ -320,15 +320,15 @@ func (KeeperNetworkFeeSuite) TestGetCACAOOnAvailablePools(c *C) {
 	pBTC.Status = PoolAvailable
 	c.Assert(k.SetPool(ctx, pBTC), IsNil)
 
-	// Set DOGE pool
-	pDOGE, err := k.GetPool(ctx, common.DOGEAsset)
+	// Set ETH pool
+	pETH, err := k.GetPool(ctx, common.ETHAsset)
 	c.Assert(err, IsNil)
-	pDOGE.Asset = common.DOGEAsset
-	pDOGE.BalanceCacao = cosmos.NewUint(common.One)
-	pDOGE.BalanceAsset = cosmos.NewUint(common.One)
-	pDOGE.LPUnits = cosmos.NewUint(common.One)
-	pDOGE.Status = PoolStaged
-	c.Assert(k.SetPool(ctx, pDOGE), IsNil)
+	pETH.Asset = common.ETHAsset
+	pETH.BalanceCacao = cosmos.NewUint(common.One)
+	pETH.BalanceAsset = cosmos.NewUint(common.One)
+	pETH.LPUnits = cosmos.NewUint(common.One)
+	pETH.Status = PoolStaged
+	c.Assert(k.SetPool(ctx, pETH), IsNil)
 
 	// The sum of the pools BalanceRune should be the same as GetCACAOOnAvailablePools only for the Available pools
 	poolSum := pBNB.BalanceCacao.Add(pBTC.BalanceCacao)

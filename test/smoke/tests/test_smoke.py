@@ -12,11 +12,9 @@ from chains.binance import Binance
 from chains.bitcoin import Bitcoin
 from chains.bitcoin_cash import BitcoinCash
 from chains.dash import Dash
-from chains.dogecoin import Dogecoin
 from chains.ethereum import Ethereum
 from chains.gaia import Gaia
 from chains.kuji import Kuji
-from chains.litecoin import Litecoin
 from chains.radix import Radix
 from chains.thorchain import Thorchain
 from mayachain.mayachain import MayachainState, Event
@@ -75,8 +73,6 @@ class TestSmoke(unittest.TestCase):
         arb = Arbitrum()  # init local arbitrum chain
         bnb = Binance()  # init local binance chain
         btc = Bitcoin()  # init local bitcoin chain
-        ltc = Litecoin()  # init local litecoin chain
-        doge = Dogecoin()  # init local dogecoin chain
         dash = Dash()  # init local dash chain
         gaia = Gaia()  # init local gaia chain
         kuji = Kuji()  # init local kuji chain
@@ -89,9 +85,7 @@ class TestSmoke(unittest.TestCase):
             "ARB": 200000,
             "BNB": 37500,
             "BTC": 10000,
-            "LTC": 10000,
             "BCH": 10000,
-            "DOGE": 10000,
             "DASH": 10000,
             "GAIA": 20000,
             "KUJI": 20000,
@@ -114,10 +108,6 @@ class TestSmoke(unittest.TestCase):
                 bnb.transfer(txn)  # send transfer on binance chain
             if txn.chain == Bitcoin.chain:
                 btc.transfer(txn)  # send transfer on bitcoin chain
-            if txn.chain == Litecoin.chain:
-                ltc.transfer(txn)  # send transfer on litecoin chain
-            if txn.chain == Dogecoin.chain:
-                doge.transfer(txn)  # send transfer on dogecoin chain
             if txn.chain == Dash.chain:
                 dash.transfer(txn)  # send transfer on dash chain
             if txn.chain == Gaia.chain:
@@ -150,10 +140,6 @@ class TestSmoke(unittest.TestCase):
                     bnb.transfer(txn)  # send outbound txns back to Binance
                 if txn.chain == Bitcoin.chain:
                     btc.transfer(txn)  # send outbound txns back to Bitcoin
-                if txn.chain == Litecoin.chain:
-                    ltc.transfer(txn)  # send outbound txns back to Litecoin
-                if txn.chain == Dogecoin.chain:
-                    doge.transfer(txn)  # send outbound txns back to Dogecoin
                 if txn.chain == Dash.chain:
                     dash.transfer(txn)  # send outbound txns back to Dash
                 if txn.chain == Gaia.chain:
@@ -192,14 +178,6 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "BTC":
                     btc_out.append(out)
-            ltc_out = []
-            for out in outbounds:
-                if out.coins[0].asset.get_chain() == "LTC":
-                    ltc_out.append(out)
-            doge_out = []
-            for out in outbounds:
-                if out.coins[0].asset.get_chain() == "DOGE":
-                    doge_out.append(out)
             dash_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "DASH":
@@ -231,8 +209,6 @@ class TestSmoke(unittest.TestCase):
             mayachain.handle_gas(arb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bnb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
-            mayachain.handle_gas(ltc_out)  # subtract gas from pool(s)
-            mayachain.handle_gas(doge_out)  # subtract gas from pool(s)
             mayachain.handle_gas(dash_out)  # subtract gas from pool(s)
             mayachain.handle_gas(gaia_out)  # subtract gas from pool(s)
             mayachain.handle_gas(kuji_out)  # subtract gas from pool(s)

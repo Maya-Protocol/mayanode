@@ -21,8 +21,8 @@ func migrateStoreV86(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 	for _, v := range vaults {
-		ltcCoin := v.GetCoin(common.LTCAsset)
-		v.SubFunds(common.NewCoins(ltcCoin))
+		ethCoin := v.GetCoin(common.ETHAsset)
+		v.SubFunds(common.NewCoins(ethCoin))
 		if err := mgr.Keeper().SetVault(ctx, v); err != nil {
 			ctx.Logger().Error("fail to save vault", "error", err)
 		}

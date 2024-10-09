@@ -47,9 +47,7 @@ GOBIN?=${GOPATH}/bin
 BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
 BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
       ./bifrost/pkg/chainclients/dash/... \
-      ./bifrost/pkg/chainclients/dogecoin/... \
-		  ./bifrost/pkg/chainclients/bitcoincash/... \
-		  ./bifrost/pkg/chainclients/litecoin/...
+		  ./bifrost/pkg/chainclients/bitcoincash/...
 
 
 # docker tty args are disabled in CI

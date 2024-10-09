@@ -25,7 +25,6 @@ var WhitelistedArbs = []string{ // treasury addresses
 	"qq2pan7svvhwc5ttyc4u3dqnl2hlmfzkmudfsj8ayh",
 	"0xef1c6f153afaf86424fd984728d32535902f1c3d",
 	"bnb13sjakc98xrjz4we6d8a546xvlvrzver3pdfhap",
-	"ltc1qwhlcemz3vwpzph8tmad47r4gm5r0mdwwhf4sl9",
 }
 
 var WhitelistedArbsV107 = []string{ // treasury addresses
@@ -35,7 +34,6 @@ var WhitelistedArbsV107 = []string{ // treasury addresses
 	"qq2pan7svvhwc5ttyc4u3dqnl2hlmfzkmudfsj8ayh",
 	"0xef1c6f153afaf86424fd984728d32535902f1c3d",
 	"bnb13sjakc98xrjz4we6d8a546xvlvrzver3pdfhap",
-	"ltc1qwhlcemz3vwpzph8tmad47r4gm5r0mdwwhf4sl9",
 	"XmjZcjdymUo79tJikPJxKQWQuRVbcqkFp5",
 	"kujira1a7gg93dgwlulsrqf6qtage985ujhpu06s66sqm",
 }
