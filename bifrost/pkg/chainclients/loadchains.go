@@ -19,11 +19,9 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoincash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dogecoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/litecoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
 )
@@ -55,16 +53,12 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			return bitcoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.DASHChain:
 			return dash.NewClient(thorKeys, chain, server, mayachainBridge, m)
-		case common.DOGEChain:
-			return dogecoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.ETHChain:
 			return ethereum.NewClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
 		case common.GAIAChain:
 			return gaia.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.KUJIChain:
 			return kuji.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
-		case common.LTCChain:
-			return litecoin.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.THORChain:
 			return thorchain.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.XRDChain:
@@ -96,14 +90,6 @@ func LoadChains(thorKeys *mayaclient.Keys,
 		case common.DASHChain:
 			if err == nil {
 				pubKeyValidator.RegisterCallback(client.(*dash.Client).RegisterPublicKey)
-			}
-		case common.DOGEChain:
-			if err == nil {
-				pubKeyValidator.RegisterCallback(client.(*dogecoin.Client).RegisterPublicKey)
-			}
-		case common.LTCChain:
-			if err == nil {
-				pubKeyValidator.RegisterCallback(client.(*litecoin.Client).RegisterPublicKey)
 			}
 		}
 

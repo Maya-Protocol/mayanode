@@ -12,9 +12,7 @@ from chains.binance import Binance, MockBinance
 from chains.gaia import Gaia, MockGaia
 from chains.kuji import Kuji, MockKuji
 from chains.bitcoin import Bitcoin, MockBitcoin
-from chains.litecoin import Litecoin, MockLitecoin
 from chains.bitcoin_cash import BitcoinCash, MockBitcoinCash
-from chains.dogecoin import Dogecoin, MockDogecoin
 from chains.dash import Dash, MockDash
 from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
@@ -66,16 +64,6 @@ def main():
         "--bitcoin-cash",
         default="http://mayachain:password@localhost:28443",
         help="Regtest bitcoin cash server",
-    )
-    parser.add_argument(
-        "--litecoin",
-        default="http://mayachain:password@localhost:38443",
-        help="Regtest litecoin server",
-    )
-    parser.add_argument(
-        "--dogecoin",
-        default="http://mayachain:password@localhost:18332",
-        help="Regtest dogecoin server",
     )
     parser.add_argument(
         "--dash",
@@ -160,8 +148,6 @@ def main():
         args.kuji,
         args.bitcoin,
         args.bitcoin_cash,
-        args.litecoin,
-        args.dogecoin,
         args.dash,
         args.thor,
         args.ethereum,
@@ -195,8 +181,6 @@ class Smoker:
         kuji_url,
         btc,
         bch,
-        ltc,
-        doge,
         dash,
         thor_url,
         eth,
@@ -218,8 +202,6 @@ class Smoker:
         self.kuji = Kuji()
         self.bitcoin = Bitcoin()
         self.bitcoin_cash = BitcoinCash()
-        self.litecoin = Litecoin()
-        self.dogecoin = Dogecoin()
         self.dash = Dash()
         self.thor = Thorchain()
         self.ethereum = Ethereum()
@@ -259,16 +241,6 @@ class Smoker:
         bitcoin_cash_address = MockBitcoinCash.get_address_from_pubkey(
             raw_pubkey)
         self.mock_bitcoin_cash.set_vault_address(bitcoin_cash_address)
-
-        # setup litecoin
-        self.mock_litecoin = MockLitecoin(ltc)
-        litecoin_address = MockLitecoin.get_address_from_pubkey(raw_pubkey)
-        self.mock_litecoin.set_vault_address(litecoin_address)
-
-        # setup dogecoin
-        self.mock_dogecoin = MockDogecoin(doge)
-        dogecoin_address = MockDogecoin.get_address_from_pubkey(raw_pubkey)
-        self.mock_dogecoin.set_vault_address(dogecoin_address)
 
         # setup dash
         self.mock_dash = MockDash(dash)
@@ -505,10 +477,6 @@ class Smoker:
             return self.mock_bitcoin.transfer(txn)
         if txn.chain == BitcoinCash.chain:
             return self.mock_bitcoin_cash.transfer(txn)
-        if txn.chain == Litecoin.chain:
-            return self.mock_litecoin.transfer(txn)
-        if txn.chain == Dogecoin.chain:
-            return self.mock_dogecoin.transfer(txn)
         if txn.chain == Dash.chain:
             return self.mock_dash.transfer(txn)
         if txn.chain == Thorchain.chain:
@@ -540,10 +508,6 @@ class Smoker:
             return self.bitcoin.transfer(txn)
         if txn.chain == BitcoinCash.chain:
             return self.bitcoin_cash.transfer(txn)
-        if txn.chain == Litecoin.chain:
-            return self.litecoin.transfer(txn)
-        if txn.chain == Dogecoin.chain:
-            return self.dogecoin.transfer(txn)
         if txn.chain == Dash.chain:
             return self.dash.transfer(txn)
         if txn.chain == Ethereum.chain:
@@ -566,8 +530,6 @@ class Smoker:
         """
         btc = self.mock_bitcoin.block_stats
         bch = self.mock_bitcoin_cash.block_stats
-        ltc = self.mock_litecoin.block_stats
-        doge = self.mock_dogecoin.block_stats
         dash = self.mock_dash.block_stats
         thor = self.mock_thor.block_stats
         gaia = self.mock_gaia.block_stats
@@ -578,9 +540,7 @@ class Smoker:
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
             "ARB": self.mock_arbitrum.gas_price * self.mock_arbitrum.default_gas,
             "BTC": btc["tx_size"] * btc["tx_rate"],
-            "LTC": ltc["tx_size"] * ltc["tx_rate"],
             "BCH": bch["tx_size"] * bch["tx_rate"],
-            "DOGE": doge["tx_size"] * doge["tx_rate"],
             "GAIA": gaia["tx_size"] * gaia["tx_rate"],
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
@@ -590,8 +550,6 @@ class Smoker:
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
         self.mayachain_state.set_bch_tx_rate(bch["tx_rate"])
-        self.mayachain_state.set_ltc_tx_rate(ltc["tx_rate"])
-        self.mayachain_state.set_doge_tx_rate(doge["tx_rate"])
         self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
         self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
@@ -819,11 +777,7 @@ class Smoker:
             self.check_thorchain(self.thor, self.mock_thor)
             self.check_chain(self.bitcoin, self.mock_bitcoin,
                              self.bitcoin_reorg)
-            self.check_chain(self.litecoin, self.mock_litecoin,
-                             self.bitcoin_reorg)
             self.check_chain(self.dash, self.mock_dash, self.bitcoin_reorg)
-            self.check_chain(self.dogecoin, self.mock_dogecoin,
-                             self.bitcoin_reorg)
             self.check_chain(
                 self.bitcoin_cash, self.mock_bitcoin_cash, self.bitcoin_reorg
             )

@@ -7,13 +7,9 @@ import (
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
-	dogchaincfg "github.com/eager7/dogd/chaincfg"
-	"github.com/eager7/dogutil"
 	eth "github.com/ethereum/go-ethereum/common"
 	bchchaincfg "github.com/gcash/bchd/chaincfg"
 	"github.com/gcash/bchutil"
-	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
-	"github.com/ltcsuite/ltcutil"
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 )
@@ -53,18 +49,6 @@ func NewAddressV1(address string) (Address, error) {
 		return Address(address), nil
 	}
 
-	// Check other LTC address formats with mainnet
-	_, err = ltcutil.DecodeAddress(address, &ltcchaincfg.MainNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check LTC address formats with testnet
-	_, err = ltcutil.DecodeAddress(address, &ltcchaincfg.TestNet4Params)
-	if err == nil {
-		return Address(address), nil
-	}
-
 	// Check BCH address formats with mainnet
 	_, err = bchutil.DecodeAddress(address, &bchchaincfg.MainNetParams)
 	if err == nil {
@@ -97,24 +81,6 @@ func NewAddressV1(address string) (Address, error) {
 
 	// Check DASH address formats with mocknet
 	_, err = dashutil.DecodeAddress(address, &dashchaincfg.RegressionNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check DOGE address formats with mainnet
-	_, err = dogutil.DecodeAddress(address, &dogchaincfg.MainNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check DOGE address formats with testnet
-	_, err = dogutil.DecodeAddress(address, &dogchaincfg.TestNet3Params)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check DOGE address formats with mocknet
-	_, err = dogutil.DecodeAddress(address, &dogchaincfg.RegressionNetParams)
 	if err == nil {
 		return Address(address), nil
 	}

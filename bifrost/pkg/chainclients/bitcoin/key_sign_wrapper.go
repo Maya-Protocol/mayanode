@@ -7,7 +7,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/secp256k1"
-	"gitlab.com/thorchain/bifrost/txscript"
+	"gitlab.com/mayachain/bifrost/txscript"
 
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/common"

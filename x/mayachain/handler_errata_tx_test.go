@@ -493,19 +493,19 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx(c *C) {
 
 	// fail to get observed tx out voter
 	txID := GetRandomTxHash()
-	msg := NewMsgErrataTx(txID, common.LTCChain, node1.NodeAddress)
+	msg := NewMsgErrataTx(txID, common.DASHChain, node1.NodeAddress)
 	result, err := handler.processErrataOutboundTx(ctx, *msg)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
 
 	observedPubKey := GetRandomPubKey()
-	tx := common.NewTx(txID, GetRandomLTCAddress(), GetRandomLTCAddress(),
+	tx := common.NewTx(txID, GetRandomDASHAddress(), GetRandomDASHAddress(),
 		common.Coins{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(102400000)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(102400000)),
 		},
 		common.Gas{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(1000)),
-		}, "swap:LTC.LTC")
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(1000)),
+		}, "swap:DASH.DASH")
 	observedTx := []ObservedTx{
 		NewObservedTx(
 			tx,
@@ -538,7 +538,7 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx(c *C) {
 
 	// Active Asgard vault, TxInVoter not exist
 	asgardVault := NewVault(1, types.VaultStatus_ActiveVault, AsgardVault, observedPubKey, []string{
-		common.LTCChain.String(),
+		common.DASHChain.String(),
 		common.BTCChain.String(),
 		common.BNBChain.String(),
 	}, []ChainContract{})
@@ -560,7 +560,7 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx(c *C) {
 
 	// With POOL , but no txin voter
 	pool := NewPool()
-	pool.Asset = common.LTCAsset
+	pool.Asset = common.DASHAsset
 	pool.BalanceAsset = cosmos.NewUint(1024 * common.One)
 	pool.BalanceCacao = cosmos.NewUint(1024 * common.One)
 	pool.Status = PoolAvailable
@@ -576,13 +576,13 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	txInbound := common.NewTx(txInID, GetRandomLTCAddress(), GetRandomLTCAddress(),
+	txInbound := common.NewTx(txInID, GetRandomDASHAddress(), GetRandomDASHAddress(),
 		common.Coins{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(102400000)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(102400000)),
 		},
 		common.Gas{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(1000)),
-		}, "swap:LTC.LTC")
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(1000)),
+		}, "swap:DASH.DASH")
 	observedTxInbound := []ObservedTx{
 		NewObservedTx(
 			txInbound,
@@ -592,15 +592,15 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx(c *C) {
 	helper.Keeper.SetObservedTxInVoter(ctx, txInVoter)
 	newActiveAsgardVault := NewVault(1024, ActiveVault, AsgardVault, GetRandomPubKey(), []string{
 		common.BTCChain.String(),
-		common.LTCChain.String(),
+		common.DASHChain.String(),
 		common.ETHChain.String(),
 	}, []ChainContract{})
 	newActiveAsgardVault.AddFunds(common.Coins{
-		common.NewCoin(common.LTCAsset, cosmos.NewUint(1024*common.One)),
+		common.NewCoin(common.DASHAsset, cosmos.NewUint(1024*common.One)),
 	})
 	c.Assert(helper.Keeper.SetVault(ctx, newActiveAsgardVault), IsNil)
-	c.Assert(helper.Keeper.SaveNetworkFee(ctx, common.LTCChain, NetworkFee{
-		Chain:              common.LTCChain,
+	c.Assert(helper.Keeper.SaveNetworkFee(ctx, common.DASHChain, NetworkFee{
+		Chain:              common.DASHChain,
 		TransactionSize:    250,
 		TransactionFeeRate: 10,
 	}), IsNil)
@@ -642,13 +642,13 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx_EnsureMigrateTxWillSetI
 	activePubKey := GetRandomPubKey()
 	// inactive vault, TxInVoter not exist
 	inactiveVault := NewVault(1, types.VaultStatus_InactiveVault, AsgardVault, retiredPubKey, []string{
-		common.LTCChain.String(),
+		common.DASHChain.String(),
 		common.BTCChain.String(),
 		common.BNBChain.String(),
 	}, []ChainContract{})
 
 	activeVault := NewVault(1, types.VaultStatus_ActiveVault, AsgardVault, activePubKey, []string{
-		common.LTCChain.String(),
+		common.DASHChain.String(),
 		common.BTCChain.String(),
 		common.BNBChain.String(),
 	}, []ChainContract{})
@@ -657,16 +657,16 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx_EnsureMigrateTxWillSetI
 	// migration , internal tx , should cause the vault to be set back to retiring
 
 	txID1 := GetRandomTxHash()
-	internalMigrationTx := NewMsgErrataTx(txID1, common.LTCChain, node1.NodeAddress)
+	internalMigrationTx := NewMsgErrataTx(txID1, common.DASHChain, node1.NodeAddress)
 
 	migrateTx := common.NewTx(txID1,
-		GetRandomLTCAddress(),
-		GetRandomLTCAddress(),
+		GetRandomDASHAddress(),
+		GetRandomDASHAddress(),
 		common.Coins{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(102400000)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(102400000)),
 		},
 		common.Gas{
-			common.NewCoin(common.LTCAsset, cosmos.NewUint(1000)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(1000)),
 		}, "migrate:111")
 
 	// observed outbound tx in the retired vault
@@ -700,12 +700,12 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx_EnsureMigrateTxWillSetI
 	c.Assert(err, IsNil)
 	c.Assert(v.Status == types.VaultStatus_RetiringVault, Equals, true)
 	c.Assert(v.HasFunds(), Equals, true)
-	ltcCoin := v.GetCoin(common.LTCAsset)
-	c.Assert(ltcCoin.Equals(common.NewCoin(common.LTCAsset, cosmos.NewUint(102400000))), Equals, true)
+	DASHCoin := v.GetCoin(common.DASHAsset)
+	c.Assert(DASHCoin.Equals(common.NewCoin(common.DASHAsset, cosmos.NewUint(102400000))), Equals, true)
 
 	// reset the inactive vault
 	c.Assert(helper.Keeper.SetVault(ctx, inactiveVault), IsNil)
-	errataVoter := NewErrataTxVoter(txID1, common.LTCChain)
+	errataVoter := NewErrataTxVoter(txID1, common.DASHChain)
 	errataVoter.Sign(node2.NodeAddress)
 	errataVoter.Sign(node3.NodeAddress)
 	helper.Keeper.SetErrataTxVoter(ctx, errataVoter)
@@ -716,6 +716,6 @@ func (*HandlerErrataTxSuite) TestProcessErrataOutboundTx_EnsureMigrateTxWillSetI
 	c.Assert(err, IsNil)
 	c.Assert(v.Status == types.VaultStatus_RetiringVault, Equals, true)
 	c.Assert(v.HasFunds(), Equals, true)
-	ltcCoin = v.GetCoin(common.LTCAsset)
-	c.Assert(ltcCoin.Equals(common.NewCoin(common.LTCAsset, cosmos.NewUint(102400000))), Equals, true)
+	DASHCoin = v.GetCoin(common.DASHAsset)
+	c.Assert(DASHCoin.Equals(common.NewCoin(common.DASHAsset, cosmos.NewUint(102400000))), Equals, true)
 }

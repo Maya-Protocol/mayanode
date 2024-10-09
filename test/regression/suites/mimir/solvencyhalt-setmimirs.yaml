@@ -39,7 +39,6 @@ genesis:
           chains:
             - MAYA
             - BTC
-            - LTC
             - BCH
             - BNB
             - ETH
@@ -61,7 +60,6 @@ genesis:
           chains:
             - MAYA
             - BTC
-            - LTC
             - BCH
             - BNB
             - ETH

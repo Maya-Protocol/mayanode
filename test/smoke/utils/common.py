@@ -264,23 +264,11 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("BCH")
 
-    def is_ltc(self):
-        """
-        Is this asset ltc?
-        """
-        return self.get_symbol().startswith("LTC")
-
     def is_cacao(self):
         """
         Is this asset cacao?
         """
         return self.get_symbol().startswith("CACAO")
-
-    def is_doge(self):
-        """
-        Is this asset doge?
-        """
-        return self.get_symbol().startswith("DOGE")
 
     def is_dash(self):
         """

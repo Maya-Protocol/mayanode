@@ -19,8 +19,6 @@ from utils.common import (
 
 from chains.aliases import get_alias, get_alias_address, get_aliases
 from chains.bitcoin import Bitcoin
-from chains.litecoin import Litecoin
-from chains.dogecoin import Dogecoin
 from chains.dash import Dash
 from chains.gaia import Gaia
 from chains.kuji import Kuji
@@ -232,16 +230,12 @@ class MayachainState:
         self.btc_estimate_size = 188
         self.thor_estimate_size = 1
         self.bch_estimate_size = 269
-        self.ltc_estimate_size = 188
-        self.doge_estimate_size = 269
         self.dash_estimate_size = 180
         self.arb_estimate_size = 500000
         self.gaia_estimate_size = 1
         self.kuji_estimate_size = 1
         self.btc_tx_rate = 0
         self.bch_tx_rate = 0
-        self.ltc_tx_rate = 0
-        self.doge_tx_rate = 0
         self.dash_tx_rate = 0
         self.gaia_tx_rate = 0
         self.kuji_tx_rate = 0
@@ -259,18 +253,6 @@ class MayachainState:
         Set median BCH tx rate , used to calculate gas
         """
         self.bch_tx_rate = tx_rate
-
-    def set_ltc_tx_rate(self, tx_rate):
-        """
-        Set median LTC tx rate , used to calculate gas
-        """
-        self.ltc_tx_rate = tx_rate
-
-    def set_doge_tx_rate(self, tx_rate):
-        """
-        Set median DOGE tx rate , used to calculate gas
-        """
-        self.doge_tx_rate = tx_rate
 
     def set_dash_tx_rate(self, tx_rate):
         """
@@ -365,8 +347,6 @@ class MayachainState:
             if (
                 tx.gas[0].asset.is_btc()
                 or tx.gas[0].asset.is_bch()
-                or tx.gas[0].asset.is_ltc()
-                or tx.gas[0].asset.is_doge()
                 or tx.gas[0].asset.is_dash()
             ):
                 gases = tx.max_gas
@@ -415,10 +395,6 @@ class MayachainState:
             return Bitcoin.coin
         if chain == "BCH":
             return BitcoinCash.coin
-        if chain == "LTC":
-            return Litecoin.coin
-        if chain == "DOGE":
-            return Dogecoin.coin
         if chain == "DASH":
             return Dash.coin
         if chain == "GAIA":
@@ -454,10 +430,6 @@ class MayachainState:
             amount = int(self.thor_tx_rate) * self.thor_estimate_size
         if chain == "BCH":
             amount = int(self.bch_tx_rate * 3 / 2) * self.bch_estimate_size
-        if chain == "LTC":
-            amount = int(self.ltc_tx_rate * 3 / 2) * self.ltc_estimate_size
-        if chain == "DOGE":
-            amount = int(self.doge_tx_rate * 3 / 2) * self.doge_estimate_size
         if chain == "DASH":
             amount = int(self.dash_tx_rate * 3 / 2) * self.dash_estimate_size
         if chain == "GAIA":
@@ -598,26 +570,6 @@ class MayachainState:
                                 self.network_fees["BCH"] * 3/2))]
                             bch_max_gas = self.get_max_gas("BCH")
                             gap = tx.max_gas[0].amount - bch_max_gas.amount
-                            if gap > 0:
-                                coin.amount += gap
-                            else:
-                                tx.gas = tx.max_gas
-
-                        if coin.asset.is_ltc() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(
-                                self.network_fees["LTC"] * 3/2))]
-                            ltc_max_gas = self.get_max_gas("LTC")
-                            gap = tx.max_gas[0].amount - ltc_max_gas.amount
-                            if gap > 0:
-                                coin.amount += gap
-                            else:
-                                tx.gas = tx.max_gas
-
-                        if coin.asset.is_doge() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(
-                                self.network_fees["DOGE"] * 3/2))]
-                            doge_max_gas = self.get_max_gas("DOGE")
-                            gap = tx.max_gas[0].amount - doge_max_gas.amount
                             if gap > 0:
                                 coin.amount += gap
                             else:
@@ -1242,8 +1194,6 @@ class MayachainState:
 
         self.btc_estimate_size = 255
         self.bch_estimate_size = 417
-        self.ltc_estimate_size = 255
-        self.doge_estimate_size = 417
         self.dash_estimate_size = 278
 
         if (pool.lp_units == 0 and pool.synth_units() == 0) or (pool.asset.is_btc() and pool.lp_units == INIT_BTC_LP_UNITS):
@@ -1292,32 +1242,6 @@ class MayachainState:
                 emit_asset -= dynamic_fee
                 estimate_gas_asset = (
                     int(self.bch_tx_rate * 3 / 2) * self.bch_estimate_size
-                )
-                gas = Coin(gas.asset, estimate_gas_asset)
-                outbound_asset_amt -= int(estimate_gas_asset)
-                pool.asset_balance += dynamic_fee
-                asset_amt -= dynamic_fee
-            elif pool.asset.is_ltc():
-                # the last withdraw tx , it need to spend everything
-                # usually it is only 1 UTXO left
-                self.ltc_estimate_size = 188
-                # left enough gas asset otherwise it will get into negative
-                emit_asset -= dynamic_fee
-                estimate_gas_asset = (
-                    int(self.ltc_tx_rate * 3 / 2) * self.ltc_estimate_size
-                )
-                gas = Coin(gas.asset, estimate_gas_asset)
-                outbound_asset_amt -= int(estimate_gas_asset)
-                pool.asset_balance += dynamic_fee
-                asset_amt -= dynamic_fee
-            elif pool.asset.is_doge():
-                # the last withdraw tx , it need to spend everything
-                # usually it is only 1 UTXO left
-                self.doge_estimate_size = 269
-                # left enough gas asset otherwise it will get into negative
-                emit_asset -= dynamic_fee
-                estimate_gas_asset = (
-                    int(self.doge_tx_rate * 3 / 2) * self.doge_estimate_size
                 )
                 gas = Coin(gas.asset, estimate_gas_asset)
                 outbound_asset_amt -= int(estimate_gas_asset)

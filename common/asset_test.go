@@ -58,15 +58,6 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "DASH.DASH")
 
-	// DOGE test
-	asset, err = NewAsset("doge.doge")
-	c.Assert(err, IsNil)
-	c.Check(asset.Chain.Equals(DOGEChain), Equals, true)
-	c.Check(asset.Equals(DOGEAsset), Equals, true)
-	c.Check(asset.IsBase(), Equals, false)
-	c.Check(asset.IsEmpty(), Equals, false)
-	c.Check(asset.String(), Equals, "DOGE.DOGE")
-
 	// BCH test
 	asset, err = NewAsset("bch.bch")
 	c.Assert(err, IsNil)
@@ -75,15 +66,6 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.IsBase(), Equals, false)
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "BCH.BCH")
-
-	// LTC test
-	asset, err = NewAsset("ltc.ltc")
-	c.Assert(err, IsNil)
-	c.Check(asset.Chain.Equals(LTCChain), Equals, true)
-	c.Check(asset.Equals(LTCAsset), Equals, true)
-	c.Check(asset.IsBase(), Equals, false)
-	c.Check(asset.IsEmpty(), Equals, false)
-	c.Check(asset.String(), Equals, "LTC.LTC")
 
 	// btc/btc
 	asset, err = NewAsset("btc/btc")

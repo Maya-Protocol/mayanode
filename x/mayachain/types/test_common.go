@@ -183,21 +183,9 @@ func GetRandomBTCAddress() common.Address {
 	return addr
 }
 
-func GetRandomLTCAddress() common.Address {
-	pubKey := GetRandomPubKey()
-	addr, _ := pubKey.GetAddress(common.LTCChain)
-	return addr
-}
-
 func GetRandomDASHAddress() common.Address {
 	pubKey := GetRandomPubKey()
 	addr, _ := pubKey.GetAddress(common.DASHChain)
-	return addr
-}
-
-func GetRandomDOGEAddress() common.Address {
-	pubKey := GetRandomPubKey()
-	addr, _ := pubKey.GetAddress(common.DOGEChain)
 	return addr
 }
 

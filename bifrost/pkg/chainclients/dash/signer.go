@@ -13,6 +13,7 @@ import (
 	"github.com/btcsuite/btcd/btcec"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	"github.com/hashicorp/go-multierror"
+	bifrosttxscript "gitlab.com/mayachain/bifrost/txscript"
 	"gitlab.com/mayachain/dashd-go/btcjson"
 	"gitlab.com/mayachain/dashd-go/btcutil"
 	"gitlab.com/mayachain/dashd-go/chaincfg"
@@ -27,7 +28,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
-	bifrosttxscript "gitlab.com/thorchain/bifrost/txscript"
 )
 
 const (

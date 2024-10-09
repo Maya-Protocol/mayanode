@@ -19,8 +19,6 @@ require (
 	github.com/cosmos/go-bip39 v1.0.0
 	github.com/decred/dcrd/dcrec/edwards v1.0.0
 	github.com/didip/tollbooth v4.0.2+incompatible
-	github.com/eager7/dogd v0.0.0-20200427085516-2caf59f59dbb
-	github.com/eager7/dogutil v0.0.0-20200427040807-200e961ba4b5
 	github.com/gcash/bchd v0.17.1
 	github.com/gcash/bchutil v0.0.0-20201025062739-fc759989ee3e
 	github.com/gogo/protobuf v1.3.3
@@ -30,8 +28,6 @@ require (
 	github.com/hashicorp/go-multierror v1.1.1
 	github.com/hashicorp/go-retryablehttp v0.7.4
 	github.com/ipfs/go-log v1.0.4
-	github.com/ltcsuite/ltcd v0.20.1-beta.0.20201210074626-c807bfe31ef0
-	github.com/ltcsuite/ltcutil v1.0.2-beta
 	github.com/magiconair/properties v1.8.6
 	github.com/multiformats/go-multiaddr v0.3.1
 	github.com/patrickmn/go-cache v2.1.0+incompatible // indirect
@@ -49,9 +45,6 @@ require (
 	github.com/tendermint/tm-db v0.6.6
 	gitlab.com/mayachain/dashd-go v0.26.1-0.20230718184409-5795f450433c
 	gitlab.com/thorchain/bifrost/bchd-txscript v0.0.0-20210123055555-abb86a2e300a
-	gitlab.com/thorchain/bifrost/dogd-txscript v0.0.0-20210210114734-b88bfb72ff40
-	gitlab.com/thorchain/bifrost/ltcd-txscript v0.0.0-20210123055845-c0f9cad51f13
-	gitlab.com/thorchain/bifrost/txscript v0.0.0-20210123055850-29da989e6f5a
 	gitlab.com/thorchain/binance-sdk v1.2.3-0.20210117202539-d569b6b9ba5d
 	gitlab.com/thorchain/tss/go-tss v1.6.4
 	go.uber.org/atomic v1.10.0
@@ -102,7 +95,6 @@ require (
 	github.com/dgryski/go-farm v0.0.0-20200201041132-a6ae2369ad13 // indirect
 	github.com/dustin/go-humanize v1.0.0 // indirect
 	github.com/dvsekhvalnov/jose2go v0.0.0-20200901110807-248326c1351b // indirect
-	github.com/eager7/doglog v0.0.0-20200427040431-a0db59f0a792 // indirect
 	github.com/felixge/httpsnoop v1.0.1 // indirect
 	github.com/flynn/noise v0.0.0-20180327030543-2492fe189ae6 // indirect
 	github.com/fsnotify/fsnotify v1.6.0 // indirect
@@ -286,6 +278,7 @@ require (
 	github.com/microsoft/kiota-http-go v1.4.1
 	github.com/radixdlt/maya v0.1.1
 	github.com/radixdlt/radix-engine-toolkit-go/v2 v2.1.1
+	gitlab.com/mayachain/bifrost/txscript v0.0.0-20241008151642-887a706e914b
 )
 
 require (

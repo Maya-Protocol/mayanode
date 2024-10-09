@@ -2,8 +2,6 @@ package common
 
 import (
 	"github.com/btcsuite/btcd/chaincfg"
-	dogchaincfg "github.com/eager7/dogd/chaincfg"
-	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
@@ -36,10 +34,8 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(BNBChain.GetGasAsset(), Equals, BNBAsset)
 	c.Assert(BTCChain.GetGasAsset(), Equals, BTCAsset)
 	c.Assert(ETHChain.GetGasAsset(), Equals, ETHAsset)
-	c.Assert(LTCChain.GetGasAsset(), Equals, LTCAsset)
 	c.Assert(BCHChain.GetGasAsset(), Equals, BCHAsset)
 	c.Assert(DASHChain.GetGasAsset(), Equals, DASHAsset)
-	c.Assert(DOGEChain.GetGasAsset(), Equals, DOGEAsset)
 	c.Assert(XRDChain.GetGasAsset(), Equals, XRDAsset)
 	c.Assert(EmptyChain.GetGasAsset(), Equals, EmptyAsset)
 
@@ -53,20 +49,10 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(BTCChain.AddressPrefix(MainNet), Equals, chaincfg.MainNetParams.Bech32HRPSegwit)
 	c.Assert(BTCAsset.Chain.AddressPrefix(StageNet), Equals, chaincfg.MainNetParams.Bech32HRPSegwit)
 
-	c.Assert(LTCChain.AddressPrefix(MockNet), Equals, ltcchaincfg.RegressionNetParams.Bech32HRPSegwit)
-	c.Assert(LTCChain.AddressPrefix(TestNet), Equals, ltcchaincfg.TestNet4Params.Bech32HRPSegwit)
-	c.Assert(LTCChain.AddressPrefix(MainNet), Equals, ltcchaincfg.MainNetParams.Bech32HRPSegwit)
-	c.Assert(LTCChain.AddressPrefix(StageNet), Equals, ltcchaincfg.MainNetParams.Bech32HRPSegwit)
-
 	c.Assert(DASHChain.AddressPrefix(MockNet), Equals, dashchaincfg.RegressionNetParams.Bech32HRPSegwit)
 	c.Assert(DASHChain.AddressPrefix(TestNet), Equals, dashchaincfg.TestNet3Params.Bech32HRPSegwit)
 	c.Assert(DASHChain.AddressPrefix(MainNet), Equals, dashchaincfg.MainNetParams.Bech32HRPSegwit)
 	c.Assert(DASHChain.AddressPrefix(StageNet), Equals, dashchaincfg.MainNetParams.Bech32HRPSegwit)
-
-	c.Assert(DOGEChain.AddressPrefix(MockNet), Equals, dogchaincfg.RegressionNetParams.Bech32HRPSegwit)
-	c.Assert(DOGEChain.AddressPrefix(TestNet), Equals, dogchaincfg.TestNet3Params.Bech32HRPSegwit)
-	c.Assert(DOGEChain.AddressPrefix(MainNet), Equals, dogchaincfg.MainNetParams.Bech32HRPSegwit)
-	c.Assert(DOGEChain.AddressPrefix(StageNet), Equals, dogchaincfg.MainNetParams.Bech32HRPSegwit)
 
 	c.Assert(XRDChain.AddressPrefix(MockNet), Equals, "account_loc")
 	c.Assert(XRDChain.AddressPrefix(TestNet), Equals, "account_tdx_22_")

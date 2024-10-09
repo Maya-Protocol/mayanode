@@ -6,9 +6,7 @@ import (
 
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/cosmos/cosmos-sdk/types"
-	dogchaincfg "github.com/eager7/dogd/chaincfg"
 	"github.com/hashicorp/go-multierror"
-	ltcchaincfg "github.com/ltcsuite/ltcd/chaincfg"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 
@@ -21,10 +19,8 @@ var (
 	BNBChain   = Chain("BNB")
 	ETHChain   = Chain("ETH")
 	BTCChain   = Chain("BTC")
-	LTCChain   = Chain("LTC")
 	BCHChain   = Chain("BCH")
 	DASHChain  = Chain("DASH")
-	DOGEChain  = Chain("DOGE")
 	BASEChain  = Chain("MAYA")
 	AZTECChain = Chain("AZTEC")
 	THORChain  = Chain("THOR")
@@ -160,14 +156,10 @@ func (c Chain) GetGasAsset() Asset {
 		return BNBAsset
 	case BTCChain:
 		return BTCAsset
-	case LTCChain:
-		return LTCAsset
 	case BCHChain:
 		return BCHAsset
 	case DASHChain:
 		return DASHAsset
-	case DOGEChain:
-		return DOGEAsset
 	case ETHChain:
 		return ETHAsset
 	case THORChain:
@@ -200,8 +192,6 @@ func (c Chain) GetGasUnits() string {
 		return "satsperbyte"
 	case DASHChain:
 		return "duffsperbyte"
-	case DOGEChain:
-		return "satsperbyte"
 	case ETHChain:
 		return "gwei"
 	case ARBChain:
@@ -210,8 +200,6 @@ func (c Chain) GetGasUnits() string {
 		return "uatom"
 	case KUJIChain:
 		return "ukuji"
-	case LTCChain:
-		return "satsperbyte"
 	case THORChain:
 		return "rune"
 	case XRDChain:
@@ -267,12 +255,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
 			return chaincfg.RegressionNetParams.Bech32HRPSegwit
-		case LTCChain:
-			return ltcchaincfg.RegressionNetParams.Bech32HRPSegwit
 		case DASHChain:
 			return dashchaincfg.RegressionNetParams.Bech32HRPSegwit
-		case DOGEChain:
-			return dogchaincfg.RegressionNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_loc"
 		}
@@ -295,12 +279,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
 			return chaincfg.TestNet3Params.Bech32HRPSegwit
-		case LTCChain:
-			return ltcchaincfg.TestNet4Params.Bech32HRPSegwit
 		case DASHChain:
 			return dashchaincfg.TestNet3Params.Bech32HRPSegwit
-		case DOGEChain:
-			return dogchaincfg.TestNet3Params.Bech32HRPSegwit
 		case XRDChain:
 			return "account_tdx_22_"
 		}
@@ -322,12 +302,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
 			return chaincfg.MainNetParams.Bech32HRPSegwit
-		case LTCChain:
-			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
 		case DASHChain:
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
-		case DOGEChain:
-			return dogchaincfg.MainNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_rdx"
 		}
@@ -349,12 +325,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return types.GetConfig().GetBech32AccountAddrPrefix()
 		case BTCChain:
 			return chaincfg.MainNetParams.Bech32HRPSegwit
-		case LTCChain:
-			return ltcchaincfg.MainNetParams.Bech32HRPSegwit
 		case DASHChain:
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
-		case DOGEChain:
-			return dogchaincfg.MainNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_rdx"
 		}
@@ -370,10 +342,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 // NOTE: these should all be in 8 decimal places
 func (c Chain) DustThreshold() cosmos.Uint {
 	switch c {
-	case BTCChain, LTCChain, BCHChain, DASHChain:
+	case BTCChain, BCHChain, DASHChain:
 		return cosmos.NewUint(10_000)
-	case DOGEChain:
-		return cosmos.NewUint(100_000_000)
 	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, GAIAChain, KUJIChain, ARBChain:
 		return cosmos.NewUint(0)
 	default:
@@ -384,7 +354,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 // MaxMemoLength returns the max memo length for each chain. Returns 0 if no max is configured.
 func (c Chain) MaxMemoLength() int {
 	switch c {
-	case BTCChain, LTCChain, BCHChain, DOGEChain, DASHChain:
+	case BTCChain, BCHChain, DASHChain:
 		return 80
 	default:
 		// Default to the max memo size that we will process, regardless
@@ -400,12 +370,8 @@ func (c Chain) DefaultCoinbase() float64 {
 	switch c {
 	case BTCChain:
 		return 6.25
-	case LTCChain:
-		return 12.5
 	case BCHChain:
 		return 6.25
-	case DOGEChain:
-		return 10000
 	case DASHChain:
 		return 1000
 	default:
@@ -417,12 +383,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 	switch c {
 	case BTCChain:
 		return 600_000
-	case LTCChain:
-		return 150_000
 	case BCHChain:
 		return 600_000
-	case DOGEChain:
-		return 60_000
 	case DASHChain:
 		return 150_000
 	case ETHChain:
@@ -450,7 +412,7 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 
 func (c Chain) InboundNotes() string {
 	switch c {
-	case BTCChain, LTCChain, BCHChain, DOGEChain, DASHChain:
+	case BTCChain, BCHChain, DASHChain:
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
 	case ETHChain, AVAXChain, ARBChain:
 		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."
