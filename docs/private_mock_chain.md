@@ -75,7 +75,7 @@ Let's use `192.168.0.1` as the genesis node, run the following command in ~/maya
 BLOCK_TIME=2m make -C build/docker reset-mocknet-standalone
 ```
 
-This will start the node as genesis node , also run Bitcoin / Bitcoin Cash / Mock Binance / ETH chain in test mode
+This will start the node as genesis node , also run Bitcoin / Mock Binance / ETH chain in test mode
 
 ## Start validator nodes
 
@@ -88,7 +88,7 @@ export SEEDS=192.168.0.1,192.168.0.2,192.168.0.3,192.168.0.4
 Start validator node
 
 ```bash
-ETH_HOST=http://192.168.0.1:8545 SEEDS=$SEEDS PEER=192.168.0.1 BINANCE_HOST=http://192.168.0.1:26660 BTC_HOST=192.168.0.1:18443 BCH_HOST=192.168.0.1:28443 make -C build/docker reset-mocknet-validator
+ETH_HOST=http://192.168.0.1:8545 SEEDS=$SEEDS PEER=192.168.0.1 BINANCE_HOST=http://192.168.0.1:26660 BTC_HOST=192.168.0.1:18443 make -C build/docker reset-mocknet-validator
 ```
 
 Now you will have a private chain (MockNet) working , the validator node will automatically bond itself , set ip address , and node keys etc etc.

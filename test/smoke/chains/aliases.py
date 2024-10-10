@@ -1,11 +1,3 @@
-aliases_bch = {
-    "MASTER": "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cwqq36m3u",
-    "CONTRIB": "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyuxu04wwa",
-    "USER-1": "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze55ympqehp",
-    "PROVIDER-1": "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxu7z9q4g5t",
-    "PROVIDER-2": "qzfc77h794v2scmrmsj7sjreuzmy2q9p8sc74ea43r",
-    "VAULT": "",
-}
 
 aliases_gaia = {
     "MASTER": "cosmos1cyyzpxplxdzkeea7kwsydadg87357qnalx9dqz",
@@ -129,8 +121,6 @@ def get_address_prefix(chain):
 def get_alias_address(chain, alias):
     if not alias:
         return
-    if chain == "BCH":
-        return aliases_bch[alias]
     if chain == "BNB":
         return aliases_bnb[alias]
     if chain == "BTC":
@@ -155,8 +145,6 @@ def get_alias_address(chain, alias):
 
 
 def get_alias(chain, addr):
-    if chain == "BCH":
-        aliases = aliases_bch
     if chain == "BNB":
         aliases = aliases_bnb
     if chain == "BTC":

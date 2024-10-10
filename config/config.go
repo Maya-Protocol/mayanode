@@ -94,10 +94,6 @@ func Init() {
 		"BLOCK_SCANNER_BACKOFF",
 	))
 	assert(viper.BindEnv(
-		"bifrost.chains.bch.block_scanner.block_height_discover_back_off",
-		"BLOCK_SCANNER_BACKOFF",
-	))
-	assert(viper.BindEnv(
 		"bifrost.chains.eth.block_scanner.block_height_discover_back_off",
 		"BLOCK_SCANNER_BACKOFF",
 	))
@@ -250,18 +246,6 @@ func Init() {
 		"KUJI_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
-		"bifrost.chains.BCH.rpc_host",
-		"BCH_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.BCH.block_scanner.rpc_host",
-		"BCH_HOST",
-	))
-	assert(viper.BindEnv(
-		"bifrost.chains.BCH.block_scanner.start_block_height",
-		"BCH_START_BLOCK_HEIGHT",
-	))
-	assert(viper.BindEnv(
 		"bifrost.chains.GAIA.cosmos_grpc_host",
 		"GAIA_GRPC_HOST",
 	))
@@ -316,7 +300,6 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.GAIA.disabled", "GAIA_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.KUJI.disabled", "KUJI_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
-	assert(viper.BindEnv("bifrost.chains.BCH.disabled", "BCH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.DASH.disabled", "DASH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))

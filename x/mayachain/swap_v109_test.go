@@ -213,7 +213,7 @@ func (s *SwapV109Suite) TestSwap(c *C) {
 		{
 			name:          "swap-synth-to-rune-when-pool-is-not-available",
 			requestTxHash: "hash",
-			source:        common.BCHAsset.GetSyntheticAsset(),
+			source:        common.DASHAsset.GetSyntheticAsset(),
 			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(5 * common.One),
 			requester:     GetRandomBaseAddress(),

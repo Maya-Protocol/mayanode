@@ -191,7 +191,7 @@ func GetRandomDASHAddress() common.Address {
 
 func GetRandomBCHAddress() common.Address {
 	pubKey := GetRandomPubKey()
-	addr, _ := pubKey.GetAddress(common.BCHChain)
+	addr, _ := pubKey.GetAddress(common.DASHChain)
 	return addr
 }
 

@@ -28,7 +28,6 @@ type KeyData struct {
 	addrTHOR KeyDataAddr
 	addrXRD  KeyDataAddr
 	// thor
-	addrBCH KeyDataAddr
 	addrBNB KeyDataAddr
 }
 
@@ -78,11 +77,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
 				mocknet: "tbnb1j08ys4ct2hzzc2hcz6h2hgrvlmsjynaw9urh04",
 			},
-			addrBCH: KeyDataAddr{
-				mainnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cswjhml4x",
-				testnet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04c5uksegj6",
-				mocknet: "qzfuujzhpd2ugtp2lqt2a2aqdnlwzgj04cwqq36m3u",
-			},
 			addrXRD: KeyDataAddr{
 				mainnet: "account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu",
 				testnet: "account_tdx_18_16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jheth6443",
@@ -121,11 +115,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "bc1qzupk5lmc84r2dh738a9g3zscavannjy38ghlxu",
 				testnet: "tb1qzupk5lmc84r2dh738a9g3zscavannjy3dwvva0",
 				mocknet: "bcrt1qzupk5lmc84r2dh738a9g3zscavannjy3084p2x",
-			},
-			addrBCH: KeyDataAddr{
-				mainnet: "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyzgwf5228",
-				testnet: "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyx62wkadm",
-				mocknet: "qqtsx6nl0q75dfkl6yl54zy2rr4nkwwgjyuxu04wwa",
 			},
 			addrDASH: KeyDataAddr{
 				mainnet: "XcnXU1m6d1pkoCd17SgknUdgV1dbPvBrcU",
@@ -171,11 +160,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkdnswsh7",
 				mocknet: "bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh",
 			},
-			addrBCH: KeyDataAddr{
-				mainnet: "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze522f8panm",
-				testnet: "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze5wcdqr258",
-				mocknet: "qqqzdh86crxjpyh2tgfy7gyfcwk4k74ze55ympqehp",
-			},
 			addrDASH: KeyDataAddr{
 				mainnet: "XahePWt94WHuFrfABrfAaqDKZWvqEjuqVV",
 				testnet: "yLLFQTxaW3wybbahkhyZcrdfqoRCnfzAV5",
@@ -220,11 +204,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				testnet: "tb1q0s4mg25tu6termrk8egltfyme4q7sg3h9l0f6z",
 				mocknet: "bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt",
 			},
-			addrBCH: KeyDataAddr{
-				mainnet: "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuqvhx5vs3",
-				testnet: "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxuy7npkmhd",
-				mocknet: "qp7zhdp230nf0y0vwcl9radyn0x5r6pzxu7z9q4g5t",
-			},
 			addrDASH: KeyDataAddr{
 				mainnet: "Xn1PydbxxPrTHq4heBc2jr81gQ9qcdUp1X",
 				testnet: "yXdzzagQPwWXdZzFD2vRmsYMxgeD6o9D2L",
@@ -268,11 +247,6 @@ func (s *PubKeyTestSuite) SetUpSuite(_ *C) {
 				mainnet: "bc1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfurtjs2p",
 				testnet: "tb1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfufdfr3j",
 				mocknet: "bcrt1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfutyswxm",
-			},
-			addrBCH: KeyDataAddr{
-				mainnet: "qzfc77h794v2scmrmsj7sjreuzmy2q9p8sxs8lu34e",
-				testnet: "qzfc77h794v2scmrmsj7sjreuzmy2q9p8szzrc7xj9",
-				mocknet: "qzfc77h794v2scmrmsj7sjreuzmy2q9p8sc74ea43r",
 			},
 			addrDASH: KeyDataAddr{
 				mainnet: "Xp953eZGiFzHfr5wHuA9DBTzxS37JMNykT",

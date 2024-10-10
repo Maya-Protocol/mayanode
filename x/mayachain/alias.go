@@ -180,7 +180,6 @@ var (
 	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
 	GetRandomKUJIAddress           = types.GetRandomKUJIAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
-	GetRandomBCHAddress            = types.GetRandomBCHAddress
 	GetRandomDASHAddress           = types.GetRandomDASHAddress
 	GetRandomXRDAddress            = types.GetRandomXRDAddress
 	GetRandomTxHash                = types.GetRandomTxHash

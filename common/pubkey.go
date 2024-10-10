@@ -17,9 +17,6 @@ import (
 	"github.com/btcsuite/btcutil/bech32"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 
-	bchchaincfg "github.com/gcash/bchd/chaincfg"
-	"github.com/gcash/bchutil"
-
 	eth "github.com/ethereum/go-ethereum/crypto"
 	"github.com/tendermint/tendermint/crypto"
 
@@ -150,25 +147,6 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			net = &dashchaincfg.MainNetParams
 		}
 		addr, err := dashutil.NewAddressPubKeyHash(pk.Address().Bytes(), net)
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
-		}
-		return NewAddress(addr.String(), LatestVersion)
-	case BCHChain:
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
-		if err != nil {
-			return NoAddress, err
-		}
-		var net *bchchaincfg.Params
-		switch chainNetwork {
-		case MockNet:
-			net = &bchchaincfg.RegressionNetParams
-		case TestNet:
-			net = &bchchaincfg.TestNet3Params
-		case MainNet, StageNet:
-			net = &bchchaincfg.MainNetParams
-		}
-		addr, err := bchutil.NewAddressPubKeyHash(pk.Address().Bytes(), net)
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}

@@ -25,7 +25,6 @@ MAYANODE_PORT="${MAYANODE_SERVICE_PORT_RPC:-27147}"
 THORNODE_ENDPOINT="${THOR_HOST:-thornode-daemon:${THORNODE_SERVICE_PORT_RPC:-27147}}"
 BINANCE_ENDPOINT="${BINANCE_HOST:-binance-daemon:${BINANCE_DAEMON_SERVICE_PORT_RPC:-26657}}"
 BITCOIN_ENDPOINT="${BTC_HOST:-bitcoin-daemon:${BITCOIN_DAEMON_SERVICE_PORT_RPC:-8332}}"
-BITCOIN_CASH_ENDPOINT="${BCH_HOST:-bitcoin-cash-daemon:${BITCOIN_CASH_DAEMON_SERVICE_PORT_RPC:-8332}}"
 DASH_ENDPOINT="${DASH_HOST:-dash-daemon:${DASH_DAEMON_SERVICE_PORT_RPC:-9998}}"
 ETHEREUM_ENDPOINT="${ETH_HOST:-http://ethereum-daemon:${ETHEREUM_DAEMON_SERVICE_PORT_RPC:-8545}}"
 ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
@@ -93,15 +92,6 @@ if [ "$VALIDATOR" = "true" ]; then
     ETH_BEACON_PROGRESS=$(calc_progress "$ETH_BEACON_SYNC_HEIGHT" "$ETH_BEACON_HEIGHT")
   else
     ETH_BEACON_PROGRESS=Error
-  fi
-
-  # calculate BCH chain sync progress
-  if [ -z "$BCH_DISABLED" ]; then
-    BCH_RESULT=$(curl -sL --fail -m 10 --data-binary '{"jsonrpc": "1.0", "id": "node-status", "method": "getblockchaininfo", "params": []}' -H 'content-type: text/plain;' http://mayachain:password@"$BITCOIN_CASH_ENDPOINT")
-    BCH_HEIGHT=$(echo "$BCH_RESULT" | jq -r ".result.headers")
-    BCH_SYNC_HEIGHT=$(echo "$BCH_RESULT" | jq -r ".result.blocks")
-    BCH_PROGRESS=$(echo "$BCH_RESULT" | jq -r ".result.verificationprogress")
-    BCH_PROGRESS=$(calc_progress "$BCH_SYNC_HEIGHT" "$BCH_HEIGHT" "$BCH_PROGRESS")
   fi
 
   # calculate DASH chain sync progress
@@ -227,8 +217,6 @@ BTC_HEIGHT=${BTC_HEIGHT:=0}
 BTC_SYNC_HEIGHT=${BTC_SYNC_HEIGHT:=0}
 ETH_HEIGHT=${ETH_HEIGHT:=0}
 ETH_SYNC_HEIGHT=${ETH_SYNC_HEIGHT:=0}
-BCH_HEIGHT=${BCH_HEIGHT:=0}
-BCH_SYNC_HEIGHT=${BCH_SYNC_HEIGHT:=0}
 DASH_HEIGHT=${DASH_HEIGHT:=0}
 DASH_SYNC_HEIGHT=${DASH_SYNC_HEIGHT:=0}
 GAIA_HEIGHT=${GAIA_HEIGHT:=0}
@@ -249,9 +237,6 @@ printf "%-10s %-10s %-14s %-10s\n" MAYA "$MAYA_PROGRESS" "$(format_int $((MAYA_S
 [ "$VALIDATOR" = "true" ] && printf "%-10s %-10s %-14s %-10s\n" BTC "$BTC_PROGRESS" "$(format_int $((BTC_SYNC_HEIGHT - BTC_HEIGHT)))" "$(format_int "$BTC_HEIGHT")"
 if [ "$VALIDATOR" = "true" ] && [ -z "$BNB_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" BNB "$BNB_PROGRESS" "$(format_int $((BNB_SYNC_HEIGHT - BNB_HEIGHT)))" "$(format_int "$BNB_HEIGHT")"
-fi
-if [ "$VALIDATOR" = "true" ] && [ -z "$BCH_DISABLED" ]; then
-  printf "%-10s %-10s %-14s %-10s\n" BCH "$BCH_PROGRESS" "$(format_int $((BCH_SYNC_HEIGHT - BCH_HEIGHT)))" "$(format_int "$BCH_HEIGHT")"
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$DASH_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" DASH "$DASH_PROGRESS" "$(format_int $((DASH_SYNC_HEIGHT - DASH_HEIGHT)))" "$(format_int "$DASH_HEIGHT")"

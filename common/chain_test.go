@@ -34,7 +34,6 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(BNBChain.GetGasAsset(), Equals, BNBAsset)
 	c.Assert(BTCChain.GetGasAsset(), Equals, BTCAsset)
 	c.Assert(ETHChain.GetGasAsset(), Equals, ETHAsset)
-	c.Assert(BCHChain.GetGasAsset(), Equals, BCHAsset)
 	c.Assert(DASHChain.GetGasAsset(), Equals, DASHAsset)
 	c.Assert(XRDChain.GetGasAsset(), Equals, XRDAsset)
 	c.Assert(EmptyChain.GetGasAsset(), Equals, EmptyAsset)

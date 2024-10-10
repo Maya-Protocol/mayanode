@@ -70,7 +70,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(40*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -79,7 +79,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -88,7 +88,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -156,24 +156,6 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
 	c.Check(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
-
-	item = TxOutItem{
-		Chain:     common.BCHChain,
-		ToAddress: "1EFJFJm7Y9mTVsCBXA9PKuRuzjgrdBe4rR",
-		InHash:    inTxID,
-		Coin:      common.NewCoin(common.BCHAsset, cosmos.NewUint(20*common.One)),
-		MaxGas: common.Gas{
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(10000)),
-		},
-	}
-	txOutStore.ClearOutboundItems(w.ctx)
-	result, err := txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
-	c.Assert(result, Equals, true)
-	c.Assert(err, IsNil)
-	msgs, err = txOutStore.GetOutboundItems(w.ctx)
-	c.Assert(err, IsNil)
-	// this should be a mocknet address
-	c.Assert(msgs[0].ToAddress.String(), Equals, "qzg5mkh7rkw3y8kw47l3rrnvhmenvctmd5yg6hxe64")
 
 	// outbound originating from a pool should pay fee from asgard to reserve
 	FundModule(c, w.ctx, w.keeper, AsgardName, 1000_00000000)
@@ -251,7 +233,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c 
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(40*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -260,7 +242,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c 
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -269,7 +251,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c 
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -592,7 +574,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTh
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(40*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -601,7 +583,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTh
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)
@@ -610,7 +592,7 @@ func (s TxOutStoreV97Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTh
 	ygg.AddFunds(
 		common.Coins{
 			common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
-			common.NewCoin(common.BCHAsset, cosmos.NewUint(40*common.One)),
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(40*common.One)),
 		},
 	)
 	c.Assert(w.keeper.SetVault(w.ctx, ygg), IsNil)

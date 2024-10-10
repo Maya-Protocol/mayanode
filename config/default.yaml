@@ -198,14 +198,6 @@ bifrost:
         chain_id: THOR
         chain_api: ""
         observation_flexibility_blocks: 40
-    bch:
-      <<: *default-chain
-      chain_id: BCH
-      disabled: true
-      block_scanner:
-        <<: *default-block-scanner
-        chain_id: BCH
-        chain_api: ""
     xrd:
       <<: *default-chain
       chain_id: XRD

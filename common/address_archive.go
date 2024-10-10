@@ -8,8 +8,6 @@ import (
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
 	eth "github.com/ethereum/go-ethereum/common"
-	bchchaincfg "github.com/gcash/bchd/chaincfg"
-	"github.com/gcash/bchutil"
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 )
@@ -45,24 +43,6 @@ func NewAddressV1(address string) (Address, error) {
 
 	// Check BTC address formats with testnet
 	_, err = btcutil.DecodeAddress(address, &chaincfg.TestNet3Params)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check BCH address formats with mainnet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.MainNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check BCH address formats with testnet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.TestNet3Params)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check BCH address formats with mocknet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.RegressionNetParams)
 	if err == nil {
 		return Address(address), nil
 	}

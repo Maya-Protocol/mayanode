@@ -52,7 +52,7 @@ func (s *HandlerSolvencyTestSuite) TestValidate(c *C) {
 		common.ETHChain.String(),
 		common.BTCChain.String(),
 		common.BNBChain.String(),
-		common.BCHChain.String(),
+		common.DASHChain.String(),
 	}, nil)
 	asgard.AddFunds(common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(1024*common.One))))
 	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
