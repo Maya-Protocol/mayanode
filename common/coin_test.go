@@ -43,7 +43,7 @@ func (s CoinSuite) TestDistinct(c *C) {
 func (s CoinSuite) TestAdds_deprecated(c *C) {
 	oldCoins := Coins{
 		NewCoin(BNBAsset, cosmos.NewUint(1000)),
-		NewCoin(BCHAsset, cosmos.NewUint(1000)),
+		NewCoin(DASHAsset, cosmos.NewUint(1000)),
 	}
 	newCoins := oldCoins.Adds_deprecated(NewCoins(
 		NewCoin(BNBAsset, cosmos.NewUint(1000)),
@@ -55,7 +55,7 @@ func (s CoinSuite) TestAdds_deprecated(c *C) {
 	// oldCoins asset types are unchanged, while newCoins has all types.
 
 	c.Check(newCoins.GetCoin(BNBAsset).Amount.Uint64(), Equals, uint64(2000))
-	c.Check(newCoins.GetCoin(BCHAsset).Amount.Uint64(), Equals, uint64(1000))
+	c.Check(newCoins.GetCoin(DASHAsset).Amount.Uint64(), Equals, uint64(1000))
 	c.Check(newCoins.GetCoin(BTCAsset).Amount.Uint64(), Equals, uint64(1000))
 	// For newCoins, the amount adding works as expected.
 

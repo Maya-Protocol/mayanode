@@ -16,7 +16,6 @@ var SUPPORT_CHAINS_V109 = common.Chains{
 	common.THORChain,
 	// Smoke
 	// common.AVAXChain,
-	// common.BCHChain,
 	// common.BNBChain,
 	// common.GAIAChain,
 }

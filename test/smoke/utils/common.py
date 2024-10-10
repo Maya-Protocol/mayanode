@@ -258,12 +258,6 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("BTC")
 
-    def is_bch(self):
-        """
-        Is this asset bch?
-        """
-        return self.get_symbol().startswith("BCH")
-
     def is_cacao(self):
         """
         Is this asset cacao?

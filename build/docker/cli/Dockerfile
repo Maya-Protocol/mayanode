@@ -1,5 +1,4 @@
 FROM registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-24.1 as bitcoin
-FROM registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-cash-daemon-26.0.0 as bitcoin-cash
 FROM registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0 as dash
 FROM registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.126.0 as thorchain
 
@@ -14,7 +13,6 @@ RUN go install github.com/ethereum/go-ethereum/cmd/geth@v1.11.5
 
 # copy chain clis
 COPY --from=bitcoin /usr/local/bin/bitcoin-cli /usr/local/bin/bitcoin-cli
-COPY --from=bitcoin-cash /usr/local/bin/bitcoin-cli /usr/local/bin/bitcoin-cash-cli
 COPY --from=dash /usr/local/bin/dash-cli /usr/local/bin/dash-cli
 COPY --from=thorchain /usr/bin/thornode /usr/local/bin/thornode
 

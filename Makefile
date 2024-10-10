@@ -46,8 +46,7 @@ TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
 BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
 BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
-      ./bifrost/pkg/chainclients/dash/... \
-		  ./bifrost/pkg/chainclients/bitcoincash/...
+      ./bifrost/pkg/chainclients/dash/...
 
 
 # docker tty args are disabled in CI

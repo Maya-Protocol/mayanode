@@ -58,15 +58,6 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Check(asset.IsEmpty(), Equals, false)
 	c.Check(asset.String(), Equals, "DASH.DASH")
 
-	// BCH test
-	asset, err = NewAsset("bch.bch")
-	c.Assert(err, IsNil)
-	c.Check(asset.Chain.Equals(BCHChain), Equals, true)
-	c.Check(asset.Equals(BCHAsset), Equals, true)
-	c.Check(asset.IsBase(), Equals, false)
-	c.Check(asset.IsEmpty(), Equals, false)
-	c.Check(asset.String(), Equals, "BCH.BCH")
-
 	// btc/btc
 	asset, err = NewAsset("btc/btc")
 	c.Check(err, IsNil)

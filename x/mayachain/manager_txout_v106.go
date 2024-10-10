@@ -196,18 +196,6 @@ func (tos *TxOutStorageV106) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, to
 // UnSafeAddTxOutItem - blindly adds a tx out, skipping vault selection, transaction
 // fee deduction, etc
 func (tos *TxOutStorageV106) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, height int64) error {
-	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
-	// so here convert the legacy address to new format
-	if toi.Chain.Equals(common.BCHChain) {
-		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress, tos.keeper.GetVersion())
-		if err != nil {
-			return fmt.Errorf("fail to convert BCH address to new format: %w", err)
-		}
-		if newBCHAddress.IsEmpty() {
-			return fmt.Errorf("empty to address , can't send out")
-		}
-		toi.ToAddress = newBCHAddress
-	}
 	return tos.addToBlockOut(ctx, mgr, toi, height)
 }
 
@@ -279,19 +267,6 @@ func (tos *TxOutStorageV106) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	}
 	if !toi.ToAddress.IsChain(toi.Chain, tos.keeper.GetVersion()) {
 		return outputs, cosmos.ZeroUint(), fmt.Errorf("to address(%s), is not of chain(%s)", toi.ToAddress, toi.Chain)
-	}
-
-	// BCH chain will convert legacy address to new format automatically , thus when observe it back can't be associated with the original inbound
-	// so here convert the legacy address to new format
-	if toi.Chain.Equals(common.BCHChain) {
-		newBCHAddress, err := common.ConvertToNewBCHAddressFormatV83(toi.ToAddress, tos.keeper.GetVersion())
-		if err != nil {
-			return outputs, cosmos.ZeroUint(), fmt.Errorf("fail to convert BCH address to new format: %w", err)
-		}
-		if newBCHAddress.IsEmpty() {
-			return outputs, cosmos.ZeroUint(), fmt.Errorf("empty to address , can't send out")
-		}
-		toi.ToAddress = newBCHAddress
 	}
 
 	// ensure amount is rounded to appropriate decimals

@@ -31,7 +31,7 @@ func (k *TestSwapKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (mayach
 	if asset.Equals(common.Asset{Chain: common.BNBChain, Symbol: "NOTEXIST", Ticker: "NOTEXIST"}) {
 		return mayachaintypes.Pool{}, nil
 	}
-	if asset.Equals(common.BCHAsset) {
+	if asset.Equals(common.DASHAsset) {
 		return mayachaintypes.Pool{
 			BalanceCacao: cosmos.NewUint(100).MulUint64(common.One),
 			BalanceAsset: cosmos.NewUint(100).MulUint64(common.One),
@@ -343,7 +343,7 @@ func (s *SwapVCURSuite) TestSwap(c *C) {
 		{
 			name:          "swap-synth-to-rune-when-pool-is-not-available",
 			requestTxHash: "hash",
-			source:        common.BCHAsset.GetSyntheticAsset(),
+			source:        common.DASHAsset.GetSyntheticAsset(),
 			target:        common.BaseAsset(),
 			amount:        cosmos.NewUint(5 * common.One),
 			requester:     GetRandomBaseAddress(),

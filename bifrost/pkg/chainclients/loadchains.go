@@ -17,7 +17,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/binance"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoincash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
@@ -45,8 +44,6 @@ func LoadChains(thorKeys *mayaclient.Keys,
 		switch chain.ChainID {
 		case common.ARBChain, common.AVAXChain:
 			return evm.NewEVMClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
-		case common.BCHChain:
-			return bitcoincash.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.BNBChain:
 			return binance.NewBinance(thorKeys, chain, server, mayachainBridge, m)
 		case common.BTCChain:
@@ -79,10 +76,6 @@ func LoadChains(thorKeys *mayaclient.Keys,
 
 		// trunk-ignore-all(golangci-lint/forcetypeassert)
 		switch chain.ChainID {
-		case common.BCHChain:
-			if err == nil {
-				pubKeyValidator.RegisterCallback(client.(*bitcoincash.Client).RegisterPublicKey)
-			}
 		case common.BTCChain:
 			if err == nil {
 				pubKeyValidator.RegisterCallback(client.(*bitcoin.Client).RegisterPublicKey)

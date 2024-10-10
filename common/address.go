@@ -12,8 +12,6 @@ import (
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
 	eth "github.com/ethereum/go-ethereum/common"
-	bchchaincfg "github.com/gcash/bchd/chaincfg"
-	"github.com/gcash/bchutil"
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 
@@ -76,24 +74,6 @@ func NewAddressV111(address string) (Address, error) {
 		return Address(address), nil
 	}
 
-	// Check BCH address formats with mainnet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.MainNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check BCH address formats with testnet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.TestNet3Params)
-	if err == nil {
-		return Address(address), nil
-	}
-
-	// Check BCH address formats with mocknet
-	_, err = bchutil.DecodeAddress(address, &bchchaincfg.RegressionNetParams)
-	if err == nil {
-		return Address(address), nil
-	}
-
 	// Check DASH address formats with mainnet
 	_, err = dashutil.DecodeAddress(address, &dashchaincfg.MainNetParams)
 	if err == nil {
@@ -122,60 +102,6 @@ func NewAddressV111(address string) (Address, error) {
 	return NoAddress, fmt.Errorf("address format not supported: %s", address)
 }
 
-// IsValidBCHAddress determinate whether the address is a valid new BCH address format
-func (addr Address) IsValidBCHAddress() bool {
-	// Check mainnet other formats
-	bchAddr, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-	if err == nil {
-		switch bchAddr.(type) {
-		case *bchutil.LegacyAddressPubKeyHash, *bchutil.LegacyAddressScriptHash:
-			return false
-		}
-		return true
-	}
-	bchAddr, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-	if err == nil {
-		switch bchAddr.(type) {
-		case *bchutil.LegacyAddressPubKeyHash, *bchutil.LegacyAddressScriptHash:
-			return false
-		}
-		return true
-	}
-	bchAddr, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-	if err == nil {
-		switch bchAddr.(type) {
-		case *bchutil.LegacyAddressPubKeyHash, *bchutil.LegacyAddressScriptHash:
-			return false
-		}
-		return true
-	}
-	return false
-}
-
-// ConvertToNewBCHAddressFormatV83 convert the given BCH to new address format
-func ConvertToNewBCHAddressFormatV83(addr Address, version semver.Version) (Address, error) {
-	if !addr.IsChain(BCHChain, version) {
-		return NoAddress, fmt.Errorf("address(%s) is not BCH chain", addr)
-	}
-	network := CurrentChainNetwork
-	var param *bchchaincfg.Params
-	switch network {
-	case MockNet:
-		param = &bchchaincfg.RegressionNetParams
-	case TestNet:
-		param = &bchchaincfg.TestNet3Params
-	case MainNet:
-		param = &bchchaincfg.MainNetParams
-	case StageNet:
-		param = &bchchaincfg.MainNetParams
-	}
-	bchAddr, err := bchutil.DecodeAddress(addr.String(), param)
-	if err != nil {
-		return NoAddress, fmt.Errorf("fail to decode address(%s), %w", addr, err)
-	}
-	return getBCHAddressV83(bchAddr, param, version)
-}
-
 // tryUnabbreviateAddress try to unabbreviate the address with specific rule
 func tryUnabbreviateAddress(addr string, chain Chain) string {
 	if chain == XRDChain {
@@ -194,24 +120,6 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 	}
 
 	return addr
-}
-
-func getBCHAddressV83(address bchutil.Address, cfg *bchchaincfg.Params, version semver.Version) (Address, error) {
-	switch address.(type) {
-	case *bchutil.LegacyAddressPubKeyHash, *bchutil.AddressPubKeyHash:
-		h, err := bchutil.NewAddressPubKeyHash(address.ScriptAddress(), cfg)
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to convert to new pubkey hash address: %w", err)
-		}
-		return NewAddress(h.String(), version)
-	case *bchutil.LegacyAddressScriptHash, *bchutil.AddressScriptHash:
-		h, err := bchutil.NewAddressScriptHashFromHash(address.ScriptAddress(), cfg)
-		if err != nil {
-			return NoAddress, fmt.Errorf("fail to convert to new address script hash address: %w", err)
-		}
-		return NewAddress(h.String(), version)
-	}
-	return NoAddress, fmt.Errorf("invalid address type")
 }
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
@@ -267,23 +175,6 @@ func (addr Address) IsChainV112(chain Chain) bool {
 		}
 		// Check testnet other formats
 		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
-		if err == nil {
-			return true
-		}
-		return false
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return true
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return true
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
 		if err == nil {
 			return true
 		}
@@ -353,23 +244,6 @@ func (addr Address) IsChainV111(chain Chain) bool {
 			return true
 		}
 		return false
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return true
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return true
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-		if err == nil {
-			return true
-		}
-		return false
 	case DASHChain:
 		// Check mainnet other formats
 		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
@@ -435,23 +309,6 @@ func (addr Address) IsChainV108(chain Chain) bool {
 			return true
 		}
 		return false
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return true
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return true
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-		if err == nil {
-			return true
-		}
-		return false
 	case DASHChain:
 		// Check mainnet other formats
 		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
@@ -511,23 +368,6 @@ func (addr Address) IsChainV107(chain Chain) bool {
 			return true
 		}
 		return false
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return true
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return true
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-		if err == nil {
-			return true
-		}
-		return false
 	case DASHChain:
 		// Check mainnet other formats
 		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
@@ -567,7 +407,7 @@ func (addr Address) GetChain(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV112(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, BCHChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain, XRDChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain, XRDChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -576,7 +416,7 @@ func (addr Address) getChainV112(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV109(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, BCHChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -585,7 +425,7 @@ func (addr Address) getChainV109(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV107(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, BCHChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -594,7 +434,7 @@ func (addr Address) getChainV107(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV105(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, BCHChain, DASHChain, BASEChain, GAIAChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, BASEChain, GAIAChain, AVAXChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -679,22 +519,6 @@ func (addr Address) getNetworkV111(chain Chain) ChainNetwork {
 			if err == nil {
 				return MockNet
 			}
-		}
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return mainNetPredicate()
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return TestNet
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-		if err == nil {
-			return MockNet
 		}
 	case DASHChain:
 		// Check mainnet other formats
@@ -798,22 +622,6 @@ func (addr Address) getNetworkV1(ver semver.Version, chain Chain) ChainNetwork {
 			if err == nil {
 				return MockNet
 			}
-		}
-	case BCHChain:
-		// Check mainnet other formats
-		_, err := bchutil.DecodeAddress(addr.String(), &bchchaincfg.MainNetParams)
-		if err == nil {
-			return mainNetPredicate()
-		}
-		// Check testnet other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.TestNet3Params)
-		if err == nil {
-			return TestNet
-		}
-		// Check mocknet / regression other formats
-		_, err = bchutil.DecodeAddress(addr.String(), &bchchaincfg.RegressionNetParams)
-		if err == nil {
-			return MockNet
 		}
 	case DASHChain:
 		// Check mainnet other formats
