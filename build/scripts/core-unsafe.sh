@@ -124,3 +124,18 @@ wait_arbitrum() {
   done
   echo "Arbitrum initialized"
 }
+
+set_eth_contract() {
+  jq --arg CONTRACT "$1" '.app_state.mayachain.chain_contracts += [{"chain": "ETH", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
+set_arb_contract() {
+  jq --arg CONTRACT "$1" '.app_state.mayachain.chain_contracts += [{"chain": "ARB", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}
+
+set_xrd_contract() {
+  jq --arg CONTRACT "$1" '.app_state.mayachain.chain_contracts += [{"chain": "XRD", "router": $CONTRACT}]' ~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+}

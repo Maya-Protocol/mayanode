@@ -94,8 +94,12 @@ if [ "$SEED" = "$(hostname)" ]; then
       deploy_evm_contracts
       deploy_radix_router
     else
-      echo "ETH Contract Address: $CONTRACT"
-      set_eth_contract "$CONTRACT"
+      echo "ETH Contract Address: $ETH_CONTRACT"
+      set_eth_contract "$ETH_CONTRACT"
+      echo "ARB Contract Address: $ARB_CONTRACT"
+      set_arb_contract "$ARB_CONTRACT"
+      echo "RADIX Contract Address: $XRD_CONTRACT"
+      set_xrd_contract "$XRD_CONTRACT"
     fi
 
     if [ "$NET" = "mainnet" ]; then
@@ -134,29 +138,29 @@ if [ "$SEED" = "$(hostname)" ]; then
     if [ "$NET" = "stagenet" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BTC.BTC" 8
-      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 1000000000000 "$NODE_ADDRESS"
 
       echo "Setting up accounts"
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u cacao 9000000000000000
       add_account smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u maya 10000000000
       # genesis nodes
-      add_account smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx cacao 1000000000
-      add_account smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w cacao 1000000000
-      add_account smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k cacao 1000000000
-      add_account smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09 cacao 1000000000
-      add_account smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd cacao 1000000000
-      add_account smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg cacao 1000000000
-      add_account smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt cacao 1000000000
+      add_account smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx cacao 1000000000000
+      add_account smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w cacao 1000000000000
+      add_account smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k cacao 1000000000000
+      add_account smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09 cacao 1000000000000
+      add_account smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd cacao 1000000000000
+      add_account smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg cacao 1000000000000
+      add_account smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt cacao 1000000000000
 
-      add_lp "BTC.BTC" "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx" "" 10000000000000 "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx"
-      add_lp "BTC.BTC" "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w" "" 10000000000000 "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w"
-      add_lp "BTC.BTC" "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k" "" 10000000000000 "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k"
-      add_lp "BTC.BTC" "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09" "" 10000000000000 "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09"
-      add_lp "BTC.BTC" "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd" "" 10000000000000 "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd"
-      add_lp "BTC.BTC" "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg" "" 10000000000000 "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg"
-      add_lp "BTC.BTC" "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt" "" 10000000000000 "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt"
+      add_lp "BTC.BTC" "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx" "" 10000000000000 "smaya126xjtvyc4gygpa0vffqwluclhmvnfgtz83rcyx" true
+      add_lp "BTC.BTC" "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w" "" 10000000000000 "smaya1nay0rxpjl2gk3nw7gmj3at50nc2xq3fnsgrt0w" false
+      add_lp "BTC.BTC" "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k" "" 10000000000000 "smaya1jltkeg0g56jegjwfld90d2g9fnd2kuwpnp265k" false
+      add_lp "BTC.BTC" "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09" "" 10000000000000 "smaya1qhm0wjsrlw8wpvzrnpj8xxqu87tcucd6hjen09" false
+      add_lp "BTC.BTC" "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd" "" 10000000000000 "smaya1g5pgvndmtpejhrnkwem3y5tpznkuhd3cearctd" false
+      add_lp "BTC.BTC" "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg" "" 10000000000000 "smaya1mapzy6qfswyfjc6f8g08uj30vng74aqqqpethg" false
+      add_lp "BTC.BTC" "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt" "" 10000000000000 "smaya1nnzlsclmfwzptcqpuz9t7e4cp7dt6qer28evwt" false
 
       reserve 994996000000000
+      asgard 70000000000000
     fi
 
     if [ "$NET" = "testnet" ]; then

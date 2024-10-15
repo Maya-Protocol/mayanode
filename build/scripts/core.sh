@@ -146,9 +146,17 @@ add_lp() {
   ASSET_ADDRESS=$3
   UNITS=$4
   NODE_ADDRESS=$5
+  BOND=$6
 
   if [ "$RUNE_ADDRESS" = "$NODE_ADDRESS" ]; then
-    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
+    if [ "$BOND" = "true" ]; then
+      BONDED_NODES=$(jq -n --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg UNITS "$UNITS" \
+        '[{"node_address": $RUNE_ADDRESS, "units": $UNITS}]')
+    else
+      BONDED_NODES='[]'
+    fi
+
+    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" --argjson BONDED_NODES "$BONDED_NODES" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
       "cacao_address": $RUNE_ADDRESS,
@@ -164,7 +172,7 @@ add_lp() {
       "node_bond_address": null,
       "withdraw_counter": "0",
       "last_withdraw_counter_height": "0",
-      "bonded_nodes": [{"node_address": $RUNE_ADDRESS, "units": $UNITS}]
+      "bonded_nodes": $BONDED_NODES
     }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   else
     jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
