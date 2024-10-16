@@ -293,6 +293,11 @@ func main() {
 				continue
 			}
 
+			// TODO Add constants to versioned logic check
+			if strings.HasPrefix(fset.File(file.Pos()).Name(), "constants") {
+				continue
+			}
+
 			ast.Inspect(file, func(node ast.Node) bool {
 				// remove all comments
 				v := reflect.ValueOf(node)

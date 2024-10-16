@@ -26,6 +26,11 @@ type SlasherVCUR struct {
 	eventMgr EventManager
 }
 
+type nodeAddressValidatorAddressPair struct {
+	nodeAddress      cosmos.AccAddress
+	validatorAddress crypto.Address
+}
+
 // newSlasherVCUR create a new instance of Slasher
 func newSlasherVCUR(keeper keeper.Keeper, eventMgr EventManager) *SlasherVCUR {
 	return &SlasherVCUR{keeper: keeper, eventMgr: eventMgr}
@@ -33,17 +38,63 @@ func newSlasherVCUR(keeper keeper.Keeper, eventMgr EventManager) *SlasherVCUR {
 
 // BeginBlock called when a new block get proposed to detect whether there are duplicate vote
 func (s *SlasherVCUR) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock, constAccessor constants.ConstantValues) {
+	var doubleSignEvidence []abci.Evidence
 	// Iterate through any newly discovered evidence of infraction
 	// Slash any validators (and since-unbonded liquidity within the unbonding period)
 	// who contributed to valid infractions
 	for _, evidence := range req.ByzantineValidators {
 		switch evidence.Type {
 		case abci.EvidenceType_DUPLICATE_VOTE:
-			if err := s.HandleDoubleSign(ctx, evidence.Validator.Address, evidence.Height, constAccessor); err != nil {
-				ctx.Logger().Error("fail to slash for double signing a block", "error", err)
-			}
+			doubleSignEvidence = append(doubleSignEvidence, evidence)
 		default:
 			ctx.Logger().Error("ignored unknown evidence type", "type", evidence.Type)
+		}
+	}
+
+	// Identify validators which didn't sign the previous block
+	var missingSignAddresses []crypto.Address
+	for _, voteInfo := range req.LastCommitInfo.Votes {
+		if voteInfo.SignedLastBlock {
+			continue
+		}
+		missingSignAddresses = append(missingSignAddresses, voteInfo.Validator.Address)
+	}
+
+	// Do not continue if there is no action to take.
+	if len(doubleSignEvidence)+len(missingSignAddresses) == 0 {
+		return
+	}
+
+	// Derive Active node validator addresses once.
+	nas, err := s.keeper.ListActiveValidators(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to list active validators", "error", err)
+		return
+	}
+	var validatorAddresses []nodeAddressValidatorAddressPair
+	for _, na := range nas {
+		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
+		if err != nil {
+			ctx.Logger().Error("fail to derive validator address", "error", err)
+			continue
+		}
+		var pair nodeAddressValidatorAddressPair
+		pair.nodeAddress = na.NodeAddress
+		pair.validatorAddress = pk.Address()
+		validatorAddresses = append(validatorAddresses, pair)
+	}
+
+	// Act on double signs.
+	for _, evidence := range doubleSignEvidence {
+		if err := s.HandleDoubleSign(ctx, evidence.Validator.Address, evidence.Height, constAccessor, validatorAddresses); err != nil {
+			ctx.Logger().Error("fail to slash for double signing a block", "error", err)
+		}
+	}
+
+	// Act on missing signs.
+	for _, missingSignAddress := range missingSignAddresses {
+		if err := s.HandleMissingSign(ctx, missingSignAddress, constAccessor, validatorAddresses); err != nil {
+			ctx.Logger().Error("fail to slash for missing signing a block", "error", err)
 		}
 	}
 }
@@ -51,68 +102,79 @@ func (s *SlasherVCUR) BeginBlock(ctx cosmos.Context, req abci.RequestBeginBlock,
 // HandleDoubleSign - slashes a validator for signing two blocks at the same
 // block height
 // https://blog.cosmos.network/consensus-compare-casper-vs-tendermint-6df154ad56ae
-func (s *SlasherVCUR) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues) error {
+func (s *SlasherVCUR) HandleDoubleSign(ctx cosmos.Context, addr crypto.Address, infractionHeight int64, constAccessor constants.ConstantValues, validatorAddresses []nodeAddressValidatorAddressPair) error {
 	// check if we're recent enough to slash for this behavior
 	maxAge := constAccessor.GetInt64Value(constants.DoubleSignMaxAge)
 	if (ctx.BlockHeight() - infractionHeight) > maxAge {
 		ctx.Logger().Info("double sign detected but too old to be slashed", "infraction height", fmt.Sprintf("%d", infractionHeight), "address", addr.String())
 		return nil
 	}
-	nas, err := s.keeper.ListActiveValidators(ctx)
-	if err != nil {
-		return err
-	}
 
-	for _, na := range nas {
-		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
+	doubleBlockSignSlashPoints, err := s.keeper.GetMimir(ctx, constants.DoubleBlockSignSlashPoints.String())
+	if doubleBlockSignSlashPoints < 0 || err != nil {
+		doubleBlockSignSlashPoints = constAccessor.GetInt64Value(constants.DoubleBlockSignSlashPoints)
+	}
+	for _, pair := range validatorAddresses {
+		if addr.String() != pair.validatorAddress.String() {
+			continue
+		}
+
+		na, err := s.keeper.GetNodeAccount(ctx, pair.nodeAddress)
 		if err != nil {
 			return err
 		}
 
-		if addr.String() == pk.Address().String() {
-			naBond, err := s.keeper.CalcNodeLiquidityBond(ctx, na)
-			if err != nil {
-				return ErrInternal(err, "fail to get node account bond")
-			}
-			if naBond.IsZero() {
-				return fmt.Errorf("found account to slash for double signing, but did not have any bond to slash: %s", addr)
-			}
-			// take 5% of the minimum bond, and put it into the reserve
-			minBond, err := s.keeper.GetMimir(ctx, constants.MinimumBondInCacao.String())
-			if minBond < 0 || err != nil {
-				minBond = constAccessor.GetInt64Value(constants.MinimumBondInCacao)
-			}
-			slashAmount := cosmos.NewUint(uint64(minBond)).MulUint64(5).QuoUint64(100)
-			if slashAmount.GT(naBond) {
-				slashAmount = naBond
-			}
-
-			slashFloat, _ := new(big.Float).SetInt(slashAmount.BigInt()).Float32()
-			telemetry.IncrCounterWithLabels(
-				[]string{"mayanode", "bond_slash"},
-				slashFloat,
-				[]metrics.Label{
-					telemetry.NewLabel("address", addr.String()),
-					telemetry.NewLabel("reason", "double_sign"),
-				},
-			)
-
-			slashedAmount, _, err := s.SlashNodeAccountLP(ctx, na, slashAmount)
-
-			if slashedAmount.LT(slashAmount) {
-				ctx.Logger().Error("slashed less than slash amount", "slashed", slashedAmount, "slash", slashAmount)
-			}
-
-			return err
+		slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+			telemetry.NewLabel("address", na.NodeAddress.String()),
+			telemetry.NewLabel("reason", "double_block_sign"),
+		}))
+		if err := s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, doubleBlockSignSlashPoints); err != nil {
+			ctx.Logger().Error("fail to increase node account slash point", "error", err, "address", na.NodeAddress.String())
 		}
+
+		return s.keeper.SetNodeAccount(ctx, na)
 	}
 
-	return fmt.Errorf("could not find node account with validator address: %s", addr)
+	return fmt.Errorf("could not find active node account with validator address: %s", addr)
+}
+
+// HandleMissingSign - slashes a validator for not signing a block
+func (s *SlasherVCUR) HandleMissingSign(ctx cosmos.Context, addr crypto.Address, constAccessor constants.ConstantValues, validatorAddresses []nodeAddressValidatorAddressPair) error {
+	missBlockSignSlashPoints, err := s.keeper.GetMimir(ctx, constants.MissBlockSignSlashPoints.String())
+	if missBlockSignSlashPoints < 0 || err != nil {
+		missBlockSignSlashPoints = constAccessor.GetInt64Value(constants.MissBlockSignSlashPoints)
+	}
+
+	for _, pair := range validatorAddresses {
+		if addr.String() != pair.validatorAddress.String() {
+			continue
+		}
+
+		na, err := s.keeper.GetNodeAccount(ctx, pair.nodeAddress)
+		if err != nil {
+			return err
+		}
+
+		slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+			telemetry.NewLabel("address", na.NodeAddress.String()),
+			telemetry.NewLabel("reason", "miss_block_sign"),
+		}))
+		if err := s.keeper.IncNodeAccountSlashPoints(slashCtx, na.NodeAddress, missBlockSignSlashPoints); err != nil {
+			ctx.Logger().Error("fail to increase node account slash points", "error", err, "address", na.NodeAddress.String())
+		}
+
+		return s.keeper.SetNodeAccount(ctx, na)
+	}
+
+	return fmt.Errorf("could not find active node account with validator address: %s", addr)
 }
 
 // LackObserving Slash node accounts that didn't observe a single inbound txn
 func (s *SlasherVCUR) LackObserving(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
-	signingTransPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
+	signingTransPeriod, err := s.keeper.GetMimir(ctx, constants.SigningTransactionPeriod.String())
+	if signingTransPeriod < 0 || err != nil {
+		signingTransPeriod = constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
+	}
 	height := ctx.BlockHeight()
 	if height < signingTransPeriod {
 		return nil
@@ -188,7 +250,10 @@ func (s *SlasherVCUR) checkSignerAndSlash(ctx cosmos.Context, nodes NodeAccounts
 		}
 		// this na is not found, therefore it should be slashed
 		if !found {
-			lackOfObservationPenalty := constAccessor.GetInt64Value(constants.LackOfObservationPenalty)
+			lackOfObservationPenalty, err := s.keeper.GetMimir(ctx, constants.LackOfObservationPenalty.String())
+			if lackOfObservationPenalty < 0 || err != nil {
+				lackOfObservationPenalty = constAccessor.GetInt64Value(constants.LackOfObservationPenalty)
+			}
 			slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 				telemetry.NewLabel("reason", "not_observing"),
 			}))

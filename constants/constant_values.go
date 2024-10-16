@@ -50,6 +50,8 @@ const (
 	FailKeysignSlashPoints
 	LiquidityLockUpBlocks
 	ObserveSlashPoints
+	DoubleBlockSignSlashPoints
+	MissBlockSignSlashPoints
 	ObservationDelayFlexibility
 	ForgiveSlashPeriod
 	YggFundLimit
@@ -171,6 +173,8 @@ var nameToString = map[ConstantName]string{
 	FailKeysignSlashPoints:              "FailKeysignSlashPoints",
 	LiquidityLockUpBlocks:               "LiquidityLockUpBlocks",
 	ObserveSlashPoints:                  "ObserveSlashPoints",
+	MissBlockSignSlashPoints:            "MissBlockSignSlashPoints",
+	DoubleBlockSignSlashPoints:          "DoubleBlockSignSlashPoints",
 	ObservationDelayFlexibility:         "ObservationDelayFlexibility",
 	ForgiveSlashPeriod:                  "ForgiveSlashPeriod",
 	YggFundLimit:                        "YggFundLimit",
@@ -269,6 +273,8 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
+	case ver.GTE(semver.MustParse("1.112.0")):
+		return NewConstantValueVCUR()
 	case ver.GTE(semver.MustParse("1.110.0")):
 		return NewConstantValue110()
 	case ver.GTE(semver.MustParse("1.108.0")):
