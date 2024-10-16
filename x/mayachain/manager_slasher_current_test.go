@@ -151,16 +151,6 @@ func (k *TestSlashObservingKeeper) SetNodeAccount(_ cosmos.Context, na NodeAccou
 	return errors.New("node account not found")
 }
 
-type TestDoubleSlashKeeper struct {
-	keeper.KVStoreDummy
-	na          NodeAccount
-	naBond      cosmos.Uint
-	bp          BondProviders
-	lp          LiquidityProvider
-	network     Network
-	slashPoints map[string]int64
-}
-
 func (s *SlashingVCURSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
@@ -444,37 +434,55 @@ func (s *SlashingVCURSuite) TestNewSlasher(c *C) {
 }
 
 func (s *SlashingVCURSuite) TestDoubleSign(c *C) {
+	ctx, _ := setupManagerForTest(c)
+	constAccessor := constants.GetConstantValues(GetCurrentVersion())
+
+	na := GetRandomValidatorNode(NodeActive)
+
+	keeper := &TestDoubleSlashKeeper{
+		na:          na,
+		network:     NewNetwork(),
+		slashPoints: make(map[string]int64),
+		mimir:       make(map[string]int64),
+	}
+	slasher := newSlasherVCUR(keeper, NewDummyEventMgr())
+
+	pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
+	c.Assert(err, IsNil)
+
+	var pair nodeAddressValidatorAddressPair
+	pair.nodeAddress = na.NodeAddress
+	pair.validatorAddress = pk.Address()
+
+	c.Assert(keeper.slashPoints[na.NodeAddress.String()], Equals, int64(0))
+	keeper.mimir["DoubleBlockSignSlashPoints"] = 1
+	err = slasher.HandleDoubleSign(ctx, pk.Address(), 0, constAccessor, []nodeAddressValidatorAddressPair{pair})
+	c.Assert(err, IsNil)
+	c.Assert(keeper.slashPoints[na.NodeAddress.String()], Equals, int64(1))
+}
+
+func (s *SlashingVCURSuite) TestMissingSign(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
-	naBond := cosmos.NewUint(1000000 * common.One)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, naBond)
-	acc, err := na.BondAddress.AccAddress()
-	c.Assert(err, IsNil)
-	bp := NewBondProviders(na.NodeAddress)
-	bp.Providers = append(bp.Providers, BondProvider{
-		BondAddress: acc,
-		Bonded:      true,
-	})
-	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
-	prevNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-	c.Assert(err, IsNil)
-	c.Assert(prevNodeBond.Equal(naBond.MulUint64(2)), Equals, true, Commentf("%d", prevNodeBond))
-
 	slasher := newSlasherVCUR(mgr.Keeper(), mgr.EventMgr())
 
 	pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeConsPub, na.ValidatorConsPubKey)
 	c.Assert(err, IsNil)
-	err = slasher.HandleDoubleSign(ctx, pk.Address(), 0, constAccessor)
+
+	var pair nodeAddressValidatorAddressPair
+	pair.nodeAddress = na.NodeAddress
+	pair.validatorAddress = pk.Address()
+
+	err = slasher.HandleMissingSign(ctx, pk.Address(), constAccessor, []nodeAddressValidatorAddressPair{pair})
 	c.Assert(err, IsNil)
 
-	updatedNode, err := mgr.Keeper().GetNodeAccountByPubKey(ctx, na.PubKeySet.Secp256k1)
+	missBlockSignSlashPoints := constAccessor.GetInt64Value(constants.MissBlockSignSlashPoints)
+	slashPoints, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, na.NodeAddress)
 	c.Assert(err, IsNil)
-	calcNodeBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, updatedNode)
-	c.Assert(err, IsNil)
-	c.Assert(calcNodeBond.LT(prevNodeBond), Equals, true, Commentf("%d", calcNodeBond))
+	c.Assert(slashPoints, Equals, missBlockSignSlashPoints)
 }
 
 func (s *SlashingVCURSuite) TestIncreaseDecreaseSlashPoints(c *C) {
