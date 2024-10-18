@@ -249,7 +249,8 @@ test-regression: build-test-regression
 		-w /app mayanode-regtest sh -c 'make _test-regression'
 
 build-test-regression:
-	@DOCKER_BUILDKIT=1 docker build . \
+	@DOCKER_BUILDKIT=1 docker buildx build . \
+		--platform linux/amd64 \
 		-t mayanode-regtest \
 		-f ci/Dockerfile.regtest \
 		--build-arg COMMIT=$(COMMIT)
