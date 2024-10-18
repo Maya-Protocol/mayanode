@@ -15,7 +15,6 @@ var LiquidityPoolsVCUR = common.Assets{
 	common.KUJIAsset,
 	common.USDTAsset,
 	common.USDCAsset,
-	common.USKAsset,
 	common.WSTETHAsset,
 	common.AETHAsset,
 	common.AWBTCAsset,
