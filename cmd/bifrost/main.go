@@ -207,7 +207,7 @@ func main() {
 	}
 
 	// start signer
-	sign, err := signer.NewSigner(cfg.Signer, mayachainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr)
+	sign, err := signer.NewSigner(cfg.Signer, mayachainBridge, k, pubkeyMgr, tssIns, chains, m, tssKeysignMetricMgr, obs)
 	if err != nil {
 		log.Fatal().Err(err).Msg("fail to create instance of signer")
 	}
