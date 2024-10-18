@@ -554,6 +554,10 @@ type BifrostSignerConfiguration struct {
 	BlockScanner  BifrostBlockScannerConfiguration `mapstructure:"block_scanner"`
 	RetryInterval time.Duration                    `mapstructure:"retry_interval"`
 
+	// AutoObserve will automatically submit the observation for outbound transactions once
+	// they are signed - regardless of broadcast success.
+	AutoObserve bool `mapstructure:"auto_observe"`
+
 	// -------------------- tss timeouts --------------------
 
 	KeygenTimeout   time.Duration `mapstructure:"keygen_timeout"`

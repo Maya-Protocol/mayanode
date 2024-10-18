@@ -186,72 +186,72 @@ func NewClient(
 	return client, nil
 }
 
-func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, error) {
+func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *stypes.TxInItem, error) {
 	if c.signerCacheManager.HasSigned(tx.CacheHash()) {
 		c.logger.Info().Msgf("transaction(%+v), signed before, ignore", tx)
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
 
 	if tx.ToAddress.IsEmpty() {
-		return nil, nil, fmt.Errorf("to address is empty")
+		return nil, nil, nil, fmt.Errorf("to address is empty")
 	}
 	if tx.VaultPubKey.IsEmpty() {
-		return nil, nil, fmt.Errorf("vault public key is empty")
+		return nil, nil, nil, fmt.Errorf("vault public key is empty")
 	}
 	if len(tx.Memo) == 0 {
-		return nil, nil, fmt.Errorf("can't sign tx when it doesn't have memo")
+		return nil, nil, nil, fmt.Errorf("can't sign tx when it doesn't have memo")
 	}
 
 	memo, err := mem.ParseMemo(common.LatestVersion, tx.Memo)
 	if err != nil {
-		return nil, nil, fmt.Errorf("fail to parse memo(%s):%w", tx.Memo, err)
+		return nil, nil, nil, fmt.Errorf("fail to parse memo(%s):%w", tx.Memo, err)
 	}
 
 	if memo.GetType() == mem.TxMigrate && (tx.Aggregator != "" || tx.AggregatorTargetAsset != "") {
-		return nil, nil, fmt.Errorf("migration can't use aggregators")
+		return nil, nil, nil, fmt.Errorf("migration can't use aggregators")
 	}
 
 	if memo.IsInbound() {
-		return nil, nil, fmt.Errorf("inbound memo should not be used for outbound tx")
+		return nil, nil, nil, fmt.Errorf("inbound memo should not be used for outbound tx")
 	}
 
 	var coin common.Coin
 	if len(tx.Coins) == 1 {
 		coin = tx.Coins[0]
 	} else {
-		return nil, nil, fmt.Errorf("radix txn out must contain exactly one coin")
+		return nil, nil, nil, fmt.Errorf("radix txn out must contain exactly one coin")
 	}
 
 	// TODO(radix-non-xrd-assets): handle non-xrd assets
 	if coin.Asset != common.XRDAsset {
-		return nil, nil, fmt.Errorf("only XRD is supported for now")
+		return nil, nil, nil, fmt.Errorf("only XRD is supported for now")
 	}
 
 	amountInXrdSubunits := MayaSubunitsToXrd(coin.Amount)
 	decimalAmount, err := decimal.UintSubunitsToDecimal(amountInXrdSubunits)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to create decimal amount: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to create decimal amount: %w", err)
 	}
 
 	if len(tx.MaxGas) != 1 || tx.MaxGas[0].Asset != common.XRDAsset {
-		return nil, nil, fmt.Errorf("maxGas must contain exactly one XRD asset amount")
+		return nil, nil, nil, fmt.Errorf("maxGas must contain exactly one XRD asset amount")
 	}
 	maxGasAmountInXrdSubunits := MayaSubunitsToXrd(tx.MaxGas[0].Amount)
 	maxFeeDecimal, err := decimal.UintSubunitsToDecimal(maxGasAmountInXrdSubunits)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to convert max gas amount to decimal: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to convert max gas amount to decimal: %w", err)
 	}
 
 	currentEpoch, err := c.coreApiWrapper.GetCurrentEpoch()
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to get current epoch: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to get current epoch: %w", err)
 	}
 
 	// An address of the router used for funds withdrawals. This is the router component ("contract"), that's
 	// assigned to the transaction initiator/signer vault (i.e. `tx.VaultPubKey`).
 	routerForWithdrawals := c.pubKeyValidator.GetContract(common.XRDChain, tx.VaultPubKey)
 	if routerForWithdrawals.IsEmpty() {
-		return nil, nil, fmt.Errorf("can't sign tx, failed to get router address")
+		return nil, nil, nil, fmt.Errorf("can't sign tx, failed to get router address")
 	}
 
 	// When a router component is updated to a new instance, during churn funds will be transferred out
@@ -263,7 +263,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 	case mem.TxMigrate:
 		routerForDeposits, err = c.getRouterAddressByVaultAddress(tx.ToAddress)
 		if err != nil {
-			return nil, nil, fmt.Errorf("failed to get new router address for TxMigrate: %w", err)
+			return nil, nil, nil, fmt.Errorf("failed to get new router address for TxMigrate: %w", err)
 		}
 	default:
 		routerForDeposits = routerForWithdrawals
@@ -287,20 +287,20 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, erro
 		tx,
 	)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to build transfer out transaction: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to build transfer out transaction: %w", err)
 	}
 
 	notarizedTransaction, err := c.signerHelper.Sign(tx, signedIntent, tx.VaultPubKey, height)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to sign: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to sign: %w", err)
 	}
 
 	notarizedTransactionBytes, err := notarizedTransaction.Compile()
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to compile notarized transaction: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to compile notarized transaction: %w", err)
 	}
 
-	return notarizedTransactionBytes, nil, nil
+	return notarizedTransactionBytes, nil, nil, nil
 }
 
 func (c *Client) getRouterAddressByVaultAddress(addr common.Address) (common.Address, error) {
