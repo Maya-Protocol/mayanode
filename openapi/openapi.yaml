@@ -1064,6 +1064,7 @@ components:
         - savers_depth
         - savers_units
         - synth_mint_paused
+        - bondable
       properties:
         balance_cacao:
           type: string
@@ -1114,6 +1115,10 @@ components:
           type: boolean
           example: true
           description: whether additional synths cannot be minted
+        bondable:
+          type: boolean
+          example: true
+          description: whether LPs can bond liquidity in the pool to a node
 
     LiquidityProviderSummary:
       type: object

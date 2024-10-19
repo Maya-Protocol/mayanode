@@ -1619,6 +1619,7 @@ components:
         synth_mint_paused: true
         pending_inbound_cacao: "464993836"
         decimals: 6
+        bondable: true
         LP_units: "14694928607473"
         asset: BTC.BTC
         pool_units: "14694928607473"
@@ -1674,11 +1675,16 @@ components:
           description: whether additional synths cannot be minted
           example: true
           type: boolean
+        bondable:
+          description: whether LPs can bond liquidity in the pool to a node
+          example: true
+          type: boolean
       required:
       - LP_units
       - asset
       - balance_asset
       - balance_cacao
+      - bondable
       - pending_inbound_asset
       - pending_inbound_cacao
       - pool_units

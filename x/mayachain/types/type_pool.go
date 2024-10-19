@@ -199,6 +199,15 @@ func (m Pools) Set(pool Pool) Pools {
 	return m
 }
 
+func (m Pools) Contains(asset common.Asset) bool {
+	for _, p := range m {
+		if p.Asset.Equals(asset) {
+			return true
+		}
+	}
+	return false
+}
+
 // RuneDisbursementForAssetAdd returns the equivalent amount of rune for a
 // given amount of asset added to the pool, taking slip into account. When this
 // amount is withdrawn from the pool, the constant product of depths rule is

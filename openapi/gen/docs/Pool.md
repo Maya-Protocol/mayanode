@@ -18,12 +18,13 @@ Name | Type | Description | Notes
 **SaversDepth** | **interface{}** | the balance of L1 asset deposited into the Savers Vault | 
 **SaversUnits** | **string** | the number of units owned by Savers | 
 **SynthMintPaused** | **bool** | whether additional synths cannot be minted | 
+**Bondable** | **bool** | whether LPs can bond liquidity in the pool to a node | 
 
 ## Methods
 
 ### NewPool
 
-`func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool, ) *Pool`
+`func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool, bondable bool, ) *Pool`
 
 NewPool instantiates a new Pool object
 This constructor will assign default values to properties that have it defined,
@@ -331,6 +332,26 @@ and a boolean to check if the value has been set.
 `func (o *Pool) SetSynthMintPaused(v bool)`
 
 SetSynthMintPaused sets SynthMintPaused field to given value.
+
+
+### GetBondable
+
+`func (o *Pool) GetBondable() bool`
+
+GetBondable returns the Bondable field if non-nil, zero value otherwise.
+
+### GetBondableOk
+
+`func (o *Pool) GetBondableOk() (*bool, bool)`
+
+GetBondableOk returns a tuple with the Bondable field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetBondable
+
+`func (o *Pool) SetBondable(v bool)`
+
+SetBondable sets Bondable field to given value.
 
 
 
