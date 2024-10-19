@@ -33,6 +33,7 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 	if !ok {
 		return nil, errInvalidMessage
 	}
+
 	ctx.Logger().Info("received add liquidity request",
 		"asset", msg.Asset.String(),
 		"tx", msg.Tx)

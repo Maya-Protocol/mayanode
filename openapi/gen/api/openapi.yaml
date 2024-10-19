@@ -2618,9 +2618,15 @@ components:
           - reward: reward
             bond_address: bond_address
             bonded: true
+            pools:
+              BTC.BTC: "1000000000"
+              ETH.ETH: "1000000000"
           - reward: reward
             bond_address: bond_address
             bonded: true
+            pools:
+              BTC.BTC: "1000000000"
+              ETH.ETH: "1000000000"
         status: Active
       properties:
         node_address:
@@ -2731,6 +2737,36 @@ components:
       - status_since
       - validator_cons_pub_key
       - version
+      type: object
+    NodeBondProvider:
+      example:
+        reward: reward
+        bond_address: bond_address
+        bonded: true
+        pools:
+          BTC.BTC: "1000000000"
+          ETH.ETH: "1000000000"
+      properties:
+        bond_address:
+          type: string
+        bonded:
+          type: boolean
+        reward:
+          type: string
+        pools:
+          additionalProperties:
+            type: string
+          description: Pools the Bond Provider is bonded from to that Node Address
+          example:
+            BTC.BTC: "1000000000"
+            ETH.ETH: "1000000000"
+          type: object
+      required:
+      - bond_address
+      - bonded
+      - pools
+      - reward
+      title: NodeBondProvider
       type: object
     KeygenMetric:
       example:
@@ -4654,24 +4690,6 @@ components:
       - status
       title: NodePreflightStatus
       type: object
-    NodeBondProvider:
-      example:
-        reward: reward
-        bond_address: bond_address
-        bonded: true
-      properties:
-        bond_address:
-          type: string
-        bonded:
-          type: boolean
-        reward:
-          type: string
-      required:
-      - bond_address
-      - bonded
-      - reward
-      title: NodeBondProvider
-      type: object
     NodeBondProviders:
       example:
         node_address: node_address
@@ -4680,9 +4698,15 @@ components:
         - reward: reward
           bond_address: bond_address
           bonded: true
+          pools:
+            BTC.BTC: "1000000000"
+            ETH.ETH: "1000000000"
         - reward: reward
           bond_address: bond_address
           bonded: true
+          pools:
+            BTC.BTC: "1000000000"
+            ETH.ETH: "1000000000"
       properties:
         node_address:
           type: string

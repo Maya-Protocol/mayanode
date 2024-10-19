@@ -162,6 +162,42 @@ func (k KVStore) calcLPLiquidityBondV105(ctx cosmos.Context, bondAddr common.Add
 	return liquidity, nil
 }
 
+func (k KVStore) GetLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, LiquidityProviders, error) {
+	liquidity := cosmos.ZeroUint()
+	lps, err := k.GetLiquidityProviderByAssets(ctx, GetLiquidityPools(k.GetVersion()), bondAddr)
+	if err != nil {
+		return cosmos.ZeroUint(), nil, err
+	}
+
+	bondedLPs := make(LiquidityProviders, 0)
+
+	for _, lp := range lps {
+		units := cosmos.ZeroUint()
+		// If the deprecated NodeBondAddress field is set, all the liquidity on this LP is bonded to the node
+		if !lp.NodeBondAddress.Empty() && lp.NodeBondAddress.Equals(nodeAddr) {
+			units = lp.Units
+		} else {
+			// Otherwise, find the node in the list of bonded nodes and calculate the share of liquidity bonded to this specific node
+			for _, bond := range lp.BondedNodes {
+				if bond.NodeAddress.Equals(nodeAddr) {
+					units = bond.Units
+					bondedLPs = append(bondedLPs, lp)
+					break
+				}
+			}
+		}
+
+		var pool Pool
+		pool, err = k.GetPool(ctx, lp.Asset)
+		if err != nil {
+			return cosmos.ZeroUint(), nil, err
+		}
+		liquidity = liquidity.Add(common.GetSafeShare(units, pool.LPUnits, pool.BalanceCacao))
+		liquidity = liquidity.Add(pool.AssetValueInRune(common.GetSafeShare(units, pool.LPUnits, pool.BalanceAsset)))
+	}
+	return liquidity, bondedLPs, nil
+}
+
 // CalcTotalBondableLiquidity returns the total liquidity of the LP in rune that is bonded or can be bonded to nodes.
 func (k KVStore) CalcTotalBondableLiquidity(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {
 	totalLiquidity := cosmos.ZeroUint()

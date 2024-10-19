@@ -7,12 +7,13 @@ Name | Type | Description | Notes
 **BondAddress** | **string** |  | 
 **Bonded** | **bool** |  | 
 **Reward** | **string** |  | 
+**Pools** | **map[string]string** | Pools the Bond Provider is bonded from to that Node Address | 
 
 ## Methods
 
 ### NewNodeBondProvider
 
-`func NewNodeBondProvider(bondAddress string, bonded bool, reward string, ) *NodeBondProvider`
+`func NewNodeBondProvider(bondAddress string, bonded bool, reward string, pools map[string]string, ) *NodeBondProvider`
 
 NewNodeBondProvider instantiates a new NodeBondProvider object
 This constructor will assign default values to properties that have it defined,
@@ -85,6 +86,26 @@ and a boolean to check if the value has been set.
 `func (o *NodeBondProvider) SetReward(v string)`
 
 SetReward sets Reward field to given value.
+
+
+### GetPools
+
+`func (o *NodeBondProvider) GetPools() map[string]string`
+
+GetPools returns the Pools field if non-nil, zero value otherwise.
+
+### GetPoolsOk
+
+`func (o *NodeBondProvider) GetPoolsOk() (*map[string]string, bool)`
+
+GetPoolsOk returns a tuple with the Pools field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPools
+
+`func (o *NodeBondProvider) SetPools(v map[string]string)`
+
+SetPools sets Pools field to given value.
 
 
 

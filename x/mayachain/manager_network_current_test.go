@@ -340,10 +340,10 @@ func (s *NetworkManagerV109TestSuite) TestUpdateNetwork(c *C) {
 	// add bond
 	na := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BTCAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 	na1 := GetRandomValidatorNode(NodeActive)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na1), IsNil)
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BTCAsset, na1.BondAddress, na1, cosmos.NewUint(100*common.One))
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	// fail to get total liquidity fee should result an error
@@ -558,7 +558,7 @@ func (*NetworkManagerV109TestSuite) TestGetTotalActiveBond(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, helper.Keeper, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, helper.Keeper, common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 	c.Assert(helper.Keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(helper.Keeper.SetNodeAccount(ctx, na), IsNil)
 	bond, err = networkMgr.getTotalActiveBond(ctx)
@@ -780,7 +780,7 @@ func (s *NetworkManagerV109TestSuite) TestRagnarokPool(c *C) {
 	c.Assert(k.SetPool(ctx, btcPool), IsNil)
 
 	// Add liquidity for the node
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, common.Address(na.NodeAddress.String()), na, cosmos.NewUint(100*common.One))
 
 	bnbPool := NewPool()
 	bnbPool.Asset = common.BNBAsset

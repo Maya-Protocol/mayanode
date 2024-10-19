@@ -268,6 +268,47 @@ func SetupLiquidityBondForTest(c *C, ctx cosmos.Context, k keeper.Keeper, asset 
 	return lp, calcBond
 }
 
+func SetupLiquidityBondForTestV105(c *C, ctx cosmos.Context, k keeper.Keeper, asset common.Asset, addr common.Address, na NodeAccount, bond cosmos.Uint) (LiquidityProvider, cosmos.Uint) {
+	pk := na.PubKeySet.Secp256k1
+	assetAddr, err := pk.GetAddress(asset.GetChain())
+	c.Assert(err, IsNil)
+	lp := LiquidityProvider{
+		Asset:        asset,
+		CacaoAddress: addr,
+		AssetAddress: assetAddr,
+		Units:        bond,
+		BondedNodes: []types.LPBondedNode{
+			{
+				NodeAddress: na.NodeAddress,
+				Units:       bond,
+			},
+		},
+		LastAddHeight: 1,
+	}
+	k.SetLiquidityProvider(ctx, lp)
+	pool, err := k.GetPool(ctx, asset)
+	c.Assert(err, IsNil)
+	if pool.IsEmpty() {
+		pool = Pool{
+			BalanceCacao: bond,
+			BalanceAsset: bond,
+			Asset:        asset,
+			LPUnits:      bond,
+			Status:       PoolAvailable,
+		}
+	} else {
+		pool.BalanceAsset = pool.BalanceAsset.Add(bond)
+		pool.BalanceCacao = pool.BalanceCacao.Add(bond)
+		pool.LPUnits = pool.LPUnits.Add(bond)
+		pool.Status = PoolAvailable
+	}
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+	k.SetLiquidityProvider(ctx, lp)
+
+	calcBond := common.GetSafeShare(lp.Units, pool.LPUnits, pool.BalanceCacao)
+	return lp, calcBond
+}
+
 type handlerTestWrapper struct {
 	ctx                  cosmos.Context
 	keeper               keeper.Keeper
