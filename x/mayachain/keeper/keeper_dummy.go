@@ -218,6 +218,10 @@ func (k KVStoreDummy) ListValidatorsByStatus(_ cosmos.Context, _ NodeStatus) (No
 	return nil, kaboom
 }
 
+func (k KVStoreDummy) ListValidatorsByStatuses(_ cosmos.Context, _ ...NodeStatus) (NodeAccounts, error) {
+	return nil, kaboom
+}
+
 func (k KVStoreDummy) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
 	return nil, kaboom
 }
@@ -583,6 +587,10 @@ func (k KVStoreDummy) CalcNodeBondProvidersLiquidityBond(ctx cosmos.Context, na 
 
 func (k KVStoreDummy) CalcLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, error) {
 	return cosmos.ZeroUint(), nil
+}
+
+func (k KVStoreDummy) GetLPLiquidityBond(ctx cosmos.Context, bondAddr common.Address, nodeAddr cosmos.AccAddress) (cosmos.Uint, LiquidityProviders, error) {
+	return cosmos.ZeroUint(), nil, nil
 }
 
 func (k KVStoreDummy) CalcTotalBondableLiquidity(ctx cosmos.Context, addr common.Address) (cosmos.Uint, error) {

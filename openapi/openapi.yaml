@@ -1926,19 +1926,31 @@ components:
             providers:
               type: array
               items:
-                type: object
-                required:
-                  - bond_address
-                  - bonded
-                  - reward
-                title: NodeBondProvider
-                properties:
-                  bond_address:
-                    type: string
-                  bonded:
-                    type: boolean
-                  reward:
-                    type: string
+                $ref: "#/components/schemas/NodeBondProvider"
+
+    NodeBondProvider:
+      type: object
+      required:
+        - bond_address
+        - bonded
+        - reward
+        - pools
+      title: NodeBondProvider
+      properties:
+        bond_address:
+          type: string
+        bonded:
+          type: boolean
+        reward:
+          type: string
+        pools:
+          type: object
+          description: Pools the Bond Provider is bonded from to that Node Address
+          additionalProperties:
+            type: string
+          example:
+            BTC.BTC: "1000000000"
+            ETH.ETH: "1000000000"
 
     KeygenMetric:
       type: object

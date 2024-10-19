@@ -22,9 +22,11 @@ const (
 	InactiveVault  = types.VaultStatus_InactiveVault
 
 	// Node status
-	NodeActive  = types.NodeStatus_Active
-	NodeStandby = types.NodeStatus_Standby
-	NodeUnknown = types.NodeStatus_Unknown
+	NodeActive   = types.NodeStatus_Active
+	NodeReady    = types.NodeStatus_Ready
+	NodeStandby  = types.NodeStatus_Standby
+	NodeUnknown  = types.NodeStatus_Unknown
+	NodeDisabled = types.NodeStatus_Disabled
 
 	// Node type
 	NodeTypeUnknown   = types.NodeType_TypeUnknown

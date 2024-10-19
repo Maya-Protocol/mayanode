@@ -577,6 +577,58 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 	return res, nil
 }
 
+func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.Node, nodeAddress cosmos.AccAddress) (cosmos.Uint, error) {
+	var providers []openapi.NodeBondProvider
+	bond := cosmos.ZeroUint()
+
+	bp, err := mgr.Keeper().GetBondProviders(ctx, nodeAddress)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get bond providers: %w", err)
+	}
+
+	// Leave this nil (null rather than []) if the source is nil.
+	if bp.Providers != nil {
+		providers = make([]openapi.NodeBondProvider, len(bp.Providers))
+		for i, provider := range bp.Providers {
+			providers[i].BondAddress = provider.BondAddress.String()
+			providers[i].Bonded = provider.Bonded
+			if provider.Reward != nil {
+				providers[i].Reward = provider.Reward.String()
+			} else {
+				providers[i].Reward = "0"
+			}
+
+			providers[i].Pools = make(map[string]string)
+			lpBond, lps, err := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(provider.BondAddress.String()), nodeAddress)
+			if err != nil {
+				return cosmos.ZeroUint(), fmt.Errorf("failed to find bond nodes for provider: %w", err)
+			}
+
+			// Set bond in the result
+			bond = bond.Add(lpBond)
+
+			for _, lp := range lps {
+				assetStr := lp.Asset.String()
+				unitsStr := lp.Units.String()
+				providers[i].Pools[assetStr] = unitsStr
+			}
+		}
+	}
+
+	// Set bonded pools
+	result.BondProviders = openapi.NodeBondProviders{
+		// Since redundant, leave out the node address
+		NodeAddress:     wrapString(nodeAddress.String()),
+		NodeOperatorFee: bp.NodeOperatorFee.String(),
+		Providers:       providers,
+	}
+
+	// Set bond
+	result.Bond = bond.String()
+
+	return bond, nil
+}
+
 // queryNode return the Node information related to the request node address
 // /mayachain/node/{nodeaddress}
 func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
@@ -594,11 +646,6 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
 	}
 
-	nodeAccBond, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, nodeAcc)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get node accounts: %w", err)
-	}
-
 	slashPts, err := mgr.Keeper().GetNodeAccountSlashPoints(ctx, addr)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node slash points: %w", err)
@@ -606,11 +653,6 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	jail, err := mgr.Keeper().GetNodeAccountJail(ctx, nodeAcc.NodeAddress)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node jail: %w", err)
-	}
-
-	bp, err := mgr.Keeper().GetBondProviders(ctx, nodeAcc.NodeAddress)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get bond providers: %w", err)
 	}
 
 	result := openapi.Node{
@@ -624,7 +666,7 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		ActiveBlockHeight:   nodeAcc.ActiveBlockHeight,
 		StatusSince:         nodeAcc.StatusSince,
 		BondAddress:         nodeAcc.BondAddress.String(),
-		Bond:                nodeAccBond.String(),
+		Bond:                "",
 		SignerMembership:    nodeAcc.GetSignerMembership().Strings(),
 		RequestedToLeave:    nodeAcc.RequestedToLeave,
 		ForcedToLeave:       nodeAcc.ForcedToLeave,
@@ -641,30 +683,15 @@ func queryNode(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		Reason:        wrapString(jail.Reason),
 	}
 
-	var providers []openapi.NodeBondProvider
-	// Leave this nil (null rather than []) if the source is nil.
-	if bp.Providers != nil {
-		providers = make([]openapi.NodeBondProvider, len(bp.Providers))
-		for i := range bp.Providers {
-			providers[i].BondAddress = bp.Providers[i].BondAddress.String()
-			providers[i].Bonded = bp.Providers[i].Bonded
-			if bp.Providers[i].Reward != nil {
-				providers[i].Reward = bp.Providers[i].Reward.String()
-			} else {
-				providers[i].Reward = "0"
-			}
-		}
-	}
-
-	result.BondProviders = openapi.NodeBondProviders{
-		// Since redundant, leave out the node address
-		NodeOperatorFee: bp.NodeOperatorFee.String(),
-		Providers:       providers,
+	// Populate the bond and bonded pools
+	bond, err := populateBondAndBondedPools(ctx, mgr, &result, nodeAcc.NodeAddress)
+	if err != nil {
+		return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
 	}
 
 	// CurrentAward is an estimation of reward for node in active status
 	// Node in other status should not have current reward
-	if nodeAcc.Status == NodeActive && !nodeAccBond.IsZero() {
+	if nodeAcc.Status == NodeActive && !bond.IsZero() {
 		var network Network
 		network, err = mgr.Keeper().GetNetwork(ctx)
 		if err != nil {
@@ -764,7 +791,7 @@ func getNodeCurrentRewards(ctx cosmos.Context, mgr *Mgrs, nodeAcc NodeAccount, l
 // queryNodes return all the nodes that has bond
 // /thorchain/nodes
 func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
-	nodeAccounts, err := mgr.Keeper().ListValidatorsWithBond(ctx)
+	nodeAccounts, err := mgr.Keeper().ListValidatorsByStatuses(ctx, NodeActive, NodeStandby, NodeReady, NodeWhiteListed)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get node accounts: %w", err)
 	}
@@ -790,7 +817,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			// Set the default display for fields which would otherwise be "".
 			result[i] = openapi.Node{
 				Status:          types.NodeStatus_Unknown.String(),
-				Bond:            cosmos.ZeroUint().String(),
+				Bond:            "",
 				BondProviders:   openapi.NodeBondProviders{NodeOperatorFee: cosmos.ZeroUint().String()},
 				Version:         semver.MustParse("0.0.0").String(),
 				Reward:          cosmos.ZeroUint().String(),
@@ -805,12 +832,6 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			return nil, fmt.Errorf("fail to get node slash points: %w", err)
 		}
 
-		var naBond cosmos.Uint
-		naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-		if err != nil {
-			return nil, fmt.Errorf("fail to get node liquidity bond: %w", err)
-		}
-
 		result[i] = openapi.Node{
 			NodeAddress: na.NodeAddress.String(),
 			Status:      na.Status.String(),
@@ -822,7 +843,7 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			ActiveBlockHeight:   na.ActiveBlockHeight,
 			StatusSince:         na.StatusSince,
 			BondAddress:         na.BondAddress.String(),
-			Bond:                naBond.String(),
+			Bond:                "",
 			SignerMembership:    na.GetSignerMembership().Strings(),
 			RequestedToLeave:    na.RequestedToLeave,
 			ForcedToLeave:       na.ForcedToLeave,
@@ -869,39 +890,18 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			})
 		}
 
+		// Populate the bond and bonded pools
+		_, err = populateBondAndBondedPools(ctx, mgr, &result[i], na.NodeAddress)
+		if err != nil {
+			return nil, fmt.Errorf("fail to populate bond and bonded pools: %w", err)
+		}
+
 		var preflightCheckResult openapi.NodePreflightStatus
 		preflightCheckResult, err = getNodePreflightResult(ctx, mgr, na)
 		if err != nil {
 			ctx.Logger().Error("fail to get node preflight result", "error", err)
 		} else {
 			result[i].PreflightStatus = preflightCheckResult
-		}
-
-		var bp BondProviders
-		bp, err = mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
-		if err != nil {
-			ctx.Logger().Error("fail to get bond providers", "error", err)
-		}
-
-		var providers []openapi.NodeBondProvider
-		// Leave this nil (null rather than []) if the source is nil.
-		if bp.Providers != nil {
-			providers = make([]openapi.NodeBondProvider, len(bp.Providers))
-			for i := range bp.Providers {
-				providers[i].BondAddress = bp.Providers[i].BondAddress.String()
-				providers[i].Bonded = bp.Providers[i].Bonded
-				if bp.Providers[i].Reward != nil {
-					providers[i].Reward = bp.Providers[i].Reward.String()
-				} else {
-					providers[i].Reward = "0"
-				}
-			}
-		}
-
-		result[i].BondProviders = openapi.NodeBondProviders{
-			// Since redundant, leave out the node address
-			NodeOperatorFee: bp.NodeOperatorFee.String(),
-			Providers:       providers,
 		}
 	}
 

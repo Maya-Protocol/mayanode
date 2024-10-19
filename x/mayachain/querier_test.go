@@ -235,7 +235,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(1000*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, keeper, common.BNBAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(1000*common.One))
 	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount), IsNil)
 	vault := GetRandomVault()
@@ -256,7 +256,7 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, keeper, common.BNBAsset, nodeAccount2.BondAddress, nodeAccount2, cosmos.NewUint(3000*common.One))
+	SetupLiquidityBondForTestV105(c, ctx, keeper, common.BNBAsset, nodeAccount2.BondAddress, nodeAccount2, cosmos.NewUint(3000*common.One))
 	c.Assert(keeper.SetBondProviders(ctx, bp), IsNil)
 	c.Assert(keeper.SetNodeAccount(ctx, nodeAccount2), IsNil)
 
@@ -278,6 +278,16 @@ func (s *QuerierSuite) TestQueryNodeAccounts(c *C) {
 
 	for _, node := range nodeAccountResp {
 		c.Assert(node.Reward, Equals, cosmos.NewUint(common.One*500).String(), Commentf("expected %s, got %s", cosmos.NewUint(500*common.One), node.Reward))
+		bondProviderPool := node.BondProviders.Providers[0].Pools
+		c.Check(len(bondProviderPool), Equals, 1)
+		switch node.NodeAddress {
+		case nodeAccount.NodeAddress.String():
+			c.Assert(bondProviderPool[common.BNBAsset.String()], Equals, cosmos.NewUint(common.One*1000).String(), Commentf("expected %s, got %s", cosmos.NewUint(1000*common.One), bondProviderPool[common.BNBAsset.String()]))
+		case nodeAccount2.NodeAddress.String():
+			c.Assert(bondProviderPool[common.BNBAsset.String()], Equals, cosmos.NewUint(common.One*3000).String(), Commentf("expected %s, got %s", cosmos.NewUint(3000*common.One), bondProviderPool[common.BNBAsset.String()]))
+		default:
+			c.Fail()
+		}
 	}
 
 	/* Check querier only returns nodes with bond */

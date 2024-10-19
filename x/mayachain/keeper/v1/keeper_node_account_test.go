@@ -398,3 +398,29 @@ func (s *KeeperNodeAccountSuite) TestCalcNodeLiquidityBond(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(liquidityBond.Uint64(), Equals, uint64(8000*common.One), Commentf("%d\n", liquidityBond.Uint64()))
 }
+
+func (s *KeeperNodeAccountSuite) TestListValidatorsByStatuses(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	ctx = ctx.WithBlockHeight(10)
+
+	na1 := GetRandomValidatorNode(NodeActive)
+	na2 := GetRandomValidatorNode(NodeStandby)
+	na3 := GetRandomValidatorNode(NodeReady)
+	na4 := GetRandomValidatorNode(NodeDisabled)
+
+	c.Assert(k.SetNodeAccount(ctx, na1), IsNil)
+	c.Assert(k.SetNodeAccount(ctx, na2), IsNil)
+	c.Assert(k.SetNodeAccount(ctx, na3), IsNil)
+	c.Assert(k.SetNodeAccount(ctx, na4), IsNil)
+	c.Check(na1.ActiveBlockHeight, Equals, int64(10))
+	c.Check(na2.ActiveBlockHeight, Equals, int64(0))
+
+	nodeAccounts, err := k.ListValidatorsByStatuses(ctx, NodeActive, NodeStandby, NodeReady, NodeDisabled)
+	c.Assert(err, IsNil)
+
+	c.Assert(nodeAccounts.Len(), Equals, 4)
+	c.Assert(nodeAccounts.Contains(na1), Equals, true)
+	c.Assert(nodeAccounts.Contains(na2), Equals, true)
+	c.Assert(nodeAccounts.Contains(na3), Equals, true)
+	c.Assert(nodeAccounts.Contains(na4), Equals, true)
+}

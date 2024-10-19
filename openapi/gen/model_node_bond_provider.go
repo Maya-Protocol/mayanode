@@ -19,17 +19,20 @@ type NodeBondProvider struct {
 	BondAddress string `json:"bond_address"`
 	Bonded bool `json:"bonded"`
 	Reward string `json:"reward"`
+	// Pools the Bond Provider is bonded from to that Node Address
+	Pools map[string]string `json:"pools"`
 }
 
 // NewNodeBondProvider instantiates a new NodeBondProvider object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewNodeBondProvider(bondAddress string, bonded bool, reward string) *NodeBondProvider {
+func NewNodeBondProvider(bondAddress string, bonded bool, reward string, pools map[string]string) *NodeBondProvider {
 	this := NodeBondProvider{}
 	this.BondAddress = bondAddress
 	this.Bonded = bonded
 	this.Reward = reward
+	this.Pools = pools
 	return &this
 }
 
@@ -113,6 +116,30 @@ func (o *NodeBondProvider) SetReward(v string) {
 	o.Reward = v
 }
 
+// GetPools returns the Pools field value
+func (o *NodeBondProvider) GetPools() map[string]string {
+	if o == nil {
+		var ret map[string]string
+		return ret
+	}
+
+	return o.Pools
+}
+
+// GetPoolsOk returns a tuple with the Pools field value
+// and a boolean to check if the value has been set.
+func (o *NodeBondProvider) GetPoolsOk() (*map[string]string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Pools, true
+}
+
+// SetPools sets field value
+func (o *NodeBondProvider) SetPools(v map[string]string) {
+	o.Pools = v
+}
+
 func (o NodeBondProvider) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
@@ -123,6 +150,9 @@ func (o NodeBondProvider) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["reward"] = o.Reward
+	}
+	if true {
+		toSerialize["pools"] = o.Pools
 	}
 	return json.Marshal(toSerialize)
 }

@@ -84,7 +84,7 @@ func (vts *ValidatorMgrV107TestSuite) TestRagnarokForChaosnet(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, node.BondAddress, node, cosmos.NewUint(uint64(i+1)*common.One))
+		SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, node.BondAddress, node, cosmos.NewUint(uint64(i+1)*common.One))
 		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, node), IsNil)
 	}
@@ -293,7 +293,7 @@ func (vts *ValidatorMgrV107TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(10))
+	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(10))
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 
@@ -313,7 +313,7 @@ func (vts *ValidatorMgrV107TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na2.BondAddress, na2, na2Bond)
+	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na2.BondAddress, na2, na2Bond)
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na2), IsNil)
 
@@ -330,7 +330,7 @@ func (vts *ValidatorMgrV107TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na3.BondAddress, na3, na3Bond)
+	SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na3.BondAddress, na3, na3Bond)
 	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na3), IsNil)
 
@@ -361,7 +361,7 @@ func (vts *ValidatorMgrV107TestSuite) TestGetChangedNodes(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
-	SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, activeNode.BondAddress, activeNode, activeNodeBond)
+	SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, activeNode.BondAddress, activeNode, activeNodeBond)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	activeNode.ForcedToLeave = true
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, activeNode), IsNil)
@@ -395,7 +395,7 @@ func (vts *ValidatorMgrV107TestSuite) TestSplitNext(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
+		SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 		nas = append(nas, na)
@@ -415,7 +415,7 @@ func (vts *ValidatorMgrV107TestSuite) TestSplitNext(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
+		SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 		nas = append(nas, na)
@@ -436,7 +436,7 @@ func (vts *ValidatorMgrV107TestSuite) TestSplitNext(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
+		SetupLiquidityBondForTestV105(c, ctx, k, common.BNBAsset, na.BondAddress, na, naBond)
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 		nas = append(nas, na)
@@ -555,7 +555,7 @@ func (vts *ValidatorMgrV107TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+		SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		if i < 3 {
 			na.LeaveScore = 1024
@@ -570,7 +570,7 @@ func (vts *ValidatorMgrV107TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 		c.Assert(err, IsNil)
 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
 		bp.Providers[0].Bonded = true
-		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
+		SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, cosmos.NewUint(100*common.One))
 		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 	}
@@ -608,12 +608,12 @@ func (vts *ValidatorMgrV107TestSuite) TestEquitableBondReward(c *C) {
 		// 1/2 each bp
 		// 1/3 and 2/3 each bp respectively
 		// 1/4 and 3/4 each bp respectively
-		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, node.BondAddress, node, cosmos.NewUint(1*common.One))
+		SetupLiquidityBondForTestV105(c, ctx, k, common.BTCAsset, node.BondAddress, node, cosmos.NewUint(1*common.One))
 
 		extraBP := GetRandomBaseAddress()
 		extraBPAcc, _ := extraBP.AccAddress()
 		bondAddressAcc, _ := node.BondAddress.AccAddress()
-		SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, extraBP, node, cosmos.NewUint((uint64(i)+1)*common.One))
+		SetupLiquidityBondForTestV105(c, ctx, k, common.BTCAsset, extraBP, node, cosmos.NewUint((uint64(i)+1)*common.One))
 		bp := NewBondProviders(node.NodeAddress)
 		bp.Providers = append(bp.Providers, NewBondProvider(bondAddressAcc), NewBondProvider(extraBPAcc))
 		bp.Providers[0].Bonded = true
@@ -674,7 +674,7 @@ func (vts *ValidatorMgrV107TestSuite) TestActiveNodeRequestToLeaveShouldBeStandb
 		na := GetRandomValidatorNode(NodeActive)
 		na.ActiveBlockHeight = 5
 		naBond := cosmos.NewUint(100 * uint64(i) * common.One)
-		SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
+		SetupLiquidityBondForTestV105(c, ctx, mgr.Keeper(), common.BNBAsset, na.BondAddress, na, naBond)
 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
 
 		// Add bond to asgard

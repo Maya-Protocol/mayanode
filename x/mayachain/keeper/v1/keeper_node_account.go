@@ -83,6 +83,29 @@ func (k KVStore) ListValidatorsByStatus(ctx cosmos.Context, status NodeStatus) (
 	return nodeAccounts, nil
 }
 
+// ListValidatorsByStatus - get a list of validator node accounts with the given statuses (bitwise OR)
+func (k KVStore) ListValidatorsByStatuses(ctx cosmos.Context, statuses ...NodeStatus) (NodeAccounts, error) {
+	nodeAccounts := make(NodeAccounts, 0)
+	naIterator := k.GetNodeAccountIterator(ctx)
+	defer naIterator.Close()
+	for ; naIterator.Valid(); naIterator.Next() {
+		var na NodeAccount
+		if err := k.cdc.Unmarshal(naIterator.Value(), &na); err != nil {
+			return nodeAccounts, dbError(ctx, "Unmarshal: node account", err)
+		}
+
+		if na.Type == NodeTypeValidator {
+			for _, status := range statuses {
+				if na.Status == status {
+					nodeAccounts = append(nodeAccounts, na)
+					break
+				}
+			}
+		}
+	}
+	return nodeAccounts, nil
+}
+
 // ListActiveValidators - get a list of active validator node accounts
 func (k KVStore) ListActiveValidators(ctx cosmos.Context) (NodeAccounts, error) {
 	return k.ListValidatorsByStatus(ctx, NodeActive)
