@@ -11,5 +11,8 @@ var ARBTokenListRawV109 []byte
 //go:embed arb_testnet_V110.json
 var ARBTokenListRawV110 []byte
 
-//go:embed arb_testnet_latest.json
+//go:embed arb_testnet_V111.json
 var ARBTokenListRawV111 []byte
+
+//go:embed arb_testnet_latest.json
+var ARBTokenListRawV112 []byte
