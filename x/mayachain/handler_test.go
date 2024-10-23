@@ -136,6 +136,11 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		TransactionSize:    1,
 		TransactionFeeRate: 37500,
 	}), IsNil)
+	c.Assert(k.SaveNetworkFee(ctx, common.THORChain, NetworkFee{
+		Chain:              common.THORChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 2_000_000,
+	}), IsNil)
 
 	os.Setenv("NET", "mocknet")
 	mgr := NewManagers(k, marshaler, bk, ak, ibck, keyThorchain)
@@ -220,13 +225,6 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		TransactionSize:    1,
 		TransactionFeeRate: 37500,
 	})
-	c.Assert(err, IsNil)
-	err = k.SaveNetworkFee(ctx, common.BASEChain, NetworkFee{
-		Chain:              common.BASEChain,
-		TransactionSize:    1,
-		TransactionFeeRate: 2_000000,
-	})
-
 	c.Assert(err, IsNil)
 	os.Setenv("NET", "mocknet")
 	return ctx, k

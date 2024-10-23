@@ -363,10 +363,12 @@ func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, er
 
 // GetEventManager will return an implementation of EventManager
 func GetEventManager(version semver.Version) (EventManager, error) {
-	if version.GTE(semver.MustParse("0.1.0")) {
-		return newEventMgrV1(), nil
+	switch {
+	case version.GTE(semver.MustParse("0.1.0")):
+		return newEventMgrVCUR(), nil
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetTxOutStore will return an implementation of the txout store that
@@ -431,10 +433,12 @@ func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMg
 // GetObserverManager return an instance that implements ObserverManager interface
 // when there is no version can match the given semver , it will return nil
 func GetObserverManager(version semver.Version) (ObserverManager, error) {
-	if version.GTE(semver.MustParse("0.1.0")) {
-		return newObserverMgrV1(), nil
+	switch {
+	case version.GTE(semver.MustParse("0.1.0")):
+		return newObserverMgrVCUR(), nil
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetPoolManager return an implementation of PoolManager
@@ -495,10 +499,12 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 
 // GetYggManager return an implementation of YggManager
 func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, error) {
-	if version.GTE(semver.MustParse("0.79.0")) {
-		return newYggMgrV79(keeper), nil
+	switch {
+	case version.GTE(semver.MustParse("0.79.0")):
+		return newYggMgrVCUR(keeper), nil
+	default:
+		return nil, errInvalidVersion
 	}
-	return nil, errInvalidVersion
 }
 
 // GetSwapper return an implementation of Swapper

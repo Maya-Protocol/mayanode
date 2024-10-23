@@ -63,7 +63,7 @@ func (HandlerMigrateSuite) TestMigrate(c *C) {
 }
 
 type TestMigrateKeeperHappyPath struct {
-	keeper.KVStoreDummy
+	keeper.Keeper
 	activeNodeAccount     NodeAccount
 	activeNodeAccountBond cosmos.Uint
 	bp                    BondProviders
@@ -160,7 +160,7 @@ func (k *TestMigrateKeeperHappyPath) ListActiveValidators(_ cosmos.Context) (Nod
 }
 
 func (HandlerMigrateSuite) TestMigrateHappyPath(c *C) {
-	ctx, _ := setupKeeperForTest(c)
+	ctx, k := setupKeeperForTest(c)
 	retireVault := GetRandomVault()
 
 	newVault := GetRandomVault()
@@ -176,6 +176,7 @@ func (HandlerMigrateSuite) TestMigrateHappyPath(c *C) {
 		Memo:        NewMigrateMemo(1).String(),
 	})
 	keeper := &TestMigrateKeeperHappyPath{
+		Keeper:            k,
 		activeNodeAccount: GetRandomValidatorNode(NodeActive),
 		newVault:          newVault,
 		retireVault:       retireVault,
@@ -203,10 +204,14 @@ func (HandlerMigrateSuite) TestMigrateHappyPath(c *C) {
 }
 
 func (HandlerMigrateSuite) TestSlash(c *C) {
-	ctx, _ := setupKeeperForTest(c)
+	ctx, k := setupKeeperForTest(c)
 	retireVault := GetRandomVault()
-
 	newVault := GetRandomVault()
+	vaultCoins := common.Coins{
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(2*common.One)),
+	}
+	retireVault.AddFunds(vaultCoins)
+	retireVault.AddFunds(vaultCoins)
 	txout := NewTxOut(1)
 	newVaultAddr, err := newVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
@@ -229,7 +234,15 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	c.Assert(err, IsNil)
 	bp.Providers = append(bp.Providers, NewBondProvider(acc))
 	bp.Providers[0].Bonded = true
+	lp := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		Units:        lpUnits,
+		CacaoAddress: common.Address(na.BondAddress.String()),
+		AssetAddress: GetRandomBNBAddress(),
+	}
+	lp.Bond(na.NodeAddress, cosmos.NewUint(100*common.One))
 	keeper := &TestMigrateKeeperHappyPath{
+		Keeper:                k,
 		activeNodeAccount:     na,
 		activeNodeAccountBond: cosmos.NewUint(100 * common.One),
 		bp:                    bp,
@@ -237,17 +250,13 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 		retireVault:           retireVault,
 		txout:                 txout,
 		pool:                  pool,
-		lp: LiquidityProvider{
-			Asset:        common.BNBAsset,
-			Units:        lpUnits,
-			CacaoAddress: common.Address(na.BondAddress.String()),
-			AssetAddress: GetRandomBNBAddress(),
-		},
+		lp:                    lp,
 	}
 	addr, err := keeper.retireVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(keeper, NewDummyEventMgr())
 	handler := NewMigrateHandler(mgr)
 	tx := NewObservedTx(common.Tx{
 		ID:    GetRandomTxHash(),
@@ -262,10 +271,10 @@ func (HandlerMigrateSuite) TestSlash(c *C) {
 	}, 1, retireVault.PubKey, 1)
 
 	msgMigrate := NewMsgMigrate(tx, 1, keeper.activeNodeAccount.NodeAddress)
-	_, err = handler.handleV96(ctx, *msgMigrate)
+	_, err = handler.handle(ctx, *msgMigrate)
 	c.Assert(err, IsNil)
 	expectedUnits := cosmos.NewUint(9999998464)
-	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
+	c.Assert(keeper.lp.Units, DeepEquals, expectedUnits, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
 }
 
 func (HandlerMigrateSuite) TestHandlerMigrateValidation(c *C) {

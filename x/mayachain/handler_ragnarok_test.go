@@ -246,26 +246,28 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 		na.PubKeySet.Secp256k1.String(),
 	}
 	retireVault.Coins = common.NewCoins(common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)))
+	lp := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		Units:        naBond,
+		CacaoAddress: common.Address(na.BondAddress.String()),
+		AssetAddress: GetRandomBNBAddress(),
+	}
+	lp.Bond(na.NodeAddress, cosmos.NewUint(100*common.One))
 	keeper := &TestRagnarokKeeperHappyPath{
 		activeNodeAccount:     na,
 		activeNodeAccountBond: naBond,
 		bp:                    bp,
-		lp: LiquidityProvider{
-			Asset:        common.BNBAsset,
-			Units:        naBond,
-			CacaoAddress: common.Address(na.BondAddress.String()),
-			AssetAddress: GetRandomBNBAddress(),
-		},
-		newVault:    newVault,
-		retireVault: retireVault,
-		txout:       txout,
-		pool:        pool,
+		lp:                    lp,
+		newVault:              newVault,
+		retireVault:           retireVault,
+		txout:                 txout,
+		pool:                  pool,
 	}
 	addr, err := keeper.retireVault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(keeper, NewDummyEventMgr())
 	handler := NewRagnarokHandler(mgr)
 
 	tx := NewObservedTx(common.Tx{
@@ -284,5 +286,5 @@ func (HandlerRagnarokSuite) TestSlash(c *C) {
 	_, err = handler.handle(ctx, *msgRagnarok)
 	c.Assert(err, IsNil)
 	expectedUnits := cosmos.NewUint(9999942214)
-	c.Assert(keeper.lp.Units.Equal(expectedUnits), Equals, true, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
+	c.Assert(keeper.lp.Units, DeepEquals, expectedUnits, Commentf("expected %s, got %s", expectedUnits, keeper.lp.Units))
 }

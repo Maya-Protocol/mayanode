@@ -288,9 +288,11 @@ func (s *HandlerBanSuite) TestHandle(c *C) {
 		network: NewNetwork(),
 		modules: make(map[string]int64),
 	}
+	keeper.lp2.Bond(keeper.banner1.NodeAddress, keeper.lp2.Units)
+	keeper.lp3.Bond(keeper.banner2.NodeAddress, keeper.lp3.Units)
 
 	mgr := NewDummyMgrWithKeeper(keeper)
-	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(keeper, NewDummyEventMgr())
 	handler := NewBanHandler(mgr)
 
 	// ban with banner 1

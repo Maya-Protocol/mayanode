@@ -11,7 +11,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -42,13 +41,9 @@ func (s *HandlerDepositSuite) TestValidate(c *C) {
 
 func (s *HandlerDepositSuite) TestHandle(c *C) {
 	ctx, k := setupKeeperForTest(c)
-	constAccessor := constants.NewDummyConstants(map[constants.ConstantName]int64{
-		constants.NativeTransactionFee: 1000_000,
-	}, map[constants.ConstantName]bool{}, map[constants.ConstantName]string{})
 	activeNode := GetRandomValidatorNode(NodeActive)
 	c.Assert(k.SetNodeAccount(ctx, activeNode), IsNil)
 	dummyMgr := NewDummyMgrWithKeeper(k)
-	dummyMgr.gasMgr = newGasMgrV98(constAccessor, k)
 	handler := NewDepositHandler(dummyMgr)
 
 	addr := GetRandomBech32Addr()
