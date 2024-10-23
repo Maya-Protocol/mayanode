@@ -37,13 +37,15 @@ type Pool struct {
 	SaversUnits string `json:"savers_units"`
 	// whether additional synths cannot be minted
 	SynthMintPaused bool `json:"synth_mint_paused"`
+	// whether LPs can bond liquidity in the pool to a node
+	Bondable bool `json:"bondable"`
 }
 
 // NewPool instantiates a new Pool object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool) *Pool {
+func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits string, poolUnits string, status string, synthUnits string, synthSupply string, pendingInboundCacao string, pendingInboundAsset string, saversDepth interface{}, saversUnits string, synthMintPaused bool, bondable bool) *Pool {
 	this := Pool{}
 	this.BalanceCacao = balanceCacao
 	this.BalanceAsset = balanceAsset
@@ -58,6 +60,7 @@ func NewPool(balanceCacao string, balanceAsset string, asset string, lPUnits str
 	this.SaversDepth = saversDepth
 	this.SaversUnits = saversUnits
 	this.SynthMintPaused = synthMintPaused
+	this.Bondable = bondable
 	return &this
 }
 
@@ -415,6 +418,30 @@ func (o *Pool) SetSynthMintPaused(v bool) {
 	o.SynthMintPaused = v
 }
 
+// GetBondable returns the Bondable field value
+func (o *Pool) GetBondable() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.Bondable
+}
+
+// GetBondableOk returns a tuple with the Bondable field value
+// and a boolean to check if the value has been set.
+func (o *Pool) GetBondableOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Bondable, true
+}
+
+// SetBondable sets field value
+func (o *Pool) SetBondable(v bool) {
+	o.Bondable = v
+}
+
 func (o Pool) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
@@ -458,6 +485,9 @@ func (o Pool) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["synth_mint_paused"] = o.SynthMintPaused
+	}
+	if true {
+		toSerialize["bondable"] = o.Bondable
 	}
 	return json.Marshal(toSerialize)
 }

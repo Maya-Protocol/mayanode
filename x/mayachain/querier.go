@@ -1245,6 +1245,9 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 	pool.CalcUnits(mgr.GetVersion(), synthSupply)
 	synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
 
+	bondablePools := GetLiquidityPools(mgr.GetVersion())
+	bondable := bondablePools.Contains(pool.Asset)
+
 	p := &openapi.Pool{
 		BalanceCacao:        pool.BalanceCacao.String(),
 		BalanceAsset:        pool.BalanceAsset.String(),
@@ -1260,6 +1263,7 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 		SaversDepth:         saversDepth.String(),
 		SaversUnits:         saversUnits.String(),
 		SynthMintPaused:     synthMintPausedErr != nil,
+		Bondable:            bondable,
 	}
 
 	res, err := json.MarshalIndent(p, "", "	")
@@ -1272,6 +1276,7 @@ func queryPool(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mg
 func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	pools := make([]openapi.Pool, 0)
 	iterator := mgr.Keeper().GetPoolIterator(ctx)
+	bondablePools := GetLiquidityPools(mgr.GetVersion())
 	for ; iterator.Valid(); iterator.Next() {
 		var pool Pool
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &pool); err != nil {
@@ -1301,6 +1306,8 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 		pool.CalcUnits(mgr.GetVersion(), synthSupply)
 		synthMintPausedErr := isSynthMintPaused(ctx, mgr, saversAsset, cosmos.ZeroUint())
 
+		bondable := bondablePools.Contains(pool.Asset)
+
 		p := openapi.Pool{
 			BalanceCacao:        pool.BalanceCacao.String(),
 			BalanceAsset:        pool.BalanceAsset.String(),
@@ -1316,6 +1323,7 @@ func queryPools(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, e
 			SaversDepth:         saversDepth.String(),
 			SaversUnits:         saversUnits.String(),
 			SynthMintPaused:     synthMintPausedErr != nil,
+			Bondable:            bondable,
 		}
 		pools = append(pools, p)
 	}
