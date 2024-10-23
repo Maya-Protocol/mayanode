@@ -263,11 +263,10 @@ func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {
 	mgr.K = keeper
 	eventMgr := NewDummyEventMgr()
 	mgr.eventMgr = eventMgr
-	mgr.slasher = newSlasherV92(keeper, eventMgr)
-	validatorMgr := newValidatorMgrV95(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
+	mgr.slasher = newSlasherVCUR(keeper, eventMgr)
+	validatorMgr := newValidatorMgrVCUR(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
 	mgr.validatorMgr = validatorMgr
 	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV98(constAccessor, keeper)
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)
@@ -364,11 +363,12 @@ func (s *HandlerObservedTxOutSuite) TestHandleFailedTransaction(c *C) {
 	mgr.K = keeper
 	eventMgr := NewDummyEventMgr()
 	mgr.eventMgr = eventMgr
-	mgr.slasher = newSlasherV92(keeper, eventMgr)
-	validatorMgr := newValidatorMgrV95(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
+	mgr.slasher = newSlasherVCUR(keeper, eventMgr)
+	validatorMgr := newValidatorMgrVCUR(keeper, mgr.NetworkMgr(), txOutStore, eventMgr)
 	mgr.validatorMgr = validatorMgr
 	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV98(constAccessor, keeper)
+	mgr.gasMgr = newGasMgrVCUR(constAccessor, keeper)
+	mgr.gasMgr.BeginBlock(mgr)
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)
@@ -438,17 +438,21 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
 	}
 	lpUnits := cosmos.NewUint(1000 * common.One)
+
+	lp := LiquidityProvider{
+		Asset:        common.BNBAsset,
+		Units:        lpUnits,
+		CacaoAddress: common.Address(na.BondAddress.String()),
+		AssetAddress: GetRandomBNBAddress(),
+	}
+	lp.Bond(na.NodeAddress, cosmos.NewUint(1000*common.One))
+
 	keeper := &TestObservedTxOutHandleKeeper{
 		nas:    NodeAccounts{na},
 		naBond: lpUnits,
 		bp:     bp,
-		lp: LiquidityProvider{
-			Asset:        common.BNBAsset,
-			Units:        lpUnits,
-			CacaoAddress: common.Address(na.BondAddress.String()),
-			AssetAddress: GetRandomBNBAddress(),
-		},
-		voter: NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
+		lp:     lp,
+		voter:  NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
 		pool: Pool{
 			Asset:        common.BNBAsset,
 			BalanceCacao: cosmos.NewUint(1000 * common.One),
@@ -466,9 +470,7 @@ func (s *HandlerObservedTxOutSuite) TestHandleStolenFundsInvalidMemo(c *C) {
 	mgr.K = keeper
 	eventMgr := NewDummyEventMgr()
 	mgr.eventMgr = eventMgr
-	mgr.slasher = newSlasherV92(keeper, NewDummyEventMgr())
-	constAccessor := mgr.GetConstants()
-	mgr.gasMgr = newGasMgrV98(constAccessor, keeper)
+	mgr.slasher = newSlasherVCUR(keeper, NewDummyEventMgr())
 
 	handler := NewObservedTxOutHandler(mgr)
 	msg := NewMsgObservedTxOut(txs, keeper.nas[0].NodeAddress)

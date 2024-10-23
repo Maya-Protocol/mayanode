@@ -30,7 +30,7 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV106(constAccessor, k)
+	gasMgr := newGasMgrVCUR(constAccessor, k)
 	gasMgr.BeginBlock(mgr)
 	fee := gasMgr.GetFee(ctx, common.BNBChain, common.BaseAsset())
 	defaultBaseTxFee := uint64(constAccessor.GetInt64Value(constants.OutboundTransactionFee))
@@ -42,7 +42,7 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 
 	// when chain is thorchain it should calc based on fixed 0.02 rune
 	fee = gasMgr.GetFee(ctx, common.THORChain, common.RUNEAsset)
-	c.Assert(fee.Uint64(), Equals, uint64(6_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(6_000_000)))
+	c.Assert(fee.Uint64(), Equals, uint64(4_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(4_000_000)))
 	c.Assert(k.SetPool(ctx, Pool{
 		BalanceCacao: cosmos.NewUint(10000 * common.One),
 		BalanceAsset: cosmos.NewUint(100 * common.One),
@@ -50,7 +50,7 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 		Status:       PoolAvailable,
 	}), IsNil)
 	fee = gasMgr.GetFee(ctx, common.THORChain, common.BaseAsset())
-	c.Assert(fee.Uint64(), Equals, uint64(6_00000000), Commentf("%d vs %d", fee.Uint64(), uint64(6_00000000)))
+	c.Assert(fee.Uint64(), Equals, uint64(400_000_000), Commentf("%d vs %d", fee.Uint64(), uint64(400_000_000)))
 	// bnb
 	networkFee := NewNetworkFee(common.BNBChain, 1, bnbSingleTxFee.Uint64())
 	c.Assert(k.SaveNetworkFee(ctx, common.BNBChain, networkFee), IsNil)
@@ -117,7 +117,7 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 func (GasManagerTestSuiteV106) TestOutboundFeeMultiplier(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
-	gasMgr := newGasMgrV106(constAccessor, k)
+	gasMgr := newGasMgrVCUR(constAccessor, k)
 
 	targetSurplus := cosmos.NewUint(100_00000000) // 100 $RUNE
 	minMultiplier := cosmos.NewUint(15_000)

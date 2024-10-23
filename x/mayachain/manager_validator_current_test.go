@@ -8,15 +8,15 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-type ValidatorMgrV110TestSuite struct{}
+type validatorMgrVCURTestSuite struct{}
 
-var _ = Suite(&ValidatorMgrV110TestSuite{})
+var _ = Suite(&validatorMgrVCURTestSuite{})
 
-func (vts *ValidatorMgrV110TestSuite) SetUpSuite(_ *C) {
+func (vts *validatorMgrVCURTestSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestSetupValidatorNodes(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestSetupValidatorNodes(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1)
 	mgr := NewDummyMgr()
@@ -63,7 +63,7 @@ func (vts *ValidatorMgrV110TestSuite) TestSetupValidatorNodes(c *C) {
 	c.Assert(len(activeNodes1) == 4, Equals, true)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestRagnarokForChaosnet(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestRagnarokForChaosnet(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	networkMgr := newValidatorMgrVCUR(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 
@@ -109,7 +109,7 @@ func (vts *ValidatorMgrV110TestSuite) TestRagnarokForChaosnet(c *C) {
 	c.Assert(ragnarokHeight == 1024, Equals, true, Commentf("%d == %d", ragnarokHeight, 1024))
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestLowerVersion(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestLowerVersion(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1440)
 
@@ -181,7 +181,7 @@ func (vts *ValidatorMgrV110TestSuite) TestLowerVersion(c *C) {
 	c.Assert(markedCount, Equals, 3)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestBadActors(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestBadActors(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
@@ -236,7 +236,7 @@ func (vts *ValidatorMgrV110TestSuite) TestBadActors(c *C) {
 	c.Check(count, Equals, 2)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindBadActors(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindBadActors(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
@@ -280,7 +280,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindBadActors(c *C) {
 	c.Assert(nodeAccounts.Contains(activeNode3), Equals, true)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindLowBondActor(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindLowBondActor(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(1000)
 
@@ -341,7 +341,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindLowBondActor(c *C) {
 	c.Assert(naBond.IsZero(), Equals, true)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestGetChangedNodes(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestGetChangedNodes(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1)
 	ver := GetCurrentVersion()
@@ -380,7 +380,7 @@ func (vts *ValidatorMgrV110TestSuite) TestGetChangedNodes(c *C) {
 	c.Assert(removedNodes, HasLen, 1)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestSplitNext(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestSplitNext(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgr()
 	networkMgr := newValidatorMgrVCUR(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
@@ -446,7 +446,7 @@ func (vts *ValidatorMgrV110TestSuite) TestSplitNext(c *C) {
 	c.Assert(sets[0], HasLen, 3)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindCounToRemove(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	// remove one
 	c.Check(findCountToRemove(0, NodeAccounts{
 		NodeAccount{LeaveScore: 12},
@@ -497,7 +497,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 3)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindMaxAbleToLeave(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindMaxAbleToLeave(c *C) {
 	c.Check(findMaxAbleToLeave(-1), Equals, 0)
 	c.Check(findMaxAbleToLeave(0), Equals, 0)
 	c.Check(findMaxAbleToLeave(1), Equals, 0)
@@ -515,7 +515,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindMaxAbleToLeave(c *C) {
 	c.Check(findMaxAbleToLeave(12), Equals, 3)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindNextVaultNodeAccounts(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindNextVaultNodeAccounts(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	networkMgr := newValidatorMgrVCUR(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
@@ -542,7 +542,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindNextVaultNodeAccounts(c *C) {
 	c.Assert(nasAfter, HasLen, 10)
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 	// test that we don't exceed the targetCount
 	ctx, mgr := setupManagerForTest(c)
 	networkMgr := newValidatorMgrVCUR(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
@@ -580,7 +580,7 @@ func (vts *ValidatorMgrV110TestSuite) TestFindNextVaultNodeAccountsMax(c *C) {
 	c.Assert(nasAfter, HasLen, 12, Commentf("%d", len(nasAfter)))
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestEquitableBondReward(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestEquitableBondReward(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(20)
 
@@ -659,7 +659,7 @@ func (vts *ValidatorMgrV110TestSuite) TestEquitableBondReward(c *C) {
 	}
 }
 
-func (vts *ValidatorMgrV110TestSuite) TestActiveNodeRequestToLeaveShouldBeStandby(c *C) {
+func (vts *validatorMgrVCURTestSuite) TestActiveNodeRequestToLeaveShouldBeStandby(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
 	ctx = ctx.WithBlockHeight(10)

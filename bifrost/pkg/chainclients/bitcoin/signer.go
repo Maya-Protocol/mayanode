@@ -454,7 +454,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 	finalVBytes := mempool.GetTxVirtualSize(btcutil.NewTx(redeemTx))
 	c.logger.Info().Msgf("final size: %d, final vbyte: %d", finalSize, finalVBytes)
 	var signedTx bytes.Buffer
-	if err := redeemTx.Serialize(&signedTx); err != nil {
+	if err = redeemTx.Serialize(&signedTx); err != nil {
 		return nil, nil, nil, fmt.Errorf("fail to serialize tx to bytes: %w", err)
 	}
 

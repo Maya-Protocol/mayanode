@@ -33,7 +33,7 @@ func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts(c *C) {
 
 	totalBond := cosmos.NewUint(8000 * common.One)
 	bond := cosmos.NewUint(200 * common.One)
-	ymgr := newYggMgrV79(keeper.KVStoreDummy{})
+	ymgr := newYggMgrVCUR(keeper.KVStoreDummy{})
 	yggFundLimit := cosmos.NewUint(50)
 	coins, err := ymgr.calcTargetYggCoins(pools, ygg, bond, totalBond, yggFundLimit, minRuneDepth)
 	c.Assert(err, IsNil)
@@ -61,7 +61,7 @@ func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts2(c *C) {
 
 	totalBond := cosmos.NewUint(3000000 * common.One)
 	bond := cosmos.NewUint(1000000 * common.One)
-	ymgr := newYggMgrV79(keeper.KVStoreDummy{})
+	ymgr := newYggMgrVCUR(keeper.KVStoreDummy{})
 	yggFundLimit := cosmos.NewUint(50)
 	coins, err := ymgr.calcTargetYggCoins(pools, ygg, bond, totalBond, yggFundLimit, minRuneDepth)
 	c.Assert(err, IsNil)
@@ -98,7 +98,7 @@ func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts3(c *C) {
 
 	totalBond := cosmos.NewUint(8000 * common.One)
 	bond := cosmos.NewUint(200 * common.One)
-	ymgr := newYggMgrV79(keeper.KVStoreDummy{})
+	ymgr := newYggMgrVCUR(keeper.KVStoreDummy{})
 	yggFundLimit := cosmos.NewUint(50)
 	coins, err := ymgr.calcTargetYggCoins(pools, ygg, bond, totalBond, yggFundLimit, minRuneDepth)
 	c.Assert(err, IsNil)
@@ -134,7 +134,7 @@ func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts4(c *C) {
 
 	totalBond := cosmos.NewUint(2000 * common.One)
 	bond := cosmos.NewUint(200 * common.One)
-	ymgr := newYggMgrV79(keeper.KVStoreDummy{})
+	ymgr := newYggMgrVCUR(keeper.KVStoreDummy{})
 	yggFundLimit := cosmos.NewUint(50)
 	coins, err := ymgr.calcTargetYggCoins(pools, ygg, bond, totalBond, yggFundLimit, minRuneDepth)
 	c.Assert(err, IsNil)
@@ -164,7 +164,7 @@ func (s YggdrasilManagerVCURSuite) TestCalcTargetAmounts5(c *C) {
 
 	totalBond := cosmos.NewUint(3000000 * common.One)
 	bond := cosmos.NewUint(1000000 * common.One)
-	ymgr := newYggMgrV79(keeper.KVStoreDummy{})
+	ymgr := newYggMgrVCUR(keeper.KVStoreDummy{})
 	yggFundLimit := cosmos.NewUint(50)
 	coins, err := ymgr.calcTargetYggCoins(pools, ygg, bond, totalBond, yggFundLimit, minRuneDepth)
 
@@ -199,7 +199,7 @@ func (s YggdrasilManagerVCURSuite) TestFund(c *C) {
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
-	ymgr := newYggMgrV79(k)
+	ymgr := newYggMgrVCUR(k)
 	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000_00000000)
 	err := ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
@@ -254,7 +254,7 @@ func (s YggdrasilManagerVCURSuite) TestNotAvailablePoolAssetWillNotFundYggdrasil
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
-	ymgr := newYggMgrV79(k)
+	ymgr := newYggMgrVCUR(k)
 	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000_00000000)
 	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
@@ -318,7 +318,7 @@ func (s YggdrasilManagerVCURSuite) TestChainTradingHaltWillNotFundYggdrasil(c *C
 		c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 		c.Assert(k.SetNodeAccount(ctx, na), IsNil)
 	}
-	ymgr := newYggMgrV79(k)
+	ymgr := newYggMgrVCUR(k)
 	ymgr.keeper.SetMimir(ctx, "PoolDepthForYggFundingMin", 100000*common.One)
 
 	na1 := GetRandomValidatorNode(NodeActive)
@@ -412,7 +412,7 @@ func (s YggdrasilManagerVCURSuite) TestAbandonYggdrasil(c *C) {
 	yggdrasilVault.Type = YggdrasilVault
 	yggdrasilVault.Status = ActiveVault
 	c.Assert(mgr.Keeper().SetVault(ctx, yggdrasilVault), IsNil)
-	ymgr := newYggMgrV79(mgr.Keeper())
+	ymgr := newYggMgrVCUR(mgr.Keeper())
 	err = ymgr.Fund(ctx, mgr)
 	c.Assert(err, IsNil)
 	// make sure the yggdrasil vault had been removed
@@ -491,20 +491,20 @@ func (s YggdrasilManagerVCURSuite) TestAbandonYggdrasilWithDifferentConditions(c
 		Keeper:                       mgr.Keeper(),
 		failToGetAsgardVaultByStatus: true,
 	}
-	ymgr := newYggMgrV79(kh)
+	ymgr := newYggMgrVCUR(kh)
 	c.Assert(ymgr.abandonYggdrasilVaults(ctx, mgr), NotNil)
 
 	kh = &abandonYggdrasilTestHelper{
 		Keeper:               mgr.Keeper(),
 		failToGetNodeAccount: true,
 	}
-	ymgr = newYggMgrV79(kh)
+	ymgr = newYggMgrVCUR(kh)
 	c.Assert(ymgr.abandonYggdrasilVaults(ctx, mgr), IsNil)
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, true)
 
 	// when bond is zero , it shouldn't do anything
 	c.Assert(mgr.Keeper().SetNodeAccount(ctx, naDisabled), IsNil)
-	ymgr = newYggMgrV79(mgr.Keeper())
+	ymgr = newYggMgrVCUR(mgr.Keeper())
 	c.Assert(ymgr.abandonYggdrasilVaults(ctx, mgr), IsNil)
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, true)
 
@@ -526,7 +526,7 @@ func (s YggdrasilManagerVCURSuite) TestAbandonYggdrasilWithDifferentConditions(c
 	}.Strings()
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
-	ymgr = newYggMgrV79(mgr.Keeper())
+	ymgr = newYggMgrVCUR(mgr.Keeper())
 	c.Assert(ymgr.abandonYggdrasilVaults(ctx, mgr), IsNil)
 	c.Assert(mgr.Keeper().VaultExists(ctx, naDisabled.PubKeySet.Secp256k1), Equals, true)
 }

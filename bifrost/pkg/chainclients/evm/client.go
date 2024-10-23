@@ -660,7 +660,6 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 			return nil, nil, nil, fmt.Errorf("fail to unmarshal checkpoint: %w", err)
 		}
 	} else {
-		var fromAddr common.Address
 		fromAddr, err = tx.VaultPubKey.GetAddress(c.cfg.ChainID)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("fail to get EVM address for pub key(%s): %w", tx.VaultPubKey, err)

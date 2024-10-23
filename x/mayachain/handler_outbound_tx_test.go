@@ -43,7 +43,7 @@ func (s *HandlerOutboundTxSuite) TestValidate(c *C) {
 	}
 
 	mgr.K = k
-	mgr.slasher = newSlasherV92(k, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(k, NewDummyEventMgr())
 
 	handler := NewOutboundTxHandler(mgr)
 
@@ -189,15 +189,16 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	pool.Status = PoolAvailable
 
 	version := GetCurrentVersion()
-	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
-	c.Assert(err, IsNil)
 	asgardVault := GetRandomVault()
 	asgardVault.Membership = []string{asgardVault.PubKey.String()}
-	asgardVault.Coins = common.NewCoins(
+	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
+	c.Check(err, IsNil)
+	vaultCoins := common.Coins{
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(200*common.One)),
-		common.NewCoin(common.BaseAsset(), cosmos.NewUint(200*common.One)),
+		common.NewCoin(common.ETHAsset, cosmos.NewUint(200*common.One)),
 		common.NewCoin(usdtAsset, cosmos.NewUint(200*common.One)),
-	)
+	}
+	asgardVault.AddFunds(vaultCoins)
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
 	addr, err := asgardVault.PubKey.GetAddress(common.BaseAsset().Chain)
@@ -245,7 +246,9 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	keeperHelper.SetObservedTxOutVoter(ctx, voter)
 
 	constAccessor := constants.GetConstantValues(version)
-	txOutStorage := newTxOutStorageV95(keeperHelper, constAccessor, NewDummyEventMgr(), newGasMgrV98(constAccessor, keeperHelper))
+	gasMgr := newGasMgrVCUR(constAccessor, keeperHelper)
+	gasMgr.BeginBlock(mgr)
+	txOutStorage := newTxOutStorageVCUR(keeperHelper, constAccessor, NewDummyEventMgr(), gasMgr)
 	toi := TxOutItem{
 		Chain:       common.BNBChain,
 		ToAddress:   tx.Tx.FromAddress,
@@ -255,7 +258,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 		InHash:      tx.Tx.ID,
 	}
 	mgr.K = keeperHelper
-	mgr.slasher = newSlasherV92(keeperHelper, NewDummyEventMgr())
+	mgr.slasher = newSlasherVCUR(keeperHelper, NewDummyEventMgr())
 	result, err := txOutStorage.TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
 	c.Assert(err, IsNil)
 	c.Check(result, Equals, true)
@@ -369,7 +372,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxNormalCase(c *C) {
 		ID:    GetRandomTxHash(),
 		Chain: common.BNBChain,
 		Coins: common.Coins{
-			common.NewCoin(common.BNBAsset, cosmos.NewUint(199887500)),
+			common.NewCoin(common.BNBAsset, cosmos.NewUint(199925000)), // 199887500 was using GasMgrV98
 		},
 		Memo:        NewOutboundMemo(helper.inboundTx.Tx.ID).String(),
 		FromAddress: fromAddr,
@@ -403,7 +406,8 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19999943750)
+	expectedBond := cosmos.NewUint(19999943750)                      // zlyzol: previous version value: 19999943750
+	expectedVaultTotalReserve := cosmos.NewUint(1864712049423061627) // zlyzol: previous version value: 7766279631452335668
 	// valid outbound message, with event, with txout
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -412,7 +416,11 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 	c.Assert(err, IsNil)
 	naBond, err := helper.keeper.CalcNodeLiquidityBond(helper.ctx, na)
 	c.Assert(err, IsNil)
-	c.Assert(naBond.Equal(expectedBond), Equals, true, Commentf("expected %s, got %s", expectedBond, naBond))
+	c.Assert(naBond, DeepEquals, expectedBond, Commentf("expected %s, got %s", expectedBond, naBond))
+
+	newReserve := helper.keeper.GetRuneBalanceOfModule(helper.ctx, ReserveName)
+	c.Assert(err, IsNil)
+	c.Assert(newReserve, DeepEquals, expectedVaultTotalReserve)
 }
 
 func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSlashed(c *C) {
@@ -431,7 +439,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldB
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19849943750)
+	expectedBond := cosmos.NewUint(19849942624) // zlyzol: previous version value: 19849943750
 	// slash one BNB, and one rune
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -458,7 +466,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
-	expectedBond := cosmos.NewUint(19849943750)
+	expectedBond := cosmos.NewUint(19849942624) // zlyzol: previous version value: 19849943750
 
 	// given the outbound tx doesn't have relevant OservedTxVoter in system ,
 	// thus it should be slashed with 1.5 * the full amount of assets
@@ -472,8 +480,8 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShou
 	// Balance shouldn't change
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	expectedBaseBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(1*common.One + 37500))
-	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(1*common.One + 37500))
+	expectedBaseBalance := cosmos.NewUint(100 * common.One).Add(cosmos.NewUint(1*common.One + 75750))  // zlyzol: previous version value: 37500
+	expectedAssetBalance := cosmos.NewUint(100 * common.One).Sub(cosmos.NewUint(1*common.One + 75000)) // zlyzol: previous version value: 37500
 	c.Assert(pool.BalanceCacao.Equal(expectedBaseBalance), Equals, true, Commentf("expect %s, got %s", expectedBaseBalance, pool.BalanceCacao))
 	c.Assert(pool.BalanceAsset.Equal(expectedAssetBalance), Equals, true, Commentf("expected %s, got %s", expectedAssetBalance, pool.BalanceAsset))
 }
@@ -492,7 +500,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV98(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageVCUR(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrVCUR(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -542,7 +550,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasPer
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV98(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageVCUR(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrVCUR(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
@@ -597,7 +605,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 
-	txOutStorage := newTxOutStorageV95(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrV98(helper.constAccessor, helper.keeper))
+	txOutStorage := newTxOutStorageVCUR(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrVCUR(helper.constAccessor, helper.keeper))
 	pubKey := GetRandomPubKey()
 	toAddr, err := pubKey.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
