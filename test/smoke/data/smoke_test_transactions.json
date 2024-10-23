@@ -848,7 +848,7 @@
     "chain": "MAYA",
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
-    "memo": "WITHDRAW:DASH.DASH:100",
+    "memo": "WITHDRAW:DASH.DASH:1000",
     "coins": [
       {
         "asset": "MAYA.CACAO",
