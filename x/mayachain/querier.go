@@ -1070,6 +1070,15 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 			lgp = lgp.Quo(ldv)
 		}
 
+		bondedNodes := make([]openapi.LPBondedNode, len(lp.GetBondedNodes()))
+
+		for i := range lp.GetBondedNodes() {
+			bondedNodes[i] = openapi.LPBondedNode{
+				NodeAddress: lp.BondedNodes[i].NodeAddress.String(),
+				Units:       lp.BondedNodes[i].Units.String(),
+			}
+		}
+
 		liqp := openapi.LiquidityProvider{
 			Asset:              lp.Asset.GetLayer1Asset().String(),
 			CacaoAddress:       wrapString(lp.CacaoAddress.String()),
@@ -1087,6 +1096,7 @@ func queryLiquidityProvider(ctx cosmos.Context, path []string, req abci.RequestQ
 			LuviDepositValue:   wrapString(luviDepositValue.String()),
 			LuviRedeemValue:    wrapString(luviRedeemValue.String()),
 			LuviGrowthPct:      wrapString(lgp.String()),
+			BondedNodes:        bondedNodes,
 			WithdrawCounter:    lp.WithdrawCounter.String(),
 		}
 		return jsonify(ctx, liqp)
