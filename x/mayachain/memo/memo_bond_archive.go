@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
-func ParseBondMemoV105(parts []string) (BondMemo, error) {
+func ParseBondMemoV105(parts []string, version semver.Version) (BondMemo, error) {
 	var err error
 	var asset common.Asset
 	units := cosmos.ZeroUint()
@@ -18,7 +19,7 @@ func ParseBondMemoV105(parts []string) (BondMemo, error) {
 		return BondMemo{}, fmt.Errorf("not enough parameters")
 	}
 
-	if asset, err = common.NewAsset(parts[1]); err == nil {
+	if asset, err = common.NewAssetWithShortCodes(version, parts[1]); err == nil {
 		if len(parts) < 4 {
 			return BondMemo{}, fmt.Errorf("not enough parameters")
 		}
