@@ -1,0 +1,77 @@
+{{ template "default-state.yaml" }}
+---
+{{ template "btc-eth-xrd-pool-state.yaml" }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/pools
+asserts:
+  - .|length == 3
+---
+ type: tx-deposit
+ signer: {{ addr_maya_fox }}
+ coins:
+   - amount: "120000000001"
+     asset: "cacao"
+ memo: "~:x:MAYA:{{ addr_maya_fox }}"
+---
+ type: create-blocks
+ count: 1
+---
+ type: check
+ endpoint: http://localhost:1317/mayachain/mayaname/x
+ asserts:
+   - .aliases[0].address == "{{ addr_maya_fox }}"
+   - .owner == "{{ addr_maya_fox }}"
+---
+########################################################################################
+# from BTC to XRD - shortest memo possible with most restircted case
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: b
+  to_asset: x
+  amount: 500000
+  destination: {{ addr_xrd_fox }}
+  streaming_interval: 1
+  streaming_quantity: 14400
+  tolerance_bps: 2000
+asserts:
+  .memo == "=:x:69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8:800000000000/1/10"
+---
+########################################################################################
+# from BTC to XRD - shortest memo possible with abbreviated address
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: b
+  to_asset: x
+  amount: 500000
+  destination: 69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8 # {{ addr_xrd_fox }} abbreviated
+  streaming_interval: 1
+  streaming_quantity: 14400
+  tolerance_bps: 2000
+asserts:
+  .memo == "=:x:69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8:800000000000/1/10"
+---
+########################################################################################
+# from BTC to XRD - shortest memo possible fails but shows the memo on the error string
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: b
+  to_asset: x
+  amount: 500000
+  destination: 69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8 # {{ addr_xrd_fox }} abbreviated
+  streaming_interval: 1
+  streaming_quantity: 14400
+  tolerance_bps: 2000
+  affiliate: x
+  affiliate_bps: 100
+asserts:
+  .error | contains("=:x:69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8:792000000000/1/10:x:100 (82/80)")

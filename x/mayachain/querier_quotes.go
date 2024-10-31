@@ -666,7 +666,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 	// if from asset chain has memo length restrictions use a prefix
 	memoString := memo.String()
-	if !fromAsset.Synth && len(memoString) > fromAsset.Chain.MaxMemoLength() {
+	if !fromAsset.Synth {
 		if len(memo.ShortString()) < len(memoString) { // use short codes if available
 			memoString = memo.ShortString()
 		} else {
@@ -681,7 +681,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 		// this is the shortest we can make it
 		if len(memoString) > fromAsset.Chain.MaxMemoLength() {
-			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain"))
+			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
 		}
 	}
 

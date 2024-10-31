@@ -26,11 +26,7 @@ const (
 	EVMNullAddress = Address("0x0000000000000000000000000000000000000000")
 )
 
-var (
-	addressRegexV111          = regexp.MustCompile("^[:_A-Za-z0-9]*$")
-	RadixAccountAddressPrefix = "account_rdx1"
-	RadixPrefixAbbreviations  = []string{"ardx1", "rdx1", "1"}
-)
+var addressRegexV111 = regexp.MustCompile("^[:_A-Za-z0-9]*$")
 
 func NewAddress(address string, version semver.Version) (Address, error) {
 	switch {

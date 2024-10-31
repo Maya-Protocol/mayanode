@@ -564,8 +564,8 @@ func (s *MemoSuite) TestParseWithdrawPairAddress(c *C) {
 func (s *MemoSuite) TestParseMemoWithAbbreviatedAddress(c *C) {
 	ctx, k := s.ctx, s.k
 
-	abbreviatedAddr := "6xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu"
-	expectedAddr, _ := common.NewAddress("account_rdx16xk2jg3k2sz34r0ven7223pmjhnytu2j9q002qprdt976jhe4ltlpu", k.GetVersion())
+	abbreviatedAddr := "69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8"
+	expectedAddr, _ := common.NewAddress("account_loc169nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8", k.GetVersion())
 
 	memo, err := ParseMemoWithMAYANames(ctx, k, "withdraw:"+common.XRDAsset.String()+":25:"+common.XRDAsset.String()+":"+abbreviatedAddr)
 	c.Assert(err, IsNil)
