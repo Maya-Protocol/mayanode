@@ -22,7 +22,7 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   - .expected_amount_out|tonumber == 8250462
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}"
+  - .memo == "=:b:{{ addr_btc_fox }}"
   - .inbound_address == null
   - .recommended_min_amount_in == "8000000000"
   - .fees.liquidity == "82644628"
@@ -95,7 +95,7 @@ params:
   destination: {{ addr_maya_fox }}
 asserts:
   - .expected_amount_out|tonumber == 460072782909
-  - .memo == "=:MAYA.CACAO:{{ addr_maya_fox }}"
+  - .memo == "=:c:{{ addr_maya_fox }}"
   - .inbound_address == "{{ addr_btc_dog }}"
   - .recommended_min_amount_in == "78444"
   - .fees.liquidity == "23331540701"
@@ -121,7 +121,7 @@ txs:
       gas:
         - amount: "10500"
           asset: "BTC.BTC"
-      memo: "=:MAYA.CACAO:{{ addr_maya_fox }}"
+      memo: "=:c:{{ addr_maya_fox }}"
     block_height: 3
     finalise_height: 3
     observed_pub_key: {{ pubkey_dog }}
@@ -242,7 +242,7 @@ params:
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 500
 asserts:
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:1093930:{{ addr_maya_pig }}:500"
+  - .memo == "=:b:{{ addr_btc_fox }}:1093930:{{ addr_maya_pig }}:500"
   - .expected_amount_out|tonumber == 1173564
   - .recommended_min_amount_in == "80000000000"
   - .fees.affiliate == "63973"
@@ -340,7 +340,7 @@ params:
   affiliate_bps: 500
   destination: {{ addr_btc_fox }}
 asserts:
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:890879:{{ addr_maya_pig }}:500"
+  - .memo == "=:b:{{ addr_btc_fox }}:890879:{{ addr_maya_pig }}:500"
   - .expected_amount_out|tonumber == 939233
   - .recommended_min_amount_in == "8000000"
   - .fees.affiliate == "52098"
@@ -365,7 +365,7 @@ txs:
       gas:
         - amount: "100000"
           asset: "ETH.ETH"
-      memo: "=:BTC.BTC:{{ addr_btc_fox }}:890879:{{ addr_maya_pig }}:500"
+      memo: "=:b:{{ addr_btc_fox }}:890879:{{ addr_maya_pig }}:500"
     block_height: 5
     finalise_height: 5
     observed_pub_key: {{ pubkey_dog }}
@@ -444,7 +444,7 @@ params:
   affiliate_bps: 500
   destination: {{ addr_maya_fox }}
 asserts:
-  - .memo == "=:MAYA.CACAO:{{ addr_maya_fox }}:83815308513:xx:500"
+  - .memo == "=:c:{{ addr_maya_fox }}:83815308513:xx:500"
   - .expected_amount_out|tonumber == 89400616659
   - .recommended_min_amount_in == "8160800"
   - .fees.affiliate == "4901480030"
@@ -469,7 +469,7 @@ txs:
       gas:
         - amount: "100000"
           asset: "ETH.ETH"
-      memo: "=:MAYA.CACAO:{{ addr_maya_fox }}:838252233:xx:500"
+      memo: "=:c:{{ addr_maya_fox }}:838252233:xx:500"
     block_height: 7
     finalise_height: 7
     observed_pub_key: {{ pubkey_dog }}
@@ -553,7 +553,7 @@ params:
   destination: {{ addr_btc_fox }}
   streaming_interval: 10
 asserts:
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:0/10/0"
+  - .memo == "=:b:{{ addr_btc_fox }}:0/10/0"
   - .max_streaming_quantity == 19
   - .streaming_swap_blocks == 180
   - .fees.liquidity == "98610"
@@ -592,7 +592,7 @@ params:
   streaming_quantity: 10
   tolerance_bps: 3500
 asserts:
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:6390077/10/10"
+  - .memo == "=:b:{{ addr_btc_fox }}:6390077/10/10"
   - .max_streaming_quantity == 19
   - .streaming_swap_blocks == 90
   - .streaming_swap_seconds == 540
@@ -621,7 +621,7 @@ params:
   streaming_interval: 10
   streaming_quantity: 50
 asserts:
-  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:0/10/19" # auto adjusted down from 50
+  - .memo == "=:b:{{ addr_btc_fox }}:0/10/19" # auto adjusted down from 50
   - .max_streaming_quantity == 19
   - .streaming_swap_blocks == 180
   - .streaming_swap_seconds == 1080

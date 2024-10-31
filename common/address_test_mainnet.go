@@ -274,4 +274,30 @@ func (s *AddressSuite) TestAddress(c *C) {
 	c.Check(addr.IsChain(ETHChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(BNBChain, semver.Version{}), Equals, false)
 	c.Check(addr.IsChain(THORChain, semver.Version{}), Equals, false)
+
+	// radix tests
+	validRadixMainnetAddresses := []string{
+		"account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+		"ardx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+		"rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+		"128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+		"28ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+	}
+	for _, addrStr := range validRadixMainnetAddresses {
+		addr, err = NewAddress(addrStr, LatestVersion)
+		c.Assert(err, IsNil)
+		c.Check(addr.IsChain(THORChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(BASEChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(BNBChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(ETHChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(BTCChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(DASHChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
+		c.Check(addr.IsChain(XRDChain, semver.MustParse("999.0.0")), Equals, true)
+		c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), XRDChain), Equals, MainNet)
+	}
+	addr, err = NewAddress("account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj", LatestVersion)
+	c.Assert(err, IsNil)
+	c.Check(addr.GetChain(LatestVersion), Equals, XRDChain)
+	c.Check(addr.AbbreviatedString(LatestVersion), Equals, "28ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj")
 }

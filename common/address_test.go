@@ -430,11 +430,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 
 	// radix tests
 	validRadixMainnetAddresses := []string{
-		"account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
-		"ardx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
-		"rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
-		"128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
-		"28ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj",
+		"account_loc169nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8",
+		"loc169nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8",
+		"169nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8",
+		"69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8",
 	}
 	for _, addrStr := range validRadixMainnetAddresses {
 		addr, err = NewAddress(addrStr, LatestVersion)
@@ -447,10 +446,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 		c.Check(addr.IsChain(DASHChain, semver.MustParse("999.0.0")), Equals, false)
 		c.Check(addr.IsChain(KUJIChain, semver.MustParse("999.0.0")), Equals, false)
 		c.Check(addr.IsChain(XRDChain, semver.MustParse("999.0.0")), Equals, true)
-		c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), XRDChain), Equals, MainNet)
+		c.Check(addr.GetNetwork(semver.MustParse("999.0.0"), XRDChain), Equals, MockNet)
 	}
-	addr, err = NewAddress("account_rdx128ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj", LatestVersion)
+	addr, err = NewAddress("account_loc169nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8", LatestVersion)
 	c.Assert(err, IsNil)
 	c.Check(addr.GetChain(LatestVersion), Equals, XRDChain)
-	c.Check(addr.AbbreviatedString(LatestVersion), Equals, "28ewp0axlq9rvna4ehyjkgh3l5uv6mxru6vhcxms7fu0wrfdazdtxj")
+	c.Check(addr.AbbreviatedString(LatestVersion), Equals, "69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8")
 }
