@@ -195,9 +195,49 @@ func (m MemoBase) GetDexAggregator() string         { return "" }
 func (m MemoBase) GetDexTargetAddress() string      { return "" }
 func (m MemoBase) GetDexTargetLimit() *cosmos.Uint  { return nil }
 
+func parseBase(version semver.Version, memo string) (MemoBase, []string, error) {
+	if version.GTE(semver.MustParse("1.108.0")) {
+		memo = strings.Split(memo, "|")[0]
+	}
+	parts := strings.Split(memo, ":")
+	mem := MemoBase{TxType: TxUnknown}
+	if len(memo) == 0 {
+		return mem, parts, fmt.Errorf("memo can't be empty")
+	}
+	var err error
+	mem.TxType, err = StringToTxType(parts[0])
+	if err != nil {
+		return mem, parts, err
+	}
+
+	switch mem.TxType {
+	case TxDonate, TxAdd, TxSwap, TxWithdraw:
+		if len(parts) < 2 {
+			return mem, parts, fmt.Errorf("cannot parse given memo: length %d", len(parts))
+		}
+		mem.Asset, err = common.NewAssetWithShortCodes(version, parts[1])
+		if err != nil {
+			return mem, parts, err
+		}
+	}
+
+	return mem, parts, nil
+}
+
 func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			// TODO:  Remove conditional on hard fork, keeping the EmptyMemo setting.
+			if version.LT(semver.MustParse("1.111.1")) {
+				mem = EmptyMemo
+			} else {
+				var parseErr error
+				mem, _, parseErr = parseBase(version, memo)
+				if parseErr != nil {
+					r = fmt.Errorf("panic error: %v, parseBase error: %v", r, parseErr)
+				}
+
+			}
 			err = fmt.Errorf("panicked parsing memo(%s), err: %s", memo, r)
 		}
 	}()
@@ -213,6 +253,18 @@ func ParseMemo(version semver.Version, memo string) (mem Memo, err error) {
 func ParseMemoWithMAYANames(ctx cosmos.Context, keeper keeper.Keeper, memo string) (mem Memo, err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			// TODO:  Remove conditional on hard fork, keeping the EmptyMemo setting.
+			version := keeper.GetVersion()
+			if version.GT(semver.MustParse("1.111.1")) {
+				mem = EmptyMemo
+			} else {
+				var parseErr error
+				mem, _, parseErr = parseBase(version, memo)
+				if parseErr != nil {
+					r = fmt.Errorf("panic error: %v, parseBase error: %v", r, parseErr)
+				}
+
+			}
 			err = fmt.Errorf("panicked parsing memo(%s), err: %s", memo, r)
 		}
 	}()

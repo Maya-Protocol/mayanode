@@ -38,7 +38,7 @@ func (p *parser) ParseBondMemo() (BondMemo, error) {
 	case p.version.GTE(semver.MustParse("1.112.0")):
 		return p.ParseBondMemoV112()
 	case p.version.GTE(semver.MustParse("1.105.0")):
-		return ParseBondMemoV105(p.parts)
+		return ParseBondMemoV105(p.parts, p.version)
 	case p.version.GTE(semver.MustParse("1.88.0")):
 		return ParseBondMemoV88(p.parts)
 	case p.version.GTE(semver.MustParse("0.81.0")):
