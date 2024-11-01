@@ -163,6 +163,7 @@ Class | Method | HTTP request | Description
  - [Mayaname](docs/Mayaname.md)
  - [Mayaname1](docs/Mayaname1.md)
  - [MayanameAlias](docs/MayanameAlias.md)
+ - [MayanameSubaffiliate](docs/MayanameSubaffiliate.md)
  - [MetricsResponse](docs/MetricsResponse.md)
  - [MimirNodesResponse](docs/MimirNodesResponse.md)
  - [MimirVote](docs/MimirVote.md)

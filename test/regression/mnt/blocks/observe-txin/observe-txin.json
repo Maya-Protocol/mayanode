@@ -163,7 +163,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"add_liquidity\",\"attributes\":[{\"key\":\"pool\",\"value\":\"BTC.BTC\"},{\"key\":\"liquidity_provider_units\",\"value\":\"25000000000\"},{\"key\":\"cacao_address\"},{\"key\":\"cacao_amount\",\"value\":\"0\"},{\"key\":\"asset_amount\",\"value\":\"100000000\"},{\"key\":\"asset_address\",\"value\":\"bcrt1quuds8pd92qnnq0udw0rpg0szpgcslc9pm6tzal\"},{\"key\":\"BTC_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "233506",
+          "gas_used": "239506",
           "events": [
             {
               "fee": "",
@@ -226,7 +226,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "83635832C2611544556F8DC4CC0EAED370E61F8226D2298A2F2502951F1E6170",
-      "last_results_hash": "02C77B5A4D76644C690FF443AB9AA150C92635C27613C647802B4117E5B9255D",
+      "last_results_hash": "EEB7A260EFC9E4FAD71BA69B0FC726CFDBAB6502688A71EF0CA48B460FFD8150",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

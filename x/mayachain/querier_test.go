@@ -2,6 +2,8 @@ package mayachain
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/url"
 	"strconv"
 
 	"github.com/blang/semver"
@@ -11,7 +13,7 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
-	types2 "github.com/cosmos/cosmos-sdk/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
@@ -811,7 +813,7 @@ func (s *QuerierSuite) TestQueryBalanceModule(c *C) {
 	var r struct {
 		Name    string            `json:"name"`
 		Address cosmos.AccAddress `json:"address"`
-		Coins   types2.Coins      `json:"coins"`
+		Coins   sdk.Coins         `json:"coins"`
 	}
 	c.Assert(json.Unmarshal(result, &r), IsNil)
 }
@@ -954,4 +956,210 @@ func (s *QuerierSuite) TestPeerIDFromPubKey(c *C) {
 	// Failure example.
 	expectedErrorString := "fail to parse account pub key(nonsense): decoding bech32 failed: invalid separator index -1"
 	c.Assert(getPeerIDFromPubKey("nonsense"), Equals, expectedErrorString)
+}
+
+func (s *QuerierSuite) TestQueryMayaname(c *C) {
+	addr := GetRandomBaseAddress()
+	owner, _ := addr.AccAddress()
+	mn := NewMAYAName("hello", 50,
+		[]MAYANameAlias{
+			{
+				Chain:   common.BASEChain,
+				Address: GetRandomBaseAddress(),
+			},
+			{
+				Chain:   common.THORChain,
+				Address: GetRandomTHORAddress(),
+			},
+		}, common.BNBAsset, owner, cosmos.NewUint(2000),
+		[]types.MAYANameSubaffiliate{
+			{
+				Name: "alfa",
+				Bps:  cosmos.NewUint(1000),
+			},
+			{
+				Name: "beta",
+				Bps:  cosmos.NewUint(2000),
+			},
+		},
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	result, err := s.querier(s.ctx, []string{
+		query.QueryMAYAName.Key,
+		"hello",
+	}, abci.RequestQuery{})
+	c.Assert(result, NotNil)
+	c.Assert(err, IsNil)
+	var r openapi.Mayaname
+	c.Assert(json.Unmarshal(result, &r), IsNil)
+	c.Assert(*r.AffiliateBps, Equals, int64(2000))
+	c.Assert(r.Subaffiliates, HasLen, 2)
+	c.Assert(*r.Subaffiliates[0].Name, Equals, "alfa")
+	c.Assert(*r.Subaffiliates[0].Bps, Equals, int64(1000))
+	c.Assert(*r.Subaffiliates[1].Name, Equals, "beta")
+	c.Assert(*r.Subaffiliates[1].Bps, Equals, int64(2000))
+}
+
+func (s *QuerierSuite) TestQueryQuoteSwap(c *C) {
+	addr := GetRandomBaseAddress()
+	owner, _ := addr.AccAddress()
+	mn := NewMAYAName("hello", 50,
+		[]MAYANameAlias{
+			{
+				Chain:   common.BASEChain,
+				Address: GetRandomBaseAddress(),
+			},
+			{
+				Chain:   common.BNBChain,
+				Address: GetRandomBNBAddress(),
+			},
+		}, common.AVAXAsset, owner, cosmos.NewUint(2000),
+		[]types.MAYANameSubaffiliate{
+			{
+				Name: "alfa",
+				Bps:  cosmos.NewUint(1000),
+			},
+			{
+				Name: "beta",
+				Bps:  cosmos.NewUint(2000),
+			},
+		},
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	pubKey := GetRandomPubKey()
+	asgard := NewVault(s.ctx.BlockHeight(), ActiveVault, AsgardVault, pubKey, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	c.Assert(s.mgr.Keeper().SetVault(s.ctx, asgard), IsNil)
+
+	poolBNB := NewPool()
+	poolBNB.Asset = common.BNBAsset
+	poolBNB.LPUnits = cosmos.NewUint(100000 * common.One)
+	poolBNB.BalanceAsset = cosmos.NewUint(100000 * common.One)
+	poolBNB.BalanceCacao = cosmos.NewUint(10000000000 * common.One)
+	err := s.mgr.Keeper().SetPool(s.ctx, poolBNB)
+	c.Assert(err, IsNil)
+	nodeAccount := GetRandomValidatorNode(NodeActive)
+	c.Assert(s.mgr.Keeper().SetNodeAccount(s.ctx, nodeAccount), IsNil)
+	q := url.Values{}
+	q.Add(fromAssetParam, "MAYA.CACAO")
+	q.Add(toAssetParam, "BNB.BNB")
+	q.Add(amountParam, cosmos.NewUint(50000000000*common.One).String())
+	q.Add(destinationParam, string(GetRandomBNBAddress())) // required param, not actually used, spoof it
+	q.Add(affiliateParam, "hello")
+	q.Add(affiliateBpsParam, "2")
+	q.Add(refundAddressParam, string(GetRandomBaseAddress()))
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	// swapResRaw, err := queryQuoteSwap(ctx, nil, swapReq, mgr)
+	_, err = s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	c.Assert(err, IsNil)
+}
+
+func (s *QuerierSuite) TestQueryQuoteAnotherSwap(c *C) {
+	addr := GetRandomBaseAddress()
+	owner, _ := addr.AccAddress()
+	mn := NewMAYAName("xx", 50,
+		[]MAYANameAlias{
+			{
+				Chain:   common.BASEChain,
+				Address: GetRandomBaseAddress(),
+			},
+		}, common.EmptyAsset, owner, cosmos.NewUint(250),
+		[]types.MAYANameSubaffiliate{},
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	pubKey := GetRandomPubKey()
+	asgard := NewVault(s.ctx.BlockHeight(), ActiveVault, AsgardVault, pubKey, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	c.Assert(s.mgr.Keeper().SetVault(s.ctx, asgard), IsNil)
+
+	poolBNB := NewPool()
+	poolBNB.Asset = common.BNBAsset
+	poolBNB.LPUnits = cosmos.NewUint(100000 * common.One)
+	poolBNB.BalanceAsset = cosmos.NewUint(100000 * common.One)
+	poolBNB.BalanceCacao = cosmos.NewUint(10000000000 * common.One)
+	err := s.mgr.Keeper().SetPool(s.ctx, poolBNB)
+	c.Assert(err, IsNil)
+	nodeAccount := GetRandomValidatorNode(NodeActive)
+	c.Assert(s.mgr.Keeper().SetNodeAccount(s.ctx, nodeAccount), IsNil)
+	q := url.Values{}
+	q.Add(fromAssetParam, "BNB.BNB")
+	q.Add(toAssetParam, "MAYA.CACAO")
+	q.Add(toleranceBasisPointsParam, "1000")
+	q.Add(amountParam, "1_00000000")
+	q.Add(destinationParam, string(GetRandomBaseAddress()))
+	q.Add(affiliateParam, "xx")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	_, err = s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	c.Assert(err, IsNil)
+}
+
+func (s *QuerierSuite) TestQueryQuoteSwapWithMultipleAffiliates(c *C) {
+	affFeeBps := uint64(250)
+	addr := GetRandomBaseAddress()
+	owner, err := addr.AccAddress()
+	c.Assert(err, IsNil)
+	mn := NewMAYAName("xx", 50,
+		[]MAYANameAlias{
+			{
+				Chain:   common.BASEChain,
+				Address: addr,
+			},
+		}, common.EmptyAsset, owner, cosmos.NewUint(affFeeBps),
+		[]types.MAYANameSubaffiliate{},
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	pubKey := GetRandomPubKey()
+	asgard := NewVault(s.ctx.BlockHeight(), ActiveVault, AsgardVault, pubKey, common.Chains{common.ETHChain}.Strings(), []ChainContract{})
+	asgard.Coins = common.Coins{common.NewCoin(common.ETHAsset, cosmos.NewUint(10000000*common.One))}
+	c.Assert(s.mgr.Keeper().SetVault(s.ctx, asgard), IsNil)
+
+	poolETH := NewPool()
+	poolETH.Asset = common.ETHAsset
+	poolETH.LPUnits = cosmos.NewUint(10000000000000)
+	poolETH.BalanceAsset = cosmos.NewUint(1000000000)
+	poolETH.BalanceCacao = cosmos.NewUint(10000000000000)
+	err = s.mgr.Keeper().SetPool(s.ctx, poolETH)
+	c.Assert(err, IsNil)
+
+	nodeAccount := GetRandomValidatorNode(NodeActive)
+	c.Assert(s.mgr.Keeper().SetNodeAccount(s.ctx, nodeAccount), IsNil)
+
+	toAddr := GetRandomBaseAddress()
+	q := url.Values{}
+	q.Add(fromAssetParam, "ETH.ETH")
+	q.Add(toAssetParam, "MAYA.CACAO")
+	q.Add(toleranceBasisPointsParam, "1000")
+	q.Add(amountParam, "10000000")
+	q.Add(destinationParam, string(toAddr))
+	q.Add(affiliateParam, "xx")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	c.Assert(err, IsNil)
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	c.Assert(*qsr.Memo, Equals, fmt.Sprintf("=:c:%s:87750000000:xx", toAddr))
+	c.Assert(qsr.ExpectedAmountOut, Equals, "93626198660")
+	c.Assert(*qsr.RecommendedMinAmountIn, Equals, "8000000000")
+	c.Assert(*qsr.Fees.Affiliate, Equals, "2500000000") // verify
+	c.Assert(qsr.Fees.Liquidity, Equals, "932355436")
+	c.Assert(*qsr.Fees.Outbound, Equals, "2000000000")
+	// fees
+	feesLiquidity := cosmos.NewUintFromString(qsr.Fees.Liquidity)
+	feesOutbound := cosmos.NewUintFromString(*qsr.Fees.Outbound)
+	feesAffiliate := cosmos.NewUintFromString(*qsr.Fees.Affiliate)
+	expTotal := feesLiquidity.Add(feesOutbound).Add(feesAffiliate)
+	feesTotal := cosmos.NewUintFromString(qsr.Fees.Total)
+	c.Assert(feesTotal.Equal(expTotal), Equals, true)
+	c.Assert(qsr.Fees.SlippageBps, Equals, int64(96))
+	c.Assert(qsr.Fees.TotalBps, Equals, int64(537))
+	// verify that the affiliate fee is within a 1% tolerance of the expected value
+	expectedAmountOut := cosmos.NewUintFromString(qsr.ExpectedAmountOut)
+	feesAffiliateFloat := float64(feesAffiliate.BigInt().Uint64())
+	totalAmountFloat := float64(expectedAmountOut.Add(feesTotal).BigInt().Uint64())
+	comp := (totalAmountFloat * float64(affFeeBps) / 10000) / feesAffiliateFloat
+	c.Assert(comp <= 1 && comp >= 0.99, Equals, true)
 }

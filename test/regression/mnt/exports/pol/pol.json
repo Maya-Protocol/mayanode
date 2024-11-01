@@ -300,6 +300,7 @@
         "cacao_deposited": "131625024512",
         "cacao_withdrawn": "0"
       },
+      "affiliate_collectors": null,
       "bond_providers": [],
       "chain_contracts": [],
       "last_chain_heights": [],

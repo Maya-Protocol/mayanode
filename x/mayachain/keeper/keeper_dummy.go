@@ -477,7 +477,7 @@ func (k KVStoreDummy) GetOrderBookProcessor(ctx cosmos.Context) ([]bool, error) 
 	return nil, kaboom
 }
 
-func (k KVStoreDummy) GetMimir(_ cosmos.Context, key string) (int64, error) { return 0, kaboom }
+func (k KVStoreDummy) GetMimir(_ cosmos.Context, key string) (int64, error) { return -1, kaboom }
 func (k KVStoreDummy) SetMimir(_ cosmos.Context, key string, value int64)   {}
 func (k KVStoreDummy) GetNodeMimirs(ctx cosmos.Context, key string) (NodeMimirs, error) {
 	return NodeMimirs{}, kaboom
@@ -565,7 +565,22 @@ func (k KVStoreDummy) GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error
 }
 func (k KVStoreDummy) SetMAYAName(ctx cosmos.Context, name MAYAName)          {}
 func (k KVStoreDummy) GetMAYANameIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
-func (k KVStoreDummy) DeleteMAYAName(ctx cosmos.Context, _ string) error      { return kaboom }
+
+func (k KVStoreDummy) DeleteMAYAName(ctx cosmos.Context, _ string) error { return kaboom }
+
+func (k KVStoreDummy) SetAffiliateCollector(_ cosmos.Context, _ AffiliateFeeCollector) {}
+func (k KVStoreDummy) GetAffiliateCollector(_ cosmos.Context, _ cosmos.AccAddress) (AffiliateFeeCollector, error) {
+	return AffiliateFeeCollector{}, kaboom
+}
+
+func (k KVStoreDummy) GetAffiliateCollectorIterator(_ cosmos.Context) cosmos.Iterator {
+	return nil
+}
+
+func (k KVStoreDummy) GetAffiliateCollectors(_ cosmos.Context) ([]AffiliateFeeCollector, error) {
+	return nil, kaboom
+}
+
 func (k KVStoreDummy) DistributeMayaFund(ctx cosmos.Context, constAccessor constants.ConstantValues) {
 }
 

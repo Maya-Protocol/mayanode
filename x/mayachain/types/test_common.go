@@ -138,6 +138,14 @@ func GetRandomBaseAddress() common.Address {
 	return base
 }
 
+// GetRandomTHORAddress will just create a random thorchain address used for test purpose
+func GetRandomTHORAddress() common.Address {
+	name := common.RandHexString(10)
+	str, _ := common.ConvertAndEncode("thor", crypto.AddressHash([]byte(name)))
+	base, _ := common.NewAddress(str, GetCurrentVersion())
+	return base
+}
+
 // GetRandomAZTECAddress will just create a random aztec address used for test purpose
 func GetRandomAZTECAddress() common.Address {
 	name := common.RandHexString(10)

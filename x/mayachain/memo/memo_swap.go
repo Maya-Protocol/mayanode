@@ -15,28 +15,34 @@ import (
 
 type SwapMemo struct {
 	MemoBase
-	Destination          common.Address
-	SlipLimit            cosmos.Uint
-	AffiliateAddress     common.Address
-	AffiliateBasisPoints cosmos.Uint
-	DexAggregator        string
-	DexTargetAddress     string
-	DexTargetLimit       *cosmos.Uint
-	OrderType            types.OrderType
-	StreamInterval       uint64
-	StreamQuantity       uint64
+	Destination           common.Address
+	SlipLimit             cosmos.Uint
+	AffiliateAddress      common.Address // TODO: remove on hardfork
+	AffiliateBasisPoints  cosmos.Uint    // TODO: remove on hardfork
+	DexAggregator         string
+	DexTargetAddress      string
+	DexTargetLimit        *cosmos.Uint
+	OrderType             types.OrderType
+	StreamInterval        uint64
+	StreamQuantity        uint64
+	RefundAddress         common.Address
+	Affiliates            []string
+	AffiliatesBasisPoints []cosmos.Uint
 }
 
-func (m SwapMemo) GetDestination() common.Address       { return m.Destination }
-func (m SwapMemo) GetSlipLimit() cosmos.Uint            { return m.SlipLimit }
-func (m SwapMemo) GetAffiliateAddress() common.Address  { return m.AffiliateAddress }
-func (m SwapMemo) GetAffiliateBasisPoints() cosmos.Uint { return m.AffiliateBasisPoints }
-func (m SwapMemo) GetDexAggregator() string             { return m.DexAggregator }
-func (m SwapMemo) GetDexTargetAddress() string          { return m.DexTargetAddress }
-func (m SwapMemo) GetDexTargetLimit() *cosmos.Uint      { return m.DexTargetLimit }
-func (m SwapMemo) GetOrderType() types.OrderType        { return m.OrderType }
-func (m SwapMemo) GetStreamInterval() uint64            { return m.StreamInterval }
-func (m SwapMemo) GetStreamQuantity() uint64            { return m.StreamQuantity }
+func (m SwapMemo) GetDestination() common.Address          { return m.Destination }
+func (m SwapMemo) GetSlipLimit() cosmos.Uint               { return m.SlipLimit }
+func (m SwapMemo) GetAffiliateAddress() common.Address     { return m.AffiliateAddress }
+func (m SwapMemo) GetAffiliateBasisPoints() cosmos.Uint    { return m.AffiliateBasisPoints }
+func (m SwapMemo) GetDexAggregator() string                { return m.DexAggregator }
+func (m SwapMemo) GetDexTargetAddress() string             { return m.DexTargetAddress }
+func (m SwapMemo) GetDexTargetLimit() *cosmos.Uint         { return m.DexTargetLimit }
+func (m SwapMemo) GetOrderType() types.OrderType           { return m.OrderType }
+func (m SwapMemo) GetStreamQuantity() uint64               { return m.StreamQuantity }
+func (m SwapMemo) GetStreamInterval() uint64               { return m.StreamInterval }
+func (m SwapMemo) GetRefundAddress() common.Address        { return m.RefundAddress }
+func (m SwapMemo) GetAffiliates() []string                 { return m.Affiliates }
+func (m SwapMemo) GetAffiliatesBasisPoints() []cosmos.Uint { return m.AffiliatesBasisPoints }
 
 func (m SwapMemo) String() string {
 	return m.string(false)
@@ -70,16 +76,39 @@ func (m SwapMemo) string(short bool) string {
 	}
 
 	// shorten the addresses, if possible
-	destination := m.Destination.AbbreviatedString(common.LatestVersion)
-	affiliateAddress := m.AffiliateAddress.AbbreviatedString(common.LatestVersion)
+	destString := m.Destination.AbbreviatedString(common.LatestVersion)
+
+	// destination + custom refund addr
+	if !m.RefundAddress.IsEmpty() {
+		destString = destString + "/" + m.RefundAddress.AbbreviatedString(common.LatestVersion)
+	}
+
+	mns := make([]string, len(m.Affiliates))
+	affbps := make([]string, len(m.AffiliatesBasisPoints))
+	copy(mns, m.Affiliates)
+	for i, bps := range m.AffiliatesBasisPoints {
+		// shorten the addresses, if possible
+		affiliateAddress, err := common.NewAddress(mns[i], common.LatestVersion)
+		if err == nil && !affiliateAddress.IsEmpty() {
+			mns[i] = affiliateAddress.AbbreviatedString(common.LatestVersion)
+		}
+		if bps == types.EmptyBps {
+			affbps[i] = ""
+		} else {
+			affbps[i] = bps.String()
+		}
+	}
+
+	affString := strings.Join(mns, "/")
+	affBpsString := strings.Join(affbps, "/")
 
 	args := []string{
 		txType,
 		assetString,
-		destination,
+		destString,
 		slipLimit,
-		affiliateAddress,
-		m.AffiliateBasisPoints.String(),
+		affString,
+		affBpsString,
 		m.DexAggregator,
 		m.DexTargetAddress,
 	}
@@ -89,7 +118,10 @@ func (m SwapMemo) string(short bool) string {
 		last = 4
 	}
 
-	if !m.AffiliateAddress.IsEmpty() {
+	if len(m.Affiliates) > 0 {
+		last = 5
+	}
+	if len(m.AffiliatesBasisPoints) > 0 {
 		last = 6
 	}
 
@@ -105,22 +137,26 @@ func (m SwapMemo) string(short bool) string {
 	return strings.Join(args[:last], ":")
 }
 
-func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affAddr common.Address, affPts cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint, orderType types.OrderType, interval uint64, quan uint64) SwapMemo {
+func NewSwapMemo(asset common.Asset, dest common.Address, slip cosmos.Uint, affiliateAddress common.Address, affiliateBasisPoints cosmos.Uint, dexAgg, dexTargetAddress string, dexTargetLimit cosmos.Uint, orderType types.OrderType, quan, interval uint64, refundAddress common.Address, affiliates []string, affiliatesFeeBps []cosmos.Uint) SwapMemo {
 	swapMemo := SwapMemo{
-		MemoBase:             MemoBase{TxType: TxSwap, Asset: asset},
-		Destination:          dest,
-		SlipLimit:            slip,
-		AffiliateAddress:     affAddr,
-		AffiliateBasisPoints: affPts,
-		DexAggregator:        dexAgg,
-		DexTargetAddress:     dexTargetAddress,
-		OrderType:            orderType,
-		StreamInterval:       interval,
-		StreamQuantity:       quan,
+		MemoBase:              MemoBase{TxType: TxSwap, Asset: asset},
+		Destination:           dest,
+		SlipLimit:             slip,
+		AffiliateAddress:      affiliateAddress,
+		AffiliateBasisPoints:  affiliateBasisPoints,
+		DexAggregator:         dexAgg,
+		DexTargetAddress:      dexTargetAddress,
+		OrderType:             orderType,
+		StreamQuantity:        quan,
+		StreamInterval:        interval,
+		RefundAddress:         refundAddress,
+		Affiliates:            affiliates,
+		AffiliatesBasisPoints: affiliatesFeeBps,
 	}
 	if !dexTargetLimit.IsZero() {
 		swapMemo.DexTargetLimit = &dexTargetLimit
 	}
+
 	return swapMemo
 }
 
@@ -146,7 +182,7 @@ func (p *parser) ParseSwapMemoV112() (SwapMemo, error) {
 	asset := p.getAsset(1, true, common.EmptyAsset)
 
 	// DESTADDR can be empty , if it is empty , it will swap to the sender address
-	destination := p.getAddressWithKeeper(2, false, common.NoAddress, asset.Chain, p.version)
+	destination, refundAddress := p.getAddressAndRefundAddressWithKeeper(2, false, common.NoAddress, asset.Chain)
 
 	// price limit can be empty , when it is empty , there is no price protection
 	var slip cosmos.Uint
@@ -183,12 +219,24 @@ func (p *parser) ParseSwapMemoV112() (SwapMemo, error) {
 		slip = p.getUintWithScientificNotation(3, false, 0)
 	}
 
-	affAddr := p.getAddressWithKeeper(4, false, common.NoAddress, common.BASEChain, p.version)
-	affPts := p.getUintWithMaxValue(5, false, 0, constants.MaxBasisPts)
+	maxAffiliateFeeBasisPoints := cosmos.NewUint(uint64(p.getConfigInt64(constants.MaxAffiliateFeeBasisPoints)))
+	affiliates, affFeeBps, totalAffBps := p.getMultipleAffiliatesAndBps(4, false, maxAffiliateFeeBasisPoints)
+
+	maxAffiliates := p.getConfigInt64(constants.MultipleAffiliatesMaxCount)
+	if len(affiliates) > int(maxAffiliates) {
+		return SwapMemo{}, fmt.Errorf("maximum allowed affiliates is %d", maxAffiliates)
+	}
+
+	// TODO: Remove on hardfork
+	// Set a affiliate address (even though it is not used) - to pass validation
+	affAddr := common.NoAddress
+	if !totalAffBps.IsZero() && len(affiliates) > 0 {
+		affAddr = p.getAddressFromString(affiliates[0], common.BASEChain, false)
+	}
 
 	dexAgg := p.get(6)
 	dexTargetAddress := p.get(7)
 	dexTargetLimit := p.getUintWithScientificNotation(8, false, 0)
 
-	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit, order, streamInterval, streamQuantity), p.Error()
+	return NewSwapMemo(asset, destination, slip, affAddr, totalAffBps, dexAgg, dexTargetAddress, dexTargetLimit, order, streamQuantity, streamInterval, refundAddress, affiliates, affFeeBps), p.Error()
 }

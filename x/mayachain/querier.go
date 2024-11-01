@@ -222,11 +222,45 @@ func queryMAYAName(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 		return nil, ErrInternal(err, "fail to fetch MAYAName")
 	}
 
-	res, err := json.MarshalIndent(name, "", "	")
-	if err != nil {
-		return nil, ErrInternal(err, "fail to marshal response to json")
+	affRune := cosmos.ZeroUint()
+	affCol, err := mgr.Keeper().GetAffiliateCollector(ctx, name.Owner)
+	if err == nil {
+		affRune = affCol.CacaoAmount
 	}
-	return res, nil
+
+	// convert aliases to openapi types
+	aliases := []openapi.MayanameAlias{}
+	for _, alias := range name.Aliases {
+		aliases = append(aliases, openapi.MayanameAlias{
+			Chain:   wrapString(alias.Chain.String()),
+			Address: wrapString(alias.Address.String()),
+		})
+	}
+
+	// convert subaffiliates to openapi types
+	subaffiliates := []openapi.MayanameSubaffiliate{}
+	for _, subaff := range name.Subaffiliates {
+		subaffiliates = append(subaffiliates, openapi.MayanameSubaffiliate{
+			Name: wrapString(subaff.Name),
+			Bps:  wrapInt64(int64(subaff.Bps.Uint64())),
+		})
+	}
+
+	threshold := getPreferredAssetSwapThreshold(ctx, mgr, name.PreferredAsset)
+
+	resp := openapi.Mayaname{
+		Name:                             wrapString(name.Name),
+		ExpireBlockHeight:                wrapInt64(name.ExpireBlockHeight),
+		Owner:                            wrapString(name.Owner.String()),
+		PreferredAsset:                   name.PreferredAsset.String(),
+		PreferredAssetSwapThresholdCacao: wrapString(threshold.String()),
+		AffiliateCollectorCacao:          wrapString(affRune.String()),
+		Aliases:                          aliases,
+		AffiliateBps:                     wrapInt64(int64(name.AffiliateBps.Uint64())),
+		Subaffiliates:                    subaffiliates,
+	}
+
+	return jsonify(ctx, resp)
 }
 
 func queryVault(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {

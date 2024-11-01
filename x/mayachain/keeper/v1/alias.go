@@ -6,12 +6,13 @@ import (
 )
 
 const (
-	ModuleName  = types.ModuleName
-	ReserveName = types.ReserveName
-	AsgardName  = types.AsgardName
-	BondName    = types.BondName
-	StoreKey    = types.StoreKey
-	MayaFund    = types.MayaFund
+	ModuleName             = types.ModuleName
+	ReserveName            = types.ReserveName
+	AsgardName             = types.AsgardName
+	AffiliateCollectorName = types.AffiliateCollectorName
+	BondName               = types.BondName
+	StoreKey               = types.StoreKey
+	MayaFund               = types.MayaFund
 
 	// Vaults
 	AsgardVault    = types.VaultType_AsgardVault
@@ -66,6 +67,7 @@ var (
 	NewVault                   = types.NewVault
 	NewReserveContributor      = types.NewReserveContributor
 	NewMAYAName                = types.NewMAYAName
+	NewAffiliateFeeCollector   = types.NewAffiliateFeeCollector
 	GetRandomTx                = types.GetRandomTx
 	GetRandomValidatorNode     = types.GetRandomValidatorNode
 	GetRandomVaultNode         = types.GetRandomVaultNode
@@ -123,6 +125,8 @@ type (
 	ChainContract            = types.ChainContract
 	MAYAName                 = types.MAYAName
 	MAYANameAlias            = types.MAYANameAlias
+	MAYANameSubaffiliate     = types.MAYANameSubaffiliate
+	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	SolvencyVoter            = types.SolvencyVoter
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs

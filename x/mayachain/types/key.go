@@ -11,6 +11,8 @@ const (
 	AsgardName = "asgard"
 	// BondName the name of account used to store bond
 	BondName = "bond"
+	// AffiliateCollectorName the name of the account used to store cacao for affiliate fee swaps
+	AffiliateCollectorName = "affiliate_collector"
 	// MayaFund the module account name to keep the maya fund
 	MayaFund = "maya_fund"
 

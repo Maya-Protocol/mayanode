@@ -1,6 +1,6 @@
 package constants
 
-// NewConstantValue get new instance of ConstantValue106
+// NewConstantValueVCUR get new instance of ConstantValueCUR
 func NewConstantValueVCUR() *ConstantVals {
 	return &ConstantVals{
 		int64values: map[ConstantName]int64{
@@ -95,6 +95,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			MinimumPoolLiquidityFee:             0,                   // Minimum liquidity fee made by the pool,active pool fail to meet this within a PoolCycle will be demoted
 			SubsidizeReserveMultiplier:          100,                 // Multiplier for the needed reserve amount to subsidize pools
 			AllowWideBlame:                      0,                   // Allow multiple nodes to be blamed disregarding the majority that it represents
+			MaxAffiliateFeeBasisPoints:          500,                 // Maximum affiliate fee basis points for swap and add liquidity
 			TargetOutboundFeeSurplusRune:        100_000_00000000,    // Target amount of RUNE for Outbound Fee Surplus: the sum of the diff between outbound cost to user and outbound cost to network
 			MaxOutboundFeeMultiplierBasisPoints: 30_000,              // Maximum multiplier applied to base outbound fee charged to user, in basis points
 			MinOutboundFeeMultiplierBasisPoints: 15_000,              // Minimum multiplier applied to base outbound fee charged to user, in basis points
@@ -107,8 +108,9 @@ func NewConstantValueVCUR() *ConstantVals {
 			StreamingSwapMaxLengthNative:        14400 * 365,         // max number of blocks native streaming swaps can trade over
 			SaversStreamingSwapsInterval:        0,                   // For Savers deposits and withdraws, the streaming swaps interval to use for the Native <> Synth swap
 			RescheduleCoalesceBlocks:            0,                   // number of blocks to coalesce rescheduled outbounds
-			MissBlockSignSlashPoints:            1,                   // slash points for not signing a block
-			DoubleBlockSignSlashPoints:          200,                 // slash points for double signing a block (200 slash points = churn's rewards in 30min)
+			PreferredAssetOutboundFeeMultiplier: 100,                 // multiplier of the current preferred asset outbound fee, if rune balance > multiplier * outbound_fee, a preferred asset swap is triggered
+			MAYANameGracePeriodBlocks:           432000,              // Number of blocks for which to lock THORName registration to the original owner post expiration (30 days with 6 second block time)
+			MultipleAffiliatesMaxCount:          5,                   // Maximum number of peer affiliates (in memo a/b/c/d:10/15/10/20)
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

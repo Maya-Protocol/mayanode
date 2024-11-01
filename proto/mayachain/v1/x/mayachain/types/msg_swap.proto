@@ -11,7 +11,6 @@ enum OrderType {
   limit = 1;
 }
 
-
 message MsgSwap {
   common.Tx tx = 1 [(gogoproto.nullable) = false];
   common.Asset target_asset = 2 [(gogoproto.nullable) = false];

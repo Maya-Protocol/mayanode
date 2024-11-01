@@ -3,7 +3,7 @@ package mayachain
 import (
 	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
-	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
@@ -47,8 +47,15 @@ func (p *parser) ParseAddLiquidityMemo() (AddLiquidityMemo, error) {
 func (p *parser) ParseAddLiquidityMemoV112() (AddLiquidityMemo, error) {
 	asset := p.getAsset(1, true, common.EmptyAsset)
 	addr := p.getAddressWithKeeper(2, false, common.NoAddress, asset.Chain, p.version)
-	affAddr := p.getAddressWithKeeper(3, false, common.NoAddress, common.BASEChain, p.version)
-	affPts := p.getUintWithMaxValue(4, false, 0, constants.MaxBasisPts)
+	affChain := common.BASEChain
+	if asset.IsSyntheticAsset() {
+		// For a Savers add, an Affiliate MAYAName must be resolved
+		// to an address for the Layer 1 Chain of the synth to succeed.
+		affChain = asset.GetLayer1Asset().GetChain()
+	}
+	affAddr := p.getAddressWithKeeper(3, false, common.NoAddress, affChain, p.version)
+	maxAffiliateFeeBasisPoints := uint64(p.getConfigInt64(constants.MaxAffiliateFeeBasisPoints))
+	affPts := p.getUintWithMaxValue(4, false, 0, maxAffiliateFeeBasisPoints)
 
 	return NewAddLiquidityMemo(asset, addr, affAddr, affPts, 0), p.Error()
 }

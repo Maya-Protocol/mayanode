@@ -9,7 +9,9 @@ import (
 	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 type parser struct {
@@ -224,6 +226,86 @@ func (p *parser) getAddressWithKeeper(idx int, required bool, def common.Address
 	return addr
 }
 
+func (p *parser) getStringArrayBySeparator(idx int, required bool, separator string) []string {
+	p.incRequired(required)
+	value := p.get(idx)
+	if value == "" {
+		return []string{}
+	}
+	return strings.Split(value, separator)
+}
+
+func (p *parser) getUintArrayBySeparator(idx int, required bool, separator string, def, max cosmos.Uint) []cosmos.Uint {
+	p.incRequired(required)
+	value := p.get(idx)
+	if value == "" {
+		return []cosmos.Uint{}
+	}
+	strArray := strings.Split(value, separator)
+	result := make([]cosmos.Uint, 0, len(strArray))
+	for _, str := range strArray {
+		u, err := cosmos.ParseUint(str)
+		if err != nil {
+			if required {
+				p.addErr(fmt.Errorf("cannot parse '%s' as an uint: %w", str, err))
+				return []cosmos.Uint{}
+			} else if str == "" {
+				u = def
+			}
+		}
+		if !u.Equal(def) && !max.IsZero() && u.GT(max) {
+			p.addErr(fmt.Errorf("uint value %s is greater than max value %s", u, max))
+		}
+		result = append(result, u)
+	}
+	return result
+}
+
+func (p *parser) getAddressAndRefundAddressWithKeeper(idx int, required bool, def common.Address, chain common.Chain) (common.Address, common.Address) {
+	p.incRequired(required)
+
+	//nolint:ineffassign
+	destination := common.NoAddress
+	refundAddress := common.NoAddress
+	addresses := p.get(idx)
+
+	if strings.Contains(addresses, "/") {
+		parts := strings.SplitN(addresses, "/", 2)
+		if p.keeper == nil {
+			dest, err := common.NewAddress(parts[0], p.version)
+			if err != nil {
+				if required || parts[0] != "" {
+					p.addErr(fmt.Errorf("cannot parse '%s' as an Address: %w", parts[0], err))
+				}
+			}
+			destination = dest
+		} else {
+			destination = p.getAddressFromString(parts[0], chain, required)
+		}
+		if len(parts) > 1 {
+			refundAddress, _ = common.NewAddress(parts[1], p.version)
+		}
+	} else {
+		destination = p.getAddressWithKeeper(idx, false, common.NoAddress, chain, p.version)
+	}
+
+	if destination.IsEmpty() && !refundAddress.IsEmpty() {
+		p.addErr(fmt.Errorf("refund address is set but destination address is empty"))
+	}
+
+	return destination, refundAddress
+}
+
+func (p *parser) getAddressFromString(val string, chain common.Chain, required bool) common.Address {
+	addr, err := FetchAddress(p.ctx, p.keeper, val, chain)
+	if err != nil {
+		if required || val != "" {
+			p.addErr(fmt.Errorf("cannot parse '%s' as an Address: %w", val, err))
+		}
+	}
+	return addr
+}
+
 func (p *parser) getChain(idx int, required bool, def common.Chain) common.Chain {
 	p.incRequired(required)
 	value, err := common.NewChain(p.get(idx))
@@ -258,4 +340,121 @@ func (p *parser) getTxID(idx int, required bool, def common.TxID) common.TxID {
 		return def
 	}
 	return value
+}
+
+// getMultipleAffiliatesAndBps parses multiple affiliate names and their corresponding fee basis points.
+//
+// Parameters:
+// - idx (int): The index in the input where the affiliate data starts in memo.
+// - bpsRequired (bool): Indicates if BPS values for affiliates are required (must not be empty).
+// - totalBpsMax (cosmos.Uint): The maximum allowed sum of all affiliate BPS values.
+//
+// Returns:
+// - affiliatesNames ([]string): A list of affiliate names (parsed from input).
+// - affiliatesBps ([]cosmos.Uint): A list of affiliate BPS values (parsed from input).
+// - totalAffBps (cosmos.Uint): The total sum of the affiliate BPS values.
+//
+// Functionality:
+// 1. Parses affiliate names or addresses and their corresponding BPS values from input, using a separator ("/").
+// 2. Verifies that each parsed affiliate MAYAName exists or is a valid address.
+// 3. If only one BPS value is provided for multiple affiliates, applies that value to all affiliates (eg. ":a/b/c:10" - uses 10 bps for a, b and c).
+// 4. Fills missing BPS values with the default BPS from MAYANames, if allowed (bpsRequired==false) (eg. ":a/b/c::" - will use default bps' from a, b and c).
+// 5. Ensures that the number of parsed affiliate names and BPS values match.
+// 6. Optionally, validates that the total sum of BPS values does not exceed the specified `totalBpsMax`.
+//
+// Errors:
+// - If an affiliate name does not exist or is an invalid address.
+// - If there is a mismatch between the number of affiliate names and BPS values.
+// - If the total sum of BPS values exceeds `totalBpsMax`.
+
+func (p *parser) getMultipleAffiliatesAndBps(idx int, bpsRequired bool, totalBpsMax cosmos.Uint) (affiliatesNames []string, affiliatesBps []cosmos.Uint, totalAffBps cosmos.Uint) {
+	separator := "/"
+	totalAffBps = cosmos.ZeroUint()
+	// Parse multiple (sub)affiliate mayanames + fee bps
+	affiliatesNames = p.getStringArrayBySeparator(idx, false, separator)
+	affiliatesBps = p.getUintArrayBySeparator(idx+1, bpsRequired, separator, types.EmptyBps, totalBpsMax)
+
+	if p.keeper != nil {
+		// verify all mayanames and/or addresses
+		for _, name := range affiliatesNames {
+			// check if address is valid
+			_, err := FetchAddress(p.ctx, p.keeper, name, common.BASEChain)
+			if err != nil {
+				p.addErr(fmt.Errorf("invalid affiliate mayaname or address: %w", err))
+			}
+		}
+	}
+
+	// if only one aff bps defined, apply to all address affiliates
+	if len(affiliatesBps) == 1 && len(affiliatesNames) > 1 {
+		fee := affiliatesBps[0]
+		affiliatesBps = make([]cosmos.Uint, len(affiliatesNames))
+		affiliatesBps[0] = fee
+		for i := 1; i < len(affiliatesNames); i++ {
+			// bpsRequired is true when we parse subaffiliates;
+			// we need to set the first bps to all subaffiliates
+			// as we don't use the default bps in mayaname in case of subaffiliates
+			if bpsRequired || !p.keeper.MAYANameExists(p.ctx, affiliatesNames[i]) {
+				// mayaname doesn't exist it is an address, use the provided fee
+				affiliatesBps[i] = fee
+			} else {
+				// if mayaname exists, set default here, it will be populated later with bps from mayaname
+				affiliatesBps[i] = types.EmptyBps
+			}
+		}
+	}
+
+	// if no affiliates basis points provided, set all to EmptyBps, later we try to populate the affiliates bps from MAYANames
+	if len(affiliatesBps) == 0 && len(affiliatesNames) > 0 && !bpsRequired {
+		affiliatesBps = make([]cosmos.Uint, len(affiliatesNames))
+		for i := range affiliatesBps {
+			affiliatesBps[i] = types.EmptyBps
+		}
+	}
+
+	// at this point the size of names and bps should be the same
+	if len(affiliatesNames) != len(affiliatesBps) {
+		p.addErr(fmt.Errorf("affiliate mayanames and affiliate fee bps count mismatch (%d / %d)", len(affiliatesNames), len(affiliatesBps)))
+		return
+	}
+
+	// calculate the sum of all bps
+	for i := range affiliatesBps {
+		if affiliatesBps[i] == types.EmptyBps {
+			if p.keeper != nil {
+				if !p.keeper.MAYANameExists(p.ctx, affiliatesNames[i]) {
+					p.addErr(fmt.Errorf("cannot parse '%s' as a MAYAName while empty affiliate basis points provided at index %d", affiliatesNames[i], i))
+					continue
+				}
+				mn, err := p.keeper.GetMAYAName(p.ctx, affiliatesNames[i])
+				if err != nil {
+					p.addErr(fmt.Errorf("fail to get MAYAName %s", affiliatesNames[i]))
+				}
+				affiliatesBps[i] = mn.AffiliateBps
+			}
+		}
+		totalAffBps = totalAffBps.Add(affiliatesBps[i])
+	}
+
+	// check if we should verify the sum of all affiliates bps
+	if !totalBpsMax.IsZero() && totalAffBps.GT(totalBpsMax) {
+		p.addErr(fmt.Errorf("total affiliate fee basis points must not exceed %s (totalBps: %s)", totalBpsMax, totalAffBps))
+	}
+	return
+}
+
+// TODO: remove when we have keeper constants
+func (p *parser) getConfigInt64(key constants.ConstantName) int64 {
+	val := int64(-1)
+	var err error
+	if p.keeper != nil {
+		val, err = p.keeper.GetMimir(p.ctx, key.String())
+		if err != nil {
+			p.ctx.Logger().Error("fail to fetch mimir value", "key", key.String(), "error", err)
+		}
+	}
+	if val < 0 || err != nil {
+		val = constants.GetConstantValues(p.version).GetInt64Value(key)
+	}
+	return val
 }

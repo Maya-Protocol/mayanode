@@ -3,6 +3,7 @@ package mayachain
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/blang/semver"
 
@@ -44,6 +45,8 @@ func (h SwapHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return h.validateV112(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.validateV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -57,14 +60,20 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	}
 }
 
-func (h SwapHandler) validateV110(ctx cosmos.Context, msg MsgSwap) error {
-	if err := msg.ValidateBasicV63(h.mgr.GetVersion()); err != nil {
+func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
+	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
 	}
 
 	target := msg.TargetAsset
 	if isTradingHalt(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
+	}
+
+	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
+	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
+	if !msg.AffiliateBasisPoints.Equal(EmptyBps) && msg.AffiliateBasisPoints.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
+		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 	}
 
 	// For external-origin (here valid) memos, do not allow a network module as the final destination.
@@ -254,6 +263,8 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSwap", "request tx hash", msg.Tx.ID, "source asset", msg.Tx.Coins[0].Asset, "target asset", msg.TargetAsset, "signer", msg.Signer.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return h.handleV112(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -265,11 +276,13 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	}
 }
 
-func (h SwapHandler) handleV110(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
 	// before ARB
 	destinationChain := msg.TargetAsset.GetChain()
 	// test that the network we are running matches the destination network
+	// Don't change msg.Destination here; this line was introduced to avoid people from swapping mainnet asset,
+	// but using mocknet address.
 	ctx.Logger().Info("destination chain", "destinationChain", destinationChain)
 	ctx.Logger().Info("current chain network", "currentChainNetwork", common.CurrentChainNetwork)
 	ctx.Logger().Info("msg destination network", "msgDestinationNetwork", msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain))
@@ -355,6 +368,33 @@ func (h SwapHandler) handleV110(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		return nil, swapErr
 	}
 
+	// Check if swap is to AffiliateCollector Module, if so, add the accrued RUNE for the affiliate
+	affColAddress, err := h.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	if err != nil {
+		ctx.Logger().Error("failed to retrieve AffiliateCollector module address", "error", err)
+	}
+
+	if msg.Destination.Equals(affColAddress) {
+		// Add accrued CACAO for this affiliate
+		owner, err2 := msg.AffiliateAddress.AccAddress()
+		if err2 != nil {
+			ctx.Logger().Error("failed to retrieve AccAddress for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
+			return &cosmos.Result{}, err2
+		}
+		affCol, err2 := h.mgr.Keeper().GetAffiliateCollector(ctx, owner)
+		if err2 != nil {
+			ctx.Logger().Error("failed to retrieve AffiliateCollector for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
+			return &cosmos.Result{}, err2
+		}
+		// The TargetAsset has already been established to be CACAO.
+		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		addCacaoAmt := common.SafeSub(emit, transactionFee)
+		affCol.CacaoAmount = affCol.CacaoAmount.Add(addCacaoAmt)
+		h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+
+		return &cosmos.Result{}, nil
+	}
+
 	// Check if swap to a synth would cause synth supply to exceed MaxSynthPerPoolDepth cap
 	if msg.TargetAsset.IsSyntheticAsset() && !msg.IsStreaming() {
 		err = isSynthMintPaused(ctx, h.mgr, msg.TargetAsset, emit)
@@ -377,8 +417,21 @@ func (h SwapHandler) handleV110(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		emit = swp.Out
 	}
 
-	mem, err := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
-	if err != nil {
+	// This is a preferred asset swap, so subtract the affiliate's CACAO from the
+	// AffiliateCollector module, and send CACAO from the module to Asgard. Then return
+	// early since there is no need to call any downstream handlers.
+	if strings.HasPrefix(msg.Tx.Memo, "MAYA-PREFERRED-ASSET") && msg.Tx.FromAddress.Equals(affColAddress) {
+		err = h.processPreferredAssetSwap(ctx, msg)
+		// Failed to update the AffiliateCollector / return err to revert preferred asset swap
+		if err != nil {
+			ctx.Logger().Error("failed to update affiliate collector", "error", err)
+			return &cosmos.Result{}, err
+		}
+		return &cosmos.Result{}, nil
+	}
+
+	mem, parseMemoErr := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
+	if parseMemoErr != nil {
 		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", err)
 		return nil, err
 	}
@@ -403,6 +456,38 @@ func (h SwapHandler) handleV110(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 	}
 
 	return &cosmos.Result{}, nil
+}
+
+// processPreferredAssetSwap - after a preferred asset swap, deduct the input CACAO
+// amount from AffiliateCollector module accounting and send appropriate amount of CACAO
+// from AffiliateCollector module to Asgard
+func (h SwapHandler) processPreferredAssetSwap(ctx cosmos.Context, msg MsgSwap) error {
+	if msg.Tx.Coins.IsEmpty() || !msg.Tx.Coins[0].Asset.IsNativeBase() {
+		return fmt.Errorf("native CACAO not in coins: %s", msg.Tx.Coins)
+	}
+	// For preferred asset swaps, the signer of the Msg is the MAYAName owner
+	affCol, err := h.mgr.Keeper().GetAffiliateCollector(ctx, msg.Signer)
+	if err != nil {
+		return err
+	}
+
+	cacaoCoin := msg.Tx.Coins[0]
+	cacaoAmt := cacaoCoin.Amount
+
+	if affCol.CacaoAmount.LT(cacaoAmt) {
+		return fmt.Errorf("not enough affiliate collector balance for preferred asset swap, balance: %s, needed: %s", affCol.CacaoAmount.String(), cacaoAmt.String())
+	}
+
+	// 1. Send CACAO from the AffiliateCollector Module to Asgard for the swap
+	err = h.mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(cacaoCoin))
+	if err != nil {
+		return err
+	}
+	// 2. Subtract input CACAO amt from AffiliateCollector accounting
+	affCol.CacaoAmount = affCol.CacaoAmount.Sub(cacaoAmt)
+	h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+
+	return nil
 }
 
 // get the total bond of the bottom 2/3rds active validators

@@ -1493,3 +1493,58 @@ func (s *HelperSuite) TestIsLiquidityAuction(c *C) {
 	ctx = ctx.WithBlockHeight(51)
 	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, false)
 }
+
+func (s *HelperSuite) TestAffilateShareCalculating(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	// happy path
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("subaffOfAff1", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), nil))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("aff1", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), []types.MAYANameSubaffiliate{
+		{Name: "subaffOfAff1", Bps: cosmos.NewUint(4000)},
+	}))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("aff2", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), nil))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("main", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), []types.MAYANameSubaffiliate{
+		{Name: "aff1", Bps: cosmos.NewUint(3000)},
+		{Name: "aff2", Bps: cosmos.NewUint(2000)},
+	}))
+	main, err := mgr.Keeper().GetMAYAName(ctx, "main")
+	c.Assert(err, IsNil)
+	shares := calculateNestedAffiliateShares(ctx, mgr, main, cosmos.NewUint(100))
+	c.Assert(shares, HasLen, 4)
+	// 40% of 30% (of aff1) goes to subaffOfAff1 (=12%)
+	c.Assert(shares[0].mayaname.Name, Equals, "subaffOfAff1")
+	c.Assert(shares[0].amount.Uint64(), Equals, uint64(12))
+	// remaining 60% of 30% goes to aff1 (=18%)
+	c.Assert(shares[1].mayaname.Name, Equals, "aff1")
+	c.Assert(shares[1].amount.Uint64(), Equals, uint64(18))
+	// 20% goes to aff2
+	c.Assert(shares[2].mayaname.Name, Equals, "aff2")
+	c.Assert(shares[2].amount.Uint64(), Equals, uint64(20))
+	// remaining 50% to main
+	c.Assert(shares[3].mayaname.Name, Equals, "main")
+	c.Assert(shares[3].amount.Uint64(), Equals, uint64(50))
+
+	// sub affiliates together are greater than 100%, ignore the second sub affiliate
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("aff1", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), nil))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("aff2", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), nil))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("aff3", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), nil))
+	mgr.Keeper().SetMAYAName(ctx, NewMAYAName("main", 50, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), []types.MAYANameSubaffiliate{
+		{Name: "aff1", Bps: cosmos.NewUint(3000)},
+		{Name: "aff2", Bps: cosmos.NewUint(2000)},
+		{Name: "aff3", Bps: cosmos.NewUint(9000)},
+	}))
+	main, err = mgr.Keeper().GetMAYAName(ctx, "main")
+	c.Assert(err, IsNil)
+	c.Assert(err, IsNil)
+	shares = calculateNestedAffiliateShares(ctx, mgr, main, cosmos.NewUint(100))
+	c.Assert(shares, HasLen, 3)
+	// 30% goes to aff2
+	c.Assert(shares[0].mayaname.Name, Equals, "aff1")
+	c.Assert(shares[0].amount.Uint64(), Equals, uint64(30))
+	// 20% goes to aff2
+	c.Assert(shares[1].mayaname.Name, Equals, "aff2")
+	c.Assert(shares[1].amount.Uint64(), Equals, uint64(20))
+	// remaining 50% to main
+	c.Assert(shares[2].mayaname.Name, Equals, "main")
+	c.Assert(shares[2].amount.Uint64(), Equals, uint64(50))
+}

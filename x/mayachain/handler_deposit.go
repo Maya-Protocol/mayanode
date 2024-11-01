@@ -272,38 +272,14 @@ func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 
 func (h DepositHandler) addSwap(ctx cosmos.Context, msg MsgSwap) {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.65.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		h.addSwapV112(ctx, msg)
+	case version.GTE(semver.MustParse("0.65.0")):
 		h.addSwapV65(ctx, msg)
 	}
 }
 
-func (h DepositHandler) addSwapV65(ctx cosmos.Context, msg MsgSwap) {
-	amt := cosmos.ZeroUint()
-	swapSourceAsset := msg.Tx.Coins[0].Asset
-	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
-		amt = common.GetSafeShare(
-			msg.AffiliateBasisPoints,
-			cosmos.NewUint(10000),
-			msg.Tx.Coins[0].Amount,
-		)
-		msg.Tx.Coins[0].Amount = common.SafeSub(msg.Tx.Coins[0].Amount, amt)
-	}
-
-	if err := h.mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
-		ctx.Logger().Error("fail to add swap to queue", "error", err)
-	}
-
-	if !amt.IsZero() {
-		toAddress, err := msg.AffiliateAddress.AccAddress()
-		if err != nil {
-			ctx.Logger().Error("fail to convert address into AccAddress", "msg", msg.AffiliateAddress, "error", err)
-			return
-		}
-		// since native transaction fee has been charged to inbound from address, thus for affiliated fee , the network doesn't need to charge it again
-		coin := common.NewCoin(swapSourceAsset, amt)
-		sdkErr := h.mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, toAddress, common.NewCoins(coin))
-		if sdkErr != nil {
-			ctx.Logger().Error("fail to send native asset to affiliate", "msg", msg.AffiliateAddress, "error", err, "asset", swapSourceAsset)
-		}
-	}
+func (h DepositHandler) addSwapV112(ctx cosmos.Context, msg MsgSwap) {
+	addSwapDirect(ctx, h.mgr, msg)
 }

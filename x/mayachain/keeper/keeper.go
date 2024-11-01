@@ -327,11 +327,15 @@ type KeeperSolvencyVoter interface {
 
 // NewKeeper creates new instances of the thorchain Keeper
 type KeeperMAYAName interface {
-	MAYANameExists(ctx cosmos.Context, _ string) bool
-	GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error)
+	MAYANameExists(ctx cosmos.Context, name string) bool
+	GetMAYAName(ctx cosmos.Context, name string) (MAYAName, error)
 	SetMAYAName(ctx cosmos.Context, name MAYAName)
 	GetMAYANameIterator(ctx cosmos.Context) cosmos.Iterator
-	DeleteMAYAName(ctx cosmos.Context, _ string) error
+	DeleteMAYAName(ctx cosmos.Context, name string) error
+	SetAffiliateCollector(ctx_ cosmos.Context, affCol AffiliateFeeCollector)
+	GetAffiliateCollector(ctx cosmos.Context, accAddress cosmos.AccAddress) (AffiliateFeeCollector, error)
+	GetAffiliateCollectorIterator(ctx cosmos.Context) cosmos.Iterator
+	GetAffiliateCollectors(ctx cosmos.Context) ([]AffiliateFeeCollector, error)
 }
 
 // NewKVStore creates new instances of the thorchain Keeper

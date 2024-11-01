@@ -71,5 +71,6 @@ type (
 	ChainContract            = types.ChainContract
 	SolvencyVoter            = types.SolvencyVoter
 	MAYAName                 = types.MAYAName
+	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 )

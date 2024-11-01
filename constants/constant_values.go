@@ -117,6 +117,7 @@ const (
 	FullImpLossProtectionBlocksTimes4
 	ZeroImpLossProtectionBlocks
 	AllowWideBlame
+	MaxAffiliateFeeBasisPoints
 	TargetOutboundFeeSurplusRune
 	MaxOutboundFeeMultiplierBasisPoints
 	MinOutboundFeeMultiplierBasisPoints
@@ -129,6 +130,9 @@ const (
 	SaversStreamingSwapsInterval
 	KeygenRetryInterval
 	RescheduleCoalesceBlocks
+	PreferredAssetOutboundFeeMultiplier
+	MAYANameGracePeriodBlocks
+	MultipleAffiliatesMaxCount
 )
 
 var nameToString = map[ConstantName]string{
@@ -239,6 +243,7 @@ var nameToString = map[ConstantName]string{
 	FullImpLossProtectionBlocksTimes4:   "FullImpLossProtectionBlocksTimes4",
 	ZeroImpLossProtectionBlocks:         "ZeroImpLossProtectionBlocks",
 	AllowWideBlame:                      "AllowWideBlame",
+	MaxAffiliateFeeBasisPoints:          "MaxAffiliateFeeBasisPoints",
 	TargetOutboundFeeSurplusRune:        "TargetOutboundFeeSurplusRune",
 	MaxOutboundFeeMultiplierBasisPoints: "MaxOutboundFeeMultiplierBasisPoints",
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
@@ -251,6 +256,9 @@ var nameToString = map[ConstantName]string{
 	SaversStreamingSwapsInterval:        "SaversStreamingSwapsInterval",
 	KeygenRetryInterval:                 "KeygenRetryInterval",
 	RescheduleCoalesceBlocks:            "RescheduleCoalesceBlocks",
+	PreferredAssetOutboundFeeMultiplier: "PreferredAssetOutboundFeeMultiplier",
+	MAYANameGracePeriodBlocks:           "MAYANameGracePeriodBlocks",
+	MultipleAffiliatesMaxCount:          "MultipleAffiliatesMaxCount",
 }
 
 // String implement fmt.stringer

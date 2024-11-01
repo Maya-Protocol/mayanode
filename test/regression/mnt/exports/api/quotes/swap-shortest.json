@@ -21,8 +21,11 @@
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
           "account_number": "5",
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-          "pub_key": null,
-          "sequence": "0"
+          "pub_key": {
+            "@type": "/cosmos.crypto.secp256k1.PubKey",
+            "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
+          },
+          "sequence": "1"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -273,6 +276,7 @@
         "cacao_deposited": "0",
         "cacao_withdrawn": "0"
       },
+      "affiliate_collectors": null,
       "bond_providers": [
         {
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
@@ -346,7 +350,7 @@
         {
           "asset": "XRD.XRD",
           "asset_address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
-          "asset_deposit_value": "10000000000000",
+          "asset_deposit_value": "1000000000000",
           "bonded_nodes": [
             {
               "node_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
@@ -364,6 +368,7 @@
       ],
       "mayanames": [
         {
+          "affiliate_bps": "0",
           "aliases": [
             {
               "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
@@ -371,12 +376,18 @@
             }
           ],
           "expire_block_height": "15256002",
-          "name": "x",
+          "name": "f",
           "owner": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
-          "preferred_asset": "."
+          "preferred_asset": ".",
+          "subaffiliates": null
         }
       ],
-      "mimirs": [],
+      "mimirs": [
+        {
+          "key": "OUTBOUNDTRANSACTIONFEE",
+          "value": "20000000"
+        }
+      ],
       "msg_swaps": [],
       "network": {
         "LPIncomeSplit": "8095",
@@ -445,9 +456,8 @@
         {
           "LP_units": "100000000000",
           "asset": "XRD.XRD",
-          "balance_asset": "10000000000000",
+          "balance_asset": "1000000000000",
           "balance_cacao": "100000000000",
-          "decimals": "6",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -466,7 +476,6 @@
             "BNB",
             "ETH",
             "DASH",
-            "TERRA",
             "ARB",
             "GAIA",
             "XRD"
@@ -483,7 +492,7 @@
               "decimals": "8"
             },
             {
-              "amount": "10000000000000",
+              "amount": "1000000000000",
               "asset": "XRD.XRD",
               "decimals": "8"
             }

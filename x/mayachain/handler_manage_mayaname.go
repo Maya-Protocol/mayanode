@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 var IsValidMAYANameV1 = regexp.MustCompile(`^[a-zA-Z0-9+_-]+$`).MatchString
@@ -43,7 +45,10 @@ func (h ManageMAYANameHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Re
 
 func (h ManageMAYANameHandler) validate(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return h.validateV112(ctx, msg)
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.validateV1(ctx, msg)
 	}
 	return errBadVersion
@@ -60,39 +65,130 @@ func (h ManageMAYANameHandler) validateNameV1(n string) error {
 	return nil
 }
 
-func (h ManageMAYANameHandler) validateV1(ctx cosmos.Context, msg MsgManageMAYAName) error {
-	if err := msg.ValidateBasic(); err != nil {
-		return err
+func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAYAName) error {
+	if msg.Signer.Empty() {
+		return cosmos.ErrInvalidAddress(msg.Signer.String())
 	}
-
+	if !msg.Coin.Asset.IsNativeBase() {
+		return cosmos.ErrUnknownRequest("coin must be native rune")
+	}
 	exists := h.mgr.Keeper().MAYANameExists(ctx, msg.Name)
-
+	var mn types.MAYAName
+	var err error
 	if !exists {
+		// mayaname doesn't exist that means the original syntax checking is used
+		if msg.Chain.IsEmpty() {
+			return cosmos.ErrUnknownRequest("chain can't be empty")
+		}
+		if msg.Address.IsEmpty() {
+			return cosmos.ErrUnknownRequest("address can't be empty")
+		}
+		if !msg.Address.IsChain(msg.Chain, semver.Version{}) {
+			return cosmos.ErrUnknownRequest("address and chain must match")
+		}
 		// mayaname doesn't appear to exist, let's validate the name
-		if err := h.validateNameV1(msg.Name); err != nil {
+		if err = h.validateNameV1(msg.Name); err != nil {
 			return err
 		}
 		registrationFee := h.mgr.GetConstants().GetInt64Value(constants.TNSRegisterFee)
-		if msg.Coin.Amount.LTE(cosmos.NewUint(uint64(registrationFee))) {
-			return fmt.Errorf("not enough funds")
+		if msg.Coin.Amount.LTE(cosmos.SafeUintFromInt64(registrationFee)) {
+			return fmt.Errorf("not enough funds, needed registration fee %d, got %d", registrationFee, msg.Coin.Amount.Uint64())
 		}
 	} else {
-		name, err := h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
+		if !msg.Chain.IsEmpty() || !msg.Address.IsEmpty() {
+			// mayaname exists, chain and address is optional
+			// but if one is provided, the other must be provided as well
+			if msg.Chain.IsEmpty() {
+				return cosmos.ErrUnknownRequest("chain can't be empty")
+			}
+			if !msg.Address.IsChain(msg.Chain, semver.Version{}) {
+				return cosmos.ErrUnknownRequest("address and chain must match")
+			}
+			if msg.Address.IsEmpty() {
+				return cosmos.ErrUnknownRequest("address can't be empty")
+			}
+		}
+		mn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
 		if err != nil {
 			return err
 		}
-
-		// if this mayaname is already owned, check signer has ownership. If
-		// expiration is past, allow different user to take ownership
-		if !name.Owner.Equals(msg.Signer) && ctx.BlockHeight() <= name.ExpireBlockHeight {
-			ctx.Logger().Error("no authorization", "owner", name.Owner)
-			return fmt.Errorf("no authorization: owned by %s", name.Owner)
+		// If this mayaname is already owned, check signer has ownership.
+		if !mn.Owner.Equals(msg.Signer) {
+			return fmt.Errorf("no authorization: owned by %s", mn.Owner)
 		}
-
-		// ensure user isn't inflating their expire block height artificaially
-		if name.ExpireBlockHeight < msg.ExpireBlockHeight {
+		// explicit height in the memo can only reduce expiration
+		if mn.ExpireBlockHeight < msg.ExpireBlockHeight {
 			return errors.New("cannot artificially inflate expire block height")
 		}
+	}
+
+	// validate preferred asset pool exists and is active
+	if !msg.PreferredAsset.IsEmpty() && !msg.PreferredAsset.IsNative() {
+		// alias must exist for preferred asset or must be set with this msg
+		if mn.GetAlias(msg.PreferredAsset.GetChain()).IsEmpty() && !msg.Chain.Equals(msg.PreferredAsset.GetChain()) {
+			return fmt.Errorf("alias for preferred asset %s not set", msg.PreferredAsset)
+		}
+		if !h.mgr.Keeper().PoolExist(ctx, msg.PreferredAsset) {
+			return fmt.Errorf("pool %s does not exist", msg.PreferredAsset)
+		}
+		pool, err2 := h.mgr.Keeper().GetPool(ctx, msg.PreferredAsset)
+		if err2 != nil {
+			return err2
+		}
+		if pool.Status != PoolAvailable {
+			return fmt.Errorf("pool %s is not available", msg.PreferredAsset)
+		}
+	}
+
+	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
+	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
+	if !msg.AffiliateBps.Equal(EmptyBps) && msg.AffiliateBps.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
+		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
+	}
+
+	// MAYANAme must not begin with TIER due to possible conflict with tiers in AddLiquidity memo in liquidity auctions
+	if len(msg.Name) >= 4 && msg.Name[:4] == "TIER" {
+		return errors.New("invalid MAYAName")
+	}
+
+	// verify subaffiliate and bps counts
+	if len(msg.SubaffiliateName) != len(msg.SubaffiliateBps) && len(msg.SubaffiliateBps) != 1 {
+		return fmt.Errorf("subaffiliate mayanames and subaffiliate fee bps count mismatch (%d / %d)", len(msg.SubaffiliateName), len(msg.SubaffiliateBps))
+	}
+
+	// verify new subaffiliate names
+	subaffiliateNameExists := make(map[string]bool)
+	for _, subaffiliateName := range msg.SubaffiliateName {
+		// subaffiliate name must be different than the main mayaname
+		if subaffiliateName == msg.Name {
+			return errors.New("subaffiliate MAYAName must be different than the main affiliate")
+		}
+		// subaffiliate mayaname must exist or it must be a valid maya address
+		_, err = FetchAddress(ctx, h.mgr.Keeper(), subaffiliateName, common.BASEChain)
+		if err != nil {
+			return fmt.Errorf("invalid affiliate mayaname or address: %w", err)
+		}
+		subaffiliateNameExists[subaffiliateName] = true
+	}
+
+	// first, calculate the sum of the existing sub-affiliates, excluding those whose names are in the set of new sub-affiliates
+	sum := cosmos.ZeroUint()
+	if exists {
+		for _, sub := range mn.Subaffiliates {
+			if !subaffiliateNameExists[sub.Name] {
+				sum = sum.Add(sub.Bps)
+			}
+		}
+	}
+
+	// now add the new sub-affiliates bps'
+	for _, subaffiliateBps := range msg.SubaffiliateBps {
+		sum = sum.Add(subaffiliateBps)
+	}
+
+	// verify whether sum of all subaffiliate bps don't exceed 100%
+	if sum.GT(cosmos.NewUint(constants.MaxBasisPts)) {
+		return fmt.Errorf("the total basis points for subaffiliates must not exceed %d", constants.MaxBasisPts)
 	}
 
 	return nil
@@ -101,14 +197,17 @@ func (h ManageMAYANameHandler) validateV1(ctx cosmos.Context, msg MsgManageMAYAN
 // handle process MsgManageMAYAName
 func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return h.handleV112(ctx, msg)
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.handleV1(ctx, msg)
 	}
 	return nil, errBadVersion
 }
 
 // handle process MsgManageMAYAName
-func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
+func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	var err error
 
 	enable, _ := h.mgr.Keeper().GetMimir(ctx, "MAYANames")
@@ -116,10 +215,10 @@ func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYANam
 		return nil, fmt.Errorf("MAYANames are currently disabled")
 	}
 
-	tn := MAYAName{Name: msg.Name, Owner: msg.Signer, PreferredAsset: common.EmptyAsset}
+	mn := MAYAName{Name: msg.Name, Owner: msg.Signer, PreferredAsset: common.EmptyAsset}
 	exists := h.mgr.Keeper().MAYANameExists(ctx, msg.Name)
 	if exists {
-		tn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
+		mn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
 		if err != nil {
 			return nil, err
 		}
@@ -146,33 +245,72 @@ func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYANam
 		feePerBlock := fetchConfigInt64(ctx, h.mgr, constants.TNSFeePerBlock)
 		fundPaid = msg.Coin.Amount
 		addBlocks += (int64(msg.Coin.Amount.Uint64()) / feePerBlock)
-		if tn.ExpireBlockHeight < ctx.BlockHeight() {
-			tn.ExpireBlockHeight = ctx.BlockHeight() + addBlocks
+		if mn.ExpireBlockHeight < ctx.BlockHeight() {
+			mn.ExpireBlockHeight = ctx.BlockHeight() + addBlocks
 		} else {
-			tn.ExpireBlockHeight += addBlocks
+			mn.ExpireBlockHeight += addBlocks
 		}
 	}
 
 	// check if we need to reduce the expire time, upon user request
-	if msg.ExpireBlockHeight > 0 && msg.ExpireBlockHeight < tn.ExpireBlockHeight {
-		tn.ExpireBlockHeight = msg.ExpireBlockHeight
+	if msg.ExpireBlockHeight > 0 && msg.ExpireBlockHeight < mn.ExpireBlockHeight {
+		mn.ExpireBlockHeight = msg.ExpireBlockHeight
 	}
 
 	// check if we need to update the preferred asset
-	if !tn.PreferredAsset.Equals(msg.PreferredAsset) && !msg.PreferredAsset.IsEmpty() {
-		tn.PreferredAsset = msg.PreferredAsset
+	if !mn.PreferredAsset.Equals(msg.PreferredAsset) && !msg.PreferredAsset.IsEmpty() {
+		// if preferred asset is native asset then clear the preferred asset (fees will be sent directly to native alias)
+		if msg.PreferredAsset.IsNative() {
+			mn.PreferredAsset = common.EmptyAsset
+		} else {
+			mn.PreferredAsset = msg.PreferredAsset
+		}
 	}
 
-	tn.SetAlias(msg.Chain, msg.Address) // update address
-	if !msg.Owner.Empty() {
-		tn.Owner = msg.Owner // update owner
+	// update address if provided
+	if !msg.Chain.IsEmpty() {
+		mn.SetAlias(msg.Chain, msg.Address)
 	}
-	h.mgr.Keeper().SetMAYAName(ctx, tn)
 
-	evt := NewEventMAYAName(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner)
+	// Update owner if it has changed
+	// Also, if owner has changed, null out the PreferredAsset/Aliases so the new owner is forced to reset it.
+	if !msg.Owner.Empty() && !bytes.Equal(msg.Owner, mn.Owner) {
+		mn.Owner = msg.Owner
+		mn.PreferredAsset = common.EmptyAsset
+		mn.Aliases = []types.MAYANameAlias{}
+	}
+
+	// check if we need to change the default affiliate fee bps
+	if !msg.AffiliateBps.Equal(EmptyBps) && mn.AffiliateBps != msg.AffiliateBps {
+		mn.AffiliateBps = msg.AffiliateBps
+	}
+
+	// set the subaffiliates & subaffiliates' fees
+	if len(msg.SubaffiliateName) != 0 {
+		err = h.manageSubAffiliates(ctx, msg, mn, registrationFeePaid, fundPaid)
+		return &cosmos.Result{}, err
+	}
+
+	h.mgr.Keeper().SetMAYAName(ctx, mn)
+	evt := NewEventMAYAName(mn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, mn.ExpireBlockHeight, mn.Owner, msg.AffiliateBps.BigInt().Int64(), msg.SubaffiliateName, msg.SubaffiliateBps)
 	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}
-
 	return &cosmos.Result{}, nil
+}
+
+func (h ManageMAYANameHandler) manageSubAffiliates(ctx cosmos.Context, msg MsgManageMAYAName, mn types.MAYAName, registrationFeePaid, fundPaid cosmos.Uint) error {
+	for index, subaffiliateName := range msg.SubaffiliateName {
+		if !msg.SubaffiliateBps[index].IsZero() {
+			// set the subaffiliate fee bps for subaffiliate mayaname
+			if err := mn.SetSubaffiliate(subaffiliateName, msg.SubaffiliateBps[index]); err != nil {
+				return err
+			}
+		} else {
+			// SubaffiliateBps == 0 or subaffiliate doesn't exist that means remove the subaffiliate
+			mn.RemoveSubaffiliate(subaffiliateName)
+		}
+		h.mgr.Keeper().SetMAYAName(ctx, mn)
+	}
+	return nil
 }

@@ -279,35 +279,35 @@ func StreamingSwapsInvariant(k KVStore) common.Invariant {
 
 // AffilliateCollectorInvariant the affiliate_collector module backs accrued affiliate
 // rewards
-// func AffilliateCollectorInvariant(k KVStore) common.Invariant {
-// 	return func(ctx cosmos.Context) (msg []string, broken bool) {
-// 		affColModuleRune := k.GetBalanceOfModule(ctx, AffiliateCollectorName, common.RuneAsset().Native())
-// 		affCols, err := k.GetAffiliateCollectors(ctx)
-// 		if err != nil {
-// 			if affColModuleRune.IsZero() {
-// 				return nil, false
-// 			}
-// 			msg = append(msg, err.Error())
-// 			return msg, true
-// 		}
-//
-// 		totalAffRune := cosmos.ZeroUint()
-// 		for _, ac := range affCols {
-// 			totalAffRune = totalAffRune.Add(ac.RuneAmount)
-// 		}
-//
-// 		if totalAffRune.GT(affColModuleRune) {
-// 			broken = true
-// 			diff := totalAffRune.Sub(affColModuleRune)
-// 			coin, _ := common.NewCoin(common.RuneAsset(), diff).Native()
-// 			msg = append(msg, fmt.Sprintf("insolvent: %s", coin))
-// 		} else if totalAffRune.LT(affColModuleRune) {
-// 			broken = true
-// 			diff := affColModuleRune.Sub(totalAffRune)
-// 			coin, _ := common.NewCoin(common.RuneAsset(), diff).Native()
-// 			msg = append(msg, fmt.Sprintf("oversolvent: %s", coin))
-// 		}
-//
-// 		return msg, broken
-// 	}
-// }
+func AffilliateCollectorInvariant(k KVStore) common.Invariant {
+	return func(ctx cosmos.Context) (msg []string, broken bool) {
+		affColModuleCacao := k.GetBalanceOfModule(ctx, AffiliateCollectorName, common.BaseAsset().Native())
+		affCols, err := k.GetAffiliateCollectors(ctx)
+		if err != nil {
+			if affColModuleCacao.IsZero() {
+				return nil, false
+			}
+			msg = append(msg, err.Error())
+			return msg, true
+		}
+
+		totalAffCacao := cosmos.ZeroUint()
+		for _, ac := range affCols {
+			totalAffCacao = totalAffCacao.Add(ac.CacaoAmount)
+		}
+
+		if totalAffCacao.GT(affColModuleCacao) {
+			broken = true
+			diff := totalAffCacao.Sub(affColModuleCacao)
+			coin, _ := common.NewCoin(common.BaseAsset(), diff).Native()
+			msg = append(msg, fmt.Sprintf("insolvent: %s", coin))
+		} else if totalAffCacao.LT(affColModuleCacao) {
+			broken = true
+			diff := affColModuleCacao.Sub(totalAffCacao)
+			coin, _ := common.NewCoin(common.BaseAsset(), diff).Native()
+			msg = append(msg, fmt.Sprintf("oversolvent: %s", coin))
+		}
+
+		return msg, broken
+	}
+}

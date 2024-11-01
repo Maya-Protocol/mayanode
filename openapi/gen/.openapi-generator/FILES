@@ -57,6 +57,7 @@ docs/LiquidityProvidersApi.md
 docs/Mayaname.md
 docs/Mayaname1.md
 docs/MayanameAlias.md
+docs/MayanameSubaffiliate.md
 docs/MayanamesApi.md
 docs/MetricsResponse.md
 docs/MimirApi.md
@@ -150,6 +151,7 @@ model_lp_bonded_node.go
 model_mayaname.go
 model_mayaname_1.go
 model_mayaname_alias.go
+model_mayaname_subaffiliate.go
 model_metrics_response.go
 model_mimir_nodes_response.go
 model_mimir_vote.go

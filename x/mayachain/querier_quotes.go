@@ -40,10 +40,12 @@ const (
 	toleranceBasisPointsParam = "tolerance_bps"
 	affiliateParam            = "affiliate"
 	affiliateBpsParam         = "affiliate_bps"
-	minOutParam               = "min_out"
-	intervalParam             = "streaming_interval"
-	quantityParam             = "streaming_quantity"
-	// refundAddressParam = "refund_address"
+	// affiliateParams            = "affiliates"
+	// affiliateBpsParam         = "affiliate_bps"
+	minOutParam        = "min_out"
+	intervalParam      = "streaming_interval"
+	quantityParam      = "streaming_quantity"
+	refundAddressParam = "refund_address"
 
 	quoteWarning    = "Do not cache this response. Do not send funds after the expiry."
 	quoteExpiration = 15 * time.Minute
@@ -101,32 +103,163 @@ func quoteParseAddress(ctx cosmos.Context, mgr *Mgrs, addrString string, chain c
 	return common.NoAddress, fmt.Errorf("no mayaname alias for chain %s", chain)
 }
 
-func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amount sdk.Uint) (affiliate common.Address, memo string, bps, newAmount, affiliateAmt sdk.Uint, err error) {
+func quoteParseAddressWithBps(ctx cosmos.Context, mgr *Mgrs, addrString string, chain common.Chain) (common.Address, cosmos.Uint, error) {
+	bps := types.EmptyBps
+	if addrString == "" {
+		return common.NoAddress, bps, nil
+	}
+
+	// attempt to parse a raw address
+	addr, err := common.NewAddress(addrString, mgr.GetVersion())
+	if err == nil {
+		return addr, bps, nil
+	}
+
+	// attempt to lookup a mayaname address
+	name, err := mgr.Keeper().GetMAYAName(ctx, addrString)
+	if err != nil {
+		return common.NoAddress, bps, fmt.Errorf("unable to parse address: %w", err)
+	}
+	if !name.AffiliateBps.IsZero() {
+		bps = name.AffiliateBps
+	}
+
+	// find the address for the correct chain
+	for _, alias := range name.Aliases {
+		if alias.Chain.Equals(chain) {
+			return alias.Address, bps, nil
+		}
+	}
+	if chain.IsBASEChain() && !name.Owner.Empty() {
+		owner := common.Address(name.Owner.String())
+		return owner, bps, nil
+	}
+
+	return common.NoAddress, bps, fmt.Errorf("no mayaname alias for chain %s", chain)
+}
+
+// quoteHandleMultipleAffiliates - attempts to parse one or more affiliates + affiliate bps
+func quoteHandleMultipleAffiliates(ctx cosmos.Context, mgr *Mgrs, params url.Values, amount sdk.Uint) (affAddrs []common.Address, affParams []string, affiliateBps []sdk.Uint, affiliateForMemo []sdk.Uint, newAmount sdk.Uint, totalBps cosmos.Uint, err error) {
+	totalBps = cosmos.ZeroUint()
+	affParams = params[affiliateParam]
+	affAddrs = make([]common.Address, len(affParams))
+	affFeeBpsStr := params[affiliateBpsParam]
+	// all affiliate bpss propagated
+	affiliateBps = make([]sdk.Uint, len(affFeeBpsStr))
+	// affiliate bpss as provided, empty bps set to EmptyBps, needed for constructing the correct memo
+	affiliateForMemo = make([]sdk.Uint, len(affFeeBpsStr))
+
+	// copy affiliate bps
+	for i := 0; i < len(affiliateBps); i++ {
+		var err error
+		if affFeeBpsStr[i] == "" {
+			affiliateBps[i] = types.EmptyBps
+			affiliateForMemo[i] = types.EmptyBps
+		} else {
+			affiliateBps[i], err = cosmos.ParseUint(affFeeBpsStr[i])
+			affiliateForMemo[i] = affiliateBps[i]
+			if err != nil {
+				return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("fail to parse Uint %s, error: %w", affFeeBpsStr[i], err)
+			}
+		}
+	}
+
+	// if only one aff bps defined, apply to all affiliates
+	if len(affiliateBps) == 1 && len(affParams) > 1 {
+		fee := affiliateBps[0]
+		affiliateBps = make([]cosmos.Uint, len(affParams))
+		affiliateBps[0] = fee
+		for i := 1; i < len(affParams); i++ {
+			affiliateBps[i] = fee
+			if !mgr.Keeper().MAYANameExists(ctx, affParams[i]) {
+				// mayaname doesn't exist so it is an address, use the provided fee
+				affiliateBps[i] = fee
+			} else {
+				// if mayaname exists, set default here, it will be populated later with bps from mayaname
+				affiliateBps[i] = types.EmptyBps
+			}
+		}
+	}
+
+	// if no affiliates basis points provided, set all to empty, later we try to populate the affiliate bps from MAYAName
+	if len(affiliateBps) == 0 && len(affParams) > 0 {
+		affiliateBps = make([]cosmos.Uint, len(affParams))
+		for i := range affiliateBps {
+			affiliateBps[i] = types.EmptyBps
+		}
+	}
+
+	if len(affParams) != len(affiliateBps) {
+		return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("affiliate mayanames and affiliate fee bps count mismatch (%d / %d)", len(affParams), len(affiliateBps))
+	}
+
+	// fetch all affiliate addresses
+	for i := range affiliateBps {
+		affiliateAddress, err := quoteParseAddress(ctx, mgr, affParams[i], common.BASEChain)
+		if err != nil {
+			return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("affiliate is neither a valid address nor an existing mayaname: %s", affParams[i])
+		}
+		affAddrs[i] = affiliateAddress
+		// if explicit bps not provided, get the affiliate default bps
+		if affiliateBps[i] == types.EmptyBps {
+			if !mgr.Keeper().MAYANameExists(ctx, affParams[i]) {
+				return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("cannot parse '%s' as a MAYAName while empty affiliate basis points provided at index %d", affParams[i], i)
+			}
+			mn, err := mgr.Keeper().GetMAYAName(ctx, affParams[i])
+			if err != nil {
+				return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("fail to get MAYAName %s", affParams[i])
+			}
+			affiliateBps[i] = mn.AffiliateBps
+		}
+
+		affAmt := common.GetSafeShare(
+			affiliateBps[i],
+			cosmos.NewUint(10000),
+			amount,
+		)
+		amount = amount.Sub(affAmt)
+		totalBps = totalBps.Add(affiliateBps[i])
+	}
+
+	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints))
+	if totalBps.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
+		return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("total affiliate fee basis points must not exceed %d (totalBps: %d)", maxAffiliateFeeBasisPoints, totalBps)
+	}
+
+	return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, nil
+}
+
+func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amount sdk.Uint) (affiliate common.Address, memo string, bps, newAmount, affiliateAmt sdk.Uint, explicitBps bool, err error) {
 	// parse affiliate
-	affAmt := cosmos.ZeroUint()
+	bps = sdk.ZeroUint()
+	affAmt := sdk.ZeroUint()
 	memo = "" // do not resolve mayaname for the memo
 	if len(params[affiliateParam]) > 0 {
-		affiliate, err = quoteParseAddress(ctx, mgr, params[affiliateParam][0], common.BASEChain)
+		affiliate, bps, err = quoteParseAddressWithBps(ctx, mgr, params[affiliateParam][0], common.BASEChain)
 		if err != nil {
 			err = fmt.Errorf("bad affiliate address: %w", err)
 			return
 		}
-		memo = params[affiliateParam][0]
+		if affiliate.String() != params[affiliateParam][0] {
+			memo = params[affiliateParam][0]
+		}
 	}
 
 	// parse affiliate fee
-	bps = sdk.NewUint(0)
 	if len(params[affiliateBpsParam]) > 0 {
 		bps, err = sdk.ParseUint(params[affiliateBpsParam][0])
 		if err != nil {
 			err = fmt.Errorf("bad affiliate fee: %w", err)
 			return
 		}
+		explicitBps = true
 	}
 
 	// verify affiliate fee
-	if bps.GT(sdk.NewUint(10000)) {
-		err = fmt.Errorf("affiliate fee must be less than 10000 bps")
+	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
+	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints))
+	if bps.GT(sdk.NewUint(maxAffiliateFeeBasisPoints)) {
+		err = fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 		return
 	}
 
@@ -143,7 +276,7 @@ func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amou
 		amount = amount.Sub(affAmt)
 	}
 
-	return affiliate, memo, bps, amount, affAmt, nil
+	return affiliate, memo, bps, amount, affAmt, explicitBps, nil
 }
 
 func quoteReverseFuzzyAsset(ctx cosmos.Context, mgr *Mgrs, asset common.Asset) (common.Asset, error) {
@@ -284,7 +417,7 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 			}
 			amount = pool.AssetValueInRune(amount)
 		}
-		affiliateFee = common.GetUncappedShare(msg.AffiliateBasisPoints, cosmos.NewUint(10_000), amount)
+		affiliateFee = common.GetUncappedShare(msg.AffiliateBasisPoints, cosmos.NewUint(constants.MaxBasisPts), amount)
 		if !msg.TargetAsset.IsNativeBase() {
 			affiliateFee = targetPool.RuneValueInAsset(affiliateFee)
 		}
@@ -307,7 +440,6 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 		SlippageBps: slippageBps.BigInt().Int64(),
 		TotalBps:    totalFees.MulUint64(10000).Quo(emitAmount.Add(totalFees)).BigInt().Int64(),
 	}
-
 	// build response from simulation result events
 	return &openapi.QuoteSwapResponse{
 		ExpectedAmountOut: emitAmount.String(),
@@ -450,7 +582,7 @@ func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset co
 	minSwapAmount = minSwapAmount.Mul(cosmos.NewUint(4))
 
 	if affiliateBps.GT(cosmos.ZeroUint()) {
-		nativeTxFeeRune := mgr.GasMgr().GetFee(ctx, common.THORChain, common.BaseNative)
+		nativeTxFeeRune := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
 		affSwapAmountRune := nativeTxFeeRune.Mul(cosmos.NewUint(2))
 		mainSwapAmountRune := affSwapAmountRune.Mul(cosmos.NewUint(10_000)).Quo(affiliateBps)
 
@@ -543,59 +675,59 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	// parse affiliate
-	affiliate, affiliateMemo, affiliateBps, swapAmount, _, err := quoteHandleAffiliate(ctx, mgr, params, amount)
+	affiliates, affs, affiliateBps, affiliateBpsForMemo, newAmount, totalAffBps, err := quoteHandleMultipleAffiliates(ctx, mgr, params, amount)
 	if err != nil {
 		return quoteErrorResponse(err)
 	}
 
-	// simulate/validate the affiliate swap
-	// if affAmt.GT(sdk.ZeroUint()) {
-	// 	if fromAsset.IsNativeBase() {
-	// 		fee := cosmos.NewUint(uint64(fetchConfigInt64(ctx, mgr, constants.NativeTransactionFee)))
-	// 		if affAmt.LTE(fee) {
-	// 			return quoteErrorResponse(fmt.Errorf("affiliate amount must be greater than native fee %s", fee))
-	// 		}
-	// 	} else {
-	// 		// validate affiliate address
-	// 		affiliateSwapMsg := &types.MsgSwap{
-	// 			Tx: common.Tx{
-	// 				ID:          common.BlankTxID,
-	// 				Chain:       fromAsset.Chain,
-	// 				FromAddress: common.NoopAddress,
-	// 				ToAddress:   common.NoopAddress,
-	// 				Coins: []common.Coin{
-	// 					{
-	// 						Asset:  fromAsset,
-	// 						Amount: affAmt,
-	// 					},
-	// 				},
-	// 				Gas: []common.Coin{{
-	// 					Asset:  common.BaseAsset(),
-	// 					Amount: sdk.NewUint(1),
-	// 				}},
-	// 				Memo: "",
-	// 			},
-	// 			TargetAsset:          common.BaseAsset(),
-	// 			TradeTarget:          cosmos.ZeroUint(),
-	// 			Destination:          affiliate,
-	// 			AffiliateAddress:     common.NoAddress,
-	// 			AffiliateBasisPoints: cosmos.ZeroUint(),
-	// 		}
+	if len(affiliates) > 0 && len(affiliateBps) > 0 {
+		totalAffFee := cosmos.ZeroUint()
+		nodeAccounts, err2 := mgr.Keeper().ListActiveValidators(ctx)
+		if err2 != nil {
+			return nil, fmt.Errorf("no active node accounts: %w", err2)
+		}
+		// Attempt each affiliate swap
+		for i, affiliate := range affiliates {
+			if affiliateBps[i].IsZero() {
+				continue
+			}
+			affAmt := common.GetSafeShare(affiliateBps[i], cosmos.NewUint(1000), amount)
+			if !fromAsset.IsNativeBase() {
+				affSwapMsg := &types.MsgSwap{
+					Tx: common.Tx{
+						ID:          common.BlankTxID,
+						Chain:       fromAsset.Chain,
+						FromAddress: common.NoopAddress,
+						ToAddress:   common.NoopAddress,
+						Coins: []common.Coin{
+							{
+								Asset:  fromAsset,
+								Amount: affAmt,
+							},
+						},
+						Gas: []common.Coin{{
+							Asset:  common.BaseNative,
+							Amount: sdk.NewUint(1),
+						}},
+						Memo: "",
+					},
+					TargetAsset:          common.BaseNative,
+					TradeTarget:          cosmos.ZeroUint(),
+					Destination:          affiliate,
+					AffiliateAddress:     common.NoAddress,
+					AffiliateBasisPoints: cosmos.ZeroUint(),
+				}
 
-	// 		nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
-	// 		if err != nil {
-	// 			return nil, fmt.Errorf("no active node accounts: %w", err)
-	// 		}
-	// 		affiliateSwapMsg.Signer = nodeAccounts[0].NodeAddress
-
-	// 		// simulate the swap
-	// 		_, err = simulateInternal(ctx, mgr, affiliateSwapMsg)
-
-	// 		if err != nil {
-	// 			return quoteErrorResponse(fmt.Errorf("affiliate swap failed: %w", err))
-	// 		}
-	// 	}
-	// }
+				affSwapMsg.Signer = nodeAccounts[0].NodeAddress
+				// simulate the swap
+				_, err = simulateInternal(ctx, mgr, affSwapMsg)
+				if err != nil {
+					return quoteErrorResponse(fmt.Errorf("affiliate swap failed: %w", err))
+				}
+			}
+			totalAffFee = totalAffFee.Add(affAmt)
+		}
+	}
 
 	// parse destination address or generate a random one
 	sendMemo := true
@@ -633,7 +765,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 		// convert to a limit of target asset amount assuming zero fees and slip
 		var feelessEmit sdk.Uint
-		feelessEmit, err = quoteConvertAsset(ctx, mgr, fromAsset, swapAmount, toAsset)
+		feelessEmit, err = quoteConvertAsset(ctx, mgr, fromAsset, newAmount, toAsset)
 		if err != nil {
 			return quoteErrorResponse(err)
 		}
@@ -642,13 +774,18 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	// custom refund addr
-	// refundAddress := common.NoAddress
-	// if len(params[refundAddressParam]) > 0 {
-	// 	refundAddress, err = quoteParseAddress(ctx, mgr, params[refundAddressParam][0], fromAsset.Chain)
-	// 	if err != nil {
-	// 		return quoteErrorResponse(fmt.Errorf("bad refund address: %w", err))
-	// 	}
-	// }
+	refundAddress := common.NoAddress
+	if len(params[refundAddressParam]) > 0 {
+		refundAddress, err = quoteParseAddress(ctx, mgr, params[refundAddressParam][0], fromAsset.Chain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad refund address: %w", err))
+		}
+	}
+
+	affiliate := common.NoAddress
+	if len(affiliates) > 0 {
+		affiliate = affiliates[0]
+	}
 
 	// create the memo
 	memo := &SwapMemo{
@@ -656,12 +793,15 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 			TxType: TxSwap,
 			Asset:  toAsset,
 		},
-		Destination:          destination,
-		SlipLimit:            limit,
-		AffiliateAddress:     common.Address(affiliateMemo),
-		AffiliateBasisPoints: affiliateBps,
-		StreamInterval:       streamingInterval,
-		StreamQuantity:       streamingQuantity,
+		Destination:           destination,
+		SlipLimit:             limit,
+		AffiliateAddress:      affiliate,
+		AffiliateBasisPoints:  totalAffBps,
+		Affiliates:            affs,
+		AffiliatesBasisPoints: affiliateBpsForMemo,
+		StreamInterval:        streamingInterval,
+		StreamQuantity:        streamingQuantity,
+		RefundAddress:         refundAddress,
 	}
 
 	// if from asset chain has memo length restrictions use a prefix
@@ -695,7 +835,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 			Coins: []common.Coin{
 				{
 					Asset:  fromAsset,
-					Amount: swapAmount,
+					Amount: newAmount,
 				},
 			},
 			Gas: []common.Coin{{
@@ -708,7 +848,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		TradeTarget:          limit,
 		Destination:          destination,
 		AffiliateAddress:     affiliate,
-		AffiliateBasisPoints: affiliateBps,
+		AffiliateBasisPoints: totalAffBps,
 	}
 
 	// simulate the swap
@@ -813,7 +953,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	res.Notes = fromAsset.GetChain().InboundNotes()
 	res.Warning = quoteWarning
 	res.Expiry = time.Now().Add(quoteExpiration).Unix()
-	minSwapAmount, err := calculateMinSwapAmount(ctx, mgr, fromAsset, toAsset, affiliateBps)
+	minSwapAmount, err := calculateMinSwapAmount(ctx, mgr, fromAsset, toAsset, totalAffBps)
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("Failed to calculate min amount in: %s", err.Error()))
 	}
@@ -861,7 +1001,7 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 	}
 
 	// parse affiliate
-	affiliate, affiliateMemo, affiliateBps, depositAmount, _, err := quoteHandleAffiliate(ctx, mgr, params, amount)
+	affiliate, affiliateMemo, affiliateBps, depositAmount, _, _, err := quoteHandleAffiliate(ctx, mgr, params, amount)
 	if err != nil {
 		return quoteErrorResponse(err)
 	}

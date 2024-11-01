@@ -3,6 +3,7 @@ package mayachain
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/cosmos/cosmos-sdk/simapp"
@@ -150,6 +151,14 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx")
 	c.Assert(err.Error(), Equals, "MEMO: add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx\n"+"PARSE FAILURE(S): cannot parse 'xxxx' as an Address: xxxx is not recognizable")
 
+	baseAddr := types.GetRandomBaseAddress()
+	name := types.NewMAYAName("xxxx", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
+	name.Owner, _ = baseAddr.AccAddress()
+	k.SetMAYAName(ctx, name)
+
+	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:tbnb1yeuljgpkg2c2qvx3nlmgv7gvnyss6ye2u8rasf:xxxx")
+	c.Assert(err, IsNil)
+
 	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("-:%s:25", common.BaseAsset().String()))
 	c.Assert(err, IsNil)
 	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
@@ -171,6 +180,17 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsOutbound(), Equals, false)
 	c.Check(memo.GetAsset().String(), Equals, "MAYA.CACAO")
 
+	// custom refund address
+	refundAddr := types.GetRandomBaseAddress()
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("=:b:bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6/%s:87e7", refundAddr.String()))
+	c.Assert(err, IsNil)
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetRefundAddress().String(), Equals, refundAddr.String())
+
+	// if refund address is present, but destination is not, should return an err
+	_, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("=:b:/%s:87e7", refundAddr.String()))
+	c.Assert(err, NotNil)
+
 	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Assert(err, IsNil)
 	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
@@ -185,6 +205,21 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Equal(cosmos.ZeroUint()), Equals, true)
+
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6::::123:0x2354234523452345:1234444")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.ZeroUint()), Equals, true)
+	c.Check(memo.GetDexAggregator(), Equals, "123")
+	c.Check(memo.GetDexTargetAddress(), Equals, "0x2354234523452345")
+	c.Check(memo.GetDexTargetLimit().Equal(cosmos.NewUint(1234444)), Equals, true)
+
+	// test dex agg limit with scientific notation - long number
+	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6::::123:0x2354234523452345:1425e18")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetDexTargetLimit().Equal(cosmos.NewUintFromString("1425000000000000000000")), Equals, true) // noting the large number overflows `cosmos.NewUint`
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "OUT:MUKVQILIHIAUSEOVAXBFEZAJKYHFJYHRUUYGQJZGFYBYVXCXYNEMUOAIQKFQLLCX")
 	c.Assert(err, IsNil)
@@ -255,6 +290,67 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsType(TxUnbond), Equals, true)
 	c.Check(memo.GetAsset().String(), Equals, common.EmptyAsset.String())
 	c.Check(memo.GetAccAddress().String(), Equals, addr1.String())
+
+	// register mayaname t
+	mayaname := types.NewMAYAName("t", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
+	k.SetMAYAName(ctx, mayaname)
+	_, err = ParseMemoWithMAYANames(ctx, k, "+:BSC/BNB::t:15")
+	c.Assert(err, IsNil)
+	// register mayaname t1
+	mayaname = types.NewMAYAName("t1", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(0), nil)
+	k.SetMAYAName(ctx, mayaname)
+	_, err = ParseMemoWithMAYANames(ctx, k, "+:BSC/BNB::t1:15")
+	c.Assert(err, IsNil)
+
+	// test multiple affiliates
+	ms := "=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/t1/t2:10/20/30"
+	_, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, NotNil) // t2 not registered yet
+	// register mayaname t2
+	mayaname = types.NewMAYAName("t2", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(2), nil)
+	k.SetMAYAName(ctx, mayaname)
+	memo, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, IsNil)
+	c.Check(len(memo.GetAffiliates()), Equals, 3)
+	c.Check(len(memo.GetAffiliatesBasisPoints()), Equals, 3)
+	c.Check(memo.GetAffiliates()[0], Equals, "t")
+	c.Check(memo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(10))
+	c.Check(memo.GetAffiliates()[1], Equals, "t1")
+	c.Check(memo.GetAffiliatesBasisPoints()[1].Uint64(), Equals, uint64(20))
+	c.Check(memo.GetAffiliates()[2], Equals, "t2")
+	c.Check(memo.GetAffiliatesBasisPoints()[2].Uint64(), Equals, uint64(30))
+
+	// mayanames + cacao addrs
+	affCacao := types.GetRandomBaseAddress()
+	ms = fmt.Sprintf("=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/%s/t2:10/20/30", affCacao.String())
+	memo, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(10))
+	c.Check(memo.GetAffiliates()[1], Equals, affCacao.String())
+	c.Check(memo.GetAffiliatesBasisPoints()[1].Uint64(), Equals, uint64(20))
+	c.Check(memo.GetAffiliates()[2], Equals, "t2")
+	c.Check(memo.GetAffiliatesBasisPoints()[2].Uint64(), Equals, uint64(30))
+
+	// one affiliate bps is defined, it should apply to the first affiliate and any additional address affiliates
+	ms = fmt.Sprintf("=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/t1/t2/%s:10", kv1.GetRandomBaseAddress())
+	memo, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(10))
+	c.Check(memo.GetAffiliatesBasisPoints()[1].Uint64(), Equals, uint64(0))
+	c.Check(memo.GetAffiliatesBasisPoints()[2].Uint64(), Equals, uint64(2))
+	c.Check(memo.GetAffiliatesBasisPoints()[3].Uint64(), Equals, uint64(10))
+
+	// affiliates + bps mismatch
+	ms = "=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/t1/t2:10/20"
+	_, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "affiliate mayanames and affiliate fee bps count mismatch"), Equals, true)
+
+	// total affiliate fee too high
+	ms = "=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/t1/t2:10000/10000/10000"
+	_, err = ParseMemoWithMAYANames(ctx, k, ms)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "total affiliate fee basis points must not exceed"), Equals, true)
 
 	// test streaming swap
 	memo, err = ParseMemoWithMAYANames(ctx, k, "=:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:1200/10/20")
@@ -327,10 +423,28 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithMAYANames(ctx, k, "switch:")
 	c.Assert(err, NotNil)
+
+	// register 3 more mayanames
+	mayaname = types.NewMAYAName("t3", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(0), nil)
+	k.SetMAYAName(ctx, mayaname)
+	mayaname = types.NewMAYAName("t4", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(0), nil)
+	k.SetMAYAName(ctx, mayaname)
+	mayaname = types.NewMAYAName("t5", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(0), nil)
+	k.SetMAYAName(ctx, mayaname)
+	// try swap with more than 5 affiliates, should fail
+	_, err = ParseMemoWithMAYANames(ctx, k, "=:e:0x90f2b1ae50e6018230e90a33f98c7844a0ab635a::t/t1/t2/t3/t4/t5:1/2/3/4/5/6")
+	c.Assert(err, NotNil)
 }
 
 func (s *MemoSuite) TestParse(c *C) {
-	ctx, k := s.ctx, s.k
+	ctx := s.ctx
+	k := s.k
+
+	baseAddr := types.GetRandomBaseAddress()
+	baseAccAddr, _ := baseAddr.AccAddress()
+	name := types.NewMAYAName("hello", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
+	name.Owner = baseAccAddr
+	k.SetMAYAName(ctx, name)
 
 	// happy paths
 	memo, err := ParseMemoWithMAYANames(ctx, k, "d:"+common.BaseAsset().String())
@@ -353,6 +467,8 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Check(memo.IsType(TxAdd), Equals, true, Commentf("MEMO: %+v", memo))
 
 	_, err = ParseMemoWithMAYANames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:1000")
+	c.Assert(err, NotNil) // exceeds MaxAffiliateFeeBasisPoints
+	_, err = ParseMemoWithMAYANames(ctx, k, "ADD:BNB.BNB:tbnb18f55frcvknxvcpx2vvpfedvw4l8eutuhca3lll:tmaya176xrckly4p7efq7fshhcuc2kax3dyxu9hlzwfw:100")
 	c.Assert(err, IsNil)
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "WITHDRAW:"+common.BaseAsset().String()+":25")
@@ -361,12 +477,73 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Check(memo.IsType(TxWithdraw), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetAmount().Equal(cosmos.NewUint(25)), Equals, true, Commentf("%d", memo.GetAmount().Uint64()))
 
-	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000")
+	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello:1000")
+	c.Assert(err, NotNil) // exceeds MaxAffiliateFeeBasisPoints
+	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello:100")
 	c.Assert(err, IsNil)
 	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
 	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
 	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
+	c.Check(memo.GetAffiliates()[0], Equals, "hello")
+	mayaName, err := k.GetMAYAName(ctx, memo.GetAffiliates()[0])
+	c.Assert(err, IsNil)
+	c.Check(mayaName.Owner.Equals(baseAccAddr), Equals, true)
+	swapMemo, ok := memo.(SwapMemo)
+	c.Check(ok, Equals, true, Commentf("memo type mismatch"))
+	c.Check(swapMemo.GetAffiliates()[0], Equals, "hello")
+	c.Check(swapMemo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(100))
+
+	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
+	c.Check(memo.GetAffiliates()[0], Equals, "hello")
+	mayaName, err = k.GetMAYAName(ctx, memo.GetAffiliates()[0])
+	c.Assert(err, IsNil)
+	c.Check(mayaName.Owner.Equals(baseAccAddr), Equals, true)
+	swapMemo, ok = memo.(SwapMemo)
+	c.Check(ok, Equals, true, Commentf("memo type mismatch"))
+	c.Check(swapMemo.GetAffiliates()[0], Equals, "hello")
+	c.Check(swapMemo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(0))
+
+	name = types.NewMAYAName("hello", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.NewUint(10), nil)
+	name.Owner = baseAccAddr
+	k.SetMAYAName(ctx, name)
+
+	_, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello:1000")
+	c.Assert(err, NotNil) // exceeds MaxAffiliateFeeBasisPoints
+	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello:100")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
+	c.Check(memo.GetAffiliates()[0], Equals, "hello")
+	mayaName, err = k.GetMAYAName(ctx, memo.GetAffiliates()[0])
+	c.Assert(err, IsNil)
+	c.Check(mayaName.Owner.Equals(baseAccAddr), Equals, true)
+	swapMemo, ok = memo.(SwapMemo)
+	c.Check(ok, Equals, true, Commentf("memo type mismatch"))
+	c.Check(swapMemo.GetAffiliates()[0], Equals, "hello")
+	c.Check(swapMemo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(100))
+
+	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6:870000000:hello")
+	c.Assert(err, IsNil)
+	c.Check(memo.GetAsset().String(), Equals, common.BaseAsset().String())
+	c.Check(memo.IsType(TxSwap), Equals, true, Commentf("MEMO: %+v", memo))
+	c.Check(memo.GetDestination().String(), Equals, "bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
+	c.Check(memo.GetSlipLimit().Equal(cosmos.NewUint(870000000)), Equals, true)
+	c.Check(memo.GetAffiliates()[0], Equals, "hello")
+	mayaName, err = k.GetMAYAName(ctx, memo.GetAffiliates()[0])
+	c.Assert(err, IsNil)
+	c.Check(mayaName.Owner.Equals(baseAccAddr), Equals, true)
+	swapMemo, ok = memo.(SwapMemo)
+	c.Check(ok, Equals, true, Commentf("memo type mismatch"))
+	c.Check(swapMemo.GetAffiliates()[0], Equals, "hello")
+	c.Check(swapMemo.GetAffiliatesBasisPoints()[0].Uint64(), Equals, uint64(10))
 
 	memo, err = ParseMemoWithMAYANames(ctx, k, "SWAP:"+common.BaseAsset().String()+":bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6")
 	c.Assert(err, IsNil)
@@ -471,6 +648,16 @@ func (s *MemoSuite) TestParse(c *C) {
 	c.Check(memo.GetBlockHeight(), Equals, int64(1024))
 	c.Check(memo.String(), Equals, ragnarokMemo)
 
+	mayaNameMemo := "~:xx:MAYA:tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv"
+	memo, err = ParseMemoWithMAYANames(ctx, k, mayaNameMemo)
+	c.Check(err, IsNil)
+	c.Check(memo.IsType(TxMAYAName), Equals, true)
+
+	mayaNameMemo = "~:xx:MAYA:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn::::250"
+	memo, err = ParseMemoWithMAYANames(ctx, k, mayaNameMemo)
+	c.Check(err, IsNil)
+	c.Check(memo.IsType(TxMAYAName), Equals, true)
+
 	baseMemo := MemoBase{}
 	c.Check(baseMemo.String(), Equals, "")
 	c.Check(baseMemo.GetAmount().Uint64(), Equals, cosmos.ZeroUint().Uint64())
@@ -540,6 +727,10 @@ func (s *MemoSuite) TestParse(c *C) {
 	_, err = ParseMemoWithMAYANames(ctx, k, "whatever") // not support
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithMAYANames(ctx, k, "unbond") // not enough parameter
+	c.Assert(err, NotNil)
+	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:xxxx:yyyy") // mayaname xxxx doesn't exist
+	c.Assert(err, NotNil)
+	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:hello:yyyy") // mayaname yyyy doesn't exist
 	c.Assert(err, NotNil)
 }
 

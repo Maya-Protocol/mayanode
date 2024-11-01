@@ -11,10 +11,17 @@ message MAYANameAlias {
   string address = 2 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
 }
 
+message MAYANameSubaffiliate {
+  string name = 1;
+  string bps = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+}
+
 message MAYAName {
-  string name = 1 ;
+  string name = 1;
   int64 expire_block_height = 2;
   bytes owner = 3  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   common.Asset preferred_asset = 4 [(gogoproto.nullable) = false];
   repeated MAYANameAlias aliases = 5  [(gogoproto.nullable) = false];
+  string affiliate_bps = 6 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  repeated MAYANameSubaffiliate subaffiliates = 7  [(gogoproto.nullable) = false];
 }

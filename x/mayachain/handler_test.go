@@ -113,6 +113,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		AsgardName:                  {},
 		BondName:                    {},
 		ReserveName:                 {},
+		AffiliateCollectorName:      {},
 		MayaFund:                    {},
 	})
 
@@ -202,6 +203,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, keeper.Keeper) {
 		AsgardName:                  {},
 		BondName:                    {},
 		ReserveName:                 {},
+		AffiliateCollectorName:      {},
 		MayaFund:                    {},
 	})
 
@@ -825,7 +827,7 @@ func (s *HandlerSuite) TestMemoFetchAddress(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
 	baseAddr := GetRandomBaseAddress()
-	name := NewMAYAName("hello", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}})
+	name := NewMAYAName("hello", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
 	k.SetMAYAName(ctx, name)
 
 	bnbAddr := GetRandomBNBAddress()

@@ -1,8 +1,6 @@
 package types
 
 import (
-	"fmt"
-
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -31,8 +29,8 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
-// ValidateBasicV108 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV108() error {
+// ValidateBasicV112 runs stateless checks on the message
+func (m *MsgAddLiquidity) ValidateBasicV112() error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -58,9 +56,6 @@ func (m *MsgAddLiquidity) ValidateBasicV108() error {
 	}
 	if m.AffiliateAddress.IsEmpty() && !m.AffiliateBasisPoints.IsZero() {
 		return cosmos.ErrUnknownRequest("affiliate address is empty while affiliate basis points is non-zero")
-	}
-	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateBasisPoints.GT(cosmos.NewUint(MaxAffiliateFeeBasisPoints)) {
-		return cosmos.ErrUnknownRequest(fmt.Sprintf("affiliate fee basis points can't be more than %d", MaxAffiliateFeeBasisPoints))
 	}
 	return nil
 }

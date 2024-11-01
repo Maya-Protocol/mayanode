@@ -20,7 +20,15 @@ type Mayaname struct {
 	ExpireBlockHeight *int64 `json:"expire_block_height,omitempty"`
 	Owner *string `json:"owner,omitempty"`
 	PreferredAsset string `json:"preferred_asset"`
+	// Amount of CACAO currently required to swap to preferred asset (this is variable based on outbound fee of the asset).
+	PreferredAssetSwapThresholdCacao *string `json:"preferred_asset_swap_threshold_cacao,omitempty"`
+	// Amount of CACAO currently accrued by this thorname in affiliate fees waiting to be swapped to preferred asset.
+	AffiliateCollectorCacao *string `json:"affiliate_collector_cacao,omitempty"`
 	Aliases []MayanameAlias `json:"aliases"`
+	// Affiliate basis points for calculating affiliate fees, which are applied as the default basis points when the MAYAName is listed as an affiliate in swap memo.
+	AffiliateBps *int64 `json:"affiliate_bps,omitempty"`
+	// List of subaffiliates and the corresponding affiliate basis points. If a MAYAName is specified as an affiliate in a swap memo, the shares of the affiliate fee are distributed among the listed subaffiliates based on the basis points assigned to each subaffiliate.
+	Subaffiliates []MayanameSubaffiliate `json:"subaffiliates,omitempty"`
 }
 
 // NewMayaname instantiates a new Mayaname object
@@ -162,6 +170,70 @@ func (o *Mayaname) SetPreferredAsset(v string) {
 	o.PreferredAsset = v
 }
 
+// GetPreferredAssetSwapThresholdCacao returns the PreferredAssetSwapThresholdCacao field value if set, zero value otherwise.
+func (o *Mayaname) GetPreferredAssetSwapThresholdCacao() string {
+	if o == nil || o.PreferredAssetSwapThresholdCacao == nil {
+		var ret string
+		return ret
+	}
+	return *o.PreferredAssetSwapThresholdCacao
+}
+
+// GetPreferredAssetSwapThresholdCacaoOk returns a tuple with the PreferredAssetSwapThresholdCacao field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *Mayaname) GetPreferredAssetSwapThresholdCacaoOk() (*string, bool) {
+	if o == nil || o.PreferredAssetSwapThresholdCacao == nil {
+		return nil, false
+	}
+	return o.PreferredAssetSwapThresholdCacao, true
+}
+
+// HasPreferredAssetSwapThresholdCacao returns a boolean if a field has been set.
+func (o *Mayaname) HasPreferredAssetSwapThresholdCacao() bool {
+	if o != nil && o.PreferredAssetSwapThresholdCacao != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetPreferredAssetSwapThresholdCacao gets a reference to the given string and assigns it to the PreferredAssetSwapThresholdCacao field.
+func (o *Mayaname) SetPreferredAssetSwapThresholdCacao(v string) {
+	o.PreferredAssetSwapThresholdCacao = &v
+}
+
+// GetAffiliateCollectorCacao returns the AffiliateCollectorCacao field value if set, zero value otherwise.
+func (o *Mayaname) GetAffiliateCollectorCacao() string {
+	if o == nil || o.AffiliateCollectorCacao == nil {
+		var ret string
+		return ret
+	}
+	return *o.AffiliateCollectorCacao
+}
+
+// GetAffiliateCollectorCacaoOk returns a tuple with the AffiliateCollectorCacao field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *Mayaname) GetAffiliateCollectorCacaoOk() (*string, bool) {
+	if o == nil || o.AffiliateCollectorCacao == nil {
+		return nil, false
+	}
+	return o.AffiliateCollectorCacao, true
+}
+
+// HasAffiliateCollectorCacao returns a boolean if a field has been set.
+func (o *Mayaname) HasAffiliateCollectorCacao() bool {
+	if o != nil && o.AffiliateCollectorCacao != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAffiliateCollectorCacao gets a reference to the given string and assigns it to the AffiliateCollectorCacao field.
+func (o *Mayaname) SetAffiliateCollectorCacao(v string) {
+	o.AffiliateCollectorCacao = &v
+}
+
 // GetAliases returns the Aliases field value
 func (o *Mayaname) GetAliases() []MayanameAlias {
 	if o == nil {
@@ -186,6 +258,70 @@ func (o *Mayaname) SetAliases(v []MayanameAlias) {
 	o.Aliases = v
 }
 
+// GetAffiliateBps returns the AffiliateBps field value if set, zero value otherwise.
+func (o *Mayaname) GetAffiliateBps() int64 {
+	if o == nil || o.AffiliateBps == nil {
+		var ret int64
+		return ret
+	}
+	return *o.AffiliateBps
+}
+
+// GetAffiliateBpsOk returns a tuple with the AffiliateBps field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *Mayaname) GetAffiliateBpsOk() (*int64, bool) {
+	if o == nil || o.AffiliateBps == nil {
+		return nil, false
+	}
+	return o.AffiliateBps, true
+}
+
+// HasAffiliateBps returns a boolean if a field has been set.
+func (o *Mayaname) HasAffiliateBps() bool {
+	if o != nil && o.AffiliateBps != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAffiliateBps gets a reference to the given int64 and assigns it to the AffiliateBps field.
+func (o *Mayaname) SetAffiliateBps(v int64) {
+	o.AffiliateBps = &v
+}
+
+// GetSubaffiliates returns the Subaffiliates field value if set, zero value otherwise.
+func (o *Mayaname) GetSubaffiliates() []MayanameSubaffiliate {
+	if o == nil || o.Subaffiliates == nil {
+		var ret []MayanameSubaffiliate
+		return ret
+	}
+	return o.Subaffiliates
+}
+
+// GetSubaffiliatesOk returns a tuple with the Subaffiliates field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *Mayaname) GetSubaffiliatesOk() ([]MayanameSubaffiliate, bool) {
+	if o == nil || o.Subaffiliates == nil {
+		return nil, false
+	}
+	return o.Subaffiliates, true
+}
+
+// HasSubaffiliates returns a boolean if a field has been set.
+func (o *Mayaname) HasSubaffiliates() bool {
+	if o != nil && o.Subaffiliates != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetSubaffiliates gets a reference to the given []MayanameSubaffiliate and assigns it to the Subaffiliates field.
+func (o *Mayaname) SetSubaffiliates(v []MayanameSubaffiliate) {
+	o.Subaffiliates = v
+}
+
 func (o Mayaname) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Name != nil {
@@ -200,8 +336,20 @@ func (o Mayaname) MarshalJSON_deprecated() ([]byte, error) {
 	if true {
 		toSerialize["preferred_asset"] = o.PreferredAsset
 	}
+	if o.PreferredAssetSwapThresholdCacao != nil {
+		toSerialize["preferred_asset_swap_threshold_cacao"] = o.PreferredAssetSwapThresholdCacao
+	}
+	if o.AffiliateCollectorCacao != nil {
+		toSerialize["affiliate_collector_cacao"] = o.AffiliateCollectorCacao
+	}
 	if true {
 		toSerialize["aliases"] = o.Aliases
+	}
+	if o.AffiliateBps != nil {
+		toSerialize["affiliate_bps"] = o.AffiliateBps
+	}
+	if o.Subaffiliates != nil {
+		toSerialize["subaffiliates"] = o.Subaffiliates
 	}
 	return json.Marshal(toSerialize)
 }

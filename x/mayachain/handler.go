@@ -222,7 +222,7 @@ func getMsgManageMAYANameFromMemo(memo ManageMAYANameMemo, tx ObservedTx, signer
 	if len(tx.Tx.Coins) == 0 {
 		return nil, fmt.Errorf("transaction must have rune in it")
 	}
-	return NewMsgManageMAYAName(memo.Name, memo.Chain, memo.Address, tx.Tx.Coins[0], memo.Expire, memo.PreferredAsset, memo.Owner, signer), nil
+	return NewMsgManageMAYAName(memo.Name, memo.Chain, memo.Address, tx.Tx.Coins[0], memo.Expire, memo.PreferredAsset, memo.AffiliateBps, memo.SubaffiliateBps, memo.SubaffiliateName, memo.Owner, signer), nil
 }
 
 func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
@@ -308,7 +308,14 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 			return newMsg, m.ValidateBasic()
 		}
 	case *MsgSwap:
-		return newMsg, m.ValidateBasicV63(version)
+		switch {
+		case keeper.GetVersion().GTE(semver.MustParse("1.112.0")):
+			return newMsg, m.ValidateBasicV112(keeper.GetVersion())
+		case keeper.GetVersion().GTE(semver.MustParse("0.63.0")):
+			return newMsg, m.ValidateBasicV63(keeper.GetVersion())
+		default:
+			return newMsg, m.ValidateBasic()
+		}
 	case *MsgSetAztecAddress:
 		switch {
 		case version.GTE(semver.MustParse("1.108.0")):
@@ -318,6 +325,8 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 		}
 	case *MsgManageMAYAName:
 		switch {
+		case version.GTE(semver.MustParse("1.112.0")):
+			return newMsg, m.ValidateBasicV112(version)
 		case version.GTE(semver.MustParse("1.108.0")):
 			return newMsg, m.ValidateBasicV108(version)
 		default:

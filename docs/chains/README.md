@@ -87,7 +87,7 @@ New chain is proposed in #propose-a-chain, and a new channel created under “Ch
 
 ## **Phase II: Development, Testing, and Auditing**
 
-1. _Chain Client Development Period:_ Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`thornode`](https://gitlab.com/mayachain/mayanode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
+1. _Chain Client Development Period:_ Community devs of the Proposed Chain build the Bifrost Chain Client, and open a PR to [`mayanode`](https://gitlab.com/mayachain/mayanode) (referencing the Gitlab issue created in the discussion phase), [`node-launcher`](https://gitlab.com/mayachain/node-launcher), and the [`smoke-test`](https://gitlab.com/mayachain/heimdall) repo.
 
    1. All PRs should meet the public requirements set forth in [Technical Requirements and Guidelines](#technical-requirements-and-guidelines).
 

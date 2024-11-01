@@ -33,6 +33,8 @@ func init() {
 		MaxSynthPerAssetDepth:               3300,
 		MaxSynthPerPoolDepth:                3_500,
 		StreamingSwapMinBPFee:               100,
+		PreferredAssetOutboundFeeMultiplier: 100,
+		MAYANameGracePeriodBlocks:           5,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

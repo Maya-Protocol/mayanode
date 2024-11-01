@@ -8,7 +8,11 @@ Name | Type | Description | Notes
 **ExpireBlockHeight** | Pointer to **int64** |  | [optional] 
 **Owner** | Pointer to **string** |  | [optional] 
 **PreferredAsset** | **string** |  | 
+**PreferredAssetSwapThresholdCacao** | Pointer to **string** | Amount of CACAO currently required to swap to preferred asset (this is variable based on outbound fee of the asset). | [optional] 
+**AffiliateCollectorCacao** | Pointer to **string** | Amount of CACAO currently accrued by this thorname in affiliate fees waiting to be swapped to preferred asset. | [optional] 
 **Aliases** | [**[]MayanameAlias**](MayanameAlias.md) |  | 
+**AffiliateBps** | Pointer to **int64** | Affiliate basis points for calculating affiliate fees, which are applied as the default basis points when the MAYAName is listed as an affiliate in swap memo. | [optional] 
+**Subaffiliates** | Pointer to [**[]MayanameSubaffiliate**](MayanameSubaffiliate.md) | List of subaffiliates and the corresponding affiliate basis points. If a MAYAName is specified as an affiliate in a swap memo, the shares of the affiliate fee are distributed among the listed subaffiliates based on the basis points assigned to each subaffiliate. | [optional] 
 
 ## Methods
 
@@ -124,6 +128,56 @@ and a boolean to check if the value has been set.
 SetPreferredAsset sets PreferredAsset field to given value.
 
 
+### GetPreferredAssetSwapThresholdCacao
+
+`func (o *Mayaname) GetPreferredAssetSwapThresholdCacao() string`
+
+GetPreferredAssetSwapThresholdCacao returns the PreferredAssetSwapThresholdCacao field if non-nil, zero value otherwise.
+
+### GetPreferredAssetSwapThresholdCacaoOk
+
+`func (o *Mayaname) GetPreferredAssetSwapThresholdCacaoOk() (*string, bool)`
+
+GetPreferredAssetSwapThresholdCacaoOk returns a tuple with the PreferredAssetSwapThresholdCacao field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPreferredAssetSwapThresholdCacao
+
+`func (o *Mayaname) SetPreferredAssetSwapThresholdCacao(v string)`
+
+SetPreferredAssetSwapThresholdCacao sets PreferredAssetSwapThresholdCacao field to given value.
+
+### HasPreferredAssetSwapThresholdCacao
+
+`func (o *Mayaname) HasPreferredAssetSwapThresholdCacao() bool`
+
+HasPreferredAssetSwapThresholdCacao returns a boolean if a field has been set.
+
+### GetAffiliateCollectorCacao
+
+`func (o *Mayaname) GetAffiliateCollectorCacao() string`
+
+GetAffiliateCollectorCacao returns the AffiliateCollectorCacao field if non-nil, zero value otherwise.
+
+### GetAffiliateCollectorCacaoOk
+
+`func (o *Mayaname) GetAffiliateCollectorCacaoOk() (*string, bool)`
+
+GetAffiliateCollectorCacaoOk returns a tuple with the AffiliateCollectorCacao field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetAffiliateCollectorCacao
+
+`func (o *Mayaname) SetAffiliateCollectorCacao(v string)`
+
+SetAffiliateCollectorCacao sets AffiliateCollectorCacao field to given value.
+
+### HasAffiliateCollectorCacao
+
+`func (o *Mayaname) HasAffiliateCollectorCacao() bool`
+
+HasAffiliateCollectorCacao returns a boolean if a field has been set.
+
 ### GetAliases
 
 `func (o *Mayaname) GetAliases() []MayanameAlias`
@@ -143,6 +197,56 @@ and a boolean to check if the value has been set.
 
 SetAliases sets Aliases field to given value.
 
+
+### GetAffiliateBps
+
+`func (o *Mayaname) GetAffiliateBps() int64`
+
+GetAffiliateBps returns the AffiliateBps field if non-nil, zero value otherwise.
+
+### GetAffiliateBpsOk
+
+`func (o *Mayaname) GetAffiliateBpsOk() (*int64, bool)`
+
+GetAffiliateBpsOk returns a tuple with the AffiliateBps field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetAffiliateBps
+
+`func (o *Mayaname) SetAffiliateBps(v int64)`
+
+SetAffiliateBps sets AffiliateBps field to given value.
+
+### HasAffiliateBps
+
+`func (o *Mayaname) HasAffiliateBps() bool`
+
+HasAffiliateBps returns a boolean if a field has been set.
+
+### GetSubaffiliates
+
+`func (o *Mayaname) GetSubaffiliates() []MayanameSubaffiliate`
+
+GetSubaffiliates returns the Subaffiliates field if non-nil, zero value otherwise.
+
+### GetSubaffiliatesOk
+
+`func (o *Mayaname) GetSubaffiliatesOk() (*[]MayanameSubaffiliate, bool)`
+
+GetSubaffiliatesOk returns a tuple with the Subaffiliates field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetSubaffiliates
+
+`func (o *Mayaname) SetSubaffiliates(v []MayanameSubaffiliate)`
+
+SetSubaffiliates sets Subaffiliates field to given value.
+
+### HasSubaffiliates
+
+`func (o *Mayaname) HasSubaffiliates() bool`
+
+HasSubaffiliates returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

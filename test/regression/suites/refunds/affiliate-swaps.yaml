@@ -499,9 +499,9 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 2
+  - .balances|length == 1
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 91369093471
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 408
+#  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 408
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
@@ -510,6 +510,8 @@ asserts:
 ---
 ########################################################################################
 # swap synth to l1 failed limit
+# swap from btc/btc will swap the affiliate fee into cacao 
+# instead of sending btc/btc directly to the affiliate address.
 ########################################################################################
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -531,9 +533,9 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 2
+  - .balances|length == 1
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 91369093471
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 816
+#  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 816
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
@@ -563,9 +565,9 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 2
+  - .balances|length == 1
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 91369093471
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 1224
+#  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 1224
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/supply
@@ -597,8 +599,8 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 1632
+  - .balances|length == 1
+#  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 1632
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 91369093471
 ---
 type: check
@@ -610,7 +612,8 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
-  - .|[..|select(.type? == "refund")] | length == 1
+#  - .|[..|select(.type? == "refund")] | length == 1
+  - .|[..|select(.type? == "refund")] | length == 2
 ---
 ########################################################################################
 # swap synth to non-existent synth
@@ -635,8 +638,8 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 2
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 2040
+  - .balances|length == 1
+#  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 2040
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 91369093471
 ---
 type: check

@@ -273,6 +273,7 @@
         "cacao_deposited": "0",
         "cacao_withdrawn": "0"
       },
+      "affiliate_collectors": null,
       "bond_providers": [
         {
           "node_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",

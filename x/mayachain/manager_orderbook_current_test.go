@@ -461,7 +461,7 @@ func (s OrderBookVCURSuite) TestEndBlock(c *C) {
 	tx.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), cosmos.NewUint(2*common.One)))
 	market := NewMsgSwap(
 		tx, common.BNBAsset, bnbAddr, cosmos.ZeroUint(),
-		affilAddr, cosmos.NewUint(1_000),
+		affilAddr, cosmos.NewUint(100),
 		"", "", nil,
 		MarketOrder,
 		0, 0,
@@ -472,7 +472,7 @@ func (s OrderBookVCURSuite) TestEndBlock(c *C) {
 	tx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(1*common.One)))
 	limit1 := NewMsgSwap(
 		tx, common.BNBAsset, bnbAddr, cosmos.NewUint(856815149),
-		affilAddr, cosmos.NewUint(1_000),
+		affilAddr, cosmos.NewUint(100),
 		"", "", nil,
 		LimitOrder,
 		0, 0,

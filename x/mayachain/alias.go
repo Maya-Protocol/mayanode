@@ -9,14 +9,15 @@ import (
 )
 
 const (
-	ModuleName       = types.ModuleName
-	ReserveName      = types.ReserveName
-	AsgardName       = types.AsgardName
-	BondName         = types.BondName
-	RouterKey        = types.RouterKey
-	StoreKey         = types.StoreKey
-	DefaultCodespace = types.DefaultCodespace
-	MayaFund         = types.MayaFund
+	ModuleName             = types.ModuleName
+	ReserveName            = types.ReserveName
+	AsgardName             = types.AsgardName
+	BondName               = types.BondName
+	AffiliateCollectorName = types.AffiliateCollectorName
+	RouterKey              = types.RouterKey
+	StoreKey               = types.StoreKey
+	DefaultCodespace       = types.DefaultCodespace
+	MayaFund               = types.MayaFund
 
 	// pool status
 	PoolAvailable = types.PoolStatus_Available
@@ -164,6 +165,7 @@ var (
 	NewMsgNetworkFee               = types.NewMsgNetworkFee
 	NewNetworkFee                  = types.NewNetworkFee
 	NewMAYAName                    = types.NewMAYAName
+	NewAffiliateFeeCollector       = types.NewAffiliateFeeCollector
 	NewStreamingSwap               = types.NewStreamingSwap
 	GetPoolStatus                  = types.GetPoolStatus
 	GetRandomVault                 = types.GetRandomVault
@@ -175,11 +177,13 @@ var (
 	GetRandomValidatorNode         = types.GetRandomValidatorNode
 	GetRandomVaultNode             = types.GetRandomVaultNode
 	GetRandomBaseAddress           = types.GetRandomBaseAddress
+	GetRandomTHORAddress           = types.GetRandomTHORAddress
 	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
 	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
 	GetRandomKUJIAddress           = types.GetRandomKUJIAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
+	GetRandomETHAddress            = types.GetRandomETHAddress
 	GetRandomDASHAddress           = types.GetRandomDASHAddress
 	GetRandomXRDAddress            = types.GetRandomXRDAddress
 	GetRandomTxHash                = types.GetRandomTxHash
@@ -196,6 +200,7 @@ var (
 	NewSolvencyVoter               = types.NewSolvencyVoter
 	NewMsgSolvency                 = types.NewMsgSolvency
 	GetLiquidityPools              = types.GetLiquidityPools
+	EmptyBps                       = types.EmptyBps
 
 	// Memo
 	ParseMemo                  = mem.ParseMemo
@@ -306,6 +311,8 @@ type (
 	Node                     = types.Node
 	MAYAName                 = types.MAYAName
 	MAYANameAlias            = types.MAYANameAlias
+	MAYANameSubaffiliate     = types.MAYANameSubaffiliate
+	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs
 

@@ -1,0 +1,269 @@
+{{ template "default-state.yaml" }}
+---
+{{ template "btc-eth-pool-state.yaml" }}
+---
+---
+type: create-blocks
+count: 1
+---
+#######################################################################################
+# Set PREFERREDASSETOUTBOUNDFEEMULTIPLIER to 5
+########################################################################################
+type: tx-mimir
+key: "PREFERREDASSETOUTBOUNDFEEMULTIPLIER"
+value: 5
+signer: {{ addr_maya_dog }}
+sequence: 0
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mimir
+asserts:
+  - .PREFERREDASSETOUTBOUNDFEEMULTIPLIER == 5
+---
+#######################################################################################
+# MAYAName memo format:  ~:name:chain:address:?owner:?preferredAsset:?expiry:?affbps:?subaff:?subaffbps
+########################################################################################
+#######################################################################################
+# Set frog affiliate with 150 affiliate fee bps (1.5%) and 
+########################################################################################
+# create frog MAYAName with 1.5 bps affiliate fee
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "200000000000"
+    asset: "cacao"
+memo: "~:frog:MAYA:{{ addr_maya_frog }}::::150"
+---
+type: create-blocks
+count: 1
+---
+########################################################################################
+# Check MAYANames's settgings
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .aliases[0].address == "{{ addr_maya_frog }}"
+  - .owner == "{{ addr_maya_dog }}"
+  - .affiliate_bps == ${FROG_AFF_BPS=150}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE=499798000000000}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE=2500000000000000}
+  - 0 == ${GAS=2000000000}-2000000000
+---
+########################################################################################
+# Test preferred asset payment for ETH.ETH as preferred asset.
+# Payment is triggered when affiliate collector amount
+# is bigger than PREFERREDASSETOUTBOUNDFEEMULTIPLIER x outbound chain gas.
+# PREFERREDASSETOUTBOUNDFEEMULTIPLIER is set to 5 for this test
+########################################################################################
+# set preferred asset and alias for the preferred asset chain (BTC) for frog
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "${GAS}"
+    asset: "cacao"
+memo: "~:frog:BTC:{{ addr_btc_frog }}::BTC.BTC::"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .preferred_asset == "BTC.BTC"
+  - .aliases[0].address == "{{ addr_maya_frog }}"
+  - .aliases[1].address == "{{ addr_btc_frog }}"
+  - .affiliate_collector_cacao|tonumber == ${FROG_AFFCOLL_BALANCE=0}
+  - .preferred_asset_swap_threshold_cacao == "7000000000"
+---
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "${GAS}"
+    asset: "cacao"
+memo: "~:frog:ETH:{{ addr_eth_frog }}::ETH.ETH::150"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .preferred_asset == "ETH.ETH"
+  - .aliases[0].address == "{{ addr_maya_frog }}"
+  - .aliases[1].address == "{{ addr_btc_frog }}"
+  - .aliases[2].address == "{{ addr_eth_frog }}"
+  - .affiliate_collector_cacao|tonumber == ${FROG_AFFCOLL_BALANCE=0}
+  - .preferred_asset_swap_threshold_cacao == "64000000000"
+---
+# update DOG_BALANCE & CAT_BALANCE variables
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE=499790000000000}
+---
+# do a small swap first not to trigger preferred asset payment
+type: tx-deposit
+signer: {{ addr_maya_cat }}
+coins:
+  - amount: "${SWAP_AMT=1000000000000}"
+    asset: "cacao"
+memo: "=:ETH.ETH:{{ addr_eth_fox }}::frog"
+---
+type: create-blocks
+count: 1
+---
+# check swap results, affiliate fee should be in affiliate collector
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .affiliate_collector_cacao|tonumber == ${FROG_AFFCOLL_BALANCE}+${SWAP_AMT}*${FROG_AFF_BPS}/10000
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}-${SWAP_AMT}-${GAS}
+---
+# update DOG_BALANCE & CAT_BALANCE variables
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE=499790000000000}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE=2498998000000000}
+---
+# check the outbound queue and then clear it
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1
+  - .[0]|.in_hash == "{{ native_txid -1 }}"
+---
+type: tx-observed-out
+signer: {{ addr_maya_dog }}  
+txs:
+- tx:
+    id: '{{ observe_txid 3 }}'
+    chain: ETH
+    from_address: {{ addr_eth_dog }}
+    to_address: {{ addr_eth_fox }}
+    coins:
+      - amount: "80347427"
+        asset: "ETH.ETH"
+        decimals: 8
+    gas:
+      - amount: "960000"
+        asset: "ETH.ETH"
+    memo: "OUT:{{ native_txid -1 }}"
+  block_height: 2
+  finalise_height: 2
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
+---
+# now do a larger swap to trigger preferred asset payment
+type: tx-deposit
+signer: {{ addr_maya_cat }}
+coins:
+  - amount: "${SWAP_AMT=5000000000000}"
+    asset: "cacao"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::frog"
+---
+type: create-blocks
+count: 1
+---
+# check swap results, affiliate collector should be empty, fees should be sent to frog's maya address, as it is the preferres address
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .affiliate_collector_cacao|tonumber == 0
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}-${SWAP_AMT}-${GAS}
+---
+# check the outbound queue, there should be 2 txs, the normal swap to BTC and the preferred asset swap to preferred asset ETH
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 2
+  - .[0]|.chain == "BTC"
+  - .[0]|.to_address == "{{ addr_btc_fox }}"
+  - .[1]|.chain == "ETH"
+  - .[1]|.to_address == "{{ addr_eth_frog }}"
+---
+########################################################################################
+# Test preferred asset payment for CACAO as preferred asset,
+# which is equivalent to empty preferred asset.
+# Affiliate fee payment is always sent directly to the MAYA alias 
+# or, if alias is not defined, to the owner
+########################################################################################
+# set preferred asset and alias for the preferred asset chain (MAYA) for frog
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "${GAS}"
+    asset: "cacao"
+memo: "~:frog::::MAYA.CACAO"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .preferred_asset == "."
+---
+# update current CAT_BALANCE (swap source) before the swap
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE=2493996000000000}
+---
+# do a small swap first not to trigger preferred asset payment
+type: tx-deposit
+signer: {{ addr_maya_cat }}
+coins:
+  - amount: "${SWAP_AMT=20000000000}"
+    asset: "cacao"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::frog"
+---
+type: create-blocks
+count: 1
+---
+# check swap results, affiliate collector should be empty, affiliate fee is in the maya alias
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/frog
+asserts:
+  - .affiliate_collector_cacao|tonumber == 0
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_frog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${SWAP_AMT} * 0.0150
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}-${SWAP_AMT}-${GAS}

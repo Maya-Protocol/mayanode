@@ -52,5 +52,5 @@ func ParseManageMAYANameMemoV1(version semver.Version, parts []string) (ManageMA
 		}
 	}
 
-	return NewManageMAYANameMemo(name, chain, addr, expire, preferredAsset, owner), nil
+	return NewManageMAYANameMemo(name, chain, addr, expire, preferredAsset, owner, cosmos.ZeroUint(), []cosmos.Uint{}, []string{}), nil
 }

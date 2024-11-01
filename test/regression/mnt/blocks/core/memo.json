@@ -332,7 +332,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "198816",
+          "gas_used": "206816",
           "events": [
             {
               "fee": "",
@@ -385,7 +385,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "AC6F95DB5B978631C6299106626601A072DD5864C6D82267ADF0BEF383FC4187",
-      "last_results_hash": "970B8FE91AA4C09190E29B8E71E0E9BA06B262EC2378E7B098551342325F7738",
+      "last_results_hash": "C943B1E117806E83F19A10157CFD89016767C4D94F83FAA9EC445839087B80D8",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

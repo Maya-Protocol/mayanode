@@ -1,20 +1,28 @@
 package types
 
 import (
+	"fmt"
+
 	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
+var EmptyBps = cosmos.NewUint(5_01) // must be greater than the maximal allowed affiliate basis points
+
 // NewMsgManageMAYAName create a new instance of MsgManageMAYAName
-func NewMsgManageMAYAName(name string, chain common.Chain, addr common.Address, coin common.Coin, exp int64, asset common.Asset, owner, signer cosmos.AccAddress) *MsgManageMAYAName {
+func NewMsgManageMAYAName(name string, chain common.Chain, addr common.Address, coin common.Coin, exp int64, preferredAsset common.Asset, affiliateBps cosmos.Uint, subaffiliateBps []cosmos.Uint, subaffiliateName []string, owner, signer cosmos.AccAddress) *MsgManageMAYAName {
 	return &MsgManageMAYAName{
 		Name:              name,
 		Chain:             chain,
 		Address:           addr,
 		Coin:              coin,
 		ExpireBlockHeight: exp,
-		PreferredAsset:    asset,
+		PreferredAsset:    preferredAsset,
+		AffiliateBps:      affiliateBps,
+		SubaffiliateName:  subaffiliateName,
+		SubaffiliateBps:   subaffiliateBps,
 		Owner:             owner,
 		Signer:            signer,
 	}
@@ -26,44 +34,44 @@ func (m *MsgManageMAYAName) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgManageMAYAName) Type() string { return "manage_mayaname" }
 
-// ValidateBasic runs stateless checks on the message
-func (m *MsgManageMAYAName) ValidateBasic() error {
-	// validate n
+// ValidateBasicV112 runs stateless checks on the message
+func (m *MsgManageMAYAName) ValidateBasicV112(version semver.Version) error {
+	// validate Basic
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
-	if m.Chain.IsEmpty() {
-		return cosmos.ErrUnknownRequest("chain can't be empty")
-	}
-	if m.Address.IsEmpty() {
-		return cosmos.ErrUnknownRequest("address can't be empty")
-	}
-	if !m.Address.IsChain(m.Chain, semver.Version{}) {
-		return cosmos.ErrUnknownRequest("address and chain must match")
+	// chain and address are optional, but if one is provided, the other must be provided as well
+	if !m.Chain.IsEmpty() || !m.Address.IsEmpty() {
+		if m.Chain.IsEmpty() {
+			return cosmos.ErrUnknownRequest("chain can't be empty")
+		}
+		if m.Address.IsEmpty() {
+			return cosmos.ErrUnknownRequest("address can't be empty")
+		}
+		if !m.Address.IsChain(m.Chain, version) {
+			return cosmos.ErrUnknownRequest("address and chain must match")
+		}
 	}
 	if !m.Coin.Asset.IsNativeBase() {
 		return cosmos.ErrUnknownRequest("coin must be native rune")
 	}
-	return nil
-}
 
-// ValidateBasicV108 runs stateless checks on the message
-func (m *MsgManageMAYAName) ValidateBasicV108(version semver.Version) error {
-	// validate n
-	if m.Signer.Empty() {
-		return cosmos.ErrInvalidAddress(m.Signer.String())
+	// MAYANAme must not begin with TIER due to possible conflict with tiers in AddLiquidity memo in liquidity auctions
+	if len(m.Name) >= 4 && m.Name[:4] == "TIER" {
+		return cosmos.ErrUnknownRequest("invalid MAYAName")
 	}
-	if m.Chain.IsEmpty() {
-		return cosmos.ErrUnknownRequest("chain can't be empty")
+
+	for _, subaffiliateName := range m.SubaffiliateName {
+		// subaffiliate name must be different than the main mayaname
+		if subaffiliateName == m.Name {
+			return cosmos.ErrUnknownRequest("subaffiliate MAYAName must be different than the main affiliate")
+		}
 	}
-	if m.Address.IsEmpty() {
-		return cosmos.ErrUnknownRequest("address can't be empty")
-	}
-	if !m.Address.IsChain(m.Chain, version) {
-		return cosmos.ErrUnknownRequest("address and chain must match")
-	}
-	if !m.Coin.Asset.IsNativeBase() {
-		return cosmos.ErrUnknownRequest("coin must be native rune")
+
+	for _, subaffiliateBps := range m.SubaffiliateBps {
+		if subaffiliateBps.GT(cosmos.NewUint(constants.MaxBasisPts)) {
+			return cosmos.ErrUnknownRequest(fmt.Sprintf("subaffiliate fee basis points must not exceed %d", constants.MaxBasisPts))
+		}
 	}
 	return nil
 }

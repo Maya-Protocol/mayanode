@@ -123,10 +123,16 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	if err != nil {
 		ctx.Logger().Error("fail to get network data", "error", err)
 	}
-
-	targetOutboundFeeSurplus := gm.mgr.GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
-	maxMultiplierBasisPoints := gm.mgr.GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
-	minMultiplierBasisPoints := gm.mgr.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
+	getConfigInt64 := func(ctx cosmos.Context, c constants.ConstantName) int64 {
+		val, err2 := gm.keeper.GetMimir(ctx, c.String())
+		if val < 0 || err2 != nil {
+			val = gm.constantsAccessor.GetInt64Value(c)
+		}
+		return val
+	}
+	targetOutboundFeeSurplus := getConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
+	maxMultiplierBasisPoints := getConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
+	minMultiplierBasisPoints := getConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
 
 	// Calculate outbound fee based on current fee multiplier
 	chainBaseFee := networkFee.TransactionSize * networkFee.TransactionFeeRate

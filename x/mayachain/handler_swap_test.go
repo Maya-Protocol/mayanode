@@ -616,3 +616,62 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	c.Assert(items[0].AggregatorTargetAsset, Equals, swapM.DexTargetAddress)
 	c.Assert(items[0].AggregatorTargetLimit, IsNil)
 }
+
+func (s *HandlerSwapSuite) TestProcessPreferredAssetSwap(c *C) {
+	ctx, keeper := setupKeeperForTest(c)
+	mgr := NewDummyMgrWithKeeper(keeper)
+	handler := NewSwapHandler(mgr)
+
+	baseAddr := types.GetRandomBaseAddress()
+	baseAccAddr, _ := baseAddr.AccAddress()
+	name := types.NewMAYAName("hello", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
+	name.Owner = baseAccAddr
+	keeper.SetMAYAName(ctx, name)
+
+	txID := GetRandomTxHash()
+	baseAddr2 := types.GetRandomBaseAddress()
+
+	tx := common.NewTx(
+		txID,
+		baseAddr2,
+		baseAddr2,
+		nil,
+		nil,
+		"",
+	)
+
+	// no coins passed in message, should error
+	msg := NewMsgSwap(tx, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, baseAccAddr)
+	err := handler.processPreferredAssetSwap(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// coins not native rune, should error
+	tx.Coins = common.NewCoins(common.NewCoin(common.ATOMAsset, cosmos.NewUint(100)))
+	msg = NewMsgSwap(tx, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, baseAccAddr)
+	err = handler.processPreferredAssetSwap(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// no affiliate collector found for the signer
+	tx.Coins = common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100)))
+	msg = NewMsgSwap(tx, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, baseAccAddr)
+	err = handler.processPreferredAssetSwap(ctx, *msg)
+	c.Assert(err, NotNil)
+
+	// add affiliate collector
+	affCol, err := keeper.GetAffiliateCollector(ctx, name.Owner)
+	c.Assert(err, IsNil)
+	affCol.CacaoAmount = cosmos.NewUint(100)
+	keeper.SetAffiliateCollector(ctx, affCol)
+
+	// FundModule
+	FundModule(c, ctx, keeper, AffiliateCollectorName, 100)
+
+	// processPreferredAssetSwap successfully
+	err = handler.processPreferredAssetSwap(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// affCol should be empty
+	affCol, err = keeper.GetAffiliateCollector(ctx, name.Owner)
+	c.Assert(err, IsNil)
+	c.Assert(affCol.CacaoAmount.IsZero(), Equals, true)
+}

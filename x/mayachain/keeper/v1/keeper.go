@@ -76,6 +76,7 @@ const (
 	prefixChainContract           kvTypes.DbPrefix = "chain_contract/"
 	prefixSolvencyVoter           kvTypes.DbPrefix = "solvency_voter/"
 	prefixMAYAName                kvTypes.DbPrefix = "mayaname/"
+	prefixAffiliateCollector      kvTypes.DbPrefix = "aff_col/"
 	prefixRollingPoolLiquidityFee kvTypes.DbPrefix = "rolling_pool_liquidity_fee/"
 	prefixLiquidityAuctionTier    kvTypes.DbPrefix = "la_tier/"
 	prefixVersion                 kvTypes.DbPrefix = "version/"

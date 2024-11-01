@@ -9,7 +9,6 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 
-	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
@@ -297,48 +296,16 @@ func (h ObservedTxInHandler) handleV89(ctx cosmos.Context, msg MsgObservedTxIn) 
 
 func (h ObservedTxInHandler) addSwap(ctx cosmos.Context, msg MsgSwap) {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.63.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		h.addSwapV112(ctx, msg)
+	case version.GTE(semver.MustParse("0.63.0")):
 		h.addSwapV63(ctx, msg)
 	}
 }
 
-func (h ObservedTxInHandler) addSwapV63(ctx cosmos.Context, msg MsgSwap) {
-	amt := cosmos.ZeroUint()
-	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
-		amt = common.GetSafeShare(
-			msg.AffiliateBasisPoints,
-			cosmos.NewUint(10000),
-			msg.Tx.Coins[0].Amount,
-		)
-		msg.Tx.Coins[0].Amount = common.SafeSub(msg.Tx.Coins[0].Amount, amt)
-	}
-
-	if err := h.mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
-		ctx.Logger().Error("fail to add swap to queue", "error", err)
-	}
-
-	if !amt.IsZero() {
-		affiliateSwap := NewMsgSwap(
-			msg.Tx,
-			common.BaseAsset(),
-			msg.AffiliateAddress,
-			cosmos.ZeroUint(),
-			common.NoAddress,
-			cosmos.ZeroUint(),
-			"",
-			"", nil,
-			MarketOrder,
-			0, 0,
-			msg.Signer,
-		)
-		if affiliateSwap.Tx.Coins[0].Amount.GTE(amt) {
-			affiliateSwap.Tx.Coins[0].Amount = amt
-		}
-
-		if err := h.mgr.Keeper().SetSwapQueueItem(ctx, *affiliateSwap, 1); err != nil {
-			ctx.Logger().Error("fail to add swap to queue", "error", err)
-		}
-	}
+func (h ObservedTxInHandler) addSwapV112(ctx cosmos.Context, msg MsgSwap) {
+	addSwapDirect(ctx, h.mgr, msg)
 }
 
 func (h ObservedTxInHandler) isFromAsgard(ctx cosmos.Context, tx ObservedTx) (bool, error) {

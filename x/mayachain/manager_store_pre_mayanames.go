@@ -28,7 +28,7 @@ func getPreRegisterMAYANames(ctx cosmos.Context, blockheight int64, version semv
 			ctx.Logger().Error("fail to parse address", "address", reg.Address, "error", err)
 			continue
 		}
-		name := NewMAYAName(reg.Name, blockheight, []MAYANameAlias{{Chain: common.BASEChain, Address: addr}})
+		name := NewMAYAName(reg.Name, blockheight, []MAYANameAlias{{Chain: common.BASEChain, Address: addr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
 		acc, err := cosmos.AccAddressFromBech32(reg.Address)
 		if err != nil {
 			ctx.Logger().Error("fail to parse acc address", "address", reg.Address, "error", err)

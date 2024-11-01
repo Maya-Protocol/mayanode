@@ -13,6 +13,9 @@ message MsgManageMAYAName {
   common.Coin coin = 4 [(gogoproto.nullable) = false];
   int64 expire_block_height = 5;
   common.Asset preferred_asset = 6 [(gogoproto.nullable) = false];
-  bytes owner = 7  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
-  bytes signer = 8  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  bytes owner = 7 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  bytes signer = 8 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  string affiliate_bps = 9 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  repeated string subaffiliate_name = 10;
+  repeated string subaffiliate_bps = 11 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }

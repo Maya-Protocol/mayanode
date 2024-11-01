@@ -273,6 +273,7 @@
         "cacao_deposited": "0",
         "cacao_withdrawn": "0"
       },
+      "affiliate_collectors": null,
       "bond_providers": [
         {
           "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
@@ -361,6 +362,7 @@
       ],
       "mayanames": [
         {
+          "affiliate_bps": "0",
           "aliases": [
             {
               "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
@@ -370,7 +372,8 @@
           "expire_block_height": "455256002",
           "name": "xxxxxxxxxxxxx",
           "owner": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
-          "preferred_asset": "."
+          "preferred_asset": ".",
+          "subaffiliates": null
         }
       ],
       "mimirs": [],

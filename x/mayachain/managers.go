@@ -340,8 +340,10 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.109.0")):
+	case version.GTE(semver.MustParse("1.112.0")):
 		return newGasMgrVCUR(constAcessor, keeper), nil
+	case version.GTE(semver.MustParse("1.109.0")):
+		return newGasMgrV109(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.108.0")):
 		return newGasMgrV108(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.106.0")):
@@ -375,8 +377,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.111.0")):
+	case version.GTE(semver.MustParse("1.112.0")):
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.111.0")):
+		return newTxOutStorageV111(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.110.0")):
 		return newTxOutStorageV110(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -456,8 +460,10 @@ func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, 
 // GetSwapQueue retrieve a SwapQueue that is compatible with the given version
 func GetSwapQueue(version semver.Version, keeper keeper.Keeper) (SwapQueue, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.110.0")):
+	case version.GTE(semver.MustParse("1.112.0")):
 		return newSwapQueueVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.110.0")):
+		return newSwapQueueV110(keeper), nil
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newSwapQueueV95(keeper), nil
 	default:

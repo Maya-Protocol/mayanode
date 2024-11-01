@@ -1,0 +1,181 @@
+{{ template "default-state.yaml" }}
+---
+{{ template "btc-pool-state.yaml" }}
+---
+type: state
+genesis:
+  app_state:
+    mayachain:
+      mimirs:
+        - key: PREFERREDASSETOUTBOUNDFEEMULTIPLIER
+          value: "2"
+---
+type: create-blocks
+count: 1
+---
+#######################################################################################
+# MAYAName memo format  ~:name:chain:address:?owner:?preferredAsset:?expiry:?affbps:?subaff:?subaffbps
+########################################################################################
+#######################################################################################
+# create dog MAYAName with 1.5 bps default affiliate fee
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "200000000000"
+    asset: "cacao"
+memo: "~:dog:MAYA:{{ addr_maya_dog }}::::150"
+---
+type: create-blocks
+count: 1
+---
+########################################################################################
+# Check MAYANames's settgings
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/dog
+asserts:
+  - .aliases[0].address == "{{ addr_maya_dog }}"
+  - .owner == "{{ addr_maya_dog }}"
+  - .affiliate_bps == 150
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE=499798000000000}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE=2500000000000000}
+  - 0 == ${GAS=2000000000}-2000000000
+---
+########################################################################################
+# simple swap using dog as affiliate with default affiliate bps 150 (1.5%) 
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_cat }}
+coins:
+  - amount: "${SWAP_AMT=200000000000}"
+    asset: "cacao"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::dog"
+---
+type: create-blocks
+count: 1
+---
+# Basic affiliate swap test check (dog gets +3000000000 = 1.5% of 200000000000)
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}-${SWAP_AMT}-${GAS}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE}+3000000000
+---
+# update DOG_BALANCE & CAT_BALANCE variables
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE=499801000000000}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE=2499798000000000}
+---
+# check the outbound queue and then clear it
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1
+  - .[0]|.in_hash == "{{ native_txid -1 }}"
+---
+type: tx-observed-out
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 1 }}'
+    chain: BTC
+    from_address: {{ addr_btc_dog }}
+    to_address: {{ addr_btc_fox }}
+    coins:
+      - amount: "22319321"
+        asset: "BTC.BTC"
+        decimals: 8
+    gas:
+      - amount: "10500"
+        asset: "BTC.BTC"
+    memo: "OUT:{{ native_txid -1 }}"
+  block_height: 2
+  finalise_height: 2
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
+---
+########################################################################################
+# simple swap using dog as affiliate with overridden affiliate bps 100 (1%) 
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_cat }}
+coins:
+  - amount: "${SWAP_AMT}"
+    asset: "cacao"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::dog:100"
+---
+type: create-blocks
+count: 1
+---
+# Basic affiliate swap test check (dog gets +2000000000 = 1% of 200000000000)
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}-${SWAP_AMT}-${GAS}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_dog }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${DOG_BALANCE}+2000000000
+---
+# check the outbound queue and then clear it
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1
+  - .[0]|.in_hash == "{{ native_txid -1 }}"
+---
+type: tx-observed-out
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 2 }}'
+    chain: BTC
+    from_address: {{ addr_btc_dog }}
+    to_address: {{ addr_btc_fox }}
+    coins:
+      - amount: "19114912"
+        asset: "BTC.BTC"
+        decimals: 8
+    gas:
+      - amount: "10500"
+        asset: "BTC.BTC"
+    memo: "OUT:{{ native_txid -1 }}"
+  block_height: 2
+  finalise_height: 2
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
+---

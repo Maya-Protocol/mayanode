@@ -2792,6 +2792,15 @@ components:
       required:
       - node_tss_times
       type: object
+    MayanameSubaffiliate:
+      properties:
+        name:
+          example: xyz
+          type: string
+        bps:
+          example: 200
+          type: int64
+      type: object
     MayanameAlias:
       properties:
         chain:
@@ -2816,9 +2825,34 @@ components:
         preferred_asset:
           example: BTC.BTC
           type: string
+        preferred_asset_swap_threshold_cacao:
+          description: Amount of CACAO currently required to swap to preferred asset
+            (this is variable based on outbound fee of the asset).
+          example: "1000"
+          type: string
+        affiliate_collector_cacao:
+          description: Amount of CACAO currently accrued by this thorname in affiliate
+            fees waiting to be swapped to preferred asset.
+          example: "100"
+          type: string
         aliases:
           items:
             $ref: '#/components/schemas/MayanameAlias'
+          type: array
+        affiliate_bps:
+          description: "Affiliate basis points for calculating affiliate fees, which\
+            \ are applied as the default basis points when the MAYAName is listed\
+            \ as an affiliate in swap memo."
+          example: 2000
+          format: int64
+          type: integer
+        subaffiliates:
+          description: "List of subaffiliates and the corresponding affiliate basis\
+            \ points. If a MAYAName is specified as an affiliate in a swap memo, the\
+            \ shares of the affiliate fee are distributed among the listed subaffiliates\
+            \ based on the basis points assigned to each subaffiliate."
+          items:
+            $ref: '#/components/schemas/MayanameSubaffiliate'
           type: array
       required:
       - aliases

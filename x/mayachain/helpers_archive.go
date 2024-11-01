@@ -7,7 +7,72 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
+
+func isModuleAccAddressV110(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund))
+}
+
+func refundTxV110(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
+	// If THORNode recognize one of the coins, and therefore able to refund
+	// withholding fees, refund all coins.
+
+	refundCoins := make(common.Coins, 0)
+	for _, coin := range tx.Tx.Coins {
+		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
+			continue
+		}
+		pool, err := mgr.Keeper().GetPool(ctx, coin.Asset.GetLayer1Asset())
+		if err != nil {
+			return fmt.Errorf("fail to get pool: %w", err)
+		}
+
+		// Only attempt an outbound if a fee can be taken from the coin.
+		if coin.Asset.IsNativeBase() || !pool.BalanceCacao.IsZero() {
+			toi := TxOutItem{
+				Chain:       coin.Asset.GetChain(),
+				InHash:      tx.Tx.ID,
+				ToAddress:   tx.Tx.FromAddress,
+				VaultPubKey: tx.ObservedPubKey,
+				Coin:        coin,
+				Memo:        NewRefundMemo(tx.Tx.ID).String(),
+				ModuleName:  sourceModuleName,
+			}
+
+			success, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())
+			if err != nil {
+				ctx.Logger().Error("fail to prepare outbound tx", "error", err)
+				// concatenate the refund failure to refundReason
+				refundReason = fmt.Sprintf("%s; fail to refund (%s): %s", refundReason, toi.Coin.String(), err)
+
+				unrefundableCoinCleanup(ctx, mgr, toi, "failed_refund")
+			}
+			if success {
+				refundCoins = append(refundCoins, toi.Coin)
+			}
+		}
+		// Zombie coins are just dropped.
+	}
+
+	// For refund events, emit the event after the txout attempt in order to include the 'fail to refund' reason if unsuccessful.
+	eventRefund := NewEventRefund(refundCode, refundReason, tx.Tx, common.NewFee(common.Coins{}, cosmos.ZeroUint()))
+	if len(refundCoins) > 0 {
+		// create a new TX based on the coins thorchain refund , some of the coins thorchain doesn't refund
+		// coin thorchain doesn't have pool with , likely airdrop
+		newTx := common.NewTx(tx.Tx.ID, tx.Tx.FromAddress, tx.Tx.ToAddress, tx.Tx.Coins, tx.Tx.Gas, tx.Tx.Memo)
+		eventRefund = NewEventRefund(refundCode, refundReason, newTx, common.Fee{}) // fee param not used in downstream event
+	}
+	if err := mgr.EventMgr().EmitEvent(ctx, eventRefund); err != nil {
+		return fmt.Errorf("fail to emit refund event: %w", err)
+	}
+
+	return nil
+}
 
 func refundBondV108(
 	ctx cosmos.Context,

@@ -801,15 +801,18 @@ func (m *EventPendingLiquidity) Events() (cosmos.Events, error) {
 }
 
 // NewEventMAYAName create a new instance of EventMAYAName
-func NewEventMAYAName(name string, chain common.Chain, addr common.Address, reg_fee, fund_amt cosmos.Uint, expire int64, owner cosmos.AccAddress) *EventMAYAName {
+func NewEventMAYAName(name string, chain common.Chain, addr common.Address, reg_fee, fund_amt cosmos.Uint, expire int64, owner cosmos.AccAddress, affiliate_bps int64, subaffiliate_name []string, subaffiliate_bps []cosmos.Uint) *EventMAYAName {
 	return &EventMAYAName{
-		Name:            name,
-		Chain:           chain,
-		Address:         addr,
-		RegistrationFee: reg_fee,
-		FundAmt:         fund_amt,
-		Expire:          expire,
-		Owner:           owner,
+		Name:             name,
+		Chain:            chain,
+		Address:          addr,
+		RegistrationFee:  reg_fee,
+		FundAmt:          fund_amt,
+		Expire:           expire,
+		Owner:            owner,
+		AffiliateBps:     affiliate_bps,
+		SubaffiliateName: subaffiliate_name,
+		SubaffiliateBps:  subaffiliate_bps,
 	}
 }
 
@@ -820,6 +823,10 @@ func (m *EventMAYAName) Type() string {
 
 // Events return cosmos sdk events
 func (m *EventMAYAName) Events() (cosmos.Events, error) {
+	subaffiliatesBps := make([]string, len(m.SubaffiliateBps))
+	for i, num := range m.SubaffiliateBps {
+		subaffiliatesBps[i] = num.String()
+	}
 	evt := cosmos.NewEvent(m.Type(),
 		cosmos.NewAttribute("name", strings.ToLower(m.Name)),
 		cosmos.NewAttribute("chain", m.Chain.String()),
@@ -827,7 +834,11 @@ func (m *EventMAYAName) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("registration_fee", m.RegistrationFee.String()),
 		cosmos.NewAttribute("fund_amount", m.FundAmt.String()),
 		cosmos.NewAttribute("expire", fmt.Sprintf("%d", m.Expire)),
-		cosmos.NewAttribute("owner", m.Owner.String()))
+		cosmos.NewAttribute("owner", m.Owner.String()),
+		cosmos.NewAttribute("affiliate_bps", fmt.Sprintf("%d", m.AffiliateBps)),
+		cosmos.NewAttribute("subaffiliate_name", strings.Join(m.SubaffiliateName, "/")),
+		cosmos.NewAttribute("subaffiliate_bps", strings.Join(subaffiliatesBps, "/")),
+	)
 	return cosmos.Events{evt}, nil
 }
 

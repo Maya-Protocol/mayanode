@@ -1,4 +1,4 @@
-# 1 BTC == 1000 RUNE, 10 ETH == 1000 RUNE, 1000 USDX == 1000 RUNE
+# 1 BTC == 1000 CACAO, 1 ETH == 100 CACAO, 10 XRD == 1 CACAO
 type: state
 genesis:
   app_state:
@@ -56,7 +56,7 @@ genesis:
           units: "100000000000"
         - asset: XRD.XRD
           asset_address: {{ addr_eth_cat }}
-          asset_deposit_value: "10000000000000"
+          asset_deposit_value: "1000000000000"
           last_add_height: "1"
           pending_asset: "0"
           pending_cacao: "0"
@@ -87,9 +87,8 @@ genesis:
           synth_units: "0"
         - LP_units: "100000000000"
           asset: XRD.XRD
-          balance_asset: "10000000000000"
+          balance_asset: "1000000000000"
           balance_cacao: "100000000000"
-          decimals: "6"
           pending_inbound_asset: "0"
           pending_inbound_cacao: "0"
           status: Available
@@ -112,7 +111,6 @@ genesis:
             - BNB
             - ETH
             - DASH
-            - TERRA
             - ARB
             - GAIA
             - XRD
@@ -123,7 +121,7 @@ genesis:
             - amount: "1000000000"
               asset: ETH.ETH
               decimals: "8"
-            - amount: "10000000000000"
+            - amount: "1000000000000"
               asset: XRD.XRD
               decimals: "8"
           inbound_tx_count: "3"

@@ -109,6 +109,12 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
+	for _, afc := range data.AffiliateCollectors {
+		if err := afc.Valid(); err != nil {
+			return fmt.Errorf("invalid affiliate collector: %w", err)
+		}
+	}
+
 	return nil
 }
 
@@ -132,6 +138,7 @@ func DefaultGenesisState() GenesisState {
 		NetworkFees:         make([]NetworkFee, 0),
 		ChainContracts:      make([]ChainContract, 0),
 		Mayanames:           make([]MAYAName, 0),
+		AffiliateCollectors: []AffiliateFeeCollector{},
 		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
 	}
 }
@@ -294,6 +301,9 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 			continue
 		}
 		keeper.SetMimir(ctx, item.Key, item.Value)
+	}
+	for _, item := range data.AffiliateCollectors {
+		keeper.SetAffiliateCollector(ctx, item)
 	}
 	keeper.SetStoreVersion(ctx, data.StoreVersion)
 	reserveAddr, _ := keeper.GetModuleAddress(ReserveName)
@@ -517,24 +527,31 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		})
 	}
 	storeVersion := k.GetStoreVersion(ctx)
+
+	affiliateCollectors, err := k.GetAffiliateCollectors(ctx)
+	if err != nil {
+		panic(err)
+	}
+
 	return GenesisState{
-		Pools:              pools,
-		LiquidityProviders: liquidityProviders,
-		ObservedTxInVoters: observedTxInVoters,
-		TxOuts:             outs,
-		NodeAccounts:       nodeAccounts,
-		BondProviders:      bps,
-		Vaults:             vaults,
-		LastSignedHeight:   lastSignedHeight,
-		LastChainHeights:   lastChainHeights,
-		Network:            network,
-		POL:                pol,
-		MsgSwaps:           swapMsgs,
-		StreamingSwaps:     streamSwaps,
-		NetworkFees:        networkFees,
-		ChainContracts:     chainContracts,
-		Mayanames:          names,
-		Mimirs:             mimirs,
-		StoreVersion:       storeVersion,
+		Pools:               pools,
+		LiquidityProviders:  liquidityProviders,
+		ObservedTxInVoters:  observedTxInVoters,
+		TxOuts:              outs,
+		NodeAccounts:        nodeAccounts,
+		BondProviders:       bps,
+		Vaults:              vaults,
+		LastSignedHeight:    lastSignedHeight,
+		LastChainHeights:    lastChainHeights,
+		Network:             network,
+		POL:                 pol,
+		MsgSwaps:            swapMsgs,
+		StreamingSwaps:      streamSwaps,
+		NetworkFees:         networkFees,
+		ChainContracts:      chainContracts,
+		Mayanames:           names,
+		Mimirs:              mimirs,
+		StoreVersion:        storeVersion,
+		AffiliateCollectors: affiliateCollectors,
 	}
 }

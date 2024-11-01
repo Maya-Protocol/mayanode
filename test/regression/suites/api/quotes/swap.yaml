@@ -229,7 +229,7 @@ params:
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 5000
 asserts:
-  - .error|test("more than 1000")
+  - .error|test("total affiliate fee basis points must not exceed 500")
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/quote/swap
@@ -313,7 +313,7 @@ params:
   amount: 5000000
   tolerance_bps: 1000
   affiliate: {{ addr_maya_pig }}
-  affiliate_bps: 5000
+  affiliate_bps: 150
 asserts:
   - .error|test("memo too long")
 ---
@@ -325,7 +325,7 @@ params:
   amount: 5000000
   tolerance_bps: 1000
   affiliate: {{ addr_maya_pig }}
-  affiliate_bps: 1000
+  affiliate_bps: 200
 asserts:
   - .error|not
 ---
@@ -608,6 +608,9 @@ asserts:
 type: create-blocks
 count: 1
 ---
+type: create-blocks
+count: 1
+---
 ########################################################################################
 # quote and swap a streaming swap with too large quantity
 ########################################################################################
@@ -651,6 +654,9 @@ asserts:
   - .fees.total_bps == 9989
   - .expected_amount_out == "87871"
 ---
+type: create-blocks
+count: 1
+---
 ########################################################################################
 # from ETH - affiliate swap fails, should return error
 ########################################################################################
@@ -667,17 +673,172 @@ asserts:
   - .error|contains("not enough asset to pay for fees")
 ---
 ########################################################################################
-# from RUNE - affiliate swap fails, should return error
+# quote and swap eth to cacao with tolerance and mayaname affiliate
 ########################################################################################
-# TODO: Logic currently commented x/mayachain/querier_quotes.go:551
-#type: check
-#endpoint: http://localhost:1317/mayachain/quote/swap
-#params:
-#  from_asset: MAYA.CACAO
-#  to_asset: ETH.ETH
-#  amount: 1000000
-#  affiliate: xx
-#  affiliate_bps: 10
-#  destination: {{ addr_eth_fox }}
-#asserts:
-#  - .error|contains("affiliate amount must be greater than native fee")
+type: tx-deposit
+signer: {{ addr_maya_pig }}
+coins:
+  - amount: "200000000"
+    asset: "cacao"
+memo: "~:xx:MAYA:{{ addr_maya_pig }}::::${XX_BPS=250}"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/xx
+asserts:
+  - .aliases[0].address == "{{ addr_maya_pig }}"
+  - .owner == "{{ addr_maya_pig }}"
+  - .affiliate_bps == ${XX_BPS}
+---
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: ETH.ETH
+  to_asset: MAYA.CACAO
+  amount: 10000000
+  tolerance_bps: 1000
+  affiliate: xx
+  destination: {{ addr_maya_fox }}
+asserts:
+  - .memo == "=:c:{{ addr_maya_fox }}:84342553193:xx"
+  - .expected_amount_out|tonumber == 89947722520
+  - .recommended_min_amount_in == "16646401"
+  - .fees.affiliate == "2402921743"
+  - (.expected_amount_out|tonumber)+(.fees.total|tonumber) == 95229556316
+  - ((.expected_amount_out|tonumber)+(.fees.total|tonumber)) * ${XX_BPS} == 23807389079000
+# following two checks verify that the affiliate fee is within a 1% tolerance of the expected value
+  - ((((.expected_amount_out|tonumber)+(.fees.total|tonumber)) * ${XX_BPS}) / (.fees.affiliate|tonumber)) <= 10000  # (total * aff_bps / aff_fee <= 1 )
+  - (((.expected_amount_out|tonumber)+(.fees.total|tonumber)) * ${XX_BPS}) / (.fees.affiliate|tonumber) > 9900      # (total * aff_bps / aff_fee <= 0.99 )
+  - .fees.liquidity == "878912053"
+  - .fees.outbound == "2000000000"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)+(.fees.affiliate|tonumber)
+  - .fees.slippage_bps == 94
+  - .fees.total_bps == 543
+---
+type: tx-observed-in
+signer: {{ addr_maya_dog }}
+txs:
+  - tx:
+      id: "{{ observe_txid 6 }}"
+      chain: ETH
+      from_address: {{ addr_eth_fox }}
+      to_address: {{ addr_eth_dog }}
+      coins:
+        - amount: "10000000"
+          asset: "ETH.ETH"
+          decimals: 8
+      gas:
+        - amount: "100000"
+          asset: "ETH.ETH"
+      memo: "=:MAYA.CACAO:{{ addr_maya_fox }}:84342553193:xx"
+    block_height: 7
+    finalise_height: 7
+    observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - .balances|length == 2
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 1344118
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500069473399567
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
+asserts:
+  - .balances|length == 1
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE=7508183354}
+---
+########################################################################################
+# from CACAO - affiliate swap smaller than native fee, should be ok
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: ETH.ETH
+  amount: 50000000000
+  affiliate: xx
+  affiliate_bps: 2
+  destination: {{ addr_eth_fox }}
+asserts:
+  - .memo == "=:e:{{ addr_eth_fox }}::xx:2"
+  - .expected_amount_out|tonumber == 3868643
+  - .recommended_min_amount_in == "20000000000000"
+  - .fees.affiliate == "1040"
+  - .fees.liquidity == "26251"
+  - .fees.outbound == "1279680"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)+(.fees.affiliate|tonumber)
+  - .fees.slippage_bps == 50
+  - .fees.total_bps == 2024
+---
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "50000000000"
+    asset: "cacao"
+memo: "=:ETH.ETH:{{ addr_eth_fox }}::xx:2"
+---
+type: create-blocks
+count: 1
+---
+# verify that the small affiliate fee (10_000_000) has been added to the affiliate address, even if it is less than native fee (2_000_000_000)
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
+asserts:
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE}+10000000
+---
+########################################################################################
+# multiple affiliates - only one valid affiliate, should return error
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: ETH.ETH
+  amount: 1000000000
+  affiliate: xx,yy,zz
+  affiliate_bps: 10,20,30
+  destination: {{ addr_eth_fox }}
+asserts:
+  - .error|test("affiliate is neither a valid address nor an existing mayaname")
+  - .error|test("yy")
+---
+########################################################################################
+# multiple affiliates - 3 valid mayanames
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "100000000001"
+    asset: "cacao"
+memo: "~:yy:MAYA:{{ addr_maya_dog }}"
+---
+type: create-blocks
+count: 1
+---
+type: tx-deposit
+signer: {{ addr_maya_dog }}
+coins:
+  - amount: "100000000001"
+    asset: "cacao"
+memo: "~:zz:MAYA:{{ addr_maya_dog }}"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: ETH.ETH
+  amount: 100000000000
+  affiliate: xx,yy,zz
+  affiliate_bps: 10,20,30
+  destination: {{ addr_eth_fox }}
+asserts:
+  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
