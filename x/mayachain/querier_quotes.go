@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net/url"
 	"strconv"
 	"strings"
@@ -47,8 +48,9 @@ const (
 	quantityParam      = "streaming_quantity"
 	refundAddressParam = "refund_address"
 
-	quoteWarning    = "Do not cache this response. Do not send funds after the expiry."
-	quoteExpiration = 15 * time.Minute
+	quoteWarning         = "Do not cache this response. Do not send funds after the expiry."
+	quoteExpiration      = 15 * time.Minute
+	ethBlockRewardAndFee = 3 * 1e18
 )
 
 var nullLogger = &log.TendermintLogWrapper{Logger: zerolog.New(io.Discard)}
@@ -447,6 +449,10 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}, emitAmount, outboundFeeAmount, nil
 }
 
+func convertBasechainAmountToWei(amt *big.Int) *big.Int {
+	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
+}
+
 func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain common.Chain, asset common.Asset) (address, router common.Address, confirmations int64, err error) {
 	// If inbound chain is BASEChain there is no inbound address
 	if chain.IsBASEChain() {
@@ -479,6 +485,20 @@ func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain comm
 		if !amount.Mod(coinbase).IsZero() {
 			confirmations++
 		}
+	} else if chain.IsEVM() {
+		// copying logic from getBlockRequiredConfirmation of ethereum.go
+		// convert amount to ETH
+		gasAssetAmount, err := quoteConvertAsset(ctx, mgr, asset, amount, chain.GetGasAsset())
+		if err != nil {
+			return common.NoAddress, common.NoAddress, 0, fmt.Errorf("unable to convert asset: %w", err)
+		}
+		gasAssetAmountWei := convertBasechainAmountToWei(gasAssetAmount.BigInt())
+		blockReward := big.NewInt(ethBlockRewardAndFee)
+		confirm := cosmos.NewUintFromBigInt(gasAssetAmountWei).MulUint64(2).Quo(cosmos.NewUintFromBigInt(blockReward)).Uint64()
+		if confirm < 2 {
+			confirm = 2
+		}
+		confirmations = int64(confirm)
 	}
 
 	return address, router, confirmations, nil

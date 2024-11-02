@@ -562,7 +562,7 @@ asserts:
   - .fees.slippage_bps == 101
   - .fees.total_bps == 115
   - .streaming_swap_seconds == 1080
-  - .total_swap_seconds == 1080
+  - .total_swap_seconds == 1110
   - .expected_amount_out == "9619136"
 ---
 type: check
@@ -601,7 +601,7 @@ asserts:
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 190
   - .fees.total_bps == 205
-  - .total_swap_seconds == 540
+  - .total_swap_seconds == 570
   - .expected_amount_out == "9447033"
 ---
 # necessary to avoid race to hang on block creation
@@ -633,7 +633,7 @@ asserts:
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 101
   - .fees.total_bps == 115
-  - .total_swap_seconds == 1080
+  - .total_swap_seconds == 1110
   - .expected_amount_out == "9619136"
 ---
 ########################################################################################
