@@ -826,3 +826,180 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
 }
+
+func (s TxOutStoreVCURSuite) TestAddOutTxItem_SecurityVersusOutboundNumber(c *C) {
+	// The historical context of this example:
+	// TxIn hash:  179BF41ED245E74F2B0A4B9B970ED1F5D11335B192641AE7268F7AA3C1ADB724
+	// finalised_height:  7243175
+	// Network version:  1.95.0 (see _Example2 for a less extreme, more recent example)
+
+	// For a less extreme, more recent example:
+	// 268D0DF45CC6E99F56C3DF2EEF2737CD40B0127C06D2B11E5D256E7558387D5C
+	// finalised_height:  7838089
+	// Network version:  1.97
+
+	// Within this example vault bonds are treated as zero, using only assets to represent security.
+
+	SetupConfigForTest()
+	w := getHandlerTestWrapper(c, 1, true, true)
+
+	assetBnbTwt, err := common.NewAsset("BNB.TWT-BC2")
+	c.Assert(err, IsNil)
+
+	// Prepare the relevant Asgard vault PubKeys.
+	z2lfPubKey := GetRandomPubKey()
+	qe5vPubKey := GetRandomPubKey()
+	yxy5PubKey := GetRandomPubKey()
+
+	// This vault represents vault of pubkey .z2lf .
+	activeVault1 := GetRandomVault()
+	activeVault1.PubKey = z2lfPubKey
+	activeVault1.Type = AsgardVault
+	activeVault1.Status = ActiveVault
+	activeVault1.Coins = common.Coins{
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(459265206245)),
+		common.NewCoin(assetBnbTwt, cosmos.NewUint(102469368)),
+		// For .z2lf and .qe5v, record BTC amount to represent them being less secure than .yxy5 .
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(19169688813)),
+		// For .z2lf only, record ETH amount to represent it being less secure than .qe5v .
+		common.NewCoin(common.ETHAsset, cosmos.NewUint(184220933893)),
+	}
+	c.Assert(w.keeper.SetVault(w.ctx, activeVault1), IsNil)
+
+	// This vault represents vault of pubkey .qe5v .
+	activeVault2 := GetRandomVault()
+	activeVault2.PubKey = qe5vPubKey
+	activeVault2.Type = AsgardVault
+	activeVault2.Status = ActiveVault
+	activeVault2.Coins = common.Coins{
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(547549226806)),
+		// Note that Asgard .z2lf and .qe5v have had their BNB.TWT balance pushed down to the same number.
+		common.NewCoin(assetBnbTwt, cosmos.NewUint(102469368)),
+		// For .z2lf and .qe5v, record BTC amount to represent them being less secure than .yxy5 .
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(26440155891)),
+		// Leaving out ETH amount to represent .qe5v having higher security than .z2lf .
+	}
+	c.Assert(w.keeper.SetVault(w.ctx, activeVault2), IsNil)
+
+	// This vault represents vault of pubkey .yxy5 .
+	activeVault3 := GetRandomVault()
+	activeVault3.PubKey = yxy5PubKey
+	activeVault3.Type = AsgardVault
+	activeVault3.Status = ActiveVault
+	activeVault3.Coins = common.Coins{
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(510688596460)),
+		common.NewCoin(assetBnbTwt, cosmos.NewUint(15859492234966)),
+		// Leaving out BTC and ETH amount to represent .yxy5 having the highest security .
+	}
+	c.Assert(w.keeper.SetVault(w.ctx, activeVault3), IsNil)
+
+	// Setting pools to be able to represent the Asset values.
+	pool, err := w.keeper.GetPool(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	pool.BalanceAsset = cosmos.NewUint(1653258402395)
+	pool.BalanceCacao = cosmos.NewUint(248680012786574)
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, IsNil)
+	///
+	pool, err = w.keeper.GetPool(w.ctx, assetBnbTwt)
+	c.Assert(err, IsNil)
+	pool.BalanceAsset = cosmos.NewUint(89359597473914)
+	pool.BalanceCacao = cosmos.NewUint(46962864904253)
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, NotNil) // Unlike common.BNBAsset (why?), this requires setting the Asset.
+	pool.Asset = assetBnbTwt
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, IsNil)
+	///
+	pool, err = w.keeper.GetPool(w.ctx, common.BTCAsset)
+	c.Assert(err, IsNil)
+	pool.BalanceAsset = cosmos.NewUint(80362018825)
+	pool.BalanceCacao = cosmos.NewUint(837898672769246)
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, NotNil) // Unlike common.BNBAsset (why?), this requires setting the Asset.
+	pool.Asset = common.BTCAsset
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, IsNil)
+	///
+	pool, err = w.keeper.GetPool(w.ctx, common.ETHAsset)
+	c.Assert(err, IsNil)
+	pool.BalanceAsset = cosmos.NewUint(694112527552)
+	pool.BalanceCacao = cosmos.NewUint(612691971161372)
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, NotNil) // Unlike common.BNBAsset (why?), this requires setting the Asset.
+	pool.Asset = common.ETHAsset
+	err = w.keeper.SetPool(w.ctx, pool)
+	c.Assert(err, IsNil)
+
+	var vaultsSecurityCheck Vaults
+	vaultsSecurityCheck = append(vaultsSecurityCheck, activeVault1)
+	vaultsSecurityCheck = append(vaultsSecurityCheck, activeVault2)
+	vaultsSecurityCheck = append(vaultsSecurityCheck, activeVault3)
+	vaultsSecurityCheck = w.keeper.SortBySecurity(w.ctx, vaultsSecurityCheck, 300)
+	// Confirm that the vaults from least to most secure are .z2lf, .qe5v, .yxy5 .
+	c.Assert(vaultsSecurityCheck[0].PubKey, Equals, z2lfPubKey)
+	c.Assert(vaultsSecurityCheck[1].PubKey, Equals, qe5vPubKey)
+	c.Assert(vaultsSecurityCheck[2].PubKey, Equals, yxy5PubKey)
+
+	acc1 := GetRandomValidatorNode(NodeActive)
+	acc2 := GetRandomValidatorNode(NodeActive)
+	acc3 := GetRandomValidatorNode(NodeActive)
+	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc1), IsNil)
+	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc2), IsNil)
+	c.Assert(w.keeper.SetNodeAccount(w.ctx, acc3), IsNil)
+
+	w.keeper.SetMimir(w.ctx, constants.MinTxOutVolumeThreshold.String(), 10000000000000)
+	w.keeper.SetMimir(w.ctx, constants.TxOutDelayRate.String(), 250000000000)
+	maxTxOutOffset := int64(720)
+	w.keeper.SetMimir(w.ctx, constants.MaxTxOutOffset.String(), maxTxOutOffset)
+	// Create voter
+	inTxID := GetRandomTxHash()
+	voter := NewObservedTxVoter(inTxID, ObservedTxs{
+		ObservedTx{
+			Tx:             GetRandomTx(),
+			Status:         types.Status_incomplete,
+			BlockHeight:    1,
+			Signers:        []string{w.activeNodeAccount.NodeAddress.String(), acc1.NodeAddress.String(), acc2.NodeAddress.String()},
+			KeysignMs:      0,
+			FinaliseHeight: 1,
+		},
+	})
+	w.keeper.SetObservedTxInVoter(w.ctx, voter)
+
+	// this should be sent via asgard
+	item := TxOutItem{
+		Chain:     common.BNBChain,
+		ToAddress: GetRandomBNBAddress(),
+		InHash:    inTxID,
+		Coin:      common.NewCoin(assetBnbTwt, cosmos.NewUint(39076+39076+94830689368)),
+		// This Coin amount is an estimate, given slight changes to pool RUNE amount in a block.
+	}
+
+	txOutStore := newTxOutStorageVCUR(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
+	ok, err := txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
+	c.Assert(err, IsNil)
+	c.Assert(ok, Equals, true)
+
+	msgs, err := txOutStore.GetOutboundItems(w.ctx)
+	c.Assert(err, IsNil)
+
+	// Only one outbound is created from the TxOutItem.
+	c.Assert(msgs, HasLen, 1)
+
+	// The outbound is from the single vault able to fulfill it in only one outbound.
+	c.Assert(msgs[0].VaultPubKey, Equals, yxy5PubKey)
+
+	scheduledOutbounds := make([]TxOutItem, 0)
+	for height := w.ctx.BlockHeight() + 1; height <= w.ctx.BlockHeight()+17280; height++ {
+		txOut, err := w.mgr.Keeper().GetTxOut(w.ctx, height)
+		c.Assert(err, IsNil)
+		if height > w.ctx.BlockHeight()+maxTxOutOffset && len(txOut.TxArray) == 0 {
+			// we've hit our max offset, and an empty block, we can assume the
+			// rest will be empty as well
+			break
+		}
+		scheduledOutbounds = append(scheduledOutbounds, txOut.TxArray...)
+	}
+	// There are no scheduled outbounds.
+	c.Assert(scheduledOutbounds, HasLen, 0)
+}

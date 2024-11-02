@@ -3,6 +3,7 @@ package mayachain
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/armon/go-metrics"
@@ -245,20 +246,64 @@ func (tos *TxOutStorageVCUR) UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager,
 
 func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFeeAsset cosmos.Uint, maxGasAsset common.Coin, toi TxOutItem, vaults Vaults) ([]TxOutItem, cosmos.Uint) {
 	var outputs []TxOutItem
-	for _, vault := range vaults {
 
-		// if vault is frozen, don't send more txns to sign, as they may be
-		// delayed. Once a txn is skipped here, it will not be rescheduled again.
-		if len(vault.Frozen) > 0 {
-			chains, err := common.NewChains(vault.Frozen)
-			if err != nil {
-				ctx.Logger().Error("failed to convert chains", "error", err)
-			}
-			if chains.Has(maxGasAsset.Asset.GetChain()) {
-				continue
-			}
+	// When there is more than one vault, sort the vaults by
+	// (as an integer) how many vaults of that size
+	// would be necessary to fulfill the outbound (smallest number first).
+	// Having already been sorted by security, for a given vaults-necessary
+	// the lowest security ones will still be ordered first.
+	// The greater a vault's vaults-necessary, the less its security would be
+	// decreased by taking part in the outbound;
+	// also, outbounds from negligible-amount vaults (other than wasting gas) risk creating
+	// duplicate txout items of which all but one would be stuck in the outbound queue.
+	// Note that for vaults of equal (integer) vaults-necessary, any previous sort order remains.
+	if len(vaults) > 1 {
+		type VaultsNecessary struct {
+			Vault    Vault
+			Estimate uint64
 		}
 
+		vaultsNecessary := make([]VaultsNecessary, 0)
+
+		for _, vault := range vaults {
+			// Avoid a divide-by-zero by ignoring vaults with zero of the asset.
+			if vault.GetCoin(toi.Coin.Asset).Amount.IsZero() {
+				continue
+			}
+
+			// if vault is frozen, don't send more txns to sign, as they may be
+			// delayed. Once a txn is skipped here, it will not be rescheduled again.
+			if len(vault.Frozen) > 0 {
+				chains, err := common.NewChains(vault.Frozen)
+				if err != nil {
+					ctx.Logger().Error("failed to convert chains", "error", err)
+				}
+				if chains.Has(maxGasAsset.Asset.GetChain()) {
+					continue
+				}
+			}
+
+			vaultsNecessary = append(vaultsNecessary, VaultsNecessary{
+				Vault:    vault,
+				Estimate: toi.Coin.Amount.Quo(vault.GetCoin(toi.Coin.Asset).Amount).Uint64(),
+			})
+		}
+
+		// If more than one vault remains, sort by vaults-necessary ascending.
+		if len(vaultsNecessary) > 1 {
+			sort.SliceStable(vaultsNecessary, func(i, j int) bool {
+				return vaultsNecessary[i].Estimate < vaultsNecessary[j].Estimate
+			})
+		}
+
+		// Set 'vaults' to the sorted order.
+		vaults = make(Vaults, len(vaultsNecessary))
+		for i, v := range vaultsNecessary {
+			vaults[i] = v.Vault
+		}
+	}
+
+	for _, vault := range vaults {
 		// Ensure THORNode are not sending from and to the same address
 		fromAddr, err := vault.PubKey.GetAddress(toi.Chain)
 		if err != nil || fromAddr.IsEmpty() || toi.ToAddress.Equals(fromAddr) {
@@ -346,7 +391,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			// a vault is already manually selected, blindly go forth with that
 			outputs = append(outputs, toi)
 		} else {
-			// THORNode don't have a vault already selected to send from, discover one.
+			// MAYANode don't have a vault already selected to send from, discover one.
 			// List all pending outbounds for the asset, this will be used
 			// to deduct balances of vaults that have outstanding txs assigned
 			pendingOutbounds := tos.getPendingOutbounds(ctx, toi.Coin.Asset)
@@ -361,7 +406,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			if err != nil {
 				ctx.Logger().Error("fail to get all active node accounts", "error", err)
 			}
-			yggs := make(Vaults, 0)
+			ygg := make(Vaults, 0)
 			if len(activeNodeAccounts) > 0 {
 				var voter ObservedTxVoter
 				voter, err = tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
@@ -372,66 +417,54 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 				// collect yggdrasil pools is going to get a list of yggdrasil
 				// vault that BASEChain can used to send out fund
-				yggs, err = tos.collectYggdrasilPools(ctx, tx, toi.Chain.GetGasAsset())
+				ygg, err = tos.collectYggdrasilPools(ctx, tx, toi.Chain.GetGasAsset())
 				if err != nil {
 					return nil, cosmos.ZeroUint(), fmt.Errorf("fail to collect yggdrasil pool: %w", err)
 				}
-				for i := range yggs {
+				for i := range ygg {
 					// deduct the value of any assigned pending outbounds
-					yggs[i] = tos.deductVaultPendingOutbounds(yggs[i], pendingOutbounds)
+					ygg[i] = tos.deductVaultPendingOutbounds(ygg[i], pendingOutbounds)
 				}
-				yggs = yggs.SortBy(toi.Coin.Asset)
 			}
+			// All else being equal, prefer lower-security vaults for outbounds.
+			yggs := tos.keeper.SortBySecurity(ctx, ygg, signingTransactionPeriod)
 			// //////////////////////////////////////////////////////////////
 
 			// ///////////// COLLECT ACTIVE ASGARD VAULTS ///////////////////
-			active, err := tos.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
+			activeAsgards, err := tos.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 			if err != nil {
 				ctx.Logger().Error("fail to get active vaults", "error", err)
 			}
 
-			for i := range active {
+			// All else being equal, prefer lower-security vaults for outbounds.
+			activeAsgards = tos.keeper.SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+
+			for i := range activeAsgards {
 				// deduct the value of any assigned pending outbounds
-				active[i] = tos.deductVaultPendingOutbounds(active[i], pendingOutbounds)
+				activeAsgards[i] = tos.deductVaultPendingOutbounds(activeAsgards[i], pendingOutbounds)
 			}
-			asgards := tos.keeper.SortBySecurity(ctx, active, signingTransactionPeriod)
 			// //////////////////////////////////////////////////////////////
 
 			// ///////////// COLLECT RETIRING ASGARD VAULTS /////////////////
-			retiring, err := tos.keeper.GetAsgardVaultsByStatus(ctx, RetiringVault)
+			retiringAsgards, err := tos.keeper.GetAsgardVaultsByStatus(ctx, RetiringVault)
 			if err != nil {
 				ctx.Logger().Error("fail to get retiring vaults", "error", err)
 			}
-			for i := range retiring {
-				// deduct the value of any assigned pending outbounds
-				retiring[i] = tos.deductVaultPendingOutbounds(retiring[i], pendingOutbounds)
+
+			// All else being equal, prefer lower-security vaults for outbounds.
+			retiringAsgards = tos.keeper.SortBySecurity(ctx, retiringAsgards, signingTransactionPeriod)
+
+			for i := range retiringAsgards {
+				// Having, sorted by security, deduct the value of any assigned pending outbounds
+				retiringAsgards[i] = tos.deductVaultPendingOutbounds(retiringAsgards[i], pendingOutbounds)
 			}
-			retiringAsgards := tos.keeper.SortBySecurity(ctx, retiring, signingTransactionPeriod)
 
 			// //////////////////////////////////////////////////////////////
 
 			// iterate over discovered vaults and find vaults to send funds from
 
-			// evaluate the outputs if we process yggs first
-			outputs, remaining = tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, append(yggs, asgards...))
-			// evaluate the outputs if we process active asgards first
-			outputsB, remainingB := tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, append(asgards, yggs...))
-
-			// pick the output plan that has less outbound transactions to reduce on gas fees to the user
-			if len(outputs) > len(outputsB) && remaining.GTE(remainingB) {
-				outputs = outputsB
-				remaining = remainingB
-			}
-
-			// most of the time , there is no retiring vaults, thus only apply the logic when retiring vaults are available
-			if len(retiringAsgards) > 0 {
-				// evaluate the outputs if we process it using retiring asgards only
-				outputsC, remainingC := tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, retiringAsgards)
-				if (len(outputs) == 0 || len(outputs) > len(outputsC)) && remaining.GTE(remainingC) {
-					outputs = outputsC
-					remaining = remainingC
-				}
-			}
+			// All else being equal, choose active Asgards over retiring Asgards.
+			outputs, remaining = tos.discoverOutbounds(ctx, transactionFeeAsset, maxGasAsset, toi, append(append(yggs, activeAsgards...), retiringAsgards...))
 
 			// Check we found enough funds to satisfy the request, error if we didn't
 			if !remaining.IsZero() {
