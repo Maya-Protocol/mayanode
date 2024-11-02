@@ -90,6 +90,7 @@ bifrost:
         concurrency: 0
         max_gas_limit: 0
         gas_price_resolution: 0
+        max_resume_block_lag: 2h
         observation_flexibility_blocks: 3
     bnb:
       <<: *default-chain
