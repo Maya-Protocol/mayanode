@@ -9006,6 +9006,14 @@
       "symbol": "wTAO",
       "decimals": 9,
       "logoURI": "https://etherscan.io/token/images/wrappedtao_32.png"
+    },
+    {
+      "address": "0x054c9D4C6F4EA4E14391addD1812106c97D05690",
+      "chainId": 1,
+      "name": "Liberland Dollar",
+      "symbol": "LLD",
+      "decimals": 18,
+      "logoURI": "https://assets.coingecko.com/coins/images/33625/standard/Liberland_Dollar_Square_200px.png"
     }
   ],
   "logoURI": "https://1inch.exchange/assets/images/logo.png"
