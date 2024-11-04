@@ -122,8 +122,8 @@ func quoteParseAddressWithBps(ctx cosmos.Context, mgr *Mgrs, addrString string, 
 	if err != nil {
 		return common.NoAddress, bps, fmt.Errorf("unable to parse address: %w", err)
 	}
-	if !name.AffiliateBps.IsZero() {
-		bps = name.AffiliateBps
+	if !name.GetAffiliateBps().IsZero() {
+		bps = name.GetAffiliateBps()
 	}
 
 	// find the address for the correct chain
@@ -211,7 +211,7 @@ func quoteHandleMultipleAffiliates(ctx cosmos.Context, mgr *Mgrs, params url.Val
 			if err != nil {
 				return affAddrs, affParams, affiliateBps, affiliateForMemo, amount, totalBps, fmt.Errorf("fail to get MAYAName %s", affParams[i])
 			}
-			affiliateBps[i] = mn.AffiliateBps
+			affiliateBps[i] = mn.GetAffiliateBps()
 		}
 
 		affAmt := common.GetSafeShare(

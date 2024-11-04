@@ -256,7 +256,7 @@ func queryMAYAName(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 		PreferredAssetSwapThresholdCacao: wrapString(threshold.String()),
 		AffiliateCollectorCacao:          wrapString(affRune.String()),
 		Aliases:                          aliases,
-		AffiliateBps:                     wrapInt64(int64(name.AffiliateBps.Uint64())),
+		AffiliateBps:                     wrapInt64(int64(name.GetAffiliateBps().BigInt().Uint64())),
 		Subaffiliates:                    subaffiliates,
 	}
 

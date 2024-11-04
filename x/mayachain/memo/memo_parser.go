@@ -430,7 +430,7 @@ func (p *parser) getMultipleAffiliatesAndBps(idx int, bpsRequired bool, totalBps
 				if err != nil {
 					p.addErr(fmt.Errorf("fail to get MAYAName %s", affiliatesNames[i]))
 				}
-				affiliatesBps[i] = mn.AffiliateBps
+				affiliatesBps[i] = mn.GetAffiliateBps()
 			}
 		}
 		totalAffBps = totalAffBps.Add(affiliatesBps[i])

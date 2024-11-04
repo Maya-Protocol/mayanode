@@ -22,6 +22,6 @@ message MAYAName {
   bytes owner = 3  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   common.Asset preferred_asset = 4 [(gogoproto.nullable) = false];
   repeated MAYANameAlias aliases = 5  [(gogoproto.nullable) = false];
-  string affiliate_bps = 6 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string affiliate_bps = 6 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = true];
   repeated MAYANameSubaffiliate subaffiliates = 7  [(gogoproto.nullable) = false];
 }

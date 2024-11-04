@@ -281,8 +281,8 @@ func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAN
 	}
 
 	// check if we need to change the default affiliate fee bps
-	if !msg.AffiliateBps.Equal(EmptyBps) && mn.AffiliateBps != msg.AffiliateBps {
-		mn.AffiliateBps = msg.AffiliateBps
+	if !msg.AffiliateBps.Equal(EmptyBps) && mn.GetAffiliateBps() != msg.AffiliateBps {
+		mn.SetAffiliateBps(msg.AffiliateBps)
 	}
 
 	// set the subaffiliates & subaffiliates' fees

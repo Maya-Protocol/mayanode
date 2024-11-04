@@ -33,7 +33,7 @@ func (s *KeeperMAYANameSuite) TestMAYAName(c *C) {
 	c.Assert(name.GetAlias(common.BASEChain).Equals(thorAddr), Equals, true)
 	c.Assert(name.GetAlias(common.BNBChain).Equals(bnbAddr), Equals, true)
 
-	c.Assert(name.AffiliateBps.Equal(cosmos.NewUint(2000)), Equals, true)
+	c.Assert(name.GetAffiliateBps().Equal(cosmos.NewUint(2000)), Equals, true)
 	c.Assert(name.GetSubaffiliates(), NotNil)
 	c.Assert(name.GetSubaffiliates(), HasLen, 2)
 	c.Assert(name.GetSubaffiliates()[0].GetName(), Equals, "alfa")

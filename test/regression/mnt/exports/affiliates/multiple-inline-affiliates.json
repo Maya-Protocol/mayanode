@@ -417,7 +417,6 @@
       ],
       "mayanames": [
         {
-          "affiliate_bps": "0",
           "aliases": [
             {
               "address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
@@ -476,7 +475,6 @@
           "subaffiliates": null
         },
         {
-          "affiliate_bps": "0",
           "aliases": [
             {
               "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
@@ -499,7 +497,6 @@
           ]
         },
         {
-          "affiliate_bps": "0",
           "aliases": [
             {
               "address": "0x86d01428f100176fb0ca1065eed03a7359cd719e",

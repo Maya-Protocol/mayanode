@@ -110,7 +110,7 @@ func (h ManageMAYANameHandler) handleV1(ctx cosmos.Context, msg MsgManageMAYANam
 	}
 	h.mgr.Keeper().SetMAYAName(ctx, tn)
 
-	evt := NewEventMAYAName(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner, 0, nil, nil)
+	evt := NewEventMAYANameV111(tn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, tn.ExpireBlockHeight, tn.Owner)
 	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}

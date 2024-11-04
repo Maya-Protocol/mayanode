@@ -1471,7 +1471,7 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesViaMsgDeposit(c *C) {
 		if !affBps.IsZero() {
 			memo = memo + ":" + affBps.String()
 		} else {
-			affBps = simple.AffiliateBps
+			affBps = simple.GetAffiliateBps()
 		}
 		msg := NewMsgDeposit(coins, memo, s.signer)
 		err = s.handleDeposit(msg)
@@ -1542,7 +1542,7 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesViaMsgDeposit(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(swaps, HasLen, 1) // only the main swap is queued, pref aff swap is not, aff fee sent directly
 	s.mockTxOutStore.tois = nil
-	affBps := simple.AffiliateBps
+	affBps := simple.GetAffiliateBps()
 	affFees = common.GetSafeShare(affBps, perc100, swapAmt)
 	curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accSimpleOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
 	// verify that affiliate fees have been sent to the preferred asset alias on native chain
@@ -1568,7 +1568,7 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesViaMsgDeposit(c *C) {
 	err = s.queue.EndBlock(s.ctx, s.mgr)
 	c.Assert(err, IsNil)
 	s.mockTxOutStore.tois = nil
-	affBps = simple.AffiliateBps
+	affBps = simple.GetAffiliateBps()
 	affFees = common.GetSafeShare(affBps, perc100, swapAmt)
 	curBalance = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accSimpleOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
 	curBalanceSyntBtc := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accSimpleOnMaya).AmountOf(common.BTCAsset.GetSyntheticAsset().Native()).Uint64())
@@ -1917,19 +1917,19 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesMemos(c *C) {
 	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(hello.Name, Equals, "hello")
-	c.Assert(hello.AffiliateBps.Equal(cosmos.NewUint(500)), Equals, true)
+	c.Assert(hello.GetAffiliateBps().Equal(cosmos.NewUint(500)), Equals, true)
 	// set mayaname default bps 0
 	c.Assert(s.setMayanameSimple("hello", cosmos.ZeroUint(), "", EmptyBps, ""), IsNil)
 	hello, err = s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(hello.Name, Equals, "hello")
-	c.Assert(hello.AffiliateBps.IsZero(), Equals, true)
+	c.Assert(hello.GetAffiliateBps().IsZero(), Equals, true)
 	// set default bps back t 500
 	c.Assert(s.setMayanameSimple("hello", cosmos.NewUint(500), "", EmptyBps, ""), IsNil)
 	hello, err = s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(hello.Name, Equals, "hello")
-	c.Assert(hello.AffiliateBps.Equal(cosmos.NewUint(500)), Equals, true)
+	c.Assert(hello.GetAffiliateBps().Equal(cosmos.NewUint(500)), Equals, true)
 	// register mayaname aff1
 	c.Assert(s.setMayanameSimple("aff1", EmptyBps, "", EmptyBps, ""), IsNil)
 	// register mayaname aff2
@@ -1984,7 +1984,7 @@ func (s *MultipleAffiliatesSuite) TestVerySmallAffiliateSwapFees(c *C) {
 	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(hello.Name, Equals, "hello")
-	c.Assert(hello.AffiliateBps.Equal(cosmos.NewUint(2)), Equals, true)
+	c.Assert(hello.GetAffiliateBps().Equal(cosmos.NewUint(2)), Equals, true)
 	helloBaseAliasAcc, _ := hello.GetAlias(common.BASEChain).AccAddress()
 	helloBalanceBefore := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 
@@ -2514,12 +2514,12 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	c.Assert(hello.Name, Equals, "hello")
-	c.Assert(hello.AffiliateBps.Equal(cosmos.NewUint(150)), Equals, true)
+	c.Assert(hello.GetAffiliateBps().Equal(cosmos.NewUint(150)), Equals, true)
 	c.Assert(s.setMayanameSimple("helloZero", cosmos.ZeroUint(), "", EmptyBps, ""), IsNil)
 	helloZero, err := s.mgr.Keeper().GetMAYAName(s.ctx, "helloZero")
 	c.Assert(err, IsNil)
 	c.Assert(helloZero.Name, Equals, "helloZero")
-	c.Assert(helloZero.AffiliateBps.Equal(cosmos.NewUint(0)), Equals, true)
+	c.Assert(helloZero.GetAffiliateBps().Equal(cosmos.NewUint(0)), Equals, true)
 	helloBaseAliasAcc, _ := hello.GetAlias(common.BASEChain).AccAddress()
 	helloBalanceBefore := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	helloZeroBaseAliasAcc, _ := helloZero.GetAlias(common.BASEChain).AccAddress()

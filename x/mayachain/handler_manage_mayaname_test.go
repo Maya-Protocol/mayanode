@@ -166,7 +166,7 @@ func (s *HandlerManageMAYANameSuite) TestHandler(c *C) {
 	c.Assert(err, IsNil)
 	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
-	c.Check(name.AffiliateBps.Equal(cosmos.NewUint(100)), Equals, true)
+	c.Check(name.GetAffiliateBps().Equal(cosmos.NewUint(100)), Equals, true)
 	// register aff1 as a subaffiliate with 10% fee cut
 	msg = NewMsgManageMAYAName(tnName, common.BASEChain, addr, coin, 0, preferredAsset, EmptyBps, []cosmos.Uint{cosmos.NewUint(1000)}, []string{"aff1"}, acc, acc)
 	_, err = handler.handle(ctx, *msg)
@@ -235,7 +235,7 @@ func (s *HandlerManageMAYANameSuite) TestHandler(c *C) {
 	c.Assert(err, IsNil)
 	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
-	c.Check(name.AffiliateBps.Equal(cosmos.NewUint(100)), Equals, true)
+	c.Check(name.GetAffiliateBps().Equal(cosmos.NewUint(100)), Equals, true)
 	// register aff1 as a subaffiliate with 10% fee cut
 	msg = NewMsgManageMAYAName(tnName, common.EmptyChain, common.NoAddress, coin, 0, preferredAsset, EmptyBps, []cosmos.Uint{cosmos.NewUint(1000)}, []string{"aff1"}, acc, acc)
 	_, err = handler.handle(ctx, *msg)
@@ -306,7 +306,7 @@ func (s *HandlerManageMAYANameSuite) TestHandler(c *C) {
 	c.Assert(err, IsNil)
 	name, err = mgr.Keeper().GetMAYAName(ctx, tnName)
 	c.Assert(err, IsNil)
-	c.Check(name.AffiliateBps.Equal(cosmos.NewUint(100)), Equals, true)
+	c.Check(name.GetAffiliateBps().Equal(cosmos.NewUint(100)), Equals, true)
 	// register aff1 as a subaffiliate with 10% fee cut and aff2 as a second subaffiliate with 20% fee cut
 	msg = NewMsgManageMAYAName(tnName, common.BASEChain, addr, coin, 0, preferredAsset, EmptyBps, []cosmos.Uint{cosmos.NewUint(1000), cosmos.NewUint(2000)}, []string{"aff1", "aff2"}, acc, acc)
 	_, err = handler.handle(ctx, *msg)

@@ -17,15 +17,16 @@ var EmptyMAYAName = MAYAName{}
 
 // NewMAYAName create a new instance of MAYAName
 func NewMAYAName(name string, exp int64, aliases []MAYANameAlias, preferredAsset common.Asset, owner ctypes.AccAddress, affiliateBps cosmos.Uint, subaffiliates []MAYANameSubaffiliate) MAYAName {
-	return MAYAName{
+	mn := MAYAName{
 		Name:              name,
 		ExpireBlockHeight: exp,
 		Aliases:           aliases,
 		PreferredAsset:    preferredAsset,
-		AffiliateBps:      affiliateBps,
 		Subaffiliates:     subaffiliates,
 		Owner:             owner,
 	}
+	mn.SetAffiliateBps(affiliateBps)
+	return mn
 }
 
 // Valid - check whether MAYAName struct represent valid information
@@ -77,6 +78,20 @@ func (m *MAYAName) SetAlias(chain common.Chain, addr common.Address) {
 		}
 	}
 	m.Aliases = append(m.Aliases, MAYANameAlias{Chain: chain, Address: addr})
+}
+
+func (m *MAYAName) GetAffiliateBps() cosmos.Uint {
+	if m.AffiliateBps == nil {
+		return cosmos.ZeroUint()
+	}
+	return *m.AffiliateBps
+}
+
+func (m *MAYAName) SetAffiliateBps(affiliateBps cosmos.Uint) {
+	if affiliateBps.IsZero() {
+		m.AffiliateBps = nil
+	}
+	m.AffiliateBps = &affiliateBps
 }
 
 func (m *MAYAName) SetSubaffiliate(name string, bps cosmos.Uint) error {

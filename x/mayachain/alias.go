@@ -140,6 +140,7 @@ var (
 	NewEventPoolBalanceChanged     = types.NewEventPoolBalanceChanged
 	NewEventPendingLiquidity       = types.NewEventPendingLiquidity
 	NewEventMAYAName               = types.NewEventMAYAName
+	NewEventMAYANameV111           = types.NewEventMAYANameV111
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx
 	NewMsgOutboundTx               = types.NewMsgOutboundTx
