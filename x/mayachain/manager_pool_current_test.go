@@ -9,11 +9,11 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type PoolMgrV108Suite struct{}
+type PoolMgrV112Suite struct{}
 
-var _ = Suite(&PoolMgrV108Suite{})
+var _ = Suite(&PoolMgrV112Suite{})
 
-func (s *PoolMgrV108Suite) TestEnableNextPool(c *C) {
+func (s *PoolMgrV112Suite) TestEnableNextPool(c *C) {
 	var err error
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
@@ -83,7 +83,7 @@ func (s *PoolMgrV108Suite) TestEnableNextPool(c *C) {
 	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(30*common.One))
 }
 
-func (s *PoolMgrV108Suite) TestAbandonPool(c *C) {
+func (s *PoolMgrV112Suite) TestAbandonPool(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	usdAsset, err := common.NewAsset("BNB.TUSDB")
@@ -141,7 +141,7 @@ func (s *PoolMgrV108Suite) TestAbandonPool(c *C) {
 	c.Assert(count, Equals, 0)
 }
 
-func (s *PoolMgrV108Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
+func (s *PoolMgrV112Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	usdAsset, err := common.NewAsset("BNB.TUSDB")
@@ -222,7 +222,7 @@ func (s *PoolMgrV108Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	c.Assert(afterBNBEth.Status == PoolStaged, Equals, true)
 }
 
-func (s *PoolMgrV108Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
+func (s *PoolMgrV112Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -256,7 +256,7 @@ func (s *PoolMgrV108Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
 		Commentf("pool should meet min fee criteria"))
 }
 
-func (s *PoolMgrV108Suite) TestRemoveAssetFromVault(c *C) {
+func (s *PoolMgrV112Suite) TestRemoveAssetFromVault(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -294,7 +294,7 @@ func (s *PoolMgrV108Suite) TestRemoveAssetFromVault(c *C) {
 		Commentf("vault1 should no longer have asset"))
 }
 
-func (s *PoolMgrV108Suite) TestRemoveLiquidityProviders(c *C) {
+func (s *PoolMgrV112Suite) TestRemoveLiquidityProviders(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -329,4 +329,84 @@ func (s *PoolMgrV108Suite) TestRemoveLiquidityProviders(c *C) {
 
 	c.Assert(countLiquidityProviders(ctx, k, asset), Equals, 0,
 		Commentf("should have 0 lps after removing"))
+}
+
+func (s *PoolMgrV112Suite) TestCommitPendingLiquidity(c *C) {
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+
+	pendingLiquidityAgeLimit := mgr.GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
+	ctx = ctx.WithBlockHeight(pendingLiquidityAgeLimit + 10)
+
+	pm := newPoolMgrVCUR(mgr.Keeper())
+
+	na := GetRandomValidatorNode(NodeActive)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+
+	asset := common.BTCAsset
+
+	pool := NewPool()
+	pool.Asset = asset
+	pool.BalanceCacao = cosmos.NewUint(100_000)
+	pool.BalanceAsset = cosmos.NewUint(100_000)
+	pool.PendingInboundCacao = cosmos.OneUint()
+	pool.PendingInboundAsset = cosmos.OneUint()
+	pool.LPUnits = cosmos.NewUint(1000)
+	c.Check(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	lp1 := LiquidityProvider{
+		Asset:         pool.Asset,
+		CacaoAddress:  GetRandomBaseAddress(),
+		AssetAddress:  GetRandomBTCAddress(),
+		PendingCacao:  cosmos.NewUint(501),
+		Units:         cosmos.NewUint(300),
+		LastAddHeight: 1,
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, lp1)
+
+	lp2 := LiquidityProvider{
+		Asset:         pool.Asset,
+		CacaoAddress:  GetRandomBaseAddress(),
+		AssetAddress:  GetRandomBTCAddress(),
+		PendingAsset:  cosmos.NewUint(600),
+		Units:         cosmos.NewUint(500),
+		LastAddHeight: 1,
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, lp2)
+
+	lp3 := LiquidityProvider{
+		Asset:         pool.Asset,
+		CacaoAddress:  GetRandomBaseAddress(),
+		AssetAddress:  GetRandomBTCAddress(),
+		PendingAsset:  cosmos.NewUint(811),
+		Units:         cosmos.NewUint(200),
+		LastAddHeight: ctx.BlockHeight(),
+	}
+	mgr.Keeper().SetLiquidityProvider(ctx, lp3)
+
+	err = pm.commitPendingLiquidity(ctx, pool, mgr)
+	c.Assert(err, IsNil)
+
+	pool, err = mgr.Keeper().GetPool(ctx, pool.Asset)
+	c.Assert(err, IsNil)
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(100_501), Commentf("%d", pool.BalanceCacao.Uint64()))
+	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(100_600), Commentf("%d", pool.BalanceAsset.Uint64()))
+
+	lp, err := mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, lp1.GetAddress())
+	c.Assert(err, IsNil)
+	c.Check(lp.Units.Uint64(), Equals, uint64(302), Commentf("%d", lp.Units.Uint64()))
+	c.Check(lp.PendingCacao.Uint64(), Equals, uint64(0), Commentf("%d", lp.PendingCacao.Uint64()))
+	c.Check(lp.PendingAsset.Uint64(), Equals, uint64(0), Commentf("%d", lp.PendingAsset.Uint64()))
+
+	lp, err = mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, lp2.GetAddress())
+	c.Assert(err, IsNil)
+	c.Check(lp.Units.Uint64(), Equals, uint64(502), Commentf("%d", lp.Units.Uint64()))
+	c.Check(lp.PendingCacao.Uint64(), Equals, uint64(0), Commentf("%d", lp.PendingCacao.Uint64()))
+	c.Check(lp.PendingAsset.Uint64(), Equals, uint64(0), Commentf("%d", lp.PendingAsset.Uint64()))
+
+	lp, err = mgr.Keeper().GetLiquidityProvider(ctx, pool.Asset, lp3.GetAddress())
+	c.Assert(err, IsNil)
+	c.Check(lp.Units.Uint64(), Equals, uint64(200), Commentf("%d", lp.Units.Uint64()))
+	c.Check(lp.PendingCacao.Uint64(), Equals, uint64(0), Commentf("%d", lp.PendingCacao.Uint64()))
+	c.Check(lp.PendingAsset.Uint64(), Equals, uint64(811), Commentf("%d", lp.PendingAsset.Uint64()))
 }

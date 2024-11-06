@@ -49,6 +49,11 @@ func (tx TxID) IsEmpty() bool {
 	return strings.TrimSpace(tx.String()) == ""
 }
 
+// IsBlank returns true when the tx represents blank tx
+func (tx TxID) IsBlank() bool {
+	return tx.Equals(BlankTxID)
+}
+
 // String implement fmt.Stringer
 func (tx TxID) String() string {
 	return string(tx)

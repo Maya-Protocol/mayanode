@@ -448,8 +448,10 @@ func GetObserverManager(version semver.Version) (ObserverManager, error) {
 // GetPoolManager return an implementation of PoolManager
 func GetPoolManager(version semver.Version, keeper keeper.Keeper) (PoolManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.108.0")):
+	case version.GTE(semver.MustParse("1.112.0")):
 		return newPoolMgrVCUR(keeper), nil
+	case version.GTE(semver.MustParse("1.108.0")):
+		return newPoolMgrV108(keeper), nil
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newPoolMgrV95(keeper), nil
 	default:

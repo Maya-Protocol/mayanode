@@ -67,9 +67,11 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 }
 
 func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidity) error {
-	if err := msg.ValidateBasicV112(); err != nil {
-		ctx.Logger().Error(err.Error())
-		return errAddLiquidityFailValidation
+	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn
+		if err := msg.ValidateBasicV112(); err != nil {
+			ctx.Logger().Error(err.Error())
+			return errAddLiquidityFailValidation
+		}
 	}
 
 	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
@@ -231,6 +233,8 @@ func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidit
 func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		return h.handleV112(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.109.0")):
@@ -244,7 +248,7 @@ func (h AddLiquidityHandler) handle(ctx cosmos.Context, msg MsgAddLiquidity) err
 	}
 }
 
-func (h AddLiquidityHandler) handleV110(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
+func (h AddLiquidityHandler) handleV112(ctx cosmos.Context, msg MsgAddLiquidity) (errResult error) {
 	// check if we need to swap before adding asset
 	if h.needsSwap(msg) {
 		return h.swap(ctx, msg)
@@ -293,7 +297,7 @@ func (h AddLiquidityHandler) handleV110(ctx cosmos.Context, msg MsgAddLiquidity)
 	// transaction to commit all funds atomically. For pools of native assets
 	// only, stage is always false
 	stage := false
-	if !msg.Asset.IsVaultAsset() {
+	if !msg.Asset.IsVaultAsset() && !msg.Tx.ID.IsBlank() {
 		if !msg.AssetAddress.IsEmpty() && msg.AssetAmount.IsZero() {
 			stage = true
 		}

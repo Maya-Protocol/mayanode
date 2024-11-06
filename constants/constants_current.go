@@ -102,6 +102,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			SlipFeeAddedBasisPoints:             0,                   // Default slip fee for swap
 			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
 			MaxSynthsForSaversYield:             1500,                // Maximum perc of synths that can be used for savers yield
+			PendingLiquidityAgeLimit:            100800,              // age pending liquidity can be pending before its auto committed to the pool
 			StreamingSwapPause:                  0,                   // pause streaming swaps from being processed or accepted
 			StreamingSwapMinBPFee:               0,                   // min basis points for a streaming swap trade
 			StreamingSwapMaxLength:              14400,               // max number of blocks a streaming swap can trade for

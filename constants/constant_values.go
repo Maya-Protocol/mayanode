@@ -123,6 +123,7 @@ const (
 	MinOutboundFeeMultiplierBasisPoints
 	SlipFeeAddedBasisPoints
 	PayBPNodeRewards
+	PendingLiquidityAgeLimit
 	StreamingSwapPause
 	StreamingSwapMinBPFee
 	StreamingSwapMaxLength
@@ -249,6 +250,7 @@ var nameToString = map[ConstantName]string{
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
 	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints",
 	PayBPNodeRewards:                    "PayBPNodeRewards",
+	PendingLiquidityAgeLimit:            "PendingLiquidityAgeLimit",
 	StreamingSwapPause:                  "StreamingSwapPause",
 	StreamingSwapMinBPFee:               "StreamingSwapMinBPFee",
 	StreamingSwapMaxLength:              "StreamingSwapMaxLength",
