@@ -7,6 +7,7 @@ import (
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -196,4 +197,48 @@ func (s *BitcoinSuite) TestGetConfirmationCount(c *C) {
 		MemPool:              false,
 		ConfirmationRequired: 0,
 	}), Equals, int64(6))
+
+	s.client.bridge = shared.NewMockMayaChainBridge()
+
+	// test conf multiplier basis points
+	c.Assert(s.client.GetConfirmationCount(types.TxIn{
+		Chain: common.BTCChain,
+		TxArray: []types.TxInItem{
+			{
+				BlockHeight: 2,
+				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
+				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
+				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
+				Coins: common.Coins{
+					common.NewCoin(common.BTCAsset, cosmos.NewUint(323456000)),
+				},
+				Memo:                "MEMO",
+				ObservedVaultPubKey: pkey,
+			},
+		},
+		Filtered:             true,
+		MemPool:              false,
+		ConfirmationRequired: 0,
+	}), Equals, int64(3))
+
+	// test max confirmation adjustment
+	c.Assert(s.client.GetConfirmationCount(types.TxIn{
+		Chain: common.BTCChain,
+		TxArray: []types.TxInItem{
+			{
+				BlockHeight: 2,
+				Tx:          "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
+				Sender:      "bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
+				To:          "bc1q2gjc0rnhy4nrxvuklk6ptwkcs9kcr59mcl2q9j",
+				Coins: common.Coins{
+					common.NewCoin(common.BTCAsset, cosmos.NewUint(1234567000)),
+				},
+				Memo:                "MEMO",
+				ObservedVaultPubKey: pkey,
+			},
+		},
+		Filtered:             true,
+		MemPool:              false,
+		ConfirmationRequired: 0,
+	}), Equals, int64(5))
 }

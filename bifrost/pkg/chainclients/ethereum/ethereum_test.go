@@ -2,6 +2,7 @@ package ethereum
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"math/big"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
@@ -100,6 +102,12 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		case "/mayachain/mimir/key/MaxUTXOsToSpend":
 			_, err := rw.Write([]byte(`-1`))
+			c.Assert(err, IsNil)
+		case "/mayachain/mimir/key/ConfMultiplierBasisPoints-ETH":
+			_, err := rw.Write([]byte(fmt.Sprintf("%d", shared.ETHChainConfig.ConfMultiplierBasisPoints)))
+			c.Assert(err, IsNil)
+		case "/mayachain/mimir/key/MaxConfirmations-ETH":
+			_, err := rw.Write([]byte(fmt.Sprintf("%d", shared.ETHChainConfig.MaxConfirmations)))
 			c.Assert(err, IsNil)
 		default:
 			body, err := io.ReadAll(req.Body)
@@ -654,4 +662,42 @@ func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 		},
 		MemPool: false,
 	}), Equals, int64(2))
+
+	// test conf multiplier basis points
+	c.Assert(e.GetConfirmationCount(stypes.TxIn{
+		Chain: common.ETHChain,
+		TxArray: []stypes.TxInItem{
+			{
+				BlockHeight: 1,
+				Tx:          "4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
+				Memo:        "Not Sure",
+				Sender:      addr.String(),
+				To:          asgardAddresses[0].String(),
+				Coins: common.Coins{
+					common.NewCoin(common.ETHAsset, cosmos.NewUint(3e9)),
+				},
+				ObservedVaultPubKey: pubkey,
+			},
+		},
+		MemPool: false,
+	}), Equals, int64(4))
+
+	// test max confirmations
+	c.Assert(e.GetConfirmationCount(stypes.TxIn{
+		Chain: common.ETHChain,
+		TxArray: []stypes.TxInItem{
+			{
+				BlockHeight: 1,
+				Tx:          "4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
+				Memo:        "Not Sure",
+				Sender:      addr.String(),
+				To:          asgardAddresses[0].String(),
+				Coins: common.Coins{
+					common.NewCoin(common.ETHAsset, cosmos.NewUint(8e9)),
+				},
+				ObservedVaultPubKey: pubkey,
+			},
+		},
+		MemPool: false,
+	}), Equals, int64(5))
 }

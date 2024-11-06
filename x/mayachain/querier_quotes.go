@@ -449,7 +449,7 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}, emitAmount, outboundFeeAmount, nil
 }
 
-func convertBasechainAmountToWei(amt *big.Int) *big.Int {
+func convertMayachainAmountToWei(amt *big.Int) *big.Int {
 	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
 }
 
@@ -460,6 +460,7 @@ func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain comm
 		router = common.NoAddress
 	} else {
 		// get the most secure vault for inbound
+		// trunk-ignore(golangci-lint/govet): shadow
 		active, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
 		if err != nil {
 			return common.NoAddress, common.NoAddress, 0, err
@@ -478,27 +479,50 @@ func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain comm
 		}
 	}
 
-	// estimate the inbound confirmation count blocks: ceil(amount/coinbase)
+	// estimate the inbound confirmation count blocks: ceil(amount/coinbase * conf adjustment)
+	// Get the ConfMultiplierBasisPointsId mimir value for the given chain
+	confMultiplierKey := fmt.Sprintf("ConfMultiplierBasisPoints-%s", chain.String())
+	confMul, err := mgr.Keeper().GetMimir(ctx, confMultiplierKey)
+	if confMul < 0 || err != nil {
+		confMul = int64(constants.MaxBasisPts)
+	}
 	if chain.DefaultCoinbase() > 0 {
-		coinbase := cosmos.NewUint(uint64(chain.DefaultCoinbase()) * common.One)
-		confirmations = amount.Quo(coinbase).BigInt().Int64()
-		if !amount.Mod(coinbase).IsZero() {
+		confValue := common.GetUncappedShare(cosmos.NewUint(uint64(confMul)), cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUint(uint64(chain.DefaultCoinbase())*common.One))
+		confirmations = amount.Quo(confValue).BigInt().Int64()
+		if !amount.Mod(confValue).IsZero() {
 			confirmations++
 		}
-	} else if chain.IsEVM() {
+	} else if chain.Equals(common.ETHChain) {
 		// copying logic from getBlockRequiredConfirmation of ethereum.go
 		// convert amount to ETH
 		gasAssetAmount, err := quoteConvertAsset(ctx, mgr, asset, amount, chain.GetGasAsset())
 		if err != nil {
 			return common.NoAddress, common.NoAddress, 0, fmt.Errorf("unable to convert asset: %w", err)
 		}
-		gasAssetAmountWei := convertBasechainAmountToWei(gasAssetAmount.BigInt())
-		blockReward := big.NewInt(ethBlockRewardAndFee)
-		confirm := cosmos.NewUintFromBigInt(gasAssetAmountWei).MulUint64(2).Quo(cosmos.NewUintFromBigInt(blockReward)).Uint64()
-		if confirm < 2 {
-			confirm = 2
+		gasAssetAmountWei := convertMayachainAmountToWei(gasAssetAmount.BigInt())
+		confValue := common.GetUncappedShare(cosmos.NewUint(uint64(confMul)), cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUintFromBigInt(big.NewInt(ethBlockRewardAndFee)))
+		confirmations = int64(cosmos.NewUintFromBigInt(gasAssetAmountWei).MulUint64(2).Quo(confValue).Uint64())
+	}
+
+	// max confirmation adjustment for btc and eth
+	if chain.Equals(common.BTCChain) || chain.Equals(common.ETHChain) {
+		maxConfKey := fmt.Sprintf("MaxConfirmations-%s", chain.String())
+		maxConfirmations, err := mgr.Keeper().GetMimir(ctx, maxConfKey)
+		if maxConfirmations < 0 || err != nil {
+			maxConfirmations = 0
 		}
-		confirmations = int64(confirm)
+		if maxConfirmations > 0 && confirmations > maxConfirmations {
+			confirmations = maxConfirmations
+		}
+	}
+
+	// min confirmation adjustment
+	confFloor := map[common.Chain]int64{
+		common.ETHChain:  2,
+		common.DASHChain: 2,
+	}
+	if floor := confFloor[chain]; confirmations < floor {
+		confirmations = floor
 	}
 
 	return address, router, confirmations, nil

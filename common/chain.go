@@ -380,9 +380,9 @@ func (c Chain) MaxMemoLength() int {
 func (c Chain) DefaultCoinbase() float64 {
 	switch c {
 	case BTCChain:
-		return 6.25
+		return 3.125
 	case DASHChain:
-		return 1000
+		return 1.902
 	default:
 		return 0
 	}
