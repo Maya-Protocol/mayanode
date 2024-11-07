@@ -333,7 +333,7 @@ func (c *Client) getSmartContractByAddress(addr common.Address) common.Address {
 
 func (c *Client) convertSigningAmount(amt *big.Int, token string) *big.Int {
 	// convert 1e8 to 1e18
-	amt = c.convertThorchainAmountToWei(amt)
+	amt = common.ConvertMayachainAmountToWei(amt)
 	if IsETH(token) {
 		return amt
 	}
@@ -352,10 +352,6 @@ func (c *Client) convertSigningAmount(amt *big.Int, token string) *big.Int {
 	amt = amt.Mul(amt, value.Exp(big.NewInt(10), big.NewInt(int64(tm.Decimal)), nil))
 	amt = amt.Div(amt, value.Exp(big.NewInt(10), big.NewInt(defaultDecimals), nil))
 	return amt
-}
-
-func (c *Client) convertThorchainAmountToWei(amt *big.Int) *big.Int {
-	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
 }
 
 var attackAddresses = []string{
@@ -509,7 +505,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	// compare the gas rate prescribed by THORChain against the price it can get from the chain
 	// ensure signer always pay enough higher gas price
 	// GasRate from thorchain is in 1e8, need to convert to Wei
-	gasRate := c.convertThorchainAmountToWei(big.NewInt(tx.GasRate))
+	gasRate := common.ConvertMayachainAmountToWei(big.NewInt(tx.GasRate))
 	if gasRate.Cmp(c.GetGasPrice()) < 0 {
 		gasRate = c.GetGasPrice()
 	}
@@ -538,7 +534,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 
 	scheduledMaxFee := big.NewInt(0)
 	for _, coin := range tx.MaxGas {
-		scheduledMaxFee.Add(scheduledMaxFee, c.convertThorchainAmountToWei(coin.Amount.BigInt()))
+		scheduledMaxFee.Add(scheduledMaxFee, common.ConvertMayachainAmountToWei(coin.Amount.BigInt()))
 	}
 
 	if tx.Aggregator != "" {
@@ -832,7 +828,7 @@ func (c *Client) getBlockRequiredConfirmation(txIn stypes.TxIn, height int64) (i
 	}
 	c.logger.Debug().Msgf("asgards: %+v", asgards)
 	totalTxValue := c.getTotalTransactionValue(txIn, asgards)
-	totalTxValueInWei := c.convertThorchainAmountToWei(totalTxValue.BigInt())
+	totalTxValueInWei := common.ConvertMayachainAmountToWei(totalTxValue.BigInt())
 	confMul, err := utxo.GetConfMulBasisPoint(c.GetChain().String(), c.bridge)
 	if err != nil {
 		c.logger.Err(err).Msgf("failed to get conf multiplier mimir value for %s", c.GetChain().String())

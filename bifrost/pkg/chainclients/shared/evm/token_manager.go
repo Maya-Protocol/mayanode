@@ -165,15 +165,10 @@ func (h *TokenManager) ConvertAmount(token string, amt *big.Int) cosmos.Uint {
 	return cosmos.NewUintFromBigInt(amt).QuoUint64(common.One * 100)
 }
 
-// ConvertThorchainAmountToWei converts amt in 1e8 decimals to wei (1e18 decimals)
-func (h *TokenManager) ConvertThorchainAmountToWei(amt *big.Int) *big.Int {
-	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
-}
-
 // ConvertSigningAmount converts a value of a token to wei (1e18 decimals)
 func (h *TokenManager) ConvertSigningAmount(amt *big.Int, token string) *big.Int {
 	// convert 1e8 to 1e18
-	amt = h.ConvertThorchainAmountToWei(amt)
+	amt = common.ConvertMayachainAmountToWei(amt)
 	if IsNative(token) {
 		return amt
 	}

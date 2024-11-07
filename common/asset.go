@@ -3,6 +3,7 @@ package common
 import (
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"strings"
 
 	"github.com/blang/semver"
@@ -562,4 +563,14 @@ func ContainsAsset(asset Asset, assets []Asset) bool {
 		}
 	}
 	return false
+}
+
+// ConvertMayachainAmountToWei converts amt in 1e8 decimals to wei (1e18 decimals)
+func ConvertMayachainAmountToWei(amt *big.Int) *big.Int {
+	return big.NewInt(0).Mul(amt, big.NewInt(One*100))
+}
+
+// ConvertMayachainAmountToCentiWei converts amt in 1e8 decimals to centiwei (1e16 decimals)
+func ConvertMayachainAmountToCentiWei(amt *big.Int) *big.Int {
+	return big.NewInt(0).Mul(amt, big.NewInt(10_000_000))
 }

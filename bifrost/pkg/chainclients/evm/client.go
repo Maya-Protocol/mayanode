@@ -540,9 +540,9 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 	// GasRate from mayachain is in 1e8, need to convert to Wei/CentiWei
 	var gasRate *big.Int
 	if c.cfg.ChainID.Equals(common.ARBChain) {
-		gasRate = convertThorchainAmountToCentiWei(big.NewInt(txOutItem.GasRate))
+		gasRate = common.ConvertMayachainAmountToCentiWei(big.NewInt(txOutItem.GasRate))
 	} else {
-		gasRate = convertThorchainAmountToWei(big.NewInt(txOutItem.GasRate))
+		gasRate = common.ConvertMayachainAmountToWei(big.NewInt(txOutItem.GasRate))
 	}
 
 	if gasRate.Cmp(c.GetGasPrice()) < 0 {
@@ -571,7 +571,7 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 
 	scheduledMaxFee := big.NewInt(0)
 	for _, coin := range txOutItem.MaxGas {
-		scheduledMaxFee.Add(scheduledMaxFee, convertThorchainAmountToWei(coin.Amount.BigInt()))
+		scheduledMaxFee.Add(scheduledMaxFee, common.ConvertMayachainAmountToWei(coin.Amount.BigInt()))
 	}
 
 	if txOutItem.Aggregator != "" {

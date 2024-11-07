@@ -10,7 +10,6 @@ import (
 	ecore "github.com/ethereum/go-ethereum/core"
 	"github.com/ethereum/go-ethereum/core/txpool"
 	ethclient "github.com/ethereum/go-ethereum/ethclient"
-	"gitlab.com/mayachain/mayanode/common"
 )
 
 func isAcceptableError(err error) bool {
@@ -26,12 +25,4 @@ func getChainID(client *ethclient.Client, timeout time.Duration) (*big.Int, erro
 		return nil, fmt.Errorf("fail to get chain id, err: %w", err)
 	}
 	return chainID, err
-}
-
-func convertThorchainAmountToWei(amt *big.Int) *big.Int {
-	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
-}
-
-func convertThorchainAmountToCentiWei(amt *big.Int) *big.Int {
-	return big.NewInt(0).Mul(amt, big.NewInt(10_000_000))
 }

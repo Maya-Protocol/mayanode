@@ -449,10 +449,6 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}, emitAmount, outboundFeeAmount, nil
 }
 
-func convertMayachainAmountToWei(amt *big.Int) *big.Int {
-	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
-}
-
 func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain common.Chain, asset common.Asset) (address, router common.Address, confirmations int64, err error) {
 	// If inbound chain is BASEChain there is no inbound address
 	if chain.IsBASEChain() {
@@ -499,7 +495,7 @@ func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain comm
 		if err != nil {
 			return common.NoAddress, common.NoAddress, 0, fmt.Errorf("unable to convert asset: %w", err)
 		}
-		gasAssetAmountWei := convertMayachainAmountToWei(gasAssetAmount.BigInt())
+		gasAssetAmountWei := common.ConvertMayachainAmountToWei(gasAssetAmount.BigInt())
 		confValue := common.GetUncappedShare(cosmos.NewUint(uint64(confMul)), cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUintFromBigInt(big.NewInt(ethBlockRewardAndFee)))
 		confirmations = int64(cosmos.NewUintFromBigInt(gasAssetAmountWei).MulUint64(2).Quo(confValue).Uint64())
 	}
@@ -539,10 +535,6 @@ func quoteOutboundInfo(ctx cosmos.Context, mgr *Mgrs, coin common.Coin) (int64, 
 	}
 	return outboundHeight - ctx.BlockHeight(), nil
 }
-
-// func convertMayachainAmountToWei(amt *big.Int) *big.Int {
-// 	return big.NewInt(0).Mul(amt, big.NewInt(common.One*100))
-// }
 
 // quoteConvertAsset - converts amount to target asset using MAYAChain pools
 func quoteConvertAsset(ctx cosmos.Context, mgr *Mgrs, fromAsset common.Asset, amount sdk.Uint, toAsset common.Asset) (sdk.Uint, error) {
