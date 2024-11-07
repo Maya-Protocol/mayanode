@@ -4,9 +4,12 @@
 package mayachain
 
 import (
+	"fmt"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 func importPreRegistrationMAYANames(ctx cosmos.Context, mgr Manager) error {
@@ -2216,4 +2219,170 @@ func migrateStoreV111(ctx cosmos.Context, mgr *Mgrs) {
 		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(73584_0000000000)},
 	}
 	refundTxsCACAO(ctx, mgr, manualRefunds)
+}
+
+func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v112", "error", err)
+		}
+	}()
+
+	manualRefunds := []RefundTxCACAO{
+		// Manual refunds by team
+		// MAYA CACAO (79,000)   B638FDCFBFAE65F8AADC2714E70788CCA8E2FCCF71547E9D4EBD931F6CD8C369 https://mayascan.org/tx/4FAA61472BDB802F3B0530E20CACA12D44418FF5513DC6CA335ED082B24A428D
+		// MAYA.CACAO (1823.12)  D56DC84DDDA6E4562F18D3221C3AC07B7A8F0DA4C147AE693FB48C29C5E94173 https://www.mayascan.org/tx/478481C688FB014D115F5862C0B8D76A18B2BC53D3140F8B15CCC5619A80AF51
+		// MAYA.CACAO (1823.12)  D7A6A1039D6725E49C69F54E47D7FB3C51D96CD6B4A443CDCE52D0A67E41BFF7 https://www.mayascan.org/tx/781105878B6ACDD17C3091600ABEDD8040001B3AB83310536BB31D4DEC9E10E8
+		// MAYA.CACAO (1823.12)  5FFAD375F156B98D0A9A39E6CB35AE95A818DA38E1E89B3A455E1EF7B7026B7C https://www.mayascan.org/tx/DD8E9216D22501E10B11F1A4214856AB8A7DF587F13706419F4A78B93E7A64F8
+		// MAYA.CACAO (1385.59)  50E8E536423E019726A79CFDAF0AC2F57D4F9B93ABD5253E4BC36CA8DF989CBE https://www.mayascan.org/tx/4ADF4DB2E54B685FB5503D5FA79C2F56DAFD9D333A5EB80F1FA42A5A43B0E225
+		// MAYA.CACAO (4937.47)  C71C052E89EF06D7847FAF7BA59E5728F94041C386C204F08699EF06AE17E184 https://www.mayascan.org/tx/8A1648FDBAE4AA214D0C3304FC6513B1F353DEA4AAEC44B6DCE0059A42414C96
+		// MAYA.CACAO (478.84)   2E969B794F0EA9BB751B96C7EE88895DBBDD3C5C50F41CA28944F20B82B42331 https://www.mayascan.org/tx/49C72E199C297251969B9197C6C6C9D6A7122CEAF49F149198AC428CF36CC59D
+		// MAYA.CACAO (275.82)   03D12C15AC926176F1CF4C505085DE9DD7C9E963A9A5A5A68F1F782B7D1E4C2E https://www.mayascan.org/tx/21E8D162F553EFA193706E2D14AFE666063BBC37CE9D00DCFA7276BEFA74773A
+		// MAYA.CACAO (50.26)    45A3C22D57128A39E3630599844127A99A3A00D472FF72185392F35391E4D641 https://www.mayascan.org/tx/58E20229F50312D54252E5017F4144D00C96431BF97AE772BD13339337C3CED2
+		// MAYA.CACAO (200)      BAEB9E00A146819A91F1ED5B9E92C75072DD868F9A1E866728F8FE6D9BE83F3E https://mayascan.org/tx/A8DA2E1E0CF37107B67A15883C43CF3FC3050DB4EFFAAA4F5C1ACBBCA07FA544
+		// MAYA.CACAO (75)       2F83BFAFEAED2F5A52672B757B7CBA70CE1FC30ED9642FDB674CD76042DC8239 https://mayascan.org/tx/0A50ABAB56D6DFB91818B518056023B6A74DE6D0B88128B9288E0DA70877DED5
+		// MAYA.CACAO (38)       A7B596B47C3F77BED99CB2D1BFBFA5FAA3D5F31595E3F3F47E89BC69CA616D2C https://www.mayascan.org/tx/B62FA8A3180F1E7609DD74972954890549A24BCBE9B7AA8F0CC4B7E6E40F32E3
+		// MAYA.CACAO (11799.75) ""                                                               https://thorscanner.org/tx/4038F21FA63B34A65FE378051DC4F0DA3ECA2B8993A7C89532E38C0A7C027254
+		// MAYA.CACAO (1792.25)  Surmanda                                                         https://thorscanner.org/tx/4FD636E318667117332583B131271D84251D7C9AA18512E9E81B5BE060A201E8
+		// MAYA.CACAO (2471.06) https://www.mayascan.org/tx/04b6f780880967cf25c95955c7c95d81b78076d9dee85915fe29c41ca19f530b
+		// MAYA.CACAO (549.23)  https://www.mayascan.org/tx/71684EB618D4EE9BC10B0712CD97E013892AF0EC5279B486840AFA8F0BDEAA08
+		// MAYA.CACAO (1128.87) https://www.mayascan.org/tx/676666F6072C29BF9108F5D384CE689400555ABC0DB8A05FEBDEBD996F642DB1
+		// MAYA.CACAO (2415)   	https://www.mayascan.org/tx/DC1B460AD72380305431570B4095FBE3E17506D7DAEDEA422293800A14EE2000 refund to XDEFI
+		// MAYA.CACAO (845)   	https://www.mayascan.org/tx/82C4C9CF99205034B512D49A99FDD8A200AAA90E7C0F08022A279A02BE593A00 manual refund
+		// MAYA.CACAO (590)   	https://www.mayascan.org/tx/0A1F40CA0D1294C3802048B726A1249F7CDF2E8D27A11657659C043DEC44710B manual refund
+		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(113501_5194000000)},
+	}
+	refundTxsCACAO(ctx, mgr, manualRefunds)
+
+	// https://mayanode.mayachain.info/mayachain/tx/details/80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56
+	// Tx doesn't have planned "actions" nor "out_txs", send it with TryAddTxOutItem()
+	var (
+		maxGas       common.Coin
+		err          error
+		originalTxID string
+		ok           bool
+	)
+	originalTxID = "80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56"
+	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
+	if err != nil {
+		ctx.Logger().Error("unable to GetMaxGas while retrying issue 1", "err", err)
+	} else {
+		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
+		droppedRescue := types.TxOutItem{
+			Chain:       common.THORChain,
+			ToAddress:   common.Address("thor1sucvdnzcf4j6ynep4n4skjpq8tvqv8ags3a4ky"),
+			VaultPubKey: common.PubKey("mayapub1addwnpepqt2feen96mn88usq58q3ax0ueru5w97ms0ujqprp29dryz9y2d40v4dxyp8"), // vaults/asgard?height=8292361
+			Coin: common.NewCoin(
+				common.RUNEAsset,
+				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
+				cosmos.NewUint(uint64(199757582857)),
+			),
+			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			InHash:  common.TxID(originalTxID),
+			GasRate: int64(gasRate.Uint64()),
+			MaxGas:  common.Gas{maxGas},
+		}
+
+		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+		if err != nil {
+			ctx.Logger().Error("fail to retry THOR rescue tx", "error", err)
+		}
+		if !ok {
+			ctx.Logger().Error("TryAddTxOutItem didn't success for tx")
+		}
+	}
+
+	// https://mayanode.mayachain.info/mayachain/tx/details/6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB
+	// Tx have planned "actions" but doesn't have "out_txs", send it with TryAddTxOutItem()
+	originalTxID = "6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB"
+	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.ETHChain)
+	if err != nil {
+		ctx.Logger().Error("unable to GetMaxGas while retrying issue 1", "err", err)
+	} else {
+		gasRate := mgr.gasMgr.GetGasRate(ctx, common.ETHChain)
+		droppedRescue := types.TxOutItem{
+			Chain:       common.ETHChain,
+			ToAddress:   common.Address("0xAa287489e76B11B56dBa7ca03e155369400f3d65"),
+			VaultPubKey: common.PubKey("mayapub1addwnpepqt2feen96mn88usq58q3ax0ueru5w97ms0ujqprp29dryz9y2d40v4dxyp8"), // vaults/asgard?height=8292990
+			Coin: common.NewCoin(
+				common.USDCAsset,
+				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292990
+				cosmos.NewUint(uint64(9861109874700)),
+			),
+			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			InHash:  common.TxID(originalTxID),
+			GasRate: int64(gasRate.Uint64()),
+			MaxGas:  common.Gas{maxGas},
+		}
+
+		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+		if err != nil {
+			ctx.Logger().Error("fail to retry THOR rescue tx", "error", err)
+		}
+		if !ok {
+			ctx.Logger().Error("TryAddTxOutItem didn't success for tx")
+		}
+	}
+
+	// https://mayanode.mayachain.info/mayachain/tx/details/9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435
+	// Tx not processed, refunding
+	originalTxID = "9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435"
+	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
+	if err != nil {
+		ctx.Logger().Error("unable to GetMaxGas while retrying issue 2", "err", err)
+	} else {
+		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
+		droppedRescue := types.TxOutItem{
+			Chain:       common.THORChain,
+			ToAddress:   common.Address("thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg"),
+			VaultPubKey: common.PubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"), // vaults/asgard?height=8442653
+			Coin: common.NewCoin(
+				common.RUNEAsset,
+				cosmos.NewUint(uint64(10342158343)),
+			),
+			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			InHash:  common.TxID(originalTxID),
+			GasRate: int64(gasRate.Uint64()),
+			MaxGas:  common.Gas{maxGas},
+		}
+
+		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+		if err != nil {
+			ctx.Logger().Error("fail to retry THOR rescue tx 2", "error", err)
+		}
+		if !ok {
+			ctx.Logger().Error("TryAddTxOutItem didn't success for tx 2")
+		}
+	}
+
+	// https://mayanode.mayachain.info/mayachain/tx/details/E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185
+	// Tx not processed, refunding
+	originalTxID = "E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185"
+	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
+	if err != nil {
+		ctx.Logger().Error("unable to GetMaxGas while retrying issue 2", "err", err)
+	} else {
+		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
+		droppedRescue := types.TxOutItem{
+			Chain:       common.THORChain,
+			ToAddress:   common.Address("thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg"),
+			VaultPubKey: common.PubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"), // vaults/asgard?height=8442653
+			Coin: common.NewCoin(
+				common.RUNEAsset,
+				cosmos.NewUint(uint64(10742789577)),
+			),
+			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			InHash:  common.TxID(originalTxID),
+			GasRate: int64(gasRate.Uint64()),
+			MaxGas:  common.Gas{maxGas},
+		}
+
+		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+		if err != nil {
+			ctx.Logger().Error("fail to retry THOR rescue tx 3", "error", err)
+		}
+		if !ok {
+			ctx.Logger().Error("TryAddTxOutItem didn't success for tx 3")
+		}
+	}
 }
