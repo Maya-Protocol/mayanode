@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
 	apiclient "github.com/radixdlt/maya/radix_core_api_client"
@@ -110,33 +111,79 @@ func (w *CoreApiWrapper) SubmitTransaction(notarizedTransactionBytes []byte) err
 	return nil
 }
 
-func (w *CoreApiWrapper) MethodCallPreview(componentAddress string, methodName string, sborEncodedArgs []string) (models.SborDataable, error) {
+func (w *CoreApiWrapper) MethodPreview(componentAddress string, methodName string, args []string) (models.SborDataable, error) {
 	ctx, cancel := w.getContextForApiCalls()
 	defer cancel()
 
-	req := models.NewTransactionCallPreviewRequest()
+	req := models.NewTransactionPreviewRequest()
 
-	target := models.NewComponentMethodTargetIdentifier()
-	target.SetComponentAddress(&componentAddress)
-	target.SetMethodName(&methodName)
-	targetIdentifierType := models.METHOD_TARGETIDENTIFIERTYPE
-	target.SetTypeEscaped(&targetIdentifierType)
-	req.SetTarget(target)
+	currentEpoch, err := w.GetCurrentEpoch()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get current epoch: %w", err)
+	}
 
-	req.SetArguments(sborEncodedArgs)
+	manifest := w.buildManifest(componentAddress, args)
+	req.SetManifest(&manifest)
 
-	req.SetNetwork(&w.network.LogicalName)
+	w.setRequestParameters(req, currentEpoch)
 
-	resp, err := w.coreApiClient.Transaction().CallPreview().Post(ctx, req, nil)
+	resp, err := w.coreApiClient.Transaction().Preview().Post(ctx, req, nil)
 	if err != nil {
 		return nil, fmt.Errorf("method call preview failed: %w", err)
 	}
 
-	if *resp.GetStatus() != models.SUCCEEDED_TRANSACTIONSTATUS {
-		return nil, fmt.Errorf("method call preview failed (status: %s)", *resp.GetStatus())
+	if *resp.GetReceipt().GetStatus() != models.SUCCEEDED_TRANSACTIONSTATUS {
+		if resp.GetReceipt().GetErrorMessage() != nil && strings.Contains(*resp.GetReceipt().GetErrorMessage(), "LockFeeInsufficientBalance") {
+			return nil, fmt.Errorf("method preview failed with status: %s, the lock fee account is out of funds to simulate the tx fee which is required to get the vault balance", resp.GetReceipt().GetStatus())
+		}
+		return nil, fmt.Errorf("method preview failed with status: %s", resp.GetReceipt().GetStatus())
 	}
 
-	return resp.GetOutput(), nil
+	if len(resp.GetReceipt().GetOutput()) == 0 {
+		return nil, fmt.Errorf("no instruction outputs in preview response")
+	}
+
+	return resp.GetReceipt().GetOutput()[1], nil
+}
+
+func (w *CoreApiWrapper) buildManifest(componentAddress string, args []string) string {
+	return fmt.Sprintf(`CALL_METHOD 
+      Address("account_rdx12y5j239mtr75xh9s2egv3uxtcldvzr8l0wlq4pnh07njs3laqwq7k9")
+      "lock_fee" 
+      Decimal("10");
+  CALL_METHOD 
+      Address("%s") 
+      "get_vault_balance" 
+      Address("%s") 
+      Address("%s");`,
+		componentAddress,
+		args[0],
+		args[1],
+	)
+}
+
+func (w *CoreApiWrapper) setRequestParameters(req *models.TransactionPreviewRequest, currentEpoch int64) {
+	startEpochInclusive := currentEpoch
+	endEpochExclusive := currentEpoch + 1
+	req.SetStartEpochInclusive(&startEpochInclusive)
+	req.SetEndEpochExclusive(&endEpochExclusive)
+
+	tipPercentage := int32(0)
+	req.SetTipPercentage(&tipPercentage)
+	nonce := int64(0)
+	req.SetNonce(&nonce)
+	req.SetSignerPublicKeys([]models.PublicKeyable{})
+
+	flags := models.NewTransactionPreviewRequest_flags()
+	useFreeCredit := false
+	skipEpochCheck := false
+	assumeAllSignatureProofs := true
+	flags.SetUseFreeCredit(&useFreeCredit)
+	flags.SetSkipEpochCheck(&skipEpochCheck)
+	flags.SetAssumeAllSignatureProofs(&assumeAllSignatureProofs)
+	req.SetFlags(flags)
+
+	req.SetNetwork(&w.network.LogicalName)
 }
 
 func (w *CoreApiWrapper) getContextForApiCalls() (context.Context, context.CancelFunc) {

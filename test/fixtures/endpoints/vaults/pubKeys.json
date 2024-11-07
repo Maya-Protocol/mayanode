@@ -10,6 +10,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     },
@@ -23,6 +27,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     },
@@ -36,6 +44,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     },
@@ -49,6 +61,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     }
@@ -64,6 +80,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     },
@@ -77,6 +97,10 @@
         {
           "chain": "AVAX",
           "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
     }

@@ -7,7 +7,6 @@ import (
 
 	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/sbor"
 	"gitlab.com/mayachain/mayanode/common"
 )
 
@@ -28,20 +27,11 @@ func GetVaultBalanceInRouter(
 	if err != nil {
 		return nil, fmt.Errorf("failed to encode vault address: %v", err)
 	}
-	vaultAddressArg, err := sbor.EncodeAddressToManifestSborHex(vaultAddress.AsStr())
-	if err != nil {
-		return nil, fmt.Errorf("failed to encode vault address: %v", err)
-	}
 
-	resourceAddressArg, err := sbor.EncodeAddressToManifestSborHex(resourceAddress)
-	if err != nil {
-		return nil, fmt.Errorf("failed to sbor-encode resource address: %v", err)
-	}
-
-	output, err := coreApiWrapper.MethodCallPreview(
+	output, err := coreApiWrapper.MethodPreview(
 		routerAddress,
 		"get_vault_balance",
-		[]string{vaultAddressArg, resourceAddressArg})
+		[]string{vaultAddress.AsStr(), resourceAddress})
 	if err != nil {
 		return nil, fmt.Errorf("method call preview failed: %v", err)
 	}
