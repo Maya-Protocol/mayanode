@@ -1412,16 +1412,6 @@ class MayachainState:
             # the tx is split in 2 events and gas is handled only once
             in_tx = deepcopy(tx)
 
-            # generate first swap "fake" outbound event
-            out_tx = Transaction(
-                emit.asset.get_chain(),
-                tx.from_address,
-                tx.to_address,
-                [emit],
-                tx.memo,
-                id=Transaction.empty_id,
-            )
-
             # generate event for SWAP transaction
             event = Event(
                 "swap",
@@ -1438,11 +1428,6 @@ class MayachainState:
                 ],
             )
             swap_events.append(event)
-
-            swap_events.append(
-                Event("outbound", [{"in_tx_id": in_tx.id},
-                      *out_tx.get_attributes()])
-            )
 
             # and we remove the gas on in_tx for the next event so we don't
             # have it twice

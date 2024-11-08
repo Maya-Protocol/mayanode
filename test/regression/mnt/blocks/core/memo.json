@@ -94,16 +94,6 @@
         "type": "swap"
       },
       {
-        "chain": "MAYA",
-        "coin": "453514739229 MAYA.CACAO",
-        "from": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
-        "id": "0000000000000000000000000000000000000000000000000000000000000000",
-        "in_tx_id": "0000000000000000000000000000000000000000000000000000000000000001",
-        "memo": "=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877|hello world",
-        "to": "bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk",
-        "type": "outbound"
-      },
-      {
         "chain": "BTC",
         "coin": "453514739229 MAYA.CACAO",
         "emit_asset": "41501781 ETH.ETH",

@@ -84,7 +84,6 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 		}
 		tx.Coins = common.Coins{common.NewCoin(common.BaseAsset(), amt)}
 		tx.Gas = nil
-		swapEvt.OutTxs = common.NewTx(common.BlankTxID, tx.FromAddress, tx.ToAddress, tx.Coins, tx.Gas, tx.Memo)
 		swapEvents = append(swapEvents, swapEvt)
 	}
 	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, synthVirtualDepthMult, mgr)
@@ -116,12 +115,6 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 
 		if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 			ctx.Logger().Error("fail to emit swap event", "error", err)
-		}
-		if !evt.OutTxs.IsEmpty() {
-			outboundEvt := NewEventOutbound(evt.InTx.ID, evt.OutTxs)
-			if err := mgr.EventMgr().EmitEvent(ctx, outboundEvt); err != nil {
-				ctx.Logger().Error("fail to emit an outbound event for double swap", "error", err)
-			}
 		}
 		if err := keeper.AddToLiquidityFees(ctx, evt.Pool, evt.LiquidityFeeInCacao); err != nil {
 			return assetAmount, swapEvents, fmt.Errorf("fail to add to liquidity fees: %w", err)

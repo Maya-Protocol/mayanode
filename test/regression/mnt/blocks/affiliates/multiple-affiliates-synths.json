@@ -2422,16 +2422,6 @@
       {
         "chain": "MAYA",
         "coin": "2317892472955 MAYA.CACAO",
-        "from": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-        "id": "0000000000000000000000000000000000000000000000000000000000000000",
-        "in_tx_id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",
-        "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
-        "to": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "outbound"
-      },
-      {
-        "chain": "MAYA",
-        "coin": "2317892472955 MAYA.CACAO",
         "emit_asset": "13660270 BTC.BTC",
         "from": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
         "id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",

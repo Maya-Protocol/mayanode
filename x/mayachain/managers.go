@@ -518,8 +518,10 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.111.0")):
+	case version.GTE(semver.MustParse("1.112.0")):
 		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.111.0")):
+		return newSwapperV111(), nil
 	case version.GTE(semver.MustParse("1.110.0")):
 		return newSwapperV110(), nil
 	case version.GTE(semver.MustParse("1.109.0")):
