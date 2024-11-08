@@ -2257,13 +2257,16 @@ func queryPendingOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		startHeight = 1
 	}
 
-	// outbounds can be scheduled up to reschedule coalesce blocks in the future
+	// outbounds can be rescheduled to a future height which is the rounded-up nearest multiple of reschedule coalesce blocks
 	lastOutboundHeight := ctx.BlockHeight()
 	if rescheduleCoalesceBlocks > 1 {
-		lastOutboundHeight += rescheduleCoalesceBlocks - (lastOutboundHeight % rescheduleCoalesceBlocks)
+		overBlocks := lastOutboundHeight % rescheduleCoalesceBlocks
+		if overBlocks != 0 {
+			lastOutboundHeight += rescheduleCoalesceBlocks - overBlocks
+		}
 	}
 
-	var result []TxOutItem
+	result := make([]openapi.TxOutItem, 0)
 	for height := startHeight; height <= lastOutboundHeight; height++ {
 		txs, err := mgr.Keeper().GetTxOut(ctx, height)
 		if err != nil {
@@ -2272,17 +2275,12 @@ func queryPendingOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		}
 		for _, tx := range txs.TxArray {
 			if tx.OutHash.IsEmpty() {
-				result = append(result, tx)
+				result = append(result, castTxOutItem(tx, height))
 			}
 		}
 	}
 
-	res, err := json.MarshalIndent(result, "", "	")
-	if err != nil {
-		ctx.Logger().Error("fail to marshal pending outbound tx to json", "error", err)
-		return nil, fmt.Errorf("fail to marshal pending outbound tx to json: %w", err)
-	}
-	return res, nil
+	return jsonify(ctx, result)
 }
 
 func querySwapQueue(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
@@ -2605,16 +2603,19 @@ func castCoins(sourceCoins ...common.Coin) []openapi.Coin {
 
 func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
 	return openapi.TxOutItem{
-		Chain:       toi.Chain.String(),
-		ToAddress:   toi.ToAddress.String(),
-		VaultPubKey: wrapString(toi.VaultPubKey.String()),
-		Coin:        castCoin(toi.Coin),
-		Memo:        wrapString(toi.Memo),
-		MaxGas:      castCoins(toi.MaxGas...),
-		GasRate:     wrapInt64(toi.GasRate),
-		InHash:      wrapString(toi.InHash.String()),
-		OutHash:     wrapString(toi.OutHash.String()),
-		Height:      wrapInt64(height), // Omitted if 0, for use in openapi.TxDetailsResponse
+		Chain:                 toi.Chain.String(),
+		ToAddress:             toi.ToAddress.String(),
+		VaultPubKey:           wrapString(toi.VaultPubKey.String()),
+		Coin:                  castCoin(toi.Coin),
+		Memo:                  wrapString(toi.Memo),
+		MaxGas:                castCoins(toi.MaxGas...),
+		GasRate:               wrapInt64(toi.GasRate),
+		InHash:                wrapString(toi.InHash.String()),
+		OutHash:               wrapString(toi.OutHash.String()),
+		Aggregator:            wrapString(toi.Aggregator),
+		AggregatorTargetAsset: wrapString(toi.AggregatorTargetAsset),
+		AggregatorTargetLimit: wrapUintPtr(toi.AggregatorTargetLimit),
+		Height:                wrapInt64(height), // Omitted if 0, for use in openapi.TxDetailsResponse
 	}
 }
 

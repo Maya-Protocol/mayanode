@@ -2499,9 +2499,11 @@ components:
         gas_rate: 0
         in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
         out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+        aggregator: aggregator
         memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
         to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
         vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+        aggregator_target_asset: aggregator_target_asset
         max_gas:
         - amount: "100000"
           decimals: 6
@@ -2509,6 +2511,7 @@ components:
         - amount: "100000"
           decimals: 6
           asset: BTC.BTC
+        aggregator_target_limit: aggregator_target_limit
         coin:
           amount: "100000"
           decimals: 6
@@ -2541,6 +2544,17 @@ components:
           type: string
         out_hash:
           example: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          type: string
+        aggregator:
+          description: the contract address if an aggregator is specified for a non-mayachain
+            SwapOut
+          type: string
+        aggregator_target_asset:
+          description: the desired output asset of the aggregator SwapOut
+          type: string
+        aggregator_target_limit:
+          description: the minimum amount of SwapOut asset to receive (else cancelling
+            the SwapOut and receiving mayachain's output)
           type: string
         height:
           example: 1234
@@ -3108,9 +3122,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -3118,6 +3134,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6
@@ -3127,9 +3144,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -3137,6 +3156,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6
@@ -3349,9 +3369,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -3359,6 +3381,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6
@@ -3368,9 +3391,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -3378,6 +3403,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6
@@ -3947,9 +3973,11 @@ components:
             gas_rate: 0
             in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
             out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+            aggregator: aggregator
             memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
             to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
             vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+            aggregator_target_asset: aggregator_target_asset
             max_gas:
             - amount: "100000"
               decimals: 6
@@ -3957,6 +3985,7 @@ components:
             - amount: "100000"
               decimals: 6
               asset: BTC.BTC
+            aggregator_target_limit: aggregator_target_limit
             coin:
               amount: "100000"
               decimals: 6
@@ -3966,9 +3995,11 @@ components:
             gas_rate: 0
             in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
             out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+            aggregator: aggregator
             memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
             to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
             vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+            aggregator_target_asset: aggregator_target_asset
             max_gas:
             - amount: "100000"
               decimals: 6
@@ -3976,6 +4007,7 @@ components:
             - amount: "100000"
               decimals: 6
               asset: BTC.BTC
+            aggregator_target_limit: aggregator_target_limit
             coin:
               amount: "100000"
               decimals: 6
@@ -5121,9 +5153,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -5131,6 +5165,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6
@@ -5140,9 +5175,11 @@ components:
           gas_rate: 0
           in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
           memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
           to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
           vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
           max_gas:
           - amount: "100000"
             decimals: 6
@@ -5150,6 +5187,7 @@ components:
           - amount: "100000"
             decimals: 6
             asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
           coin:
             amount: "100000"
             decimals: 6

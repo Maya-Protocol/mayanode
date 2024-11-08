@@ -25,6 +25,12 @@ type TxOutItem struct {
 	GasRate *int64 `json:"gas_rate,omitempty"`
 	InHash *string `json:"in_hash,omitempty"`
 	OutHash *string `json:"out_hash,omitempty"`
+	// the contract address if an aggregator is specified for a non-mayachain SwapOut
+	Aggregator *string `json:"aggregator,omitempty"`
+	// the desired output asset of the aggregator SwapOut
+	AggregatorTargetAsset *string `json:"aggregator_target_asset,omitempty"`
+	// the minimum amount of SwapOut asset to receive (else cancelling the SwapOut and receiving mayachain's output)
+	AggregatorTargetLimit *string `json:"aggregator_target_limit,omitempty"`
 	Height *int64 `json:"height,omitempty"`
 }
 
@@ -305,6 +311,102 @@ func (o *TxOutItem) SetOutHash(v string) {
 	o.OutHash = &v
 }
 
+// GetAggregator returns the Aggregator field value if set, zero value otherwise.
+func (o *TxOutItem) GetAggregator() string {
+	if o == nil || o.Aggregator == nil {
+		var ret string
+		return ret
+	}
+	return *o.Aggregator
+}
+
+// GetAggregatorOk returns a tuple with the Aggregator field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxOutItem) GetAggregatorOk() (*string, bool) {
+	if o == nil || o.Aggregator == nil {
+		return nil, false
+	}
+	return o.Aggregator, true
+}
+
+// HasAggregator returns a boolean if a field has been set.
+func (o *TxOutItem) HasAggregator() bool {
+	if o != nil && o.Aggregator != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAggregator gets a reference to the given string and assigns it to the Aggregator field.
+func (o *TxOutItem) SetAggregator(v string) {
+	o.Aggregator = &v
+}
+
+// GetAggregatorTargetAsset returns the AggregatorTargetAsset field value if set, zero value otherwise.
+func (o *TxOutItem) GetAggregatorTargetAsset() string {
+	if o == nil || o.AggregatorTargetAsset == nil {
+		var ret string
+		return ret
+	}
+	return *o.AggregatorTargetAsset
+}
+
+// GetAggregatorTargetAssetOk returns a tuple with the AggregatorTargetAsset field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxOutItem) GetAggregatorTargetAssetOk() (*string, bool) {
+	if o == nil || o.AggregatorTargetAsset == nil {
+		return nil, false
+	}
+	return o.AggregatorTargetAsset, true
+}
+
+// HasAggregatorTargetAsset returns a boolean if a field has been set.
+func (o *TxOutItem) HasAggregatorTargetAsset() bool {
+	if o != nil && o.AggregatorTargetAsset != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAggregatorTargetAsset gets a reference to the given string and assigns it to the AggregatorTargetAsset field.
+func (o *TxOutItem) SetAggregatorTargetAsset(v string) {
+	o.AggregatorTargetAsset = &v
+}
+
+// GetAggregatorTargetLimit returns the AggregatorTargetLimit field value if set, zero value otherwise.
+func (o *TxOutItem) GetAggregatorTargetLimit() string {
+	if o == nil || o.AggregatorTargetLimit == nil {
+		var ret string
+		return ret
+	}
+	return *o.AggregatorTargetLimit
+}
+
+// GetAggregatorTargetLimitOk returns a tuple with the AggregatorTargetLimit field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxOutItem) GetAggregatorTargetLimitOk() (*string, bool) {
+	if o == nil || o.AggregatorTargetLimit == nil {
+		return nil, false
+	}
+	return o.AggregatorTargetLimit, true
+}
+
+// HasAggregatorTargetLimit returns a boolean if a field has been set.
+func (o *TxOutItem) HasAggregatorTargetLimit() bool {
+	if o != nil && o.AggregatorTargetLimit != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetAggregatorTargetLimit gets a reference to the given string and assigns it to the AggregatorTargetLimit field.
+func (o *TxOutItem) SetAggregatorTargetLimit(v string) {
+	o.AggregatorTargetLimit = &v
+}
+
 // GetHeight returns the Height field value if set, zero value otherwise.
 func (o *TxOutItem) GetHeight() int64 {
 	if o == nil || o.Height == nil {
@@ -365,6 +467,15 @@ func (o TxOutItem) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if o.OutHash != nil {
 		toSerialize["out_hash"] = o.OutHash
+	}
+	if o.Aggregator != nil {
+		toSerialize["aggregator"] = o.Aggregator
+	}
+	if o.AggregatorTargetAsset != nil {
+		toSerialize["aggregator_target_asset"] = o.AggregatorTargetAsset
+	}
+	if o.AggregatorTargetLimit != nil {
+		toSerialize["aggregator_target_limit"] = o.AggregatorTargetLimit
 	}
 	if o.Height != nil {
 		toSerialize["height"] = o.Height

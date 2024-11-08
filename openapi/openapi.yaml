@@ -1740,6 +1740,15 @@ components:
         out_hash:
           type: string
           example: "0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB"
+        aggregator:
+          type: string
+          description: the contract address if an aggregator is specified for a non-mayachain SwapOut
+        aggregator_target_asset:
+          type: string
+          description: the desired output asset of the aggregator SwapOut
+        aggregator_target_limit:
+          type: string
+          description: the minimum amount of SwapOut asset to receive (else cancelling the SwapOut and receiving mayachain's output)
         height:
           type: integer
           format: int64
