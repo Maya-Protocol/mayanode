@@ -2,6 +2,7 @@ package types
 
 import (
 	"fmt"
+	"regexp"
 
 	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
@@ -10,6 +11,10 @@ import (
 )
 
 var EmptyBps = cosmos.NewUint(5_01) // must be greater than the maximal allowed affiliate basis points
+
+// should be the same as in handler_manage_mayaname.go
+// TODO: move to a common package
+var IsValidMAYANameV1 = regexp.MustCompile(`^[a-zA-Z0-9+_-]+$`).MatchString
 
 // NewMsgManageMAYAName create a new instance of MsgManageMAYAName
 func NewMsgManageMAYAName(name string, chain common.Chain, addr common.Address, coin common.Coin, exp int64, preferredAsset common.Asset, affiliateBps cosmos.Uint, subaffiliateBps []cosmos.Uint, subaffiliateName []string, owner, signer cosmos.AccAddress) *MsgManageMAYAName {
@@ -40,25 +45,39 @@ func (m *MsgManageMAYAName) ValidateBasicV112(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
+
+	if len(m.Name) > 30 {
+		return fmt.Errorf("MAYAName cannot exceed 30 characters")
+	}
+
+	if !IsValidMAYANameV1(m.Name) {
+		return fmt.Errorf("invalid MAYAName")
+	}
+
 	// chain and address are optional, but if one is provided, the other must be provided as well
 	if !m.Chain.IsEmpty() || !m.Address.IsEmpty() {
 		if m.Chain.IsEmpty() {
-			return cosmos.ErrUnknownRequest("chain can't be empty")
+			return cosmos.ErrUnknownRequest("chain can't be empty: chain and address must be provided together")
 		}
 		if m.Address.IsEmpty() {
-			return cosmos.ErrUnknownRequest("address can't be empty")
+			return cosmos.ErrUnknownRequest("address can't be empty: chain and address must be provided together")
 		}
 		if !m.Address.IsChain(m.Chain, version) {
 			return cosmos.ErrUnknownRequest("address and chain must match")
 		}
 	}
 	if !m.Coin.Asset.IsNativeBase() {
-		return cosmos.ErrUnknownRequest("coin must be native rune")
+		return cosmos.ErrUnknownRequest("coin must be native cacao")
 	}
 
 	// MAYANAme must not begin with TIER due to possible conflict with tiers in AddLiquidity memo in liquidity auctions
 	if len(m.Name) >= 4 && m.Name[:4] == "TIER" {
 		return cosmos.ErrUnknownRequest("invalid MAYAName")
+	}
+
+	// verify subaffiliate and bps counts
+	if len(m.SubaffiliateName) != len(m.SubaffiliateBps) && len(m.SubaffiliateBps) != 1 {
+		return fmt.Errorf("subaffiliate mayanames and subaffiliate fee bps count mismatch (%d / %d)", len(m.SubaffiliateName), len(m.SubaffiliateBps))
 	}
 
 	for _, subaffiliateName := range m.SubaffiliateName {

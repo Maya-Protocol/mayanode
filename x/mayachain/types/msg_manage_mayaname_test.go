@@ -54,4 +54,33 @@ func (MsgManageMAYANameSuite) TestMsgManageMAYANameSuite(c *C) {
 	c.Assert(msg.ValidateBasicV112(ver), NotNil)
 	msg = NewMsgManageMAYAName("myname", common.EmptyChain, GetRandomBNBAddress(), coin, 0, common.BNBAsset, cosmos.NewUint(12000), []cosmos.Uint{cosmos.NewUint(1000)}, []string{"othername"}, owner, cosmos.AccAddress{})
 	c.Assert(msg.ValidateBasicV112(ver), NotNil)
+
+	// Test MAYAName starting with "TIER"
+	msg = NewMsgManageMAYAName("TIER1", common.BNBChain, GetRandomBNBAddress(), coin, 0, common.BNBAsset, cosmos.ZeroUint(), []cosmos.Uint{}, []string{}, owner, signer)
+	c.Assert(msg.ValidateBasicV112(ver), NotNil)
+
+	// Test subaffiliate name and bps count validation
+	// Valid case: equal lengths
+	msg = NewMsgManageMAYAName("myname", common.BNBChain, GetRandomBNBAddress(), coin, 0, common.BNBAsset,
+		cosmos.ZeroUint(),
+		[]cosmos.Uint{cosmos.NewUint(100), cosmos.NewUint(200)},
+		[]string{"name1", "name2"},
+		owner, signer)
+	c.Assert(msg.ValidateBasicV112(ver), IsNil)
+
+	// Valid case: single bps value
+	msg = NewMsgManageMAYAName("myname", common.BNBChain, GetRandomBNBAddress(), coin, 0, common.BNBAsset,
+		cosmos.ZeroUint(),
+		[]cosmos.Uint{cosmos.NewUint(100)},
+		[]string{"name1", "name2"},
+		owner, signer)
+	c.Assert(msg.ValidateBasicV112(ver), IsNil)
+
+	// Invalid case: mismatched lengths and not single bps
+	msg = NewMsgManageMAYAName("myname", common.BNBChain, GetRandomBNBAddress(), coin, 0, common.BNBAsset,
+		cosmos.ZeroUint(),
+		[]cosmos.Uint{cosmos.NewUint(100), cosmos.NewUint(200)},
+		[]string{"name1"},
+		owner, signer)
+	c.Assert(msg.ValidateBasicV112(ver), NotNil)
 }

@@ -66,26 +66,13 @@ func (h ManageMAYANameHandler) validateNameV1(n string) error {
 }
 
 func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAYAName) error {
-	if msg.Signer.Empty() {
-		return cosmos.ErrInvalidAddress(msg.Signer.String())
-	}
-	if !msg.Coin.Asset.IsNativeBase() {
-		return cosmos.ErrUnknownRequest("coin must be native rune")
+	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
+		return err
 	}
 	exists := h.mgr.Keeper().MAYANameExists(ctx, msg.Name)
 	var mn types.MAYAName
 	var err error
 	if !exists {
-		// mayaname doesn't exist that means the original syntax checking is used
-		if msg.Chain.IsEmpty() {
-			return cosmos.ErrUnknownRequest("chain can't be empty")
-		}
-		if msg.Address.IsEmpty() {
-			return cosmos.ErrUnknownRequest("address can't be empty")
-		}
-		if !msg.Address.IsChain(msg.Chain, semver.Version{}) {
-			return cosmos.ErrUnknownRequest("address and chain must match")
-		}
 		// mayaname doesn't appear to exist, let's validate the name
 		if err = h.validateNameV1(msg.Name); err != nil {
 			return err
@@ -95,19 +82,6 @@ func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAY
 			return fmt.Errorf("not enough funds, needed registration fee %d, got %d", registrationFee, msg.Coin.Amount.Uint64())
 		}
 	} else {
-		if !msg.Chain.IsEmpty() || !msg.Address.IsEmpty() {
-			// mayaname exists, chain and address is optional
-			// but if one is provided, the other must be provided as well
-			if msg.Chain.IsEmpty() {
-				return cosmos.ErrUnknownRequest("chain can't be empty")
-			}
-			if !msg.Address.IsChain(msg.Chain, semver.Version{}) {
-				return cosmos.ErrUnknownRequest("address and chain must match")
-			}
-			if msg.Address.IsEmpty() {
-				return cosmos.ErrUnknownRequest("address can't be empty")
-			}
-		}
 		mn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
 		if err != nil {
 			return err
@@ -140,29 +114,14 @@ func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAY
 		}
 	}
 
-	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
 	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
 	if !msg.AffiliateBps.Equal(EmptyBps) && msg.AffiliateBps.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
 		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 	}
 
-	// MAYANAme must not begin with TIER due to possible conflict with tiers in AddLiquidity memo in liquidity auctions
-	if len(msg.Name) >= 4 && msg.Name[:4] == "TIER" {
-		return errors.New("invalid MAYAName")
-	}
-
-	// verify subaffiliate and bps counts
-	if len(msg.SubaffiliateName) != len(msg.SubaffiliateBps) && len(msg.SubaffiliateBps) != 1 {
-		return fmt.Errorf("subaffiliate mayanames and subaffiliate fee bps count mismatch (%d / %d)", len(msg.SubaffiliateName), len(msg.SubaffiliateBps))
-	}
-
 	// verify new subaffiliate names
 	subaffiliateNameExists := make(map[string]bool)
 	for _, subaffiliateName := range msg.SubaffiliateName {
-		// subaffiliate name must be different than the main mayaname
-		if subaffiliateName == msg.Name {
-			return errors.New("subaffiliate MAYAName must be different than the main affiliate")
-		}
 		// subaffiliate mayaname must exist or it must be a valid maya address
 		_, err = FetchAddress(ctx, h.mgr.Keeper(), subaffiliateName, common.BASEChain)
 		if err != nil {
