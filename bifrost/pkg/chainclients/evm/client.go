@@ -580,6 +580,7 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 		if estimatedGas > MaxContractGas {
 			c.logger.Warn().
 				Stringer("in_hash", txOutItem.InHash).
+				Stringer("rate", gasRate).
 				Uint64("estimated_gas", estimatedGas).
 				Uint64("aggregator_gas_limit", gasLimitForAggregator).
 				Msg("swap out gas limit exceeded, aborting to let thornode reschedule")
@@ -601,8 +602,10 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 	if scheduledMaxFee.Cmp(estimatedFee) < 0 {
 		c.logger.Warn().
 			Stringer("in_hash", txOutItem.InHash).
-			Str("estimated_fee", estimatedFee.String()).
-			Str("scheduled_max_fee", scheduledMaxFee.String()).
+			Stringer("rate", gasRate).
+			Stringer("estimated_fee", estimatedFee).
+			Uint64("estimated_gas", estimatedGas).
+			Stringer("scheduled_max_fee", scheduledMaxFee).
 			Msg("max gas exceeded, aborting to let mayanode reschedule")
 		return nil, nil
 	}

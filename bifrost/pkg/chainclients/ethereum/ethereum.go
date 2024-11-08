@@ -563,9 +563,11 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	if scheduledMaxFee.Cmp(estimatedFee) < 0 {
 		c.logger.Warn().
 			Stringer("in_hash", tx.InHash).
-			Str("estimated_fee", estimatedFee.String()).
-			Str("scheduled_max_fee", scheduledMaxFee.String()).
-			Msg("max gas exceeded, aborting to let thornode reschedule")
+			Stringer("rate", gasRate).
+			Stringer("estimated_fee", estimatedFee).
+			Uint64("estimated_gas", estimatedGas).
+			Stringer("scheduled_max_fee", scheduledMaxFee).
+			Msg("max gas exceeded, aborting to let mayanode reschedule")
 		return nil, nil, nil, nil
 	}
 
