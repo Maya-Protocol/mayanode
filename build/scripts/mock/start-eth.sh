@@ -12,7 +12,6 @@ geth --ws \
   --networkid 15 \
   --datadir "data" \
   -mine \
-  --miner.threads 1 \
   -http \
   --http.addr 0.0.0.0 \
   --http.port 8545 \
