@@ -207,7 +207,7 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
 				cosmos.NewUint(uint64(199757582857)),
 			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
 			InHash:  common.TxID(originalTxID),
 			GasRate: int64(gasRate.Uint64()),
 			MaxGas:  common.Gas{maxGas},
@@ -239,7 +239,7 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292990
 				cosmos.NewUint(uint64(9861109874700)),
 			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
 			InHash:  common.TxID(originalTxID),
 			GasRate: int64(gasRate.Uint64()),
 			MaxGas:  common.Gas{maxGas},

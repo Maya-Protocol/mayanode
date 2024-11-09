@@ -2250,7 +2250,10 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 		// MAYA.CACAO (2415)   	https://www.mayascan.org/tx/DC1B460AD72380305431570B4095FBE3E17506D7DAEDEA422293800A14EE2000 refund to XDEFI
 		// MAYA.CACAO (845)   	https://www.mayascan.org/tx/82C4C9CF99205034B512D49A99FDD8A200AAA90E7C0F08022A279A02BE593A00 manual refund
 		// MAYA.CACAO (590)   	https://www.mayascan.org/tx/0A1F40CA0D1294C3802048B726A1249F7CDF2E8D27A11657659C043DEC44710B manual refund
-		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(113501_5194000000)},
+		// MAYA.CACAO (421)     https://mayanode.mayachain.info/mayachain/tx/details/3E8E12B707E9513211BD6E97A5C2F0D4D99D2909B7376783678B89AB8B97D0AB manual refund
+		// MAYA.CACAO (28900)   https://mayanode.mayachain.info/mayachain/tx/details/CC478CC62C65C4F12583A0493BB72FBB6619A510DCC663FBAAAF0D0ECA82CB8A manual refund
+		// MAYA.CACAO (1091)    https://runescan.io/tx/5A2E4F1192E58583E5AB099B88EBE6D6F632E02174EB4449F545802651C21A4C manual refund
+		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(143913_5000000000)},
 	}
 	refundTxsCACAO(ctx, mgr, manualRefunds)
 
@@ -2277,7 +2280,7 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
 				cosmos.NewUint(uint64(199757582857)),
 			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
 			InHash:  common.TxID(originalTxID),
 			GasRate: int64(gasRate.Uint64()),
 			MaxGas:  common.Gas{maxGas},
@@ -2309,7 +2312,7 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292990
 				cosmos.NewUint(uint64(9861109874700)),
 			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
+			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
 			InHash:  common.TxID(originalTxID),
 			GasRate: int64(gasRate.Uint64()),
 			MaxGas:  common.Gas{maxGas},

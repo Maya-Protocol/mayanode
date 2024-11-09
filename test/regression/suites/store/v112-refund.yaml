@@ -268,7 +268,7 @@ txs:
       gas:
         - amount: "20000000"
           asset: "THOR.RUNE"
-      memo: "REFUND:80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56"
+      memo: "OUT:80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56"
     block_height: 2
     finalise_height: 2
     observed_pub_key: {{ pubkey_dog }}
@@ -292,7 +292,7 @@ txs:
         - amount: "960000"
           asset: "ETH.ETH"
           decimals: 6
-      memo: "REFUND:6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB"
+      memo: "OUT:6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB"
     block_height: 3
     finalise_height: 3
     observed_pub_key: {{ pubkey_dog }}
