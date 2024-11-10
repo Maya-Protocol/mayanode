@@ -126,6 +126,7 @@
                 "id": "2a4fa5056680cab1da8f74ea623ca3c2cdfeaa023a685643af1a962ce598dc64",
                 "keygen_time": "0",
                 "keygen_type": "UnknownKeygen",
+                "keyshares_backup": null,
                 "pool_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
                 "pub_keys": [
                   "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
@@ -250,6 +251,7 @@
                 "id": "5c73f63a2e2a91e2e39a012a430627af451466f8c32af8be8ae608633a4d1641",
                 "keygen_time": "0",
                 "keygen_type": "UnknownKeygen",
+                "keyshares_backup": null,
                 "pool_pub_key": "tmayapub1addwnpepqv8lvvqmczr893yf7zyf7xtffccf032aprl8z09y3e3nfruedew854pe9l8",
                 "pub_keys": [
                   "tmayapub1addwnpepqv8lvvqmczr893yf7zyf7xtffccf032aprl8z09y3e3nfruedew854pe9l8",

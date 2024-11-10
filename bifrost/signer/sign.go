@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/rs/zerolog/log"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
+	"gitlab.com/mayachain/mayanode/app"
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
@@ -474,7 +477,19 @@ func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame
 		}
 	}
 
-	keygenMsg, err := s.mayachainBridge.GetKeygenStdTx(poolPk, blame, input, keygenType, chains, height, keygenTime)
+	// make a best effort to add encrypted keyshares to the message
+	var keyshares []byte
+	var err error
+	if s.cfg.BackupKeyshares {
+		keyshares, err = tss.EncryptKeyshares(
+			filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPk)),
+			os.Getenv("SIGNER_SEED_PHRASE"),
+		)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("fail to encrypt keyshares")
+		}
+	}
+	keygenMsg, err := s.mayachainBridge.GetKeygenStdTx(poolPk, keyshares, blame, input, keygenType, chains, height, keygenTime)
 	if err != nil {
 		return fmt.Errorf("fail to get keygen id: %w", err)
 	}

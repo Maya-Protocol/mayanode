@@ -101,6 +101,8 @@ services:
       NODES: 1
       SEED: mayanode
       THOR_BLOCK_TIME: ${THOR_BLOCK_TIME:-5s}
+      THOR_API_LIMIT_COUNT: 100
+      THOR_API_LIMIT_DURATION: 1s
       THORNODE_API_ENABLE: "true"
       HARDFORK_BLOCK_HEIGHT: ${HARDFORK_BLOCK_HEIGHT:-}
       NEW_GENESIS_TIME: ${NEW_GENESIS_TIME:-}
@@ -165,6 +167,7 @@ services:
       BLOCK_SCANNER_BACKOFF: ${BLOCK_SCANNER_BACKOFF:-5s}
       PEER: ${PEER:-}
       BIFROST_METRICS_PPROF_ENABLED: "true"
+      BIFROST_SIGNER_BACKUP_KEYSHARES: "true"
       BIFROST_SIGNER_AUTO_OBSERVE: "false"
       BIFROST_SIGNER_KEYGEN_TIMEOUT: 30s
       BIFROST_SIGNER_KEYSIGN_TIMEOUT: 30s
@@ -299,6 +302,8 @@ services:
       PEER: bifrost
       CHAIN_API: mayanode-cat:1317
       CHAIN_RPC: mayanode-cat:26657
+      SIGNER_SEED_PHRASE: "cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat cat crawl"
+
     ports:
       - 5040
       - 6040
@@ -318,6 +323,8 @@ services:
       PEER: bifrost
       CHAIN_API: mayanode-dog:1317
       CHAIN_RPC: mayanode-dog:26657
+      SIGNER_SEED_PHRASE: "dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil"
+
     ports:
       - 5040
       - 6040
@@ -337,6 +344,8 @@ services:
       PEER: bifrost
       CHAIN_API: mayanode-fox:1317
       CHAIN_RPC: mayanode-fox:26657
+      SIGNER_SEED_PHRASE: "fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox fox filter"
+
     ports:
       - 5040
       - 6040
@@ -356,6 +365,8 @@ services:
       PEER: bifrost
       CHAIN_API: mayanode-pig:1317
       CHAIN_RPC: mayanode-pig:26657
+      SIGNER_SEED_PHRASE: "pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig pig quick"
+
     ports:
       - 5040
       - 6040

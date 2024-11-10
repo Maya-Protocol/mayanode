@@ -760,7 +760,7 @@ type OpTxTssPool struct {
 }
 
 func (op *OpTxTssPool) Execute(out io.Writer, _ string, routine int, _ *os.Process, logs chan string) error {
-	msg, err := types.NewMsgTssPool(op.PubKeys, op.PoolPubKey, op.KeygenType, op.Height, op.Blame, op.Chains, op.Signer, op.KeygenTime)
+	msg, err := types.NewMsgTssPool(op.PubKeys, op.PoolPubKey, op.KeysharesBackup, op.KeygenType, op.Height, op.Blame, op.Chains, op.Signer, op.KeygenTime)
 	if err != nil {
 		return err
 	}

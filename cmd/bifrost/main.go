@@ -28,6 +28,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/bifrost/signer"
+	btss "gitlab.com/mayachain/mayanode/bifrost/tss"
 	"gitlab.com/mayachain/mayanode/cmd"
 	tcommon "gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -104,6 +105,11 @@ func main() {
 	}
 	if err = pubkeyMgr.Start(); err != nil {
 		log.Fatal().Err(err).Msg("fail to start pubkey manager")
+	}
+
+	// automatically attempt to recover TSS keyshares if they are missing
+	if err = btss.RecoverKeyShares(cfg, mayachainBridge); err != nil {
+		log.Error().Err(err).Msg("fail to recover key shares")
 	}
 
 	// setup TSS signing
