@@ -379,6 +379,8 @@ func (s *EthereumSuite) TestGetAccount(c *C) {
 			StartBlockHeight:   1, // avoids querying thorchain for block height
 			HTTPRequestTimeout: time.Second,
 		},
+		AggregatorMaxGasMultiplier: 10,
+		TokenMaxGasMultiplier:      3,
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
 	c.Assert(e, NotNil)
@@ -403,6 +405,8 @@ func (s *EthereumSuite) TestSignETHTx(c *C) {
 			HTTPRequestTimeout: time.Second,
 			MaxGasLimit:        80000,
 		},
+		AggregatorMaxGasMultiplier: 10,
+		TokenMaxGasMultiplier:      3,
 	}, nil, s.bridge, s.m, pubkeyMgr, poolMgr)
 	c.Assert(err, IsNil)
 	c.Assert(e, NotNil)

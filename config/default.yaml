@@ -68,6 +68,9 @@ bifrost:
       cosmos_grpc_tls: ""
       opt_to_retire: false
       solvency_blocks: 0
+      fixed_outbound_gas_rate: false
+      token_max_gas_multiplier: 0
+      aggregator_max_gas_multiplier: 0
 
       block_scanner: &default-block-scanner
         chain_id: BTC
@@ -107,6 +110,8 @@ bifrost:
     eth:
       <<: *default-chain
       chain_id: ETH
+      token_max_gas_multiplier: 3
+      aggregator_max_gas_multiplier: 10
       block_scanner:
         <<: *default-block-scanner
         gas_cache_blocks: 40
@@ -119,6 +124,8 @@ bifrost:
       chain_id: AVAX
       solvency_blocks: 100
       disabled: true
+      token_max_gas_multiplier: 3
+      aggregator_max_gas_multiplier: 10
       block_scanner:
         <<: *default-block-scanner
         concurrency: 1
@@ -134,6 +141,9 @@ bifrost:
       <<: *default-chain
       chain_id: ARB
       solvency_blocks: 100
+      token_max_gas_multiplier: 3
+      aggregator_max_gas_multiplier: 10
+
       block_scanner:
         <<: *default-block-scanner
         concurrency: 1

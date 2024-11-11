@@ -535,19 +535,39 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 		evmValue = cosmos.ZeroUint().BigInt()
 	}
 
-	// compare the gas rate prescribed by MAYAChain against the price it can get from the chain
-	// ensure signer always pay enough higher gas price
-	// GasRate from mayachain is in 1e8, need to convert to Wei/CentiWei
-	var gasRate *big.Int
-	if c.cfg.ChainID.Equals(common.ARBChain) {
-		gasRate = common.ConvertMayachainAmountToCentiWei(big.NewInt(txOutItem.GasRate))
+	gasRate := c.GetGasPrice()
+	if c.cfg.FixedOutboundGasRate || gasRate.Cmp(big.NewInt(0)) == 0 {
+		// if chain gas is zero we are still filling our gas price buffer, use outbound rate
+		gasRate = c.evmConvertMayachainAmount(big.NewInt(txOutItem.GasRate))
 	} else {
-		gasRate = common.ConvertMayachainAmountToWei(big.NewInt(txOutItem.GasRate))
+		// Thornode uses a gas rate 1.5x the reported network fee for the rate and computed
+		// max gas to ensure the rate is sufficient when it is signed later. Since we now know
+		// the more recent rate, we will use our current rate with a lower bound on 2/3 the
+		// outbound rate (the original rate we reported to Thornode in the network fee).
+		lowerBound := c.evmConvertMayachainAmount(big.NewInt(txOutItem.GasRate))
+		lowerBound.Mul(lowerBound, big.NewInt(2))
+		lowerBound.Div(lowerBound, big.NewInt(3))
+
+		// round current rate to avoid consensus trouble, same rounding implied in outbound
+		gasRate.Div(gasRate, big.NewInt(common.One*100))
+		if gasRate.Cmp(big.NewInt(0)) == 0 { // floor at 1 like in network fee reporting
+			gasRate = big.NewInt(1)
+		}
+		gasRate.Mul(gasRate, big.NewInt(common.One*100))
+
+		// if the gas rate is less than the lower bound, use the lower bound
+		if gasRate.Cmp(lowerBound) < 0 {
+			gasRate = lowerBound
+		}
 	}
 
-	if gasRate.Cmp(c.GetGasPrice()) < 0 {
-		gasRate = c.GetGasPrice()
-	}
+	c.logger.Info().
+		Stringer("inHash", txOutItem.InHash).
+		Str("outboundRate", c.evmConvertMayachainAmount(big.NewInt(txOutItem.GasRate)).String()).
+		Str("currentRate", c.GetGasPrice().String()).
+		Str("effectiveRate", gasRate.String()).
+		Msg("gas rate")
+
 	// outbound tx always send to smart contract address
 	estimatedEVMValue := big.NewInt(0)
 	if evmValue.Uint64() > 0 {
@@ -590,11 +610,9 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 		// set limit to aggregator gas limit
 		estimatedGas = MaxContractGas
 
-		// aggregator swap outs currently ignore max gas, but abort if 10x over for safety
-		//
-		// TODO: Update thornode to take aggregator gas limit into consideration and set a
-		// max gas that should be respected.
-		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(10))
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.AggregatorMaxGasMultiplier))
+	} else if !txOutItem.Coins[0].Asset.IsGasAsset() {
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.TokenMaxGasMultiplier))
 	}
 
 	// if over max scheduled gas, abort and let thornode reschedule
@@ -895,4 +913,11 @@ func (c *EVMClient) ShouldReportSolvency(height int64) bool {
 
 func (c *EVMClient) getTimeoutContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), c.cfg.BlockScanner.HTTPRequestTimeout)
+}
+
+func (c *EVMClient) evmConvertMayachainAmount(txOutItemGasRate *big.Int) *big.Int {
+	if c.cfg.ChainID.Equals(common.ARBChain) {
+		return common.ConvertMayachainAmountToCentiWei(txOutItemGasRate)
+	}
+	return common.ConvertMayachainAmountToWei(txOutItemGasRate)
 }
