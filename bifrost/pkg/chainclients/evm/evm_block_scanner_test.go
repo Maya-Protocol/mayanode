@@ -258,7 +258,8 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 		case strings.HasPrefix(req.RequestURI, mayaclient.AuthAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/auth/accounts/template.json")
 		default:
-			body, err := io.ReadAll(req.Body)
+			var body []byte
+			body, err = io.ReadAll(req.Body)
 			c.Assert(err, IsNil)
 			defer func() {
 				c.Assert(req.Body.Close(), IsNil)
