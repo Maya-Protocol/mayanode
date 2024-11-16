@@ -127,6 +127,11 @@ func (c Chain) IsEVM() bool {
 	return false
 }
 
+// IsARB determinate whether it is ARBChain
+func (c Chain) IsARB() bool {
+	return c.Equals(ARBChain)
+}
+
 // IsUTXO returns true if given chain is a UTXO chain.
 func (c Chain) IsUTXO() bool {
 	utxoChains := GetUTXOChains()

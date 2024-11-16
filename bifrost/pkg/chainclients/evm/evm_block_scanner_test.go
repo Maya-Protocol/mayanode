@@ -193,10 +193,13 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	}
 
 	// extract result from embedded json
-	var resp struct {
-		Result json.RawMessage `json:"result"`
-	}
-	err := json.Unmarshal(depositEVMReceipt, &resp)
+	var (
+		resp struct {
+			Result json.RawMessage `json:"result"`
+		}
+		err error
+	)
+	err = json.Unmarshal(depositEVMReceipt, &resp)
 	c.Assert(err, IsNil)
 	rpcResults["eth_getTransactionReceipt"] = string(resp.Result)
 	err = json.Unmarshal(blockByNumberResp, &resp)
