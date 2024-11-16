@@ -702,7 +702,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"4A53F76A189423DE8BAF2ADC60B4CD3756763898956F127DDBF398B971C7A404\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"22319321 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:4A53F76A189423DE8BAF2ADC60B4CD3756763898956F127DDBF398B971C7A404\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "247147",
+          "gas_used": "250119",
           "events": [
             {
               "fee": "",
@@ -765,7 +765,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "B7F10DF53AC8AABFC878E3374DB96E0B9440FAE8EA9CC572551EEDAC6CC176E8",
-      "last_results_hash": "131921D0296F5A02F576B6FB5E0650505C7637B473738EE13A7ED39640661D1B",
+      "last_results_hash": "E8060B10579F5A04578646FB399307BA1316B18D8532CE4DF20CA1CE77BB9C0F",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -1205,7 +1205,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"4DEDA6B2ABCCA5BC772D07F791B1F0F941CEF08F476626433535DAD4E6EFB234\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"19114912 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"OUT:4DEDA6B2ABCCA5BC772D07F791B1F0F941CEF08F476626433535DAD4E6EFB234\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "250912",
+          "gas_used": "253887",
           "events": [
             {
               "fee": "",

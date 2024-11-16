@@ -3735,6 +3735,19 @@ components:
           - chain: ETH
             router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
           pub_key: mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc
+        inactive:
+        - routers:
+          - chain: ETH
+            router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
+          - chain: ETH
+            router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
+          pub_key: mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc
+        - routers:
+          - chain: ETH
+            router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
+          - chain: ETH
+            router: 0x3624525075b88B24ecc29CE226b0CEc1fFcB6976
+          pub_key: mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc
         asgard:
         - routers:
           - chain: ETH
@@ -3757,8 +3770,13 @@ components:
           items:
             $ref: '#/components/schemas/VaultInfo'
           type: array
+        inactive:
+          items:
+            $ref: '#/components/schemas/VaultInfo'
+          type: array
       required:
       - asgard
+      - inactive
       - yggdrasil
       type: object
     NetworkResponse:

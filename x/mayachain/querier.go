@@ -419,9 +419,15 @@ func queryYggdrasilVaults(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	var resp openapi.VaultPubkeysResponse
 	resp.Asgard = make([]openapi.VaultInfo, 0)
-	resp.Yggdrasil = make([]openapi.VaultInfo, 0) // TODO remove on hard fork
+	resp.Yggdrasil = make([]openapi.VaultInfo, 0)
+	resp.Inactive = make([]openapi.VaultInfo, 0)
 	iter := mgr.Keeper().GetVaultIterator(ctx)
 
+	active, err := mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cutOffAge := ctx.BlockHeight() - config.GetThornode().VaultPubkeysCutoffBlocks
 	defer iter.Close()
 	for ; iter.Valid(); iter.Next() {
 		var vault Vault
@@ -448,24 +454,29 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 					PubKey:  vault.PubKey.String(),
 					Routers: castVaultRouters(vault.Routers),
 				})
-				// case InactiveVault:
-				// // skip inactive vaults that have never received an inbound
-				// if vault.InboundTxCount == 0 {
-				// 	continue
-				// }
+			case InactiveVault:
+				// skip inactive vaults that have never received an inbound
+				if vault.InboundTxCount == 0 {
+					continue
+				}
 
-				// activeMembers, err := vault.GetMembers(active.GetNodeAddresses())
-				// if err != nil {
-				// 	ctx.Logger().Error("fail to get active members of vault", "error", err)
-				// 	continue
-				// }
-				// allMembers := vault.Membership
-				// if HasSuperMajority(len(activeMembers), len(allMembers)) {
-				// 	resp.Inactive = append(resp.Inactive, openapi.VaultInfo{
-				// 		PubKey:  vault.PubKey.String(),
-				// 		Routers: castVaultRouters(vault.Routers),
-				// 	})
-				// }
+				// skip inactive vaults older than the cutoff age
+				if vault.BlockHeight < cutOffAge {
+					continue
+				}
+
+				activeMembers, err := vault.GetMembers(active.GetNodeAddresses())
+				if err != nil {
+					ctx.Logger().Error("fail to get active members of vault", "error", err)
+					continue
+				}
+				allMembers := vault.Membership
+				if HasSuperMajority(len(activeMembers), len(allMembers)) {
+					resp.Inactive = append(resp.Inactive, openapi.VaultInfo{
+						PubKey:  vault.PubKey.String(),
+						Routers: castVaultRouters(vault.Routers),
+					})
+				}
 			}
 		}
 	}

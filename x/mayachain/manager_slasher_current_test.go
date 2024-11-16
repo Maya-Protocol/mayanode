@@ -299,6 +299,13 @@ func (s *SlashingVCURSuite) TestNodeSignSlashErrors(c *C) {
 			},
 			shouldError: true,
 		},
+		{
+			name: "inactive vault should be skipped",
+			condition: func(keeper *TestSlashingLackKeeper) {
+				keeper.vaults[0].Status = types2.VaultStatus_InactiveVault
+			},
+			shouldError: false,
+		},
 	}
 	for _, item := range testCases {
 		c.Logf("name:%s", item.name)

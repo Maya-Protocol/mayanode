@@ -456,7 +456,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56\"},{\"key\":\"id\",\"value\":\"80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56\"},{\"key\":\"chain\",\"value\":\"THOR\"},{\"key\":\"from\",\"value\":\"tthor1zf3gsk7edzwl9syyefvfhle37cjtql35h6k85m\"},{\"key\":\"to\",\"value\":\"thor1sucvdnzcf4j6ynep4n4skjpq8tvqv8ags3a4ky\"},{\"key\":\"coin\",\"value\":\"199752833257 THOR.RUNE\"},{\"key\":\"memo\",\"value\":\"OUT:80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "249243",
+          "gas_used": "252512",
           "events": [
             {
               "fee": "",
@@ -519,7 +519,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "773FD0F56464F43B8804E7295A2D0843C360CC81FB666B6B45B6C8871A56FEE7",
-      "last_results_hash": "C31BCECEB630C93D350EF690BCD7393BAAE26F2BBB9042B42851A779FA5F519B",
+      "last_results_hash": "BB09C3627A27FF2FDC4E2F9B127FBEDEC3E321EA342512F9610BA797E6455C38",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -639,7 +639,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB\"},{\"key\":\"id\",\"value\":\"6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB\"},{\"key\":\"chain\",\"value\":\"ETH\"},{\"key\":\"from\",\"value\":\"0xd58610f89265a2fb637ac40edf59141ff873b266\"},{\"key\":\"to\",\"value\":\"0xAa287489e76B11B56dBa7ca03e155369400f3d65\"},{\"key\":\"coin\",\"value\":\"9861108594700 ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48\"},{\"key\":\"memo\",\"value\":\"OUT:6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "308257",
+          "gas_used": "311529",
           "events": [
             {
               "fee": "",

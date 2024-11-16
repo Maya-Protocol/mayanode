@@ -441,6 +441,11 @@ func InitThornode(ctx context.Context) {
 // -------------------------------------------------------------------------------------
 
 type Thornode struct {
+	// VaultPubkeysCutoffBlocks is the max age in blocks for inactive vaults to be
+	// included in the vaults pubkeys response. Vaults older than this age will not be
+	// observed by bifrost.
+	VaultPubkeysCutoffBlocks int64 `mapstructure:"vault_pubkeys_cutoff_blocks"`
+
 	AutoStateSync struct {
 		Enabled bool `mapstructure:"enabled"`
 

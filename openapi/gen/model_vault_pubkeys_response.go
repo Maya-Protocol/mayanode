@@ -18,16 +18,18 @@ import (
 type VaultPubkeysResponse struct {
 	Asgard []VaultInfo `json:"asgard"`
 	Yggdrasil []VaultInfo `json:"yggdrasil"`
+	Inactive []VaultInfo `json:"inactive"`
 }
 
 // NewVaultPubkeysResponse instantiates a new VaultPubkeysResponse object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewVaultPubkeysResponse(asgard []VaultInfo, yggdrasil []VaultInfo) *VaultPubkeysResponse {
+func NewVaultPubkeysResponse(asgard []VaultInfo, yggdrasil []VaultInfo, inactive []VaultInfo) *VaultPubkeysResponse {
 	this := VaultPubkeysResponse{}
 	this.Asgard = asgard
 	this.Yggdrasil = yggdrasil
+	this.Inactive = inactive
 	return &this
 }
 
@@ -87,6 +89,30 @@ func (o *VaultPubkeysResponse) SetYggdrasil(v []VaultInfo) {
 	o.Yggdrasil = v
 }
 
+// GetInactive returns the Inactive field value
+func (o *VaultPubkeysResponse) GetInactive() []VaultInfo {
+	if o == nil {
+		var ret []VaultInfo
+		return ret
+	}
+
+	return o.Inactive
+}
+
+// GetInactiveOk returns a tuple with the Inactive field value
+// and a boolean to check if the value has been set.
+func (o *VaultPubkeysResponse) GetInactiveOk() ([]VaultInfo, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.Inactive, true
+}
+
+// SetInactive sets field value
+func (o *VaultPubkeysResponse) SetInactive(v []VaultInfo) {
+	o.Inactive = v
+}
+
 func (o VaultPubkeysResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if true {
@@ -94,6 +120,9 @@ func (o VaultPubkeysResponse) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["yggdrasil"] = o.Yggdrasil
+	}
+	if true {
+		toSerialize["inactive"] = o.Inactive
 	}
 	return json.Marshal(toSerialize)
 }

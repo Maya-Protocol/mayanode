@@ -6,6 +6,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -168,6 +169,24 @@ func (s TxOutStoreV111Suite) TestAddOutTxItem(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 1)
 	c.Check(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
+
+	randomAddr := GetRandomDASHAddress()
+	item = TxOutItem{
+		Chain:     common.DASHChain,
+		ToAddress: randomAddr,
+		InHash:    inTxID,
+		Coin:      common.NewCoin(common.DASHAsset, cosmos.NewUint(20*common.One)),
+		MaxGas: common.Gas{
+			common.NewCoin(common.DASHAsset, cosmos.NewUint(10000)),
+		},
+	}
+	txOutStore.ClearOutboundItems(w.ctx)
+	result, err := txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
+	c.Assert(err, IsNil)
+	c.Assert(result, Equals, true)
+	msgs, err = txOutStore.GetOutboundItems(w.ctx)
+	c.Assert(err, IsNil)
+	c.Assert(msgs[0].ToAddress.String(), Equals, randomAddr.String())
 
 	// outbound originating from a pool should pay fee from asgard to reserve
 	FundModule(c, w.ctx, w.keeper, AsgardName, 1000_00000000)
@@ -485,8 +504,34 @@ func (s TxOutStoreV111Suite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
 	c.Assert(msgs[1].VaultPubKey.Equals(acc1.PubKeySet.Secp256k1), Equals, true)
 }
 
+type TestCalcKeeperV111 struct {
+	keeper.KVStoreDummy
+	value map[int64]cosmos.Uint
+	mimir map[string]int64
+}
+
+func (k *TestCalcKeeperV111) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
+	pool := NewPool()
+	pool.Asset = asset
+	pool.BalanceCacao = cosmos.NewUint(90527581399649)
+	pool.BalanceAsset = cosmos.NewUint(1402011488988)
+	return pool, nil
+}
+
+func (k *TestCalcKeeperV111) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+	return k.mimir[key], nil
+}
+
+func (k *TestCalcKeeperV111) GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, error) {
+	val, ok := k.value[height]
+	if !ok {
+		return cosmos.ZeroUint(), nil
+	}
+	return val, nil
+}
+
 func (s TxOutStoreV111Suite) TestcalcTxOutHeight(c *C) {
-	keeper := &TestCalcKeeper{
+	keeper := &TestCalcKeeperV111{
 		value: make(map[int64]cosmos.Uint),
 		mimir: make(map[string]int64),
 	}

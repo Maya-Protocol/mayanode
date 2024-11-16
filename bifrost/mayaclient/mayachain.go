@@ -91,6 +91,7 @@ type MayachainBridge interface {
 	GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error)
 	GetPools() (stypes.Pools, error)
 	GetPubKeys() ([]PubKeyContractAddressPair, error)
+	GetAsgardPubKeys() ([]PubKeyContractAddressPair, error)
 	GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg
 	GetMAYAName(name string) (stypes.MAYAName, error)
 	GetMayachainVersion() (semver.Version, error)
@@ -473,8 +474,7 @@ func (b *mayachainBridge) GetAsgards() (stypes.Vaults, error) {
 	return vaults, nil
 }
 
-// GetPubKeys retrieve asgard vaults and yggdrasil vaults , and it's relevant smart contracts
-func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
+func (b *mayachainBridge) getVaultPubkeys() ([]byte, error) {
 	buf, s, err := b.getWithPath(PubKeysEndpoint)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgard vaults: %w", err)
@@ -482,12 +482,21 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	if s != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code %d", s)
 	}
+	return buf, nil
+}
+
+// GetPubKeys retrieve vault pub keys and their relevant smart contracts
+func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
+	buf, err := b.getVaultPubkeys()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get vault pubkeys ,err: %w", err)
+	}
 	var result openapi.VaultPubkeysResponse
-	if err := json.Unmarshal(buf, &result); err != nil {
+	if err = json.Unmarshal(buf, &result); err != nil {
 		return nil, fmt.Errorf("fail to unmarshal pubkeys: %w", err)
 	}
 	var addressPairs []PubKeyContractAddressPair
-	for _, v := range append(result.Asgard, result.Yggdrasil...) {
+	for _, v := range append(result.Asgard, append(result.Yggdrasil, result.Inactive...)...) {
 		kp := PubKeyContractAddressPair{
 			PubKey:    common.PubKey(v.PubKey),
 			Contracts: make(map[common.Chain]common.Address),
@@ -495,7 +504,30 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 		for _, item := range v.Routers {
 			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
 		}
+		addressPairs = append(addressPairs, kp)
+	}
+	return addressPairs, nil
+}
 
+// GetAsgardPubKeys retrieve asgard vaults, and it's relevant smart contracts
+func (b *mayachainBridge) GetAsgardPubKeys() ([]PubKeyContractAddressPair, error) {
+	buf, err := b.getVaultPubkeys()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get vault pubkeys ,err: %w", err)
+	}
+	var result openapi.VaultPubkeysResponse
+	if err = json.Unmarshal(buf, &result); err != nil {
+		return nil, fmt.Errorf("fail to unmarshal pubkeys: %w", err)
+	}
+	var addressPairs []PubKeyContractAddressPair
+	for _, v := range append(result.Asgard, result.Inactive...) {
+		kp := PubKeyContractAddressPair{
+			PubKey:    common.PubKey(v.PubKey),
+			Contracts: make(map[common.Chain]common.Address),
+		}
+		for _, item := range v.Routers {
+			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
+		}
 		addressPairs = append(addressPairs, kp)
 	}
 	return addressPairs, nil

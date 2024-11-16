@@ -153,6 +153,12 @@ func (s *BitcoinSuite) SetUpTest(c *C) {
 		} else if req.RequestURI == "/mayachain/mimir/key/MaxUTXOsToSpend" {
 			_, err := rw.Write([]byte(`-1`))
 			c.Assert(err, IsNil)
+		} else if req.RequestURI == "/mayachain/vaults/pubkeys" {
+			if common.CurrentChainNetwork == common.MainNet {
+				httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/pubKeys-Mainnet.json")
+			} else {
+				httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/vaults/pubKeys.json")
+			}
 		}
 	}))
 	var err error

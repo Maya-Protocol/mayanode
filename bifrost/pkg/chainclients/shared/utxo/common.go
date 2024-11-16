@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
@@ -28,4 +29,22 @@ func MaxConfAdjustment(confirm uint64, chain string, bridge mayaclient.Mayachain
 		confirm = uint64(maxConfirmations)
 	}
 	return confirm, nil
+}
+
+func GetAsgardAddresses(chain common.Chain, bridge mayaclient.MayachainBridge) ([]common.Address, error) {
+	vaults, err := bridge.GetAsgardPubKeys()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get asgards : %w", err)
+	}
+
+	newAddresses := make([]common.Address, 0)
+	for _, v := range vaults {
+		var addr common.Address
+		addr, err = v.PubKey.GetAddress(chain)
+		if err != nil {
+			continue
+		}
+		newAddresses = append(newAddresses, addr)
+	}
+	return newAddresses, nil
 }

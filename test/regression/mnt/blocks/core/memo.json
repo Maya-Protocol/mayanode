@@ -495,7 +495,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "239462",
+          "gas_used": "242512",
           "events": [
             {
               "fee": "",

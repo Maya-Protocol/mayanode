@@ -629,7 +629,7 @@ func (s *EthereumSuite) TestGetAsgardAddresses(c *C) {
 	c.Assert(e, NotNil)
 	c.Assert(pubkeyMgr.Start(), IsNil)
 	defer func() { c.Assert(pubkeyMgr.Stop(), IsNil) }()
-	addresses, err := e.getAsgardAddress()
+	addresses, err := e.getAsgardAddresses()
 	c.Assert(err, IsNil)
 	c.Assert(addresses, NotNil)
 }
@@ -652,7 +652,7 @@ func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 		c.Assert(pubkeyMgr.Stop(), IsNil)
 	}()
 
-	asgardAddresses, err := e.getAsgardAddress()
+	asgardAddresses, err := e.getAsgardAddresses()
 	c.Assert(err, IsNil)
 	pubkey := types2.GetRandomPubKey()
 	addr, err := pubkey.GetAddress(common.ETHChain)

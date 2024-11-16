@@ -275,12 +275,12 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 	voter, err = keeper.GetObservedTxInVoter(ctx, tx.ID)
 	c.Assert(err, IsNil)
 	c.Assert(voter.Txs, HasLen, 1)
-	c.Assert(voter.UpdatedVault, Equals, true)
+	c.Assert(voter.UpdatedVault, Equals, false)
 	c.Assert(voter.FinalisedHeight, Equals, int64(0))
 	c.Check(keeper.height, Equals, int64(12))
 	// make sure fund has been credit to vault correctly
 	bnbCoin := keeper.vault.Coins.GetCoin(common.BNBAsset)
-	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
+	c.Assert(bnbCoin.Amount.Equal(cosmos.ZeroUint()), Equals, true)
 	// make sure the logic has not been processed , as tx has not been finalised , still waiting for confirmation
 	c.Check(keeper.msg.Tx.ID.Equals(tx.ID), Equals, false)
 
@@ -291,12 +291,12 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 	voter, err = keeper.GetObservedTxInVoter(ctx, tx.ID)
 	c.Assert(err, IsNil)
 	c.Assert(voter.Txs, HasLen, 1)
-	c.Assert(voter.UpdatedVault, Equals, true)
+	c.Assert(voter.UpdatedVault, Equals, false)
 	c.Assert(voter.FinalisedHeight, Equals, int64(0))
 	c.Check(keeper.height, Equals, int64(12))
 	// make sure fund has not been doubled
 	bnbCoin = keeper.vault.Coins.GetCoin(common.BNBAsset)
-	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
+	c.Assert(bnbCoin.Amount.Equal(cosmos.ZeroUint()), Equals, true)
 	c.Check(keeper.msg.Tx.ID.Equals(tx.ID), Equals, false)
 
 	//  first finalised message
@@ -306,12 +306,12 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 	c.Assert(err, IsNil)
 	voter, err = keeper.GetObservedTxInVoter(ctx, tx.ID)
 	c.Assert(err, IsNil)
-	c.Assert(voter.UpdatedVault, Equals, true)
+	c.Assert(voter.UpdatedVault, Equals, false)
 	c.Assert(voter.FinalisedHeight, Equals, int64(0))
 	c.Assert(voter.Height, Equals, int64(18))
 	// make sure fund has not been doubled
 	bnbCoin = keeper.vault.Coins.GetCoin(common.BNBAsset)
-	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
+	c.Assert(bnbCoin.Amount.Equal(cosmos.ZeroUint()), Equals, true)
 	c.Check(keeper.msg.Tx.ID.Equals(tx.ID), Equals, false)
 
 	// second finalised message
@@ -320,12 +320,11 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 	c.Assert(err, IsNil)
 	voter, err = keeper.GetObservedTxInVoter(ctx, tx.ID)
 	c.Assert(err, IsNil)
-	c.Assert(voter.UpdatedVault, Equals, true)
+	c.Assert(voter.UpdatedVault, Equals, false)
 	c.Assert(voter.FinalisedHeight, Equals, int64(0))
 	c.Assert(voter.Height, Equals, int64(18))
-	// make sure fund has not been doubled
 	bnbCoin = keeper.vault.Coins.GetCoin(common.BNBAsset)
-	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
+	c.Assert(bnbCoin.Amount.Equal(cosmos.ZeroUint()), Equals, true)
 	c.Check(keeper.msg.Tx.ID.Equals(tx.ID), Equals, false)
 
 	// third finalised message
@@ -340,7 +339,21 @@ func (s *HandlerObservedTxInSuite) testHandleWithConfirmation(c *C) {
 	// make sure fund has not been doubled
 	bnbCoin = keeper.vault.Coins.GetCoin(common.BNBAsset)
 	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
-	c.Check(keeper.msg.Tx.ID.Equals(tx.ID), Equals, true)
+	c.Check(keeper.msg.Tx.ID.String(), Equals, tx.ID.String())
+
+	// third finalised message
+	fMsg3 := NewMsgObservedTxIn(txs, keeper.nas[3].NodeAddress)
+	_, err = handler.handle(ctx, *fMsg3)
+	c.Assert(err, IsNil)
+	voter, err = keeper.GetObservedTxInVoter(ctx, tx.ID)
+	c.Assert(err, IsNil)
+	c.Assert(voter.UpdatedVault, Equals, true)
+	c.Assert(voter.FinalisedHeight, Equals, int64(18))
+	c.Assert(voter.Height, Equals, int64(18))
+	// make sure fund has not been doubled
+	bnbCoin = keeper.vault.Coins.GetCoin(common.BNBAsset)
+	c.Assert(bnbCoin.Amount.Equal(cosmos.OneUint()), Equals, true)
+	c.Check(keeper.msg.Tx.ID.String(), Equals, tx.ID.String())
 }
 
 func (s *HandlerObservedTxInSuite) testHandleWithVersion(c *C) {
@@ -653,7 +666,7 @@ func (HandlerObservedTxInSuite) TestObservedTxHandler_validations(c *C) {
 			},
 		},
 		{
-			name: "inactive vault, it should continue",
+			name: "inactive vault, it should refund",
 			messageProvider: func(c *C, ctx cosmos.Context, helper *ObservedTxInHandlerTestHelper) cosmos.Msg {
 				m := setupAnLegitObservedTx(ctx, helper, c)
 				vault, err := helper.Keeper.GetVault(ctx, m.Txs[0].ObservedPubKey)
@@ -665,6 +678,9 @@ func (HandlerObservedTxInSuite) TestObservedTxHandler_validations(c *C) {
 			validator: func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, helper *ObservedTxInHandlerTestHelper, name string) {
 				c.Check(err, IsNil, Commentf(name))
 				c.Check(result, NotNil, Commentf(name))
+				txOut, err := helper.GetTxOut(ctx, ctx.BlockHeight())
+				c.Assert(err, IsNil, Commentf(name))
+				c.Assert(txOut.IsEmpty(), Equals, false)
 			},
 		},
 		{
@@ -771,9 +787,14 @@ func (s *HandlerObservedTxInSuite) TestVaultStatus(c *C) {
 		vault := GetRandomVault()
 		vault.PubKey = obTx.ObservedPubKey
 		keeper := &TestObservedTxInHandleKeeper{
-			nas:       NodeAccounts{GetRandomValidatorNode(NodeActive)},
-			voter:     NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
-			vault:     vault,
+			nas:   NodeAccounts{GetRandomValidatorNode(NodeActive)},
+			voter: NewObservedTxVoter(tx.ID, make(ObservedTxs, 0)),
+			vault: vault,
+			pool: Pool{
+				Asset:        common.BNBAsset,
+				BalanceCacao: cosmos.NewUint(200),
+				BalanceAsset: cosmos.NewUint(300),
+			},
 			yggExists: true,
 		}
 		mgr.K = keeper
@@ -785,13 +806,8 @@ func (s *HandlerObservedTxInSuite) TestVaultStatus(c *C) {
 		c.Assert(err, IsNil, Commentf(tc.name))
 		c.Check(keeper.voter.Height, Equals, int64(18), Commentf(tc.name))
 
-		if tc.statusAtConsensus == InactiveVault {
-			c.Check(keeper.voter.UpdatedVault, Equals, false, Commentf(tc.name))
-			c.Check(keeper.vault.InboundTxCount, Equals, int64(0), Commentf(tc.name))
-		} else {
-			c.Check(keeper.voter.UpdatedVault, Equals, true, Commentf(tc.name))
-			c.Check(keeper.vault.InboundTxCount, Equals, int64(0), Commentf(tc.name))
-		}
+		c.Check(keeper.voter.UpdatedVault, Equals, false, Commentf(tc.name))
+		c.Check(keeper.vault.InboundTxCount, Equals, int64(0), Commentf(tc.name))
 
 		keeper.vault.Status = tc.statusAtFinalisation
 		txs[0].BlockHeight = 15
@@ -801,13 +817,8 @@ func (s *HandlerObservedTxInSuite) TestVaultStatus(c *C) {
 		c.Assert(err, IsNil, Commentf(tc.name))
 		c.Check(keeper.voter.FinalisedHeight, Equals, int64(30), Commentf(tc.name))
 
-		if tc.statusAtConsensus == InactiveVault {
-			c.Check(keeper.voter.UpdatedVault, Equals, false, Commentf(tc.name))
-			c.Check(keeper.vault.InboundTxCount, Equals, int64(0), Commentf(tc.name))
-		} else {
-			c.Check(keeper.voter.UpdatedVault, Equals, true, Commentf(tc.name))
-			c.Check(keeper.vault.InboundTxCount, Equals, int64(1), Commentf(tc.name))
-		}
+		c.Check(keeper.voter.UpdatedVault, Equals, true, Commentf(tc.name))
+		c.Check(keeper.vault.InboundTxCount, Equals, int64(1), Commentf(tc.name))
 	}
 }
 
@@ -819,6 +830,7 @@ func (s *HandlerObservedTxInSuite) TestYggFundedOnlyFromAsgard(c *C) {
 	obTx := NewObservedTx(tx, 12, GetRandomPubKey(), 15)
 
 	vault.PubKey = obTx.ObservedPubKey
+	vault.Type = AsgardVault
 	asgardFromAddr, err := vault.PubKey.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	obTx.Tx.FromAddress = asgardFromAddr

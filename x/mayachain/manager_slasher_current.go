@@ -282,7 +282,8 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 		}
 		if tx.OutHash.IsEmpty() {
 			// Slash node account for not sending funds
-			vault, err := s.keeper.GetVault(ctx, tx.VaultPubKey)
+			var vault Vault
+			vault, err = s.keeper.GetVault(ctx, tx.VaultPubKey)
 			if err != nil {
 				// in some edge cases, when a txout item had been schedule to be send out by an yggdrasil vault
 				// however the node operator decide to quit by sending a leave command, which will result in the vault get removed
@@ -370,7 +371,15 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 			}
 
-			nas, err := s.keeper.ListActiveValidators(ctx)
+			// if vault is inactive, do not reassign the outbound txn to
+			// another vault
+			if vault.Status == InactiveVault {
+				ctx.Logger().Info("cannot reassign outbound from inactive vault", "hash", tx.InHash)
+				continue
+			}
+
+			var nas NodeAccounts
+			nas, err = s.keeper.ListActiveValidators(ctx)
 			if err != nil {
 				ctx.Logger().Error("fail to get all active validators", "error", err)
 			}
@@ -442,26 +451,25 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				}
 				// Save the tx to as a new tx, select Asgard to send it this time.
 				tx.VaultPubKey = vault.PubKey
-			}
 
-			// update max gas
-			maxGas, err := mgr.GasMgr().GetMaxGas(ctx, tx.Chain)
-			if err != nil {
-				ctx.Logger().Error("fail to get max gas", "error", err)
-			} else {
-				tx.MaxGas = common.Gas{maxGas}
-				// Update MaxGas in ObservedTxVoter action as well
-				if err = updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
-					ctx.Logger().Error("Failed to update MaxGas of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
+				// update max gas
+				var maxGas common.Coin
+				maxGas, err = mgr.GasMgr().GetMaxGas(ctx, tx.Chain)
+				if err != nil {
+					ctx.Logger().Error("fail to get max gas", "error", err)
+				} else {
+					tx.MaxGas = common.Gas{maxGas}
+					// Update MaxGas in ObservedTxVoter action as well
+					if err = updateTxOutGas(ctx, s.keeper, tx, common.Gas{maxGas}); err != nil {
+						ctx.Logger().Error("Failed to update MaxGas of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
+					}
 				}
+				gasRate := int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
+				if err = updateTxOutGasRate(ctx, s.keeper, tx, gasRate); err != nil {
+					ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
+				}
+				tx.GasRate = gasRate
 			}
-			// Equals checks GasRate so update actions GasRate too (before updating in the queue item)
-			// for future updates of MaxGas, which must match for matchActionItem in AddOutTx.
-			gasRate := int64(mgr.GasMgr().GetGasRate(ctx, tx.Chain).Uint64())
-			if err = updateTxOutGasRate(ctx, s.keeper, tx, gasRate); err != nil {
-				ctx.Logger().Error("Failed to update GasRate of action in ObservedTxVoter", "hash", tx.InHash, "error", err)
-			}
-			tx.GasRate = gasRate
 
 			// if a pool with the asset name doesn't exist, skip rescheduling
 			if !tx.Coin.Asset.IsBase() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
@@ -488,7 +496,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 		}
 	}
 	if !txs.IsEmpty() {
-		if err := s.keeper.SetTxOut(ctx, txs); err != nil {
+		if err = s.keeper.SetTxOut(ctx, txs); err != nil {
 			return fmt.Errorf("fail to save tx out : %w", err)
 		}
 	}
