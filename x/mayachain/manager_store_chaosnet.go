@@ -4,8 +4,6 @@
 package mayachain
 
 import (
-	"fmt"
-
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -2257,135 +2255,519 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 	}
 	refundTxsCACAO(ctx, mgr, manualRefunds)
 
-	// https://mayanode.mayachain.info/mayachain/tx/details/80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56
-	// Tx doesn't have planned "actions" nor "out_txs", send it with TryAddTxOutItem()
-	var (
-		maxGas       common.Coin
-		err          error
-		originalTxID string
-		ok           bool
-	)
-	originalTxID = "80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56"
-	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
+	arbGLDAsset, err := common.NewAsset("ARB.GLD-0XAFD091F140C21770F4E5D53D26B2859AE97555AA")
 	if err != nil {
-		ctx.Logger().Error("unable to GetMaxGas while retrying issue 1", "err", err)
-	} else {
-		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
-		droppedRescue := types.TxOutItem{
-			Chain:       common.THORChain,
-			ToAddress:   common.Address("thor1sucvdnzcf4j6ynep4n4skjpq8tvqv8ags3a4ky"),
-			VaultPubKey: common.PubKey("mayapub1addwnpepqt2feen96mn88usq58q3ax0ueru5w97ms0ujqprp29dryz9y2d40v4dxyp8"), // vaults/asgard?height=8292361
-			Coin: common.NewCoin(
-				common.RUNEAsset,
-				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
-				cosmos.NewUint(uint64(199757582857)),
-			),
-			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
-			InHash:  common.TxID(originalTxID),
-			GasRate: int64(gasRate.Uint64()),
-			MaxGas:  common.Gas{maxGas},
-		}
-
-		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
-		if err != nil {
-			ctx.Logger().Error("fail to retry THOR rescue tx", "error", err)
-		}
-		if !ok {
-			ctx.Logger().Error("TryAddTxOutItem didn't success for tx")
-		}
+		ctx.Logger().Error("fail to create ARB GDL asset", "error", err)
 	}
 
-	// https://mayanode.mayachain.info/mayachain/tx/details/6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB
-	// Tx have planned "actions" but doesn't have "out_txs", send it with TryAddTxOutItem()
-	originalTxID = "6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB"
-	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.ETHChain)
+	arbYumAsset, err := common.NewAsset("ARB.YUM-0X9F41B34F42058A7B74672055A5FAE22C4B113FD1")
 	if err != nil {
-		ctx.Logger().Error("unable to GetMaxGas while retrying issue 1", "err", err)
-	} else {
-		gasRate := mgr.gasMgr.GetGasRate(ctx, common.ETHChain)
-		droppedRescue := types.TxOutItem{
-			Chain:       common.ETHChain,
-			ToAddress:   common.Address("0xAa287489e76B11B56dBa7ca03e155369400f3d65"),
-			VaultPubKey: common.PubKey("mayapub1addwnpepqt2feen96mn88usq58q3ax0ueru5w97ms0ujqprp29dryz9y2d40v4dxyp8"), // vaults/asgard?height=8292990
-			Coin: common.NewCoin(
-				common.USDCAsset,
-				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292990
-				cosmos.NewUint(uint64(9861109874700)),
-			),
-			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
-			InHash:  common.TxID(originalTxID),
-			GasRate: int64(gasRate.Uint64()),
-			MaxGas:  common.Gas{maxGas},
-		}
-
-		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
-		if err != nil {
-			ctx.Logger().Error("fail to retry THOR rescue tx", "error", err)
-		}
-		if !ok {
-			ctx.Logger().Error("TryAddTxOutItem didn't success for tx")
-		}
+		ctx.Logger().Error("fail to create ARB YUM asset", "error", err)
 	}
 
-	// https://mayanode.mayachain.info/mayachain/tx/details/9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435
-	// Tx not processed, refunding
-	originalTxID = "9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435"
-	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
+	arbLeoAsset, err := common.NewAsset("ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E")
 	if err != nil {
-		ctx.Logger().Error("unable to GetMaxGas while retrying issue 2", "err", err)
-	} else {
-		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
-		droppedRescue := types.TxOutItem{
-			Chain:       common.THORChain,
-			ToAddress:   common.Address("thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg"),
-			VaultPubKey: common.PubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"), // vaults/asgard?height=8442653
-			Coin: common.NewCoin(
-				common.RUNEAsset,
-				cosmos.NewUint(uint64(10342158343)),
-			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
-			InHash:  common.TxID(originalTxID),
-			GasRate: int64(gasRate.Uint64()),
-			MaxGas:  common.Gas{maxGas},
-		}
-
-		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
-		if err != nil {
-			ctx.Logger().Error("fail to retry THOR rescue tx 2", "error", err)
-		}
-		if !ok {
-			ctx.Logger().Error("TryAddTxOutItem didn't success for tx 2")
-		}
+		ctx.Logger().Error("fail to create ARB LEO asset", "error", err)
 	}
 
-	// https://mayanode.mayachain.info/mayachain/tx/details/E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185
-	// Tx not processed, refunding
-	originalTxID = "E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185"
-	maxGas, err = mgr.gasMgr.GetMaxGas(ctx, common.THORChain)
-	if err != nil {
-		ctx.Logger().Error("unable to GetMaxGas while retrying issue 2", "err", err)
-	} else {
-		gasRate := mgr.gasMgr.GetGasRate(ctx, common.THORChain)
-		droppedRescue := types.TxOutItem{
-			Chain:       common.THORChain,
-			ToAddress:   common.Address("thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg"),
-			VaultPubKey: common.PubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"), // vaults/asgard?height=8442653
-			Coin: common.NewCoin(
-				common.RUNEAsset,
-				cosmos.NewUint(uint64(10742789577)),
-			),
-			Memo:    fmt.Sprintf("REFUND:%s", originalTxID),
-			InHash:  common.TxID(originalTxID),
-			GasRate: int64(gasRate.Uint64()),
-			MaxGas:  common.Gas{maxGas},
-		}
+	type txOutItemInfo struct {
+		OriginalTxIDString string
+		Chain              common.Chain
+		ToAdressString     string
+		VaultPubKeyString  string
+		CoinAsset          common.Asset
+		CoinAmount         int64
+		Memo               string
+	}
 
-		ok, err = mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+	txsNotProcessed := []txOutItemInfo{
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56
+			OriginalTxIDString: "80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56",
+			Chain:              common.THORChain,
+			ToAdressString:     "thor1sucvdnzcf4j6ynep4n4skjpq8tvqv8ags3a4ky",
+			// vaults/asgard?height=8292361
+			VaultPubKeyString: "mayapub1addwnpepqt2feen96mn88usq58q3ax0ueru5w97ms0ujqprp29dryz9y2d40v4dxyp8",
+			CoinAsset:         common.RUNEAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
+			CoinAmount: 199757582857,
+			Memo:       "OUT:80559CC3CCF2665531AAA7DD6B59F986721C6B76F1DD056DAE58DCC4878C5D56",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB
+			OriginalTxIDString: "6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB",
+			Chain:              common.ETHChain,
+			ToAdressString:     "0xAa287489e76B11B56dBa7ca03e155369400f3d65",
+			// vaults/asgard?height=8292990
+			VaultPubKeyString: "mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za",
+			CoinAsset:         common.USDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292990
+			CoinAmount: 9861109874700,
+			Memo:       "OUT:6F4F5801E5BEA96BC521BB00A7542EACB5FBDC161FD43431FEF3245D93F9C0AB",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435
+			OriginalTxIDString: "9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435",
+			Chain:              common.THORChain,
+			ToAdressString:     "thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg",
+			// vaults/asgard?height=8442653
+			VaultPubKeyString: "mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za",
+			CoinAsset:         common.RUNEAsset,
+			// No swap generated
+			CoinAmount: 10342158343,
+			Memo:       "REFUND:9A823D4E90110A9306879865405E47F609ADCAAC1672223F403390F060121435",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185
+			OriginalTxIDString: "E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185",
+			Chain:              common.THORChain,
+			ToAdressString:     "thor1qvlul0ujfrq27ja7uxrp8r7my9juegz0ug3nsg",
+			// vaults/asgard?height=8442653
+			VaultPubKeyString: "mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za",
+			CoinAsset:         common.RUNEAsset,
+			// No swap generated
+			CoinAmount: 10742789577,
+			Memo:       "REFUND:E8FECCA6F59FA38EDB6BCF9D25B087813FE2C649BD5887A11EC57E612317A185",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/66BC2704E1A4B7D1883702048BCF75A5D7B8E13B842C9C0E5E0443FFC8187A9E
+			OriginalTxIDString: "66BC2704E1A4B7D1883702048BCF75A5D7B8E13B842C9C0E5E0443FFC8187A9E",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xA76423FEF8b5c71C5B520959Ce051d6e1EDF39Fd",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.ATGTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8562082
+			CoinAmount: 229900499584,
+			Memo:       "OUT:66BC2704E1A4B7D1883702048BCF75A5D7B8E13B842C9C0E5E0443FFC8187A9E",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/55686A4FA44A8D6DA496BD06F21FFF346F7A73425B368CABC9EAE8800482DA09
+			OriginalTxIDString: "55686A4FA44A8D6DA496BD06F21FFF346F7A73425B368CABC9EAE8800482DA09",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xb710dfa34726ceb4f29e8b8360ecbec805166102",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.ATGTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/55686A4FA44A8D6DA496BD06F21FFF346F7A73425B368CABC9EAE8800482DA09
+			CoinAmount: 927094023332,
+			Memo:       "OUT:55686A4FA44A8D6DA496BD06F21FFF346F7A73425B368CABC9EAE8800482DA09",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/66A15C26E6391504569248B5FCC5128C8748AE7732F1FF99EFD91161D51F2111
+			OriginalTxIDString: "66A15C26E6391504569248B5FCC5128C8748AE7732F1FF99EFD91161D51F2111",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xdb1982f55cd138d0de4d9380a1b60b0b8014f2a7",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8562093
+			CoinAmount: 41324850700,
+			Memo:       "OUT:66A15C26E6391504569248B5FCC5128C8748AE7732F1FF99EFD91161D51F2111",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/C49A37659A6FD8C2AFB6D398469038154D1AFEA55845C17F547C5DDA90C30973
+			OriginalTxIDString: "C49A37659A6FD8C2AFB6D398469038154D1AFEA55845C17F547C5DDA90C30973",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xc74d832ac65683fd5d29fe1ffa40d30514198a13",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/C49A37659A6FD8C2AFB6D398469038154D1AFEA55845C17F547C5DDA90C30973
+			CoinAmount: 10104197600,
+			Memo:       "OUT:C49A37659A6FD8C2AFB6D398469038154D1AFEA55845C17F547C5DDA90C30973",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/11CCF1F62F9953DD332C9612FAD477BDF53BDE35973EAF1F73643F4B39A9C684
+			OriginalTxIDString: "11CCF1F62F9953DD332C9612FAD477BDF53BDE35973EAF1F73643F4B39A9C684",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/11CCF1F62F9953DD332C9612FAD477BDF53BDE35973EAF1F73643F4B39A9C684
+			CoinAmount: 17114233600,
+			Memo:       "OUT:11CCF1F62F9953DD332C9612FAD477BDF53BDE35973EAF1F73643F4B39A9C684",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/F15890A463C15FDC8E8AAA974B79F79297C25FA358154EDC37271819D35EA464
+			OriginalTxIDString: "F15890A463C15FDC8E8AAA974B79F79297C25FA358154EDC37271819D35EA464",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/F15890A463C15FDC8E8AAA974B79F79297C25FA358154EDC37271819D35EA464
+			CoinAmount: 19125777800,
+			Memo:       "OUT:F15890A463C15FDC8E8AAA974B79F79297C25FA358154EDC37271819D35EA464",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/2F433D1BBC7B3E546EC0FC1FFB0CA22A2D8A0002952B4AE45CDE52286935F325
+			OriginalTxIDString: "2F433D1BBC7B3E546EC0FC1FFB0CA22A2D8A0002952B4AE45CDE52286935F325",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/2F433D1BBC7B3E546EC0FC1FFB0CA22A2D8A0002952B4AE45CDE52286935F325
+			CoinAmount: 15085301400,
+			Memo:       "OUT:2F433D1BBC7B3E546EC0FC1FFB0CA22A2D8A0002952B4AE45CDE52286935F325",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/0D86E563BD05A8EBFB9FF7E7A5525ED86E65474CB74E02AB8ACCB612EEB73F8B
+			OriginalTxIDString: "0D86E563BD05A8EBFB9FF7E7A5525ED86E65474CB74E02AB8ACCB612EEB73F8B",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/0D86E563BD05A8EBFB9FF7E7A5525ED86E65474CB74E02AB8ACCB612EEB73F8B
+			CoinAmount: 9041381100,
+			Memo:       "OUT:0D86E563BD05A8EBFB9FF7E7A5525ED86E65474CB74E02AB8ACCB612EEB73F8B",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/EC6BC550F10BF8DF052E054E964D1F5FD0643201D4D16F25CAD1BFA6D5FF09D9
+			OriginalTxIDString: "EC6BC550F10BF8DF052E054E964D1F5FD0643201D4D16F25CAD1BFA6D5FF09D9",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xC74D832ac65683FD5D29FE1fFA40D30514198a13",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/EC6BC550F10BF8DF052E054E964D1F5FD0643201D4D16F25CAD1BFA6D5FF09D9
+			CoinAmount: 200600229500,
+			Memo:       "OUT:EC6BC550F10BF8DF052E054E964D1F5FD0643201D4D16F25CAD1BFA6D5FF09D9",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/644E1E9D7D5FDBE0E842B95F25170B7C9F29101FE177205DFD24CC69BB932190
+			OriginalTxIDString: "644E1E9D7D5FDBE0E842B95F25170B7C9F29101FE177205DFD24CC69BB932190",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xA76423FEF8b5c71C5B520959Ce051d6e1EDF39Fd",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/644E1E9D7D5FDBE0E842B95F25170B7C9F29101FE177205DFD24CC69BB932190
+			CoinAmount: 5035483800,
+			Memo:       "OUT:644E1E9D7D5FDBE0E842B95F25170B7C9F29101FE177205DFD24CC69BB932190",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/F6B8AFAC4406CDF5F84A9372E01683DAE7BAF84FDA0AB7B73352C9118C489628
+			OriginalTxIDString: "F6B8AFAC4406CDF5F84A9372E01683DAE7BAF84FDA0AB7B73352C9118C489628",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/F6B8AFAC4406CDF5F84A9372E01683DAE7BAF84FDA0AB7B73352C9118C489628
+			CoinAmount: 9047886400,
+			Memo:       "OUT:F6B8AFAC4406CDF5F84A9372E01683DAE7BAF84FDA0AB7B73352C9118C489628",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/1A057D5D2E21FD650CB2892D44AEB324BD133622442DC4B79ED31C2711C7B814
+			OriginalTxIDString: "1A057D5D2E21FD650CB2892D44AEB324BD133622442DC4B79ED31C2711C7B814",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xf30aa4f9adecb8bb209f764d300cbf78341d5e55",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/1A057D5D2E21FD650CB2892D44AEB324BD133622442DC4B79ED31C2711C7B814
+			CoinAmount: 20415127000,
+			Memo:       "OUT:1A057D5D2E21FD650CB2892D44AEB324BD133622442DC4B79ED31C2711C7B814",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/4BCEBA54F1B1351B7C5A465B2C8C7BB0CC86577B239E0BDC7CD52D20820B8819
+			OriginalTxIDString: "4BCEBA54F1B1351B7C5A465B2C8C7BB0CC86577B239E0BDC7CD52D20820B8819",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/4BCEBA54F1B1351B7C5A465B2C8C7BB0CC86577B239E0BDC7CD52D20820B8819
+			CoinAmount: 17143243400,
+			Memo:       "OUT:4BCEBA54F1B1351B7C5A465B2C8C7BB0CC86577B239E0BDC7CD52D20820B8819",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/15277AFA4C19CC91B9AFE40BAC9FD004B64E5A2C5A78ADAAAB6D7ABEC4031924
+			OriginalTxIDString: "15277AFA4C19CC91B9AFE40BAC9FD004B64E5A2C5A78ADAAAB6D7ABEC4031924",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/15277AFA4C19CC91B9AFE40BAC9FD004B64E5A2C5A78ADAAAB6D7ABEC4031924
+			CoinAmount: 17149050200,
+			Memo:       "OUT:15277AFA4C19CC91B9AFE40BAC9FD004B64E5A2C5A78ADAAAB6D7ABEC4031924",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/D69498D769850DD7D569DF3E31195DA4E3C9589FDFD5A8C91500489DCBE6633E
+			OriginalTxIDString: "D69498D769850DD7D569DF3E31195DA4E3C9589FDFD5A8C91500489DCBE6633E",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xc74d832ac65683fd5d29fe1ffa40d30514198a13",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/D69498D769850DD7D569DF3E31195DA4E3C9589FDFD5A8C91500489DCBE6633E
+			CoinAmount: 200558412300,
+			Memo:       "OUT:D69498D769850DD7D569DF3E31195DA4E3C9589FDFD5A8C91500489DCBE6633E",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/10755839A260A260BC82CDA6AF2DDBEFC9E8D8AE30017957BF1DADC8520DA23D
+			OriginalTxIDString: "10755839A260A260BC82CDA6AF2DDBEFC9E8D8AE30017957BF1DADC8520DA23D",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xC74D832ac65683FD5D29FE1fFA40D30514198a13",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/10755839A260A260BC82CDA6AF2DDBEFC9E8D8AE30017957BF1DADC8520DA23D
+			CoinAmount: 15083257500,
+			Memo:       "OUT:10755839A260A260BC82CDA6AF2DDBEFC9E8D8AE30017957BF1DADC8520DA23D",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/BC92063FA2FADAFD6913E55A22D73838A80D8E041AF59C79E397C388E8E508AF
+			OriginalTxIDString: "BC92063FA2FADAFD6913E55A22D73838A80D8E041AF59C79E397C388E8E508AF",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xC74D832ac65683FD5D29FE1fFA40D30514198a13",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/BC92063FA2FADAFD6913E55A22D73838A80D8E041AF59C79E397C388E8E508AF
+			CoinAmount: 10005751000,
+			Memo:       "OUT:BC92063FA2FADAFD6913E55A22D73838A80D8E041AF59C79E397C388E8E508AF",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/B8AC39350B95EB97C942968792A228CDFD7BA10A6CA0E976086C46DBAB8F8898
+			OriginalTxIDString: "B8AC39350B95EB97C942968792A228CDFD7BA10A6CA0E976086C46DBAB8F8898",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/B8AC39350B95EB97C942968792A228CDFD7BA10A6CA0E976086C46DBAB8F8898
+			CoinAmount: 19125753200,
+			Memo:       "OUT:B8AC39350B95EB97C942968792A228CDFD7BA10A6CA0E976086C46DBAB8F8898",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6D18B4DBE9FE504A301E4FE4F2620AEDB8FAAB4B5CBDFE4B6CF7DE7B4EF1CFE1
+			OriginalTxIDString: "6D18B4DBE9FE504A301E4FE4F2620AEDB8FAAB4B5CBDFE4B6CF7DE7B4EF1CFE1",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/6D18B4DBE9FE504A301E4FE4F2620AEDB8FAAB4B5CBDFE4B6CF7DE7B4EF1CFE1
+			CoinAmount: 15104797600,
+			Memo:       "OUT:6D18B4DBE9FE504A301E4FE4F2620AEDB8FAAB4B5CBDFE4B6CF7DE7B4EF1CFE1",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/31F1EB18E72F6A299BA8D9D6833106984B7774FE2FA20E0EF38DB653BBD7D111
+			OriginalTxIDString: "31F1EB18E72F6A299BA8D9D6833106984B7774FE2FA20E0EF38DB653BBD7D111",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/31F1EB18E72F6A299BA8D9D6833106984B7774FE2FA20E0EF38DB653BBD7D111
+			CoinAmount: 23081894100,
+			Memo:       "OUT:31F1EB18E72F6A299BA8D9D6833106984B7774FE2FA20E0EF38DB653BBD7D111",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/121AB96A0DAD51664076BBFECBB546A1058CF39980379C839AE8198D6EC47F9D
+			OriginalTxIDString: "121AB96A0DAD51664076BBFECBB546A1058CF39980379C839AE8198D6EC47F9D",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0x62ef56f12bc003344cd3095499a2922e528b10ee",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/121AB96A0DAD51664076BBFECBB546A1058CF39980379C839AE8198D6EC47F9D
+			CoinAmount: 36991502700,
+			Memo:       "OUT:121AB96A0DAD51664076BBFECBB546A1058CF39980379C839AE8198D6EC47F9D",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6C395853CFDE5846604CD53525A91FB0AA1006B339CF01476A2131452096F504
+			OriginalTxIDString: "6C395853CFDE5846604CD53525A91FB0AA1006B339CF01476A2131452096F504",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/6C395853CFDE5846604CD53525A91FB0AA1006B339CF01476A2131452096F504
+			CoinAmount: 17117410500,
+			Memo:       "OUT:6C395853CFDE5846604CD53525A91FB0AA1006B339CF01476A2131452096F504",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/1BACEFBF8CF70671166819C28BC7B1AD265F86965CBA60264F75B0902903C30B
+			OriginalTxIDString: "1BACEFBF8CF70671166819C28BC7B1AD265F86965CBA60264F75B0902903C30B",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0x60b6dd58688e13a624f90d788f3c8c9167a3bb57",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.ATGTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/1BACEFBF8CF70671166819C28BC7B1AD265F86965CBA60264F75B0902903C30B
+			CoinAmount: 1311909227002,
+			Memo:       "OUT:1BACEFBF8CF70671166819C28BC7B1AD265F86965CBA60264F75B0902903C30B",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/BF660A442512C93C70FA15672F0504046A1C7CEB6A29FCE403CF0EA6257587F7
+			OriginalTxIDString: "BF660A442512C93C70FA15672F0504046A1C7CEB6A29FCE403CF0EA6257587F7",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xA76423FEF8b5c71C5B520959Ce051d6e1EDF39Fd",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/BF660A442512C93C70FA15672F0504046A1C7CEB6A29FCE403CF0EA6257587F7
+			CoinAmount: 5036629300,
+			Memo:       "OUT:BF660A442512C93C70FA15672F0504046A1C7CEB6A29FCE403CF0EA6257587F7",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/4184C2B9822F8DED13E6DFB93BB7E941CC051CDDB530861336A72D1C6C588843
+			OriginalTxIDString: "4184C2B9822F8DED13E6DFB93BB7E941CC051CDDB530861336A72D1C6C588843",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xA76423FEF8b5c71C5B520959Ce051d6e1EDF39Fd",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.ATGTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/4184C2B9822F8DED13E6DFB93BB7E941CC051CDDB530861336A72D1C6C588843
+			CoinAmount: 222917824923,
+			Memo:       "OUT:4184C2B9822F8DED13E6DFB93BB7E941CC051CDDB530861336A72D1C6C588843",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/B14D412920BE7073283036058BB70D3943F3956A617A8B4471C5748B8501BA8B
+			OriginalTxIDString: "B14D412920BE7073283036058BB70D3943F3956A617A8B4471C5748B8501BA8B",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0x592ee3398989f7a9c366e6a7f26f8f14f3666021",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.APEPEAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/B14D412920BE7073283036058BB70D3943F3956A617A8B4471C5748B8501BA8B
+			CoinAmount: 767967999046691,
+			Memo:       "OUT:B14D412920BE7073283036058BB70D3943F3956A617A8B4471C5748B8501BA8B",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/7F1F8116061A9241959D59F8803B76087F1C17A3DBE832330B3C94D4E930765B
+			OriginalTxIDString: "7F1F8116061A9241959D59F8803B76087F1C17A3DBE832330B3C94D4E930765B",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/7F1F8116061A9241959D59F8803B76087F1C17A3DBE832330B3C94D4E930765B
+			CoinAmount: 12963230100,
+			Memo:       "OUT:7F1F8116061A9241959D59F8803B76087F1C17A3DBE832330B3C94D4E930765B",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/FF20D5AD64DD10318AC02B143A03EE36A5C92853EC1D027DAF3DCBD7B5527DB0
+			OriginalTxIDString: "FF20D5AD64DD10318AC02B143A03EE36A5C92853EC1D027DAF3DCBD7B5527DB0",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xA76423FEF8b5c71C5B520959Ce051d6e1EDF39Fd",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.ATGTAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/FF20D5AD64DD10318AC02B143A03EE36A5C92853EC1D027DAF3DCBD7B5527DB0
+			CoinAmount: 222385829417,
+			Memo:       "OUT:FF20D5AD64DD10318AC02B143A03EE36A5C92853EC1D027DAF3DCBD7B5527DB0",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/76E0BEE65A1A074340D16E272D1A910515E61A2D1C7D0E9858F100A9BA79629F
+			OriginalTxIDString: "76E0BEE65A1A074340D16E272D1A910515E61A2D1C7D0E9858F100A9BA79629F",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/76E0BEE65A1A074340D16E272D1A910515E61A2D1C7D0E9858F100A9BA79629F
+			CoinAmount: 11011710700,
+			Memo:       "OUT:76E0BEE65A1A074340D16E272D1A910515E61A2D1C7D0E9858F100A9BA79629F",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6D976132C671838FFB7EDAF262E75D805AA9BD5CB2A13557EDBDFE32397409E2
+			OriginalTxIDString: "6D976132C671838FFB7EDAF262E75D805AA9BD5CB2A13557EDBDFE32397409E2",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xBE4dE5797fe077b5FEE393243dCc2654ae8D8B62",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          arbGLDAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/6D976132C671838FFB7EDAF262E75D805AA9BD5CB2A13557EDBDFE32397409E2
+			CoinAmount: 1537998614631,
+			Memo:       "OUT:6D976132C671838FFB7EDAF262E75D805AA9BD5CB2A13557EDBDFE32397409E2",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6CEF2B3E8CD88136D4241936ADA625AC0B09492E104309CE3321B32860589059
+			OriginalTxIDString: "6CEF2B3E8CD88136D4241936ADA625AC0B09492E104309CE3321B32860589059",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/6CEF2B3E8CD88136D4241936ADA625AC0B09492E104309CE3321B32860589059
+			CoinAmount: 11031041600,
+			Memo:       "OUT:6CEF2B3E8CD88136D4241936ADA625AC0B09492E104309CE3321B32860589059",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/6A8C2CCFA3BBDE20AC94FA5654ECD644C31F93413104CA64DA90D5E802A187D2
+			OriginalTxIDString: "6A8C2CCFA3BBDE20AC94FA5654ECD644C31F93413104CA64DA90D5E802A187D2",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xb710dfa34726ceb4f29e8b8360ecbec805166102",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          arbYumAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/6A8C2CCFA3BBDE20AC94FA5654ECD644C31F93413104CA64DA90D5E802A187D2
+			CoinAmount: 585943110069,
+			Memo:       "OUT:6A8C2CCFA3BBDE20AC94FA5654ECD644C31F93413104CA64DA90D5E802A187D2",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/492E5B36D21A6A905FC3BCD0C6B7285DE6C457B6A0057C5D7F3C7D81545CBF4E
+			OriginalTxIDString: "492E5B36D21A6A905FC3BCD0C6B7285DE6C457B6A0057C5D7F3C7D81545CBF4E",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/492E5B36D21A6A905FC3BCD0C6B7285DE6C457B6A0057C5D7F3C7D81545CBF4E
+			CoinAmount: 11023678600,
+			Memo:       "OUT:492E5B36D21A6A905FC3BCD0C6B7285DE6C457B6A0057C5D7F3C7D81545CBF4E",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/11837E67CEFB51423B1BCF9F3FFAB4EF1DBF5209FD670AA5262EEBCC1738CB46
+			OriginalTxIDString: "11837E67CEFB51423B1BCF9F3FFAB4EF1DBF5209FD670AA5262EEBCC1738CB46",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/11837E67CEFB51423B1BCF9F3FFAB4EF1DBF5209FD670AA5262EEBCC1738CB46
+			CoinAmount: 12984442200,
+			Memo:       "OUT:11837E67CEFB51423B1BCF9F3FFAB4EF1DBF5209FD670AA5262EEBCC1738CB46",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/C7D859113FD5090833A89A287E8871F84A994E5BFAC2A3A2B8D9174F06E5B759
+			OriginalTxIDString: "C7D859113FD5090833A89A287E8871F84A994E5BFAC2A3A2B8D9174F06E5B759",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/C7D859113FD5090833A89A287E8871F84A994E5BFAC2A3A2B8D9174F06E5B759
+			CoinAmount: 15107471600,
+			Memo:       "OUT:C7D859113FD5090833A89A287E8871F84A994E5BFAC2A3A2B8D9174F06E5B759",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/F2DDAA0E84BEDB87D9E72825021AAD30451F4E3F305AAA1B73E0DAF7FFB5C550
+			OriginalTxIDString: "F2DDAA0E84BEDB87D9E72825021AAD30451F4E3F305AAA1B73E0DAF7FFB5C550",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0xd1f7112354055160d58fa1b1e7cfd15c0bfee464",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          common.AUSDCAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/F2DDAA0E84BEDB87D9E72825021AAD30451F4E3F305AAA1B73E0DAF7FFB5C550
+			CoinAmount: 17049194700,
+			Memo:       "OUT:F2DDAA0E84BEDB87D9E72825021AAD30451F4E3F305AAA1B73E0DAF7FFB5C550",
+		},
+		{
+			// https://mayanode.mayachain.info/mayachain/tx/details/CE1CB29E21A33CFCE13342395CF8DDC895A11DC7FD929AEDA82A5D7ED95D12BE
+			OriginalTxIDString: "CE1CB29E21A33CFCE13342395CF8DDC895A11DC7FD929AEDA82A5D7ED95D12BE",
+			Chain:              common.ARBChain,
+			ToAdressString:     "0x83ee188b5f8c0d947a3894c4054786f100ef9f93",
+			VaultPubKeyString:  "mayapub1addwnpepqwzrjutpnck3j3dnhp68wqlm5fz2dn3jds8fh7s7agux0qpa8e9gv7u2usq",
+			CoinAsset:          arbLeoAsset,
+			// Check out value for https://mayanode.mayachain.info/mayachain/tx/details/CE1CB29E21A33CFCE13342395CF8DDC895A11DC7FD929AEDA82A5D7ED95D12BE
+			CoinAmount: 474575200000,
+			Memo:       "OUT:CE1CB29E21A33CFCE13342395CF8DDC895A11DC7FD929AEDA82A5D7ED95D12BE",
+		},
+	}
+
+	for _, txNotProcessed := range txsNotProcessed {
+		originalTxID := txNotProcessed.OriginalTxIDString
+		maxGas, err := mgr.gasMgr.GetMaxGas(ctx, txNotProcessed.Chain)
 		if err != nil {
-			ctx.Logger().Error("fail to retry THOR rescue tx 3", "error", err)
-		}
-		if !ok {
-			ctx.Logger().Error("TryAddTxOutItem didn't success for tx 3")
+			ctx.Logger().Error("unable to GetMaxGas while retrying", "txID:", originalTxID, "err", err)
+		} else {
+			gasRate := mgr.gasMgr.GetGasRate(ctx, txNotProcessed.Chain)
+			droppedRescue := types.TxOutItem{
+				Chain:       txNotProcessed.Chain,
+				ToAddress:   common.Address(txNotProcessed.ToAdressString),
+				VaultPubKey: common.PubKey(txNotProcessed.VaultPubKeyString),
+				Coin: common.NewCoin(
+					txNotProcessed.CoinAsset,
+					cosmos.NewUint(uint64(txNotProcessed.CoinAmount)),
+				),
+				Memo:    txNotProcessed.Memo,
+				InHash:  common.TxID(originalTxID),
+				GasRate: int64(gasRate.Uint64()),
+				MaxGas:  common.Gas{maxGas},
+			}
+
+			ok, err := mgr.txOutStore.TryAddTxOutItem(ctx, mgr, droppedRescue, cosmos.ZeroUint())
+			if err != nil {
+				ctx.Logger().Error("fail to retry rescue tx", "txID:", originalTxID, "error", err)
+			}
+			if !ok {
+				ctx.Logger().Error("TryAddTxOutItem didn't success", "txID:", originalTxID)
+			} else {
+				ctx.Logger().Info("TryAddTxOutItem succeed", "txID:", originalTxID)
+			}
 		}
 	}
 }
