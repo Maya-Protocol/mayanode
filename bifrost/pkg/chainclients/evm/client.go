@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	ecommon "github.com/ethereum/go-ethereum/common"
@@ -536,7 +537,7 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 	}
 
 	gasRate := c.GetGasPrice()
-	if c.cfg.FixedOutboundGasRate || gasRate.Cmp(big.NewInt(0)) == 0 {
+	if c.cfg.BlockScanner.FixedGasRate > 0 || gasRate.Cmp(big.NewInt(0)) == 0 {
 		// if chain gas is zero we are still filling our gas price buffer, use outbound rate
 		gasRate = c.evmConvertMayachainAmount(big.NewInt(txOutItem.GasRate))
 	} else {
@@ -615,22 +616,49 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.TokenMaxGasMultiplier))
 	}
 
-	// if over max scheduled gas, abort and let thornode reschedule
-	estimatedFee := big.NewInt(int64(estimatedGas) * gasRate.Int64())
-	if scheduledMaxFee.Cmp(estimatedFee) < 0 {
-		c.logger.Warn().
-			Stringer("in_hash", txOutItem.InHash).
-			Stringer("rate", gasRate).
-			Stringer("estimated_fee", estimatedFee).
-			Uint64("estimated_gas", estimatedGas).
-			Stringer("scheduled_max_fee", scheduledMaxFee).
-			Msg("max gas exceeded, aborting to let mayanode reschedule")
-		return nil, nil
+	version, err := c.bridge.GetMayachainVersion()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get mayachain version: %w", err)
 	}
 
-	createdTx = etypes.NewTransaction(
-		nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, estimatedGas, gasRate, txData,
-	)
+	// TODO: remove version check after v112
+	if version.GTE(semver.MustParse("1.112.0")) {
+		// determine max gas units based on scheduled max gas (fee) and current rate
+		maxGasUnits := new(big.Int).Div(scheduledMaxFee, gasRate).Uint64()
+
+		// if estimated gas is more than the planned gas, abort and let thornode reschedule
+		if estimatedGas > maxGasUnits {
+			c.logger.Warn().
+				Stringer("in_hash", txOutItem.InHash).
+				Stringer("rate", gasRate).
+				Uint64("estimated_gas_units", estimatedGas).
+				Uint64("max_gas_units", maxGasUnits).
+				Str("scheduled_max_fee", scheduledMaxFee.String()).
+				Msg("max gas exceeded, aborting to let mayanode reschedule")
+			return nil, nil
+		}
+
+		createdTx = etypes.NewTransaction(
+			nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, maxGasUnits, gasRate, txData,
+		)
+	} else {
+		// if over max scheduled gas, abort and let mayanode reschedule
+		estimatedFee := big.NewInt(int64(estimatedGas) * gasRate.Int64())
+		if scheduledMaxFee.Cmp(estimatedFee) < 0 {
+			c.logger.Warn().
+				Stringer("in_hash", txOutItem.InHash).
+				Stringer("rate", gasRate).
+				Uint64("estimated_gas", estimatedGas).
+				Str("estimated_fee", estimatedFee.String()).
+				Str("scheduled_max_fee", scheduledMaxFee.String()).
+				Msg("max gas exceeded, aborting to let mayanode reschedule")
+			return nil, nil
+		}
+
+		createdTx = etypes.NewTransaction(
+			nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, estimatedGas, gasRate, txData,
+		)
+	}
 
 	return createdTx, nil
 }

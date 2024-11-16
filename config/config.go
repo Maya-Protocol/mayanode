@@ -584,10 +584,9 @@ type BifrostChainConfiguration struct {
 	Disabled            bool                             `mapstructure:"disabled"`
 	SolvencyBlocks      int64                            `mapstructure:"solvency_blocks"`
 
-	// FixedOutboundGasRate will force signed transactions to use the specific rate in the
-	// outbound instead of adjusting based on current chain gas price. This is currently
-	// only used in mocknet to for smoke tests.
-	FixedOutboundGasRate bool `mapstructure:"fixed_outbound_gas_rate"`
+	// MaxGasTipPercentage is the percentage of the max fee to set for the max tip cap on
+	// dynamic fee EVM transactions.
+	MaxGasTipPercentage int `mapstructure:"max_gas_tip_percentage"`
 
 	// TokenMaxGasMultiplier is a multiplier applied to max gas for outbounds which are
 	// not the gas asset. This compensates for variance in gas units when contracts for
@@ -635,12 +634,16 @@ type BifrostBlockScannerConfiguration struct {
 	// the gas price reported to Thorchain.
 	GasCacheBlocks int `mapstructure:"gas_cache_blocks"`
 
+	// FixedGasRate will force the scanner to only report the defined gas rate.
+	FixedGasRate int64 `mapstructure:"fixed_gas_rate"`
+
 	// Concurrency is the number of goroutines used for RPC requests on data within a
 	// block - e.g. transactions, receipts, logs, etc. Blocks are processed sequentially.
 	Concurrency int64 `mapstructure:"concurrency"`
 
 	// GasPriceResolution is the resolution of price per gas unit in the base asset of the
-	// chain (wei, tavax, uatom, satoshi, etc) and is transitively the floor price.
+	// chain (wei, tavax, uatom, satoshi, etc) and is transitively the floor price. The
+	// gas price will be rounded up to the nearest multiple of this value.
 	GasPriceResolution int64 `mapstructure:"gas_price_resolution"`
 
 	// ObservationFlexibilityBlocks is the number of blocks behind the current tip we will

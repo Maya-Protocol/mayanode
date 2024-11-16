@@ -68,7 +68,7 @@ bifrost:
       cosmos_grpc_tls: ""
       opt_to_retire: false
       solvency_blocks: 0
-      fixed_outbound_gas_rate: false
+      max_gas_tip_percentage: 0
       token_max_gas_multiplier: 0
       aggregator_max_gas_multiplier: 0
 
@@ -94,9 +94,10 @@ bifrost:
         whitelist_tokens: []
         concurrency: 0
         max_gas_limit: 0
-        gas_price_resolution: 0
+        gas_price_resolution: 10_000_000_000 # 10 gwei
         max_resume_block_lag: 24h
         transaction_batch_size: 500
+        fixed_gas_rate: 0
         observation_flexibility_blocks: 3
     bnb:
       <<: *default-chain
@@ -110,6 +111,7 @@ bifrost:
     eth:
       <<: *default-chain
       chain_id: ETH
+      max_gas_tip_percentage: 20
       token_max_gas_multiplier: 3
       aggregator_max_gas_multiplier: 10
       block_scanner:
