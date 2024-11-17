@@ -24,7 +24,7 @@ bifrost:
     chain_home_folder: ""
     signer_name: ""
   signer:
-    backup_keyshares: false
+    backup_keyshares: true
     signer_db_path: /var/data/bifrost/signer_db
     retry_interval: 2s
     block_scanner:
