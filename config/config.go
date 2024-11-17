@@ -601,7 +601,8 @@ type BifrostChainConfiguration struct {
 	// AggregatorMaxGasMultiplier is a multiplier applied to max gas for outbounds which
 	// swap out via an aggregator contract. This compensates for variance in gas units when
 	// aggregator swaps outs use more than the configured MaxGasLimit gas units.
-	AggregatorMaxGasMultiplier int64 `mapstructure:"aggregator_max_gas_multiplier"`
+	AggregatorMaxGasMultiplier int64  `mapstructure:"aggregator_max_gas_multiplier"`
+	MaxPendingNonces           uint64 `mapstructure:"max_pending_nonces"`
 }
 
 func (b *BifrostChainConfiguration) Validate() {

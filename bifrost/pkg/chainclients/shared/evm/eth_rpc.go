@@ -105,6 +105,17 @@ func (e *EthRPC) GetNonce(addr string) (uint64, error) {
 	return nonce, nil
 }
 
+// GetNonceFinalized gets the nonce excluding pending transactions.
+func (e *EthRPC) GetNonceFinalized(addr string) (uint64, error) {
+	ctx, cancel := e.getContext()
+	defer cancel()
+	nonce, err := e.client.NonceAt(ctx, ecommon.HexToAddress(addr), nil)
+	if err != nil {
+		return 0, fmt.Errorf("fail to get account nonce: %w", err)
+	}
+	return nonce, nil
+}
+
 // CheckTransaction returns true if a transaction is found and successful on chain. This
 // is used to determine when a transaction has been dropped from the chain or failed on
 // subsequent execution after reorgs. This can return false positives, but should not
