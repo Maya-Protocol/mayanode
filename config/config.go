@@ -446,6 +446,15 @@ type Thornode struct {
 	// observed by bifrost.
 	VaultPubkeysCutoffBlocks int64 `mapstructure:"vault_pubkeys_cutoff_blocks"`
 
+	// LogFilter will drop logs matching the modules and messages when not in debug level.
+	LogFilter struct {
+		// Modules is a list of modules to filter.
+		Modules []string `mapstructure:"modules"`
+
+		// Messages is a list of messages to filter.
+		Messages []string `mapstructure:"messages"`
+	} `mapstructure:"log_filter"`
+
 	AutoStateSync struct {
 		Enabled bool `mapstructure:"enabled"`
 
