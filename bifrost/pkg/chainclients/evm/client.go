@@ -549,12 +549,17 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 		lowerBound.Mul(lowerBound, big.NewInt(2))
 		lowerBound.Div(lowerBound, big.NewInt(3))
 
+		factor := int64(common.MayachainAmountToWeiFactor)
+		if c.cfg.ChainID.IsARB() {
+			factor = common.MayachainAmountToCentiWeiFactor
+		}
+
 		// round current rate to avoid consensus trouble, same rounding implied in outbound
-		gasRate.Div(gasRate, big.NewInt(common.One*100))
+		gasRate.Div(gasRate, big.NewInt(factor))
 		if gasRate.Cmp(big.NewInt(0)) == 0 { // floor at 1 like in network fee reporting
 			gasRate = big.NewInt(1)
 		}
-		gasRate.Mul(gasRate, big.NewInt(common.One*100))
+		gasRate.Mul(gasRate, big.NewInt(factor))
 
 		// if the gas rate is less than the lower bound, use the lower bound
 		if gasRate.Cmp(lowerBound) < 0 {
