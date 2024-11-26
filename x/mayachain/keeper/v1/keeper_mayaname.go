@@ -64,7 +64,7 @@ func (k KVStore) MAYANameExists(ctx cosmos.Context, name string) bool {
 	if k.has(ctx, k.GetKey(ctx, prefixMAYAName, record.Key())) {
 		record, _ = k.GetMAYAName(ctx, name)
 		expiration := record.ExpireBlockHeight
-		if k.GetVersion().GTE(semver.MustParse("1.122.0")) {
+		if k.GetVersion().GTE(semver.MustParse("1.112.0")) {
 			gracePeriod := k.getMAYANameGracePeriod(ctx)
 			expiration = record.ExpireBlockHeight + gracePeriod
 		}
@@ -84,7 +84,7 @@ func (k KVStore) GetMAYAName(ctx cosmos.Context, name string) (MAYAName, error) 
 		return record, fmt.Errorf("MAYAName doesn't exist: %s", name)
 	}
 	expiration := record.ExpireBlockHeight
-	if k.GetVersion().GTE(semver.MustParse("1.122.0")) {
+	if k.GetVersion().GTE(semver.MustParse("1.112.0")) {
 		gracePeriod := k.getMAYANameGracePeriod(ctx)
 		expiration = record.ExpireBlockHeight + gracePeriod
 	}
