@@ -2813,7 +2813,8 @@ components:
           type: string
         bps:
           example: 200
-          type: int64
+          format: int64
+          type: integer
       type: object
     MayanameAlias:
       properties:

@@ -1991,7 +1991,8 @@ components:
           type: string
           example: "xyz"
         bps:
-          type: int64
+          type: integer
+          format: int64
           example: 200
 
     MayanameAlias:
