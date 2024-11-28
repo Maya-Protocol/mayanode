@@ -2024,8 +2024,8 @@ github.com/protolambda/messagediff v1.4.0/go.mod h1:LboJp0EwIbJsePYpzh5Op/9G1/4m
 github.com/protolambda/zrnt v0.32.2/go.mod h1:A0fezkp9Tt3GBLATSPIbuY4ywYESyAuc/FFmPKg8Lqs=
 github.com/protolambda/ztyp v0.2.2/go.mod h1:9bYgKGqg3wJqT9ac1gI2hnVb0STQq7p/1lapqrqY1dU=
 github.com/prysmaticlabs/gohashtree v0.0.1-alpha.0.20220714111606-acbb2962fb48/go.mod h1:4pWaT30XoEx1j8KNJf3TV+E3mQkaufn7mf+jRNb/Fuk=
-github.com/radixdlt/maya v0.1.1 h1:nm59+CWfTOpFwbxOmeRHyekU2dzcATm/8gULb0IflS0=
-github.com/radixdlt/maya v0.1.1/go.mod h1:YEnZf5xu3WKxb2MNJkpVBd/+UHmnLa4HjLVJ4QnNx9w=
+github.com/radixdlt/maya v1.3.1 h1:APgdeu+hPT6Y1JZHoLWGurhzg4fJfrzyb7btaPKigFs=
+github.com/radixdlt/maya v1.3.1/go.mod h1:YEnZf5xu3WKxb2MNJkpVBd/+UHmnLa4HjLVJ4QnNx9w=
 github.com/radixdlt/radix-engine-toolkit-go/v2 v2.1.1 h1:LPne5B03W5Omrb/JDXX5kJn9VdAhogfgLBvczygktPw=
 github.com/radixdlt/radix-engine-toolkit-go/v2 v2.1.1/go.mod h1:/16b64KKKCmzcvkKjRCiRSBVxUsoEFri/0YJEtKboHU=
 github.com/rakyll/statik v0.1.7 h1:OF3QCZUuyPxuGEP7B4ypUa7sB/iHtqOTDYZXGM8KOdQ=

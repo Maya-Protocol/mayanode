@@ -71,14 +71,14 @@ deploy_radix_router() {
   while true; do
     CURRENT_PROTOCOL_VERSION=$(curl $CORE_API_URL/status/network-status -s -X POST -H 'Content-Type: application/json' --data '{"network": "localnet"}' |
       jq -r '.current_protocol_version')
-    if [ "$CURRENT_PROTOCOL_VERSION" = "bottlenose" ]; then
+    if [ "$CURRENT_PROTOCOL_VERSION" = "cuttlefish-part2" ]; then
       break
     else
-      echo 'Waiting for Radix "bottlenose" protocol update...'
+      echo 'Waiting for Radix "cuttlefish-part2" protocol update...'
       sleep 5
     fi
   done
-  echo "Bottlenose protocol update has been enacted, deploying the router..."
+  echo "cuttlefish-part2 protocol update has been enacted, deploying the router..."
 
   if ! python3 ./docker/mocknet/radix/deploy-radix-router.py "$CORE_API_URL" "./docker/mocknet/radix/maya_router.wasm" "./docker/mocknet/radix/maya_router.rpd" >/tmp/deploy-radix-router.log 2>&1; then
     cat /tmp/deploy-radix-router.log && exit 1

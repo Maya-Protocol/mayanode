@@ -174,7 +174,7 @@ func (w *CoreApiWrapper) setRequestParameters(req *models.TransactionPreviewRequ
 	req.SetNonce(&nonce)
 	req.SetSignerPublicKeys([]models.PublicKeyable{})
 
-	flags := models.NewTransactionPreviewRequest_flags()
+	flags := models.NewPreviewFlags()
 	useFreeCredit := false
 	skipEpochCheck := false
 	assumeAllSignatureProofs := true

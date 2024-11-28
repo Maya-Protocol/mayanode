@@ -274,7 +274,7 @@ require (
 	github.com/kzahedi/goent v0.0.0-20190403094137-49773660fa36
 	github.com/microsoft/kiota-abstractions-go v1.6.0
 	github.com/microsoft/kiota-http-go v1.4.1
-	github.com/radixdlt/maya v0.1.1
+	github.com/radixdlt/maya v1.3.1
 	github.com/radixdlt/radix-engine-toolkit-go/v2 v2.1.1
 	gitlab.com/mayachain/bifrost/txscript v0.0.0-20241008151642-887a706e914b
 )

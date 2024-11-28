@@ -291,10 +291,10 @@ class Radix(GenericChain):
         Calculate gas according to CACAO mayachain fee
         """
         if txn.memo == "WITHDRAW:XRD.XRD:1000":
-          return Coin(cls.coin, 62782808)
+          return Coin(cls.coin, 62942468)
         elif txn.memo == "WITHDRAW:XRD.XRD":
-          return Coin(cls.coin, 62782928)
+          return Coin(cls.coin, 62942643)
         elif txn.memo.startswith("SWAP:XRD.XRD"):
-            return Coin(cls.coin, 62782808)
+            return Coin(cls.coin, 62942468)
         else:
           return Coin(cls.coin, 0)
