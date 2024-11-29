@@ -49,7 +49,7 @@ type BlockScanner struct {
 	errorCounter    *prometheus.CounterVec
 	mayachainBridge mayaclient.MayachainBridge
 	chainScanner    BlockScannerFetcher
-	healthy         bool // status of scanner, if last attempt to scan a block was successful or not
+	healthy         *atomic.Bool
 }
 
 // NewBlockScanner create a new instance of BlockScanner
@@ -77,16 +77,17 @@ func NewBlockScanner(cfg config.BifrostBlockScannerConfiguration, scannerStorage
 		errorCounter:    m.GetCounterVec(metrics.CommonBlockScannerError),
 		mayachainBridge: mayachainBridge,
 		chainScanner:    chainScanner,
-		healthy:         false,
+		healthy:         &atomic.Bool{},
 	}
 
 	scanner.previousBlock, err = scanner.FetchLastHeight()
+	logger.Info().Int64("block height", scanner.previousBlock).Msg("block scanner last fetch height")
 	return scanner, err
 }
 
 // IsHealthy return if the block scanner is healthy or not
 func (b *BlockScanner) IsHealthy() bool {
-	return b.healthy
+	return b.healthy.Load()
 }
 
 func (b *BlockScanner) PreviousHeight() int64 {
@@ -210,7 +211,7 @@ func (b *BlockScanner) scanBlocks() {
 
 			// Chain is paused, mark as unhealthy
 			if isChainPaused {
-				b.healthy = false
+				b.healthy.Store(false)
 				time.Sleep(constants.MayachainBlockTime)
 				continue
 			}
@@ -221,7 +222,6 @@ func (b *BlockScanner) scanBlocks() {
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
 			}
-
 			if chainHeight < currentBlock {
 				b.logger.Debug().Msgf("chain height %d is less than current block %d", chainHeight, currentBlock)
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
@@ -232,27 +232,33 @@ func (b *BlockScanner) scanBlocks() {
 				// don't log an error if its because the block doesn't exist yet
 				if !errors.Is(err, btypes.ErrUnavailableBlock) {
 					b.logger.Error().Err(err).Int64("block height", currentBlock).Msg("fail to get RPCBlock")
-					b.healthy = false
+					b.healthy.Store(false)
 				}
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
 			}
 
+			// determine how often we print a info log line for scanner
+			// progress. General goal is about once per minute
+			ms := b.cfg.ChainID.ApproximateBlockMilliseconds()
+			mod := (60_000 + ms - 1) / ms
 			// enable this one , so we could see how far it is behind
-			if currentBlock%100 == 0 {
+			if currentBlock%mod == 0 || !b.healthy.Load() {
 				b.logger.Info().Int64("block height", currentBlock).Int("txs", len(txIn.TxArray)).Msg("scan block")
+
+				b.logger.Info().Msgf("the gap is %d , healthy: %+v", chainHeight-currentBlock, b.healthy)
 			}
 			atomic.AddInt64(&b.previousBlock, 1)
-			// if current block height is less than 50 blocks behind the tip , then it should catch up soon, should be safe to mark block scanner as healthy
-			// if the block scanner is too far away from tip , should not mark the block scanner as healthy , otherwise it might cause , reschedule and double send
-			if chainHeight-currentBlock <= 50 {
-				b.logger.Debug().Msgf("the gap is %d , set it to healthy", chainHeight-currentBlock)
-				b.healthy = true
-			} else {
-				b.logger.Debug().Msgf("the gap is %d , healthy: %+v", chainHeight-currentBlock, b.healthy)
-			}
 
-			b.logger.Debug().Msgf("scan block %d, txs: %v", currentBlock, len(txIn.TxArray))
+			// consider 3 blocks or the configured lag time behind tip as healthy
+			lagDuration := time.Duration((chainHeight-currentBlock)*ms) * time.Millisecond
+			if chainHeight-currentBlock <= 3 || lagDuration < b.cfg.MaxHealthyLag {
+				b.healthy.Store(true)
+			} else {
+				b.healthy.Store(false)
+			}
+			b.logger.Debug().Msgf("the gap is %d , healthy: %+v", chainHeight-currentBlock, b.healthy)
+
 			b.metrics.GetCounter(metrics.TotalBlockScanned).Inc()
 			if len(txIn.TxArray) > 0 {
 				select {
@@ -282,7 +288,7 @@ func (b *BlockScanner) FetchLastHeight() (int64, error) {
 	currentPos, _ := b.scannerStorage.GetScanPos() // ignore error
 
 	// 1. Use the config start height if set.
-	if b.cfg.StartBlockHeight > 0 && b.cfg.StartBlockHeight > currentPos {
+	if b.cfg.StartBlockHeight > 0 {
 		return b.cfg.StartBlockHeight, nil
 	}
 
