@@ -149,7 +149,7 @@ bifrost:
       solvency_blocks: 100
       token_max_gas_multiplier: 3
       aggregator_max_gas_multiplier: 10
-      max_pending_nonces: 12
+      max_pending_nonces: 3
 
       block_scanner:
         <<: *default-block-scanner
