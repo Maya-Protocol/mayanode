@@ -193,6 +193,7 @@ type KeeperVault interface {
 	GetLeastSecure(_ cosmos.Context, _ Vaults, _ int64) Vault
 	GetMostSecure(_ cosmos.Context, _ Vaults, _ int64) Vault
 	SortBySecurity(_ cosmos.Context, _ Vaults, _ int64) Vaults
+	GetPendingOutbounds(_ cosmos.Context, _ common.Asset) []TxOutItem
 	DeleteVault(ctx cosmos.Context, pk common.PubKey) error
 	RemoveFromAsgardIndex(ctx cosmos.Context, pubkey common.PubKey) error
 }

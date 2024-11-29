@@ -157,3 +157,48 @@ func (s *VaultSuite) TestVaultSort(c *C) {
 	c.Check(err1, IsNil)
 	c.Check(result1, Equals, false)
 }
+
+func (s *VaultSuite) TestDeductVaultPendingOutbounds(c *C) {
+	vault := NewVault(12, VaultStatus_ActiveVault, VaultType_AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+
+	coins := common.Coins{
+		common.NewCoin(common.BNBAsset, cosmos.NewUint(100*common.One)),
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(50*common.One)),
+	}
+	vault.AddFunds(coins)
+
+	pendingTxs := []TxOutItem{
+		{
+			VaultPubKey: vault.PubKey,
+			Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(40*common.One)),
+			Chain:       common.BNBChain,
+			MaxGas: common.Gas{
+				common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
+			},
+		},
+		{
+			VaultPubKey: vault.PubKey,
+			Coin:        common.NewCoin(common.BTCAsset, cosmos.NewUint(10*common.One)),
+			Chain:       common.BTCChain,
+			MaxGas: common.Gas{
+				common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One)),
+			},
+		},
+		{
+			VaultPubKey: GetRandomPubKey(),
+			Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
+			Chain:       common.BNBChain,
+		},
+		{
+			VaultPubKey: vault.PubKey,
+			Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
+			Chain:       common.BNBChain,
+			OutHash:     GetRandomTxHash(),
+		},
+	}
+
+	vault.DeductVaultPendingOutbounds(pendingTxs)
+
+	c.Check(vault.GetCoin(common.BNBAsset).Amount.Equal(cosmos.NewUint(59*common.One)), Equals, true)
+	c.Check(vault.GetCoin(common.BTCAsset).Amount.Equal(cosmos.NewUint(39*common.One)), Equals, true)
+}

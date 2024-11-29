@@ -134,3 +134,63 @@ func (s *KeeperVaultSuite) TestVaultSorBySecurity(c *C) {
 	c.Assert(sorted[1].PubKey.Equals(vault3.PubKey), Equals, true)
 	c.Assert(sorted[2].PubKey.Equals(vault1.PubKey), Equals, true)
 }
+
+func (s *KeeperVaultSuite) TestGetPendingOutbounds(c *C) {
+	ctx, k := setupKeeperForTest(c)
+
+	// Create a test pool
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	c.Assert(k.SetPool(ctx, pool), IsNil)
+
+	txOut := NewTxOut(ctx.BlockHeight())
+	txOut.TxArray = append(txOut.TxArray, TxOutItem{
+		Chain:       common.BNBChain,
+		ToAddress:   GetRandomBNBAddress(),
+		VaultPubKey: GetRandomPubKey(),
+		Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(10*common.One)),
+		Memo:        "test",
+		// missing OutHash which indicates it is incomplte
+	})
+	c.Assert(k.SetTxOut(ctx, txOut), IsNil)
+
+	// Future block outbound (scheduled) - within MaxTxOutOffset
+	futureTxOut := NewTxOut(ctx.BlockHeight() + 100)
+	futureTxOut.TxArray = append(futureTxOut.TxArray, TxOutItem{
+		Chain:       common.BNBChain,
+		ToAddress:   GetRandomBNBAddress(),
+		VaultPubKey: GetRandomPubKey(),
+		Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(20*common.One)),
+		Memo:        "test",
+		// missing OutHash which indicates it is incomplte
+	})
+	c.Assert(k.SetTxOut(ctx, futureTxOut), IsNil)
+
+	// Add a completed outbound (should not be included)
+	completedTxOut := NewTxOut(ctx.BlockHeight() + 5)
+	completedTxOut.TxArray = append(completedTxOut.TxArray, TxOutItem{
+		Chain:       common.BNBChain,
+		ToAddress:   GetRandomBNBAddress(),
+		VaultPubKey: GetRandomPubKey(),
+		Coin:        common.NewCoin(common.BNBAsset, cosmos.NewUint(30*common.One)),
+		Memo:        "test",
+		OutHash:     GetRandomTxHash(), // it's completed
+	})
+	c.Assert(k.SetTxOut(ctx, completedTxOut), IsNil)
+
+	pending := k.GetPendingOutbounds(ctx, common.BNBAsset)
+	c.Assert(pending, HasLen, 2, Commentf("Should have 2 pending outbounds"))
+
+	// Verify amounts
+	foundAmounts := cosmos.NewUint(0)
+	for _, item := range pending {
+		foundAmounts = foundAmounts.Add(item.Coin.Amount)
+	}
+	c.Assert(foundAmounts.Equal(cosmos.NewUint(30*common.One)), Equals, true, Commentf("Total pending amount should be 30"))
+
+	// Test with different asset (should return empty)
+	otherPending := k.GetPendingOutbounds(ctx, common.BTCAsset)
+	c.Assert(otherPending, HasLen, 0, Commentf("Should have no pending outbounds for BTC"))
+}

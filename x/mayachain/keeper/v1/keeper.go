@@ -109,6 +109,7 @@ func NewKVStore(cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeep
 		storeKey:          storeKey,
 		cdc:               cdc,
 		version:           version,
+		constAccessor:     constants.GetConstantValues(version),
 	}
 }
 

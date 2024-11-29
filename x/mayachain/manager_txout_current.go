@@ -405,7 +405,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			// MAYANode don't have a vault already selected to send from, discover one.
 			// List all pending outbounds for the asset, this will be used
 			// to deduct balances of vaults that have outstanding txs assigned
-			pendingOutbounds := tos.getPendingOutbounds(ctx, toi.Coin.Asset)
+			pendingOutbounds := tos.keeper.GetPendingOutbounds(ctx, toi.Coin.Asset)
 			// ///////////// COLLECT YGGDRASIL VAULTS ///////////////////////////
 			// When deciding which Yggdrasil pool will send out our tx out, we
 			// should consider which ones observed the inbound request tx, as
@@ -434,7 +434,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 				}
 				for i := range ygg {
 					// deduct the value of any assigned pending outbounds
-					ygg[i] = tos.deductVaultPendingOutbounds(ygg[i], pendingOutbounds)
+					ygg[i].DeductVaultPendingOutbounds(pendingOutbounds)
 				}
 			}
 			// All else being equal, prefer lower-security vaults for outbounds.
@@ -452,7 +452,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 			for i := range activeAsgards {
 				// deduct the value of any assigned pending outbounds
-				activeAsgards[i] = tos.deductVaultPendingOutbounds(activeAsgards[i], pendingOutbounds)
+				activeAsgards[i].DeductVaultPendingOutbounds(pendingOutbounds)
 			}
 			// //////////////////////////////////////////////////////////////
 
@@ -467,7 +467,7 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 			for i := range retiringAsgards {
 				// Having, sorted by security, deduct the value of any assigned pending outbounds
-				retiringAsgards[i] = tos.deductVaultPendingOutbounds(retiringAsgards[i], pendingOutbounds)
+				retiringAsgards[i].DeductVaultPendingOutbounds(pendingOutbounds)
 			}
 
 			// //////////////////////////////////////////////////////////////
@@ -925,72 +925,4 @@ func (tos *TxOutStorageVCUR) collectYggdrasilPools(ctx cosmos.Context, tx Observ
 	}
 
 	return vaults, nil
-}
-
-// getPendingOutbounds only deduct the delayed outbound , it doesn't need to consider already scheduled but not sent outbound
-func (tos *TxOutStorageVCUR) getPendingOutbounds(ctx cosmos.Context, asset common.Asset) []TxOutItem {
-	// There is no need to go back SigningTransactionPeriod blocks to check pending outbound , as the logic is already in place
-	// in keeper_vault.go SortBySecurity
-	startHeight := ctx.BlockHeight()
-	if startHeight < 1 {
-		startHeight = 1
-	}
-	txOutDelayMax, err := tos.keeper.GetMimir(ctx, constants.TxOutDelayMax.String())
-	if txOutDelayMax <= 0 || err != nil {
-		txOutDelayMax = tos.constAccessor.GetInt64Value(constants.TxOutDelayMax)
-	}
-	maxTxOutOffset, err := tos.keeper.GetMimir(ctx, constants.MaxTxOutOffset.String())
-	if maxTxOutOffset <= 0 || err != nil {
-		maxTxOutOffset = tos.constAccessor.GetInt64Value(constants.MaxTxOutOffset)
-	}
-	var outbounds []TxOutItem
-	for height := startHeight; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		blockOut, err := tos.keeper.GetTxOut(ctx, height)
-		if err != nil {
-			ctx.Logger().Error("fail to get block tx out", "error", err)
-		}
-		if height > ctx.BlockHeight()+maxTxOutOffset && len(blockOut.TxArray) == 0 {
-			// we've hit our max offset, and an empty block, we can assume the
-			// rest will be empty as well
-			break
-		}
-		for _, txOutItem := range blockOut.TxArray {
-			// only need to look at outbounds for the same asset
-			if !txOutItem.Coin.Asset.Equals(asset) {
-				continue
-			}
-			// only still outstanding txout will be considered
-			if !txOutItem.OutHash.IsEmpty() {
-				continue
-			}
-			outbounds = append(outbounds, txOutItem)
-		}
-	}
-	return outbounds
-}
-
-func (tos *TxOutStorageVCUR) deductVaultPendingOutbounds(vault Vault, pendingOutbounds []TxOutItem) Vault {
-	for _, txOutItem := range pendingOutbounds {
-		if !txOutItem.VaultPubKey.Equals(vault.PubKey) {
-			continue
-		}
-		// only still outstanding txout will be considered
-		if !txOutItem.OutHash.IsEmpty() {
-			continue
-		}
-		// deduct the gas asset from the vault as well
-		var gasCoin common.Coin
-		if !txOutItem.MaxGas.IsEmpty() {
-			gasCoin = txOutItem.MaxGas.ToCoins().GetCoin(txOutItem.Chain.GetGasAsset())
-		}
-		for i, yggCoin := range vault.Coins {
-			if yggCoin.Asset.Equals(txOutItem.Coin.Asset) {
-				vault.Coins[i].Amount = common.SafeSub(vault.Coins[i].Amount, txOutItem.Coin.Amount)
-			}
-			if yggCoin.Asset.Equals(gasCoin.Asset) {
-				vault.Coins[i].Amount = common.SafeSub(vault.Coins[i].Amount, gasCoin.Amount)
-			}
-		}
-	}
-	return vault
 }
