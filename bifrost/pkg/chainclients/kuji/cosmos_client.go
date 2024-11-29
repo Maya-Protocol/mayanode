@@ -459,7 +459,7 @@ func (c *KujiClient) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (signedT
 		uint64(meta.SeqNumber),
 	)
 	if err != nil {
-		return checkpointBytes, nil, nil, fmt.Errorf("failed to sign message: %w", err)
+		return nil, checkpointBytes, nil, fmt.Errorf("failed to sign message: %w", err)
 	}
 
 	return txBytes, nil, nil, nil
