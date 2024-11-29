@@ -302,7 +302,8 @@ func (b *mayachainBridge) GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosm
 
 		obAddr, err := tx.ObservedPubKey.GetAddress(chain)
 		if err != nil {
-			return nil, err
+			b.logger.Err(err).Msgf("fail to parse observed pool address: %s", tx.ObservedPubKey.String())
+			continue
 		}
 		// for consolidate UTXO tx, both From & To address will be the asgard address
 		// thus here we need to make sure that one add to inbound , the other add to outbound
