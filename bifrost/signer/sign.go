@@ -51,6 +51,7 @@ type Signer struct {
 	localPubKey           common.PubKey
 	tssKeysignMetricMgr   *metrics.TssKeysignMetricMgr
 	observer              *observer.Observer
+	pipeline              *pipeline
 }
 
 // NewSigner create a new instance of signer
@@ -82,7 +83,7 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 			break
 		}
 		time.Sleep(constants.MayachainBlockTime)
-		fmt.Println("Waiting for node account to be registered...")
+		log.Info().Msg("Waiting for node account to be registered...")
 	}
 	for _, item := range na.GetSignerMembership() {
 		pubkeyMgr.AddPubKey(item, true)
@@ -203,112 +204,34 @@ func runWithContext(ctx context.Context, fn func() ([]byte, *types.TxInItem, err
 }
 
 func (s *Signer) processTransactions() {
-	wg := &sync.WaitGroup{}
-	for _, items := range s.storage.OrderedLists() {
-		wg.Add(1)
-
-		go func(items []TxOutStoreItem) {
-			chain := items[0].TxOutItem.Chain // all items in a batch should be the same chain
-
-			// make all observations for the batch before returning
-			observations := []types.TxInItem{}
-			defer func() {
-				if len(observations) > 0 {
-					s.observer.ObserveSigned(types.TxIn{
-						Count:                strconv.Itoa(len(observations)),
-						Chain:                chain,
-						TxArray:              observations,
-						MemPool:              true,
-						Filtered:             true,
-						SentUnFinalised:      false,
-						Finalised:            false,
-						ConfirmationRequired: 0,
-					}, chain.IsEVM()) // Instant EVM observations have wrong gas and need future correct observations
-				}
-
-				wg.Done()
-			}()
-
-			// precondition: all transactions should be for the same chain
-			for _, item := range items {
-				if !item.TxOutItem.Chain.Equals(chain) {
-					s.logger.Error().Msgf("tx out items for different chains in the same batch: %s, %s", item.TxOutItem.Chain, items[0].TxOutItem.Chain)
-					return
-				}
-			}
-
-			// if any tx out items are in broadcast or round 7 failure retry, only proceed with those
-			retryItems := []TxOutStoreItem{}
-			for _, item := range items {
-				if item.Round7Retry || len(item.SignedTx) > 0 {
-					retryItems = append(retryItems, item)
-				}
-			}
-			if len(retryItems) > 0 {
-				s.logger.Info().Msgf("found %d retry items", len(retryItems))
-				items = retryItems
-			}
-			if len(retryItems) > 1 {
-				s.logger.Error().Msgf("found %d retry items, there should only be one", len(retryItems))
-			}
-
-			for i, item := range items {
-				select {
-				case <-s.stopChan:
-					return
-				default:
-					if item.Status == TxSpent { // don't rebroadcast spent transactions
-						continue
-					}
-
-					s.logger.Info().Int("num", i).Int64("height", item.Height).Int("status", int(item.Status)).Interface("tx", item.TxOutItem).Msgf("Signing transaction")
-					// a single keysign should not take longer than 5 minutes , regardless TSS or local
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-					checkpoint, obs, err := runWithContext(ctx, func() ([]byte, *types.TxInItem, error) {
-						return s.signAndBroadcast(item)
-					})
-
-					// if enabled and the observation is non-nil, add to this batch's observations
-					if s.cfg.AutoObserve && obs != nil {
-						observations = append(observations, *obs)
-					}
-
-					if err != nil {
-						// mark the txout on round 7 failure to block other txs for the chain / pubkey
-						ksErr := tss.KeysignError{}
-						if errors.As(err, &ksErr) && ksErr.IsRound7() {
-							s.logger.Error().Err(err).Interface("tx", item.TxOutItem).Msg("round 7 signing error")
-							item.Round7Retry = true
-							item.Checkpoint = checkpoint
-							if storeErr := s.storage.Set(item); storeErr != nil {
-								s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with round 7 retry")
-							}
-						}
-
-						if errors.Is(err, context.DeadlineExceeded) {
-							panic(fmt.Errorf("tx out item: %+v , keysign timeout : %w", item.TxOutItem, err))
-						}
-						s.logger.Error().Err(err).Msg("fail to sign and broadcast tx out store item")
-						cancel()
-						return
-						// The 'item' for loop should not be items[0],
-						// because problems which return 'nil, nil' should be skipped over instead of blocking others.
-						// When signAndBroadcast returns an error (such as from a keysign timeout),
-						// a 'return' and not a 'continue' should be used so that nodes can all restart the list,
-						// for when the keysign failure was from a loss of list synchrony.
-						// Otherwise, out-of-sync lists would cycle one timeout at a time, maybe never resynchronising.
-					}
-					cancel()
-
-					// We have a successful broadcast! Remove the item from our store
-					if err := s.storage.Remove(item); err != nil {
-						s.logger.Error().Err(err).Msg("fail to update tx out store item")
-					}
-				}
-			}
-		}(items)
+	signerConcurrency, err := s.mayachainBridge.GetMimir(constants.SignerConcurrency.String())
+	if err != nil {
+		s.logger.Error().Err(err).Msg("fail to get signer concurrency mimir")
+		return
 	}
-	wg.Wait()
+
+	// default to 10 if unset
+	if signerConcurrency <= 0 {
+		signerConcurrency = 10
+	}
+
+	// if previously set to different concurrency, drain existing signings
+	if s.pipeline != nil && s.pipeline.concurrency != signerConcurrency {
+		s.pipeline.Wait()
+		s.pipeline = nil
+	}
+
+	// if not set, or set to different concurrency, create new pipeline
+	if s.pipeline == nil {
+		s.pipeline, err = newPipeline(signerConcurrency)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("fail to create new pipeline")
+			return
+		}
+	}
+
+	// process transactions
+	s.pipeline.SpawnSignings(s, s.mayachainBridge)
 }
 
 // processTxnOut processes outbound TxOuts and save them to storage
@@ -355,7 +278,7 @@ func (s *Signer) processKeygen(ch <-chan ttypes.KeygenBlock) {
 	}
 }
 
-func (s *Signer) scheduleRetry(keygenBlock ttypes.KeygenBlock) bool {
+func (s *Signer) scheduleKeygenRetry(keygenBlock ttypes.KeygenBlock) bool {
 	churnRetryInterval, err := s.mayachainBridge.GetMimir(constants.ChurnRetryInterval.String())
 	if err != nil {
 		s.logger.Error().Err(err).Msg("fail to get churn retry mimir")
@@ -445,7 +368,7 @@ func (s *Signer) processKeygenBlock(keygenBlock ttypes.KeygenBlock) {
 
 		// re-enqueue the keygen block to retry if we failed to generate a key
 		if pubKey.Secp256k1.IsEmpty() {
-			if s.scheduleRetry(keygenBlock) {
+			if s.scheduleKeygenRetry(keygenBlock) {
 				return
 			}
 			s.logger.Error().Interface("keygenBlock", keygenBlock).Msg("done with keygen retries")
@@ -725,4 +648,80 @@ func (s *Signer) Stop() error {
 	}
 	s.blockScanner.Stop()
 	return s.storage.Close()
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// pipelineSigner Interface
+////////////////////////////////////////////////////////////////////////////////////////
+
+func (s *Signer) isStopped() bool {
+	select {
+	case <-s.stopChan:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Signer) storageList() []TxOutStoreItem {
+	return s.storage.List()
+}
+
+func (s *Signer) processTransaction(item TxOutStoreItem) {
+	s.logger.Info().
+		Int64("height", item.Height).
+		Int("status", int(item.Status)).
+		Interface("tx", item.TxOutItem).
+		Msg("Signing transaction")
+
+	// a single keysign should not take longer than 5 minutes , regardless TSS or local
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	checkpoint, obs, err := runWithContext(ctx, func() ([]byte, *types.TxInItem, error) {
+		return s.signAndBroadcast(item)
+	})
+	if err != nil {
+		// mark the txout on round 7 failure to block other txs for the chain / pubkey
+		ksErr := tss.KeysignError{}
+		if errors.As(err, &ksErr) && ksErr.IsRound7() {
+			s.logger.Error().Err(err).Interface("tx", item.TxOutItem).Msg("round 7 signing error")
+			item.Round7Retry = true
+			item.Checkpoint = checkpoint
+			if storeErr := s.storage.Set(item); storeErr != nil {
+				s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with round 7 retry")
+			}
+		}
+
+		if errors.Is(err, context.DeadlineExceeded) {
+			panic(fmt.Errorf("tx out item: %+v , keysign timeout : %w", item.TxOutItem, err))
+		}
+		s.logger.Error().Err(err).Msg("fail to sign and broadcast tx out store item")
+		cancel()
+		return
+		// The 'item' for loop should not be items[0],
+		// because problems which return 'nil, nil' should be skipped over instead of blocking others.
+		// When signAndBroadcast returns an error (such as from a keysign timeout),
+		// a 'return' and not a 'continue' should be used so that nodes can all restart the list,
+		// for when the keysign failure was from a loss of list synchrony.
+		// Otherwise, out-of-sync lists would cycle one timeout at a time, maybe never resynchronising.
+	}
+	cancel()
+
+	// if enabled and the observation is non-nil, instant observe the outbound
+	if s.cfg.AutoObserve && obs != nil {
+		s.observer.ObserveSigned(types.TxIn{
+			Count:                "1",
+			Chain:                item.TxOutItem.Chain,
+			TxArray:              []types.TxInItem{*obs},
+			MemPool:              true,
+			Filtered:             true,
+			SentUnFinalised:      false,
+			Finalised:            false,
+			ConfirmationRequired: 0,
+		}, item.TxOutItem.Chain.IsEVM()) // Instant EVM observations have wrong gas and need future correct observations
+	}
+
+	// We have a successful broadcast! Remove the item from our store
+	if err = s.storage.Remove(item); err != nil {
+		s.logger.Error().Err(err).Msg("fail to update tx out store item")
+	}
 }

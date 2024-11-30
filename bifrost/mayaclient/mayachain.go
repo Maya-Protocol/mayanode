@@ -47,6 +47,7 @@ const (
 	NodeAccountEndpoint      = "/mayachain/node"
 	SignerMembershipEndpoint = "/mayachain/vaults/%s/signers"
 	StatusEndpoint           = "/status"
+	VaultEndpoint            = "/mayachain/vault/%s"
 	AsgardVault              = "/mayachain/vaults/asgard"
 	PubKeysEndpoint          = "/mayachain/vaults/pubkeys"
 	MayachainConstants       = "/mayachain/constants"
@@ -80,6 +81,7 @@ type MayachainBridge interface {
 	EnsureNodeWhitelistedWithTimeout() error
 	FetchNodeStatus() (stypes.NodeStatus, error)
 	GetAsgards() (stypes.Vaults, error)
+	GetVault(pubkey string) (stypes.Vault, error)
 	GetConfig() config.BifrostClientConfiguration
 	GetConstants() (map[string]int64, error)
 	GetContext() client.Context
@@ -473,6 +475,22 @@ func (b *mayachainBridge) GetAsgards() (stypes.Vaults, error) {
 		return nil, fmt.Errorf("fail to unmarshal asgard vaults from json: %w", err)
 	}
 	return vaults, nil
+}
+
+// GetVault retrieves a specific vault from thorchain.
+func (b *mayachainBridge) GetVault(pubkey string) (stypes.Vault, error) {
+	buf, s, err := b.getWithPath(fmt.Sprintf(VaultEndpoint, pubkey))
+	if err != nil {
+		return stypes.Vault{}, fmt.Errorf("fail to get vault: %w", err)
+	}
+	if s != http.StatusOK {
+		return stypes.Vault{}, fmt.Errorf("unexpected status code %d", s)
+	}
+	var vault stypes.Vault
+	if err = json.Unmarshal(buf, &vault); err != nil {
+		return stypes.Vault{}, fmt.Errorf("fail to unmarshal vault from json: %w", err)
+	}
+	return vault, nil
 }
 
 func (b *mayachainBridge) getVaultPubkeys() ([]byte, error) {

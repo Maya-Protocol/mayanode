@@ -134,6 +134,7 @@ const (
 	PreferredAssetOutboundFeeMultiplier
 	MAYANameGracePeriodBlocks
 	MultipleAffiliatesMaxCount
+	SignerConcurrency
 )
 
 var nameToString = map[ConstantName]string{
@@ -261,6 +262,7 @@ var nameToString = map[ConstantName]string{
 	PreferredAssetOutboundFeeMultiplier: "PreferredAssetOutboundFeeMultiplier",
 	MAYANameGracePeriodBlocks:           "MAYANameGracePeriodBlocks",
 	MultipleAffiliatesMaxCount:          "MultipleAffiliatesMaxCount",
+	SignerConcurrency:                   "SignerConcurrency",
 }
 
 // String implement fmt.stringer
@@ -283,6 +285,8 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
+	case ver.GTE(semver.MustParse("1.113.0")):
+		return NewConstantValueVCUR()
 	case ver.GTE(semver.MustParse("1.112.0")):
 		return NewConstantValueVCUR()
 	case ver.GTE(semver.MustParse("1.110.0")):
