@@ -1,5 +1,5 @@
-//go:build testnet
-// +build testnet
+//go:build testnet || (mocknet && !regtest)
+// +build testnet mocknet,!regtest
 
 package mayachain
 
@@ -31,6 +31,8 @@ func migrateStoreV86(ctx cosmos.Context, mgr *Mgrs) {
 
 func migrateStoreV88(ctx cosmos.Context, mgr Manager)  {}
 func migrateStoreV90(ctx cosmos.Context, mgr Manager)  {}
+func migrateStoreV96(ctx cosmos.Context, mgr Manager)  {}
+func migrateStoreV102(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV104(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV105(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV106(ctx cosmos.Context, mgr Manager) {}
@@ -40,3 +42,4 @@ func migrateStoreV109(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV110(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV111(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV112(ctx cosmos.Context, mgr Manager) {}
+func migrateStoreV113(ctx cosmos.Context, mgr Manager) {}

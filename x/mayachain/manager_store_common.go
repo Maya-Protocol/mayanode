@@ -126,7 +126,7 @@ func requeueDanglingActions(ctx cosmos.Context, mgr *Mgrs, txIDs []common.TxID) 
 
 		if len(voter.OutTxs) >= len(voter.Actions) {
 			log := fmt.Sprintf("(%d) OutTxs present for (%s), despite expecting fewer than the (%d) Actions.", len(voter.OutTxs), txID.String(), len(voter.Actions))
-			ctx.Logger().Debug(log)
+			ctx.Logger().Info(log)
 			continue
 		}
 
@@ -138,7 +138,7 @@ func requeueDanglingActions(ctx cosmos.Context, mgr *Mgrs, txIDs []common.TxID) 
 		}
 		if len(indices) == 0 {
 			log := fmt.Sprintf("No dangling Actions item found for (%s).", txID.String())
-			ctx.Logger().Debug(log)
+			ctx.Logger().Info(log)
 			continue
 		}
 

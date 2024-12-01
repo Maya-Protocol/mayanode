@@ -254,3 +254,66 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}
 }
+
+func migrateStoreV113(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v113", "error", err)
+		}
+	}()
+
+	txIds := common.TxIDs{}
+
+	// Observed, but not paid txs
+	observedTxIds := common.TxIDs{
+		"431A6446957894DF77FA4220844990898F96BF46E1C8752910386A299AF72455",
+	}
+
+	for _, observedTxID := range observedTxIds {
+		voter, err := mgr.K.GetObservedTxInVoter(ctx, observedTxID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx in voter", "error", err)
+			continue
+		}
+
+		if len(voter.OutTxs) == 0 {
+			continue
+		}
+
+		outboundTxID := voter.OutTxs[0].ID
+		outVoter, err := mgr.K.GetObservedTxOutVoter(ctx, outboundTxID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx out voter", "error", err)
+			continue
+		}
+
+		outVoter.SetReverted()
+		voter.OutTxs = nil
+
+		activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+		if err != nil || len(activeAsgards) == 0 {
+			ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+			return
+		}
+
+		// we actually know there's only one active asgard
+		if len(voter.Actions) > 0 {
+			coin := voter.Actions[0].Coin
+			gas := voter.Actions[0].MaxGas.ToCoins().GetCoin(coin.Asset).Amount
+			coin.Amount = coin.Amount.Add(gas)
+			activeAsgards[0].AddFunds(common.Coins{coin})
+
+			// add the amount back to the vault
+			if err := mgr.Keeper().SetVault(ctx, activeAsgards[0]); err != nil {
+				ctx.Logger().Error("fail to save asgard vault", "error", err, "hash", observedTxID)
+			}
+			mgr.K.SetObservedTxOutVoter(ctx, outVoter)
+			mgr.K.SetObservedTxInVoter(ctx, voter)
+			ctx.Logger().Info("vault added funds back", "vault", activeAsgards[0].PubKey, "amount", coin.Amount)
+
+			txIds = append(txIds, observedTxID)
+		}
+	}
+
+	requeueDanglingActions(ctx, mgr, txIds)
+}
