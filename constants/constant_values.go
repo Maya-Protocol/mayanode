@@ -288,7 +288,7 @@ func GetConstantValues(ver semver.Version) ConstantValues {
 	case ver.GTE(semver.MustParse("1.113.0")):
 		return NewConstantValueVCUR()
 	case ver.GTE(semver.MustParse("1.112.0")):
-		return NewConstantValueVCUR()
+		return NewConstantValue112()
 	case ver.GTE(semver.MustParse("1.110.0")):
 		return NewConstantValue110()
 	case ver.GTE(semver.MustParse("1.108.0")):
