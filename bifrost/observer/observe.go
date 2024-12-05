@@ -24,6 +24,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	stypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -69,9 +70,12 @@ func NewObserver(pubkeyMgr *pubkeymanager.PubKeyManager,
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr,
 ) (*Observer, error) {
 	logger := log.Logger.With().Str("module", "observer").Logger()
-	storage, err := NewObserverStorage(dataPath)
+
+	cfg := config.GetBifrost()
+
+	storage, err := NewObserverStorage(dataPath, cfg.ObserverLevelDB)
 	if err != nil {
-		return nil, fmt.Errorf("fail to create observer storage: %w", err)
+		return nil, fmt.Errorf("failed to create observer storage: %w", err)
 	}
 	if tssKeysignMetricMgr == nil {
 		return nil, fmt.Errorf("tss keysign manager is nil")

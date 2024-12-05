@@ -131,7 +131,7 @@ func (s *ThorchainBlockScanSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
-	s.storage, err = NewSignerStore("signer_data", cfg.SignerPasswd)
+	s.storage, err = NewSignerStore("signer_data", config.LevelDBOptions{}, "S0m4@P4ssphr4s3")
 	c.Assert(err, IsNil)
 }
 

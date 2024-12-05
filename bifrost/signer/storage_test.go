@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/x/mayachain"
 )
 
@@ -20,10 +21,10 @@ func (s *StorageSuite) SetUpSuite(c *C) {
 
 func (s *StorageSuite) TestStorage(c *C) {
 	// Test weak signer passphrase
-	_, err := NewSignerStore("", "passphrase")
+	_, err := NewSignerStore("", config.GetBifrost().ObserverLevelDB, "passphrase")
 	c.Assert(err, NotNil)
 
-	store, err := NewSignerStore("", "1passw0rd1")
+	store, err := NewSignerStore("", config.LevelDBOptions{}, "my secret passphrase")
 	c.Assert(err, IsNil)
 
 	item := NewTxOutStoreItem(12, types.TxOutItem{Memo: "foo"}, 1)

@@ -3,6 +3,14 @@
 ########################################################################################
 
 bifrost:
+  # leveldb defaults to start, plus 10 bit per key filter
+  observer_leveldb: &default-leveldb
+    filter_bits_per_key: 10
+    compaction_table_size_multiplier: 1
+    write_buffer: 4194304
+    block_cache_capacity: 8388608
+    compact_on_init: true
+
   metrics:
     enabled: true
     pprof_enabled: false
@@ -39,6 +47,7 @@ bifrost:
       http_request_read_timeout: 30s
       http_request_write_timeout: 30s
       max_http_request_retry: "10"
+    leveldb: *default-leveldb
     auto_observe: true
     keygen_timeout: 5m
     keysign_timeout: 45s
@@ -60,6 +69,13 @@ bifrost:
       http_post_mode: 1
       disable_tls: 1
       parallel_mempool_scan: 5
+      mempool_tx_id_cache_size: 1_000_000
+      scanner_leveldb:
+        <<: *default-leveldb
+        compaction_table_size_multiplier: 10
+        write_buffer: 20971520 # 20mb
+        block_cache_capacity: 536870912 # 512mb
+
       # the following defaults must be defined to override with environment
       chain_host: ""
       chain_network: ""
@@ -111,6 +127,8 @@ bifrost:
         chain_api: ""
         block_height_discover_back_off: 0.3s
         observation_flexibility_blocks: 2
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     eth:
       <<: *default-chain
       chain_id: ETH
@@ -125,6 +143,8 @@ bifrost:
         chain_id: ETH
         chain_api: ""
         max_gas_limit: 100000
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     avax:
       <<: *default-chain
       chain_id: AVAX
@@ -144,6 +164,8 @@ bifrost:
         whitelist_tokens: # stable coins only
           - 0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7 # USDT
           - 0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E # USDC
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     arb:
       <<: *default-chain
       chain_id: ARB
@@ -189,6 +211,8 @@ bifrost:
           - 0x354A6dA3fcde098F8389cad84b0182725c6C91dE # Compound
           - 0x9623063377AD1B27544C965cCd7342f7EA7e88C7 # The Graph
           - 0x7787bfD77E1caac0A6AcADA87f4CF97031569824 # WEWE
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     dash:
       <<: *default-chain
       chain_id: DASH
@@ -196,6 +220,8 @@ bifrost:
         <<: *default-block-scanner
         chain_id: DASH
         chain_api: ""
+      mempool_tx_id_cache_size: 1_000_000
+      scanner_leveldb: *default-leveldb
     gaia:
       <<: *default-chain
       chain_id: GAIA
@@ -205,6 +231,8 @@ bifrost:
         chain_id: GAIA
         gas_price_resolution: 100_000 # uatom
         chain_api: ""
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     kuji:
       <<: *default-chain
       chain_id: KUJI
@@ -213,6 +241,8 @@ bifrost:
         chain_id: KUJI
         chain_api: ""
         observation_flexibility_blocks: 80
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     thor:
       <<: *default-chain
       chain_id: THOR
@@ -221,6 +251,8 @@ bifrost:
         chain_id: THOR
         chain_api: ""
         observation_flexibility_blocks: 40
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
     xrd:
       <<: *default-chain
       chain_id: XRD
@@ -229,6 +261,8 @@ bifrost:
         <<: *default-block-scanner
         chain_id: XRD
         chain_api: ""
+      mempool_tx_id_cache_size: 0
+      scanner_leveldb: *default-leveldb
 
 ########################################################################################
 # Maya

@@ -399,7 +399,7 @@ func (s *SignSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.thorKeys)
 	c.Assert(err, IsNil)
-	s.storage, err = NewSignerStore("", cfg.SignerPasswd)
+	s.storage, err = NewSignerStore("", config.LevelDBOptions{}, "S0m4@P4ssphr4s3")
 	c.Assert(err, IsNil)
 }
 
@@ -575,7 +575,7 @@ func (s *SignSuite) TestBroadcastRetry(c *C) {
 	}
 
 	// create a signer store with fake txouts
-	sign.storage, err = NewSignerStore("", "1passw0rd1")
+	sign.storage, err = NewSignerStore("", config.LevelDBOptions{}, "S0m4@P4ssphr4s3")
 	c.Assert(err, IsNil)
 	err = sign.storage.Set(TxOutStoreItem{
 		TxOutItem: stypes.TxOutItem{
@@ -658,7 +658,7 @@ func (s *SignSuite) TestRound7Retry(c *C) {
 	}
 
 	// create a signer store with fake txouts
-	sign.storage, err = NewSignerStore("", "pa1ss2wo3rd4")
+	sign.storage, err = NewSignerStore("", config.LevelDBOptions{}, "S0m4@P4ssphr4s3")
 	c.Assert(err, IsNil)
 	err = sign.storage.Set(TxOutStoreItem{
 		TxOutItem: stypes.TxOutItem{

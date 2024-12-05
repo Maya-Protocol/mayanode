@@ -127,7 +127,8 @@ func NewClient(
 	if len(cfg.BlockScanner.DBPath) > 0 {
 		blockScannerDbPath = fmt.Sprintf("%s/%s", cfg.BlockScanner.DBPath, cfg.BlockScanner.ChainID)
 	}
-	blockScannerStorage, err := blockscanner.NewBlockScannerStorage(blockScannerDbPath)
+
+	blockScannerStorage, err := blockscanner.NewBlockScannerStorage(blockScannerDbPath, cfg.ScannerLevelDB)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create block scanner storage: %w", err)
 	}

@@ -157,7 +157,7 @@ func (s *BlockScannerTestSuite) TearDownSuite(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestNewBlockScanner(c *C) {
-	storage, err := blockscanner.NewBlockScannerStorage("")
+	storage, err := blockscanner.NewBlockScannerStorage("", config.LevelDBOptions{})
 	c.Assert(err, IsNil)
 
 	pubKeyManager, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
@@ -181,7 +181,7 @@ func (s *BlockScannerTestSuite) TestNewBlockScanner(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
-	storage, err := blockscanner.NewBlockScannerStorage("")
+	storage, err := blockscanner.NewBlockScannerStorage("", config.LevelDBOptions{})
 	c.Assert(err, IsNil)
 
 	pubKeyManager, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)

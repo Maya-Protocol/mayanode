@@ -65,7 +65,7 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 	tssKeysignMetricMgr *metrics.TssKeysignMetricMgr,
 	obs *observer.Observer,
 ) (*Signer, error) {
-	storage, err := NewSignerStore(cfg.SignerDbPath, mayachainBridge.GetConfig().SignerPasswd)
+	storage, err := NewSignerStore(cfg.SignerDbPath, cfg.LevelDB, mayachainBridge.GetConfig().SignerPasswd)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create thorchain scan storage: %w", err)
 	}
