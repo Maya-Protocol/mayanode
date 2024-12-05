@@ -3119,3 +3119,24 @@ func migrateStoreV113(ctx cosmos.Context, mgr *Mgrs) {
 
 	requeueDanglingActions(ctx, mgr, txIds)
 }
+
+func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v114", "error", err)
+		}
+	}()
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	// https://mayanode.mayachain.info/mayachain/tx/details/83AEC95CE5BC2B4AE8835B23DE57ACDF14CC3B30B00095ADB9D7278840CABD2D
+	coin := common.NewCoin(common.DASHAsset, cosmos.NewUint(616040018514))
+	activeAsgards[0].AddFunds(common.Coins{coin})
+	if err := mgr.Keeper().SetVault(ctx, activeAsgards[0]); err != nil {
+		ctx.Logger().Error("fail to save asgard vault", "error", err)
+	}
+}
