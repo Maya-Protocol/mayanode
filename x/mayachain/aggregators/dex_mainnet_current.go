@@ -7,7 +7,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-func DexAggregatorsV112() []Aggregator {
+func DexAggregatorsV115() []Aggregator {
 	return []Aggregator{
 		// RangoDiamond Ethereum
 		{common.ETHChain, `0x69460570c93f9DE5E2edbC3052bf10125f0Ca22d`, 400_000},
@@ -103,5 +103,9 @@ func DexAggregatorsV112() []Aggregator {
 		{common.ARBChain, `0x50Cbe1330100df9086F6fBc994a300b75dd78012`, 400_000},
 		// TSAggregatorUniswapV3_V1 10000 - short notation Arbitrum
 		{common.ARBChain, `0x2F661FE1441FE5dD9197660c9030FE71b9632E60`, 400_000},
+		// TransitSwapRouterV5 Ethereum
+		{common.ETHChain, `0x00000047bB99ea4D791bb749D970DE71EE0b1A34`, 100_000},
+		// TransitSwapRouterV5 Arbitrum
+		{common.ARBChain, `0x07964f135f276412b3182a3B2407b8dd45000000`, 100_000},
 	}
 }
