@@ -493,7 +493,7 @@
           "data": "\n\u001a\n\u0018/types.MsgTssKeysignFail",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_tss_keysign_fail\"}]},{\"type\":\"slash_points\",\"attributes\":[{\"key\":\"node_address\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"slash_points\",\"value\":\"2\"},{\"key\":\"reason\",\"value\":\"fail keysign\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "122517",
+          "gas_used": "122577",
           "events": [
             {
               "fee": "",

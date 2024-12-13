@@ -35,6 +35,7 @@ bifrost:
     backup_keyshares: true
     signer_db_path: /var/data/bifrost/signer_db
     retry_interval: 2s
+    reschedule_buffer_blocks: 150 # 15 minutes
     block_scanner:
       chain_id: MAYA
       rpc_host: 127.0.0.1:26657
