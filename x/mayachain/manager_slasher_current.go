@@ -380,12 +380,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				continue
 			}
 
-			var nas NodeAccounts
-			nas, err = s.keeper.ListActiveValidators(ctx)
-			if err != nil {
-				ctx.Logger().Error("fail to get all active validators", "error", err)
-			}
-			if s.needsNewVault(ctx, mgr, len(nas), signingTransPeriod, voter.FinalisedHeight, tx.InHash, tx.VaultPubKey) {
+			if s.needsNewVault(ctx, mgr, vault, signingTransPeriod, voter.FinalisedHeight, tx.InHash, tx.VaultPubKey) {
 				var active Vaults
 				active, err = s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 				if err != nil {
@@ -697,7 +692,7 @@ func (s *SlasherVCUR) SlashVaultToLP(ctx cosmos.Context, vaultPK common.PubKey, 
 					ctx.Logger().Error("fail to get vault", "error", err)
 					continue
 				}
-				if !(vault.Status == ActiveVault || vault.Status == RetiringVault) {
+				if vault.Status != ActiveVault && vault.Status != RetiringVault {
 					continue
 				}
 				activeMembers := 0
@@ -828,7 +823,7 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 	return totalSlashed, slashedAmountsPerPool, nil
 }
 
-func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
+func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
 	outhashes := mgr.Keeper().GetObservedLink(ctx, inhash)
 	if len(outhashes) == 0 {
 		return true
@@ -840,23 +835,50 @@ func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, nas int, si
 			ctx.Logger().Error("fail to get txout voter", "hash", hash, "error", err)
 			continue
 		}
+
+		if voter.FinalisedHeight > 0 {
+			// Finalised observed txouts should have nothing to do with unfulfilled TxOutItems.
+			// This finalised txout might for instance be from an output
+			// that was split into multiple outbounds from initially-different vaults.
+			continue
+		}
+
 		// in the event there are multiple outbounds for a given inhash, we
 		// focus on the matching pubkey
-		signers := make([]string, 0)
+		signers := make(map[string]bool, 0)
 		for _, tx1 := range voter.Txs {
 			if tx1.ObservedPubKey.Equals(pk) {
 				for _, tx := range voter.Txs {
 					if !tx.Tx.ID.Equals(hash) {
 						continue
 					}
-					if len(signers) < len(tx.Signers) {
-						signers = tx.Signers
+
+					for _, signer := range tx.Signers {
+						signers[signer] = true
 					}
 				}
 			}
 		}
 		if len(signers) > 0 {
-			if nas > 0 && HasMinority(len(signers), nas) {
+			var count int
+			for _, member := range vault.Membership {
+				pk, err := common.NewPubKey(member)
+				if err != nil {
+					ctx.Logger().Error("fail to parse pubkey", "error", err)
+					continue
+				}
+
+				addy, err := pk.GetAddress(common.BASEChain)
+				if err != nil {
+					ctx.Logger().Error("fail to get address from pubkey", "error", err)
+					continue
+				}
+
+				if _, ok := signers[addy.String()]; ok {
+					count++
+				}
+			}
+			if count > 0 && HasSuperMajority(count, len(vault.Membership)) {
 				return false
 			}
 			maxHeight := startHeight + ((int64(len(signers)) + 1) * signingTransPeriod)
