@@ -380,7 +380,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				continue
 			}
 
-			if s.needsNewVault(ctx, mgr, vault, signingTransPeriod, voter.FinalisedHeight, tx.InHash, tx.VaultPubKey) {
+			if s.needsNewVault(ctx, mgr, vault, signingTransPeriod, voter.FinalisedHeight, tx) {
 				var active Vaults
 				active, err = s.keeper.GetAsgardVaultsByStatus(ctx, ActiveVault)
 				if err != nil {
@@ -493,7 +493,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 
 			// if a pool with the asset name doesn't exist, skip rescheduling
 			if !tx.Coin.Asset.IsBase() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
-				ctx.Logger().Error("fail to add outbound tx", "error", "coin is not rune and does not have an associated pool")
+				ctx.Logger().Error("fail to add outbound to queue", "error", "coin is not cacao and does not have an associated pool")
 				continue
 			}
 
@@ -506,8 +506,8 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 
 			err = mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, tx, rescheduleHeight)
 			if err != nil {
-				ctx.Logger().Error("fail to add outbound tx", "error", err)
-				resultErr = fmt.Errorf("failed to add outbound tx: %w", err)
+				ctx.Logger().Error("fail to add outbound to queue", "error", err)
+				resultErr = fmt.Errorf("failed to add outbound to queue: %w", err)
 				continue
 			}
 			// because the txout item has been rescheduled, thus mark the replaced tx out item as already send out, even it is not
@@ -823,8 +823,8 @@ func (s *SlasherVCUR) SlashNodeAccountLP(ctx cosmos.Context, na NodeAccount, sla
 	return totalSlashed, slashedAmountsPerPool, nil
 }
 
-func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault, signingTransPeriod, startHeight int64, inhash common.TxID, pk common.PubKey) bool {
-	outhashes := mgr.Keeper().GetObservedLink(ctx, inhash)
+func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault, signingTransPeriod, startHeight int64, tx TxOutItem) bool {
+	outhashes := mgr.Keeper().GetObservedLink(ctx, tx.InHash)
 	if len(outhashes) == 0 {
 		return true
 	}
@@ -847,7 +847,12 @@ func (s *SlasherVCUR) needsNewVault(ctx cosmos.Context, mgr Manager, vault Vault
 		// focus on the matching pubkey
 		signers := make(map[string]bool, 0)
 		for _, tx1 := range voter.Txs {
-			if tx1.ObservedPubKey.Equals(pk) {
+			if tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
+				if !tx1.ObservedPubKey.Equals(tx.VaultPubKey) {
+					if len(tx1.Tx.Coins) != 1 || !tx1.Tx.Coins[0].Asset.Equals(tx.Coin.Asset) {
+						continue
+					}
+				}
 				for _, tx := range voter.Txs {
 					if !tx.Tx.ID.Equals(hash) {
 						continue
