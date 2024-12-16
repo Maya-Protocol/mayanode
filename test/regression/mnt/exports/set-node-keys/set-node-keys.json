@@ -85,7 +85,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "A79mmwQR0zNaJgvyBZyo1g3eKxUQTlINRlNJTUFCRxUj"
           },
-          "sequence": "3"
+          "sequence": "4"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -306,7 +306,7 @@
       "network": {
         "LPIncomeSplit": "10000",
         "bond_reward_rune": "0",
-        "total_bond_units": "6"
+        "total_bond_units": "7"
       },
       "network_fees": [],
       "node_accounts": [
@@ -397,5 +397,5 @@
     },
     "version": {}
   },
-  "initial_height": "7"
+  "initial_height": "8"
 }

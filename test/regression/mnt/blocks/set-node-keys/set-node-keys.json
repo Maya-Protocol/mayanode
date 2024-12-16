@@ -239,7 +239,7 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "1190A015529C5A64DF4081BD454351E9C8EA897CACF14E6A914D402F81CE3E96",
+      "data_hash": "61AE3F3DAF86BCC3C133B410B0643F9D5D8072F9A97C8819136E97232E85CDA6",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
@@ -257,7 +257,7 @@
     ],
     "txs": [
       {
-        "hash": "99B9499F22E6E39D631FA64F1158EEF0302DF0BF1C96C2C1B92FDDA3C1CA737C",
+        "hash": "8487F5B30C8DD5214D9478F0743F261886C1C2B50E7E99F3FF675F07A3C8D792",
         "tx": {
           "auth_info": {
             "fee": {
@@ -288,8 +288,8 @@
               {
                 "@type": "/types.MsgSetNodeKeys",
                 "pub_key_set_set": {
-                  "ed25519": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
-                  "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
+                  "ed25519": "tmayapub1addwnpepqwlkdxcyz8fnxk3xp0eqt89g6cxau2c4zp89yr2x2dy56s2zgu2jxh3dz30",
+                  "secp256k1": "tmayapub1addwnpepqvfnccxa3hw35m7mx6mavxdp93jjw2jhdw0tv45dlmlelcsctu335g6j3c0"
                 },
                 "signer": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
                 "validator_cons_pub_key": "tmayacpub1zcjduepq2rna6xpm3x9aklcvruxx4d3hd2j287m7hr92l8w0ag5g3606sgsq4pc09p"
@@ -299,14 +299,14 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "GdNGN1d9y/ftTLKmAXtmioO8XbsltQ9+gk7x+1Y2Prlpj4vUhsJaguQ8Fstld8fUvU8MlSDMWoMY0NTW4bxR4g=="
+            "lLf4/LWJB79LyFDvblqS9zdU6tF+W1npnTUcFax6SoIHLxMr+cf9yI+glmy43vm9d2FyRyEaXbTyhRBawrIWzg=="
           ]
         },
         "result": {
           "code": 1,
-          "log": "failed to execute message; message index: 0: KVStore Error: : \n\tsecp256k1: tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx\n\ted25519: tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx\n already exist",
+          "log": "failed to execute message; message index: 0: node address must match secp256k1 pubkey",
           "gas_wanted": "2000000",
-          "gas_used": "47816",
+          "gas_used": "49022",
           "events": [
             {
               "fee": "",
@@ -318,7 +318,7 @@
               "type": "tx"
             },
             {
-              "signature": "GdNGN1d9y/ftTLKmAXtmioO8XbsltQ9+gk7x+1Y2Prlpj4vUhsJaguQ8Fstld8fUvU8MlSDMWoMY0NTW4bxR4g==",
+              "signature": "lLf4/LWJB79LyFDvblqS9zdU6tF+W1npnTUcFax6SoIHLxMr+cf9yI+glmy43vm9d2FyRyEaXbTyhRBawrIWzg==",
               "type": "tx"
             }
           ]
@@ -350,12 +350,12 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "26444F6F9E19080172EDBBB515809DD9B6F1DFEECD9E4BF5B399F813818E8C60",
+      "data_hash": "BB6AED63A48FDEF6E9AE472952E60B582CAEEBAEEC28FAD6AB673F3464C1A336",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "91D8F6465A7448C0F6FA24503A1327679B898A5243FCB0D89D10E19D23B81376",
-      "last_results_hash": "971F8DC113BF7DDB299FDE775DB56BF28C15513AFC2001585495C566B23C2EB0",
+      "last_results_hash": "6172BA5C89CC91873F3C277291495FEC86A08933C4B7308513F06683B54640AA",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -368,7 +368,7 @@
     ],
     "txs": [
       {
-        "hash": "AF4BC5B45ADD5EF258E0049D21C5B8CDD111466F4D2D014C6B75163B2843EA27",
+        "hash": "39A978D4067064B5E6E0C5A2F2775F46FB1E2AA45AB89073E9704E2848CD306B",
         "tx": {
           "auth_info": {
             "fee": {
@@ -400,6 +400,117 @@
                 "@type": "/types.MsgSetNodeKeys",
                 "pub_key_set_set": {
                   "ed25519": "tmayapub1addwnpepqwlkdxcyz8fnxk3xp0eqt89g6cxau2c4zp89yr2x2dy56s2zgu2jxh3dz30",
+                  "secp256k1": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
+                },
+                "signer": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+                "validator_cons_pub_key": "tmayacpub1zcjduepq2rna6xpm3x9aklcvruxx4d3hd2j287m7hr92l8w0ag5g3606sgsq4pc09p"
+              }
+            ],
+            "non_critical_extension_options": [],
+            "timeout_height": "0"
+          },
+          "signatures": [
+            "NszLH/DNteujKBNppYtrd/wcHJa3p4Gp0p4Y9D8uez5zKEpqGnKIzJT1x58vazXLOYXGgwk0code0LQUVma2GA=="
+          ]
+        },
+        "result": {
+          "code": 1,
+          "log": "failed to execute message; message index: 0: node address must match secp256k1 pubkey",
+          "gas_wanted": "2000000",
+          "gas_used": "49022",
+          "events": [
+            {
+              "fee": "",
+              "fee_payer": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+              "type": "tx"
+            },
+            {
+              "acc_seq": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z/2",
+              "type": "tx"
+            },
+            {
+              "signature": "NszLH/DNteujKBNppYtrd/wcHJa3p4Gp0p4Y9D8uez5zKEpqGnKIzJT1x58vazXLOYXGgwk0code0LQUVma2GA==",
+              "type": "tx"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": {
+      "hash": "",
+      "parts": {
+        "total": 0,
+        "hash": ""
+      }
+    },
+    "header": {
+      "version": {
+        "block": "11",
+        "app": "0"
+      },
+      "chain_id": "mayachain",
+      "height": 5,
+      "time": "",
+      "last_block_id": {
+        "hash": "",
+        "parts": {
+          "total": 0,
+          "hash": ""
+        }
+      },
+      "last_commit_hash": "",
+      "data_hash": "828E43DEC5AC1E1B27317A0D2777FDC764EBCC660B5D85BBE76C9AC499CB2721",
+      "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
+      "app_hash": "995F44C5006EE1D4EEA5CB71B9053CA2D88543955D2034EAB184D0A1DD2ABC93",
+      "last_results_hash": "6172BA5C89CC91873F3C277291495FEC86A08933C4B7308513F06683B54640AA",
+      "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
+    },
+    "begin_block_events": [],
+    "end_block_events": [
+      {
+        "bond_reward": "0",
+        "type": "rewards"
+      }
+    ],
+    "txs": [
+      {
+        "hash": "9D7FA42BFA8C9ECD38948FCEE25FEC60A0275F77AE22339F5DA93C78C55DCDC9",
+        "tx": {
+          "auth_info": {
+            "fee": {
+              "amount": [],
+              "gas_limit": "2000000",
+              "granter": "",
+              "payer": ""
+            },
+            "signer_infos": [
+              {
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "A79mmwQR0zNaJgvyBZyo1g3eKxUQTlINRlNJTUFCRxUj"
+                },
+                "sequence": "3"
+              }
+            ]
+          },
+          "body": {
+            "extension_options": [],
+            "memo": "",
+            "messages": [
+              {
+                "@type": "/types.MsgSetNodeKeys",
+                "pub_key_set_set": {
+                  "ed25519": "tmayapub1addwnpepqwlkdxcyz8fnxk3xp0eqt89g6cxau2c4zp89yr2x2dy56s2zgu2jxh3dz30",
                   "secp256k1": "tmayapub1addwnpepqwlkdxcyz8fnxk3xp0eqt89g6cxau2c4zp89yr2x2dy56s2zgu2jxh3dz30"
                 },
                 "signer": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
@@ -410,7 +521,7 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "2cmi3CUah7g2MNvn5yHVxm+0ARS7xNhrD5CbqttwJtBStt9HgA2jtFm9E7l47GfqnnWvI6mYeUi5y8kZaA2iWg=="
+            "sU72SSmS3T6cbe95ibEBsmiXJTQAiqMEzfMYI4V5uBZLmTkGr7QxMHddf1noD7z1EaBGYTjhxTILP47UtGvY1Q=="
           ]
         },
         "result": {
@@ -426,11 +537,11 @@
               "type": "tx"
             },
             {
-              "acc_seq": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z/2",
+              "acc_seq": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z/3",
               "type": "tx"
             },
             {
-              "signature": "2cmi3CUah7g2MNvn5yHVxm+0ARS7xNhrD5CbqttwJtBStt9HgA2jtFm9E7l47GfqnnWvI6mYeUi5y8kZaA2iWg==",
+              "signature": "sU72SSmS3T6cbe95ibEBsmiXJTQAiqMEzfMYI4V5uBZLmTkGr7QxMHddf1noD7z1EaBGYTjhxTILP47UtGvY1Q==",
               "type": "tx"
             },
             {
@@ -495,7 +606,7 @@
         "app": "0"
       },
       "chain_id": "mayachain",
-      "height": 5,
+      "height": 6,
       "time": "",
       "last_block_id": {
         "hash": "",
@@ -509,7 +620,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "501EBCFED2FA567BE7FC88C7046FE4D7C888417947FAF1F6329038786F38FEE2",
+      "app_hash": "116BE6FB0611AB7D6F1404ADC4D2EEBB18DDB6979F6030A1E49D99CDC407B095",
       "last_results_hash": "44C291AE0394B124862334FB4A27E606FB2B022DE370F46D4861373A58793438",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -606,7 +717,7 @@
         "app": "0"
       },
       "chain_id": "mayachain",
-      "height": 6,
+      "height": 7,
       "time": "",
       "last_block_id": {
         "hash": "",
@@ -620,7 +731,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "5F6E462197287F98327FBFD1D76F56A95F31802BF6DE75FD8E7FEAE4A0A48598",
+      "app_hash": "F721449AFC2A98EB50EA0BB15837800312C456C2F4A160434F2DD48C81074886",
       "last_results_hash": "8A6774EF61E0B195A7B0E6AD14572D813911644D10C85669626BB8C05F59050A",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"

@@ -43,13 +43,17 @@ func (h SetNodeKeysHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resul
 
 func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.64.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.115.0")):
+		return h.validateV115(ctx, msg)
+	case version.GTE(semver.MustParse("0.64.0")):
 		return h.validateV64(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errInvalidVersion
 }
 
-func (h SetNodeKeysHandler) validateV64(ctx cosmos.Context, msg MsgSetNodeKeys) error {
+func (h SetNodeKeysHandler) validateV115(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -83,6 +87,14 @@ func (h SetNodeKeysHandler) validateV64(ctx cosmos.Context, msg MsgSetNodeKeys) 
 
 	if err := h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
 		return err
+	}
+
+	addr, err := msg.PubKeySetSet.Secp256k1.GetThorAddress()
+	if err != nil {
+		return err
+	}
+	if !msg.Signer.Equals(addr) {
+		return fmt.Errorf("node address must match secp256k1 pubkey")
 	}
 
 	if !nodeAccount.PubKeySet.IsEmpty() {
