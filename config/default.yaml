@@ -170,7 +170,7 @@ bifrost:
     arb:
       <<: *default-chain
       chain_id: ARB
-      solvency_blocks: 100
+      solvency_blocks: 800
       token_max_gas_multiplier: 3
       aggregator_max_gas_multiplier: 10
       max_pending_nonces: 3
