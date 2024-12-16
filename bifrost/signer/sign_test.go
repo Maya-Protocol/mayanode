@@ -72,6 +72,11 @@ func (b fakeBridge) GetMimir(key string) (int64, error) {
 	if strings.HasPrefix(key, "HALT") {
 		return 0, nil
 	}
+
+	if key == constants.MaxOutboundAttempts.String() {
+		return 100, nil
+	}
+
 	if key == constants.SignerConcurrency.String() {
 		return 3, nil
 	}

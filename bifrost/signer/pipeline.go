@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -120,6 +121,9 @@ func (p *pipeline) SpawnSignings(s pipelineSigner, bridge mayaclient.MayachainBr
 				Msg("found multiple retry items for vault/chain")
 		} else {
 			itemsToSign = append(itemsToSign, items[0])
+			log.Warn().
+				Interface("items", items).
+				Msg("found retry items")
 		}
 	}
 
