@@ -338,3 +338,5 @@ func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs) {
 		ctx.Logger().Error("fail to save asgard vault", "error", err)
 	}
 }
+
+func migrateStoreV115(ctx cosmos.Context, mgr *Mgrs) {}

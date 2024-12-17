@@ -3140,3 +3140,54 @@ func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs) {
 		ctx.Logger().Error("fail to save asgard vault", "error", err)
 	}
 }
+
+func migrateStoreV115(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v115", "error", err)
+		}
+	}()
+
+	unobservedTxs := ObservedTxs{}
+
+	// https://www.blockchain.com/explorer/transactions/btc/7470b7703cfba1909c7fde0133313d2dd9bf6ccf334abf55b021fc81f3db5710
+	// Fake observation will use the from address as the sender for refund.
+	fromAddr, err := common.NewAddress("bc1qdkjek65xwlxsc02h8nezpa69dglcz72aqerghg", mgr.Keeper().GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to create addr", "addr", fromAddr.String(), "error", err)
+		return
+	}
+	toAddress, err := common.NewAddress("bc1qc9ccu7anhjvytcc4zc0qk5al9nlgyhqnq3nwfn", mgr.Keeper().GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to create addr", "addr", toAddress.String(), "error", err)
+		return
+	}
+	toAddressPubKey, err := common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za")
+	if err != nil {
+		ctx.Logger().Error("fail to create pubkey for vault", "addr", toAddress.String(), "error", err)
+		return
+	}
+	unobservedTxs = append(
+		unobservedTxs,
+		NewObservedTx(common.Tx{
+			ID:          "7470b7703cfba1909c7fde0133313d2dd9bf6ccf334abf55b021fc81f3db5710",
+			Chain:       common.BTCChain,
+			FromAddress: fromAddr,
+			ToAddress:   toAddress,
+			Coins: common.NewCoins(common.Coin{
+				Asset:  common.BTCAsset,
+				Amount: cosmos.NewUint(1244784),
+			}),
+			Gas: common.Gas{common.Coin{
+				Asset:  common.BTCAsset,
+				Amount: cosmos.NewUint(1),
+			}},
+			Memo: "",
+		}, 867773, toAddressPubKey, 867773),
+	)
+
+	err = makeFakeTxInObservation(ctx, mgr, unobservedTxs)
+	if err != nil {
+		ctx.Logger().Error("failed to migrate v115", "error", err)
+	}
+}
