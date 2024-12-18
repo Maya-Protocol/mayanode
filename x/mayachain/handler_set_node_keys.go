@@ -85,7 +85,7 @@ func (h SetNodeKeysHandler) validateV115(ctx cosmos.Context, msg MsgSetNodeKeys)
 		return fmt.Errorf("node %s is disabled, so it can't update itself", nodeAccount.NodeAddress)
 	}
 
-	if err := h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
+	if err = h.mgr.Keeper().EnsureNodeKeysUnique(ctx, msg.ValidatorConsPubKey, msg.PubKeySetSet); err != nil {
 		return err
 	}
 
