@@ -6,7 +6,6 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/blang/semver"
 	"github.com/ethereum/go-ethereum"
 	ecommon "github.com/ethereum/go-ethereum/common"
 	ecore "github.com/ethereum/go-ethereum/core"
@@ -111,13 +110,8 @@ func (c *Client) unstuckTx(vaultPubKey, hash string) error {
 		currentGasRate = big.NewInt(1).Mul(originGasPrice, big.NewInt(2))
 	}
 
-	// TODO: remove version check after v112
 	var cancelTx *etypes.Transaction
-	version, err := c.bridge.GetMayachainVersion()
-	if err != nil {
-		return fmt.Errorf("fail to get mayachain version: %w", err)
-	}
-	if c.cfg.BlockScanner.FixedGasRate == 0 && version.GTE(semver.MustParse("1.112.0")) {
+	if c.cfg.BlockScanner.FixedGasRate == 0 {
 		to := ecommon.HexToAddress(address.String())
 
 		// tip cap at configured percentage of max fee

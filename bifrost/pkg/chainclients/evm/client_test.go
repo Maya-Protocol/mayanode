@@ -633,7 +633,7 @@ func (s *EVMSuite) TestSignEVMTx(c *C) {
 			common.NewCoin(common.AVAXAsset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.AVAXAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.AVAXAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*4)),
 		},
 		GasRate: 1,
 		Memo:    "YGGDRASIL+:1024",
@@ -654,7 +654,7 @@ func (s *EVMSuite) TestSignEVMTx(c *C) {
 			common.NewCoin(asset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.AVAXAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.AVAXAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*4)),
 		},
 		GasRate: 1,
 		Memo:    "YGGDRASIL+:1024",
@@ -676,7 +676,7 @@ func (s *EVMSuite) TestSignEVMTx(c *C) {
 			common.NewCoin(asset, cosmos.NewUint(1e18)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.AVAXAsset, cosmos.NewUint(MaxContractGas)),
+			common.NewCoin(common.AVAXAsset, cosmos.NewUint(e.cfg.BlockScanner.MaxGasLimit*4)),
 		},
 		GasRate: 1,
 		Memo:    "YGGDRASIL-:1024",

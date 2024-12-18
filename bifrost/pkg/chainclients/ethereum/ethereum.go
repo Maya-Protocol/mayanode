@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
@@ -41,6 +40,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/aggregators"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 )
 
@@ -131,7 +131,7 @@ func NewClient(thorKeys *mayaclient.Keys,
 	if err != nil {
 		return nil, fmt.Errorf("fail to create ETH key sign wrapper: %w", err)
 	}
-	vaultABI, _, err := getContractABI()
+	vaultABI, _, err := evm.GetContractABI(routerContractABI, erc20ContractABI)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get contract abi: %w", err)
 	}
@@ -553,13 +553,8 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		estimatedETHValue = estimatedETHValue.SetInt64(21000)
 	}
 
-	// TODO: remove version check after v112
 	var createdTx *etypes.Transaction
-	version, err := c.bridge.GetMayachainVersion()
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("fail to get thorchain version: %w", err)
-	}
-	if c.cfg.BlockScanner.FixedGasRate == 0 && version.GTE(semver.MustParse("1.112.0")) {
+	if c.cfg.BlockScanner.FixedGasRate == 0 {
 		to := ecommon.HexToAddress(contractAddr.String())
 		createdTx = etypes.NewTx(&etypes.DynamicFeeTx{
 			ChainID:   c.chainID,
@@ -594,30 +589,42 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	}
 
 	if tx.Aggregator != "" {
+		var gasLimitForAggregator uint64
+		gasLimitForAggregator, err = aggregators.FetchDexAggregatorGasLimit(
+			common.LatestVersion, c.cfg.ChainID, tx.Aggregator,
+		)
+		if err != nil {
+			c.logger.Err(err).
+				Str("aggregator", tx.Aggregator).
+				Msg("fail to get aggregator gas limit, aborting to let mayanode reschedule")
+			return nil, nil, nil, nil
+		}
+
 		// if the estimate gas is over the max, abort and let thornode reschedule for now
-		if estimatedGas > evm.MaxContractGasLimit {
+		if estimatedGas > gasLimitForAggregator {
 			c.logger.Warn().
 				Stringer("in_hash", tx.InHash).
 				Uint64("estimated_gas", estimatedGas).
-				Uint64("aggregator_gas_limit", evm.MaxContractGasLimit).
-				Msg("aggregator gas limit exceeded, aborting to let thornode reschedule")
+				Uint64("aggregator_gas_limit", gasLimitForAggregator).
+				Msg("aggregator gas limit exceeded, aborting to let mayanode reschedule")
 			return nil, nil, nil, nil
 		}
 
 		// set limit to aggregator gas limit
-		estimatedGas = evm.MaxContractGasLimit
+		estimatedGas = gasLimitForAggregator
 
-		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.AggregatorMaxGasMultiplier))
-	} else if !tx.Coins[0].Asset.IsGasAsset() {
-		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.TokenMaxGasMultiplier))
+		// aggregator swap outs currently ignore max gas, but abort if 10x over for safety
+		//
+		// TODO: Update thornode to take aggregator gas limit into consideration and set a
+		// max gas that should be respected.
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(10))
 	}
 
-	// TODO: remove version check after v112
-	if c.cfg.BlockScanner.FixedGasRate == 0 && version.GTE(semver.MustParse("1.112.0")) {
+	if c.cfg.BlockScanner.FixedGasRate == 0 {
 		// determine max gas units based on scheduled max gas (fee) and current rate
 		maxGasUnits := new(big.Int).Div(scheduledMaxFee, gasRate).Uint64()
 
-		// if estimated gas is more than the planned gas, abort and let thornode reschedule
+		// if estimated gas is more than the planned gas, abort and let mayanode reschedule
 		if estimatedGas > maxGasUnits {
 			c.logger.Warn().
 				Stringer("in_hash", tx.InHash).
@@ -651,7 +658,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 				Uint64("estimated_gas", estimatedGas).
 				Str("estimated_fee", estimatedFee.String()).
 				Str("scheduled_max_fee", scheduledMaxFee.String()).
-				Msg("max gas exceeded, aborting to let mayanode reschedule")
+				Msg("max gas exceeded, aborting to let thornode reschedule")
 			return nil, nil, nil, nil
 		}
 

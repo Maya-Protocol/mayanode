@@ -44,7 +44,6 @@ type SolvencyReporter func(int64) error
 
 const (
 	BlockCacheSize  = 6000
-	MaxContractGas  = 80000
 	ethToken        = "0x0000000000000000000000000000000000000000"
 	symbolMethod    = "symbol"
 	decimalMethod   = "decimals"
@@ -117,7 +116,7 @@ func NewETHScanner(cfg config.BifrostBlockScannerConfiguration,
 	if err != nil {
 		return nil, err
 	}
-	vaultABI, erc20ABI, err := getContractABI()
+	vaultABI, erc20ABI, err := evm.GetContractABI(routerContractABI, erc20ContractABI)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create contract abi: %w", err)
 	}

@@ -474,7 +474,7 @@
                 "asset_amt": "62942468"
             },
             {
-                "cacao_amt": "72751661"
+                "cacao_amt": "72936673"
             },
             {
                 "transaction_count": "1"
@@ -498,10 +498,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "15095766536"
+                "emit_asset": "15095750570"
             },
             {
-                "emit_cacao": "17507270531"
+                "emit_cacao": "17507289032"
             },
             {
                 "imp_loss_protection": "0"
@@ -567,7 +567,7 @@
                 "asset_amt": "62942468"
             },
             {
-                "cacao_amt": "72812133"
+                "cacao_amt": "72997452"
             },
             {
                 "transaction_count": "1"
@@ -603,10 +603,10 @@
                 "asymmetry": "0.000000000000000000"
             },
             {
-                "emit_asset": "135799126012"
+                "emit_asset": "135798822658"
             },
             {
-                "emit_cacao": "157638200522"
+                "emit_cacao": "157638552352"
             },
             {
                 "imp_loss_protection": "0"
@@ -654,7 +654,7 @@
                 "asset": "XRD.XRD"
             },
             {
-                "asset_amt": "62782928"
+                "asset_amt": "62942643"
             },
             {
                 "cacao_amt": "0"
@@ -994,6 +994,54 @@
             },
             {
                 "pool_deduct": "1999656422"
+            }
+        ],
+        "height": null
+    },
+    {
+        "type": "swap",
+        "attributes": [
+            {
+                "pool": "BTC.BTC"
+            },
+            {
+                "swap_target": "0"
+            },
+            {
+                "swap_slip": "196"
+            },
+            {
+                "liquidity_fee": "8456747669"
+            },
+            {
+                "liquidity_fee_in_cacao": "8456747669"
+            },
+            {
+                "emit_asset": "422837383451 MAYA.CACAO"
+            },
+            {
+                "streaming_swap_quantity": "1"
+            },
+            {
+                "streaming_swap_count": "1"
+            },
+            {
+                "id": "TODO"
+            },
+            {
+                "chain": "MAYA"
+            },
+            {
+                "from": "PROVIDER-1"
+            },
+            {
+                "to": "VAULT"
+            },
+            {
+                "coin": "10000000 BTC/BTC"
+            },
+            {
+                "memo": "SWAP:BTC.BTC:PROVIDER-1"
             }
         ],
         "height": null

@@ -656,6 +656,11 @@ type BifrostChainConfiguration struct {
 	// dynamic fee EVM transactions.
 	MaxGasTipPercentage int `mapstructure:"max_gas_tip_percentage"`
 
+	// FixedOutboundGasRate will force signed transactions to use the specific rate in the
+	// outbound instead of adjusting based on current chain gas price. This is currently
+	// only used in mocknet to for smoke tests.
+	FixedOutboundGasRate bool `mapstructure:"fixed_outbound_gas_rate"`
+
 	// TokenMaxGasMultiplier is a multiplier applied to max gas for outbounds which are
 	// not the gas asset. This compensates for variance in gas units when contracts for
 	// pool assets use more than the configured MaxGasLimit gas units in transferOut.

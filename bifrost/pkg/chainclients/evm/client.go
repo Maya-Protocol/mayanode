@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	ecommon "github.com/ethereum/go-ethereum/common"
@@ -34,6 +33,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/x/mayachain/aggregators"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 )
@@ -41,10 +41,6 @@ import (
 ////////////////////////////////////////////////////////////////////////////////////////
 // EVMClient
 ////////////////////////////////////////////////////////////////////////////////////////
-
-const (
-	MaxContractGas = 4_000_000
-)
 
 // EVMClient is a generic client for interacting with EVM chains.
 type EVMClient struct {
@@ -602,68 +598,53 @@ func (c *EVMClient) buildOutboundTx(txOutItem stypes.TxOutItem, memo mem.Memo, n
 
 	if txOutItem.Aggregator != "" {
 		var gasLimitForAggregator uint64
-		// if the estimate gas is over the max, abort and let thornode reschedule for now
-		if estimatedGas > MaxContractGas {
+		gasLimitForAggregator, err = aggregators.FetchDexAggregatorGasLimit(
+			common.LatestVersion, c.cfg.ChainID, txOutItem.Aggregator,
+		)
+		if err != nil {
+			c.logger.Err(err).
+				Str("aggregator", txOutItem.Aggregator).
+				Msg("fail to get aggregator gas limit, aborting to let mayanode reschdule")
+			return nil, nil
+		}
+
+		// if the estimate gas is over the max, abort and let mayanode reschedule for now
+		if estimatedGas > gasLimitForAggregator {
 			c.logger.Warn().
 				Stringer("in_hash", txOutItem.InHash).
 				Stringer("rate", gasRate).
 				Uint64("estimated_gas", estimatedGas).
 				Uint64("aggregator_gas_limit", gasLimitForAggregator).
-				Msg("swap out gas limit exceeded, aborting to let thornode reschedule")
+				Msg("swap out gas limit exceeded, aborting to let mayanode reschedule")
 			return nil, nil
 		}
 
 		// set limit to aggregator gas limit
-		estimatedGas = MaxContractGas
+		estimatedGas = gasLimitForAggregator
 
 		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.AggregatorMaxGasMultiplier))
 	} else if !txOutItem.Coins[0].Asset.IsGasAsset() {
 		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.TokenMaxGasMultiplier))
 	}
 
-	version, err := c.bridge.GetMayachainVersion()
-	if err != nil {
-		return nil, fmt.Errorf("fail to get mayachain version: %w", err)
+	// determine max gas units based on scheduled max gas (fee) and current rate
+	maxGasUnits := new(big.Int).Div(scheduledMaxFee, gasRate).Uint64()
+
+	// if estimated gas is more than the planned gas, abort and let thornode reschedule
+	if estimatedGas > maxGasUnits {
+		c.logger.Warn().
+			Stringer("in_hash", txOutItem.InHash).
+			Stringer("rate", gasRate).
+			Uint64("estimated_gas_units", estimatedGas).
+			Uint64("max_gas_units", maxGasUnits).
+			Str("scheduled_max_fee", scheduledMaxFee.String()).
+			Msg("max gas exceeded, aborting to let mayanode reschedule")
+		return nil, nil
 	}
 
-	// TODO: remove version check after v112
-	if version.GTE(semver.MustParse("1.112.0")) {
-		// determine max gas units based on scheduled max gas (fee) and current rate
-		maxGasUnits := new(big.Int).Div(scheduledMaxFee, gasRate).Uint64()
-
-		// if estimated gas is more than the planned gas, abort and let thornode reschedule
-		if estimatedGas > maxGasUnits {
-			c.logger.Warn().
-				Stringer("in_hash", txOutItem.InHash).
-				Stringer("rate", gasRate).
-				Uint64("estimated_gas_units", estimatedGas).
-				Uint64("max_gas_units", maxGasUnits).
-				Str("scheduled_max_fee", scheduledMaxFee.String()).
-				Msg("max gas exceeded, aborting to let mayanode reschedule")
-			return nil, nil
-		}
-
-		createdTx = etypes.NewTransaction(
-			nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, maxGasUnits, gasRate, txData,
-		)
-	} else {
-		// if over max scheduled gas, abort and let mayanode reschedule
-		estimatedFee := big.NewInt(int64(estimatedGas) * gasRate.Int64())
-		if scheduledMaxFee.Cmp(estimatedFee) < 0 {
-			c.logger.Warn().
-				Stringer("in_hash", txOutItem.InHash).
-				Stringer("rate", gasRate).
-				Uint64("estimated_gas", estimatedGas).
-				Str("estimated_fee", estimatedFee.String()).
-				Str("scheduled_max_fee", scheduledMaxFee.String()).
-				Msg("max gas exceeded, aborting to let mayanode reschedule")
-			return nil, nil
-		}
-
-		createdTx = etypes.NewTransaction(
-			nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, estimatedGas, gasRate, txData,
-		)
-	}
+	createdTx = etypes.NewTransaction(
+		nonce, ecommon.HexToAddress(contractAddr.String()), evmValue, maxGasUnits, gasRate, txData,
+	)
 
 	return createdTx, nil
 }
@@ -750,7 +731,7 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 		return nil, nil, nil, err
 	}
 
-	// if transaction is nil, abort to allow thornode reschedule
+	// if transaction is nil, abort to allow mayanode reschedule
 	if outboundTx == nil {
 		return nil, nil, nil, nil
 	}
