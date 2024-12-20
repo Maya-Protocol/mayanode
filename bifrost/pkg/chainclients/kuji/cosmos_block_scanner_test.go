@@ -15,14 +15,16 @@ import (
 	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
 	"github.com/rs/zerolog/log"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji/wasm"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 
-	"gitlab.com/mayachain/mayanode/cmd"
 	. "gopkg.in/check.v1"
+
+	"gitlab.com/mayachain/mayanode/cmd"
 )
 
 // -------------------------------------------------------------------------------------

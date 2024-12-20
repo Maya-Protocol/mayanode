@@ -4,9 +4,10 @@ import (
 	"bytes"
 
 	ctypes "github.com/cosmos/cosmos-sdk/types"
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-	. "gopkg.in/check.v1"
 )
 
 type UtilTestSuite struct{}
@@ -18,7 +19,7 @@ func (s *UtilTestSuite) SetUpSuite(c *C) {}
 func (s *UtilTestSuite) TestFromCosmosToThorchain(c *C) {
 	// 5 RUNE, 8 decimals
 	cosmosCoin := cosmos.NewCoin("rune", ctypes.NewInt(500000000))
-	thorchainCoin, err := fromCosmosToThorchain(cosmosCoin)
+	thorchainCoin, err := fromThorchainToMayachain(cosmosCoin)
 	c.Assert(err, IsNil)
 
 	// 5 RUNE, 8 decimals
@@ -39,7 +40,7 @@ func (s *UtilTestSuite) TestFromThorchainToCosmos(c *C) {
 		Amount:   cosmos.NewUint(600000000),
 		Decimals: 8,
 	}
-	cosmosCoin, err := fromThorchainToCosmos(thorchainCoin)
+	cosmosCoin, err := fromMayachainToThorchain(thorchainCoin)
 	c.Assert(err, IsNil)
 
 	// 6 rune, 8 decimals

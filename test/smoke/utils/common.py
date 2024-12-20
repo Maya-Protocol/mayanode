@@ -288,12 +288,6 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("LUNA")
 
-    def is_gaia(self):
-        """
-        Is this asset gaia chain?
-        """
-        return self.get_chain() == "GAIA"
-
     def is_maya(self):
         """
         Is this asset mayachain chain?
@@ -471,16 +465,15 @@ class Coin(Jsonable):
             "amount": self.amount,
         }
 
-    def to_cosmos_gaia(self):
-        amount = int(self.amount / 100)
-        return f"{amount}u{self.asset.get_symbol().lower()}"
-
     def to_cosmos_kuji(self):
         amount = int(self.amount / 100)
         if self.asset.get_symbol() == "USK":
             return f"{amount}factory/kujira1qk00h5atutpsv900x202pxx42npjr9thg58dnqpa72f2p7m2luase444a7/uusk"
         else:
             return f"{amount}u{self.asset.get_symbol().lower()}"
+        
+    def to_cosmos_thor(self):
+        return f"{self.amount}{self.asset.get_symbol().lower()}"
 
     def to_cosmos_str(self):
         return f"{self.amount}u{self.asset.get_symbol().lower()}"

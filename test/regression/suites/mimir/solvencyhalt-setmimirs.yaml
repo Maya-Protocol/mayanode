@@ -42,9 +42,7 @@ genesis:
             - BNB
             - ETH
             - DASH
-            - TERRA
             - ARB
-            - GAIA
           coins:
             - amount: "70000000"
               asset: BTC.BTC
@@ -62,9 +60,7 @@ genesis:
             - BNB
             - ETH
             - DASH
-            - TERRA
             - ARB
-            - GAIA
           coins:
             - amount: "30000000"
               asset: BTC.BTC

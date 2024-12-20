@@ -28,7 +28,6 @@ BITCOIN_ENDPOINT="${BTC_HOST:-bitcoin-daemon:${BITCOIN_DAEMON_SERVICE_PORT_RPC:-
 DASH_ENDPOINT="${DASH_HOST:-dash-daemon:${DASH_DAEMON_SERVICE_PORT_RPC:-9998}}"
 ETHEREUM_ENDPOINT="${ETH_HOST:-http://ethereum-daemon:${ETHEREUM_DAEMON_SERVICE_PORT_RPC:-8545}}"
 ETHEREUM_BEACON_ENDPOINT=$(echo "$ETHEREUM_ENDPOINT" | sed 's/:[0-9]*$/:3500/g')
-GAIA_ENDPOINT="${GAIA_HOST:-http://gaia-daemon:26657}"
 KUJI_ENDPOINT="${KUJI_HOST:-http://kuji-daemon:26657}"
 AVALANCHE_ENDPOINT="${AVAX_HOST:-http://avalanche-daemon:9650/ext/bc/C/rpc}"
 ARBITRUM_ENDPOINT="${ARB_HOST:-http://arbitrum-daemon:${ARBITRUM_DAEMON_SERVICE_PORT_RPC:-8547}}"
@@ -102,11 +101,6 @@ if [ "$VALIDATOR" = "true" ]; then
     DASH_PROGRESS=$(echo "$DASH_RESULT" | jq -r ".result.verificationprogress")
     DASH_PROGRESS=$(calc_progress "$DASH_SYNC_HEIGHT" "$DASH_HEIGHT" "$DASH_PROGRESS")
   fi
-
-  # calculate Gaia chain sync progress
-  GAIA_HEIGHT=$(curl -sL --fail -m 10 https://gaia.ninerealms.com/status | jq -r ".result.sync_info.latest_block_height")
-  GAIA_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$GAIA_ENDPOINT/status" | jq -r ".result.sync_info.latest_block_height")
-  GAIA_PROGRESS=$(calc_progress "$GAIA_SYNC_HEIGHT" "$GAIA_HEIGHT")
 
   # calculate Kuji chain sync progress
   if [ -z "$KUJI_DISABLED" ]; then
@@ -219,8 +213,6 @@ ETH_HEIGHT=${ETH_HEIGHT:=0}
 ETH_SYNC_HEIGHT=${ETH_SYNC_HEIGHT:=0}
 DASH_HEIGHT=${DASH_HEIGHT:=0}
 DASH_SYNC_HEIGHT=${DASH_SYNC_HEIGHT:=0}
-GAIA_HEIGHT=${GAIA_HEIGHT:=0}
-GAIA_SYNC_HEIGHT=${GAIA_SYNC_HEIGHT:=0}
 KUJI_HEIGHT=${KUJI_HEIGHT:=0}
 KUJI_SYNC_HEIGHT=${KUJI_SYNC_HEIGHT:=0}
 ARB_HEIGHT=${ARB_HEIGHT:=0}
@@ -240,9 +232,6 @@ if [ "$VALIDATOR" = "true" ] && [ -z "$BNB_DISABLED" ]; then
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$DASH_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" DASH "$DASH_PROGRESS" "$(format_int $((DASH_SYNC_HEIGHT - DASH_HEIGHT)))" "$(format_int "$DASH_HEIGHT")"
-fi
-if [ "$VALIDATOR" = "true" ] && [ -z "$GAIA_DISABLED" ]; then
-  printf "%-10s %-10s %-14s %-10s\n" GAIA "$GAIA_PROGRESS" "$(format_int $((GAIA_SYNC_HEIGHT - GAIA_HEIGHT)))" "$(format_int "$GAIA_HEIGHT")"
 fi
 if [ "$VALIDATOR" = "true" ] && [ -z "$KUJI_DISABLED" ]; then
   printf "%-10s %-10s %-14s %-10s\n" KUJI "$KUJI_PROGRESS" "$(format_int $((KUJI_SYNC_HEIGHT - KUJI_HEIGHT)))" "$(format_int "$KUJI_HEIGHT")"

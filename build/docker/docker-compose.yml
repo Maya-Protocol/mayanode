@@ -73,7 +73,6 @@ services:
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
       AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
-      GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
     entrypoint: /bin/bash
     command:
@@ -143,19 +142,14 @@ services:
       CHAIN_RPC: mayanode:26657
       MAYANODE_SERVICE_PORT_RPC: 26657
       AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
-      AVAX_DISABLED: false
+      AVAX_DISABLED: true
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
-      BNB_DISABLED: false
+      BNB_DISABLED: true
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DASH_HOST: ${DASH_HOST:-dash1:19898}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
-      ARB_DISABLED: false
       XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
-      GAIA_HOST: ${GAIA_HOST:-http://gaia:26657}
-      GAIA_GRPC_HOST: ${GAIA_GRPC_HOST:-gaia:9090}
-      GAIA_GRPC_TLS: false
-      GAIA_DISABLED: false
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
       KUJI_GRPC_HOST: ${KUJI_GRPC_HOST:-kuji:9090}
       KUJI_GRPC_TLS: false
@@ -394,23 +388,6 @@ services:
     ports:
       - 26660:26660
 
-  # ------------------------------ gaia ------------------------------
-
-  gaia:
-    profiles:
-      - mocknet
-      - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:gaia-daemon-13.0.0
-    volumes:
-      - "./mocknet:/mocknet"
-    environment:
-      BLOCK_TIME: ${BLOCK_TIME:-1s}
-    ports:
-      - "23357:26657"
-      - "9091:9090"
-      - "21317:1317"
-    command: /mocknet/init-gaia.sh
-
   # ------------------------------ kuji ------------------------------
 
   kuji:
@@ -431,7 +408,7 @@ services:
   # ------------------------------ thorchain ------------------------------
 
   thorchain:
-    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.126.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-mocknet-3.1.0
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:

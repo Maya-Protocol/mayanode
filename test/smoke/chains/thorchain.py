@@ -1,4 +1,5 @@
 import os
+import base64
 import logging
 import asyncio
 import threading
@@ -13,6 +14,7 @@ from terra_sdk.core.fee import Fee
 from terra_sdk.core.bech32 import get_bech
 from terra_sdk.key.mnemonic import MnemonicKey as TerraMnemonicKey
 from utils.msgs import MsgSend
+from terra_sdk.core.bank import MsgSend as MsgSendBank
 
 from terra_sdk.client.lcd.api.tx import CreateTxOptions, SignerOptions
 
@@ -62,8 +64,9 @@ def privkey_to_address(privkey):
 
 def get_thorchain_fee():
     thor_url = "http://localhost:1318/thorchain/network"
+    timeout_seconds = 10
     default_gas = 2000000
-    response = requests.get(thor_url)
+    response = requests.get(thor_url, timeout=timeout_seconds)
 
     if response.status_code == 200:
         response_json = response.json()
@@ -144,33 +147,11 @@ class MockThorchain(HttpClient):
         Init wallet instances
         """
         self.wallets = {}
+        self.sequences = {}
         for alias in self.mnemonic:
             mk = MnemonicKey(mnemonic=self.mnemonic[alias], coin_type=118)
             self.wallets[alias] = self.lcd_client.wallet(mk)
-
-    def broadcast_fee_txs(self):
-        """
-        Generate 100 txs to build cache for bifrost to estimate fees
-        """
-        sequence = self.wallets["CONTRIB"].sequence() - 1
-        for x in range(100):
-            sequence += 1
-            coins = Coins([Coin("THOR.RUNE", 10000)])
-            tx = self.wallets["CONTRIB"].create_and_sign_tx(
-                CreateTxOptions(
-                    msgs=[
-                        MsgSend(
-                            get_alias_address(Thorchain.chain, "CONTRIB"),
-                            get_alias_address(Thorchain.chain, "MASTER"),
-                            coins,  # send 0.01 rune
-                        )
-                    ],
-                    sequence=sequence,
-                    memo="fee generation",
-                    fee=Fee(200000, "0rune"),  # fee 0.02 rune
-                )
-            )
-            self.lcd_client.tx.broadcast_sync(tx)
+            self.sequences[alias] = 0
 
     def scan_blocks(self):
         loop = asyncio.new_event_loop()
@@ -253,12 +234,14 @@ class MockThorchain(HttpClient):
 
     def transfer(self, txn):
         """
-        Make a transaction/transfer on local Gaia
+        Make a transaction/transfer on local Thor
         """
         if not isinstance(txn.coins, list):
             txn.coins = [txn.coins]
 
         wallet = self.wallets[txn.from_address]
+        from_alias = txn.from_address
+        sequence = self.sequences[from_alias]
 
         if txn.to_address in get_aliases():
             txn.to_address = get_alias_address(txn.chain, txn.to_address)
@@ -281,20 +264,43 @@ class MockThorchain(HttpClient):
 
         # create transaction
         coins = Coins(txn.coins)
-        tx = wallet.create_and_sign_tx(
-            CreateTxOptions(
-                msgs=[
-                    MsgSend(
-                        txn.from_address, txn.to_address, coins
-                    )
-                ],
-                memo=txn.memo,
-                fee=Fee(2000000, "0rune"),
+        if txn.memo == "SEED":
+            tx = wallet.create_and_sign_tx(
+                CreateTxOptions(
+                    msgs=[
+                        MsgSendBank(
+                            txn.from_address, txn.to_address, txn.coins[0].to_cosmos_thor()
+                        )
+                    ],
+                    memo=txn.memo,
+                    fee=Fee(2000000, "20000rune"),
+                    sequence=sequence,
+                )
             )
-        )
-        # create new msg send
-        result = self.lcd_client.tx.broadcast(tx)
-        txn.id = result.txhash
+        else:
+            tx = wallet.create_and_sign_tx(
+                CreateTxOptions(
+                    msgs=[
+                        MsgSend(
+                            txn.from_address, txn.to_address, coins
+                        )
+                    ],
+                    memo=txn.memo,
+                    fee=Fee(2000000, "0rune"),
+                    sequence=sequence,
+                )
+            )
+        # THOR has cosmos-sdk 0.47.0+ version which deprecated broadcast block mode
+        # so we need to use braodcast sync mode and keep track of sequence numbers
+        data = {
+            "tx_bytes": base64.b64encode(tx.to_proto().SerializeToString()).decode(),
+            "mode": "BROADCAST_MODE_SYNC"
+          }
+        # We need to replace the terra_sdk broadcast_sync method with our own
+        # because the response is different
+        result = self.post("/cosmos/tx/v1beta1/txs", data)
+        self.sequences[from_alias] = sequence + 1
+        txn.id = result['tx_response']['txhash']
         txn.gas = [Coin("THOR.RUNE", self.default_gas)]
 
 

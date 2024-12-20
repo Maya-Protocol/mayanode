@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cometbft/cometbft/crypto"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
@@ -28,7 +29,6 @@ import (
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"github.com/tendermint/tendermint/crypto"
 	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
@@ -196,7 +196,6 @@ func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue 
 func (c *CosmosClient) Stop() {
 	c.tssKeyManager.Stop()
 	c.blockScanner.Stop()
-	c.cosmosScanner.grpc.Close()
 	close(c.stopchan)
 	c.wg.Wait()
 }
@@ -265,7 +264,7 @@ func (c *CosmosClient) GetAccountByAddress(address string, _ *big.Int) (common.A
 	nativeCoins := make([]common.Coin, 0)
 	for _, balance := range balances.Balances {
 		var coin common.Coin
-		coin, err = fromCosmosToThorchain(balance)
+		coin, err = fromThorchainToMayachain(balance)
 		if err != nil {
 			c.logger.Err(err).Interface("balances", balances.Balances).Msg("wasn't able to convert coins that passed whitelist")
 			continue
@@ -316,7 +315,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		}
 		// convert to cosmos coin
 		var cosmosCoin ctypes.Coin
-		cosmosCoin, err = fromThorchainToCosmos(coin)
+		cosmosCoin, err = fromMayachainToThorchain(coin)
 		if err != nil {
 			c.logger.Warn().Err(err).Interface("tx", tx).Msg("unable to convert coin fromThorchainToCosmos")
 			continue
@@ -445,7 +444,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		gasCoins[0].Amount = cosmos.ZeroUint()
 	}
 
-	cCoin, err := fromThorchainToCosmos(gasCoins[0])
+	cCoin, err := fromMayachainToThorchain(gasCoins[0])
 	if err != nil {
 		err = errors.New("gas coin is not defined in cosmos_assets.go, unable to pay fee")
 		c.logger.Err(err).Msg(err.Error())

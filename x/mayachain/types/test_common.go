@@ -169,14 +169,6 @@ func GetRandomETHAddress() common.Address {
 	return addr
 }
 
-// GetRandomGAIAAddress will just create a random terra address used for test purpose
-func GetRandomGAIAAddress() common.Address {
-	name := common.RandHexString(10)
-	str, _ := common.ConvertAndEncode("cosmos", crypto.AddressHash([]byte(name)))
-	gaia, _ := common.NewAddress(str, GetCurrentVersion())
-	return gaia
-}
-
 // GetRandomKUJIAddress will just create a random terra address used for test purpose
 func GetRandomKUJIAddress() common.Address {
 	name := common.RandHexString(10)

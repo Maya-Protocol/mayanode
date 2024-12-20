@@ -645,12 +645,6 @@ func (s *HandlerSwapSuite) TestProcessPreferredAssetSwap(c *C) {
 	err := handler.processPreferredAssetSwap(ctx, *msg)
 	c.Assert(err, NotNil)
 
-	// coins not native rune, should error
-	tx.Coins = common.NewCoins(common.NewCoin(common.ATOMAsset, cosmos.NewUint(100)))
-	msg = NewMsgSwap(tx, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, baseAccAddr)
-	err = handler.processPreferredAssetSwap(ctx, *msg)
-	c.Assert(err, NotNil)
-
 	// no affiliate collector found for the signer
 	tx.Coins = common.NewCoins(common.NewCoin(common.BaseNative, cosmos.NewUint(100)))
 	msg = NewMsgSwap(tx, common.BaseAsset(), GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, baseAccAddr)

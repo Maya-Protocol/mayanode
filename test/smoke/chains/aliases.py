@@ -1,13 +1,4 @@
 
-aliases_gaia = {
-    "MASTER": "cosmos1cyyzpxplxdzkeea7kwsydadg87357qnalx9dqz",
-    "CONTRIB": "cosmos1phaxpevm5wecex2jyaqty2a4v02qj7qmhq3xz0",
-    "USER-1": "cosmos1z63f3mzwv3g75az80xwmhrawdqcjpaek5l7xc0",
-    "PROVIDER-1": "cosmos1wz78qmrkplrdhy37tw0tnvn0tkm5pqd6qafpcy",
-    "PROVIDER-2": "",
-    "VAULT": "",
-}
-
 aliases_kuji = {
     "MASTER": "kujira1y4lj8cg47kfm70nht5f8ajyvr4dftfc6lmvga7",
     "CONTRIB": "kujira1qr79m0r8hzj0t88c3c6k99prxv0fe34ulfzyzk",
@@ -105,8 +96,6 @@ def get_address_prefix(chain):
         return "tbnb"
     if chain == "BTC":
         return "tbc"
-    if chain == "GAIA":
-        return "gaia"
     if chain == "KUJI":
         return "kujira"
     if chain == "MAYA":
@@ -131,8 +120,6 @@ def get_alias_address(chain, alias):
         return aliases_eth[alias]
     if chain == "ARB":
         return aliases_arb[alias]
-    if chain == "GAIA":
-        return aliases_gaia[alias]
     if chain == "KUJI":
         return aliases_kuji[alias]
     if chain == "MAYA":
@@ -155,8 +142,6 @@ def get_alias(chain, addr):
         aliases = aliases_eth
     if chain == "ARB":
         aliases = aliases_arb
-    if chain == "GAIA":
-        aliases = aliases_gaia
     if chain == "KUJI":
         aliases = aliases_kuji
     if chain == "MAYA":

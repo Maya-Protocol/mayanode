@@ -13,29 +13,27 @@ import (
 	"strings"
 	"time"
 
+	rpcclient "github.com/cometbft/cometbft/rpc/client/http"
 	"github.com/cosmos/cosmos-sdk/client"
-	"github.com/cosmos/cosmos-sdk/client/grpc/tmservice"
 	"github.com/cosmos/cosmos-sdk/codec"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
 	"github.com/hashicorp/go-retryablehttp"
-	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
 
+	"github.com/cometbft/cometbft/crypto/tmhash"
+	cmttypes "github.com/cometbft/cometbft/types"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
-	btypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"github.com/tendermint/tendermint/crypto/tmhash"
-	tmtypes "github.com/tendermint/tendermint/proto/tendermint/types"
-	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 
-	"google.golang.org/grpc"
+	mayachaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
-	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji/wasm"
 	"gitlab.com/mayachain/mayanode/config"
 )
 
@@ -55,7 +53,9 @@ const (
 )
 
 var (
-	_                     ctypes.Msg = &tcTypes.MsgSend{}
+	_                     ctypes.Msg = &mayachaintypes.MsgSend{}
+	_                     ctypes.Msg = &banktypes.MsgSend{}
+	_                     ctypes.Msg = &wasm.MsgExecuteContract{}
 	ErrInvalidScanStorage            = errors.New("scan storage is empty or nil")
 	ErrInvalidMetrics                = errors.New("metrics is empty or nil")
 	ErrEmptyTx                       = errors.New("empty tx")
@@ -68,10 +68,8 @@ type CosmosBlockScanner struct {
 	db               blockscanner.ScannerStorage
 	cdc              *codec.ProtoCodec
 	txConfig         client.TxConfig
-	txService        *rpcclient.HTTP
-	tmService        tmservice.ServiceClient
+	rpc              CometBFTRPC
 	lastFee          ctypes.Uint
-	grpc             *grpc.ClientConn
 	httpClient       *retryablehttp.Client
 	bridge           mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
@@ -100,28 +98,22 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	registry := bridge.GetContext().InterfaceRegistry
 
 	// Thorchain's MsgSend can be decoded as a ctypes.Msg,
-	// Necessary when using the TxDecoder to decode the transaction bytes from Tendermint.
-	btypes.RegisterInterfaces(registry)
-	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
+	// Necessary when using the TxDecoder to decode the transaction bytes from CometBFT
+	banktypes.RegisterInterfaces(registry)
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &mayachaintypes.MsgSend{})
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &banktypes.MsgSend{})
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &wasm.MsgExecuteContract{})
 
 	cdc := codec.NewProtoCodec(registry)
 
-	grpcConn, err := getGRPCConn(cfg.CosmosGRPCHost, cfg.CosmosGRPCTLS)
-	if err != nil {
-		logger.Fatal().Err(err).Msg("fail to create grpc connection")
-	}
-
 	// Registry for encoding txs
-	marshaler := codec.NewProtoCodec(registry)
-	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
-	tmService := tmservice.NewServiceClient(grpcConn)
+	txConfig := tx.NewTxConfig(cdc, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 	rpcClient, err := rpcclient.New(cfg.RPCHost, "/websocket")
 	if err != nil {
 		logger.Fatal().Err(err).Msg("fail to create tendemrint rpcclient")
 	}
 
 	httpClient := retryablehttp.NewClient()
-	httpClient.Logger = nil
 
 	return &CosmosBlockScanner{
 		cfg:              cfg,
@@ -129,10 +121,8 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 		db:               scanStorage,
 		cdc:              cdc,
 		txConfig:         txConfig,
-		txService:        rpcClient,
-		tmService:        tmService,
+		rpc:              rpcClient,
 		lastFee:          ctypes.NewUint(0),
-		grpc:             grpcConn,
 		bridge:           bridge,
 		httpClient:       httpClient,
 		solvencyReporter: solvencyReporter,
@@ -145,14 +135,13 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 func (c *CosmosBlockScanner) GetHeight() (int64, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
-	resultHeight, err := c.tmService.GetLatestBlock(
-		ctx,
-		&tmservice.GetLatestBlockRequest{})
+
+	resultBlock, err := c.rpc.Block(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
 
-	return resultHeight.Block.Header.Height - 1, nil
+	return resultBlock.Block.Header.Height - 1, nil
 }
 
 // FetchMemPool returns nothing since we are only concerned about finalized transactions in Cosmos
@@ -160,16 +149,14 @@ func (c *CosmosBlockScanner) FetchMemPool(height int64) (types.TxIn, error) {
 	return types.TxIn{}, nil
 }
 
-// GetBlock returns a Tendermint block as a reference to a ResultBlock for a
+// GetBlock returns a CometBFT block as a reference to a ResultBlock for a
 // given height. As noted above, this is not necessarily the final state of transactions
 // and must be checked again for success by getting the BlockResults in FetchTxs
-func (c *CosmosBlockScanner) GetBlock(height int64) (*tmtypes.Block, error) {
+func (c *CosmosBlockScanner) GetBlock(height int64) (*cmttypes.Block, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
 
-	resultBlock, err := c.tmService.GetBlockByHeight(
-		ctx,
-		&tmservice.GetBlockByHeightRequest{Height: height})
+	resultBlock, err := c.rpc.Block(ctx, &height)
 	if err != nil {
 		c.logger.Error().Int64("height", height).Msgf("failed to get block: %v", err)
 		return nil, fmt.Errorf("failed to get block: %w", err)
@@ -266,7 +253,7 @@ func (c *CosmosBlockScanner) updateFee(height int64) error {
 	return nil
 }
 
-func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.TxInItem, error) {
+func (c *CosmosBlockScanner) processTxs(height int64, rawTxs []cmttypes.Tx) ([]types.TxInItem, error) {
 	// Proto types for Cosmos chains that we are transacting with may not be included in this repo.
 	// Therefore, it is necessary to include them in the "proto" directory and register them in
 	// the cdc (codec) that is passed below. Registry occurs in the NewCosmosBlockScanner function.
@@ -275,7 +262,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 	// Fetch the block results so that we can ensure the transaction was successful before processing a TxInItem
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 	defer cancel()
-	blockResults, err := c.txService.BlockResults(ctx, &height)
+	blockResults, err := c.rpc.BlockResults(ctx, &height)
 	if err != nil {
 		return []types.TxInItem{}, fmt.Errorf("unable to get BlockResults: %w", err)
 	}
@@ -291,7 +278,7 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 				// Though the transaction may contain valid MsgSend, we only support transactions
 				// containing MsgSend.
 				// Check for these in the error before discarding the transaction.
-				if strings.Contains(err.Error(), "MsgSend") {
+				if strings.Contains(err.Error(), "MsgSend") { // || strings.Contains(err.Error(), "MsgExecuteContract") {
 					// double check to make sure MsgSend isn't mentioned
 					c.logger.Error().Str("tx", string(rawTx)).Err(err).Msg("unable to decode msg")
 				}
@@ -305,78 +292,47 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs [][]byte) ([]types.
 		memo := mem.GetMemo()
 
 		for _, msg := range tx.GetMsgs() {
-			if msg, isMsgSend := msg.(*tcTypes.MsgSend); isMsgSend {
-				// Transaction contains a relevant MsgSend, check if the transaction was successful...
-				if blockResults.TxsResults[i].Code != 0 {
-					c.logger.Warn().Str("txhash", hash).Int64("height", height).Msg("inbound tx has non-zero response code, ignoring...")
-					continue
-				}
-
-				// Convert cosmos coins to thorchain coins (taking into account asset decimal precision)
-				coins := common.Coins{}
-				for _, coin := range msg.Amount {
-					cCoin, err := fromCosmosToThorchain(coin)
-					if err != nil {
-						c.logger.Debug().Err(err).Interface("coins", c).Msg("unable to convert coin, not whitelisted. skipping...")
-						continue
-					}
-					coins = append(coins, cCoin)
-				}
-
-				// Ignore the tx when no coins exist
-				if coins.IsEmpty() {
-					continue
-				}
-
-				// Convert cosmos gas to thorchain coins (taking into account gas asset decimal precision)
-				gasFees := common.Gas{}
-				for _, fee := range fees {
-					cCoin, err := fromCosmosToThorchain(fee)
-					if err != nil {
-						c.logger.Debug().Err(err).Interface("fees", fees).Msg("unable to convert coin, not whitelisted. skipping...")
-						continue
-					}
-					gasFees = append(gasFees, cCoin)
-				}
-
-				if gasFees.IsEmpty() {
-					gasFees = append(gasFees, common.NewCoin(c.cfg.ChainID.GetGasAsset(), c.lastFee))
-				}
-
-				// Change AccAddress to strings
-				// Can't use AccAddress.String() because uses cosmos config with Maya prefixes
-				fromAddr, err := accAddressToString(msg.FromAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
-				if err != nil {
-					c.logger.Error().Err(err).Msg("unable to convert from address")
-					continue
-				}
-
-				toAddr, err := accAddressToString(msg.ToAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
-				if err != nil {
-					c.logger.Error().Err(err).Msg("unable to convert to address")
-					continue
-				}
-
-				txIn = append(txIn, types.TxInItem{
-					Tx:          hash,
-					BlockHeight: height,
-					Memo:        memo,
-					Sender:      fromAddr,
-					To:          toAddr,
-					Coins:       coins,
-					Gas:         gasFees,
-				})
-
-				// If there are more than one TxIn item per transaction hash,
-				// thornode will fail to process any after the first.
-				// Therefore, limit to 1 MsgSend per transaction.
-				break
+			txData := NewTxData(hash, height, i, memo, fees, blockResults)
+			txin, err := c.processMessage(msg, txData)
+			if err != nil {
+				c.logger.Debug().Err(err).Msg("unable to process message")
+				continue
 			}
+			txIn = append(txIn, txin...)
 		}
 
 	}
 
 	return txIn, nil
+}
+
+// ProcessMessage processes a message with the appropriate processor
+func (c *CosmosBlockScanner) processMessage(msg ctypes.Msg, txData TxData) ([]types.TxInItem, error) {
+	// Type assert the message and processor
+	var txIns []types.TxInItem
+	var txIn types.TxInItem
+	var err error
+	switch m := msg.(type) {
+	case *banktypes.MsgSend:
+		txIn, err = processBankMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.lastFee)
+		if err != nil {
+			return nil, err
+		}
+		txIns = append(txIns, txIn)
+	case *mayachaintypes.MsgSend:
+		txIn, err = processThorchainMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.lastFee)
+		if err != nil {
+			return nil, err
+		}
+		txIns = append(txIns, txIn)
+	// case *wasm.MsgExecuteContract:
+	// 	c.logger.Info().Msg("Processing wasm message")
+	// 	txIns, err = processWasmMsgExecuteContract(m, txData)
+	default:
+		return nil, fmt.Errorf("invalid processor type for message type: %s", m.String())
+	}
+
+	return txIns, err
 }
 
 func (c *CosmosBlockScanner) FetchTxs(height, chainHeight int64) (types.TxIn, error) {

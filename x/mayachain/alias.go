@@ -181,7 +181,6 @@ var (
 	GetRandomTHORAddress           = types.GetRandomTHORAddress
 	GetRandomAZTECAddress          = types.GetRandomAZTECAddress
 	GetRandomBNBAddress            = types.GetRandomBNBAddress
-	GetRandomGAIAAddress           = types.GetRandomGAIAAddress
 	GetRandomKUJIAddress           = types.GetRandomKUJIAddress
 	GetRandomBTCAddress            = types.GetRandomBTCAddress
 	GetRandomETHAddress            = types.GetRandomETHAddress

@@ -247,9 +247,7 @@ genesis:
             - BNB
             - ETH
             - DASH
-            - TERRA
             - ARB
-            - GAIA
           coins:
             - amount: "100000000"
               asset: BTC.BTC

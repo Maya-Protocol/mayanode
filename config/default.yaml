@@ -122,6 +122,7 @@ bifrost:
     bnb:
       <<: *default-chain
       chain_id: BNB
+      disabled: true
       max_pending_nonces: 0
       block_scanner:
         <<: *default-block-scanner
@@ -223,17 +224,6 @@ bifrost:
         chain_id: DASH
         chain_api: ""
       mempool_tx_id_cache_size: 1_000_000
-      scanner_leveldb: *default-leveldb
-    gaia:
-      <<: *default-chain
-      chain_id: GAIA
-      disabled: true
-      block_scanner:
-        <<: *default-block-scanner
-        chain_id: GAIA
-        gas_price_resolution: 100_000 # uatom
-        chain_api: ""
-      mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
     kuji:
       <<: *default-chain

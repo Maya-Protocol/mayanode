@@ -12,7 +12,6 @@ from chains.binance import Binance
 from chains.bitcoin import Bitcoin
 from chains.dash import Dash
 from chains.ethereum import Ethereum
-from chains.gaia import Gaia
 from chains.kuji import Kuji
 from chains.radix import Radix
 from chains.thorchain import Thorchain
@@ -73,7 +72,6 @@ class TestSmoke(unittest.TestCase):
         bnb = Binance()  # init local binance chain
         btc = Bitcoin()  # init local bitcoin chain
         dash = Dash()  # init local dash chain
-        gaia = Gaia()  # init local gaia chain
         kuji = Kuji()  # init local kuji chain
         eth = Ethereum()  # init local ethereum chain
         xrd = Radix()  # init local radix chain
@@ -84,7 +82,6 @@ class TestSmoke(unittest.TestCase):
             "BNB": 37500,
             "BTC": 10000,
             "DASH": 10000,
-            "GAIA": 20000,
             "KUJI": 20000,
             "ETH": 65000,
             "THOR": 20000,
@@ -107,8 +104,6 @@ class TestSmoke(unittest.TestCase):
                 btc.transfer(txn)  # send transfer on bitcoin chain
             if txn.chain == Dash.chain:
                 dash.transfer(txn)  # send transfer on dash chain
-            if txn.chain == Gaia.chain:
-                gaia.transfer(txn)  # send transfer on gaia chain
             if txn.chain == Kuji.chain:
                 kuji.transfer(txn)  # send transfer on kuji chain
             if txn.chain == Thorchain.chain:
@@ -137,8 +132,6 @@ class TestSmoke(unittest.TestCase):
                     btc.transfer(txn)  # send outbound txns back to Bitcoin
                 if txn.chain == Dash.chain:
                     dash.transfer(txn)  # send outbound txns back to Dash
-                if txn.chain == Gaia.chain:
-                    gaia.transfer(txn)  # send outbound txns back to Gaia
                 if txn.chain == Kuji.chain:
                     kuji.transfer(txn)  # send outbound txns back to Kuji
                 if txn.chain == Thorchain.chain:
@@ -175,10 +168,6 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "DASH":
                     dash_out.append(out)
-            gaia_out = []
-            for out in outbounds:
-                if out.coins[0].asset.get_chain() == "GAIA":
-                    gaia_out.append(out)
             kuji_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "KUJI":
@@ -199,7 +188,6 @@ class TestSmoke(unittest.TestCase):
             mayachain.handle_gas(bnb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
             mayachain.handle_gas(dash_out)  # subtract gas from pool(s)
-            mayachain.handle_gas(gaia_out)  # subtract gas from pool(s)
             mayachain.handle_gas(kuji_out)  # subtract gas from pool(s)
             mayachain.handle_gas(eth_out)  # subtract gas from pool(s)
             mayachain.handle_gas(xrd_out)  # subtract gas from pool(s)

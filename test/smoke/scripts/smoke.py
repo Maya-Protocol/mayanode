@@ -9,7 +9,6 @@ from tenacity import retry, stop_after_delay, wait_fixed
 
 from utils.segwit_addr import decode_address
 from chains.binance import Binance, MockBinance
-from chains.gaia import Gaia, MockGaia
 from chains.kuji import Kuji, MockKuji
 from chains.bitcoin import Bitcoin, MockBitcoin
 from chains.dash import Dash, MockDash
@@ -38,11 +37,6 @@ def main():
         "--binance",
         default="http://localhost:26660",
         help="Mock binance server",
-    )
-    parser.add_argument(
-        "--gaia",
-        default="http://localhost:21317",
-        help="Local gaia server",
     )
     parser.add_argument(
         "--kuji",
@@ -138,7 +132,6 @@ def main():
 
     smoker = Smoker(
         args.binance,
-        args.gaia,
         args.kuji,
         args.bitcoin,
         args.dash,
@@ -170,7 +163,6 @@ class Smoker:
     def __init__(
         self,
         bnb,
-        gaia_url,
         kuji_url,
         btc,
         dash,
@@ -190,7 +182,6 @@ class Smoker:
         bootstrap_only=False,
     ):
         self.binance = Binance()
-        self.gaia = Gaia()
         self.kuji = Kuji()
         self.bitcoin = Bitcoin()
         self.dash = Dash()
@@ -249,10 +240,6 @@ class Smoker:
         # setup binance
         self.mock_binance = MockBinance(bnb)
         self.mock_binance.set_vault_address_by_pubkey(raw_pubkey)
-
-        # setup gaia
-        self.mock_gaia = MockGaia(gaia_url)
-        self.mock_gaia.set_vault_address_by_pubkey(raw_pubkey)
 
         # setup kuji
         self.mock_kuji = MockKuji(kuji_url)
@@ -468,8 +455,6 @@ class Smoker:
             return self.mock_ethereum.transfer(txn)
         if txn.chain == Arbitrum.chain:
             return self.mock_arbitrum.transfer(txn)
-        if txn.chain == Gaia.chain:
-            return self.mock_gaia.transfer(txn)
         if txn.chain == Kuji.chain:
             return self.mock_kuji.transfer(txn)
         if txn.chain == Radix.chain:
@@ -483,8 +468,6 @@ class Smoker:
         """
         if txn.chain == Binance.chain:
             return self.binance.transfer(txn)
-        if txn.chain == Gaia.chain:
-            return self.gaia.transfer(txn)
         if txn.chain == Kuji.chain:
             return self.kuji.transfer(txn)
         if txn.chain == Bitcoin.chain:
@@ -512,7 +495,6 @@ class Smoker:
         btc = self.mock_bitcoin.block_stats
         dash = self.mock_dash.block_stats
         thor = self.mock_thor.block_stats
-        gaia = self.mock_gaia.block_stats
         kuji = self.mock_kuji.block_stats
         arb = self.mock_arbitrum.block_stats
         fees = {
@@ -520,7 +502,6 @@ class Smoker:
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
             "ARB": self.mock_arbitrum.gas_price * self.mock_arbitrum.default_gas,
             "BTC": btc["tx_size"] * btc["tx_rate"],
-            "GAIA": gaia["tx_size"] * gaia["tx_rate"],
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
             "THOR": thor["tx_size"] * thor["tx_rate"],
@@ -529,7 +510,6 @@ class Smoker:
         self.mayachain_state.set_network_fees(fees)
         self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
         self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
-        self.mayachain_state.set_gaia_tx_rate(gaia["tx_rate"])
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
         self.mayachain_state.set_thor_tx_rate(thor["tx_rate"])
         self.mayachain_state.set_arb_tx_rate(arb["tx_rate"])
@@ -750,7 +730,6 @@ class Smoker:
             self.check_pools()
 
             self.check_binance()
-            self.check_cosmos(self.gaia, self.mock_gaia)
             self.check_cosmos(self.kuji, self.mock_kuji)
             self.check_thorchain(self.thor, self.mock_thor)
             self.check_chain(self.bitcoin, self.mock_bitcoin,

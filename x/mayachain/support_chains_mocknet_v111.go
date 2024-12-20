@@ -18,5 +18,4 @@ var SUPPORT_CHAINS_V111 = common.Chains{
 	// Smoke
 	// common.AVAXChain,
 	// common.BNBChain,
-	// common.GAIAChain,
 }

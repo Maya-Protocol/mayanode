@@ -20,7 +20,6 @@ from utils.common import (
 from chains.aliases import get_alias, get_alias_address, get_aliases
 from chains.bitcoin import Bitcoin
 from chains.dash import Dash
-from chains.gaia import Gaia
 from chains.kuji import Kuji
 from chains.thorchain import Thorchain
 from chains.ethereum import Ethereum
@@ -251,12 +250,6 @@ class MayachainState:
         """
         self.dash_tx_rate = tx_rate
 
-    def set_gaia_tx_rate(self, tx_rate):
-        """
-        Set median GAIA tx rate , used to calculate gas
-        """
-        self.gaia_tx_rate = tx_rate
-
     def set_kuji_tx_rate(self, tx_rate):
         """
         Set median KUJI tx rate , used to calculate gas
@@ -385,8 +378,6 @@ class MayachainState:
             return Bitcoin.coin
         if chain == "DASH":
             return Dash.coin
-        if chain == "GAIA":
-            return Gaia.coin
         if chain == "KUJI":
             return Kuji.coin
         if chain == "ETH":
@@ -418,9 +409,6 @@ class MayachainState:
             amount = int(self.thor_tx_rate) * self.thor_estimate_size
         if chain == "DASH":
             amount = int(self.dash_tx_rate * 3 / 2) * self.dash_estimate_size
-        if chain == "GAIA":
-            amount = int(self.gaia_tx_rate * 3 / 2) * self.gaia_estimate_size
-            amount = int(amount / 100) * 100  # round GAIA to 6 digits max
         if chain == "KUJI":
             amount = int(self.kuji_tx_rate * 3 / 2) * self.kuji_estimate_size
             amount = int(amount / 100) * 100  # round KUJI to 6 digits max
@@ -455,8 +443,6 @@ class MayachainState:
             return self.cacao_fee
         multiplier_bps = self._calc_outbound_fee_multiplier()
         chain_fee = get_share(chain_fee, 10_000, multiplier_bps)
-        if chain == "GAIA":
-            chain_fee = int(chain_fee / 100) * 100
         if chain == "KUJI":
             chain_fee = int(chain_fee / 100) * 100
         return pool.get_asset_in_cacao(chain_fee)
@@ -467,8 +453,6 @@ class MayachainState:
             net_fee = self.network_fees[chain]
             asset_fee = get_share(net_fee, 10_000,
                                   multiplier_bps)
-            if chain == "GAIA":
-                asset_fee = int(asset_fee / 100) * 100
             if chain == "KUJI":
                 asset_fee = int(asset_fee / 100) * 100
             if chain == "THOR":
@@ -556,20 +540,6 @@ class MayachainState:
                                 self.network_fees["DASH"] * 3/2))]
                             dash_max_gas = self.get_max_gas("DASH")
                             gap = tx.max_gas[0].amount - dash_max_gas.amount
-                            if gap > 0:
-                                coin.amount += gap
-                            else:
-                                tx.gas = tx.max_gas
-
-                        if coin.asset.is_gaia() and not coin.asset.is_synth_asset() and not asset_fee == 0:
-                            tx.max_gas = [Coin(coin.asset, int(
-                                self.network_fees["GAIA"] * 3/2))]
-
-                            tx.max_gas[0].amount = int(
-                                tx.max_gas[0].amount / 100) * 100
-                            gaia_max_gas = self.get_max_gas("GAIA")
-                            gap = tx.max_gas[0].amount - gaia_max_gas.amount
-                            gap = int(gap / 100) * 100
                             if gap > 0:
                                 coin.amount += gap
                             else:
@@ -1222,18 +1192,6 @@ class MayachainState:
                 outbound_asset_amt -= int(estimate_gas_asset)
                 pool.asset_balance += dynamic_fee
                 asset_amt -= dynamic_fee
-            elif pool.asset.is_gaia():
-                # the last withdraw tx , it need to spend everything
-                # left enough gas asset otherwise it will get into negative
-                emit_asset -= dynamic_fee
-                estimate_gas_asset = (
-                    int(self.gaia_tx_rate * 3 / 2) * self.gaia_estimate_size
-                )
-                estimate_gas_asset = int(estimate_gas_asset / 100) * 100
-                gas = Coin(gas.asset, estimate_gas_asset)
-                outbound_asset_amt -= int(estimate_gas_asset)
-                pool.asset_balance += dynamic_fee
-                asset_amt = outbound_asset_amt
             elif pool.asset.is_kuji() and not pool.asset.is_usk():
                 # the last withdraw tx , it need to spend everything
                 # left enough gas asset otherwise it will get into negative
@@ -1569,10 +1527,6 @@ class MayachainState:
 
         x = coin.amount
         emit = self._calc_asset_emission(X, x, Y)
-        # decimals to 6 if GAIA chain
-        if asset.chain == Gaia.chain:
-            emit = int(emit / 100) * 100
-
         # decimals to 6 if KUJI chain
         if asset.chain == Kuji.chain:
             emit = int(emit / 100) * 100
@@ -1730,8 +1684,6 @@ class Pool(Jsonable):
             return 0
 
         amount = get_share(self.asset_balance, self.cacao_balance, val)
-        if self.asset.chain == Gaia.chain:
-            amount = int(amount / 100) * 100
         if self.asset.chain == Kuji.chain:
             amount = int(amount / 100) * 100
         return amount
@@ -1883,9 +1835,6 @@ class Pool(Jsonable):
         units, cacao_amt, asset_amt = self._calc_withdraw_units(
             lp.units, withdraw_basis_points
         )
-        # decimals to 6 if GAIA chain
-        if self.asset.chain == Gaia.chain:
-            asset_amt = int(asset_amt / 100) * 100
         # decimals to 6 if KUJI chain
         if self.asset.chain == Kuji.chain:
             asset_amt = int(asset_amt / 100) * 100

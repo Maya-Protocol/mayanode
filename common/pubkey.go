@@ -103,7 +103,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		return pubKey.EVMPubkeyToAddress()
 	}
 	switch chain {
-	case BNBChain, BASEChain, THORChain, GAIAChain, KUJIChain:
+	case BNBChain, BASEChain, THORChain, KUJIChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
 			return NoAddress, err

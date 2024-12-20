@@ -1,28 +1,27 @@
 package thorchain
 
 import (
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"os"
 
 	// tcTypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain/thorchain"
-	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
+	mayachaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
-	rpcclient "github.com/tendermint/tendermint/rpc/client/http"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
 	"github.com/rs/zerolog/log"
+
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji/wasm"
 	"gitlab.com/mayachain/mayanode/config"
+
+	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
-	. "gopkg.in/check.v1"
 )
 
 // -------------------------------------------------------------------------------------
@@ -158,68 +157,49 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 
 func (s *BlockScannerTestSuite) TestGetBlock(c *C) {
 	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
-	mockRPC := NewMockTmServiceClient()
 
 	blockScanner := CosmosBlockScanner{
-		cfg:       cfg,
-		tmService: mockRPC,
+		cfg: cfg,
+		rpc: &mockCometBFTRPC{},
 	}
 
 	block, err := blockScanner.GetBlock(1)
 
 	c.Assert(err, IsNil)
-	c.Assert(len(block.Data.Txs), Equals, 1)
+	c.Assert(len(block.Data.Txs), Equals, 3)
 	c.Assert(block.Header.Height, Equals, int64(162))
 }
 
 func (s *BlockScannerTestSuite) TestProcessTxs(c *C) {
 	cfg := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
-	mockTmServiceClient := NewMockTmServiceClient()
-	c.Assert(os.Setenv("NET", "testnet"), IsNil)
 
 	registry := s.bridge.GetContext().InterfaceRegistry
-	registry.RegisterImplementations((*ctypes.Msg)(nil), &tcTypes.MsgSend{})
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &mayachaintypes.MsgSend{})
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &banktypes.MsgSend{})
+	registry.RegisterImplementations((*ctypes.Msg)(nil), &wasm.MsgExecuteContract{})
 
 	cdc := codec.NewProtoCodec(registry)
 
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		jsonFile, err := os.Open("./test-data/tx_results_by_height.json")
-		if err != nil {
-			c.Fatal("unable to load tx_results_by_height.json")
-		}
-		defer jsonFile.Close()
-
-		res, _ := io.ReadAll(jsonFile)
-		if _, err := w.Write(res); err != nil {
-			c.Fatal("unable to write /block_result", err)
-		}
-	})
-	server := httptest.NewServer(h)
-	defer server.Close()
-
-	rpcClient, err := rpcclient.NewWithClient(server.URL, "/websocket", server.Client())
-	if err != nil {
-		c.Fatal("fail to create tendermint rpcclient")
-	}
-
 	blockScanner := CosmosBlockScanner{
-		cfg:       cfg,
-		tmService: mockTmServiceClient,
-		txService: rpcClient,
-		cdc:       cdc,
-		logger:    log.Logger.With().Str("module", "blockscanner").Str("chain", common.THORChain.String()).Logger(),
+		cfg:    cfg,
+		rpc:    &mockCometBFTRPC{},
+		cdc:    cdc,
+		logger: log.Logger.With().Str("module", "blockscanner").Str("chain", common.THORChain.String()).Logger(),
 	}
 
-	block, err := blockScanner.GetBlock(1)
+	block, err := blockScanner.GetBlock(3)
 	c.Assert(err, IsNil)
 
-	txInItems, err := blockScanner.processTxs(1, block.Data.Txs)
+	txInItems, err := blockScanner.processTxs(3, block.Data.Txs)
 	c.Assert(err, IsNil)
+	c.Assert(len(txInItems), Equals, 2)
+	// c.Assert(len(txInItems), Equals, 2) // TODO: change when MsgExecuteContract is implemented
 
-	// Make sure AccAddress to String conversion is working
-	c.Assert(txInItems[0].Sender, Equals, "tthor18z343fsdlav47chtkyp0aawqt6sgxsh3gjtkrh")
-	c.Assert(txInItems[0].To, Equals, "tthor1xdmg4gfz8yvermj5yudn987nvs7f6zafq72m0q")
+	// /types.MsgSend
+	c.Assert(txInItems[0].Sender, Equals, "tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr")
+	c.Assert(txInItems[0].To, Equals, "tthor1f6z8lvkkj4u0f4g0cz6akzhydn6d9yv64t7ss7")
 
-	// proccessTxs should filter out everything besides the valid MsgSend
-	c.Assert(len(txInItems), Equals, 1)
+	// /cosmos.bank.v1beta1.MsgSend
+	c.Assert(txInItems[1].To, Equals, "tthor1f6z8lvkkj4u0f4g0cz6akzhydn6d9yv64t7ss7")
+	c.Assert(txInItems[1].Sender, Equals, "tthor13wrmhnh2qe98rjse30pl7u6jxszjjwl4f6yycr")
 }

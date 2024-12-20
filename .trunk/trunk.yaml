@@ -61,7 +61,6 @@ lint:
     - linters:
         - codespell
       paths:
-        - bifrost/pkg/chainclients/gaia/test-data/latest_block.json
         - bifrost/pkg/chainclients/thorchain/test-data/latest_block.json
         - bifrost/pkg/chainclients/kuji/test-data/latest_block.json
         - common/tokenlist/*/*.json

@@ -22,6 +22,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/types"
 	signingtypes "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
@@ -30,7 +32,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
-	. "gopkg.in/check.v1"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -217,14 +218,13 @@ func (s *ThorTestSuite) TestSign(c *C) {
 	scannerConfig := config.BifrostBlockScannerConfiguration{ChainID: common.THORChain}
 	txConfig := tx.NewTxConfig(marshaler, []signingtypes.SignMode{signingtypes.SignMode_SIGN_MODE_DIRECT})
 
-	mockTmServiceClient := NewMockTmServiceClient()
 	mockAccountServiceClient := NewMockAccountServiceClient()
 	mockBankServiceClient := NewMockBankServiceClient()
 
 	client := CosmosClient{
 		cfg:             clientConfig,
 		txConfig:        txConfig,
-		cosmosScanner:   &CosmosBlockScanner{cfg: scannerConfig, tmService: mockTmServiceClient},
+		cosmosScanner:   &CosmosBlockScanner{cfg: scannerConfig, rpc: &mockCometBFTRPC{}},
 		bankClient:      mockBankServiceClient,
 		accountClient:   mockAccountServiceClient,
 		chainID:         "thorchain",

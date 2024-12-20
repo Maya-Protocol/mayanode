@@ -13,12 +13,13 @@ import (
 
 	"github.com/gogo/protobuf/jsonpb"
 	"github.com/gogo/protobuf/proto"
-	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/common/cosmos"
-	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 	grpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	tcTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const defaultMaxMsgSize = 1024 * 1024 * 1024 // 1GB
@@ -103,7 +104,7 @@ func buildUnsigned(
 	return txBuilder, nil
 }
 
-func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
+func fromThorchainToMayachain(c cosmos.Coin) (common.Coin, error) {
 	cosmosAsset, exists := GetAssetByCosmosDenom(c.Denom)
 	if !exists {
 		return common.NoCoin, fmt.Errorf("asset does not exist / not whitelisted by client")
@@ -121,7 +122,7 @@ func fromCosmosToThorchain(c cosmos.Coin) (common.Coin, error) {
 	}, nil
 }
 
-func fromThorchainToCosmos(coin common.Coin) (cosmos.Coin, error) {
+func fromMayachainToThorchain(coin common.Coin) (cosmos.Coin, error) {
 	asset, exists := GetAssetByThorchainSymbol(coin.Asset.Symbol.String())
 	if !exists {
 		return cosmos.Coin{}, fmt.Errorf("asset does not exist / not whitelisted by client")

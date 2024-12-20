@@ -19,7 +19,6 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/bitcoin"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/ethereum"
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/gaia"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
@@ -52,8 +51,6 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			return dash.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.ETHChain:
 			return ethereum.NewClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator, poolMgr)
-		case common.GAIAChain:
-			return gaia.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.KUJIChain:
 			return kuji.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.THORChain:

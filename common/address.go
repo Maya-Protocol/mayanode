@@ -149,10 +149,6 @@ func (addr Address) IsChainV112(chain Chain) bool {
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
-	case GAIAChain:
-		// Note: Gaia does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "cosmos"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor"
@@ -214,10 +210,6 @@ func (addr Address) IsChainV111(chain Chain) bool {
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
-	case GAIAChain:
-		// Note: Gaia does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "cosmos"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor"
@@ -279,10 +271,6 @@ func (addr Address) IsChainV108(chain Chain) bool {
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
-	case GAIAChain:
-		// Note: Gaia does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "cosmos"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor"
@@ -341,10 +329,6 @@ func (addr Address) IsChainV107(chain Chain) bool {
 	case BASEChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
-	case GAIAChain:
-		// Note: Gaia does not use a special prefix for testnet
-		prefix, _, _ := bech32.Decode(addr.String())
-		return prefix == "cosmos"
 	case THORChain:
 		prefix, _, _ := bech32.Decode(addr.String())
 		return prefix == "thor" || prefix == "tthor"
@@ -403,7 +387,7 @@ func (addr Address) GetChain(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV112(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain, XRDChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, KUJIChain, AVAXChain, ARBChain, XRDChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -412,7 +396,7 @@ func (addr Address) getChainV112(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV109(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain, ARBChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, KUJIChain, AVAXChain, ARBChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -421,7 +405,7 @@ func (addr Address) getChainV109(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV107(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, GAIAChain, KUJIChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, KUJIChain, AVAXChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
@@ -430,7 +414,7 @@ func (addr Address) getChainV107(version semver.Version) Chain {
 }
 
 func (addr Address) getChainV105(version semver.Version) Chain {
-	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, BASEChain, GAIAChain, AVAXChain} {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, BASEChain, AVAXChain} {
 		if addr.IsChain(chain, version) {
 			return chain
 		}
