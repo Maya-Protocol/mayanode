@@ -469,7 +469,7 @@ services:
       - mocknet-cluster
     container_name: dash1
     hostname: dash1
-    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-genesis.sh"
@@ -484,7 +484,7 @@ services:
       - mocknet-cluster
     container_name: dash2
     hostname: dash2
-    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
@@ -496,7 +496,7 @@ services:
       - mocknet-cluster
     container_name: dash3
     hostname: dash3
-    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
@@ -508,7 +508,7 @@ services:
       - mocknet-cluster
     container_name: dash4
     hostname: dash4
-    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
     entrypoint: "/scripts/entrypoint-regtest-masternode.sh"

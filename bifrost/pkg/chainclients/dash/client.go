@@ -666,7 +666,9 @@ func (c *Client) ignoreTx(tx *btcjson.TxRawResult, height int64) (shouldIngore b
 			countWithOutput++
 		}
 		// OPRETURN/nulldata is only valid on vout 3 and 4.
-		if idx < 2 && vout.ScriptPubKey.Type != "nulldata" && len(vout.ScriptPubKey.Addresses) != 1 {
+		addresses := c.getAddressesFromScriptPubKey(vout.ScriptPubKey)
+
+		if idx < 2 && vout.ScriptPubKey.Type != "nulldata" && len(addresses) != 1 {
 			return true, "null script pub key"
 		}
 	}
@@ -834,6 +836,7 @@ func (c *Client) createWallet(name string) error {
 		falseJSON,
 		falseJSON,
 		json.RawMessage([]byte("\"\"")),
+		falseJSON,
 		falseJSON,
 		falseJSON,
 	})

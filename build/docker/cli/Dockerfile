@@ -1,5 +1,5 @@
 FROM registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-24.1 as bitcoin
-FROM registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-20.0.0 as dash
+FROM registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0 as dash
 FROM registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-1.126.0 as thorchain
 
 FROM golang:1.22.3 AS build
