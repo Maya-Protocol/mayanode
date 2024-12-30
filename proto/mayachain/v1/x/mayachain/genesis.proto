@@ -57,4 +57,5 @@ message GenesisState {
   uint64 asgard = 29;
   repeated types.StreamingSwap streaming_swaps = 30 [(gogoproto.nullable) = false];
   repeated types.AffiliateFeeCollector affiliate_collectors = 31 [(gogoproto.nullable) = false];
+  repeated types.MsgSwap swap_queue_items = 32 [(gogoproto.nullable) = false];
 }

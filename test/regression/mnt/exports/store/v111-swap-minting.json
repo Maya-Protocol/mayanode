@@ -361,6 +361,36 @@
           "tx_id": "0969D80395FB5BD0AE7545676702B8671C025AB41F7B7E1318740FF7A6725CF2"
         }
       ],
+      "swap_queue_items": [
+        {
+          "affiliate_basis_points": "0",
+          "destination": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+          "signer": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+          "stream_interval": "1",
+          "stream_quantity": "10",
+          "target_asset": "BTC/BTC",
+          "trade_target": "0",
+          "tx": {
+            "chain": "MAYA",
+            "coins": [
+              {
+                "amount": "10000000000000",
+                "asset": "MAYA.CACAO"
+              }
+            ],
+            "from_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+            "gas": [
+              {
+                "amount": "2000000000",
+                "asset": "MAYA.CACAO"
+              }
+            ],
+            "id": "0969D80395FB5BD0AE7545676702B8671C025AB41F7B7E1318740FF7A6725CF2",
+            "memo": "=:BTC/BTC:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:0/1/10",
+            "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
+          }
+        }
+      ],
       "tx_outs": null,
       "vaults": [
         {

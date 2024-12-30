@@ -386,6 +386,7 @@
       ],
       "reserve_contributors": null,
       "streaming_swaps": [],
+      "swap_queue_items": [],
       "tx_outs": [
         {
           "height": "7",

@@ -227,7 +227,7 @@ func checkExportInvariants(out io.Writer, genesis map[string]any) error {
 	}
 	// adjust vault depths to ignore streaming swap amounts
 	for _, swp := range genesisState.StreamingSwaps {
-		for _, msg := range genesisState.MsgSwaps {
+		for _, msg := range genesisState.SwapQueueItems {
 			if swp.TxID.Equals(msg.Tx.ID) {
 				sumVaultAsset = sumVaultAsset.SafeSub(common.NewCoin(msg.Tx.Coins[0].Asset, common.SafeSub(swp.Deposit, swp.In)))
 				sumVaultAsset = sumVaultAsset.SafeSub(common.NewCoin(msg.TargetAsset, swp.Out))

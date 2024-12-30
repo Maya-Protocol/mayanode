@@ -88,6 +88,12 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
+	for _, item := range data.SwapQueueItems {
+		if err := item.ValidateBasic(); err != nil {
+			return fmt.Errorf("invalid swap msg: %w", err)
+		}
+	}
+
 	for _, item := range data.StreamingSwaps {
 		if err := item.Valid(); err != nil {
 			return fmt.Errorf("invalid streaming swap: %w", err)
@@ -140,6 +146,7 @@ func DefaultGenesisState() GenesisState {
 		Mayanames:           make([]MAYAName, 0),
 		AffiliateCollectors: []AffiliateFeeCollector{},
 		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
+		SwapQueueItems:      make([]MsgSwap, 0),
 	}
 }
 
@@ -212,6 +219,12 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 			panic(err)
 		}
 		if err = keeper.SetLastChainHeight(ctx, chain, c.Height); err != nil {
+			panic(err)
+		}
+	}
+
+	for _, item := range data.SwapQueueItems {
+		if err := keeper.SetSwapQueueItem(ctx, item, 0); err != nil {
 			panic(err)
 		}
 	}
@@ -477,6 +490,15 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		swapMsgs = append(swapMsgs, m)
 	}
 
+	swapQ := make([]MsgSwap, 0)
+	iterSwapQ := k.GetSwapQueueIterator(ctx)
+	defer iterSwapQ.Close()
+	for ; iterSwapQ.Valid(); iterSwapQ.Next() {
+		var m MsgSwap
+		k.Cdc().MustUnmarshal(iterSwapQ.Value(), &m)
+		swapQ = append(swapQ, m)
+	}
+
 	streamSwaps := make([]StreamingSwap, 0)
 	iterStreamingSwap := k.GetStreamingSwapIterator(ctx)
 	defer iterStreamingSwap.Close()
@@ -553,5 +575,6 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		Mimirs:              mimirs,
 		StoreVersion:        storeVersion,
 		AffiliateCollectors: affiliateCollectors,
+		SwapQueueItems:      swapQ,
 	}
 }
