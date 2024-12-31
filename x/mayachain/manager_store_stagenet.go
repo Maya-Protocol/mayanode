@@ -4,6 +4,9 @@
 package mayachain
 
 import (
+	"fmt"
+
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
@@ -35,3 +38,56 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs)   {}
 func migrateStoreV113(ctx cosmos.Context, mgr *Mgrs)   {}
 func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs)   {}
 func migrateStoreV115(ctx cosmos.Context, mgr *Mgrs)   {}
+func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v116", "error", err)
+		}
+	}()
+
+	txID := common.TxID("ABD2D189814E8F069C5437EBC6FE672C7DABAF8C715448773DFE26341E964D76")
+
+	newDestinationAddrString := "0xef1c6f153afaf86424fd984728d32535902f1c3d"
+	newDestinationAddr, err := common.NewAddress(newDestinationAddrString, mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return
+	}
+
+	voter, err := mgr.K.GetObservedTxInVoter(ctx, txID)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in voter", "error", err)
+		return
+	}
+
+	newMemo := fmt.Sprintf("=:ETH.USDC:%s:0/5/10", newDestinationAddrString)
+	voter.Tx.Tx.Memo = newMemo
+
+	for i, tx := range voter.Txs {
+		tx.Tx.Memo = newMemo
+		voter.Txs[i] = tx
+	}
+
+	mgr.K.SetObservedTxInVoter(ctx, voter)
+
+	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
+	defer iterator.Close()
+	index := 0
+	for ; iterator.Valid(); iterator.Next() {
+		var msg MsgSwap
+		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
+			ctx.Logger().Error("fail to fetch swap msg from queue", "error", err)
+			continue
+		}
+
+		if msg.IsStreaming() && msg.Tx.ID.Equals(txID) {
+			msg.Destination = newDestinationAddr
+			msg.Tx.Memo = newMemo
+			if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, index); err != nil {
+				ctx.Logger().Error("fail to save swap msg to queue", "error", err)
+			}
+			return
+		}
+		index++
+	}
+}

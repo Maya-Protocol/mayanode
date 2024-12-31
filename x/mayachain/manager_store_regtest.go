@@ -201,10 +201,9 @@ func migrateStoreV112(ctx cosmos.Context, mgr *Mgrs) {
 		droppedRescue := types.TxOutItem{
 			Chain:       common.THORChain,
 			ToAddress:   common.Address("thor1sucvdnzcf4j6ynep4n4skjpq8tvqv8ags3a4ky"),
-			VaultPubKey: common.PubKey("tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"), // regtests pubkey
+			VaultPubKey: common.PubKey("tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"),
 			Coin: common.NewCoin(
 				common.RUNEAsset,
-				// Check out value for https://mayanode.mayachain.info/mayachain/block?height=8292361
 				cosmos.NewUint(uint64(199757582857)),
 			),
 			Memo:    fmt.Sprintf("OUT:%s", originalTxID),
@@ -340,3 +339,57 @@ func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func migrateStoreV115(ctx cosmos.Context, mgr *Mgrs) {}
+
+func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v116", "error", err)
+		}
+	}()
+
+	txID := common.TxID("FD4CA0CEEE107E4A077BB178BC0A031EEB5BE6E55B6F529EE65C5A1A2487A621")
+
+	newDestinationAddrString := "0xEf1C6F153afaf86424fd984728d32535902F1c3D"
+	newDestinationAddr, err := common.NewAddress(newDestinationAddrString, mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return
+	}
+
+	voter, err := mgr.K.GetObservedTxInVoter(ctx, txID)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in voter", "error", err)
+		return
+	}
+
+	newMemo := fmt.Sprintf("=:ETH.ETH:%s:0/1/10:wr:20", newDestinationAddrString)
+	voter.Tx.Tx.Memo = newMemo
+
+	for i, tx := range voter.Txs {
+		tx.Tx.Memo = newMemo
+		voter.Txs[i] = tx
+	}
+
+	mgr.K.SetObservedTxInVoter(ctx, voter)
+
+	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
+	defer iterator.Close()
+	index := 0
+	for ; iterator.Valid(); iterator.Next() {
+		var msg MsgSwap
+		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
+			ctx.Logger().Error("fail to fetch swap msg from queue", "error", err)
+			continue
+		}
+
+		if msg.IsStreaming() && msg.Tx.ID.Equals(txID) {
+			msg.Destination = newDestinationAddr
+			msg.Tx.Memo = newMemo
+			if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, index); err != nil {
+				ctx.Logger().Error("fail to save swap msg to queue", "error", err)
+			}
+			return
+		}
+		index++
+	}
+}
