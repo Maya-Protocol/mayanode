@@ -91,7 +91,7 @@ genesis:
       params:
         send_enabled: false
     mayachain:
-      store_version: "115"
+      store_version: "116"
       mayanames:
         - name: "wr"
           expire_block_height: "9999999999"
@@ -164,7 +164,7 @@ genesis:
           status: Active
           # matches the priv_validator_key.json mounted in the test container
           validator_cons_pub_key: tmayacpub1zcjduepqq75h7uy6qhesh9d3a9tuk0mzrnc46u8rye44ze6peua3zmpfh23qpj8pe3
-          version: "1.115.0"
+          version: "1.116.0"
       network_fees:
         - chain: BTC
           transaction_fee_rate: "7"
@@ -222,6 +222,25 @@ genesis:
           affiliate_address: "maya1awn7l5a8u9a7mlypcsgevrjfe2gtyhjwn8dyuy"
           affiliate_basis_points: "20"
           signer: {{ addr_maya_dog }}
+        - tx:
+            id: "${INBOUND_TXID}"
+            chain: BTC
+            from_address: {{ addr_btc_fox }}
+            to_address: {{ addr_btc_dog }}
+            coins:
+              - asset: "${INPUT_ASSET=BTC.BTC}"
+                amount: "${INPUT_AMOUNT}"
+            gas:
+              - asset: "BTC.BTC"
+                amount: "10000"
+            memo: "=:${OUTPUT_ASSET=ETH.ETH}:${NEW_DESTINATION=0xEf1C6F153afaf86424fd984728d32535902F1c3D}:0/${INTERVAL}/${QUANTITY}:wr:20"
+          target_asset: "${OUTPUT_ASSET}"
+          destination: "${NEW_DESTINATION}"
+          trade_target: "0"
+          stream_interval: "${INTERVAL}"
+          affiliate_address: "maya1awn7l5a8u9a7mlypcsgevrjfe2gtyhjwn8dyuy"
+          affiliate_basis_points: "20"
+          signer: {{ addr_maya_dog }}
       observed_tx_in_voters:
         - tx_id: "${INBOUND_TXID}"
           height: "1"
@@ -244,7 +263,7 @@ genesis:
               gas:
                 - amount: "10000"
                   asset: "BTC.BTC"
-              memo: "=:${OUTPUT_ASSET}:${OLD_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
+              memo: "=:${OUTPUT_ASSET}:${NEW_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
           txs:
             - status: "done"
               block_height: "1"
@@ -264,7 +283,7 @@ genesis:
                 gas:
                   - amount: "10000"
                     asset: "BTC.BTC"
-                memo: "=:${OUTPUT_ASSET}:${OLD_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
+                memo: "=:${OUTPUT_ASSET}:${NEW_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
           actions:
             - chain: "MAYA"
               to_address: "maya1awn7l5a8u9a7mlypcsgevrjfe2gtyhjwn8dyuy"
@@ -301,13 +320,13 @@ endpoint: http://localhost:1317/mayachain/swap/streaming/${INBOUND_TXID}
 asserts:
   - .source_asset == "${INPUT_ASSET}"
   - .deposit == "${INPUT_AMOUNT}"
-  - .count == ${COUNT=2}
+  - .count == ${COUNT=3} # double counts due to the duplication on the swap queue
   - .quantity == ${QUANTITY}
   - .in == (( ${INPUT_AMOUNT} * ${COUNT} / ${QUANTITY} )|tostring)
   - .tx_id == "${INBOUND_TXID}"
   - .interval == ${INTERVAL}
   - .target_asset == "${OUTPUT_ASSET}"
-  - .out == "9803442"
+  - .out == "14609989"
   - .last_height == 2
   - .trade_target == "0"
   - .failed_swaps|length == 0
@@ -324,19 +343,30 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/swap/streaming/${INBOUND_TXID}
 asserts:
-  - .count == 3
----
-type: create-blocks
-count: 1
+  - .count == 5 # double counts due to the duplication on the swap queue
+  # - .count == 3 # double counts due to the duplication on the swap queue
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/tx/${INBOUND_TXID}
 asserts:
-  - .observed_tx.tx.memo == "=:${OUTPUT_ASSET}:${OLD_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
+  - .observed_tx.tx.memo == "=:${OUTPUT_ASSET}:${NEW_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20" # the memo in the tx voter should already be updated
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/swap
+asserts:
+  - .|length == 2
 ---
 type: tx-version
 signer: {{ addr_maya_dog }}
-version: "1.116.0"
+version: "1.117.0"
+---
+type: create-blocks
+count: 2
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/swap
+asserts:
+  - .|length == 1
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/swaps/streaming
@@ -346,24 +376,34 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/swap/streaming/${INBOUND_TXID}
 asserts:
-  - .count == 4
----
-type: create-blocks
-count: 2
+  - .count == 8
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/tx/${INBOUND_TXID}
 asserts:
-  - .observed_tx.tx.memo == "=:${OUTPUT_ASSET}:0xEf1C6F153afaf86424fd984728d32535902F1c3D:0/${INTERVAL}/${QUANTITY}:wr:20"
+  - .observed_tx.tx.memo == "=:${OUTPUT_ASSET}:${NEW_DESTINATION}:0/${INTERVAL}/${QUANTITY}:wr:20"
 ---
 type: create-blocks
-count: 6
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/swap
+asserts:
+  - .|length == 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/swap/streaming/${INBOUND_TXID}
+asserts:
+  - .count == 9
+---
+type: create-blocks
+count: 1
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 1
-  - .[0]|.to_address == "${NEW_DESTINATION=0xEf1C6F153afaf86424fd984728d32535902F1c3D}"
+  - .[0]|.to_address == "${NEW_DESTINATION}"
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
   - .[0]|.coin.amount == "${OUTPUT_AMOUNT=44528725}"

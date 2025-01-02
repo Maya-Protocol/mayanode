@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	abci "github.com/tendermint/tendermint/abci/types"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
@@ -224,7 +225,12 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 	}
 
 	for _, item := range data.SwapQueueItems {
-		if err := keeper.SetSwapQueueItem(ctx, item, 0); err != nil {
+		index := 0
+		if keeper.HasSwapQueueItem(ctx, item.Tx.ID, 0) {
+			index = 1
+		}
+
+		if err := keeper.SetSwapQueueItem(ctx, item, index); err != nil {
 			panic(err)
 		}
 	}

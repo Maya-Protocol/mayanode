@@ -46,3 +46,4 @@ func migrateStoreV113(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV114(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV115(ctx cosmos.Context, mgr Manager) {}
 func migrateStoreV116(ctx cosmos.Context, mgr Manager) {}
+func migrateStoreV117(ctx cosmos.Context, mgr Manager) {}

@@ -5,6 +5,8 @@ package mayachain
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -339,8 +341,9 @@ func migrateStoreV114(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func migrateStoreV115(ctx cosmos.Context, mgr *Mgrs) {}
+func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {}
 
-func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
+func migrateStoreV117(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
 			ctx.Logger().Error("fail to migrate store to v116", "error", err)
@@ -356,25 +359,9 @@ func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 
-	voter, err := mgr.K.GetObservedTxInVoter(ctx, txID)
-	if err != nil {
-		ctx.Logger().Error("fail to get observed tx in voter", "error", err)
-		return
-	}
-
 	newMemo := fmt.Sprintf("=:ETH.ETH:%s:0/1/10:wr:20", newDestinationAddrString)
-	voter.Tx.Tx.Memo = newMemo
-
-	for i, tx := range voter.Txs {
-		tx.Tx.Memo = newMemo
-		voter.Txs[i] = tx
-	}
-
-	mgr.K.SetObservedTxInVoter(ctx, voter)
-
 	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
 	defer iterator.Close()
-	index := 0
 	for ; iterator.Valid(); iterator.Next() {
 		var msg MsgSwap
 		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
@@ -383,13 +370,25 @@ func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
 		}
 
 		if msg.IsStreaming() && msg.Tx.ID.Equals(txID) {
-			msg.Destination = newDestinationAddr
-			msg.Tx.Memo = newMemo
-			if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, index); err != nil {
-				ctx.Logger().Error("fail to save swap msg to queue", "error", err)
+			ss := strings.Split(string(iterator.Key()), "-")
+			i, err := strconv.Atoi(ss[len(ss)-1])
+			if err != nil {
+				ctx.Logger().Error("fail to parse swap queue msg index", "key", iterator.Key(), "error", err)
+				continue
 			}
-			return
+
+			if i != 0 {
+				mgr.Keeper().RemoveSwapQueueItem(ctx, msg.Tx.ID, i)
+				ctx.Logger().Info("Swap Queue Item Removed", "index", i)
+			} else {
+				oldMsg := msg
+				msg.Destination = newDestinationAddr
+				msg.Tx.Memo = newMemo
+				if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
+					ctx.Logger().Error("fail to save swap msg to queue", "error", err)
+				}
+				ctx.Logger().Info("Swap Queue Item Changed", "old msg", oldMsg, "new msg", msg)
+			}
 		}
-		index++
 	}
 }

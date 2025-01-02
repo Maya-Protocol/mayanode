@@ -5,6 +5,8 @@ package mayachain
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -3396,5 +3398,55 @@ func migrateStoreV116(ctx cosmos.Context, mgr *Mgrs) {
 			return
 		}
 		index++
+	}
+}
+
+func migrateStoreV117(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v116", "error", err)
+		}
+	}()
+
+	txID := common.TxID("FD4CA0CEEE107E4A077BB178BC0A031EEB5BE6E55B6F529EE65C5A1A2487A621")
+
+	newDestinationAddrString := "0xEf1C6F153afaf86424fd984728d32535902F1c3D"
+	newDestinationAddr, err := common.NewAddress(newDestinationAddrString, mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return
+	}
+
+	newMemo := fmt.Sprintf("=:ETH.USDC:%s:0/3/0:wr:20", newDestinationAddrString)
+	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var msg MsgSwap
+		if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &msg); err != nil {
+			ctx.Logger().Error("fail to fetch swap msg from queue", "error", err)
+			continue
+		}
+
+		if msg.IsStreaming() && msg.Tx.ID.Equals(txID) {
+			ss := strings.Split(string(iterator.Key()), "-")
+			i, err := strconv.Atoi(ss[len(ss)-1])
+			if err != nil {
+				ctx.Logger().Error("fail to parse swap queue msg index", "key", iterator.Key(), "error", err)
+				continue
+			}
+
+			if i != 0 {
+				mgr.Keeper().RemoveSwapQueueItem(ctx, msg.Tx.ID, i)
+				ctx.Logger().Info("Swap Queue Item Removed", "index", i)
+			} else {
+				oldMsg := msg
+				msg.Destination = newDestinationAddr
+				msg.Tx.Memo = newMemo
+				if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
+					ctx.Logger().Error("fail to save swap msg to queue", "error", err)
+				}
+				ctx.Logger().Info("Swap Queue Item Changed", "old msg", oldMsg, "new msg", msg)
+			}
+		}
 	}
 }
