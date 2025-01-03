@@ -12,6 +12,7 @@ import (
 
 	_ "embed"
 
+	"github.com/blang/semver"
 	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	ecommon "github.com/ethereum/go-ethereum/common"
@@ -317,6 +318,11 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 			continue
 		}
 
+		// skip blob transactions
+		if tx.Type() == etypes.BlobTxType {
+			continue
+		}
+
 		// best effort remove the tx from the signed txs (ok if it does not exist)
 		if err := e.blockMetaAccessor.RemoveSignedTxItem(tx.Hash().String()); err != nil {
 			e.logger.Err(err).Str("tx hash", tx.Hash().String()).Msg("failed to remove signed tx item")
@@ -410,6 +416,11 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 	batch := []*etypes.Transaction{}
 	for _, tx := range block.Transactions() {
 		if tx == nil || tx.To() == nil {
+			continue
+		}
+
+		// skip blob transactions
+		if tx.Type() == etypes.BlobTxType {
 			continue
 		}
 
@@ -530,7 +541,7 @@ func (e *EVMScanner) receiptToTxInItem(tx *etypes.Transaction, receipt *etypes.R
 	}
 
 	e.logger.Debug().Stringer("txid", tx.Hash()).Stringer("to", tx.To()).Msg("not a valid contract")
-	return e.getTxInFromTransaction(tx)
+	return e.getTxInFromTransaction(tx, receipt)
 }
 
 // --------------------------------- gas ---------------------------------
@@ -622,7 +633,7 @@ func (e *EVMScanner) reportNetworkFee(height int64) {
 
 // --------------------------------- parse transaction ---------------------------------
 
-func (e *EVMScanner) getTxInFromTransaction(tx *etypes.Transaction) (*stypes.TxInItem, error) {
+func (e *EVMScanner) getTxInFromTransaction(tx *etypes.Transaction, receipt *etypes.Receipt) (*stypes.TxInItem, error) {
 	txInItem := &stypes.TxInItem{
 		Tx: tx.Hash().Hex()[2:], // drop the "0x" prefix
 	}
@@ -651,7 +662,7 @@ func (e *EVMScanner) getTxInFromTransaction(tx *etypes.Transaction) (*stypes.TxI
 	if txGasPrice.Cmp(big.NewInt(tenGwei)) < 0 {
 		txGasPrice = big.NewInt(tenGwei)
 	}
-	txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas())
+	txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed)
 	txInItem.Gas[0].Asset = e.cfg.ChainID.GetGasAsset()
 
 	if txInItem.Coins.IsEmpty() {
@@ -743,7 +754,16 @@ func (e *EVMScanner) getTxInFromSmartContract(tx *etypes.Transaction, receipt *e
 	} else if txGasPrice.Cmp(big.NewInt(centiGwei)) < 0 && e.cfg.ChainID.Equals(common.ARBChain) {
 		txGasPrice = big.NewInt(centiGwei)
 	}
-	txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed)
+	// TODO: remove version check after v118
+	version, err := e.bridge.GetMayachainVersion()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get mayachain version: %w", err)
+	}
+	if version.GTE(semver.MustParse("1.118.0")) {
+		txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed)
+	} else {
+		txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas())
+	}
 	if txInItem.Coins.IsEmpty() {
 		return nil, nil
 	}
@@ -775,12 +795,29 @@ func (e *EVMScanner) getTxInFromFailedTransaction(tx *etypes.Transaction, receip
 	}
 	txHash := tx.Hash().Hex()[2:]
 
-	return &stypes.TxInItem{
-		Tx:     txHash,
-		Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
-		Sender: strings.ToLower(fromAddr.String()),
-		To:     strings.ToLower(tx.To().String()),
-		Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
-		Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas()),
+	// TODO: remove version check after v118
+	version, err := e.bridge.GetMayachainVersion()
+	if err != nil {
+		e.logger.Err(err).Msg("fail to get mayachain version")
+		return nil
+	}
+	if version.GTE(semver.MustParse("1.118.0")) {
+		return &stypes.TxInItem{
+			Tx:     txHash,
+			Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
+			Sender: strings.ToLower(fromAddr.String()),
+			To:     strings.ToLower(tx.To().String()),
+			Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
+			Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed),
+		}
+	} else {
+		return &stypes.TxInItem{
+			Tx:     txHash,
+			Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
+			Sender: strings.ToLower(fromAddr.String()),
+			To:     strings.ToLower(tx.To().String()),
+			Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
+			Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas()),
+		}
 	}
 }

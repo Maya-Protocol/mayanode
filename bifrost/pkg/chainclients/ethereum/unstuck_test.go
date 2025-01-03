@@ -12,6 +12,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	evmtypes "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
@@ -21,7 +23,6 @@ import (
 	"gitlab.com/mayachain/mayanode/config"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
-	. "gopkg.in/check.v1"
 )
 
 type UnstuckTestSuite struct {
@@ -42,7 +43,7 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch req.RequestURI {
 		case mayaclient.ChainVersionEndpoint:
-			_, err := rw.Write([]byte(`{"current":"1.112.0"}`))
+			_, err := rw.Write([]byte(`{"current":"` + types.GetCurrentVersion().String() + `"}`))
 			c.Assert(err, IsNil)
 		case mayaclient.PubKeysEndpoint:
 			priKey, _ := s.thorKeys.GetPrivateKey()

@@ -69,7 +69,7 @@ func (s *EthereumSuite) SetUpTest(c *C) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		switch req.RequestURI {
 		case mayaclient.ChainVersionEndpoint:
-			_, err := rw.Write([]byte(`{"current":"1.112.0"}`))
+			_, err := rw.Write([]byte(`{"current":"` + types2.GetCurrentVersion().String() + `"}`))
 			c.Assert(err, IsNil)
 		case mayaclient.PubKeysEndpoint:
 			priKey, _ := s.thorKeys.GetPrivateKey()
