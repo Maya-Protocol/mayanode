@@ -44,7 +44,7 @@ add_account() {
 }
 
 deploy_evm_contracts() {
-  for CHAIN in ETH AVAX ARB; do
+  for CHAIN in ETH ARB; do
     if [ "$CHAIN" = "ARB" ]; then
       wait_arbitrum
     fi

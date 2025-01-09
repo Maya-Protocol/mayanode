@@ -146,6 +146,7 @@ class EVMSetupTool:
         if self.chain != "ARB":
             self.deploy_token()
         self.deploy_router()
+        self.deploy_dex()
 
     def deploy_token(self):
         print("deploying token contract...")
@@ -210,6 +211,21 @@ class EVMSetupTool:
             print(f"Waiting bridge funds to be available in arb: {balance}")
             time.sleep(20)
 
+    def send_dex_tx_arb(self, dex):
+        nonce = self.web3.eth.get_transaction_count(self.addr)
+        transaction = dex.constructor().build_transaction(
+            {
+                "chainId": 412346,
+                "gas": 2000000,
+                "gasPrice": self.web3.to_wei("50", "gwei"),
+                "nonce": nonce,
+            }
+        )
+        signed_txn = self.web3.eth.account.sign_transaction(
+            transaction, self.arb_admin_key
+        )
+        return self.web3.eth.send_raw_transaction(signed_txn.rawTransaction)
+
     def send_router_tx_arb(self, router):
         nonce = self.web3.eth.get_transaction_count(self.addr)
         transaction = router.constructor().build_transaction(
@@ -224,6 +240,16 @@ class EVMSetupTool:
             transaction, self.arb_admin_key
         )
         return self.web3.eth.send_raw_transaction(signed_txn.rawTransaction)
+
+    def deploy_dex(self):
+        print("deploying dex contract...")
+        dex, args = self.dex_contract()
+        if self.chain != "ARB":
+            tx_hash = dex.constructor(*args).transact()
+        else:
+            tx_hash = self.send_dex_tx_arb(dex)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
+        print(f"Dex Contract Address: {receipt.contractAddress}")
 
     # --------------------------------- helpers ---------------------------------
 
@@ -245,6 +271,18 @@ class EVMSetupTool:
             abi_file = "eth-" + abi_file
             bytecode_file = "eth-" + bytecode_file
             args = [self.erc20rune]
+
+        # load abi and bytecode
+        with open(os.path.join(os.path.dirname(__file__), abi_file), "r") as f:
+            abi = json.load(f)
+        with open(os.path.join(os.path.dirname(__file__), bytecode_file), "r") as f:
+            bytecode = f.read()
+        return self.web3.eth.contract(abi=abi, bytecode=bytecode, address=address), args
+
+    def dex_contract(self, address=None):
+        abi_file = "dexcontract-abi.json"
+        bytecode_file = "dexcontract-bytecode.txt"
+        args = []
 
         # load abi and bytecode
         with open(os.path.join(os.path.dirname(__file__), abi_file), "r") as f:
@@ -336,6 +374,32 @@ class EVMSetupTool:
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Deposit Receipt: {receipt}")
 
+    def deposit_from_dex(self, args):
+        dex, _ = self.dex_contract(address=args.dex_address)
+        memo = args.memo or f"=:THOR.RUNE:{args.thor_address}"
+        tx_hash = dex.functions.callDeposit(
+            Web3.toChecksumAddress(self.get_router_addr()),
+            Web3.toChecksumAddress(self.get_vault_addr()),
+            self.zero_address,
+            0,
+            memo,
+        ).transact({"value": Wei(args.amount)})
+        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        print(f"Deposit from DEX Receipt: {receipt}")
+
+    def deposit_from_dex_with_logs(self, args):
+        dex, _ = self.dex_contract(address=args.dex_address)
+        memo = args.memo or f"=:THOR.RUNE:{args.thor_address}"
+        tx_hash = dex.functions.callDepositWithLogs(
+            Web3.toChecksumAddress(self.get_router_addr()),
+            Web3.toChecksumAddress(self.get_vault_addr()),
+            self.zero_address,
+            0,
+            memo,
+        ).transact({"value": Wei(args.amount)})
+        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        print(f"Deposit from DEX Receipt: {receipt}")
+
     def deposit_token(self, args):
         if args.token_address is None:
             raise ValueError("token-address is required")
@@ -413,6 +477,8 @@ def main():
         choices=[
             "deploy",
             "deposit",
+            "deposit-from-dex",
+            "deposit-from-dex-with-logs",
             "token-balance",
             "deposit-token",
             "vault-allowance",
@@ -422,6 +488,7 @@ def main():
 
     # only used for extended commands
     parser.add_argument("--address", help="the address")
+    parser.add_argument("--dex-address", help="the dex address")
     parser.add_argument("--token-address", help="the token address")
     parser.add_argument("--vault-address", help="the vault address")
     parser.add_argument("--agg-address", help="the aggregator address")
@@ -460,6 +527,10 @@ def main():
     mux = {
         "deploy": setup_tool.deploy_init_contracts,
         "deposit": lambda: setup_tool.deposit(args),
+        "deposit-from-dex": lambda: setup_tool.deposit_from_dex(args),
+        "deposit-from-dex-with-logs": lambda: setup_tool.deposit_from_dex_with_logs(
+            args
+        ),
         "token-balance": lambda: setup_tool.token_balance(args),
         "deposit-token": lambda: setup_tool.deposit_token(args),
         "vault-allowance": lambda: setup_tool.vault_allowance(args),

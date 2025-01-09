@@ -103,6 +103,7 @@ bifrost:
         http_request_write_timeout: 30s
         max_http_request_retry: 10
         db_path: /var/data/bifrost/observer
+        max_contract_tx_logs: 0
 
         # the following defaults must be defined to override with environment
         rpc_host: ""
@@ -146,6 +147,7 @@ bifrost:
         chain_id: ETH
         chain_api: ""
         max_gas_limit: 100000
+        max_contract_tx_logs: 50
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
     avax:
@@ -164,6 +166,7 @@ bifrost:
         gas_cache_blocks: 40
         gas_price_resolution: 50_000_000_000 # 50 navax
         max_gas_limit: 100000
+        max_contract_tx_logs: 50
         whitelist_tokens: # stable coins only
           - 0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7 # USDT
           - 0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E # USDC
@@ -186,6 +189,7 @@ bifrost:
         gas_price_resolution: 10_000_000 # 0.1 gwei
         observation_flexibility_blocks: 960 # 4 minutes
         max_gas_limit: 500000
+        max_contract_tx_logs: 50
         whitelist_tokens: # stable coins only
           - 0xFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9 # Tether USD
           - 0xAF88D065E77C8CC2239327C5EDB3A432268E5831 # Circle USD Coin

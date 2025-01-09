@@ -112,6 +112,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			PreferredAssetOutboundFeeMultiplier: 100,                 // multiplier of the current preferred asset outbound fee, if rune balance > multiplier * outbound_fee, a preferred asset swap is triggered
 			MAYANameGracePeriodBlocks:           432000,              // Number of blocks for which to lock THORName registration to the original owner post expiration (30 days with 6 second block time)
 			MultipleAffiliatesMaxCount:          5,                   // Maximum number of peer affiliates (in memo a/b/c/d:10/15/10/20)
+			EVMDisableContractWhitelist:         0,                   // enable/disable contract whitelist
+
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,
