@@ -55,6 +55,16 @@ func addSwapDirectV112(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 // - If inbound coin is not CACAO, swap the coin to CACAO and transfer to the affiliate
 // - If affiliate is a mayaname and has a preferred asset, send CACAO to the affiliate collector
 func skimAffiliateFees(ctx cosmos.Context, mgr Manager, mainTx common.Tx, signer cosmos.AccAddress, memoStr string) (cosmos.Uint, error) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return skimAffiliateFeesV118(ctx, mgr, mainTx, signer, memoStr)
+	default:
+		return skimAffiliateFeesV1(ctx, mgr, mainTx, signer, memoStr)
+	}
+}
+
+func skimAffiliateFeesV118(ctx cosmos.Context, mgr Manager, mainTx common.Tx, signer cosmos.AccAddress, memoStr string) (cosmos.Uint, error) {
 	// Parse memo
 	memo, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), memoStr)
 	if err != nil {
@@ -76,6 +86,13 @@ func skimAffiliateFees(ctx cosmos.Context, mgr Manager, mainTx common.Tx, signer
 		if !share.amount.IsZero() {
 			distributed := distributeShare(ctx, mgr, share, mainTx, signer, &swapIndex)
 			totalDistributed = totalDistributed.Add(distributed)
+		}
+		// if mayaname preferred asset is empty or cacao, release the affiliate collector
+		if share.mayaname != nil && (share.mayaname.PreferredAsset.IsEmpty() || share.mayaname.PreferredAsset.IsNativeBase()) {
+			ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on swap for %s", share.mayaname.Name))
+			if err = releaseAffiliateCollector(ctx, mgr, *share.mayaname); err != nil {
+				ctx.Logger().Error(fmt.Sprintf("failed to release affiliate collector funds for %s. Error: %s", share.mayaname.Name, err))
+			}
 		}
 	}
 	return totalDistributed, nil
@@ -100,6 +117,16 @@ func calculateAffiliateShares(ctx cosmos.Context, mgr Manager, inputAmount cosmo
 }
 
 func calculateNestedAffiliateShares(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) []affiliateFeeShare {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return calculateNestedAffiliateSharesV118(ctx, mgr, mayaname, inputAmt)
+	default:
+		return calculateNestedAffiliateSharesV113(ctx, mgr, mayaname, inputAmt)
+	}
+}
+
+func calculateNestedAffiliateSharesV118(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) []affiliateFeeShare {
 	keeper := mgr.Keeper()
 	// get the direct subaffiliates of the MAYAName
 	remainingAmt := inputAmt
@@ -141,7 +168,7 @@ func calculateNestedAffiliateShares(ctx cosmos.Context, mgr Manager, mayaname MA
 	}
 	if mayaname.Name != "" { // if empty, it is the virtual mayaname
 		nativeDest := common.NoAddress
-		if mayaname.PreferredAsset.IsEmpty() {
+		if mayaname.PreferredAsset.IsEmpty() || mayaname.PreferredAsset.IsNativeBase() {
 			nativeDest = mayaname.GetAlias(common.BASEChain)
 			if nativeDest.IsEmpty() {
 				nativeDest = common.Address(mayaname.Owner.String())
@@ -201,7 +228,7 @@ func sendShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapInd
 		ctx.Logger().Info("sending affiliate fee to affiliate address", "amount", share.amount, "mayaname", mayaname, "address", share.nativeDest)
 		sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, toAccAddress, common.NewCoins(coin))
 		if sdkErr != nil {
-			return fmt.Errorf("fail to send native asset to affiliate, address: %s, error: %w", share.nativeDest, sdkErr)
+			return fmt.Errorf("fail to send native asset from %s module to affiliate, address: %s, error: %w", AsgardName, share.nativeDest, sdkErr)
 		}
 	} else {
 		// preferred asset provided
@@ -310,5 +337,38 @@ func updateAffiliateCollectorV112(ctx cosmos.Context, mgr Manager, share affilia
 		mgr.Keeper().SetAffiliateCollector(ctx, affCol)
 	}
 	checkAndTriggerPreferredAssetSwap(ctx, mgr, share, swapIndex)
+	return nil
+}
+
+func releaseAffiliateCollector(ctx cosmos.Context, mgr Manager, mayaname MAYAName) error {
+	var err error
+	var destAcc cosmos.AccAddress
+	affCol, err := mgr.Keeper().GetAffiliateCollector(ctx, mayaname.Owner)
+	if err != nil {
+		return fmt.Errorf("fail to get affiliate collector: %w", err)
+	}
+	if affCol.CacaoAmount.IsZero() {
+		return nil
+	}
+	coins := common.NewCoins(common.NewCoin(common.BaseNative, affCol.CacaoAmount))
+	destAddr := mayaname.GetAlias(common.BASEChain)
+	if destAddr.IsEmpty() {
+		destAcc = mayaname.Owner
+	} else {
+		destAcc, err = destAddr.AccAddress()
+		if err != nil {
+			return fmt.Errorf("fail to convert address into AccAddress, address: %s, error: %w", destAddr, err)
+		}
+	}
+	sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, AffiliateCollectorName, destAcc, coins)
+	if sdkErr != nil {
+		return fmt.Errorf("fail to send native asset from %s module to affiliate, address: %s, error: %w", AffiliateCollectorName, destAcc, sdkErr)
+	}
+
+	ctx.Logger().Info(fmt.Sprintf("Affiliate collector amount (%s CACAO) successfully released for %s", affCol.CacaoAmount, mayaname.Name))
+
+	affCol.CacaoAmount = cosmos.ZeroUint()
+	mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+
 	return nil
 }

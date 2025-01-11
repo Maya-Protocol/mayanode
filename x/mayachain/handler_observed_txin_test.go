@@ -19,6 +19,8 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
+const showLogs = false // show all logs in terminal during debugging
+
 type HandlerObservedTxInSuite struct{}
 
 type TestObservedTxInValidateKeeper struct {
@@ -1131,7 +1133,6 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 	// Message collector to filter and store error log messages, such as "fail to process inbound tx", eg:
 	//     E[2024-08-14|13:47:40.562] fail to process inbound tx                   error="swap destination address is not the same chain as the target asset: unknown request" txhash=79CDAC3BCC22DCFEBCAB5CD50DEF60D83788D3AD0F07BD5ABFAF9B1FF7D350EE
 	// if you want show logs in stdout change the last parameter to true
-	showLogs := false
 	s.errLogs = NewErrorLogCollector("", "E", []string{"\033[43m", "\033[0m", "ignore me", "ignore this error"}, showLogs)
 	// Create a logger that uses the custom message collector
 	logger := log.NewTMLogger(s.errLogs)
@@ -1322,6 +1323,18 @@ func (s *MultipleAffiliatesSuite) fetchQueue() (swapItems, error) {
 		return swaps[i].index < swaps[j].index
 	})
 	return swaps, err
+}
+
+func (s *MultipleAffiliatesSuite) queueEndBlock() error {
+	err := s.queue.EndBlock(s.ctx, s.mgr)
+	if err == nil {
+		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
+			err = fmt.Errorf(str)
+		}
+	} else {
+		fmt.Print(err)
+	}
+	return err
 }
 
 func (s *MultipleAffiliatesSuite) setMayanameSimple(name string, affBps cosmos.Uint, subaff string, subaffBps cosmos.Uint, pref string) error {
@@ -2241,16 +2254,14 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 	accAffCol, err := affCol.AccAddress()
 	c.Assert(err, IsNil)
 
-	coins := common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(3_000*common.One))}
 	cat := GetRandomBaseAddress()
 	fox := GetRandomBaseAddress()
 	pig := GetRandomBaseAddress()
 	frog := GetRandomBaseAddress()
 	bat := GetRandomBaseAddress()
 	bee := GetRandomBaseAddress()
-
-	owlOwner := GetRandomBaseAddress()
-	antOwner := GetRandomBaseAddress()
+	owl := GetRandomBaseAddress()
+	ant := GetRandomBaseAddress()
 
 	catEth := GetRandomETHAddress()
 	foxEth := GetRandomETHAddress()
@@ -2259,41 +2270,41 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 
 	antBtc := GetRandomBTCAddress()
 
+	catAcc, err := cat.AccAddress()
+	c.Assert(err, IsNil)
+	foxAcc, err := fox.AccAddress()
+	c.Assert(err, IsNil)
+	pigAcc, err := pig.AccAddress()
+	c.Assert(err, IsNil)
+	frogAcc, err := frog.AccAddress()
+	c.Assert(err, IsNil)
+	batAcc, err := bat.AccAddress()
+	c.Assert(err, IsNil)
+	// beeAcc, err := bee.AccAddress()
+	c.Assert(err, IsNil)
+	owlAcc, err := owl.AccAddress()
+	c.Assert(err, IsNil)
+	antAcc, err := ant.AccAddress()
+	c.Assert(err, IsNil)
+
 	// prepare mayanames
-	// memo format:  ~:name:chain:address:?owner:?preferredAsset:?expiry:?affbps:?subaff:?subaffbps
-	// bat
-	msg := NewMsgDeposit(coins, fmt.Sprintf("~:bat:MAYA:%s", bat), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// owl
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:owl:ETH:%s:%s", owlEth, owlOwner), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// fox
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:fox:MAYA:%s", fox), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// pig
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:pig:MAYA:%s", pig), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// frog
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:frog:MAYA:%s::::100:bat:4000", frog), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// cat with fox
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:cat:MAYA:%s::::50:fox:1000", cat), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// cat with frog
-	msg = NewMsgDeposit(coins, "~:cat:::::::frog:2000", s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// pig with owl
-	msg = NewMsgDeposit(coins, "~:pig:::::::owl:5000", s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// fox's pref asseet is ETH
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:fox:ETH:%s::ETH.ETH", foxEth), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// cat's pref asset is ETH
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:cat:ETH:%s::ETH.ETH", catEth), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
-	// ant
-	msg = NewMsgDeposit(coins, fmt.Sprintf("~:ant:BTC:%s:%s:::50", antBtc, antOwner), s.signer)
-	c.Assert(s.handleDeposit(msg), IsNil)
+	mn := MAYAName{Name: "bat", Owner: batAcc, Aliases: []MAYANameAlias{{Chain: common.BASEChain, Address: bat}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	mn = MAYAName{Name: "owl", Owner: owlAcc /*PreferredAsset: common.ETHAsset, */, Aliases: []MAYANameAlias{{Chain: common.ETHChain, Address: owlEth}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	mn = MAYAName{Name: "fox", Owner: foxAcc, PreferredAsset: common.ETHAsset, Aliases: []MAYANameAlias{{Chain: common.BASEChain, Address: fox}, {Chain: common.ETHChain, Address: foxEth}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	antBps := cosmos.NewUint(50)
+	mn = MAYAName{Name: "ant", Owner: antAcc /*PreferredAsset: common.BTCAsset, */, AffiliateBps: &antBps, Aliases: []MAYANameAlias{{Chain: common.BTCChain, Address: antBtc}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	mn = MAYAName{Name: "pig", Owner: pigAcc, Subaffiliates: []MAYANameSubaffiliate{{Name: "owl", Bps: cosmos.NewUint(5000)}}, Aliases: []MAYANameAlias{{Chain: common.BASEChain, Address: pig}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	frogBps := cosmos.NewUint(100)
+	mn = MAYAName{Name: "frog", Owner: frogAcc, AffiliateBps: &frogBps, Subaffiliates: []MAYANameSubaffiliate{{Name: "bat", Bps: cosmos.NewUint(4000)}}, Aliases: []MAYANameAlias{{Chain: common.BASEChain, Address: frog}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+	catBps := cosmos.NewUint(50)
+	mn = MAYAName{Name: "cat", Owner: catAcc, PreferredAsset: common.ETHAsset, AffiliateBps: &catBps, Subaffiliates: []MAYANameSubaffiliate{{Name: "fox", Bps: cosmos.NewUint(1000)}, {Name: "frog", Bps: cosmos.NewUint(2000)}}, Aliases: []MAYANameAlias{{Chain: common.BASEChain, Address: cat}, {Chain: common.ETHChain, Address: catEth}}, ExpireBlockHeight: 9999}
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
 
 	swapAmt := cosmos.NewUint(10000_00000000)
 	s.tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, swapAmt)}
@@ -2314,10 +2325,11 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 		{6, frog},       // frog 6 (60% of 20% of 50)
 		{35, affCol},    // cat 35 (70% of 50 = (50 - 30%))
 		{40, bee},       // bee 40
-		{25, owlOwner},  // owl 25 (50% of 50)
+		{25, owl},       // owl 25 (50% of 50)
 		{25, pig},       // pig 25 (50% of 50)
-		{50, antOwner},  // ant 50
+		{50, ant},       // ant 50
 	}
+	names := []string{"main", "fox-ac", "bat", "frog", "cat-ac", "bee", "owl", "pig", "ant"}
 
 	// save the current balances of maya addresses
 	prevBalances := make([]cosmos.Uint, len(expextedRes))
@@ -2334,7 +2346,7 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 
 	// *** swap from CACAO (MsgDeposit)
 	swapCoins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
-	msg = NewMsgDeposit(swapCoins, memo, s.signer)
+	msg := NewMsgDeposit(swapCoins, memo, s.signer)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	// verify swap queue - only the main swap should be queued
 	swaps, err := s.fetchQueue()
@@ -2351,12 +2363,14 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 		if res.addr.IsChain(common.BASEChain, version) {
 			fee := swapAmt.MulUint64(res.bps).QuoUint64(10000).Uint64()
 			if res.addr.Equals(affCol) {
+				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to collector", names[i]))
 				feesAddedToffCol = feesAddedToffCol.AddUint64(fee)
 			} else {
 				acc, _ := res.addr.AccAddress()
 				curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
 				exp = prevBalances[i].AddUint64(fee).Uint64()
 				got = curBalance.Uint64()
+				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to maya alias, amt %d", names[i], got))
 				c.Check(exp, Equals, got)
 			}
 		}
@@ -2418,9 +2432,9 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 		{24, frog},       // frog 2.4 (60% of 20% of 20)
 		{140, affCol},    // cat 14  (70% of 20)
 		{200, bee},       // bee 20
-		{100, owlOwner},  // owl 10 (50% of 20)
+		{100, owl},       // owl 10 (50% of 20)
 		{100, pig},       // pig 10 (50% of 20)
-		{500, antOwner},  // ant 50
+		{500, ant},       // ant 50
 	}
 	// cat - 20, bee - 20, pig - 20, ant - 50
 	s.tx.Memo = fmt.Sprintf("=:ETH.ETH:%s:0/1:cat/%s/pig/ant:20/20/20/", destEth, bee) // pig has no defbps
@@ -2463,7 +2477,7 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 		{24, frog},       // frog 2.4 (60% of 20% of 20)
 		{140, affCol},    // cat 14  (70% of 20)
 		{200, bee},       // bee 20
-		{500, antOwner},  // ant 50
+		{500, ant},       // ant 50
 	}
 	// cat - 20, bee - 20, pig - 0, ant - 50
 	s.tx.Memo = fmt.Sprintf("=:ETH.ETH:%s:0/1:cat/%s/pig/ant:20", destEth, bee) // pig has no defbps
@@ -2650,4 +2664,138 @@ func (s *MultipleAffiliatesSuite) TestSubaffiliateBps(c *C) {
 	// test first empty subaff bps
 	msg = NewMsgDeposit(coins, fmt.Sprintf("~:cat:::::::%s/fox:/10", owl), s.signer)
 	c.Assert(s.handleDeposit(msg), NotNil)
+}
+
+func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
+	regfee := common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(110000000000))}
+	// create the cat mayaname
+	cat := GetRandomBaseAddress()
+	msg := NewMsgDeposit(regfee, fmt.Sprintf("~:cat:MAYA:%s", cat), s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	// set eth as preferred asset
+	msg = NewMsgDeposit(regfee, fmt.Sprintf("~:cat:ETH:%s::ETH.ETH", GetRandomETHAddress()), s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+
+	// swap small amount not to trigger preferred asset swap
+	swapAmt := cosmos.NewUint(10 * common.One)
+	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
+	memo := fmt.Sprintf("=:ETH.ETH:%s::cat:1", GetRandomETHAddress())
+	msg = NewMsgDeposit(coins, memo, s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	// verify affiliate fee amount in affiliate collector
+	fee := common.GetSafeShare(cosmos.NewUint(1), cosmos.NewUint(10000), swapAmt)
+	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, s.signer)
+	c.Assert(err, IsNil)
+	c.Assert(affCol.CacaoAmount.Equal(fee), Equals, true)
+	// save cat balance before affiliate collector payout
+	catAcc, err := cat.AccAddress()
+	c.Assert(err, IsNil)
+	before := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, catAcc).AmountOf(common.BaseAsset().Native()).Uint64())
+	// remove preferred asset
+	msg = NewMsgDeposit(regfee, "~:cat::::MAYA.CACAO", s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	// verify that the affiliate collector is empty now
+	affCol, err = s.mgr.Keeper().GetAffiliateCollector(s.ctx, s.signer)
+	c.Assert(err, IsNil)
+	c.Assert(affCol.CacaoAmount.IsZero(), Equals, true)
+	// verify that the previous affiliate collector amount has been sent to maya alias
+	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, catAcc).AmountOf(common.BaseAsset().Native()).Uint64())
+	exp := after.String()
+	got := before.Add(fee).String()
+	c.Assert(exp, Equals, got)
+}
+
+func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c *C) {
+	FundAccount(c, s.ctx, s.mgr.Keeper(), s.signer, 10*32100000)
+	addrAffCol, err := s.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	c.Assert(err, IsNil)
+	accAffCol, err := addrAffCol.AccAddress()
+	c.Assert(err, IsNil)
+	ttds := s.getRandomTTHORAddress().String()
+
+	perc100 := cosmos.NewUint(10000)
+	// prepare the affiliate mayaname
+	affBps := cosmos.NewUint(150)
+	c.Assert(s.setMayanameSimple("hello", cosmos.NewUint(150), "", EmptyBps, ""), IsNil)
+	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
+	c.Assert(err, IsNil)
+	hello.PreferredAsset = common.BaseNative // MAYA.CACAO as preferred
+	s.mgr.Keeper().SetMAYAName(s.ctx, hello)
+	acc, _ := hello.GetAlias(common.BASEChain).AccAddress()
+	before := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
+
+	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1)
+	curAC := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
+	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
+	c.Assert(err, IsNil)
+	affCol.CacaoAmount = curAC
+	s.mgr.Keeper().SetAffiliateCollector(s.ctx, affCol)
+	c.Check(curAC.String(), Equals, "100000000") // 1 * common.One
+	// now 1 * common.One is in aff coll, preferred asset is set to MAYA.CACO
+
+	// swap small
+	prevAC := curAC
+	swapAmt := cosmos.NewUint(1 * common.One)
+	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
+	memo := fmt.Sprintf("=:THOR.RUNE:%s::hello", ttds)
+	msg := NewMsgDeposit(coins, memo, s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	c.Assert(s.queueEndBlock(), IsNil)
+	affFees := common.GetSafeShare(affBps, perc100, swapAmt)
+	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
+	got := after.String()
+	exp := before.Add(affFees).Add(prevAC).String()
+	c.Check(exp, Equals, got)
+	curAC = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
+	exp = "0"
+	got = curAC.String()
+	c.Check(exp, Equals, got)
+	affCol, err = s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
+	c.Assert(err, IsNil)
+	exp = "0"
+	got = affCol.CacaoAmount.String()
+	c.Check(exp, Equals, got)
+}
+
+func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnPreferredAssetChange(c *C) {
+	FundAccount(c, s.ctx, s.mgr.Keeper(), s.signer, 10*32100000)
+	addrAffCol, err := s.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	c.Assert(err, IsNil)
+	accAffCol, err := addrAffCol.AccAddress()
+	c.Assert(err, IsNil)
+
+	// prepare the affiliate mayaname
+	c.Assert(s.setMayanameSimple("hello", cosmos.NewUint(150), "", EmptyBps, ""), IsNil)
+	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
+	c.Assert(err, IsNil)
+	hello.PreferredAsset = common.BaseNative // MAYA.CACAO as preferred
+	s.mgr.Keeper().SetMAYAName(s.ctx, hello)
+	acc, _ := hello.GetAlias(common.BASEChain).AccAddress()
+	before := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
+
+	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1)
+	curAC := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
+	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
+	c.Assert(err, IsNil)
+	affCol.CacaoAmount = curAC
+	s.mgr.Keeper().SetAffiliateCollector(s.ctx, affCol)
+	c.Check(curAC.String(), Equals, "100000000") // 1 * common.One
+	// now 1 * common.One is in aff coll, preferred asset is set to MAYA.CACO
+
+	// change preferred asset
+	prevAC := curAC
+	c.Assert(s.setMayanameSimple("hello", EmptyBps, "", EmptyBps, "BNB.BNB"), IsNil) // BNB.BNB as preferred
+	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
+	got := after.String()
+	exp := before.Add(prevAC).String()
+	c.Check(exp, Equals, got)
+	curAC = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
+	exp = "0"
+	got = curAC.String()
+	c.Check(exp, Equals, got)
+	affCol, err = s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
+	c.Assert(err, IsNil)
+	exp = "0"
+	got = affCol.CacaoAmount.String()
+	c.Check(exp, Equals, got)
 }

@@ -46,6 +46,8 @@ func (h ManageMAYANameHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Re
 func (h ManageMAYANameHandler) validate(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return h.validateV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return h.validateV112(ctx, msg)
 	case version.GTE(semver.MustParse("0.1.0")):
@@ -65,7 +67,7 @@ func (h ManageMAYANameHandler) validateNameV1(n string) error {
 	return nil
 }
 
-func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAYAName) error {
+func (h ManageMAYANameHandler) validateV118(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
 	}
@@ -96,7 +98,7 @@ func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAY
 		}
 	}
 
-	// validate preferred asset pool exists and is active
+	// validate preferred asset pool exists and is active except when preferred asset is cacao
 	if !msg.PreferredAsset.IsEmpty() && !msg.PreferredAsset.IsNative() {
 		// alias must exist for preferred asset or must be set with this msg
 		if mn.GetAlias(msg.PreferredAsset.GetChain()).IsEmpty() && !msg.Chain.Equals(msg.PreferredAsset.GetChain()) {
@@ -128,6 +130,22 @@ func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAY
 			return fmt.Errorf("invalid affiliate mayaname or address: %w", err)
 		}
 		subaffiliateNameExists[subaffiliateName] = true
+
+		// verify there are no circular sub-affiliate references
+		if h.mgr.Keeper().MAYANameExists(ctx, subaffiliateName) {
+			var subMn MAYAName
+			subMn, err = h.mgr.Keeper().GetMAYAName(ctx, subaffiliateName)
+			if err != nil {
+				return fmt.Errorf("failed to get mayaname %s, error: %w", subaffiliateName, err)
+			}
+			var cycled bool
+			if cycled, err = h.isCycled(ctx, msg.Name, subMn); err != nil {
+				return fmt.Errorf("failed to verify cycling on mayaname %s, error: %w", subMn.Name, err)
+			}
+			if cycled {
+				return fmt.Errorf("circular reference detected in mayaname hierarchy for sub-affiliate: %s", subMn.Name)
+			}
+		}
 	}
 
 	// first, calculate the sum of the existing sub-affiliates, excluding those whose names are in the set of new sub-affiliates
@@ -157,6 +175,8 @@ func (h ManageMAYANameHandler) validateV112(ctx cosmos.Context, msg MsgManageMAY
 func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return h.handleV112(ctx, msg)
 	case version.GTE(semver.MustParse("0.1.0")):
@@ -166,7 +186,7 @@ func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName)
 }
 
 // handle process MsgManageMAYAName
-func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
+func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	var err error
 
 	enable, _ := h.mgr.Keeper().GetMimir(ctx, "MAYANames")
@@ -217,11 +237,24 @@ func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAN
 	}
 
 	// check if we need to update the preferred asset
-	if !mn.PreferredAsset.Equals(msg.PreferredAsset) && !msg.PreferredAsset.IsEmpty() {
-		// if preferred asset is native asset then clear the preferred asset (fees will be sent directly to native alias)
-		if msg.PreferredAsset.IsNative() {
+	if (mn.PreferredAsset.IsNativeBase() || !mn.PreferredAsset.Equals(msg.PreferredAsset)) && !msg.PreferredAsset.IsEmpty() {
+		if msg.PreferredAsset.IsNativeBase() {
+			// if preferred asset is cacao then clear the preferred asset (fees will be sent directly to native alias)
 			mn.PreferredAsset = common.EmptyAsset
+			// send any remaining funds from affiliate collector to the cacao alias (or to the owner)
+			ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on preferred asset delete for %s", mn.Name))
+			if err = releaseAffiliateCollector(ctx, h.mgr, mn); err != nil {
+				return nil, err
+			}
 		} else {
+			// if previous preferred asset is cacao or empty,
+			// send any remaining funds from affiliate collector to the cacao alias (or to the owner)
+			if mn.PreferredAsset.IsNativeBase() || mn.PreferredAsset.IsEmpty() {
+				ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on preferred asset change (from MAYA.CACAO to %s)  for %s", msg.PreferredAsset, mn.Name))
+				if err = releaseAffiliateCollector(ctx, h.mgr, mn); err != nil {
+					return nil, err
+				}
+			}
 			mn.PreferredAsset = msg.PreferredAsset
 		}
 	}
@@ -236,7 +269,7 @@ func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAN
 	if !msg.Owner.Empty() && !bytes.Equal(msg.Owner, mn.Owner) {
 		mn.Owner = msg.Owner
 		mn.PreferredAsset = common.EmptyAsset
-		mn.Aliases = []types.MAYANameAlias{}
+		mn.Aliases = []MAYANameAlias{}
 	}
 
 	// check if we need to change the default affiliate fee bps
@@ -256,6 +289,25 @@ func (h ManageMAYANameHandler) handleV112(ctx cosmos.Context, msg MsgManageMAYAN
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}
 	return &cosmos.Result{}, nil
+}
+
+func (h ManageMAYANameHandler) isCycled(ctx cosmos.Context, checkedName string, mn MAYAName) (bool, error) {
+	for _, sub := range mn.Subaffiliates {
+		if sub.Name == checkedName {
+			return true, nil
+		}
+		if !h.mgr.Keeper().MAYANameExists(ctx, sub.Name) {
+			continue
+		}
+		subMn, err := h.mgr.Keeper().GetMAYAName(ctx, sub.Name)
+		if err != nil {
+			return false, err
+		}
+		if cycled, err := h.isCycled(ctx, checkedName, subMn); cycled || err != nil {
+			return cycled, err
+		}
+	}
+	return false, nil
 }
 
 func (h ManageMAYANameHandler) manageSubAffiliates(ctx cosmos.Context, msg MsgManageMAYAName, mn types.MAYAName, registrationFeePaid, fundPaid cosmos.Uint) error {

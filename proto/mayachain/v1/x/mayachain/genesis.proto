@@ -58,4 +58,5 @@ message GenesisState {
   repeated types.StreamingSwap streaming_swaps = 30 [(gogoproto.nullable) = false];
   repeated types.AffiliateFeeCollector affiliate_collectors = 31 [(gogoproto.nullable) = false];
   repeated types.MsgSwap swap_queue_items = 32 [(gogoproto.nullable) = false];
+  uint64 affiliate_collector_module = 33;
 }

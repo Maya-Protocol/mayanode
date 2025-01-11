@@ -278,6 +278,7 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 		}
 	}
 
+	// Mint coins into Asgard
 	if data.Asgard > 0 {
 		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.Asgard))
 		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
@@ -295,6 +296,17 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 			panic(err)
 		}
 		if err := keeper.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(coin)); err != nil {
+			panic(err)
+		}
+	}
+
+	// Mint coins into the Affiliate collector module
+	if data.AffiliateCollectorModule > 0 {
+		coin := common.NewCoin(common.BaseNative, cosmos.NewUint(data.AffiliateCollectorModule))
+		if err := keeper.MintToModule(ctx, ModuleName, coin); err != nil {
+			panic(err)
+		}
+		if err := keeper.SendFromModuleToModule(ctx, ModuleName, AffiliateCollectorName, common.NewCoins(coin)); err != nil {
 			panic(err)
 		}
 	}

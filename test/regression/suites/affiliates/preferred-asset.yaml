@@ -2,7 +2,6 @@
 ---
 {{ template "btc-eth-pool-state.yaml" }}
 ---
----
 type: create-blocks
 count: 1
 ---
