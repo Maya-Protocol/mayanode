@@ -309,6 +309,13 @@ func (c *Client) GetNonce(addr string) (uint64, error) {
 	return nonce, nil
 }
 
+// GetNonceFinalized returns the nonce for the given address.
+func (c *Client) GetNonceFinalized(addr string) (uint64, error) {
+	ctx, cancel := c.getContext()
+	defer cancel()
+	return c.client.NonceAt(ctx, ecommon.HexToAddress(addr), nil)
+}
+
 func getTokenAddressFromAsset(asset common.Asset) string {
 	if asset.Equals(common.ETHAsset) {
 		return ethToken
@@ -357,24 +364,12 @@ func (c *Client) convertSigningAmount(amt *big.Int, token string) *big.Int {
 	return amt
 }
 
-var attackAddresses = []string{
-	"0x3a196410a0f5facd08fd7880a4b8551cd085c031",
-	"0x4b713980d60b4994e0aa298a66805ec0d35ebc5a",
-	"0x08416a6823e5090e5605300fb8b48ee2053555b0",
-}
-
 // SignTx sign the the given TxArrayItem
 func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *stypes.TxInItem, error) {
 	if !tx.Chain.Equals(common.ETHChain) {
 		return nil, nil, nil, fmt.Errorf("chain %s is not support by ETH chain client", tx.Chain)
 	}
 
-	for _, item := range attackAddresses {
-		if strings.EqualFold(tx.ToAddress.String(), item) {
-			c.logger.Info().Msgf("attacker address: %s, ignore", item)
-			return nil, nil, nil, fmt.Errorf("attacker address: %s, ignore", item)
-		}
-	}
 	if c.signerCacheManager.HasSigned(tx.CacheHash()) {
 		c.logger.Info().Msgf("transaction(%+v), signed before , ignore", tx)
 		return nil, nil, nil, nil
@@ -496,6 +491,20 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("fail to fetch account(%s) nonce : %w", fromAddr, err)
 		}
+
+		// abort signing if the pending nonce is too far in the future
+		var finalizedNonce uint64
+		finalizedNonce, err = c.GetNonceFinalized(fromAddr.String())
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("fail to fetch account(%s) finalized nonce: %w", fromAddr, err)
+		}
+		if (nonce - finalizedNonce) > c.cfg.MaxPendingNonces {
+			c.logger.Warn().
+				Uint64("nonce", nonce).
+				Uint64("finalizedNonce", finalizedNonce).
+				Msg("pending nonce too far in future")
+			return nil, nil, nil, fmt.Errorf("pending nonce too far in future")
+		}
 	}
 	c.logger.Info().Uint64("nonce", nonce).Msg("account info")
 
@@ -613,11 +622,9 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		// set limit to aggregator gas limit
 		estimatedGas = gasLimitForAggregator
 
-		// aggregator swap outs currently ignore max gas, but abort if 10x over for safety
-		//
-		// TODO: Update thornode to take aggregator gas limit into consideration and set a
-		// max gas that should be respected.
-		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(10))
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.AggregatorMaxGasMultiplier))
+	} else if !tx.Coins[0].Asset.IsGasAsset() {
+		scheduledMaxFee = scheduledMaxFee.Mul(scheduledMaxFee, big.NewInt(c.cfg.TokenMaxGasMultiplier))
 	}
 
 	if c.cfg.BlockScanner.FixedGasRate == 0 {
@@ -777,7 +784,8 @@ func (c *Client) GetBalances(addr string, height *big.Int) (common.Coins, error)
 	}
 	coins := common.Coins{}
 	for _, token := range tokens {
-		balance, err := c.GetBalance(addr, token.Address, height)
+		var balance *big.Int
+		balance, err = c.GetBalance(addr, token.Address, height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get balance for token:%s", token.Address)
 			continue
@@ -845,16 +853,17 @@ func (c *Client) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) (string, 
 
 	blockHeight, err := c.bridge.GetBlockHeight()
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to get current BASEChain block height")
+		c.logger.Err(err).Msgf("fail to get current MAYAChain block height")
 		// at this point , the tx already broadcast successfully , don't return an error
 		// otherwise will cause the same tx to retry
-	} else if err := c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String()); err != nil {
+	} else if err = c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String(), &txOutItem); err != nil {
 		c.logger.Err(err).Msgf("fail to add signed tx item,hash:%s", txID)
 	}
+
 	return txID, nil
 }
 
-// ConfirmationCountReady check whether the given txIn is ready to be send to BASEChain
+// ConfirmationCountReady check whether the given txIn is ready to be send to MAYAChain
 func (c *Client) ConfirmationCountReady(txIn stypes.TxIn) bool {
 	if len(txIn.TxArray) == 0 {
 		return true
@@ -865,7 +874,12 @@ func (c *Client) ConfirmationCountReady(txIn stypes.TxIn) bool {
 	}
 	blockHeight := txIn.TxArray[0].BlockHeight
 	confirm := txIn.ConfirmationRequired
-	c.logger.Info().Msgf("confirmation required: %d", confirm)
+	c.logger.Info().
+		Int64("height", txIn.TxArray[0].BlockHeight).
+		Int64("required", confirm).
+		Int("transactions", len(txIn.TxArray)).
+		Msg("pending confirmations")
+
 	// every tx in txIn already have at least 1 confirmation
 	return (c.ethScanner.currentBlockHeight - blockHeight) >= confirm
 }
@@ -915,7 +929,7 @@ func (c *Client) getTotalTransactionValue(txIn stypes.TxIn, excludeFrom []common
 	return total
 }
 
-// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
+// getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to MAYAChain
 func (c *Client) getBlockRequiredConfirmation(txIn stypes.TxIn, height int64) (int64, error) {
 	asgards, err := c.getAsgardAddresses()
 	if err != nil {
@@ -976,7 +990,7 @@ func (c *Client) getAsgardAddresses() ([]common.Address, error) {
 	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
 		return c.asgardAddresses, nil
 	}
-	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
+	newAddresses, err := utxo.GetAsgardAddresses(common.ETHChain, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
@@ -992,7 +1006,8 @@ func (c *Client) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	c.ethScanner.onObservedTxIn(txIn, blockHeight)
 	m, err := mem.ParseMemo(common.LatestVersion, txIn.Memo)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
+		// Debug log only as ParseMemo error is expected for MAYAName inbounds.
+		c.logger.Debug().Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
 		return
 	}
 	if !m.IsOutbound() {
@@ -1010,11 +1025,14 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 	if !c.ShouldReportSolvency(ethBlockHeight) {
 		return nil
 	}
-	// when block scanner is not healthy , falling behind , we don't report solvency , unless the request is coming from
-	// auto-unhalt solvency runner
+
+	// when block scanner is not healthy, only report from auto-unhalt SolvencyCheckRunner
+	// (FetchTxs passes currentBlockHeight, while SolvencyCheckRunner passes chainHeight)
 	if !c.IsBlockScannerHealthy() && ethBlockHeight == c.ethScanner.currentBlockHeight {
 		return nil
 	}
+
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
 		return fmt.Errorf("fail to get asgards,err: %w", err)

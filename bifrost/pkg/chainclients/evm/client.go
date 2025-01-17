@@ -20,6 +20,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
@@ -35,7 +37,6 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/aggregators"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -85,9 +86,9 @@ func NewEVMClient(
 	}
 	if poolMgr == nil {
 		return nil, errors.New("pool manager is nil")
-
-		// create keys
 	}
+
+	// create keys
 	tssKm, err := tss.NewKeySign(server, bridge)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create tss signer: %w", err)
@@ -359,7 +360,8 @@ func (c *EVMClient) GetBalances(addr string, height *big.Int) (common.Coins, err
 	}
 	coins := common.Coins{}
 	for _, token := range tokens {
-		balance, err := c.GetBalance(addr, token.Address, height)
+		var balance *big.Int
+		balance, err = c.GetBalance(addr, token.Address, height)
 		if err != nil {
 			c.logger.Err(err).Str("token", token.Address).Msg("fail to get balance for token")
 			continue
@@ -669,11 +671,7 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 		return nil, nil, nil, fmt.Errorf("vault public key is empty")
 	}
 
-	var (
-		memo mem.Memo
-		err  error
-	)
-	memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
+	memo, err := mem.ParseMemo(common.LatestVersion, tx.Memo)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("fail to parse memo(%s):%w", tx.Memo, err)
 	}
@@ -689,7 +687,8 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 	// the nonce is stored as the transaction checkpoint, if it is set deserialize it
 	// so we only retry with the same nonce to avoid double spend
 	var nonce uint64
-	fromAddr, err := tx.VaultPubKey.GetAddress(c.cfg.ChainID)
+	var fromAddr common.Address
+	fromAddr, err = tx.VaultPubKey.GetAddress(c.cfg.ChainID)
 	if tx.Checkpoint != nil {
 		if err = json.Unmarshal(tx.Checkpoint, &nonce); err != nil {
 			return nil, nil, nil, fmt.Errorf("fail to unmarshal checkpoint: %w", err)
@@ -697,11 +696,11 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 		c.logger.Warn().Stringer("in_hash", tx.InHash).Uint64("nonce", nonce).Msg("using checkpoint nonce")
 	} else {
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("fail to get EVM address for pub key(%s): %w", tx.VaultPubKey, err)
+			return nil, nil, nil, fmt.Errorf("fail to get %s address for pub key(%s): %w", c.GetChain().String(), tx.VaultPubKey, err)
 		}
 		nonce, err = c.evmScanner.GetNonce(fromAddr.String())
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("fail to fetch account(%s) nonce : %w", fromAddr, err)
+			return nil, nil, nil, fmt.Errorf("fail to fetch account(%s) nonce: %w", fromAddr, err)
 		}
 
 		// abort signing if the pending nonce is too far in the future
@@ -822,8 +821,11 @@ func (c *EVMClient) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) (strin
 		c.logger.Error().Str("txid", txID).Err(err).Msg("failed to send transaction")
 		return "", err
 	}
+	c.logger.Info().Str("memo", txOutItem.Memo).Str("txid", txID).Msg("broadcast tx")
+
+	// update the signer cache
 	if err := c.signerCacheManager.SetSigned(txOutItem.CacheHash(), txOutItem.CacheVault(c.GetChain()), txID); err != nil {
-		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOutItem)
+		c.logger.Err(err).Interface("txOutItem", txOutItem).Msg("fail to mark tx out item as signed")
 	}
 
 	blockHeight, err := c.bridge.GetBlockHeight()
@@ -831,7 +833,7 @@ func (c *EVMClient) BroadcastTx(txOutItem stypes.TxOutItem, hexTx []byte) (strin
 		c.logger.Err(err).Msg("fail to get current MAYAChain block height")
 		// at this point , the tx already broadcast successfully , don't return an error
 		// otherwise will cause the same tx to retry
-	} else if err := c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String()); err != nil {
+	} else if err = c.AddSignedTxItem(txID, blockHeight, txOutItem.VaultPubKey.String(), &txOutItem); err != nil {
 		c.logger.Err(err).Str("hash", txID).Msg("fail to add signed tx item")
 	}
 
@@ -894,6 +896,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 		return nil
 	}
 
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
 		return fmt.Errorf("fail to get asgards, err: %w", err)

@@ -95,7 +95,7 @@ func (s *BlockScannerTestSuite) SetUpSuite(c *C) {
 	s.m = GetMetricForTest(c)
 	c.Assert(s.m, NotNil)
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       "localhost",
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -261,10 +261,17 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 		case strings.HasPrefix(req.RequestURI, mayaclient.NodeAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/nodeaccount/template.json")
 		case strings.HasPrefix(req.RequestURI, mayaclient.LastBlockEndpoint):
-			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/bnb.json")
+			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/lastblock/eth.json")
 		case strings.HasPrefix(req.RequestURI, mayaclient.AuthAccountEndpoint):
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/auth/accounts/template.json")
 		default:
+			// return -1 for all unset mimirs
+			if strings.HasPrefix(req.RequestURI, mayaclient.MimirEndpoint+"/key") {
+				_, err = rw.Write([]byte(`-1`))
+				c.Assert(err, IsNil)
+				return
+			}
+
 			var body []byte
 			body, err = io.ReadAll(req.Body)
 			c.Assert(err, IsNil)
@@ -288,7 +295,7 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	u, err := url.Parse(server.URL)
 	c.Assert(err, IsNil)
 	bridge, err := mayaclient.NewMayachainBridge(config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
 		SignerPasswd:    "password",
@@ -426,7 +433,7 @@ func (s *BlockScannerTestSuite) TestGetTxInItem(c *C) {
 	c.Assert(err, IsNil)
 
 	cfg := config.BifrostClientConfiguration{
-		ChainID:         "thorchain",
+		ChainID:         "mayachain",
 		ChainHost:       u.Host,
 		SignerName:      "bob",
 		SignerPasswd:    "password",
