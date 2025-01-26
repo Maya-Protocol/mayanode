@@ -28,6 +28,25 @@ func (s EventSuite) TestSwapEvent(c *C) {
 	c.Check(events, NotNil)
 }
 
+func (s EventSuite) TestAffiliateFee(c *C) {
+	evt := NewEventAffiliateFee(
+		GetRandomTxHash(),
+		"memo",
+		"mayaname",
+		GetRandomBaseAddress(),
+		common.BNBAsset,
+		5,
+		cosmos.NewUint(5),
+		cosmos.NewUint(5),
+		"parent_mayaname",
+		5,
+	)
+	c.Check(evt.Type(), Equals, "affiliate_fee")
+	events, err := evt.Events()
+	c.Check(err, IsNil)
+	c.Check(events, NotNil)
+}
+
 func (s EventSuite) TestAddLiqudityEvent(c *C) {
 	evt := NewEventAddLiquidity(
 		common.BNBAsset,

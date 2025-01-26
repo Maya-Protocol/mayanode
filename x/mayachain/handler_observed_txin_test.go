@@ -15,6 +15,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -2249,6 +2250,9 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C)
 
 func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedAff(c *C) {
 	version := GetCurrentVersion()
+
+	affiliateFeeTickGranularity := uint64(fetchConfigInt64(s.ctx, s.mgr, constants.AffiliateFeeTickGranularity))
+
 	affCol, err := s.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
 	c.Assert(err, IsNil)
 	accAffCol, err := affCol.AccAddress()
@@ -2348,6 +2352,63 @@ func (s *MultipleAffiliatesSuite) TestSwapFromCacaoAndBtcToEthWithPeerAndNestedA
 	swapCoins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
 	msg := NewMsgDeposit(swapCoins, memo, s.signer)
 	c.Assert(s.handleDeposit(msg), IsNil)
+
+	// verify events
+	for i, e := range s.ctx.EventManager().Events() {
+		if strings.EqualFold(e.Type, types.AffiliateFeeEventType) {
+			s.ctx.Logger().Debug("affilaiet fee event", "i", i)
+			var ev types.EventAffiliateFee
+			for j, a := range e.Attributes {
+				s.ctx.Logger().Debug("affilaiet fee event attribute", "i", i, "j", j, "key", string(a.Key), "value", string(a.Value))
+				switch string(a.Key) {
+				case "cacao_address":
+					ev.CacaoAddress = common.Address(a.Value)
+				case "mayaname":
+					ev.Mayaname = string(a.Value)
+				case "gross_amount":
+					ev.GrossAmount = cosmos.NewUintFromString(string(a.Value))
+				case "fee_bps_tick":
+					ev.FeeBpsTick = cosmos.NewUintFromString(string(a.Value)).BigInt().Uint64()
+				case "fee_amount":
+					ev.FeeAmount = cosmos.NewUintFromString(string(a.Value))
+				case "sub_fee_bps":
+					ev.SubFeeBps = cosmos.NewUintFromString(string(a.Value)).BigInt().Uint64()
+				case "parent":
+					ev.Parent = string(a.Value)
+				}
+			}
+			if !ev.CacaoAddress.IsEmpty() {
+				for _, res := range expextedRes {
+					// skip the first address which is the main swap eth destination
+					if res.addr.IsChain(common.BASEChain, version) && res.addr.Equals(ev.CacaoAddress) {
+						c.Check(ev.GrossAmount.String(), Equals, swapAmt.String())
+						c.Check(ev.CacaoAddress.String(), Equals, res.addr.String())
+						c.Check(ev.FeeBpsTick, Equals, res.bps*affiliateFeeTickGranularity)
+						exp := swapAmt.MulUint64(ev.FeeBpsTick).QuoUint64(10000 * affiliateFeeTickGranularity).String()
+						got := ev.FeeAmount.String()
+						c.Check(exp, Equals, got)
+						if ev.Mayaname == "cat" || ev.Mayaname == "pig" || ev.Mayaname == "ant" || ev.CacaoAddress.Equals(bee) {
+							c.Check(ev.Parent, Equals, "")
+						} else {
+							c.Check(ev.Parent, Not(Equals), "")
+						}
+						c.Check(ev.SubFeeBps, Not(Equals), uint64(0))
+					}
+				}
+			} else if ev.Mayaname == "fox" || ev.Mayaname == "cat" {
+				// fox and cat go to affiliate collector
+				bps := expextedRes[1].bps // fox is 5
+				if ev.Mayaname == "cat" {
+					bps = expextedRes[4].bps // cat is 35
+				}
+				c.Check(ev.FeeBpsTick, Equals, bps*affiliateFeeTickGranularity)
+				exp := swapAmt.MulUint64(ev.FeeBpsTick).QuoUint64(10000 * affiliateFeeTickGranularity).String()
+				got := ev.FeeAmount.String()
+				c.Check(exp, Equals, got)
+			}
+		}
+	}
+
 	// verify swap queue - only the main swap should be queued
 	swaps, err := s.fetchQueue()
 	c.Assert(err, IsNil)

@@ -113,6 +113,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			MAYANameGracePeriodBlocks:           432000,              // Number of blocks for which to lock THORName registration to the original owner post expiration (30 days with 6 second block time)
 			MultipleAffiliatesMaxCount:          5,                   // Maximum number of peer affiliates (in memo a/b/c/d:10/15/10/20)
 			EVMDisableContractWhitelist:         0,                   // enable/disable contract whitelist
+			AffiliateFeeTickGranularity:         100,                 // defines the granularity for affiliate fee calculations in basis points fraction; 100 means 1/100th of a basis point (bps) used for higher precision in fee calculations
 
 		},
 		boolValues: map[ConstantName]bool{

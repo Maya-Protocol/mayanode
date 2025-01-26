@@ -4,46 +4,20 @@ import (
 	"fmt"
 
 	"github.com/blang/semver"
-
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// addSwapDirect adds the swap directly to the swap queue (no order book) - segmented
-// out into its own function to allow easier maintenance of original behavior vs order
-// book behavior.
-func addSwapDirect(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
-	version := mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.112.0")):
-		addSwapDirectV112(ctx, mgr, msg)
-	default:
-		ctx.Logger().Error("addSwapDirect invalid version %s", version.String())
-	}
-}
-
-func addSwapDirectV112(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
-	if msg.Tx.Coins.IsEmpty() {
-		return
-	}
-
-	totalAffFee := msg.GetTotalAffiliateFee()
-	if !totalAffFee.IsZero() {
-		// Distribute affiliate fees
-		totalAffiliateFee, err := skimAffiliateFees(ctx, mgr, msg.Tx, msg.Signer, msg.Tx.Memo)
-		if err != nil {
-			ctx.Logger().Error("fail to skim affiliate fees", "error", err)
-		}
-		// Reduce main swap amount by total distributed affiliate fee
-		msg.Tx.Coins[0].Amount = common.SafeSub(msg.Tx.Coins[0].Amount, totalAffiliateFee)
-	}
-
-	// Queue the main swap
-	if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
-		ctx.Logger().Error("fail to add swap to queue", "error", err)
-	}
+// affiliate fee share
+type affiliateFeeShare struct {
+	amount    cosmos.Uint    // amount sent to the affiliate
+	cacaoDest common.Address // mayaname alias/owner or explicit native affiliate address or NoAddress if preferred address is set
+	mayaname  types.MAYAName //
+	// additional fields for events
+	parent    string      // parent mayaname or empty string if it's one of the main affiliates
+	subFeeBps cosmos.Uint // fee bps of the parent affiliate (or of the swap amount if it's one of the main affiliates)
 }
 
 // skimAffiliateFees - attempts to distribute the affiliate fee to the main affiliate in the memo and to each nested subaffiliate.
@@ -64,8 +38,48 @@ func skimAffiliateFees(ctx cosmos.Context, mgr Manager, mainTx common.Tx, signer
 	}
 }
 
+func calculateAffiliateShares(ctx cosmos.Context, mgr Manager, inputAmount cosmos.Uint, affiliates []string, affiliatesBps []cosmos.Uint) []affiliateFeeShare {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return calculateAffiliateSharesV118(ctx, mgr, inputAmount, affiliates, affiliatesBps)
+	default:
+		return calculateAffiliateSharesV1(ctx, mgr, inputAmount, affiliates, affiliatesBps)
+	}
+}
+
+func calculateNestedAffiliateShares(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) (shares []affiliateFeeShare, remainingAffBps cosmos.Uint) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return calculateNestedAffiliateSharesV118(ctx, mgr, mayaname, inputAmt)
+	default:
+		return calculateNestedAffiliateSharesV1(ctx, mgr, mayaname, inputAmt)
+	}
+}
+
+func sendShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) error {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return sendShareV118(ctx, mgr, share, swapIndex)
+	default:
+		return sendShareV1(ctx, mgr, share, swapIndex)
+	}
+}
+
+func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx common.Tx, signer cosmos.AccAddress, swapIndex *int) error {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return swapShareV118(ctx, mgr, share, mainTx, signer, swapIndex)
+	default:
+		return swapShareV1(ctx, mgr, share, mainTx, signer, swapIndex)
+	}
+}
+
 func skimAffiliateFeesV118(ctx cosmos.Context, mgr Manager, mainTx common.Tx, signer cosmos.AccAddress, memoStr string) (cosmos.Uint, error) {
-	// Parse memo
+	affiliateFeeTickGranularity := uint64(fetchConfigInt64(ctx, mgr, constants.AffiliateFeeTickGranularity))
 	memo, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), memoStr)
 	if err != nil {
 		ctx.Logger().Error("fail to parse swap memo", "memo", memoStr, "error", err)
@@ -84,28 +98,47 @@ func skimAffiliateFeesV118(ctx cosmos.Context, mgr Manager, mainTx common.Tx, si
 	shares := calculateAffiliateShares(ctx, mgr, totalSwapAmount, affiliates, affiliatesBps)
 	for _, share := range shares {
 		if !share.amount.IsZero() {
+			// fill fields for events
 			distributed := distributeShare(ctx, mgr, share, mainTx, signer, &swapIndex)
 			totalDistributed = totalDistributed.Add(distributed)
-		}
-		// if mayaname preferred asset is empty or cacao, release the affiliate collector
-		if share.mayaname != nil && (share.mayaname.PreferredAsset.IsEmpty() || share.mayaname.PreferredAsset.IsNativeBase()) {
-			ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on swap for %s", share.mayaname.Name))
-			if err = releaseAffiliateCollector(ctx, mgr, *share.mayaname); err != nil {
-				ctx.Logger().Error(fmt.Sprintf("failed to release affiliate collector funds for %s. Error: %s", share.mayaname.Name, err))
+
+			// Emit affiliate fee events
+			// calculate the fee microbps (1/10,000th of a basis point, or 0.000001%)
+			feeBpsTick := common.GetSafeShare(
+				share.amount,
+				totalSwapAmount,
+				cosmos.NewUint(constants.MaxBasisPts).MulUint64(affiliateFeeTickGranularity),
+			).BigInt().Uint64()
+
+			event := NewEventAffiliateFee(
+				mainTx.ID,                         // txId
+				mainTx.Memo,                       // memo
+				share.mayaname.Name,               // mayaname
+				share.cacaoDest,                   // cacaoAddress
+				mainTx.Coins[0].Asset,             // asset
+				feeBpsTick,                        // feeBpsTick
+				totalSwapAmount,                   // grossAmount
+				share.amount,                      // feeAmt
+				share.parent,                      // parent
+				share.subFeeBps.BigInt().Uint64(), // subFeeBps
+			)
+			if err = mgr.EventMgr().EmitEvent(ctx, event); err != nil {
+				ctx.Logger().Error("fail to emit affiliate fee event", "error", err)
+			}
+			// if mayaname preferred asset is empty or cacao, release the affiliate collector
+			if share.mayaname.Name != "" && (share.mayaname.PreferredAsset.IsEmpty() || share.mayaname.PreferredAsset.IsNativeBase()) {
+				ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on swap for %s", share.mayaname.Name))
+				if err = releaseAffiliateCollector(ctx, mgr, share.mayaname); err != nil {
+					ctx.Logger().Error(fmt.Sprintf("failed to release affiliate collector funds for %s. Error: %s", share.mayaname.Name, err))
+				}
 			}
 		}
 	}
+
 	return totalDistributed, nil
 }
 
-// affiliate fee share dtsributor
-type affiliateFeeShare struct {
-	amount     cosmos.Uint
-	nativeDest common.Address // mayaname alias/owner or explicit native affiliate address or NoAddress if preferred address is set
-	mayaname   *types.MAYAName
-}
-
-func calculateAffiliateShares(ctx cosmos.Context, mgr Manager, inputAmount cosmos.Uint, affiliates []string, affiliatesBps []cosmos.Uint) []affiliateFeeShare {
+func calculateAffiliateSharesV118(ctx cosmos.Context, mgr Manager, inputAmount cosmos.Uint, affiliates []string, affiliatesBps []cosmos.Uint) []affiliateFeeShare {
 	// construct a virtual mayaname so we can use the calculateNestedAffiliateShares function for the root affiliates as well
 	virtualSubAffiliates := make([]types.MAYANameSubaffiliate, len(affiliates))
 	for i := range affiliates {
@@ -113,30 +146,46 @@ func calculateAffiliateShares(ctx cosmos.Context, mgr Manager, inputAmount cosmo
 		virtualSubAffiliates[i].Bps = affiliatesBps[i]
 	}
 	virtualMayaname := NewMAYAName("", 0, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), virtualSubAffiliates)
-	return calculateNestedAffiliateShares(ctx, mgr, virtualMayaname, inputAmount)
+	shares, _ := calculateNestedAffiliateShares(ctx, mgr, virtualMayaname, inputAmount)
+	return shares
 }
 
-func calculateNestedAffiliateShares(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) []affiliateFeeShare {
-	version := mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.118.0")):
-		return calculateNestedAffiliateSharesV118(ctx, mgr, mayaname, inputAmt)
-	default:
-		return calculateNestedAffiliateSharesV113(ctx, mgr, mayaname, inputAmt)
-	}
-}
-
-func calculateNestedAffiliateSharesV118(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) []affiliateFeeShare {
+func calculateNestedAffiliateSharesV118(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) (shares []affiliateFeeShare, remainingAffBps cosmos.Uint) {
+	affiliateFeeTickGranularity := uint64(fetchConfigInt64(ctx, mgr, constants.AffiliateFeeTickGranularity))
+	var err error
 	keeper := mgr.Keeper()
+	maxBps := cosmos.NewUint(constants.MaxBasisPts)
+	if mayaname.Name == "" {
+		// for the root affiliates the total max allowed bps is MaxAffiliateFeeBasisPoints (5%)
+		remainingAffBps = cosmos.NewUint(uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints)))
+	} else {
+		// for sub-affiliates the total max allowed bps is MaxBasisPts (100%)
+		remainingAffBps = maxBps
+	}
 	// get the direct subaffiliates of the MAYAName
-	remainingAmt := inputAmt
-	shares := make([]affiliateFeeShare, 0)
+	shares = make([]affiliateFeeShare, 0)
 	for _, subAff := range mayaname.GetSubaffiliates() {
-		subaffIsMayaname := keeper.MAYANameExists(ctx, subAff.Name)
-		subaffExplicitAddress := common.NoAddress
-		if !subaffIsMayaname {
-			var err error
-			if subaffExplicitAddress, err = FetchAddress(ctx, keeper, subAff.Name, common.BASEChain); err != nil {
+		var subAffMayaname MAYAName
+		cacaoDest := common.NoAddress
+		// if subaffiliate is a mayaname, fetch it
+		if keeper.MAYANameExists(ctx, subAff.Name) {
+			if subAffMayaname, err = keeper.GetMAYAName(ctx, subAff.Name); err != nil {
+				ctx.Logger().Error(fmt.Sprintf("fail to get mayaname %s", subAff.Name))
+				continue
+			}
+			// if preferred asset is set, leave the cacaDest empty (fee will be sent to affiliate collector)
+			// else set it to cacao alias or owner
+			if subAffMayaname.PreferredAsset.IsEmpty() {
+				// fetch the cacao address of the mayaname
+				cacaoDest = subAffMayaname.GetAlias(common.BASEChain)
+				if cacaoDest.IsEmpty() {
+					cacaoDest = common.Address(subAffMayaname.Owner.String())
+					ctx.Logger().Info("affiliate MAYAName doesn't have native chain alias, owner will be used instead", "mayaname", subAffMayaname.Name, "owner", cacaoDest)
+				}
+			}
+		} else {
+			// if subaffiliate is not a mayaname, fetch the cacao address
+			if cacaoDest, err = FetchAddress(ctx, keeper, subAff.Name, common.BASEChain); err != nil {
 				// remove the subaffiliate from subaffiliate list if invalid or not exists
 				ctx.Logger().Info(fmt.Sprintf("invalid subaffiliate %s registered for %s, removing it", subAff.Name, mayaname.Name))
 				mayaname.RemoveSubaffiliate(subAff.Name)
@@ -144,50 +193,37 @@ func calculateNestedAffiliateSharesV118(ctx cosmos.Context, mgr Manager, mayanam
 				continue
 			}
 		}
-		subAmt := common.GetSafeShare(subAff.Bps, cosmos.NewUint(constants.MaxBasisPts), inputAmt)
-		ctx.Logger().Debug("affiliate share calculated", "(sub)affiliate", subAff.Name, "bps", subAff.Bps, "amount", subAmt)
-		// if total subaffiliate shares exceed 100%, ignore them
-		if subAmt.GT(remainingAmt) {
+		// if the remaining bps (starting from 100%) is less than the current subaff bps means that
+		/// the sum of subaffiliate shares exceed 100%, in this case ignore this and all subsequent subaffiliate
+		if remainingAffBps.LT(subAff.Bps) {
+			ctx.Logger().Error(fmt.Sprintf("sum of subaffiliate shares bps exceeds %s on subaffiliate %s", maxBps, subAff.Name))
 			break
 		}
-		remainingAmt = remainingAmt.Sub(subAmt)
-		if subaffIsMayaname {
-			subAffMn, err := keeper.GetMAYAName(ctx, subAff.Name)
-			if err != nil {
-				ctx.Logger().Error(fmt.Sprintf("fail to get sub-affiliate MAYAName %s for MAYAName %s", subAff.Name, mayaname.Name))
-				continue
-			}
-			shares = append(shares, calculateNestedAffiliateShares(ctx, mgr, subAffMn, subAmt)...)
-		} else {
-			shares = append(shares, affiliateFeeShare{
-				mayaname:   nil,
-				amount:     subAmt,
-				nativeDest: subaffExplicitAddress,
-			})
+		remainingAffBps = remainingAffBps.Sub(subAff.Bps)
+		finalAffBps := subAff.Bps.MulUint64(affiliateFeeTickGranularity) // increase sub-affiliate bps calculation granularity for more precise distribution
+		// process the subaffiliates if there are any
+		if subAffMayaname.Name != "" && len(subAffMayaname.Subaffiliates) > 0 {
+			// calculate the amount for this affiliate together with it's sub-affiliates
+			subAmt := common.GetSafeShare(subAff.Bps, maxBps, inputAmt)
+			// add subaffiliates' shares first
+			subShares, remainingSubAffBps := calculateNestedAffiliateShares(ctx, mgr, subAffMayaname, subAmt)
+			shares = append(shares, subShares...)
+			// now add this affiliate as well with the remaining bps from subaffs (eg dog has subaff cat with subaffbps 40%, dog gets 60%)
+			finalAffBps = remainingSubAffBps.Mul(subAff.Bps).QuoUint64(affiliateFeeTickGranularity)
 		}
-	}
-	if mayaname.Name != "" { // if empty, it is the virtual mayaname
-		nativeDest := common.NoAddress
-		if mayaname.PreferredAsset.IsEmpty() || mayaname.PreferredAsset.IsNativeBase() {
-			nativeDest = mayaname.GetAlias(common.BASEChain)
-			if nativeDest.IsEmpty() {
-				nativeDest = common.Address(mayaname.Owner.String())
-				ctx.Logger().Info("affiliate MAYAName doesn't have native chain alias, owner will be used instead", "mayaname", mayaname.Name, "owner", nativeDest)
-			}
-		}
+		subAmt := common.GetSafeShare(finalAffBps, maxBps.MulUint64(affiliateFeeTickGranularity), inputAmt)
+		ctx.Logger().Debug("affiliate share calculated", "(sub)affiliate", subAff.Name, "bps", finalAffBps, "amount", subAmt)
 		shares = append(shares, affiliateFeeShare{
-			mayaname:   &mayaname,
-			amount:     remainingAmt,
-			nativeDest: nativeDest,
+			mayaname:  subAffMayaname,
+			amount:    subAmt,
+			cacaoDest: cacaoDest,
+			// event fields
+			parent:    mayaname.Name,
+			subFeeBps: finalAffBps,
 		})
-		// only for debug log
-		address := nativeDest.String()
-		if nativeDest.IsEmpty() {
-			address = fmt.Sprintf("affCol/%s:%s", mayaname.PreferredAsset, mayaname.GetAlias(mayaname.PreferredAsset.Chain))
-		}
-		ctx.Logger().Debug("affiliate share added", "mayaname", mayaname.Name, "amount", remainingAmt, "address", address)
 	}
-	return shares
+
+	return shares, remainingAffBps
 }
 
 func distributeShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx common.Tx, signer cosmos.AccAddress, swapIndex *int) cosmos.Uint {
@@ -200,35 +236,31 @@ func distributeShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, m
 	if err != nil {
 		// just log the error, fee distribution to other affiliates will continue
 		var to string
-		if share.mayaname != nil {
+		if share.mayaname.Name != "" {
 			to = share.mayaname.Name
 		} else {
-			to = share.nativeDest.String()
+			to = share.cacaoDest.String()
 		}
 		ctx.Logger().Error("fail to distribute affiliate fee share", "to", to, "error", err)
 		return cosmos.ZeroUint()
 	}
+
 	return share.amount
 }
 
-func sendShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) error {
+func sendShareV118(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) error {
 	coin := common.NewCoin(common.BaseNative, share.amount)
-	if !share.nativeDest.IsEmpty() {
+	if !share.cacaoDest.IsEmpty() {
 		// either no mayaname or no preferred asset
-		// send cacao to nativeDest (mayaname alias/owner or explicit aff address)
-		toAccAddress, err := share.nativeDest.AccAddress()
+		// send cacao to cacaoDest (mayaname alias/owner or explicit aff address)
+		toAccAddress, err := share.cacaoDest.AccAddress()
 		if err != nil {
-			return fmt.Errorf("fail to convert address into AccAddress, address: %s, error: %w", share.nativeDest, err)
+			return fmt.Errorf("fail to convert address into AccAddress, address: %s, error: %w", share.cacaoDest, err)
 		}
-		// only for debug log
-		mayaname := "n/a"
-		if share.mayaname != nil {
-			mayaname = share.mayaname.Name
-		}
-		ctx.Logger().Info("sending affiliate fee to affiliate address", "amount", share.amount, "mayaname", mayaname, "address", share.nativeDest)
+		ctx.Logger().Info("sending affiliate fee to affiliate address", "amount", share.amount, "mayaname", share.mayaname.Name, "address", share.cacaoDest)
 		sdkErr := mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, toAccAddress, common.NewCoins(coin))
 		if sdkErr != nil {
-			return fmt.Errorf("fail to send native asset from %s module to affiliate, address: %s, error: %w", AsgardName, share.nativeDest, sdkErr)
+			return fmt.Errorf("fail to send native asset from %s module to affiliate, address: %s, error: %w", AsgardName, share.cacaoDest, sdkErr)
 		}
 	} else {
 		// preferred asset provided
@@ -242,7 +274,7 @@ func sendShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapInd
 	return nil
 }
 
-func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx common.Tx, signer cosmos.AccAddress, swapIndex *int) error {
+func swapShareV118(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx common.Tx, signer cosmos.AccAddress, swapIndex *int) error {
 	// Copy mainTx coins so as not to modify the original
 	mainTx.Coins = mainTx.Coins.Copy()
 
@@ -250,7 +282,7 @@ func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx 
 	affSwapMsg := NewMsgSwap(
 		mainTx,
 		common.BaseAsset(),
-		share.nativeDest, // mayaname alias/owner or explicit aff address or NoAddress if preferred address is set
+		share.cacaoDest, // mayaname alias/owner or explicit aff address or NoAddress if preferred address is set
 		cosmos.ZeroUint(),
 		common.NoAddress,
 		cosmos.ZeroUint(),
@@ -262,8 +294,8 @@ func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx 
 
 	affSwapMsg.Tx.Coins[0].Amount = share.amount
 
-	// if nativeDest is empty that means preferred asset is set
-	if share.nativeDest.IsEmpty() {
+	// if cacaoDest is empty that means preferred asset is set
+	if share.cacaoDest.IsEmpty() {
 		// Set AffiliateCollector Module as destination (toAddress) and populate the AffiliateAddress
 		// so that the swap handler can increment the emitted CACAO for the affiliate in the AffiliateCollector
 		affiliateColllector, err := mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
@@ -276,13 +308,7 @@ func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx 
 		// trigger preferred asset swap if needed
 		checkAndTriggerPreferredAssetSwap(ctx, mgr, share, swapIndex)
 	}
-
-	// only for debug log
-	mayaname := "n/a"
-	if share.mayaname != nil {
-		mayaname = share.mayaname.Name
-	}
-	ctx.Logger().Debug("affiliate fee swap queue", "index", *swapIndex, "amount", share.amount, "mayaname", mayaname, "address", affSwapMsg.Destination)
+	ctx.Logger().Debug("affiliate fee swap queue", "index", *swapIndex, "amount", share.amount, "mayaname", share.mayaname.Name, "address", affSwapMsg.Destination)
 	// swap the affiliate fee
 	if err := mgr.Keeper().SetSwapQueueItem(ctx, *affSwapMsg, *swapIndex); err != nil {
 		return fmt.Errorf("fail to add swap to queue, error: %w", err)
@@ -292,39 +318,7 @@ func swapShare(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainTx 
 	return nil
 }
 
-func checkAndTriggerPreferredAssetSwap(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) {
-	affCol, err := mgr.Keeper().GetAffiliateCollector(ctx, share.mayaname.Owner)
-	if err != nil {
-		ctx.Logger().Error("failed to get affiliate collector", "MAYAName", share.mayaname.Name, "error", err)
-		return
-	}
-	// Trigger a preferred asset swap if the accrued CACAO exceeds the threshold:
-	// Threshold = PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of the preferred asset chain.
-	// If the affiliate collector's CACAO amount exceeds the threshold, initiate the preferred asset swap.
-	threshold := getPreferredAssetSwapThreshold(ctx, mgr, share.mayaname.PreferredAsset)
-	if affCol.CacaoAmount.GT(threshold) {
-		ctx.Logger().Info("preferred asset swap triggered", "mayaname", share.mayaname.Name, "prefAsset", share.mayaname.PreferredAsset, "threshold", threshold, "affcol amount", affCol.CacaoAmount)
-		if err = triggerPreferredAssetSwap(ctx, mgr, *share.mayaname, affCol, *swapIndex); err != nil {
-			ctx.Logger().Error("fail to swap to preferred asset", "mayaname", share.mayaname.Name, "err", err)
-		} else {
-			*swapIndex++
-		}
-	} else {
-		ctx.Logger().Info("preferred asset swap not yet triggered", "mayaname", share.mayaname.Name, "prefAsset", share.mayaname.PreferredAsset, "threshold", threshold, "affcol amount", affCol.CacaoAmount)
-	}
-}
-
 func updateAffiliateCollector(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) error {
-	version := mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.112.0")):
-		return updateAffiliateCollectorV112(ctx, mgr, share, swapIndex)
-	default:
-		return nil
-	}
-}
-
-func updateAffiliateCollectorV112(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) error {
 	affCol, err := mgr.Keeper().GetAffiliateCollector(ctx, share.mayaname.Owner)
 	if err != nil {
 		return fmt.Errorf("failed to get affiliate collector, MAYAName %s, error: %w", share.mayaname.Name, err)
@@ -340,6 +334,29 @@ func updateAffiliateCollectorV112(ctx cosmos.Context, mgr Manager, share affilia
 	return nil
 }
 
+func checkAndTriggerPreferredAssetSwap(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapIndex *int) {
+	affCol, err := mgr.Keeper().GetAffiliateCollector(ctx, share.mayaname.Owner)
+	if err != nil {
+		ctx.Logger().Error("failed to get affiliate collector", "MAYAName", share.mayaname.Name, "error", err)
+		return
+	}
+	// Trigger a preferred asset swap if the accrued CACAO exceeds the threshold:
+	// Threshold = PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of the preferred asset chain.
+	// If the affiliate collector's CACAO amount exceeds the threshold, initiate the preferred asset swap.
+	threshold := getPreferredAssetSwapThreshold(ctx, mgr, share.mayaname.PreferredAsset)
+	if affCol.CacaoAmount.GT(threshold) {
+		ctx.Logger().Info("preferred asset swap triggered", "mayaname", share.mayaname.Name, "prefAsset", share.mayaname.PreferredAsset, "threshold", threshold, "affcol amount", affCol.CacaoAmount)
+		if err = triggerPreferredAssetSwap(ctx, mgr, share.mayaname, affCol, *swapIndex); err != nil {
+			ctx.Logger().Error("fail to swap to preferred asset", "mayaname", share.mayaname.Name, "err", err)
+		} else {
+			*swapIndex++
+		}
+	} else {
+		ctx.Logger().Info("preferred asset swap not yet triggered", "mayaname", share.mayaname.Name, "prefAsset", share.mayaname.PreferredAsset, "threshold", threshold, "affcol amount", affCol.CacaoAmount)
+	}
+}
+
+// not part of AffiliateFeeDistributor
 func releaseAffiliateCollector(ctx cosmos.Context, mgr Manager, mayaname MAYAName) error {
 	var err error
 	var destAcc cosmos.AccAddress

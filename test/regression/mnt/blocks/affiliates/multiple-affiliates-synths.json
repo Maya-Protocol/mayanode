@@ -3010,9 +3010,9 @@
         "result": {
           "code": 0,
           "data": "\n\u0013\n\u0011/types.MsgDeposit",
-          "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"affiliate_fee\",\"attributes\":[{\"key\":\"tx_id\",\"value\":\"3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"frog\"},{\"key\":\"cacao_address\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"asset\",\"value\":\"BTC/BTC\"},{\"key\":\"gross_amount\",\"value\":\"20000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"1800\"},{\"key\":\"fee_amount\",\"value\":\"36000\"},{\"key\":\"parent\",\"value\":\"fox\"},{\"key\":\"sub_fee_bps\",\"value\":\"400000\"},{\"key\":\"tx_id\",\"value\":\"3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"fox\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"BTC/BTC\"},{\"key\":\"gross_amount\",\"value\":\"20000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"2700\"},{\"key\":\"fee_amount\",\"value\":\"54000\"},{\"key\":\"parent\",\"value\":\"cat\"},{\"key\":\"sub_fee_bps\",\"value\":\"180000\"},{\"key\":\"tx_id\",\"value\":\"3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"pig\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"BTC/BTC\"},{\"key\":\"gross_amount\",\"value\":\"20000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"3000\"},{\"key\":\"fee_amount\",\"value\":\"60000\"},{\"key\":\"parent\",\"value\":\"cat\"},{\"key\":\"sub_fee_bps\",\"value\":\"200000\"},{\"key\":\"tx_id\",\"value\":\"3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"cat\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"BTC/BTC\"},{\"key\":\"gross_amount\",\"value\":\"20000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"7500\"},{\"key\":\"fee_amount\",\"value\":\"150000\"},{\"key\":\"parent\"},{\"key\":\"sub_fee_bps\",\"value\":\"7500\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"20000000btc/btc\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "585410",
+          "gas_used": "595410",
           "events": [
             {
               "fee": "",
@@ -3090,6 +3090,58 @@
             {
               "sender": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
               "type": "message"
+            },
+            {
+              "asset": "BTC/BTC",
+              "cacao_address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
+              "fee_amount": "36000",
+              "fee_bps_tick": "1800",
+              "gross_amount": "20000000",
+              "mayaname": "frog",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "fox",
+              "sub_fee_bps": "400000",
+              "tx_id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",
+              "type": "affiliate_fee"
+            },
+            {
+              "asset": "BTC/BTC",
+              "cacao_address": "",
+              "fee_amount": "54000",
+              "fee_bps_tick": "2700",
+              "gross_amount": "20000000",
+              "mayaname": "fox",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "cat",
+              "sub_fee_bps": "180000",
+              "tx_id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",
+              "type": "affiliate_fee"
+            },
+            {
+              "asset": "BTC/BTC",
+              "cacao_address": "",
+              "fee_amount": "60000",
+              "fee_bps_tick": "3000",
+              "gross_amount": "20000000",
+              "mayaname": "pig",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "cat",
+              "sub_fee_bps": "200000",
+              "tx_id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",
+              "type": "affiliate_fee"
+            },
+            {
+              "asset": "BTC/BTC",
+              "cacao_address": "",
+              "fee_amount": "150000",
+              "fee_bps_tick": "7500",
+              "gross_amount": "20000000",
+              "mayaname": "cat",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "",
+              "sub_fee_bps": "7500",
+              "tx_id": "3950B81AC2D0FD95305B07674640B627FFBC430EA763921B9A5F8D5CA9EC4856",
+              "type": "affiliate_fee"
             }
           ]
         }
@@ -3125,7 +3177,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "840949EF28BE4089943170FE82AAABE9E894C4C5381E685C27D169683D9396C5",
-      "last_results_hash": "2084E553DB3551F1F7F2B454F557D4683C4FFF5C20A5E00F7D739306F6A4D39E",
+      "last_results_hash": "8368738D0ACCE4C6F837045CA9BA6802E7627129ED8A83D67AD5BEE76936AF3E",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -3787,9 +3839,9 @@
         "result": {
           "code": 0,
           "data": "\n\u0013\n\u0011/types.MsgDeposit",
-          "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"affiliate_fee\",\"attributes\":[{\"key\":\"tx_id\",\"value\":\"CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"frog\"},{\"key\":\"cacao_address\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"asset\",\"value\":\"MAYA.CACAO\"},{\"key\":\"gross_amount\",\"value\":\"40000000000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"1800\"},{\"key\":\"fee_amount\",\"value\":\"72000000000\"},{\"key\":\"parent\",\"value\":\"fox\"},{\"key\":\"sub_fee_bps\",\"value\":\"400000\"},{\"key\":\"tx_id\",\"value\":\"CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"fox\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"MAYA.CACAO\"},{\"key\":\"gross_amount\",\"value\":\"40000000000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"2700\"},{\"key\":\"fee_amount\",\"value\":\"108000000000\"},{\"key\":\"parent\",\"value\":\"cat\"},{\"key\":\"sub_fee_bps\",\"value\":\"180000\"},{\"key\":\"tx_id\",\"value\":\"CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"pig\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"MAYA.CACAO\"},{\"key\":\"gross_amount\",\"value\":\"40000000000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"3000\"},{\"key\":\"fee_amount\",\"value\":\"120000000000\"},{\"key\":\"parent\",\"value\":\"cat\"},{\"key\":\"sub_fee_bps\",\"value\":\"200000\"},{\"key\":\"tx_id\",\"value\":\"CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34\"},{\"key\":\"memo\",\"value\":\"=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat\"},{\"key\":\"mayaname\",\"value\":\"cat\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"MAYA.CACAO\"},{\"key\":\"gross_amount\",\"value\":\"40000000000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"7500\"},{\"key\":\"fee_amount\",\"value\":\"300000000000\"},{\"key\":\"parent\"},{\"key\":\"sub_fee_bps\",\"value\":\"7500\"}]},{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"receiver\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"deposit\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"1800000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"200000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"sender\",\"value\":\"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt\"},{\"key\":\"amount\",\"value\":\"40000000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"72000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"108000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"120000000000cacao\"},{\"key\":\"recipient\",\"value\":\"tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"300000000000cacao\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "703670",
+          "gas_used": "713670",
           "events": [
             {
               "fee": "",
@@ -3889,6 +3941,19 @@
               "type": "message"
             },
             {
+              "asset": "MAYA.CACAO",
+              "cacao_address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
+              "fee_amount": "72000000000",
+              "fee_bps_tick": "1800",
+              "gross_amount": "40000000000000",
+              "mayaname": "frog",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "fox",
+              "sub_fee_bps": "400000",
+              "tx_id": "CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34",
+              "type": "affiliate_fee"
+            },
+            {
               "amount": "108000000000cacao",
               "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "type": "coin_spent"
@@ -3907,6 +3972,19 @@
             {
               "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "type": "message"
+            },
+            {
+              "asset": "MAYA.CACAO",
+              "cacao_address": "",
+              "fee_amount": "108000000000",
+              "fee_bps_tick": "2700",
+              "gross_amount": "40000000000000",
+              "mayaname": "fox",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "cat",
+              "sub_fee_bps": "180000",
+              "tx_id": "CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34",
+              "type": "affiliate_fee"
             },
             {
               "amount": "120000000000cacao",
@@ -3929,6 +4007,19 @@
               "type": "message"
             },
             {
+              "asset": "MAYA.CACAO",
+              "cacao_address": "",
+              "fee_amount": "120000000000",
+              "fee_bps_tick": "3000",
+              "gross_amount": "40000000000000",
+              "mayaname": "pig",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "cat",
+              "sub_fee_bps": "200000",
+              "tx_id": "CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34",
+              "type": "affiliate_fee"
+            },
+            {
               "amount": "300000000000cacao",
               "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "type": "coin_spent"
@@ -3947,6 +4038,19 @@
             {
               "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
               "type": "message"
+            },
+            {
+              "asset": "MAYA.CACAO",
+              "cacao_address": "",
+              "fee_amount": "300000000000",
+              "fee_bps_tick": "7500",
+              "gross_amount": "40000000000000",
+              "mayaname": "cat",
+              "memo": "=:BTC.BTC:bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw::cat",
+              "parent": "",
+              "sub_fee_bps": "7500",
+              "tx_id": "CF9C5B699EC68448AA0BAC5AF6C97CDC8710369395236D82F323C44D7D54FF34",
+              "type": "affiliate_fee"
             }
           ]
         }

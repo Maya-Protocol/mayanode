@@ -136,6 +136,7 @@ const (
 	MultipleAffiliatesMaxCount
 	SignerConcurrency
 	EVMDisableContractWhitelist
+	AffiliateFeeTickGranularity
 )
 
 var nameToString = map[ConstantName]string{
@@ -265,6 +266,7 @@ var nameToString = map[ConstantName]string{
 	MultipleAffiliatesMaxCount:          "MultipleAffiliatesMaxCount",
 	SignerConcurrency:                   "SignerConcurrency",
 	EVMDisableContractWhitelist:         "EVMDisableContractWhitelist",
+	AffiliateFeeTickGranularity:         "AffiliateFeeTickGranularity",
 }
 
 // String implement fmt.stringer

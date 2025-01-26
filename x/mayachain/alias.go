@@ -116,6 +116,7 @@ var (
 	NewEventPool                   = types.NewEventPool
 	NewEventDonate                 = types.NewEventDonate
 	NewEventSwap                   = types.NewEventSwap
+	NewEventAffiliateFee           = types.NewEventAffiliateFee
 	NewEventAddLiquidity           = types.NewEventAddLiquidity
 	NewEventWithdraw               = types.NewEventWithdraw
 	NewEventRefund                 = types.NewEventRefund
@@ -272,6 +273,7 @@ type (
 	Keygen                   = types.Keygen
 	KeygenBlock              = types.KeygenBlock
 	EventSwap                = types.EventSwap
+	EventAffiliateFee        = types.EventAffiliateFee
 	EventAddLiquidity        = types.EventAddLiquidity
 	EventWithdraw            = types.EventWithdraw
 	EventDonate              = types.EventDonate

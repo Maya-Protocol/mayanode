@@ -45,6 +45,19 @@ message EventSwap {
   uint64 streaming_swap_count = 11;
 }
 
+message EventAffiliateFee {
+  string tx_id = 1 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID", (gogoproto.customname) = "TxID"];
+  string memo = 2;
+  string mayaname = 3;
+  string cacao_address = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+  common.Asset asset = 5 [(gogoproto.nullable) = false];
+  string gross_amount = 6 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  uint64 fee_bps_tick = 7;
+  string fee_amount = 8 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string parent = 9;
+  uint64 sub_fee_bps = 10;
+}
+
 message EventAddLiquidity {
   common.Asset pool = 1 [(gogoproto.nullable) = false];
   string provider_units = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];

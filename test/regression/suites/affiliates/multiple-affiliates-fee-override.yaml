@@ -205,6 +205,7 @@ asserts:
   - .aliases[1].address == "{{ addr_eth_cat }}"
   - .owner == "{{ addr_maya_cat }}"
   - .preferred_asset == "ETH.ETH"
+  - .affiliate_bps == 150
   - .subaffiliates[0].name == "fox"
   - .subaffiliates[0].bps == 3000
   - .subaffiliates[1].name == "pig"

@@ -33,6 +33,7 @@ const (
 	SlashPointEventType        = "slash_points"
 	StreamingSwapEventType     = "streaming_swap"
 	SwapEventType              = "swap"
+	AffiliateFeeEventType      = "affiliate_fee"
 	SwitchEventType            = "switch"
 	MAYANameEventType          = "mayaname"
 	TSSKeygenMetricEventType   = "tss_keygen"
@@ -137,11 +138,47 @@ func (m *EventStreamingSwap) Events() (cosmos.Events, error) {
 	return cosmos.Events{evt}, nil
 }
 
+func NewEventAffiliateFee(txId common.TxID, memo, mayaname string, cacaoAddress common.Address, asset common.Asset, feeBpsTick uint64, grossAmount, feeAmt cosmos.Uint, parent string, subFeeBps uint64) *EventAffiliateFee {
+	return &EventAffiliateFee{
+		TxID:         txId,
+		Memo:         memo,
+		Mayaname:     mayaname,
+		CacaoAddress: cacaoAddress,
+		Asset:        asset,
+		GrossAmount:  grossAmount,
+		FeeBpsTick:   feeBpsTick,
+		FeeAmount:    feeAmt,
+		Parent:       parent,
+		SubFeeBps:    subFeeBps,
+	}
+}
+
+func (m *EventAffiliateFee) Type() string {
+	return AffiliateFeeEventType
+}
+
+func (m *EventAffiliateFee) Events() (cosmos.Events, error) {
+	return cosmos.Events{
+		cosmos.NewEvent(m.Type(),
+			cosmos.NewAttribute("tx_id", m.TxID.String()),
+			cosmos.NewAttribute("memo", m.Memo),
+			cosmos.NewAttribute("mayaname", m.Mayaname),
+			cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+			cosmos.NewAttribute("asset", m.Asset.String()),
+			cosmos.NewAttribute("gross_amount", m.GrossAmount.String()),
+			cosmos.NewAttribute("fee_bps_tick", strconv.FormatUint(m.FeeBpsTick, 10)),
+			cosmos.NewAttribute("fee_amount", m.FeeAmount.String()),
+			cosmos.NewAttribute("parent", m.Parent),
+			cosmos.NewAttribute("sub_fee_bps", strconv.FormatUint(m.SubFeeBps, 10)),
+		),
+	}, nil
+}
+
 // NewEventAddLiquidity create a new add liquidity event
 func NewEventAddLiquidity(pool common.Asset,
 	su cosmos.Uint,
-	runeAddress common.Address,
-	runeAmount,
+	cacaoAddress common.Address,
+	cacaoAmount,
 	assetAmount cosmos.Uint,
 	cacaoTxID,
 	assetTxID common.TxID,
@@ -150,8 +187,8 @@ func NewEventAddLiquidity(pool common.Asset,
 	return &EventAddLiquidity{
 		Pool:          pool,
 		ProviderUnits: su,
-		CacaoAddress:  runeAddress,
-		CacaoAmount:   runeAmount,
+		CacaoAddress:  cacaoAddress,
+		CacaoAmount:   cacaoAmount,
 		AssetAmount:   assetAmount,
 		RuneTxID:      cacaoTxID,
 		AssetTxID:     assetTxID,

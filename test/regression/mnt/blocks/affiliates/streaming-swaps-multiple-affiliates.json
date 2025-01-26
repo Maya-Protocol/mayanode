@@ -1178,9 +1178,9 @@
         "result": {
           "code": 0,
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"affiliate_fee\",\"attributes\":[{\"key\":\"tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"memo\",\"value\":\"=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1/5:cat\"},{\"key\":\"mayaname\",\"value\":\"fox\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"BTC.BTC\"},{\"key\":\"gross_amount\",\"value\":\"50000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"4000\"},{\"key\":\"fee_amount\",\"value\":\"200000\"},{\"key\":\"parent\",\"value\":\"cat\"},{\"key\":\"sub_fee_bps\",\"value\":\"400000\"},{\"key\":\"tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"memo\",\"value\":\"=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1/5:cat\"},{\"key\":\"mayaname\",\"value\":\"cat\"},{\"key\":\"cacao_address\"},{\"key\":\"asset\",\"value\":\"BTC.BTC\"},{\"key\":\"gross_amount\",\"value\":\"50000000\"},{\"key\":\"fee_bps_tick\",\"value\":\"6000\"},{\"key\":\"fee_amount\",\"value\":\"300000\"},{\"key\":\"parent\"},{\"key\":\"sub_fee_bps\",\"value\":\"6000\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "506362",
+          "gas_used": "514362",
           "events": [
             {
               "fee": "",
@@ -1198,6 +1198,32 @@
             {
               "action": "set_observed_txin",
               "type": "message"
+            },
+            {
+              "asset": "BTC.BTC",
+              "cacao_address": "",
+              "fee_amount": "200000",
+              "fee_bps_tick": "4000",
+              "gross_amount": "50000000",
+              "mayaname": "fox",
+              "memo": "=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1/5:cat",
+              "parent": "cat",
+              "sub_fee_bps": "400000",
+              "tx_id": "0000000000000000000000000000000000000000000000000000000000000001",
+              "type": "affiliate_fee"
+            },
+            {
+              "asset": "BTC.BTC",
+              "cacao_address": "",
+              "fee_amount": "300000",
+              "fee_bps_tick": "6000",
+              "gross_amount": "50000000",
+              "mayaname": "cat",
+              "memo": "=:ETH.ETH:0xe3c64974c78f5693bd2bc68b3221d58df5c6e877:0/1/5:cat",
+              "parent": "",
+              "sub_fee_bps": "6000",
+              "tx_id": "0000000000000000000000000000000000000000000000000000000000000001",
+              "type": "affiliate_fee"
             }
           ]
         }
@@ -1233,7 +1259,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "D3824C3931341726BC2AC2CDB43D0E6A051A0CE38D6FE935956743A3BB7BC50D",
-      "last_results_hash": "54F25B2012C3B06417D139279BCD9A3E8788936A9964D028DEA31F3417FBDDEF",
+      "last_results_hash": "3DD12989D66F88DBE3846C1DEEDAE2EA22555685A7D7B999254C0E415952E18A",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

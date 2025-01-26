@@ -1852,3 +1852,38 @@ func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAs
 	ctx.Logger().Debug("getPreferredAssetSwapThreshold", "preferredAsset", preferredAsset, "ofCacao", ofCacao, "multiplier", multiplier, "threshold", threshold)
 	return threshold
 }
+
+// addSwapDirect adds the swap directly to the swap queue (no order book) - segmented
+// out into its own function to allow easier maintenance of original behavior vs order
+// book behavior.
+func addSwapDirect(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.112.0")):
+		addSwapDirectV112(ctx, mgr, msg)
+	default:
+		ctx.Logger().Error("addSwapDirect invalid version %s", version.String())
+	}
+}
+
+func addSwapDirectV112(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
+	if msg.Tx.Coins.IsEmpty() {
+		return
+	}
+
+	totalAffFee := msg.GetTotalAffiliateFee()
+	if !totalAffFee.IsZero() {
+		// Distribute affiliate fees
+		totalAffiliateFee, err := skimAffiliateFees(ctx, mgr, msg.Tx, msg.Signer, msg.Tx.Memo)
+		if err != nil {
+			ctx.Logger().Error("fail to skim affiliate fees", "error", err)
+		}
+		// Reduce main swap amount by total distributed affiliate fee
+		msg.Tx.Coins[0].Amount = common.SafeSub(msg.Tx.Coins[0].Amount, totalAffiliateFee)
+	}
+
+	// Queue the main swap
+	if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
+		ctx.Logger().Error("fail to add swap to queue", "error", err)
+	}
+}
