@@ -731,6 +731,9 @@ type BifrostBlockScannerConfiguration struct {
 	// TODO: This is redundant with the UTXO config, but needs to be on this object for
 	// EVM chains - use common config when we refactor to consolidate the config object.
 	TransactionBatchSize int `mapstructure:"transaction_batch_size"`
+
+	// MaxReorgRescanBlocks is the maximum number of blocks to rescan during a reorg.
+	MaxReorgRescanBlocks int64 `mapstructure:"max_reorg_rescan_blocks"`
 }
 
 func (b *BifrostBlockScannerConfiguration) Validate() {

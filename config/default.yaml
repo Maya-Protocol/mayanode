@@ -92,6 +92,7 @@ bifrost:
       aggregator_max_gas_multiplier: 0
 
       block_scanner: &default-block-scanner
+        max_reorg_rescan_blocks: 72 # 12h
         chain_id: BTC
         chain_api: ""
         enforce_block_height: false
@@ -120,6 +121,7 @@ bifrost:
         transaction_batch_size: 500
         fixed_gas_rate: 0
         observation_flexibility_blocks: 3
+
     bnb:
       <<: *default-chain
       chain_id: BNB
@@ -127,12 +129,14 @@ bifrost:
       max_pending_nonces: 0
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # BNB has instant finality
         chain_id: BNB
         chain_api: ""
         block_height_discover_back_off: 0.3s
         observation_flexibility_blocks: 2
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
+
     eth:
       <<: *default-chain
       chain_id: ETH
@@ -142,6 +146,7 @@ bifrost:
       max_pending_nonces: 3
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 96 # 3 epochs
         gas_cache_blocks: 40
         concurrency: 1
         chain_id: ETH
@@ -150,6 +155,7 @@ bifrost:
         max_contract_tx_logs: 50
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
+
     avax:
       <<: *default-chain
       chain_id: AVAX
@@ -160,6 +166,7 @@ bifrost:
       max_pending_nonces: 0
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # avax has guaranteed finality
         concurrency: 1
         chain_id: AVAX
         chain_api: ""
@@ -182,6 +189,7 @@ bifrost:
 
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # ARB finality via optimistic rollup
         concurrency: 1
         chain_id: ARB
         chain_api: ""
@@ -220,11 +228,13 @@ bifrost:
           - 0x7787bfD77E1caac0A6AcADA87f4CF97031569824 # WEWE
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
+
     dash:
       <<: *default-chain
       chain_id: DASH
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 288 # 12h
         chain_id: DASH
         chain_api: ""
       mempool_tx_id_cache_size: 1_000_000
@@ -234,27 +244,32 @@ bifrost:
       chain_id: KUJI
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # instant finality
         chain_id: KUJI
         chain_api: ""
         observation_flexibility_blocks: 80
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
+
     thor:
       <<: *default-chain
       chain_id: THOR
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # instant finality
         chain_id: THOR
         chain_api: ""
         observation_flexibility_blocks: 40
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
+
     xrd:
       <<: *default-chain
       chain_id: XRD
       disabled: false
       block_scanner:
         <<: *default-block-scanner
+        max_reorg_rescan_blocks: 0 # instant finality
         chain_id: XRD
         chain_api: ""
       mempool_tx_id_cache_size: 0

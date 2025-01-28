@@ -63,7 +63,7 @@ func (t *LevelDBBlockMetaAccessor) SaveBlockMeta(height int64, blockMeta *evmtyp
 }
 
 // GetBlockMetas returns all the block metas in storage
-// The chain client will Prune block metas every time it finished scan a block , so at maximum it will keep BlockCacheSize blocks
+// The chain client will Prune block metas every time it finished scan a block , so at maximum it will keep cfg.MaxReorgRescanBlocks blocks
 // thus it should not grow out of control
 func (t *LevelDBBlockMetaAccessor) GetBlockMetas() ([]*evmtypes.BlockMeta, error) {
 	blockMetas := make([]*evmtypes.BlockMeta, 0)
@@ -83,8 +83,7 @@ func (t *LevelDBBlockMetaAccessor) GetBlockMetas() ([]*evmtypes.BlockMeta, error
 	return blockMetas, nil
 }
 
-// PruneBlockMeta remove all block meta that is older than the given block height
-// with exception, if there are unspent transaction output in it , then the block meta will not be removed
+// PruneBlockMeta removes all block meta that is older than the given block height.
 func (t *LevelDBBlockMetaAccessor) PruneBlockMeta(height int64) error {
 	iterator := t.db.NewIterator(util.BytesPrefix([]byte(t.PrefixBlockMeta)), nil)
 	defer iterator.Release()

@@ -43,9 +43,7 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
-// BlockCacheSize the number of block meta that get store in storage.
 const (
-	BlockCacheSize      = 144
 	MaximumConfirmation = 99999999
 	MaxAsgardAddresses  = 100
 	// EstimateAverageTxSize for BASEChain the estimate tx size is hard code to 1000 here , as most of time it will spend 1 input, have 3 output
@@ -614,7 +612,7 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	if err = c.temporalStorage.SaveBlockMeta(block.Height, blockMeta); err != nil {
 		return txIn, fmt.Errorf("fail to save block meta into storage: %w", err)
 	}
-	pruneHeight := height - BlockCacheSize
+	pruneHeight := height - c.cfg.BlockScanner.MaxReorgRescanBlocks
 	if pruneHeight > 0 {
 		defer func() {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {

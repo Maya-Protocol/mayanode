@@ -70,7 +70,8 @@ func (s *DashSuite) SetUpTest(c *C) {
 		DisableTLS:  true,
 		HTTPostMode: true,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight: 1, // avoids querying mayachain for block height
+			StartBlockHeight:     1, // avoids querying mayachain for block height
+			MaxReorgRescanBlocks: 1,
 		},
 	}
 	ns := strconv.Itoa(time.Now().Nanosecond())
