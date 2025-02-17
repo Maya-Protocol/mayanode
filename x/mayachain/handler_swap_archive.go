@@ -3,6 +3,7 @@ package mayachain
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -798,6 +799,220 @@ func (h SwapHandler) validateV110(ctx cosmos.Context, msg MsgSwap) error {
 			}
 		}
 	}
+
+	return nil
+}
+
+func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
+	// before ARB
+	destinationChain := msg.TargetAsset.GetChain()
+	// test that the network we are running matches the destination network
+	// Don't change msg.Destination here; this line was introduced to avoid people from swapping mainnet asset,
+	// but using mocknet address.
+	ctx.Logger().Info("destination chain", "destinationChain", destinationChain)
+	ctx.Logger().Info("current chain network", "currentChainNetwork", common.CurrentChainNetwork)
+	ctx.Logger().Info("msg destination network", "msgDestinationNetwork", msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain))
+	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
+		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
+	}
+	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
+	if synthVirtualDepthMult < 1 || err != nil {
+		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
+	}
+
+	if msg.TargetAsset.IsBase() && !msg.TargetAsset.IsNativeBase() {
+		return nil, fmt.Errorf("target asset can't be %s", msg.TargetAsset.String())
+	}
+
+	dexAgg := ""
+	dexAggTargetAsset := ""
+	if len(msg.Aggregator) > 0 {
+		dexAgg, err = FetchDexAggregator(h.mgr.GetVersion(), msg.TargetAsset.Chain, msg.Aggregator)
+		if err != nil {
+			return nil, err
+		}
+	}
+	dexAggTargetAsset = msg.AggregatorTargetAddress
+
+	swapper, err := GetSwapper(h.mgr.Keeper().GetVersion())
+	if err != nil {
+		return nil, err
+	}
+
+	swp := msg.GetStreamingSwap()
+	if msg.IsStreaming() {
+		if h.mgr.Keeper().StreamingSwapExists(ctx, msg.Tx.ID) {
+			swp, err = h.mgr.Keeper().GetStreamingSwap(ctx, msg.Tx.ID)
+			if err != nil {
+				ctx.Logger().Error("fail to fetch streaming swap", "error", err)
+				return nil, err
+			}
+		}
+
+		// for first swap only, override interval and quantity (if needed)
+		if swp.Count == 0 {
+			// ensure interval is never larger than max length, override if so
+			maxLength := fetchConfigInt64(ctx, h.mgr, constants.StreamingSwapMaxLength)
+			if uint64(maxLength) < swp.Interval {
+				swp.Interval = uint64(maxLength)
+			}
+
+			sourceAsset := msg.Tx.Coins[0].Asset
+			targetAsset := msg.TargetAsset
+			var maxSwapQuantity uint64
+			maxSwapQuantity, err = getMaxSwapQuantity(ctx, h.mgr, sourceAsset, targetAsset, swp)
+			if err != nil {
+				return nil, err
+			}
+			if swp.Quantity == 0 || swp.Quantity > maxSwapQuantity {
+				swp.Quantity = maxSwapQuantity
+			}
+		}
+		h.mgr.Keeper().SetStreamingSwap(ctx, swp)
+		// hijack the inbound amount
+		// NOTE: its okay if the amount is zero. The swap will fail as it
+		// should, which will cause the swap queue manager later to send out
+		// the In/Out amounts accordingly
+		msg.Tx.Coins[0].Amount, msg.TradeTarget = swp.NextSize(h.mgr.GetVersion())
+	}
+
+	emit, _, swapErr := swapper.Swap(
+		ctx,
+		h.mgr.Keeper(),
+		msg.Tx,
+		msg.TargetAsset,
+		msg.Destination,
+		msg.TradeTarget,
+		dexAgg,
+		dexAggTargetAsset,
+		msg.AggregatorTargetLimit,
+		swp,
+		cosmos.ZeroUint(),
+		synthVirtualDepthMult,
+		h.mgr)
+	if swapErr != nil {
+		return nil, swapErr
+	}
+
+	// Check if swap is to AffiliateCollector Module, if so, add the accrued RUNE for the affiliate
+	affColAddress, err := h.mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	if err != nil {
+		ctx.Logger().Error("failed to retrieve AffiliateCollector module address", "error", err)
+	}
+
+	if msg.Destination.Equals(affColAddress) {
+		// Add accrued CACAO for this affiliate
+		owner, err2 := msg.AffiliateAddress.AccAddress()
+		if err2 != nil {
+			ctx.Logger().Error("failed to retrieve AccAddress for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
+			return &cosmos.Result{}, err2
+		}
+		affCol, err2 := h.mgr.Keeper().GetAffiliateCollector(ctx, owner)
+		if err2 != nil {
+			ctx.Logger().Error("failed to retrieve AffiliateCollector for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
+			return &cosmos.Result{}, err2
+		}
+		// The TargetAsset has already been established to be CACAO.
+		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		addCacaoAmt := common.SafeSub(emit, transactionFee)
+		affCol.CacaoAmount = affCol.CacaoAmount.Add(addCacaoAmt)
+		h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+
+		return &cosmos.Result{}, nil
+	}
+
+	// Check if swap to a synth would cause synth supply to exceed MaxSynthPerPoolDepth cap
+	if msg.TargetAsset.IsSyntheticAsset() && !msg.IsStreaming() {
+		err = isSynthMintPaused(ctx, h.mgr, msg.TargetAsset, emit)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if msg.IsStreaming() {
+		// only increment In/Out if we have a successful swap
+		swp.In = swp.In.Add(msg.Tx.Coins[0].Amount)
+		swp.Out = swp.Out.Add(emit)
+		h.mgr.Keeper().SetStreamingSwap(ctx, swp)
+		if !swp.IsLastSwap() {
+			// exit early so we don't execute follow-on handlers mid streaming swap. if this
+			// is the last swap execute the follow-on handlers as swap count is incremented in
+			// the swap queue manager
+			return &cosmos.Result{}, nil
+		}
+		emit = swp.Out
+	}
+
+	// This is a preferred asset swap, so subtract the affiliate's CACAO from the
+	// AffiliateCollector module, and send CACAO from the module to Asgard. Then return
+	// early since there is no need to call any downstream handlers.
+	if strings.HasPrefix(msg.Tx.Memo, "MAYA-PREFERRED-ASSET") && msg.Tx.FromAddress.Equals(affColAddress) {
+		err = h.processPreferredAssetSwap(ctx, msg)
+		// Failed to update the AffiliateCollector / return err to revert preferred asset swap
+		if err != nil {
+			ctx.Logger().Error("failed to update affiliate collector", "error", err)
+			return &cosmos.Result{}, err
+		}
+		return &cosmos.Result{}, nil
+	}
+
+	mem, parseMemoErr := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
+	if parseMemoErr != nil {
+		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", err)
+		return nil, err
+	}
+	if mem.IsType(TxAdd) {
+		m, ok := mem.(AddLiquidityMemo)
+		if !ok {
+			return nil, fmt.Errorf("fail to cast add liquidity memo")
+		}
+		m.Asset = fuzzyAssetMatch(ctx, h.mgr.Keeper(), m.Asset)
+		msg.Tx.Coins = common.NewCoins(common.NewCoin(m.Asset, emit))
+		obTx := ObservedTx{Tx: msg.Tx}
+		msg, err := getMsgAddLiquidityFromMemo(ctx, m, obTx, msg.Signer, 0)
+		if err != nil {
+			return nil, err
+		}
+		handler := NewAddLiquidityHandler(h.mgr)
+		_, err = handler.Run(ctx, msg)
+		if err != nil {
+			ctx.Logger().Error("swap handler failed to add liquidity", "error", err)
+			return nil, err
+		}
+	}
+
+	return &cosmos.Result{}, nil
+}
+
+// processPreferredAssetSwap - after a preferred asset swap, deduct the input CACAO
+// amount from AffiliateCollector module accounting and send appropriate amount of CACAO
+// from AffiliateCollector module to Asgard
+func (h SwapHandler) processPreferredAssetSwap(ctx cosmos.Context, msg MsgSwap) error {
+	if msg.Tx.Coins.IsEmpty() || !msg.Tx.Coins[0].Asset.IsNativeBase() {
+		return fmt.Errorf("native CACAO not in coins: %s", msg.Tx.Coins)
+	}
+	// For preferred asset swaps, the signer of the Msg is the MAYAName owner
+	affCol, err := h.mgr.Keeper().GetAffiliateCollector(ctx, msg.Signer)
+	if err != nil {
+		return err
+	}
+
+	cacaoCoin := msg.Tx.Coins[0]
+	cacaoAmt := cacaoCoin.Amount
+
+	if affCol.CacaoAmount.LT(cacaoAmt) {
+		return fmt.Errorf("not enough affiliate collector balance for preferred asset swap, balance: %s, needed: %s", affCol.CacaoAmount.String(), cacaoAmt.String())
+	}
+
+	// 1. Send CACAO from the AffiliateCollector Module to Asgard for the swap
+	err = h.mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(cacaoCoin))
+	if err != nil {
+		return err
+	}
+	// 2. Subtract input CACAO amt from AffiliateCollector accounting
+	affCol.CacaoAmount = affCol.CacaoAmount.Sub(cacaoAmt)
+	h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
 
 	return nil
 }

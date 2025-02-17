@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"crypto/sha256"
 	"fmt"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -136,7 +137,7 @@ func sendShareV1(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapI
 		// preferred asset provided
 		// send cacao to affiliate collector
 		ctx.Logger().Info("sending affiliate fee to affiliate collector", "amount", share.amount, "mayaname", share.mayaname.Name)
-		err := updateAffiliateCollector(ctx, mgr, share, swapIndex)
+		err := addToAffiliateCollector(ctx, mgr, share.amount, share.mayaname, swapIndex)
 		if err != nil {
 			return fmt.Errorf("failed to send funds to affiliate collector, error: %w", err)
 		}
@@ -176,7 +177,10 @@ func swapShareV1(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainT
 		affSwapMsg.Destination = affiliateColllector // affiliate collector module address
 
 		// trigger preferred asset swap if needed
-		checkAndTriggerPreferredAssetSwap(ctx, mgr, share, swapIndex)
+		err = checkAndTriggerPreferredAssetSwap(ctx, mgr, share.mayaname, swapIndex)
+		if err != nil {
+			ctx.Logger().Error("failed to check and trigger preferred asset swap", "mayaname", share.mayaname.Name)
+		}
 	}
 
 	// only for debug log
@@ -190,6 +194,114 @@ func swapShareV1(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainT
 		return fmt.Errorf("fail to add swap to queue, error: %w", err)
 	}
 	*swapIndex++
+
+	return nil
+}
+
+func triggerPreferredAssetSwapV1(ctx cosmos.Context, mgr Manager, mn MAYAName, affCol AffiliateFeeCollector, queueIndex int) error {
+	// Sanity check: don't swap 0 amount
+	if affCol.CacaoAmount.IsZero() {
+		return fmt.Errorf("can't execute preferred asset swap, accrued RUNE amount is zero")
+	}
+	// Sanity check: ensure the swap amount isn't more than the entire AffiliateCollector module
+	acBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, AffiliateCollectorName)
+	if affCol.CacaoAmount.GT(acBalance) {
+		return fmt.Errorf("cacao amount greater than module balance: (%s/%s)", affCol.CacaoAmount.String(), acBalance.String())
+	}
+
+	// if the preferred asset is empty or cacao, just release the affiliate collector
+	if mn.PreferredAsset.IsEmpty() || mn.PreferredAsset.IsNativeBase() {
+		if err := releaseAffiliateCollector(ctx, mgr, mn); err != nil {
+			return fmt.Errorf("failed to release affiliate collector funds for %s. Error: %w", mn.Name, err)
+		}
+		return nil
+	}
+
+	// Check that the MAYAName has an address alias for the PreferredAsset
+	alias := mn.GetAlias(mn.PreferredAsset.GetChain())
+	if alias.Equals(common.NoAddress) {
+		return fmt.Errorf("no alias for preferred asset, skip preferred asset swap: %s", mn.Name)
+	}
+
+	affCacao := affCol.CacaoAmount
+	affCoin := common.NewCoin(common.BaseAsset(), affCacao)
+
+	networkMemo := fmt.Sprintf("%s-%s", PreferredAssetSwapMemoPrefix, mn.Name)
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		ctx.Logger().Error("failed to retrieve asgard address", "error", err)
+		return err
+	}
+	affColAddress, err := mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
+	if err != nil {
+		ctx.Logger().Error("failed to retrieve affiliate collector module address", "error", err)
+		return err
+	}
+
+	// Generate a unique ID for the preferred asset swap, which is a hash of the MAYAName,
+	// affCoin, and BlockHeight This is to prevent the network thinking it's an outbound
+	// of the swap that triggered it
+	str := fmt.Sprintf("%s|%s|%d", mn.GetName(), affCoin.String(), ctx.BlockHeight())
+	hash := fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
+
+	paTxID, err := common.NewTxID(hash)
+	if err != nil {
+		return err
+	}
+
+	existingVoter, err := mgr.Keeper().GetObservedTxInVoter(ctx, paTxID)
+	if err != nil {
+		return fmt.Errorf("fail to get existing voter: %w", err)
+	}
+	if len(existingVoter.Txs) > 0 {
+		return fmt.Errorf("preferred asset tx: %s already exists", str)
+	}
+
+	// Construct preferred asset swap tx
+	tx := common.NewTx(
+		paTxID,
+		affColAddress,
+		asgardAddress,
+		common.NewCoins(affCoin),
+		common.Gas{},
+		networkMemo,
+	)
+
+	preferredAssetSwap := NewMsgSwap(
+		tx,
+		mn.PreferredAsset,
+		alias,
+		cosmos.ZeroUint(),
+		common.NoAddress,
+		cosmos.ZeroUint(),
+		"", "", nil,
+		MarketOrder,
+		0, 0,
+		mn.Owner,
+	)
+
+	// Construct preferred asset swap inbound tx voter
+	txIn := ObservedTx{Tx: tx}
+	txInVoter := NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+	txInVoter.Height = ctx.BlockHeight()
+	txInVoter.FinalisedHeight = ctx.BlockHeight()
+	txInVoter.Tx = txIn
+	mgr.Keeper().SetObservedTxInVoter(ctx, txInVoter)
+
+	// Queue the preferred asset swap
+	if err = mgr.Keeper().SetSwapQueueItem(ctx, *preferredAssetSwap, queueIndex); err != nil {
+		ctx.Logger().Error("fail to add preferred asset swap to queue", "error", err)
+		return err
+	}
+	ctx.Logger().Debug("preferred asset swap has been queued", "MAYAname", mn.Name, "amt", affCacao.String(), "dest", alias)
+
+	// Send CACAO from AffiliateCollector to Asgard and update AffiliateCollector
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(affCoin)); err != nil {
+		return fmt.Errorf("failed to send rune to asgard: %w", err)
+	}
+
+	affCol.CacaoAmount = cosmos.ZeroUint()
+	mgr.Keeper().SetAffiliateCollector(ctx, affCol)
 
 	return nil
 }

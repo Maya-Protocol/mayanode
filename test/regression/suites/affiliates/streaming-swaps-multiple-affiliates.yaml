@@ -43,7 +43,6 @@ memo: "~:fox:MAYA:{{ addr_maya_fox }}"
 type: create-blocks
 count: 1
 ---
-# format: ~:name:chain:address:?owner:?preferredAsset:?expiry:?affbps:?subaff:?subaffbps
 type: tx-deposit
 signer: {{ addr_maya_cat }}
 coins:
@@ -87,7 +86,7 @@ txs:
       from_address: {{ addr_btc_fox }}
       to_address: {{ addr_btc_dog }}
       coins:
-        - amount: "${INPUT_AMOUNT=50000000}"
+        - amount: "${INPUT_AMOUNT=500000000}"
           asset: "${INPUT_ASSET=BTC.BTC}"
           decimals: 8
       gas:
@@ -101,29 +100,18 @@ txs:
 type: create-blocks
 count: 1
 ---
-# Check affiliate collectors (cat has ~60%, fox has ~40% of the 1% affiliate fee)
-type: check
-endpoint: http://localhost:1317/mayachain/mayaname/cat
-asserts:
-  - .affiliate_collector_cacao|tonumber == ${AFFCOL_AMOUNT_CAT=22923784194}
----
-type: check
-endpoint: http://localhost:1317/mayachain/mayaname/fox
-asserts:
-  - .affiliate_collector_cacao|tonumber == ${AFFCOL_AMOUNT_FOX=14555831313}
----
 type: check
 endpoint: http://localhost:1317/mayachain/swap/streaming/${INBOUND_TXID}
 asserts:
   - .source_asset == "${INPUT_ASSET}"
-  - .deposit == (( ${INPUT_AMOUNT} * 0.99 )|tostring)
+  - .deposit == ${INPUT_AMOUNT}|tostring
   - .count == ${COUNT=1}
   - .quantity == ${QUANTITY=5}
-  - .in == (( ${INPUT_AMOUNT} * 0.99 * ${COUNT} / ${QUANTITY} )|tostring)
+  - .in == (( ${INPUT_AMOUNT} * ${COUNT} / ${QUANTITY} )|tostring)
   - .tx_id == "0000000000000000000000000000000000000000000000000000000000000001"
   - .interval == 1
   - .target_asset == "${OUTPUT_ASSET}"
-  - .out == "70018316"
+  - .out == "160000000"
   - .destination == "${DESTINATION}"
   - .last_height == 6
   - .trade_target == "0"
@@ -149,7 +137,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=221030060}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=288203164}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -178,4 +166,18 @@ type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 0
+---
+# Check affiliate collectors (cat has ~60%, fox has ~40% of the 1% affiliate fee)
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/cat
+asserts:
+  - ${GAS=2000000000} == 2000000000
+  - ${COEF=0.01*0.6} == 0.01 * 0.6
+  - (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) * 0.001 # 10 bps tolerance
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mayaname/fox
+asserts:
+  - ${COEF=0.01*0.4} == 0.01 * 0.4
+  - (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) * 0.001 # 10 bps tolerance
 ---

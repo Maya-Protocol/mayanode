@@ -236,6 +236,7 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 		mn.ExpireBlockHeight = msg.ExpireBlockHeight
 	}
 
+	shouldTriggerPreferredAssetSwap := false
 	// check if we need to update the preferred asset
 	if (mn.PreferredAsset.IsNativeBase() || !mn.PreferredAsset.Equals(msg.PreferredAsset)) && !msg.PreferredAsset.IsEmpty() {
 		if msg.PreferredAsset.IsNativeBase() {
@@ -248,12 +249,15 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 			}
 		} else {
 			// if previous preferred asset is cacao or empty,
-			// send any remaining funds from affiliate collector to the cacao alias (or to the owner)
+			// try to trigger preferred asset swap
+			// as aff fees could have been accumulated in V112
+			// if cacao was set as preferred asset pre V112
 			if mn.PreferredAsset.IsNativeBase() || mn.PreferredAsset.IsEmpty() {
 				ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on preferred asset change (from MAYA.CACAO to %s)  for %s", msg.PreferredAsset, mn.Name))
 				if err = releaseAffiliateCollector(ctx, h.mgr, mn); err != nil {
 					return nil, err
 				}
+				shouldTriggerPreferredAssetSwap = true
 			}
 			mn.PreferredAsset = msg.PreferredAsset
 		}
@@ -288,6 +292,15 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)
 	}
+
+	// check if we need to update the preferred asset
+	if shouldTriggerPreferredAssetSwap {
+		swapindex := 0
+		if err = checkAndTriggerPreferredAssetSwap(ctx, h.mgr, mn, &swapindex); err != nil {
+			ctx.Logger().Error("failed to check and trigger preferred asset swap", "error", err)
+		}
+	}
+
 	return &cosmos.Result{}, nil
 }
 

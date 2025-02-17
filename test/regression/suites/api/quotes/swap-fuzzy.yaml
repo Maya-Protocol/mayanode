@@ -34,7 +34,7 @@ params:
   affiliate: xxxxxxxxxxxxx
   affiliate_bps: 500
 asserts:
-  - .memo == "=:c:{{ addr_maya_fox }}:190000000000:xxxxxxxxxxxxx:500"
+  - .memo == "=:c:{{ addr_maya_fox }}:200000000000:xxxxxxxxxxxxx:500"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/quote/swap

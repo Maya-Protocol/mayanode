@@ -161,10 +161,11 @@ func (s *HandlerDepositSuite) TestDifferentValidation(c *C) {
 	}
 }
 
-func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
+func (s *HandlerDepositSuite) TestAddSwap(c *C) {
 	SetupConfigForTest()
 	ctx, mgr := setupManagerForTest(c)
 	handler := NewDepositHandler(mgr)
+	affAddr := GetRandomBaseAddress()
 	tx := common.NewTx(
 		GetRandomTxHash(),
 		GetRandomBaseAddress(),
@@ -173,40 +174,50 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 		common.Gas{
 			{Asset: common.BNBAsset, Amount: cosmos.NewUint(37500)},
 		},
-		"",
+		fmt.Sprintf("=:BTC.BTC:%s", GetRandomBTCAddress().String()),
 	)
 	// no affiliate fee
 	msg := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
-	handler.addSwapV65(ctx, *msg)
+
+	handler.addSwap(ctx, *msg)
 	swap, err := mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
 	c.Assert(swap.String(), Equals, msg.String())
 
+	tx.Memo = fmt.Sprintf("=:BTC.BTC:%s::%s:20000", GetRandomBTCAddress().String(), affAddr.String())
+
 	// affiliate fee, with more than 10K as basis points
 	msg1 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(20000), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
-	handler.addSwapV65(ctx, *msg1)
-	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
-	c.Assert(err, IsNil)
-	c.Assert(swap.Tx.Coins[0].Amount.IsZero(), Equals, true)
+
+	// Check balance before swap
 	affiliateFeeAddr, err := msg1.GetAffiliateAddress().AccAddress()
 	c.Assert(err, IsNil)
 	acct := mgr.Keeper().GetBalance(ctx, affiliateFeeAddr)
-	c.Assert(acct.AmountOf(common.BaseNative.Native()).String(), Equals, strconv.FormatInt(common.One, 10))
+	c.Assert(acct.AmountOf(common.BaseNative.Native()).String(), Equals, "0")
 
-	// normal affiliate fee
-	tx.Coins[0].Amount = cosmos.NewUint(common.One)
-	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
-	handler.addSwapV65(ctx, *msg2)
+	handler.addSwap(ctx, *msg1)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
 	c.Assert(err, IsNil)
 	c.Assert(swap.Tx.Coins[0].Amount.IsZero(), Equals, false)
-	c.Assert(swap.Tx.Coins[0].Amount.Equal(cosmos.NewUint(common.One/10*9)), Equals, true)
+	// Check balance after swap, should be the same
+	c.Assert(acct.AmountOf(common.BaseNative.Native()).String(), Equals, "0")
+
+	// affiliate fee not taken on deposit
+	tx.Memo = fmt.Sprintf("=:BTC.BTC:%s::%s:1000", GetRandomBTCAddress().String(), affAddr.String())
+	tx.Coins[0].Amount = cosmos.NewUint(common.One)
+	msg2 := NewMsgSwap(tx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	handler.addSwap(ctx, *msg2)
+	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx.ID, 0)
+	c.Assert(err, IsNil)
+	c.Assert(swap.Tx.Coins[0].Amount.IsZero(), Equals, false)
+	c.Assert(swap.Tx.Coins[0].Amount.String(), Equals, cosmos.NewUint(common.One).String())
+
 	affiliateFeeAddr2, err := msg2.GetAffiliateAddress().AccAddress()
 	c.Assert(err, IsNil)
 	acct2 := mgr.Keeper().GetBalance(ctx, affiliateFeeAddr2)
-	c.Assert(acct2.AmountOf(common.BaseNative.Native()).String(), Equals, strconv.FormatInt(common.One/10, 10))
+	c.Assert(acct2.AmountOf(common.BaseNative.Native()).String(), Equals, strconv.FormatInt(0, 10))
 
-	// NONE RUNE , synth asset should be handled correctly
+	// NONE CACAO , synth asset should be handled correctly
 
 	synthAsset, err := common.NewAsset("BTC/BTC")
 	c.Assert(err, IsNil)
@@ -218,21 +229,23 @@ func (s *HandlerDepositSuite) TestAddSwapV64(c *C) {
 		common.Gas{
 			{Asset: common.BaseNative, Amount: cosmos.NewUint(200000)},
 		},
-		"",
+		tx.Memo,
 	)
 
 	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, tx1.Coins[0]), IsNil)
 	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, tx1.Coins), IsNil)
 	msg3 := NewMsgSwap(tx1, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), GetRandomBaseAddress(), cosmos.NewUint(1000), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
-	handler.addSwapV65(ctx, *msg3)
+	handler.addSwap(ctx, *msg3)
 	swap, err = mgr.Keeper().GetSwapQueueItem(ctx, tx1.ID, 0)
 	c.Assert(err, IsNil)
 	c.Assert(swap.Tx.Coins[0].Amount.IsZero(), Equals, false)
-	c.Assert(swap.Tx.Coins[0].Amount.Equal(cosmos.NewUint(common.One/10*9)), Equals, true)
+	c.Assert(swap.Tx.Coins[0].Amount.String(), Equals, cosmos.NewUint(common.One).String())
+
+	// affiliate fee not taken on deposit
 	affiliateFeeAddr3, err := msg3.GetAffiliateAddress().AccAddress()
 	c.Assert(err, IsNil)
 	acct3 := mgr.Keeper().GetBalance(ctx, affiliateFeeAddr3)
-	c.Assert(acct3.AmountOf(synthAsset.Native()).String(), Equals, strconv.FormatInt(common.One/10, 10))
+	c.Assert(acct3.AmountOf(synthAsset.Native()).String(), Equals, strconv.FormatInt(0, 10))
 }
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {

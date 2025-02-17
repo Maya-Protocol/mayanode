@@ -1,6 +1,7 @@
 {{ template "default-state.yaml" }}
 ---
-{{ template "btc-eth-pool-state.yaml" }}
+# larger pools to ensure more precise affiliate fees
+{{ template "btc-eth-big-pool-state.yaml" }}
 ---
 type: create-blocks
 count: 1
@@ -52,7 +53,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF=2500000000000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500000000000000}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
@@ -62,12 +63,12 @@ asserts:
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "10000000000"
+  - amount: "${SWAP_AMT=1000000000000}"
     asset: "cacao"
-memo: "=:BTC.BTC:{{ addr_btc_fox }}::{{ addr_maya_pig }}/{{ addr_maya_cat }}/{{ addr_maya_fish }}:100"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::{{ addr_maya_pig }}/{{ addr_maya_cat }}/{{ addr_maya_fish }}:${BPS=100}"
 ---
 type: create-blocks
-count: 1
+count: 2
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
@@ -78,20 +79,21 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
+  - 2000000000 == ${GAS=2000000000}
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 100000000
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF} + 100000000
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_CAT_BAL}) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 100000000
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -102,7 +104,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "82812"
+      - amount: "96792290"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -124,33 +126,34 @@ asserts:
 ########################################################################################
 # swap cacao to btc with 3 affiliates, should all get different bps
 ########################################################################################
+# save current balances
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_AFF=100000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=7999777480}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF=2500000100000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500007999577691}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${FISH_AFF=100000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=7999377907}
 ---
+# now perform the swap
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "10000000000"
+  - amount: "${SWAP_AMT=10000000000000}"
     asset: "cacao"
-memo: "=:BTC.BTC:{{ addr_btc_fox }}::{{ addr_maya_pig }}/{{ addr_maya_cat }}/{{ addr_maya_fish }}:50/10/20"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::{{ addr_maya_pig }}/{{ addr_maya_cat }}/{{ addr_maya_fish }}:${PIG_BPS=50}/${CAT_BPS=10}/${FISH_BPS=20}"
 ---
 type: create-blocks
-count: 1
+count: 2
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
@@ -161,20 +164,17 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_AFF} + 50000000
+  - (${SWAP_AMT} * ${PIG_BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_PIG_BAL}) < (${SWAP_AMT} * ${PIG_BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF} + 10000000
+  - (${SWAP_AMT} * ${CAT_BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_CAT_BAL}) < (${SWAP_AMT} * ${CAT_BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${FISH_AFF} + 20000000
+  - (${SWAP_AMT} * ${FISH_BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_FISH_BAL}) < (${SWAP_AMT} * ${FISH_BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -185,7 +185,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "84819"
+      - amount: "970576470"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -256,42 +256,38 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_AFF=1798150000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1853985035029}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF=2499798110000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813996038072}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${FISH_AFF=120000000}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=25992694116}
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "10000000000"
+  - amount: "${SWAP_AMT=4000000000000}"
     asset: "cacao"
-memo: "=:BTC.BTC:{{ addr_btc_fox }}::t/a/{{ addr_maya_fish }}:10"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}::t/a/{{ addr_maya_fish }}:${BPS=10}"
 ---
 type: create-blocks
-count: 1
+count: 2
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_AFF} + 10000000
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_PIG_BAL}) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL} # 'a' / {cat} is in affiliate collector for now
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/a
@@ -299,14 +295,13 @@ asserts:
   - .aliases[0].address == "{{ addr_eth_cat }}"
   - .owner == "{{ addr_maya_cat }}"
   - .preferred_asset == "ETH.ETH"
-#  - .affiliate_collector_cacao == "10000000"
-  - .affiliate_collector_cacao == "0"
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
+  - .affiliate_collector_cacao|tonumber == ${PREV_AFF_COLLECTOR_BAL=1999807547}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${FISH_AFF} + 10000000
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_FISH_BAL}) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -317,7 +312,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "85229"
+      - amount: "387246109"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -339,6 +334,21 @@ asserts:
 ########################################################################################
 # swap BTC -> CACAO with 3 affiliates, one mayaname, one mayaname w/ preferred asset, one cacao address
 ########################################################################################
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
+asserts:
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1855984874108}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813996038072}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
+asserts:
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=27992470132}
+---
 type: tx-observed-in
 signer: {{ addr_maya_dog }}
 txs:
@@ -348,31 +358,35 @@ txs:
     from_address: {{ addr_btc_fox }}
     to_address: {{ addr_btc_dog }}
     coins:
-      - amount: "50000000"
+      - amount: "100000000"
         asset: "BTC.BTC"
         decimals: 8
     gas:
       - amount: "10500"
         asset: "BTC.BTC"
-    memo: "=:MAYA.CACAO:{{ addr_maya_fox }}::t/{{ addr_maya_fish }}/a:10/20/50"
+    memo: "=:MAYA.CACAO:{{ addr_maya_fox }}::t/{{ addr_maya_fish }}/a:${PIG_BPS=10}/${FISH_BPS=20}/${CAT_BPS=50}"
   block_height: 2
   finalise_height: 2
   observed_pub_key: {{ pubkey_dog }}
 ---
 type: create-blocks
-count: 1
+count: 2
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_AFF=1798759259055}
+  - 1000000000000 == ${SWAP_AMT=1000000000000} # amt in cacao = amt in btc * pool ratio (1:10000)
+  - (${SWAP_AMT} * ${PIG_BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_PIG_BAL}) < (${SWAP_AMT} * ${PIG_BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
+asserts:
+  - (${SWAP_AMT} * ${FISH_BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom == "cacao")|.amount|tonumber - ${PREV_FISH_BAL}) < (${SWAP_AMT} * ${FISH_BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${CAT_AFF}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL} # no change in 'a' / cat wallet, fee went to affiliate collector
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/a
@@ -380,10 +394,44 @@ asserts:
   - .aliases[0].address == "{{ addr_eth_cat }}"
   - .owner == "{{ addr_maya_cat }}"
   - .preferred_asset == "ETH.ETH"
-  - .affiliate_collector_cacao == "11022334163"
+  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.affiliate_collector_cacao|tonumber - ${PREV_AFF_COLLECTOR_BAL}) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
+---
+########################################################################################
+# swap BTC -> CACAO with affiliate mayaname 'a' to trigger preferred asset swap 
+########################################################################################
+type: tx-observed-in
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 5 }}'
+    chain: BTC
+    from_address: {{ addr_btc_fox }}
+    to_address: {{ addr_btc_dog }}
+    coins:
+      - amount: "300000000"
+        asset: "BTC.BTC"
+        decimals: 8
+    gas:
+      - amount: "10500"
+        asset: "BTC.BTC"
+    memo: "=:MAYA.CACAO:{{ addr_maya_fox }}::a:150"
+  block_height: 2
+  finalise_height: 2
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 2
 ---
 type: check
-endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
+endpoint: http://localhost:1317/mayachain/mayaname/a
 asserts:
-  - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${FISH_AFF=3331989788}
+  - .aliases[0].address == "{{ addr_eth_cat }}"
+  - .owner == "{{ addr_maya_cat }}"
+  - .preferred_asset == "ETH.ETH"
+  - .affiliate_collector_cacao|tonumber == 0
+---
+# preferred asset swap in outbound queue
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1

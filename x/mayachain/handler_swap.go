@@ -263,6 +263,8 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSwap", "request tx hash", msg.Tx.ID, "source asset", msg.Tx.Coins[0].Asset, "target asset", msg.TargetAsset, "signer", msg.Signer.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return h.handleV112(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -276,7 +278,7 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	}
 }
 
-func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
 	// before ARB
 	destinationChain := msg.TargetAsset.GetChain()
@@ -374,23 +376,32 @@ func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		ctx.Logger().Error("failed to retrieve AffiliateCollector module address", "error", err)
 	}
 
+	mem, parseMemoErr := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
+
+	// process the affiliate swap to affiliate collector
 	if msg.Destination.Equals(affColAddress) {
-		// Add accrued CACAO for this affiliate
-		owner, err2 := msg.AffiliateAddress.AccAddress()
-		if err2 != nil {
-			ctx.Logger().Error("failed to retrieve AccAddress for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
-			return &cosmos.Result{}, err2
+		var mayaname MAYAName
+		if parseMemoErr == nil {
+			affs := mem.GetAffiliates()
+			if len(affs) > 0 {
+				mayaname, err = h.mgr.Keeper().GetMAYAName(ctx, affs[0])
+			} else {
+				err = fmt.Errorf("failed to process swap to affiliate collector, affiliate MAYAName not provided in memo")
+			}
 		}
-		affCol, err2 := h.mgr.Keeper().GetAffiliateCollector(ctx, owner)
-		if err2 != nil {
-			ctx.Logger().Error("failed to retrieve AffiliateCollector for mayaname owner", "address", msg.AffiliateAddress, "error", err2)
-			return &cosmos.Result{}, err2
+		if err == nil && !msg.TargetAsset.IsNativeBase() {
+			err = fmt.Errorf("failed to process swap to affiliate collector, swap target asset is %s, expected CACAO", msg.TargetAsset)
 		}
-		// The TargetAsset has already been established to be CACAO.
+		if err != nil {
+			return nil, err
+		}
 		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
 		addCacaoAmt := common.SafeSub(emit, transactionFee)
-		affCol.CacaoAmount = affCol.CacaoAmount.Add(addCacaoAmt)
-		h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+		swapIndex := 0
+		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)
+		if err != nil {
+			return &cosmos.Result{}, fmt.Errorf("failed to update affiliate collector, err: %w", err)
+		}
 
 		return &cosmos.Result{}, nil
 	}
@@ -417,22 +428,14 @@ func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		emit = swp.Out
 	}
 
-	// This is a preferred asset swap, so subtract the affiliate's CACAO from the
-	// AffiliateCollector module, and send CACAO from the module to Asgard. Then return
-	// early since there is no need to call any downstream handlers.
-	if strings.HasPrefix(msg.Tx.Memo, "MAYA-PREFERRED-ASSET") && msg.Tx.FromAddress.Equals(affColAddress) {
-		err = h.processPreferredAssetSwap(ctx, msg)
-		// Failed to update the AffiliateCollector / return err to revert preferred asset swap
-		if err != nil {
-			ctx.Logger().Error("failed to update affiliate collector", "error", err)
-			return &cosmos.Result{}, err
-		}
+	// this is a preferred asset swap, so return early since there is no need to call any
+	// downstream handlers
+	if strings.HasPrefix(msg.Tx.Memo, PreferredAssetSwapMemoPrefix) && msg.Tx.FromAddress.Equals(affColAddress) {
 		return &cosmos.Result{}, nil
 	}
 
-	mem, parseMemoErr := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
 	if parseMemoErr != nil {
-		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", err)
+		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", parseMemoErr)
 		return nil, err
 	}
 	if mem.IsType(TxAdd) {
@@ -456,38 +459,6 @@ func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 	}
 
 	return &cosmos.Result{}, nil
-}
-
-// processPreferredAssetSwap - after a preferred asset swap, deduct the input CACAO
-// amount from AffiliateCollector module accounting and send appropriate amount of CACAO
-// from AffiliateCollector module to Asgard
-func (h SwapHandler) processPreferredAssetSwap(ctx cosmos.Context, msg MsgSwap) error {
-	if msg.Tx.Coins.IsEmpty() || !msg.Tx.Coins[0].Asset.IsNativeBase() {
-		return fmt.Errorf("native CACAO not in coins: %s", msg.Tx.Coins)
-	}
-	// For preferred asset swaps, the signer of the Msg is the MAYAName owner
-	affCol, err := h.mgr.Keeper().GetAffiliateCollector(ctx, msg.Signer)
-	if err != nil {
-		return err
-	}
-
-	cacaoCoin := msg.Tx.Coins[0]
-	cacaoAmt := cacaoCoin.Amount
-
-	if affCol.CacaoAmount.LT(cacaoAmt) {
-		return fmt.Errorf("not enough affiliate collector balance for preferred asset swap, balance: %s, needed: %s", affCol.CacaoAmount.String(), cacaoAmt.String())
-	}
-
-	// 1. Send CACAO from the AffiliateCollector Module to Asgard for the swap
-	err = h.mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(cacaoCoin))
-	if err != nil {
-		return err
-	}
-	// 2. Subtract input CACAO amt from AffiliateCollector accounting
-	affCol.CacaoAmount = affCol.CacaoAmount.Sub(cacaoAmt)
-	h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)
-
-	return nil
 }
 
 // get the total bond of the bottom 2/3rds active validators

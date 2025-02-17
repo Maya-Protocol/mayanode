@@ -1,6 +1,6 @@
 {{ template "default-state.yaml" }}
 ---
-{{ template "btc-pool-state.yaml" }}
+{{ template "btc-eth-big-pool-state.yaml" }}
 ---
 type: state
 genesis:
@@ -56,12 +56,12 @@ asserts:
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "${SWAP_AMT=100000000}"
+  - amount: "${SWAP_AMT=1000000000000}"
     asset: "cacao"
 memo: "=:BTC.BTC:{{ addr_btc_fox }}::dx:${BPS=30}"
 ---
 type: create-blocks
-count: 1
+count: 2 # main swap + affiliate fee swap
 ---
 # affiliate collector should be cleared
 type: check
@@ -73,5 +73,5 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BALANCE}+${AFFCOLL_BALANCE}+${SWAP_AMT}*${BPS}/10000
+  - (${CAT_BALANCE}+${AFFCOLL_BALANCE}+${SWAP_AMT}*${BPS}/10000) - (.balances[]|select(.denom=="cacao")|.amount|tonumber) < (.balances[]|select(.denom=="cacao")|.amount|tonumber) * 0.001 # 10 bps tolerance
 ---

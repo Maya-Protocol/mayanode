@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/blang/semver"
 
@@ -1050,9 +1051,10 @@ func (s *QuerierSuite) TestQueryQuoteSwap(c *C) {
 	q.Add(refundAddressParam, string(GetRandomBaseAddress()))
 
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
-	// swapResRaw, err := queryQuoteSwap(ctx, nil, swapReq, mgr)
-	_, err = s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+
+	res, err := s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
 	c.Assert(err, IsNil)
+	c.Assert(strings.Contains(string(res), "failed to simulate swap"), Equals, true)
 }
 
 func (s *QuerierSuite) TestQueryQuoteAnotherSwap(c *C) {
@@ -1064,7 +1066,7 @@ func (s *QuerierSuite) TestQueryQuoteAnotherSwap(c *C) {
 				Chain:   common.BASEChain,
 				Address: GetRandomBaseAddress(),
 			},
-		}, common.EmptyAsset, owner, cosmos.NewUint(250),
+		}, common.EmptyAsset, owner, cosmos.NewUint(150),
 		[]types.MAYANameSubaffiliate{},
 	)
 	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
@@ -1091,12 +1093,15 @@ func (s *QuerierSuite) TestQueryQuoteAnotherSwap(c *C) {
 	q.Add(affiliateParam, "xx")
 
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
-	_, err = s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	res, err := s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
 	c.Assert(err, IsNil)
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	checkSwapQuoteResults(c, qsr, poolBNB, 1_00000000, 150)
 }
 
-func (s *QuerierSuite) TestQueryQuoteSwapWithMultipleAffiliates(c *C) {
-	affFeeBps := uint64(250)
+func (s *QuerierSuite) TestQueryQuoteSwapWithAffiliates(c *C) {
+	affFeeBps := uint64(150)
 	addr := GetRandomBaseAddress()
 	owner, err := addr.AccAddress()
 	c.Assert(err, IsNil)
@@ -1120,7 +1125,7 @@ func (s *QuerierSuite) TestQueryQuoteSwapWithMultipleAffiliates(c *C) {
 	poolETH.Asset = common.ETHAsset
 	poolETH.LPUnits = cosmos.NewUint(10000000000000)
 	poolETH.BalanceAsset = cosmos.NewUint(1000000000)
-	poolETH.BalanceCacao = cosmos.NewUint(10000000000000)
+	poolETH.BalanceCacao = cosmos.NewUint(100000000000000)
 	err = s.mgr.Keeper().SetPool(s.ctx, poolETH)
 	c.Assert(err, IsNil)
 
@@ -1132,7 +1137,7 @@ func (s *QuerierSuite) TestQueryQuoteSwapWithMultipleAffiliates(c *C) {
 	q.Add(fromAssetParam, "ETH.ETH")
 	q.Add(toAssetParam, "MAYA.CACAO")
 	q.Add(toleranceBasisPointsParam, "1000")
-	q.Add(amountParam, "10000000")
+	q.Add(amountParam, "10000000") // 0.1 eth = 1000 cacao / fee (150 bps) = 15 cacao
 	q.Add(destinationParam, string(toAddr))
 	q.Add(affiliateParam, "xx")
 
@@ -1141,25 +1146,21 @@ func (s *QuerierSuite) TestQueryQuoteSwapWithMultipleAffiliates(c *C) {
 	c.Assert(err, IsNil)
 	var qsr openapi.QuoteSwapResponse
 	c.Assert(json.Unmarshal(res, &qsr), IsNil)
-	c.Assert(*qsr.Memo, Equals, fmt.Sprintf("=:c:%s:87750000000:xx", toAddr))
-	c.Assert(qsr.ExpectedAmountOut, Equals, "93626198660")
-	c.Assert(*qsr.RecommendedMinAmountIn, Equals, "8000000000")
-	c.Assert(*qsr.Fees.Affiliate, Equals, "2500000000") // verify
-	c.Assert(qsr.Fees.Liquidity, Equals, "932355436")
-	c.Assert(*qsr.Fees.Outbound, Equals, "2000000000")
-	// fees
+	c.Assert(*qsr.Memo, Equals, fmt.Sprintf("=:c:%s:900000000000:xx", toAddr))
+	checkSwapQuoteResults(c, qsr, poolETH, 10000000, affFeeBps)
+}
+
+func checkSwapQuoteResults(c *C, qsr openapi.QuoteSwapResponse, pool Pool, amtInAsset uint64, affBps uint64) {
+	// verify fees
 	feesLiquidity := cosmos.NewUintFromString(qsr.Fees.Liquidity)
 	feesOutbound := cosmos.NewUintFromString(*qsr.Fees.Outbound)
 	feesAffiliate := cosmos.NewUintFromString(*qsr.Fees.Affiliate)
 	expTotal := feesLiquidity.Add(feesOutbound).Add(feesAffiliate)
 	feesTotal := cosmos.NewUintFromString(qsr.Fees.Total)
-	c.Assert(feesTotal.Equal(expTotal), Equals, true)
-	c.Assert(qsr.Fees.SlippageBps, Equals, int64(96))
-	c.Assert(qsr.Fees.TotalBps, Equals, int64(537))
+	c.Assert(feesTotal, EqualUint, expTotal)
+
 	// verify that the affiliate fee is within a 1% tolerance of the expected value
-	expectedAmountOut := cosmos.NewUintFromString(qsr.ExpectedAmountOut)
-	feesAffiliateFloat := float64(feesAffiliate.BigInt().Uint64())
-	totalAmountFloat := float64(expectedAmountOut.Add(feesTotal).BigInt().Uint64())
-	comp := (totalAmountFloat * float64(affFeeBps) / 10000) / feesAffiliateFloat
-	c.Assert(comp <= 1 && comp >= 0.99, Equals, true)
+	amt := pool.AssetValueInRune(cosmos.NewUint(amtInAsset))
+	expectedAffFee := amt.Sub(feesLiquidity).MulUint64(affBps).QuoUint64(10000).Sub(cacaoFee.QuoUint64(100))
+	c.Assert(feesAffiliate, EqualTo1Percent, expectedAffFee)
 }

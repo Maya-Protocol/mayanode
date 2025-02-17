@@ -114,7 +114,7 @@ func (k KVStore) setAffiliateCollector(ctx cosmos.Context, key string, record Af
 	}
 }
 
-func (k KVStore) getAffilateCollector(ctx cosmos.Context, key string, record *AffiliateFeeCollector) (bool, error) {
+func (k KVStore) getAffiliateCollector(ctx cosmos.Context, key string, record *AffiliateFeeCollector) (bool, error) {
 	store := ctx.KVStore(k.storeKey)
 	if !store.Has([]byte(key)) {
 		return false, nil
@@ -134,7 +134,7 @@ func (k KVStore) SetAffiliateCollector(ctx cosmos.Context, collector AffiliateFe
 
 func (k KVStore) GetAffiliateCollector(ctx cosmos.Context, acc cosmos.AccAddress) (AffiliateFeeCollector, error) {
 	record := NewAffiliateFeeCollector(acc, cosmos.ZeroUint())
-	_, err := k.getAffilateCollector(ctx, k.GetKey(ctx, prefixAffiliateCollector, record.OwnerAddress.String()), &record)
+	_, err := k.getAffiliateCollector(ctx, k.GetKey(ctx, prefixAffiliateCollector, record.OwnerAddress.String()), &record)
 	return record, err
 }
 

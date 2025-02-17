@@ -80,4 +80,4 @@ params:
   affiliate: {{ addr_maya_fox }}
   affiliate_bps: 100
 asserts:
-  .error | contains("=:x:69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8:79200000000/1/10:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:100 (124/80)")
+  .error | contains("=:x:69nfm5ejkxymcq8ggf894k4n7y6r7344793493uxth5pg7al5nzxt8:80000000000/1/10:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn:100 (124/80)")

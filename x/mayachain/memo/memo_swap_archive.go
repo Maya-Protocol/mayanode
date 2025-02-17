@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -241,4 +242,69 @@ func ParseSwapMemoV110(ctx cosmos.Context, keeper keeper.Keeper, version semver.
 	}
 
 	return NewSwapMemo(asset, destination, slip, affAddr, affPts, dexAgg, dexTargetAddress, dexTargetLimit, order, streamQuantity, streamInterval, "", nil, nil), nil
+}
+
+func (p *parser) ParseSwapMemoV112() (SwapMemo, error) {
+	var err error
+	var order types.OrderType
+	asset := p.getAsset(1, true, common.EmptyAsset)
+
+	// DESTADDR can be empty , if it is empty , it will swap to the sender address
+	destination, refundAddress := p.getAddressAndRefundAddressWithKeeper(2, false, common.NoAddress, asset.Chain)
+
+	// price limit can be empty , when it is empty , there is no price protection
+	var slip cosmos.Uint
+	streamInterval := uint64(0)
+	streamQuantity := uint64(0)
+	if strings.Contains(p.get(3), "/") {
+		parts := strings.SplitN(p.get(3), "/", 3)
+		for i := range parts {
+			if parts[i] == "" {
+				parts[i] = "0"
+			}
+		}
+		if len(parts) < 1 {
+			return SwapMemo{}, fmt.Errorf("invalid streaming swap format: %s", p.get(3))
+		}
+		slip, err = cosmos.ParseUint(parts[0])
+		if err != nil {
+			return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[0])
+		}
+		if len(parts) > 1 {
+			streamInterval, err = strconv.ParseUint(parts[1], 10, 64)
+			if err != nil {
+				return SwapMemo{}, fmt.Errorf("swap stream interval:%s is invalid", parts[1])
+			}
+		}
+
+		if len(parts) > 2 {
+			streamQuantity, err = strconv.ParseUint(parts[2], 10, 64)
+			if err != nil {
+				return SwapMemo{}, fmt.Errorf("swap stream quantity:%s is invalid", parts[2])
+			}
+		}
+	} else {
+		slip = p.getUintWithScientificNotation(3, false, 0)
+	}
+
+	maxAffiliateFeeBasisPoints := cosmos.NewUint(uint64(p.getConfigInt64(constants.MaxAffiliateFeeBasisPoints)))
+	affiliates, affFeeBps, totalAffBps := p.getMultipleAffiliatesAndBps(4, false, maxAffiliateFeeBasisPoints)
+
+	maxAffiliates := p.getConfigInt64(constants.MultipleAffiliatesMaxCount)
+	if len(affiliates) > int(maxAffiliates) {
+		return SwapMemo{}, fmt.Errorf("maximum allowed affiliates is %d", maxAffiliates)
+	}
+
+	// TODO: Remove on hardfork
+	// Set a affiliate address (even though it is not used) - to pass validation
+	affAddr := common.NoAddress
+	if !totalAffBps.IsZero() && len(affiliates) > 0 {
+		affAddr = p.getAddressFromString(affiliates[0], common.BASEChain, false)
+	}
+
+	dexAgg := p.get(6)
+	dexTargetAddress := p.get(7)
+	dexTargetLimit := p.getUintWithScientificNotation(8, false, 0)
+
+	return NewSwapMemo(asset, destination, slip, affAddr, totalAffBps, dexAgg, dexTargetAddress, dexTargetLimit, order, streamQuantity, streamInterval, refundAddress, affiliates, affFeeBps), p.Error()
 }

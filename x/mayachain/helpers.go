@@ -1,7 +1,6 @@
 package mayachain
 
 import (
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"sort"
@@ -1439,110 +1438,6 @@ func updateTxOutGasRate(ctx cosmos.Context, keeper keeper.Keeper, txOut types.Tx
 	return nil
 }
 
-func triggerPreferredAssetSwap(ctx cosmos.Context, mgr Manager, tn MAYAName, affCol AffiliateFeeCollector, queueIndex int) error {
-	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("1.112.0")) {
-		return triggerPreferredAssetSwapV112(ctx, mgr, tn, affCol, queueIndex)
-	}
-	return fmt.Errorf("bad version (%s) for triggerPreferredAssetSwap", version.String())
-}
-
-func triggerPreferredAssetSwapV112(ctx cosmos.Context, mgr Manager, tn MAYAName, affCol AffiliateFeeCollector, queueIndex int) error {
-	// Check that the MAYAName has an address alias for the PreferredAsset, if not skip
-	// the swap
-	alias := tn.GetAlias(tn.PreferredAsset.GetChain())
-	if alias.Equals(common.NoAddress) {
-		return fmt.Errorf("no alias for preferred asset, skip preferred asset swap: %s", tn.Name)
-	}
-
-	// Sanity check: don't swap 0 amount
-	if affCol.CacaoAmount.IsZero() {
-		return fmt.Errorf("can't execute preferred asset swap, accrued RUNE amount is zero")
-	}
-	// Sanity check: ensure the swap amount isn't more than the entire AffiliateCollector module
-	acBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, AffiliateCollectorName)
-	if affCol.CacaoAmount.GT(acBalance) {
-		return fmt.Errorf("cacao amount greater than module balance: (%s/%s)", affCol.CacaoAmount.String(), acBalance.String())
-	}
-
-	affCacao := affCol.CacaoAmount
-	affCoin := common.NewCoin(common.BaseAsset(), affCacao)
-
-	networkMemo := "MAYA-PREFERRED-ASSET-" + tn.Name
-	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
-	if err != nil {
-		ctx.Logger().Error("failed to retrieve asgard address", "error", err)
-		return err
-	}
-	affColAddress, err := mgr.Keeper().GetModuleAddress(AffiliateCollectorName)
-	if err != nil {
-		ctx.Logger().Error("failed to retrieve affiliate collector module address", "error", err)
-		return err
-	}
-
-	ctx.Logger().Debug("executing preferred asset swap", "MAYAname", tn.Name, "amt", affCacao.String(), "dest", alias)
-
-	// Generate a unique ID for the preferred asset swap, which is a hash of the MAYAName,
-	// affCoin, and BlockHeight This is to prevent the network thinking it's an outbound
-	// of the swap that triggered it
-	str := fmt.Sprintf("%s|%s|%d", tn.GetName(), affCoin.String(), ctx.BlockHeight())
-	hash := fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
-
-	ctx.Logger().Info("preferred asset swap hash", "hash", hash)
-
-	paTxID, err := common.NewTxID(hash)
-	if err != nil {
-		return err
-	}
-
-	existingVoter, err := mgr.Keeper().GetObservedTxInVoter(ctx, paTxID)
-	if err != nil {
-		return fmt.Errorf("fail to get existing voter: %w", err)
-	}
-	if len(existingVoter.Txs) > 0 {
-		return fmt.Errorf("preferred asset tx: %s already exists", str)
-	}
-
-	// Construct preferred asset swap tx
-	tx := common.NewTx(
-		paTxID,
-		affColAddress,
-		asgardAddress,
-		common.NewCoins(affCoin),
-		common.Gas{},
-		networkMemo,
-	)
-
-	preferredAssetSwap := NewMsgSwap(
-		tx,
-		tn.PreferredAsset,
-		alias,
-		cosmos.ZeroUint(),
-		common.NoAddress,
-		cosmos.ZeroUint(),
-		"", "", nil,
-		MarketOrder,
-		0, 0,
-		tn.Owner,
-	)
-
-	// Construct preferred asset swap inbound tx voter
-	txIn := ObservedTx{Tx: tx}
-	txInVoter := NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
-	txInVoter.Height = ctx.BlockHeight()
-	txInVoter.FinalisedHeight = ctx.BlockHeight()
-	txInVoter.Tx = txIn
-	mgr.Keeper().SetObservedTxInVoter(ctx, txInVoter)
-
-	// Queue the preferred asset swap
-	if err := mgr.Keeper().SetSwapQueueItem(ctx, *preferredAssetSwap, queueIndex); err != nil {
-		ctx.Logger().Error("fail to add preferred asset swap to queue", "error", err)
-		return err
-	}
-
-	return nil
-}
-
 func IsPeriodLastBlock(ctx cosmos.Context, blocksPerPeriod uint64) bool {
 	return (uint64)(ctx.BlockHeight())%blocksPerPeriod == 0
 }
@@ -1615,6 +1510,62 @@ func isModuleAccAddressV112(keeper keeper.Keeper, accAddr cosmos.AccAddress) boo
 		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName))
+}
+
+func NewSimpleSwapMemo(ctx cosmos.Context, mgr Manager, targetAsset common.Asset, destination common.Address, limit cosmos.Uint, affiliate string) string {
+	if affiliate == "" {
+		return fmt.Sprintf("=:%s:%s:%s", targetAsset, destination, limit.String())
+	} else {
+		return fmt.Sprintf("=:%s:%s:%s:%s", targetAsset, destination, limit.String(), affiliate)
+	}
+}
+
+// willSwapOutputExceedLimitAndFees returns true if the swap output will exceed the
+// limit (if provided) + the outbound fee on the destination chain
+func willSwapOutputExceedLimitAndFees(ctx cosmos.Context, mgr Manager, msg MsgSwap) (willSucceed bool, reason string) {
+	swapper, err := GetSwapper(mgr.GetVersion())
+	if err != nil {
+		panic(err)
+	}
+
+	source := msg.Tx.Coins[0]
+	target := common.NewCoin(msg.TargetAsset, msg.TradeTarget)
+
+	var emit cosmos.Uint
+	switch {
+	case !source.Asset.IsNativeBase() && !target.Asset.IsNativeBase():
+		sourcePool, err := mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
+		if err != nil {
+			return false, err.Error()
+		}
+		targetPool, err := mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
+		if err != nil {
+			return false, err.Error()
+		}
+		emit = swapper.CalcAssetEmission(sourcePool.BalanceAsset, source.Amount, sourcePool.BalanceCacao)
+		emit = swapper.CalcAssetEmission(targetPool.BalanceCacao, emit, targetPool.BalanceAsset)
+	case source.Asset.IsNativeBase():
+		pool, err := mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
+		if err != nil {
+			return false, err.Error()
+		}
+		emit = swapper.CalcAssetEmission(pool.BalanceCacao, source.Amount, pool.BalanceAsset)
+	case target.Asset.IsNativeBase():
+		pool, err := mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
+		if err != nil {
+			return false, err.Error()
+		}
+		emit = swapper.CalcAssetEmission(pool.BalanceAsset, source.Amount, pool.BalanceCacao)
+	}
+
+	// Check that the swap will emit more than the limit amount + outbound fee
+	transactionFeeAsset := mgr.GasMgr().GetFee(ctx, msg.TargetAsset.Chain, msg.TargetAsset)
+	emitExceedFee := emit.GT(target.Amount.Add(transactionFeeAsset))
+	if !emitExceedFee {
+		reason = fmt.Sprintf("swap output is less than transaction fee, source amount: %s, source asset: %s, target asset: %s, emit: %s, transaction fee in target asset: %s",
+			source.Amount, source.Asset, target.Asset, emit, transactionFeeAsset)
+	}
+	return emitExceedFee, reason
 }
 
 func getMaxSwapQuantity(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
@@ -1843,7 +1794,7 @@ func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
 	// trigger the preferred asset swap if accrued CACAO is greater than the value of
 	// PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of preferred asset chain
-	if preferredAsset.IsEmpty() {
+	if preferredAsset.IsEmpty() || preferredAsset.IsNativeBase() {
 		return cosmos.ZeroUint()
 	}
 	ofCacao := mgr.GasMgr().GetFee(ctx, preferredAsset.Chain, common.BaseNative)
@@ -1859,29 +1810,17 @@ func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAs
 func addSwapDirect(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.112.0")):
-		addSwapDirectV112(ctx, mgr, msg)
+	case version.GTE(semver.MustParse("1.118.0")):
+		addSwapDirectV118(ctx, mgr, msg)
 	default:
-		ctx.Logger().Error("addSwapDirect invalid version %s", version.String())
+		addSwapDirectV112(ctx, mgr, msg)
 	}
 }
 
-func addSwapDirectV112(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
+func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 	if msg.Tx.Coins.IsEmpty() {
 		return
 	}
-
-	totalAffFee := msg.GetTotalAffiliateFee()
-	if !totalAffFee.IsZero() {
-		// Distribute affiliate fees
-		totalAffiliateFee, err := skimAffiliateFees(ctx, mgr, msg.Tx, msg.Signer, msg.Tx.Memo)
-		if err != nil {
-			ctx.Logger().Error("fail to skim affiliate fees", "error", err)
-		}
-		// Reduce main swap amount by total distributed affiliate fee
-		msg.Tx.Coins[0].Amount = common.SafeSub(msg.Tx.Coins[0].Amount, totalAffiliateFee)
-	}
-
 	// Queue the main swap
 	if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
 		ctx.Logger().Error("fail to add swap to queue", "error", err)

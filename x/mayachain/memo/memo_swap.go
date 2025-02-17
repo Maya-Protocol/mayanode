@@ -165,6 +165,8 @@ func (p *parser) ParseSwapMemo() (SwapMemo, error) {
 		return ParseSwapMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts)
 	}
 	switch {
+	case p.keeper.GetVersion().GTE(semver.MustParse("1.118.0")):
+		return p.ParseSwapMemoV118()
 	case p.keeper.GetVersion().GTE(semver.MustParse("1.112.0")):
 		return p.ParseSwapMemoV112()
 	case p.keeper.GetVersion().GTE(semver.MustParse("1.110.0")):
@@ -176,7 +178,7 @@ func (p *parser) ParseSwapMemo() (SwapMemo, error) {
 	}
 }
 
-func (p *parser) ParseSwapMemoV112() (SwapMemo, error) {
+func (p *parser) ParseSwapMemoV118() (SwapMemo, error) {
 	var err error
 	var order types.OrderType
 	asset := p.getAsset(1, true, common.EmptyAsset)
@@ -232,6 +234,15 @@ func (p *parser) ParseSwapMemoV112() (SwapMemo, error) {
 	affAddr := common.NoAddress
 	if !totalAffBps.IsZero() && len(affiliates) > 0 {
 		affAddr = p.getAddressFromString(affiliates[0], common.BASEChain, false)
+		// if affiliate address is empty and mayaname exists, that means mayaname doesn't have maya alias, use the owner address
+		if affAddr.IsEmpty() && p.keeper.MAYANameExists(p.ctx, affiliates[0]) {
+			var mn types.MAYAName
+			mn, err = p.keeper.GetMAYAName(p.ctx, affiliates[0])
+			if err != nil {
+				return SwapMemo{}, fmt.Errorf("failed to get MAYAName %s: %w", affiliates[0], err)
+			}
+			affAddr = common.Address(mn.Owner.String())
+		}
 	}
 
 	dexAgg := p.get(6)

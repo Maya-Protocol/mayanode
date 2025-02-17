@@ -377,8 +377,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.113.0")):
+	case version.GTE(semver.MustParse("1.118.0")):
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.113.0")):
+		return newTxOutStorageV113(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.112.0")):
 		return newTxOutStorageV112(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.111.0")):

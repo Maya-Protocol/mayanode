@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -9,6 +10,8 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
+
+const PreferredAssetSwapMemoPrefix = "MAYA-PREFERRED-ASSET"
 
 // SwapQueueVCUR is going to manage the swaps queue
 type SwapQueueVCUR struct {
@@ -150,8 +153,14 @@ func (vm *SwapQueueVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					ctx.Logger().Error("failed to retrieve AffiliateCollector module address", "error", err)
 				}
 
-				if strings.HasPrefix(pick.msg.Tx.Memo, "MAYA-PREFERRED-ASSET") && pick.msg.Tx.FromAddress.Equals(affColAddress) {
+				if strings.HasPrefix(pick.msg.Tx.Memo, PreferredAssetSwapMemoPrefix) && pick.msg.Tx.FromAddress.Equals(affColAddress) {
 					triggerRefund = false
+					// clean up failed preferred asset swap
+					runeAmt := pick.msg.Tx.Coins[0].Amount
+					memo := pick.msg.Tx.Memo
+					if err := vm.cleanupFailedPreferredAssetSwap(ctx, mgr, memo, runeAmt); err != nil {
+						ctx.Logger().Error("failed to cleanup failed preferred asset swap", "error", err)
+					}
 				}
 			}
 
@@ -249,6 +258,33 @@ func (vm *SwapQueueVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 			vm.k.RemoveSwapQueueItem(ctx, pick.msg.Tx.ID, pick.index)
 		}
 	}
+	return nil
+}
+
+func (vm *SwapQueueVCUR) cleanupFailedPreferredAssetSwap(ctx cosmos.Context, mgr Manager, memo string, cacaoAmt cosmos.Uint) error {
+	ctx.Logger().Info("preferred asset swap failed, send cacao back to affiliate collector", "runeAmt", cacaoAmt.String(), "memo", memo)
+	// get the preferred asset swap's mayaname
+	name, ok := strings.CutPrefix(memo, fmt.Sprintf("%s-", PreferredAssetSwapMemoPrefix))
+	if !ok {
+		return fmt.Errorf("failed to get mayaname from memo: %s", memo)
+	}
+	if tn, err := vm.k.GetMAYAName(ctx, name); err == nil {
+		affCol, errAffCol := mgr.Keeper().GetAffiliateCollector(ctx, tn.Owner)
+		if errAffCol != nil {
+			return fmt.Errorf("failed to get affiliate collector record: %w", errAffCol)
+		} else {
+			affCol.CacaoAmount = affCol.CacaoAmount.Add(cacaoAmt)
+			mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+		}
+	} else {
+		return fmt.Errorf("failed to get mayaname: %w", err)
+	}
+
+	// send cacao back to affiliate collector
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, AffiliateCollectorName, common.NewCoins(common.NewCoin(common.BaseAsset(), cacaoAmt))); err != nil {
+		return fmt.Errorf("failed to send cacao back to affiliate collector: %w", err)
+	}
+
 	return nil
 }
 
