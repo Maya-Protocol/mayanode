@@ -1792,6 +1792,16 @@ func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 }
 
 func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return getPreferredAssetSwapThresholdV118(ctx, mgr, preferredAsset)
+	default:
+		return getPreferredAssetSwapThresholdV1(ctx, mgr, preferredAsset)
+	}
+}
+
+func getPreferredAssetSwapThresholdV118(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
 	// trigger the preferred asset swap if accrued CACAO is greater than the value of
 	// PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of preferred asset chain
 	if preferredAsset.IsEmpty() || preferredAsset.IsNativeBase() {

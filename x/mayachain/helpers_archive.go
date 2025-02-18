@@ -971,3 +971,16 @@ func addSwapDirectV112(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 		ctx.Logger().Error("fail to add swap to queue", "error", err)
 	}
 }
+
+func getPreferredAssetSwapThresholdV1(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
+	// trigger the preferred asset swap if accrued CACAO is greater than the value of
+	// PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of preferred asset chain
+	if preferredAsset.IsEmpty() {
+		return cosmos.ZeroUint()
+	}
+	ofCacao := mgr.GasMgr().GetFee(ctx, preferredAsset.Chain, common.BaseNative)
+	multiplier := fetchConfigInt64(ctx, mgr, constants.PreferredAssetOutboundFeeMultiplier)
+	threshold := ofCacao.Mul(cosmos.NewUint(uint64(multiplier)))
+	ctx.Logger().Debug("getPreferredAssetSwapThreshold", "preferredAsset", preferredAsset, "ofCacao", ofCacao, "multiplier", multiplier, "threshold", threshold)
+	return threshold
+}
