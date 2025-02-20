@@ -198,7 +198,13 @@ func swapShareV1(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mainT
 	return nil
 }
 
-func triggerPreferredAssetSwapV1(ctx cosmos.Context, mgr Manager, mn MAYAName, affCol AffiliateFeeCollector, queueIndex int) error {
+func triggerPreferredAssetSwapV112(ctx cosmos.Context, mgr Manager, mn MAYAName, affCol AffiliateFeeCollector, queueIndex int) error {
+	// Check that the MAYAName has an address alias for the PreferredAsset
+	alias := mn.GetAlias(mn.PreferredAsset.GetChain())
+	if alias.Equals(common.NoAddress) {
+		return fmt.Errorf("no alias for preferred asset, skip preferred asset swap: %s", mn.Name)
+	}
+
 	// Sanity check: don't swap 0 amount
 	if affCol.CacaoAmount.IsZero() {
 		return fmt.Errorf("can't execute preferred asset swap, accrued RUNE amount is zero")
@@ -209,24 +215,10 @@ func triggerPreferredAssetSwapV1(ctx cosmos.Context, mgr Manager, mn MAYAName, a
 		return fmt.Errorf("cacao amount greater than module balance: (%s/%s)", affCol.CacaoAmount.String(), acBalance.String())
 	}
 
-	// if the preferred asset is empty or cacao, just release the affiliate collector
-	if mn.PreferredAsset.IsEmpty() || mn.PreferredAsset.IsNativeBase() {
-		if err := releaseAffiliateCollector(ctx, mgr, mn); err != nil {
-			return fmt.Errorf("failed to release affiliate collector funds for %s. Error: %w", mn.Name, err)
-		}
-		return nil
-	}
-
-	// Check that the MAYAName has an address alias for the PreferredAsset
-	alias := mn.GetAlias(mn.PreferredAsset.GetChain())
-	if alias.Equals(common.NoAddress) {
-		return fmt.Errorf("no alias for preferred asset, skip preferred asset swap: %s", mn.Name)
-	}
-
 	affCacao := affCol.CacaoAmount
 	affCoin := common.NewCoin(common.BaseAsset(), affCacao)
 
-	networkMemo := fmt.Sprintf("%s-%s", PreferredAssetSwapMemoPrefix, mn.Name)
+	networkMemo := "MAYA-PREFERRED-ASSET-" + mn.Name
 	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
 	if err != nil {
 		ctx.Logger().Error("failed to retrieve asgard address", "error", err)
@@ -243,6 +235,8 @@ func triggerPreferredAssetSwapV1(ctx cosmos.Context, mgr Manager, mn MAYAName, a
 	// of the swap that triggered it
 	str := fmt.Sprintf("%s|%s|%d", mn.GetName(), affCoin.String(), ctx.BlockHeight())
 	hash := fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
+
+	ctx.Logger().Info("preferred asset swap hash", "hash", hash)
 
 	paTxID, err := common.NewTxID(hash)
 	if err != nil {
@@ -296,12 +290,12 @@ func triggerPreferredAssetSwapV1(ctx cosmos.Context, mgr Manager, mn MAYAName, a
 	ctx.Logger().Debug("preferred asset swap has been queued", "MAYAname", mn.Name, "amt", affCacao.String(), "dest", alias)
 
 	// Send CACAO from AffiliateCollector to Asgard and update AffiliateCollector
-	if err = mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(affCoin)); err != nil {
-		return fmt.Errorf("failed to send rune to asgard: %w", err)
-	}
+	// if err = mgr.Keeper().SendFromModuleToModule(ctx, AffiliateCollectorName, AsgardName, common.NewCoins(affCoin)); err != nil {
+	// 	return fmt.Errorf("failed to send rune to asgard: %w", err)
+	// }
 
-	affCol.CacaoAmount = cosmos.ZeroUint()
-	mgr.Keeper().SetAffiliateCollector(ctx, affCol)
+	// affCol.CacaoAmount = cosmos.ZeroUint()
+	// mgr.Keeper().SetAffiliateCollector(ctx, affCol)
 
 	return nil
 }

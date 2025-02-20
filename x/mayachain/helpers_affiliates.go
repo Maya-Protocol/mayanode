@@ -86,9 +86,10 @@ func triggerPreferredAssetSwap(ctx cosmos.Context, mgr Manager, mn MAYAName, aff
 	switch {
 	case version.GTE(semver.MustParse("1.118.0")):
 		return triggerPreferredAssetSwapV118(ctx, mgr, mn, affCol, queueIndex)
-	default:
-		return triggerPreferredAssetSwapV1(ctx, mgr, mn, affCol, queueIndex)
+	case version.GTE(semver.MustParse("1.112.0")):
+		return triggerPreferredAssetSwapV112(ctx, mgr, mn, affCol, queueIndex)
 	}
+	return fmt.Errorf("bad version (%s) for triggerPreferredAssetSwap", version.String())
 }
 
 // current version functions
