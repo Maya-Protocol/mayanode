@@ -224,6 +224,8 @@ smoke-test:
 test-regression:
   rules: *rules
   stage: long-test
+  tags:
+    - mayachain
   <<: *use_dind
   environment:
     name: integration
