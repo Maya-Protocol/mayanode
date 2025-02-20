@@ -368,16 +368,99 @@ func (p *parser) getTxID(idx int, required bool, def common.TxID) common.TxID {
 // - If the total sum of BPS values exceeds `totalBpsMax`.
 
 func (p *parser) getMultipleAffiliatesAndBps(idx int, bpsRequired bool, totalBpsMax cosmos.Uint) (affiliatesNames []string, affiliatesBps []cosmos.Uint, totalAffBps cosmos.Uint) {
-	var err error
+	version := p.keeper.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		var err error
+		separator := "/"
+		// Parse multiple (sub)affiliate mayanames + fee bps
+		affiliatesNames = p.getStringArrayBySeparator(idx, false, separator)
+		affiliatesBps = p.getUintArrayBySeparator(idx+1, bpsRequired, separator, types.EmptyBps, totalBpsMax)
+		affiliatesBps, totalAffBps, err = GetMultipleAffiliatesAndBps(p.ctx, p.keeper, bpsRequired, totalBpsMax, affiliatesNames, affiliatesBps)
+		if err != nil {
+			p.addErr(fmt.Errorf("failed to process affiliate parameters: %w", err))
+		}
+		return affiliatesNames, affiliatesBps, totalAffBps
+		// return getMultipleAffiliatesAndBpsV118(ctx, keeper, bpsRequired, totalBpsMax, affiliatesNames, affiliatesBpsIn)
+	default:
+		return p.getMultipleAffiliatesAndBpsV1(idx, bpsRequired, totalBpsMax)
+	}
+}
+
+func (p *parser) getMultipleAffiliatesAndBpsV1(idx int, bpsRequired bool, totalBpsMax cosmos.Uint) (affiliatesNames []string, affiliatesBps []cosmos.Uint, totalAffBps cosmos.Uint) {
 	separator := "/"
+	totalAffBps = cosmos.ZeroUint()
 	// Parse multiple (sub)affiliate mayanames + fee bps
 	affiliatesNames = p.getStringArrayBySeparator(idx, false, separator)
 	affiliatesBps = p.getUintArrayBySeparator(idx+1, bpsRequired, separator, types.EmptyBps, totalBpsMax)
-	affiliatesBps, totalAffBps, err = GetMultipleAffiliatesAndBps(p.ctx, p.keeper, bpsRequired, totalBpsMax, affiliatesNames, affiliatesBps)
-	if err != nil {
-		p.addErr(fmt.Errorf("failed to process affiliate parameters: %w", err))
+
+	if p.keeper != nil {
+		// verify all mayanames and/or addresses
+		for _, name := range affiliatesNames {
+			// check if address is valid
+			_, err := FetchAddress(p.ctx, p.keeper, name, common.BASEChain)
+			if err != nil {
+				p.addErr(fmt.Errorf("invalid affiliate mayaname or address: %w", err))
+			}
+		}
 	}
-	return affiliatesNames, affiliatesBps, totalAffBps
+
+	// if only one aff bps defined, apply to all address affiliates
+	if len(affiliatesBps) == 1 && len(affiliatesNames) > 1 {
+		fee := affiliatesBps[0]
+		affiliatesBps = make([]cosmos.Uint, len(affiliatesNames))
+		affiliatesBps[0] = fee
+		for i := 1; i < len(affiliatesNames); i++ {
+			// bpsRequired is true when we parse subaffiliates;
+			// we need to set the first bps to all subaffiliates
+			// as we don't use the default bps in mayaname in case of subaffiliates
+			if bpsRequired || !p.keeper.MAYANameExists(p.ctx, affiliatesNames[i]) {
+				// mayaname doesn't exist it is an address, use the provided fee
+				affiliatesBps[i] = fee
+			} else {
+				// if mayaname exists, set default here, it will be populated later with bps from mayaname
+				affiliatesBps[i] = types.EmptyBps
+			}
+		}
+	}
+
+	// if no affiliates basis points provided, set all to EmptyBps, later we try to populate the affiliates bps from MAYANames
+	if len(affiliatesBps) == 0 && len(affiliatesNames) > 0 && !bpsRequired {
+		affiliatesBps = make([]cosmos.Uint, len(affiliatesNames))
+		for i := range affiliatesBps {
+			affiliatesBps[i] = types.EmptyBps
+		}
+	}
+
+	// at this point the size of names and bps should be the same
+	if len(affiliatesNames) != len(affiliatesBps) {
+		p.addErr(fmt.Errorf("affiliate mayanames and affiliate fee bps count mismatch (%d / %d)", len(affiliatesNames), len(affiliatesBps)))
+		return
+	}
+
+	// calculate the sum of all bps
+	for i := range affiliatesBps {
+		if affiliatesBps[i] == types.EmptyBps {
+			if p.keeper != nil {
+				if !p.keeper.MAYANameExists(p.ctx, affiliatesNames[i]) {
+					p.addErr(fmt.Errorf("cannot parse '%s' as a MAYAName while empty affiliate basis points provided at index %d", affiliatesNames[i], i))
+					continue
+				}
+				mn, err := p.keeper.GetMAYAName(p.ctx, affiliatesNames[i])
+				if err != nil {
+					p.addErr(fmt.Errorf("fail to get MAYAName %s", affiliatesNames[i]))
+				}
+				affiliatesBps[i] = mn.GetAffiliateBps()
+			}
+		}
+		totalAffBps = totalAffBps.Add(affiliatesBps[i])
+	}
+
+	// check if we should verify the sum of all affiliates bps
+	if !totalBpsMax.IsZero() && totalAffBps.GT(totalBpsMax) {
+		p.addErr(fmt.Errorf("total affiliate fee basis points must not exceed %s (totalBps: %s)", totalBpsMax, totalAffBps))
+	}
+	return
 }
 
 func GetMultipleAffiliatesAndBps(ctx cosmos.Context, keeper keeper.Keeper, bpsRequired bool, totalBpsMax cosmos.Uint, affiliatesNames []string, affiliatesBpsIn []cosmos.Uint) (affiliatesBps []cosmos.Uint, totalAffBps cosmos.Uint, err error) {
