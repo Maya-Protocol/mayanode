@@ -302,3 +302,127 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		tc.validator(c, ctx, result, err, tc.name, balDelta)
 	}
 }
+
+func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesNoMayaAliasOrOwner(c *C) {
+	s.errLogs.showLogs = true
+	// investigating this:
+	// =:e:0xf8856124ea157D6f26472E38224ee6744aD13AF3:720740882/5/40:_/ts:5/50
+
+	addr := GetRandomBaseAddress()
+	owner, _ := addr.AccAddress()
+	mn := NewMAYAName("_", 50,
+		[]MAYANameAlias{
+			// no maya alias
+			{
+				Chain:   common.ETHChain,
+				Address: "0x2d4f72825c5908b6fca5a624f1b412b6e1d79bb4",
+			},
+		},
+		common.ETHAsset,
+		owner,
+		EmptyBps,
+		nil,
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	addr = GetRandomBaseAddress()
+	owner, _ = addr.AccAddress()
+	mn = NewMAYAName("ts", 50,
+		[]MAYANameAlias{
+			{
+				Chain:   common.BASEChain,
+				Address: addr,
+			},
+			{
+				Chain:   common.ETHChain,
+				Address: "0x546e7b1f4b4df6cdb19fbddff325133ebfe04ba7",
+			},
+		},
+		common.USDCAsset,
+		owner,
+		EmptyBps,
+		nil,
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	memo := "=:e:0xf8856124ea157D6f26472E38224ee6744aD13AF3:720740882/5/40:_/ts:5/50"
+	var err error
+	var swaps swapItems
+
+	swapAmt := cosmos.NewUint(100000 * common.One) // swap 10 cacao
+	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
+	msg := NewMsgDeposit(coins, memo, s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	// verify swap queue
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // main swap
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 2) // two affiliate swaps
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	s.clear()
+
+	gasFee := s.mgr.gasMgr.GetFee(s.ctx, common.BTCChain, common.BTCAsset)
+	s.tx.Gas = common.Gas{common.NewCoin(common.BTCAsset, gasFee)}
+	s.tx.FromAddress = GetRandomBTCAddress()
+	s.tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(21000000))}
+	s.tx.Memo = memo
+	// process the tx
+	c.Assert(s.processTx(), IsNil)
+	// verify swap queue
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // main swap
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 2) // two affiliate swaps
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	s.clear()
+
+	mn = NewMAYAName("_2", 50,
+		[]MAYANameAlias{
+			// no maya alias
+			{
+				Chain:   common.ETHChain,
+				Address: "0x2d4f72825c5908b6fca5a624f1b412b6e1d79bb4",
+			},
+		},
+		common.ETHAsset,
+		// no owner
+		nil,
+		EmptyBps,
+		nil,
+	)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mn)
+
+	memo = "=:e:0xf8856124ea157D6f26472E38224ee6744aD13AF3:720740882/5/40:_2/ts:5/50"
+
+	msg = NewMsgDeposit(coins, memo, s.signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	// verify swap queue
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // main swap
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 2) // two affiliate swaps
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	s.clear()
+
+	s.tx.Memo = memo
+	// process the tx
+	c.Assert(s.processTx(), IsNil)
+	// verify swap queue
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // main swap
+	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 2) // two affiliate swaps
+	s.clear()
+}

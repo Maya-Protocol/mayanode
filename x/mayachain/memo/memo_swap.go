@@ -242,6 +242,17 @@ func (p *parser) ParseSwapMemoV118() (SwapMemo, error) {
 				return SwapMemo{}, fmt.Errorf("failed to get MAYAName %s: %w", affiliates[0], err)
 			}
 			affAddr = common.Address(mn.Owner.String())
+			// if owner is empty, try maya alias
+			if affAddr.IsEmpty() {
+				affAddr = mn.GetAlias(common.BASEChain)
+			}
+			// if for some reason both owner and maya alias are empty, set affiliate collector module as affiliate address (used only for validation, no funds will be sent there)
+			if affAddr.IsEmpty() {
+				affAddr, err = p.keeper.GetModuleAddress(types.AffiliateCollectorName)
+				if err != nil {
+					return SwapMemo{}, fmt.Errorf("failed to get affiliate collector module address: %w", err)
+				}
+			}
 		}
 	}
 
