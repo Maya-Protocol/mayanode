@@ -222,7 +222,7 @@ func subsidizePoolWithSlashBondV92(ctx cosmos.Context, coins common.Coins, vault
 
 	// Check the balance of Reserve to see if  we just withdraw or withdraw and subsidize
 	reserveBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
-	subsidizeReserveMultiplier := uint64(fetchConfigInt64(ctx, mgr, constants.SubsidizeReserveMultiplier))
+	subsidizeReserveMultiplier := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.SubsidizeReserveMultiplier))
 	if reserveBalance.GT(totalBaseStolen.MulUint64(subsidizeReserveMultiplier)) {
 		var pool Pool
 		for _, f := range subsidize {
@@ -435,7 +435,7 @@ func refundBondV109(
 		ctx.Logger().Error("Node Account left with more funds in their Yggdrasil vault than their bond's value", "address", nodeAcc.NodeAddress, "ygg-value", yggRune, "bond", nodeBond)
 	}
 	// slash yggdrasil remains
-	penaltyPts := fetchConfigInt64(ctx, mgr, constants.SlashPenalty)
+	penaltyPts := mgr.Keeper().GetConfigInt64(ctx, constants.SlashPenalty)
 	slashRune := common.GetUncappedShare(cosmos.NewUint(uint64(penaltyPts)), cosmos.NewUint(10_000), yggRune)
 	if slashRune.GT(nodeBond) {
 		slashRune = nodeBond
@@ -633,6 +633,7 @@ func isSignedByActiveNodeAccounts(ctx cosmos.Context, k keeper.Keeper, signers [
 	return true
 }
 
+// TODO remove after hard fork
 func fetchConfigInt64(ctx cosmos.Context, mgr Manager, key constants.ConstantName) int64 {
 	val, err := mgr.Keeper().GetMimir(ctx, key.String())
 	if val < 0 || err != nil {
@@ -757,6 +758,14 @@ func isLiquidityAuction(ctx cosmos.Context, keeper keeper.Keeper) bool {
 
 // isWithinWithdrawDaysLimit checks for the WithdrawDaysTierX mimir attribute or constant depending on tier
 func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("1.118.0")) {
+		return isWithinWithdrawDaysLimitV118(ctx, mgr, cv, addr)
+	}
+	return isWithinWithdrawDaysLimitV102(ctx, mgr, cv, addr)
+}
+
+func isWithinWithdrawDaysLimitV118(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
 	var withdrawDays int64
 	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
 	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
@@ -770,6 +779,34 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 		return false
 	}
 
+	switch tier {
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
+		withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier1)
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
+		withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier2)
+	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
+		withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier3)
+	default:
+		return false
+	}
+
+	return ctx.BlockHeight() > liquidityAuction && ctx.BlockHeight() <= liquidityAuction+(withdrawDays*blocksPerDay)
+}
+
+func isWithinWithdrawDaysLimitV102(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) bool {
+	var withdrawDays int64
+	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return false
+	}
+
+	var liquidityAuction int64
+	liquidityAuction, err = mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
+	if liquidityAuction < 1 || err != nil {
+		return false
+	}
+	fmt.Println(mgr.GetConstants())
 	switch tier {
 	case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
 		withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
@@ -786,6 +823,34 @@ func isWithinWithdrawDaysLimit(ctx cosmos.Context, mgr Manager, cv constants.Con
 
 // getWithdrawLimit returns the WithdrawLimitTierX mimir attribute or constant depending on tier
 func getWithdrawLimit(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) (int64, error) {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("1.118.0")) {
+		return getWithdrawLimitV118(ctx, mgr, cv, addr)
+	}
+	return getWithdrawLimitV102(ctx, mgr, cv, addr)
+}
+
+func getWithdrawLimitV118(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) (int64, error) {
+	var withdrawLimit int64
+	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
+	if err != nil {
+		return 0, err
+	}
+
+	switch tier {
+	case cv.GetInt64Value(constants.WithdrawTier1):
+		withdrawLimit = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawLimitTier1)
+	case cv.GetInt64Value(constants.WithdrawTier2):
+		withdrawLimit = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawLimitTier2)
+	case cv.GetInt64Value(constants.WithdrawTier3):
+		withdrawLimit = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawLimitTier3)
+	default:
+		return 10000, nil
+	}
+	return withdrawLimit, nil
+}
+
+func getWithdrawLimitV102(ctx cosmos.Context, mgr Manager, cv constants.ConstantValues, addr common.Address) (int64, error) {
 	var withdrawLimit int64
 	tier, err := mgr.Keeper().GetLiquidityAuctionTier(ctx, addr)
 	if err != nil {
@@ -1484,7 +1549,7 @@ func calcLiquidityInCacao(ctx cosmos.Context, mgr Manager, asset common.Asset, u
 }
 
 func getSlipFeeAddedBasisPoints(ctx cosmos.Context, mgr Manager) uint64 {
-	slipFeeAddedBasisPoints := fetchConfigInt64(ctx, mgr, constants.SlipFeeAddedBasisPoints)
+	slipFeeAddedBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.SlipFeeAddedBasisPoints)
 	if slipFeeAddedBasisPoints < 0 || slipFeeAddedBasisPoints > 50 {
 		return 0
 	}
@@ -1632,7 +1697,7 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 		virtualDepth = common.GetUncappedShare(virtualDepth, pools[0].BalanceCacao, pools[0].BalanceAsset)
 	}
 	// we multiply by 100 to ensure we can support decimal points (ie 5bps / 2 / 2 == 1.25)
-	minBP := fetchConfigInt64(ctx, mgr, constants.StreamingSwapMinBPFee) * constants.StreamingSwapMinBPFeeMulti
+	minBP := mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMinBPFee) * constants.StreamingSwapMinBPFeeMulti
 	minBP /= int64(len(pools)) // since multiple swaps are executed, then minBP should be adjusted
 	if minBP == 0 {
 		return 0, fmt.Errorf("streaming swaps are not allowed with a min BP of zero")
@@ -1649,9 +1714,9 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 	// streaming swap can exist
 	var maxLength int64
 	if sourceAsset.IsNative() && targetAsset.IsNative() {
-		maxLength = fetchConfigInt64(ctx, mgr, constants.StreamingSwapMaxLengthNative)
+		maxLength = mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLengthNative)
 	} else {
-		maxLength = fetchConfigInt64(ctx, mgr, constants.StreamingSwapMaxLength)
+		maxLength = mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLength)
 	}
 	if swp.Interval == 0 {
 		return 1, nil
@@ -1808,7 +1873,7 @@ func getPreferredAssetSwapThresholdV118(ctx cosmos.Context, mgr Manager, preferr
 		return cosmos.ZeroUint()
 	}
 	ofCacao := mgr.GasMgr().GetFee(ctx, preferredAsset.Chain, common.BaseNative)
-	multiplier := fetchConfigInt64(ctx, mgr, constants.PreferredAssetOutboundFeeMultiplier)
+	multiplier := mgr.Keeper().GetConfigInt64(ctx, constants.PreferredAssetOutboundFeeMultiplier)
 	threshold := ofCacao.Mul(cosmos.NewUint(uint64(multiplier)))
 	ctx.Logger().Debug("getPreferredAssetSwapThreshold", "preferredAsset", preferredAsset, "ofCacao", ofCacao, "multiplier", multiplier, "threshold", threshold)
 	return threshold

@@ -308,7 +308,7 @@ func (h WithdrawLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgWithdrawLi
 	targetAsset := msg.Asset.GetLayer1Asset()
 
 	// Get streaming swaps interval to use for synth -> native swap
-	ssInterval := fetchConfigInt64(ctx, h.mgr, constants.SaversStreamingSwapsInterval)
+	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SaversStreamingSwapsInterval)
 	if ssInterval <= 0 {
 		ssInterval = 0
 	}

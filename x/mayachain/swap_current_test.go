@@ -156,6 +156,10 @@ func (k *TestSwapKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error)
 	return 0, nil
 }
 
+func (k *TestSwapKeeper) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	return k.addedBps
+}
+
 func (s *SwapVCURSuite) TestSwap(c *C) {
 	poolStorage := &TestSwapKeeper{}
 

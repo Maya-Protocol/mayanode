@@ -1185,7 +1185,7 @@ func (WithdrawSuiteV105) TestcheckWithdrawLimit(c *C) {
 
 		lpBefore, err := mgr.K.GetLiquidityProvider(ctx, common.BNBAsset, tc.msg.WithdrawAddress)
 		c.Assert(err, IsNil)
-		lpAfter, err := checkWithdrawLimit(ctx, mgr, tc.msg, mgr.constAccessor, lpBefore)
+		lpAfter, err := checkWithdrawLimitV102(ctx, mgr, tc.msg, mgr.constAccessor, lpBefore)
 
 		if tc.expectedError != nil {
 			c.Assert(err, NotNil)

@@ -335,7 +335,7 @@ func (s *PoolMgrV112Suite) TestCommitPendingLiquidity(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
 
-	pendingLiquidityAgeLimit := mgr.GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
+	pendingLiquidityAgeLimit := mgr.Keeper().GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
 	ctx = ctx.WithBlockHeight(pendingLiquidityAgeLimit + 10)
 
 	pm := newPoolMgrVCUR(mgr.Keeper())

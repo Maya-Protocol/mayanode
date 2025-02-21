@@ -64,7 +64,7 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRune
 	onDeck := NewPool()        // currently staged pool that could get promoted
 	choppingBlock := NewPool() // currently available pool that is on the chopping block to being demoted
 	minRuneDepth := cosmos.NewUint(uint64(minRunePoolDepth))
-	minPoolLiquidityFee := fetchConfigInt64(ctx, mgr, constants.MinimumPoolLiquidityFee)
+	minPoolLiquidityFee := mgr.Keeper().GetConfigInt64(ctx, constants.MinimumPoolLiquidityFee)
 	// quick func to check the validity of a pool
 	validPool := func(pool Pool) bool {
 		if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() || pool.BalanceCacao.LT(minRuneDepth) {
@@ -311,7 +311,7 @@ func (pm *PoolMgrVCUR) cleanupPendingLiquidity(ctx cosmos.Context, mgr Manager) 
 		return
 	}
 
-	pendingLiquidityAgeLimit := mgr.GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
+	pendingLiquidityAgeLimit := mgr.Keeper().GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
 	if pendingLiquidityAgeLimit <= 0 {
 		return
 	}
@@ -364,7 +364,7 @@ func (pm *PoolMgrVCUR) commitPendingLiquidity(ctx cosmos.Context, pool Pool, mgr
 	signer := nodeAccounts[0].NodeAddress
 
 	handler := NewInternalHandler(mgr)
-	pendingLiquidityAgeLimit := mgr.GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
+	pendingLiquidityAgeLimit := mgr.Keeper().GetConfigInt64(ctx, constants.PendingLiquidityAgeLimit)
 
 	iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, pool.Asset)
 	defer iterator.Close()

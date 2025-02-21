@@ -639,7 +639,7 @@ func (vm *ValidatorMgrVCUR) payNodeAccountBondAward(ctx cosmos.Context, lastChur
 	}
 
 	// Check if the bond provider rewards payment is enable
-	payBPRewards := mgr.GetConfigInt64(ctx, constants.PayBPNodeRewards)
+	payBPRewards := mgr.Keeper().GetConfigInt64(ctx, constants.PayBPNodeRewards)
 	if payBPRewards > 0 {
 		for i := 0; i < len(bpBonds); i++ {
 			// payout bond provider reward if it's not zero

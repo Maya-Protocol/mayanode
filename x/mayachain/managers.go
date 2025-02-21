@@ -29,6 +29,7 @@ var ErrNotEnoughToPayFee = errors.New("not enough asset to pay for fees")
 // Manager is an interface to define all the required methods
 type Manager interface {
 	GetConstants() constants.ConstantValues
+	// TODO remove after hard fork
 	GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64
 	GetVersion() semver.Version
 	Keeper() keeper.Keeper
@@ -202,6 +203,7 @@ func (mgr *Mgrs) GetConstants() constants.ConstantValues {
 	return mgr.constAccessor
 }
 
+// TODO remove after hard fork
 func (mgr *Mgrs) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
 	val, err := mgr.Keeper().GetMimir(ctx, key.String())
 	if val < 0 || err != nil {

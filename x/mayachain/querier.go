@@ -490,9 +490,9 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		ctx.Logger().Error("fail to get vault", "error", err)
 		return nil, fmt.Errorf("fail to get vault: %w", err)
 	}
-	targetOutboundFeeSurplus := mgr.GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
-	maxMultiplierBasisPoints := mgr.GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
-	minMultiplierBasisPoints := mgr.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
+	targetOutboundFeeSurplus := mgr.Keeper().GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
+	maxMultiplierBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
+	minMultiplierBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
 	outboundFeeMultiplier := mgr.gasMgr.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(data.OutboundGasSpentCacao), cosmos.NewUint(data.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
 
 	result := openapi.NetworkResponse{
@@ -2263,7 +2263,7 @@ func queryScheduledOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 func queryPendingOutbound(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	constAccessor := mgr.GetConstants()
 	signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
-	rescheduleCoalesceBlocks := mgr.GetConfigInt64(ctx, constants.RescheduleCoalesceBlocks)
+	rescheduleCoalesceBlocks := mgr.Keeper().GetConfigInt64(ctx, constants.RescheduleCoalesceBlocks)
 	startHeight := ctx.BlockHeight() - signingTransactionPeriod
 	if startHeight < 1 {
 		startHeight = 1
@@ -2413,11 +2413,11 @@ func queryLiquidityAuctionTier(ctx cosmos.Context, path []string, req abci.Reque
 	if liquidityAuction > 0 && height > liquidityAuction {
 		switch tier {
 		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier1):
-			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
+			withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier1)
 		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier2):
-			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier2)
+			withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier2)
 		case mgr.GetConstants().GetInt64Value(constants.WithdrawTier3):
-			withdrawDays = fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier3)
+			withdrawDays = mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier3)
 		}
 		withdrawLimitStopBlock = liquidityAuction + withdrawDays
 	}

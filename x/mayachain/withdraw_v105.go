@@ -131,7 +131,7 @@ func withdrawV105(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 		}
 	}
 
-	lp, err = checkWithdrawLimit(ctx, mgr, msg, cv, lp)
+	lp, err = checkWithdrawLimitV102(ctx, mgr, msg, cv, lp)
 	if err != nil {
 		ctx.Logger().Error("fail to withdraw", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err

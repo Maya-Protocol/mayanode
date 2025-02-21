@@ -72,7 +72,7 @@ func (h TssHandler) validateV110(ctx cosmos.Context, msg MsgTssPool) error {
 		return cosmos.ErrUnknownRequest("invalid tss message")
 	}
 
-	churnRetryBlocks := h.mgr.GetConfigInt64(ctx, constants.ChurnRetryInterval)
+	churnRetryBlocks := h.mgr.Keeper().GetConfigInt64(ctx, constants.ChurnRetryInterval)
 	if msg.Height <= ctx.BlockHeight()-churnRetryBlocks {
 		return cosmos.ErrUnknownRequest("invalid keygen block")
 	}

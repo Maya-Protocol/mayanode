@@ -451,10 +451,6 @@ func (k KVStore) GetAccount(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.A
 	return k.accountKeeper.GetAccount(ctx, addr)
 }
 
-func (k KVStore) GetConstants() constants.ConstantValues {
-	return k.constAccessor
-}
-
 func (k KVStore) GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Params {
 	return k.ibcTransferkeeper.GetParams(ctx)
 }

@@ -161,8 +161,7 @@ func parseMultipleAffiliateParams(ctx cosmos.Context, mgr *Mgrs, affParams []str
 			}
 		}
 	}
-
-	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints))
+	maxAffiliateFeeBasisPoints := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	affiliateBps, totalBps, err = mem.GetMultipleAffiliatesAndBps(ctx, mgr.Keeper(), false, cosmos.NewUint(maxAffiliateFeeBasisPoints), affParams, affiliateForMemo)
 
 	return
@@ -196,7 +195,7 @@ func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amou
 
 	// verify affiliate fee
 	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
-	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints))
+	maxAffiliateFeeBasisPoints := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	if bps.GT(sdk.NewUint(maxAffiliateFeeBasisPoints)) {
 		err = fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 		return
@@ -345,7 +344,7 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}
 	liquidityFee = liquidityFee.MulUint64(streamingQuantity)
 
-	slipFeeAddedBasisPoints := fetchConfigInt64(ctx, mgr, constants.SlipFeeAddedBasisPoints)
+	slipFeeAddedBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.SlipFeeAddedBasisPoints)
 
 	// compute slip based on emit amount instead of slip in event to handle double swap
 	slippageBps := liquidityFee.MulUint64(10000).Quo(emitAmount.Add(liquidityFee))

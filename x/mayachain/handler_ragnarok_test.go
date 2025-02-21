@@ -3,10 +3,12 @@ package mayachain
 import (
 	"fmt"
 
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
@@ -167,6 +169,16 @@ func (k *TestRagnarokKeeperHappyPath) GetModuleAddress(module string) (common.Ad
 
 func (k *TestRagnarokKeeperHappyPath) ListActiveValidators(_ cosmos.Context) (NodeAccounts, error) {
 	return NodeAccounts{k.activeNodeAccount}, nil
+}
+
+func (k *TestRagnarokKeeperHappyPath) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	if key == constants.SlashPenalty {
+		return constants.GetConstantValues(semver.MustParse("9999999.0.0")).GetInt64Value(constants.SlashPenalty)
+	}
+	if key == constants.PauseOnSlashThreshold {
+		return constants.GetConstantValues(semver.MustParse("9999999.0.0")).GetInt64Value(constants.PauseOnSlashThreshold)
+	}
+	return -1
 }
 
 func (HandlerRagnarokSuite) TestRagnarokHappyPath(c *C) {

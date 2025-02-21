@@ -116,7 +116,7 @@ func (h ManageMAYANameHandler) validateV118(ctx cosmos.Context, msg MsgManageMAY
 		}
 	}
 
-	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
+	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	if !msg.AffiliateBps.Equal(EmptyBps) && msg.AffiliateBps.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
 		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 	}
@@ -216,12 +216,12 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 		// registration fee is for BASEChain addresses only
 		if !exists {
 			// minus registration fee
-			registrationFee := fetchConfigInt64(ctx, h.mgr, constants.TNSRegisterFee)
+			registrationFee := h.mgr.Keeper().GetConfigInt64(ctx, constants.TNSRegisterFee)
 			msg.Coin.Amount = common.SafeSub(msg.Coin.Amount, cosmos.NewUint(uint64(registrationFee)))
 			registrationFeePaid = cosmos.NewUint(uint64(registrationFee))
 			addBlocks = h.mgr.GetConstants().GetInt64Value(constants.BlocksPerYear) // registration comes with 1 free year
 		}
-		feePerBlock := fetchConfigInt64(ctx, h.mgr, constants.TNSFeePerBlock)
+		feePerBlock := h.mgr.Keeper().GetConfigInt64(ctx, constants.TNSFeePerBlock)
 		fundPaid = msg.Coin.Amount
 		addBlocks += (int64(msg.Coin.Amount.Uint64()) / feePerBlock)
 		if mn.ExpireBlockHeight < ctx.BlockHeight() {

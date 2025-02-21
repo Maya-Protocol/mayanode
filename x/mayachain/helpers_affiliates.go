@@ -101,7 +101,7 @@ func skimAffiliateFeesV118(ctx cosmos.Context, mgr Manager, mainTx common.Tx, si
 	if mainTx.Coins[0].IsEmpty() {
 		return cosmos.ZeroUint(), fmt.Errorf("coin is empty")
 	}
-	affiliateFeeTickGranularity := uint64(fetchConfigInt64(ctx, mgr, constants.AffiliateFeeTickGranularity))
+	affiliateFeeTickGranularity := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.AffiliateFeeTickGranularity))
 	memo, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), memoStr)
 	if err != nil {
 		ctx.Logger().Error("fail to parse swap memo", "memo", memoStr, "error", err)
@@ -173,13 +173,13 @@ func calculateAffiliateSharesV118(ctx cosmos.Context, mgr Manager, inputAmount c
 }
 
 func calculateNestedAffiliateSharesV118(ctx cosmos.Context, mgr Manager, mayaname MAYAName, inputAmt cosmos.Uint) (shares []affiliateFeeShare, remainingAffBps cosmos.Uint) {
-	affiliateFeeTickGranularity := uint64(fetchConfigInt64(ctx, mgr, constants.AffiliateFeeTickGranularity))
+	affiliateFeeTickGranularity := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.AffiliateFeeTickGranularity))
 	var err error
 	keeper := mgr.Keeper()
 	maxBps := cosmos.NewUint(constants.MaxBasisPts)
 	if mayaname.Name == "" {
 		// for the root affiliates the total max allowed bps is MaxAffiliateFeeBasisPoints (5%)
-		remainingAffBps = cosmos.NewUint(uint64(fetchConfigInt64(ctx, mgr, constants.MaxAffiliateFeeBasisPoints)))
+		remainingAffBps = cosmos.NewUint(uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints)))
 	} else {
 		// for sub-affiliates the total max allowed bps is MaxBasisPts (100%)
 		remainingAffBps = maxBps

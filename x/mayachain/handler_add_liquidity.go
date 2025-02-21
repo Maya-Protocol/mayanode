@@ -74,7 +74,7 @@ func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidit
 		}
 	}
 
-	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
+	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
 	if !msg.AffiliateBasisPoints.Equal(EmptyBps) && msg.AffiliateBasisPoints.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
 		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
@@ -155,7 +155,7 @@ func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidit
 				return fmt.Errorf("cannot add bond while node is ready status: %s", lp.NodeBondAddress)
 			}
 
-			if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+			if h.mgr.Keeper().GetConfigInt64(ctx, constants.PauseBond) > 0 {
 				ctx.Logger().Error("bonding has been paused", "node", lp.NodeBondAddress)
 				return fmt.Errorf("bonding has been paused")
 			}
@@ -394,7 +394,7 @@ func (h AddLiquidityHandler) swapV110(ctx cosmos.Context, msg MsgAddLiquidity) e
 	msg.Tx.Memo = memo
 
 	// Get streaming swaps interval to use for native -> synth swap
-	ssInterval := fetchConfigInt64(ctx, h.mgr, constants.SaversStreamingSwapsInterval)
+	ssInterval := h.mgr.Keeper().GetConfigInt64(ctx, constants.SaversStreamingSwapsInterval)
 	if ssInterval <= 0 {
 		ssInterval = 0
 	}

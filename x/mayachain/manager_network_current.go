@@ -434,10 +434,10 @@ func (vm *NetworkMgrVCUR) paySaverYield(ctx cosmos.Context, asset common.Asset, 
 }
 
 func (vm *NetworkMgrVCUR) POLCycle(ctx cosmos.Context, mgr Manager) error {
-	maxDeposit := fetchConfigInt64(ctx, mgr, constants.POLMaxNetworkDeposit)
-	movement := fetchConfigInt64(ctx, mgr, constants.POLMaxPoolMovement)
-	target := fetchConfigInt64(ctx, mgr, constants.POLSynthUtilization)
-	buf := fetchConfigInt64(ctx, mgr, constants.POLBuffer)
+	maxDeposit := vm.k.GetConfigInt64(ctx, constants.POLMaxNetworkDeposit)
+	movement := vm.k.GetConfigInt64(ctx, constants.POLMaxPoolMovement)
+	target := vm.k.GetConfigInt64(ctx, constants.POLSynthUtilization)
+	buf := vm.k.GetConfigInt64(ctx, constants.POLBuffer)
 	targetUtil := cosmos.NewUint(uint64(target))
 	maxMovement := cosmos.NewUint(uint64(movement))
 	buffer := cosmos.NewUint(uint64(buf))

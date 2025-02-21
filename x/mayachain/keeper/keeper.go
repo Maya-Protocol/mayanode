@@ -46,7 +46,11 @@ type Keeper interface {
 
 	InvariantRoutes() []common.InvariantRoute
 
+	GetConstants() constants.ConstantValues
+	GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64
+
 	// Keeper Interfaces
+	KeeperConfig
 	KeeperPool
 	KeeperLastHeight
 	KeeperLiquidityProvider
@@ -76,6 +80,10 @@ type Keeper interface {
 	KeeperStreamingSwap
 }
 
+type KeeperConfig interface {
+	GetConstants() constants.ConstantValues
+	GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64
+}
 type KeeperPool interface {
 	GetPoolIterator(ctx cosmos.Context) cosmos.Iterator
 	GetPool(ctx cosmos.Context, asset common.Asset) (Pool, error)

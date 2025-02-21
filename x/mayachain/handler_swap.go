@@ -69,8 +69,7 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 	if isTradingHalt(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
-
-	maxAffiliateFeeBasisPoints := uint64(fetchConfigInt64(ctx, h.mgr, constants.MaxAffiliateFeeBasisPoints))
+	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
 	if !msg.AffiliateBasisPoints.Equal(EmptyBps) && msg.AffiliateBasisPoints.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
 		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
@@ -94,7 +93,7 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	if len(msg.Aggregator) > 0 {
-		swapOutDisabled := fetchConfigInt64(ctx, h.mgr, constants.SwapOutDexAggregationDisabled)
+		swapOutDisabled := h.mgr.Keeper().GetConfigInt64(ctx, constants.SwapOutDexAggregationDisabled)
 		if swapOutDisabled > 0 {
 			return errors.New("swap out dex integration disabled")
 		}
@@ -124,7 +123,7 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	if msg.IsStreaming() {
-		pausedStreaming := fetchConfigInt64(ctx, h.mgr, constants.StreamingSwapPause)
+		pausedStreaming := h.mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapPause)
 		if pausedStreaming > 0 {
 			return fmt.Errorf("streaming swaps are paused")
 		}
@@ -328,7 +327,7 @@ func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		// for first swap only, override interval and quantity (if needed)
 		if swp.Count == 0 {
 			// ensure interval is never larger than max length, override if so
-			maxLength := fetchConfigInt64(ctx, h.mgr, constants.StreamingSwapMaxLength)
+			maxLength := h.mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLength)
 			if uint64(maxLength) < swp.Interval {
 				swp.Interval = uint64(maxLength)
 			}

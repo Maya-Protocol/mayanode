@@ -77,7 +77,7 @@ func (h BondHandler) validateV107(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	if h.mgr.GetVersion().GTE(semver.MustParse("1.88.1")) {
-		if fetchConfigInt64(ctx, h.mgr, constants.PauseBond) > 0 {
+		if h.mgr.Keeper().GetConfigInt64(ctx, constants.PauseBond) > 0 {
 			return ErrInternal(err, "bonding has been paused")
 		}
 	}
@@ -243,7 +243,7 @@ func (h BondHandler) handleV107(ctx cosmos.Context, msg MsgBond) error {
 		}
 		p := NewBondProvider(nodeOpBondAddr)
 		bp.Providers = append(bp.Providers, p)
-		defaultNodeOperationFee := fetchConfigInt64(ctx, h.mgr, constants.NodeOperatorFee)
+		defaultNodeOperationFee := h.mgr.Keeper().GetConfigInt64(ctx, constants.NodeOperatorFee)
 		bp.NodeOperatorFee = cosmos.NewUint(uint64(defaultNodeOperationFee))
 	}
 

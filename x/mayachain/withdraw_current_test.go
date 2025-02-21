@@ -136,6 +136,25 @@ func (k *WithdrawTestKeeperV108) SetMimir(ctx cosmos.Context, key string, value 
 	k.keeper.SetMimir(ctx, key, value)
 }
 
+func (k *WithdrawTestKeeperV108) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	switch key {
+	case constants.WithdrawDaysTier1:
+		return 200
+	case constants.WithdrawDaysTier2:
+		return 90
+	case constants.WithdrawDaysTier3:
+		return 30
+	case constants.WithdrawLimitTier1:
+		return 50
+	case constants.WithdrawLimitTier2:
+		return 150
+	case constants.WithdrawLimitTier3:
+		return 450
+	default:
+		return -1
+	}
+}
+
 func (s *WithdrawSuiteV108) SetUpSuite(c *C) {
 	SetupConfigForTest()
 }

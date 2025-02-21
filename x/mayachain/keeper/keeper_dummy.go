@@ -615,6 +615,14 @@ func (k KVStoreDummy) CalcTotalBondableLiquidity(ctx cosmos.Context, addr common
 	return cosmos.ZeroUint(), nil
 }
 
+func (k KVStoreDummy) GetConstants() constants.ConstantValues {
+	return constants.GetConstantValues(semver.MustParse("9999999.0.0"))
+}
+
+func (k KVStoreDummy) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	return -1
+}
+
 // a mock cosmos.Iterator implementation for testing purposes
 type DummyIterator struct {
 	cosmos.Iterator

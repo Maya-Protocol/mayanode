@@ -249,7 +249,7 @@ func (gm *GasMgrVCUR) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 }
 
 func (gm *GasMgrVCUR) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
-	outboundTxFee := fetchConfigInt64(ctx, gm.mgr, constants.OutboundTransactionFee)
+	outboundTxFee := gm.keeper.GetConfigInt64(ctx, constants.OutboundTransactionFee)
 
 	if chain.Equals(common.BASEChain) {
 		return types.NewNetworkFee(chain, 1, uint64(outboundTxFee)), nil

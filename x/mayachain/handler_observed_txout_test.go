@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
@@ -211,6 +212,16 @@ func (k *TestObservedTxOutHandleKeeper) SetLiquidityProviders(ctx cosmos.Context
 
 func (k *TestObservedTxOutHandleKeeper) GetModuleAddress(module string) (common.Address, error) {
 	return GetRandomBaseAddress(), nil
+}
+
+func (k *TestObservedTxOutHandleKeeper) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	if key == constants.SlashPenalty {
+		return constants.GetConstantValues(semver.MustParse("9999999.0.0")).GetInt64Value(constants.SlashPenalty)
+	}
+	if key == constants.PauseOnSlashThreshold {
+		return constants.GetConstantValues(semver.MustParse("9999999.0.0")).GetInt64Value(constants.PauseOnSlashThreshold)
+	}
+	return -1
 }
 
 func (s *HandlerObservedTxOutSuite) TestHandle(c *C) {

@@ -29,11 +29,16 @@ type TestRefundBondKeeper struct {
 	polLP    LiquidityProvider
 	vaults   Vaults
 	modules  map[string]int64
+	consts   constants.ConstantValues
 }
 
 type TestHelpersKeeper struct {
 	keeper.KVStoreDummy
 	nas types.NodeAccounts
+}
+
+func (k *TestRefundBondKeeper) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64 {
+	return k.consts.GetInt64Value(key)
 }
 
 func (k *TestRefundBondKeeper) GetAsgardVaultsByStatus(_ cosmos.Context, _ VaultStatus) (Vaults, error) {
@@ -350,6 +355,7 @@ func (s *HelperSuite) TestRefundBondError(c *C) {
 	tx.FromAddress = GetRandomBaseAddress()
 	keeper1 := &TestRefundBondKeeper{
 		modules: make(map[string]int64),
+		consts:  constants.GetConstantValues(GetCurrentVersion()),
 		naBond:  cosmos.NewUint(100 * common.One),
 		na:      na,
 		bp:      bp,
@@ -1106,9 +1112,9 @@ func (s *HelperSuite) TestisWithDrawDaysLimit(c *C) {
 	// Test with tier 3 and ctx block = 100
 	c.Assert(isWithinWithdrawDaysLimit(ctx, mgr, cv, btcLPTier3.CacaoAddress), Equals, true)
 
-	withdrawDaysTier1 := fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier1)
-	withdrawDaysTier2 := fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier2)
-	withdrawDaysTier3 := fetchConfigInt64(ctx, mgr, constants.WithdrawDaysTier3)
+	withdrawDaysTier1 := mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier1)
+	withdrawDaysTier2 := mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier2)
+	withdrawDaysTier3 := mgr.Keeper().GetConfigInt64(ctx, constants.WithdrawDaysTier3)
 	blocksPerDay := cv.GetInt64Value(constants.BlocksPerDay)
 	liquidityAuction, err := mgr.Keeper().GetMimir(ctx, constants.LiquidityAuction.String())
 	c.Assert(err, IsNil)
