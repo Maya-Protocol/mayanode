@@ -7,8 +7,9 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-func DexAggregatorsV115() []Aggregator {
+func DexAggregatorsV118() []Aggregator {
 	return []Aggregator{
+		// -------- Rango Exchange --------
 		// RangoDiamond Ethereum
 		{common.ETHChain, `0x69460570c93f9DE5E2edbC3052bf10125f0Ca22d`, 400_000},
 		// RangoThorchainOutputAggUniV3_COMPACT_Fee500
@@ -21,14 +22,18 @@ func DexAggregatorsV115() []Aggregator {
 		{common.ETHChain, `0x0964347B0019eb227c901220ce7d66BB01479220`, 400_000},
 		// RangoThorchainOutputAggUniV2_COMPACT_UNI
 		{common.ETHChain, `0x6f281993AB68216F8898c593C4578C8a4a76F063`, 400_000},
-		// TSAggregatorPancakeSwap Ethereum V2
-		{common.ETHChain, `0x35CF22003c90126528fbe95b21bB3ADB2ca8c53D`, 400_000},
-		// TSAggregatorGeneric
-		{common.ETHChain, `0xd31f7e39afECEc4855fecc51b693F9A0Cec49fd2`, 400_000},
 		// RangoThorchainOutputAggUniV2
 		{common.ETHChain, `0x2a7813412b8da8d18Ce56FE763B9eb264D8e28a8`, 400_000},
 		// RangoThorchainOutputAggUniV3
 		{common.ETHChain, `0xbB8De86F3b041B3C084431dcf3159fE4827c5F0D`, 400_000},
+		// RangoDiamond Arbitrum
+		{common.ARBChain, `0x69460570c93f9DE5E2edbC3052bf10125f0Ca22d`, 400_000},
+
+		// -------- SwapKit/THORSwap --------
+		// TSAggregatorPancakeSwap Ethereum V2
+		{common.ETHChain, `0x35CF22003c90126528fbe95b21bB3ADB2ca8c53D`, 400_000},
+		// TSAggregatorGeneric
+		{common.ETHChain, `0xd31f7e39afECEc4855fecc51b693F9A0Cec49fd2`, 400_000},
 		// TSAggregatorUniswapV2 - short notation
 		{common.ETHChain, `0x86904eb2b3c743400d03f929f2246efa80b91215`, 400_000},
 		// TSAggregatorSushiswap - short notation
@@ -49,44 +54,14 @@ func DexAggregatorsV115() []Aggregator {
 		{common.ETHChain, `0xE4e8313AbbADc8E18543EC9528f67Fde2e44D3D6`, 600_000},
 		// TSWrapperTCRouterV4_V1
 		{common.ETHChain, `0x94B7F2145C328DaB2EC56aB982CaB95F00941aE7`, 400_000},
-		// LiFi - ETH
-		{common.ETHChain, `0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE`, 800_000},
-		// LiFi Staging - ETH
-		{common.ETHChain, `0xbEbCDb5093B47Cd7add8211E4c77B6826aF7bc5F`, 800_000},
-		// LiFi - ARB
-		{common.ARBChain, `0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE`, 800_000},
-		// LiFi Staging - ARB
-		{common.ARBChain, `0xbEbCDb5093B47Cd7add8211E4c77B6826aF7bc5F`, 800_000},
-		// OKXRouter - ETH
-		{common.ETHChain, `0xFc99f58A8974A4bc36e60E2d490Bb8D72899ee9f`, 800_000},
-		// OKXRouter - ARB
-		{common.ARBChain, `0xFc99f58A8974A4bc36e60E2d490Bb8D72899ee9f`, 800_000},
-		// PlexusDiamond Ethereum
-		{common.ETHChain, `0x7E1B771bBA8f017E0988F068C320b8852F4A3265`, 600_000},
-		// PlexusDiamond Arbitrum
-		{common.ARBChain, `0x52cdB00b69f11C4cA932fA9108C6BFdD65F20d62`, 600_000},
 		// TSAggregatorStargate Ethereum gen2 V1
 		{common.ETHChain, `0x1204b5Bf0D6d48E718B1d9753A4166A7258B8432`, 800_000},
 		// TSAggregatorStargate Ethereum gen2 V2
 		{common.ETHChain, `0x48f68ff093b3b3A80D2FC97488EaD97E16b86283`, 800_000},
-		// LayerZero Executor Ethereum
-		{common.ETHChain, `0xe93685f3bBA03016F02bD1828BaDD6195988D950`, 800_000},
-		// LayerZero Executor Arbitrum
-		{common.ARBChain, `0xe93685f3bBA03016F02bD1828BaDD6195988D950`, 800_000},
-		// SquidRouter MultiCall Ethereum
-		{common.ETHChain, `0x4fd39C9E151e50580779bd04B1f7eCc310079fd3`, 800_000},
 		// TSAggregatorChainflip V1
 		{common.ETHChain, `0xd917C32Cfa50b0FcA692A208118AfE4d1d06f1f1`, 250_000},
 		// TSAggregatorWoofi - ARB
 		{common.ARBChain, `0xcD6f8B17d19077f7f5a8Fa30C9b645B689626ceb`, 400_000},
-		// Corn - Uniswap 500
-		{common.ETHChain, `0x9E9b95b22bA7A1A875D3f93C2Ec54C015C14Aa9c`, 800_000},
-		// Unizen (Prod) - ETH
-		{common.ETHChain, `0xd3f64BAa732061F8B3626ee44bab354f854877AC`, 600_000},
-		// Unizen (Prod) - ARB
-		{common.ARBChain, `0x1C7F7e0258c81CF41bcEa31ea4bB5191914Bf7D7`, 600_000},
-		// Unizen (Dev) - ETH
-		{common.ETHChain, `0x4432d5179E29FBBd1a91F5c6949a220999790AAC`, 600_000},
 		// Thorswap Eth Wrapper V1
 		{common.ETHChain, `0xDd40F17b848cE3a30b4F71652535E744F45fA5A3`, 400_000},
 		// TSAggregatorTokenTransferProxy Arbitrum
@@ -103,9 +78,41 @@ func DexAggregatorsV115() []Aggregator {
 		{common.ARBChain, `0x50Cbe1330100df9086F6fBc994a300b75dd78012`, 400_000},
 		// TSAggregatorUniswapV3_V1 10000 - short notation Arbitrum
 		{common.ARBChain, `0x2F661FE1441FE5dD9197660c9030FE71b9632E60`, 400_000},
+
+		// -------- Others --------
 		// TransitSwapRouterV5 Ethereum
 		{common.ETHChain, `0x00000047bB99ea4D791bb749D970DE71EE0b1A34`, 100_000},
 		// TransitSwapRouterV5 Arbitrum
 		{common.ARBChain, `0x07964f135f276412b3182a3B2407b8dd45000000`, 100_000},
+		// Unizen (Prod) - ETH
+		{common.ETHChain, `0xd3f64BAa732061F8B3626ee44bab354f854877AC`, 600_000},
+		// Unizen (Prod) - ARB
+		{common.ARBChain, `0x1C7F7e0258c81CF41bcEa31ea4bB5191914Bf7D7`, 600_000},
+		// Unizen (Dev) - ETH
+		{common.ETHChain, `0x4432d5179E29FBBd1a91F5c6949a220999790AAC`, 600_000},
+		// LayerZero Executor Ethereum
+		{common.ETHChain, `0xe93685f3bBA03016F02bD1828BaDD6195988D950`, 800_000},
+		// LayerZero Executor Arbitrum
+		{common.ARBChain, `0xe93685f3bBA03016F02bD1828BaDD6195988D950`, 800_000},
+		// SquidRouter MultiCall Ethereum
+		{common.ETHChain, `0x4fd39C9E151e50580779bd04B1f7eCc310079fd3`, 800_000},
+		// LiFi - ETH
+		{common.ETHChain, `0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE`, 800_000},
+		// LiFi Staging - ETH
+		{common.ETHChain, `0xbEbCDb5093B47Cd7add8211E4c77B6826aF7bc5F`, 800_000},
+		// LiFi - ARB
+		{common.ARBChain, `0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE`, 800_000},
+		// LiFi Staging - ARB
+		{common.ARBChain, `0xbEbCDb5093B47Cd7add8211E4c77B6826aF7bc5F`, 800_000},
+		// OKXRouter - ETH
+		{common.ETHChain, `0xFc99f58A8974A4bc36e60E2d490Bb8D72899ee9f`, 800_000},
+		// OKXRouter - ARB
+		{common.ARBChain, `0xFc99f58A8974A4bc36e60E2d490Bb8D72899ee9f`, 800_000},
+		// PlexusDiamond Ethereum
+		{common.ETHChain, `0x7E1B771bBA8f017E0988F068C320b8852F4A3265`, 600_000},
+		// PlexusDiamond Arbitrum
+		{common.ARBChain, `0x52cdB00b69f11C4cA932fA9108C6BFdD65F20d62`, 600_000},
+		// Corn - Uniswap 500
+		{common.ETHChain, `0x9E9b95b22bA7A1A875D3f93C2Ec54C015C14Aa9c`, 800_000},
 	}
 }
