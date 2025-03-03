@@ -5,7 +5,7 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**Asgard**](VaultsApi.md#Asgard) | **Get** /mayachain/vaults/asgard | 
-[**Vault**](VaultsApi.md#Vault) | **Get** /mayachain/vaults/{pubkey} | 
+[**Vault**](VaultsApi.md#Vault) | **Get** /mayachain/vault/{pubkey} | 
 [**VaultPubkeys**](VaultsApi.md#VaultPubkeys) | **Get** /mayachain/vaults/pubkeys | 
 [**Yggdrasil**](VaultsApi.md#Yggdrasil) | **Get** /mayachain/vaults/yggdrasil | 
 

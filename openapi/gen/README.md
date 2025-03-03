@@ -124,7 +124,7 @@ Class | Method | HTTP request | Description
 *TransactionsApi* | [**TxStages**](docs/TransactionsApi.md#txstages) | **Get** /mayachain/tx/stages/{hash} | 
 *TransactionsApi* | [**TxStatus**](docs/TransactionsApi.md#txstatus) | **Get** /mayachain/tx/status/{hash} | 
 *VaultsApi* | [**Asgard**](docs/VaultsApi.md#asgard) | **Get** /mayachain/vaults/asgard | 
-*VaultsApi* | [**Vault**](docs/VaultsApi.md#vault) | **Get** /mayachain/vaults/{pubkey} | 
+*VaultsApi* | [**Vault**](docs/VaultsApi.md#vault) | **Get** /mayachain/vault/{pubkey} | 
 *VaultsApi* | [**VaultPubkeys**](docs/VaultsApi.md#vaultpubkeys) | **Get** /mayachain/vaults/pubkeys | 
 *VaultsApi* | [**Yggdrasil**](docs/VaultsApi.md#yggdrasil) | **Get** /mayachain/vaults/yggdrasil | 
 

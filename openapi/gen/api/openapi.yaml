@@ -485,7 +485,7 @@ paths:
           description: OK
       tags:
       - Vaults
-  /mayachain/vaults/{pubkey}:
+  /mayachain/vault/{pubkey}:
     get:
       description: Returns the vault for the provided pubkey.
       operationId: vault

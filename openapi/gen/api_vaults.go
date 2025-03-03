@@ -181,7 +181,7 @@ func (a *VaultsApiService) VaultExecute(r ApiVaultRequest) (*Vault, *http.Respon
 		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
 	}
 
-	localVarPath := localBasePath + "/mayachain/vaults/{pubkey}"
+	localVarPath := localBasePath + "/mayachain/vault/{pubkey}"
 	localVarPath = strings.Replace(localVarPath, "{"+"pubkey"+"}", url.PathEscape(parameterToString(r.pubkey, "")), -1)
 
 	localVarHeaderParams := make(map[string]string)
