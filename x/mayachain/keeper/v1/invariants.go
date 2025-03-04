@@ -13,7 +13,7 @@ func (k KVStore) InvariantRoutes() []common.InvariantRoute {
 		// common.NewInvariantRoute("asgard", AsgardInvariant(k)),
 		// common.NewInvariantRoute("node_rewards", NodeRewardsInvariant(k)),
 		common.NewInvariantRoute("mayachain", MAYAChainInvariant(k)),
-		// common.NewInvariantRoute("affiliate_collector", AffilliateCollectorInvariant(k)),
+		common.NewInvariantRoute("affiliate_collector", AffiliateCollectorInvariant(k)),
 		common.NewInvariantRoute("pools", PoolsInvariant(k)),
 		common.NewInvariantRoute("streaming_swaps", StreamingSwapsInvariant(k)),
 	}
@@ -277,9 +277,9 @@ func StreamingSwapsInvariant(k KVStore) common.Invariant {
 	}
 }
 
-// AffilliateCollectorInvariant the affiliate_collector module backs accrued affiliate
+// AffiliateCollectorInvariant the affiliate_collector module backs accrued affiliate
 // rewards
-func AffilliateCollectorInvariant(k KVStore) common.Invariant {
+func AffiliateCollectorInvariant(k KVStore) common.Invariant {
 	return func(ctx cosmos.Context) (msg []string, broken bool) {
 		affColModuleCacao := k.GetBalanceOfModule(ctx, AffiliateCollectorName, common.BaseAsset().Native())
 		affCols, err := k.GetAffiliateCollectors(ctx)
