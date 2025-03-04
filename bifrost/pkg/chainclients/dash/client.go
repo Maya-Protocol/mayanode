@@ -446,14 +446,6 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 		}
 	}
 
-	if err := c.sendNetworkFee(height); err != nil {
-		c.logger.Err(err).Msg("fail to send network fee")
-	}
-	if c.IsBlockScannerHealthy() {
-		if err := c.ReportSolvency(height); err != nil {
-			c.logger.Err(err).Msgf("fail to send solvency info to MAYAChain")
-		}
-	}
 	txIn.Count = strconv.Itoa(len(txIn.TxArray))
 	if !c.consolidateInProgress.Load() {
 		c.wg.Add(1)
