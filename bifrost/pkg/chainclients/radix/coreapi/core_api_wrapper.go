@@ -55,17 +55,6 @@ func (w *CoreApiWrapper) GetCurrentStateVersion() (int64, error) {
 	return *statusResponse.GetCurrentStateIdentifier().GetStateVersion(), nil
 }
 
-func (w *CoreApiWrapper) GetXrdAddress() (string, error) {
-	ctx, cancel := w.getContextForApiCalls()
-	defer cancel()
-
-	networkConfiguration, err := w.coreApiClient.Status().NetworkConfiguration().Post(ctx, nil)
-	if err != nil {
-		return "", fmt.Errorf("failed to get network configuration: %w", err)
-	}
-	return *networkConfiguration.GetWellKnownAddresses().GetXrd(), nil
-}
-
 func (w *CoreApiWrapper) GetSingleTransactionAtStateVersion(stateVersion int64) (*models.CommittedTransactionable, error) {
 	ctx, cancel := w.getContextForApiCalls()
 	defer cancel()

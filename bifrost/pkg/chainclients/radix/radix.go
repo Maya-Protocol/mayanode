@@ -5,8 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"sync"
 	"time"
+
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/tokenlist"
 
 	ecrypto "github.com/ethereum/go-ethereum/crypto"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
@@ -53,8 +57,8 @@ type Client struct {
 	signerCacheManager      *signercache.CacheManager
 	pubKeyValidator         pubkeymanager.PubKeyValidator
 	signerHelper            *SignerHelper
-	xrdAddress              string
 	lastSolvencyCheckHeight int64
+	tokensBySymbol          map[string]tokenlist.RadixToken
 }
 
 func CreateRadixCoreApiClient(baseUrl string) (*apiclient.RadixCoreApiClient, error) {
@@ -138,12 +142,18 @@ func NewClient(
 		return nil, fmt.Errorf("fail to create signer cache manager")
 	}
 
-	xrdAddress, err := coreApiWrapper.GetXrdAddress()
-	if err != nil {
-		return nil, fmt.Errorf("fail to get xrd address: %w", err)
+	tokensBySymbol := make(map[string]tokenlist.RadixToken)
+	tokensByAddress := make(map[string]tokenlist.RadixToken)
+	for _, token := range tokenlist.GetRadixTokenList(common.LatestVersion) {
+		if token.Symbol == "XRD" {
+			tokensBySymbol[token.Symbol] = token
+		} else {
+			tokensBySymbol[strings.ToUpper(fmt.Sprintf("%s-%s", token.Symbol, token.Address))] = token
+		}
+		tokensByAddress[strings.ToUpper(token.Address)] = token
 	}
 
-	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, xrdAddress)
+	radixScanner, err := NewRadixScanner(cfg.BlockScanner, blockScannerStorage, &coreApiWrapper, mayaBridge, metrics, pubKeyValidator, network, tokensByAddress)
 	if err != nil {
 		return nil, fmt.Errorf("fail to create radix block scanner: %w", err)
 	}
@@ -179,7 +189,7 @@ func NewClient(
 		signerCacheManager: signerCacheManager,
 		pubKeyValidator:    pubKeyValidator,
 		signerHelper:       signerHelper,
-		xrdAddress:         xrdAddress,
+		tokensBySymbol:     tokensBySymbol,
 	}
 
 	radixScanner.solvencyReporter = client.ReportSolvency
@@ -188,6 +198,8 @@ func NewClient(
 }
 
 func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *stypes.TxInItem, error) {
+	c.logger.Info().Msgf("signTx %+v at height %d", tx, height)
+
 	if c.signerCacheManager.HasSigned(tx.CacheHash()) {
 		c.logger.Info().Msgf("transaction(%+v), signed before, ignore", tx)
 		return nil, nil, nil, nil
@@ -223,21 +235,31 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		return nil, nil, nil, fmt.Errorf("radix txn out must contain exactly one coin")
 	}
 
-	// TODO(radix-non-xrd-assets): handle non-xrd assets
-	if coin.Asset != common.XRDAsset {
-		return nil, nil, nil, fmt.Errorf("only XRD is supported for now")
+	token, found := c.tokensBySymbol[strings.ToUpper(coin.Asset.Symbol.String())]
+	if !found {
+		return nil, nil, nil, fmt.Errorf("unknown token: %s", coin.Asset.Symbol.String())
 	}
 
-	amountInXrdSubunits := MayaSubunitsToXrd(coin.Amount)
-	decimalAmount, err := decimal.UintSubunitsToDecimal(amountInXrdSubunits)
+	amountInDecimalSubunits := MayaSubunitsToRadixDecimalSubunits(coin.Amount)
+	// round down to match token decimals/divisibility
+	decimalsDiff := cosmos.NewUint(uint64(RadixDecimals - token.Decimals))
+	if !decimalsDiff.IsZero() {
+		roundingFactor := new(big.Int).Exp(big.NewInt(10), decimalsDiff.BigInt(), nil).Uint64()
+		amountInDecimalSubunits = amountInDecimalSubunits.QuoUint64(roundingFactor).MulUint64(roundingFactor)
+	}
+
+	decimalAmount, err := decimal.UintSubunitsToDecimal(amountInDecimalSubunits)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to create decimal amount: %w", err)
 	}
 
+	c.logger.Info().Msgf("converted %s subunits of %s to %s Decimal subunits (%s)",
+		coin.Amount, coin.Asset, amountInDecimalSubunits, decimalAmount.AsStr())
+
 	if len(tx.MaxGas) != 1 || tx.MaxGas[0].Asset != common.XRDAsset {
 		return nil, nil, nil, fmt.Errorf("maxGas must contain exactly one XRD asset amount")
 	}
-	maxGasAmountInXrdSubunits := MayaSubunitsToXrd(tx.MaxGas[0].Amount)
+	maxGasAmountInXrdSubunits := MayaSubunitsToRadixDecimalSubunits(tx.MaxGas[0].Amount)
 	maxFeeDecimal, err := decimal.UintSubunitsToDecimal(maxGasAmountInXrdSubunits)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to convert max gas amount to decimal: %w", err)
@@ -280,7 +302,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		routerForDeposits.String(),
 		uint64(currentEpoch),
 		nonce,
-		c.xrdAddress,
+		token.Address,
 		decimalAmount,
 		memo,
 		maxFeeDecimal,
@@ -290,6 +312,17 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to build transfer out transaction: %w", err)
 	}
+	intentHash, err := signedIntent.IntentHash()
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to compute intent hash: %w", err)
+	}
+	signedIntentHash, err := signedIntent.SignedIntentHash()
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to compute signed intent hash: %w", err)
+	}
+
+	c.logger.Info().Msgf("radix txn for signing: intent_hash=%s, signed_intent_hash=%s, currentEpoch=%d, nonce=%d, memo=%s, maxFeeDecimal=%s",
+		intentHash.AsStr(), signedIntentHash.AsStr(), currentEpoch, nonce, memo, maxFeeDecimal.AsStr())
 
 	notarizedTransaction, err := c.signerHelper.Sign(tx, signedIntent, tx.VaultPubKey, height)
 	if err != nil {
@@ -300,6 +333,13 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to compile notarized transaction: %w", err)
 	}
+	notarizedTransactionHash, err := notarizedTransaction.NotarizedTransactionHash()
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to compute notarized transaction hash: %w", err)
+	}
+
+	c.logger.Info().Msgf("radix signed txn: intent_hash=%s, notarized_transaction_hash=%s",
+		intentHash.AsStr(), notarizedTransactionHash.AsStr())
 
 	return notarizedTransactionBytes, nil, nil, nil
 }
@@ -381,37 +421,45 @@ func (c *Client) GetAddress(poolPubKey common.PubKey) string {
 }
 
 func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account, error) {
-	if height != nil {
-		c.logger.Error().Msg("height was provided but will be ignored")
-	}
-
-	coins := []common.Coin{}
-
-	// TODO(radix-non-xrd-assets): handle non-xrd assets
-
-	routerAddresses := c.pubKeyValidator.GetContracts(common.XRDChain)
-	if len(routerAddresses) < 1 {
-		return common.Account{}, fmt.Errorf("radix router address is missisig")
-	}
-	routerAddress := routerAddresses[0].String()
-	xrdBalance, err := router.GetVaultBalanceInRouter(c.coreApiWrapper, routerAddress, pkey, c.xrdAddress, c.network.Id)
+	xrdCoins, err := c.getOnChainBalances(pkey, []common.Asset{common.XRDAsset})
 	if err != nil {
-		return common.Account{}, fmt.Errorf("failed to get vault XRD balance: %w", err)
+		return common.Account{}, err
 	}
-	xrdBalanceUintSubunits, err := decimal.NonNegativeDecimalToUintSubunits(xrdBalance)
-	if err != nil {
-		return common.Account{}, fmt.Errorf("failed to convert XRD balance to uint: %w", err)
-	}
-	xrdBalanceMayaSubunits := XrdSubunitsToMayaRoundingDown(xrdBalanceUintSubunits)
-
-	coins = append(coins, common.NewCoin(common.XRDAsset, xrdBalanceMayaSubunits))
-
 	return common.Account{
 		Sequence:      0,
 		AccountNumber: 0,
-		Coins:         coins,
+		Coins:         xrdCoins,
 		HasMemoFlag:   false,
 	}, nil
+}
+
+func (c *Client) getOnChainBalances(pkey common.PubKey, assets []common.Asset) (common.Coins, error) {
+	var coins []common.Coin
+
+	for _, asset := range assets {
+		token, found := c.tokensBySymbol[strings.ToUpper(asset.Symbol.String())]
+		if !found {
+			return common.Coins{}, fmt.Errorf("unknown token: %s", asset.Symbol.String())
+		}
+		routerAddresses := c.pubKeyValidator.GetContracts(common.XRDChain)
+		if len(routerAddresses) < 1 {
+			return common.Coins{}, fmt.Errorf("radix router address is missisig")
+		}
+		routerAddress := routerAddresses[0].String()
+		tokenBalanceDec, err := router.GetVaultBalanceInRouter(c.coreApiWrapper, routerAddress, pkey, token.Address, c.network.Id)
+		if err != nil {
+			return common.Coins{}, fmt.Errorf("failed to get vault token balance: %w", err)
+		}
+		tokenBalanceUintSubunits, err := decimal.NonNegativeDecimalToUintSubunits(tokenBalanceDec)
+		if err != nil {
+			return common.Coins{}, fmt.Errorf("failed to convert token balance to uint: %w", err)
+		}
+		xrdBalanceMayaSubunits := DecimalSubunitsToMayaRoundingDown(tokenBalanceUintSubunits)
+
+		coins = append(coins, common.NewCoin(asset, xrdBalanceMayaSubunits))
+	}
+
+	return coins, nil
 }
 
 func (c *Client) GetAccountByAddress(address string, height *big.Int) (common.Account, error) {
@@ -493,12 +541,19 @@ func (c *Client) ReportSolvency(xrdHeight int64) error {
 	}
 
 	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, new(big.Int).SetInt64(xrdHeight))
+		var asgardAssets []common.Asset
+		for _, coin := range asgard.Coins {
+			if coin.Asset.Chain == common.XRDChain {
+				asgardAssets = append(asgardAssets, coin.Asset)
+			}
+		}
+
+		onChainCoins, err := c.getOnChainBalances(asgard.PubKey, asgardAssets)
 		if err != nil {
-			c.logger.Err(err).Msgf("fail to get account balance")
+			c.logger.Err(err).Msgf("fail to get account balances")
 			continue
 		}
-		if runners.IsVaultSolvent(acct, asgard, XrdFeeEstimateInMayaSubunits) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(common.Account{Coins: onChainCoins}, asgard, XrdFeeEstimateInMayaSubunits) && c.IsBlockScannerHealthy() {
 			// We don't need to report solvency when the vault is solvent.
 			// When block scanner is not healthy, usually that means the chain is halted, in that scenario, we continue to report solvency.
 			continue
@@ -508,7 +563,7 @@ func (c *Client) ReportSolvency(xrdHeight int64) error {
 			Height: xrdHeight,
 			Chain:  common.XRDChain,
 			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
+			Coins:  onChainCoins,
 		}:
 		case <-time.After(constants.MayachainBlockTime):
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")

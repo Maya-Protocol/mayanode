@@ -408,7 +408,7 @@ func (s *RadixTestSuite) TestGetAccountInsufficientFee(c *C) {
 	acct, err := s.client.GetAccount(pubkey, big.NewInt(0))
 	c.Assert(err, NotNil)
 	c.Assert(acct.Coins, HasLen, 0)
-	c.Assert(err.Error(), Equals, "failed to get vault XRD balance: method call preview failed: method preview failed with status: Rejected, the lock fee account is out of funds to simulate the tx fee which is required to get the vault balance")
+	c.Assert(err.Error(), Equals, "failed to get vault token balance: method call preview failed: method preview failed with status: Rejected, the lock fee account is out of funds to simulate the tx fee which is required to get the vault balance")
 }
 
 type mayaMockBridge struct {

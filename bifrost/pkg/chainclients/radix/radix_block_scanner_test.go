@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/mayachain/mayanode/common/tokenlist"
+
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
@@ -171,11 +173,11 @@ func (s *BlockScannerTestSuite) TestNewBlockScanner(c *C) {
 
 	cfg := getConfigForTest(s.coreApiMock.GetURL())
 
-	bs, err := NewRadixScanner(cfg, storage, &coreApiWrapper, s.bridge, s.m, pubKeyManager, network, "")
+	bs, err := NewRadixScanner(cfg, storage, &coreApiWrapper, s.bridge, s.m, pubKeyManager, network, tokensByAddress())
 	c.Assert(err, IsNil)
 	c.Assert(bs, NotNil)
 
-	bs, err = NewRadixScanner(cfg, storage, &coreApiWrapper, s.bridge, nil, pubKeyManager, network, "")
+	bs, err = NewRadixScanner(cfg, storage, &coreApiWrapper, s.bridge, nil, pubKeyManager, network, tokensByAddress())
 	c.Assert(err, NotNil)
 	c.Assert(bs, IsNil)
 }
@@ -197,13 +199,21 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 	network := types.NetworkFromChainNetwork(common.CurrentChainNetwork)
 	coreApiWrapper := coreapi.NewCoreApiWrapper(radixApiClient, network, time.Second)
 
-	bs, err := NewRadixScanner(getConfigForTest(s.coreApiMock.GetURL()), storage, &coreApiWrapper, s.bridge, s.m, pubKeyManager, network, "resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd")
+	bs, err := NewRadixScanner(getConfigForTest(s.coreApiMock.GetURL()), storage, &coreApiWrapper, s.bridge, s.m, pubKeyManager, network, tokensByAddress())
 	c.Assert(err, IsNil)
 	c.Assert(bs, NotNil)
 
 	txIn, err := bs.FetchTxs(int64(169291385), int64(169291385))
 	c.Assert(err, IsNil)
 	c.Assert(txIn.TxArray, NotNil)
+}
+
+func tokensByAddress() map[string]tokenlist.RadixToken {
+	ret := make(map[string]tokenlist.RadixToken)
+	for _, token := range tokenlist.GetRadixTokenList(common.LatestVersion) {
+		ret[strings.ToUpper(token.Address)] = token
+	}
+	return ret
 }
 
 func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {

@@ -579,7 +579,7 @@
                 "fields": [
                   {
                     "kind": "Reference",
-                    "value": "resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd"
+                    "value": "resource_loc1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxvq32hv"
                   },
                   {
                     "kind": "Decimal",
@@ -689,7 +689,7 @@
                   },
                   {
                     "kind": "Reference",
-                    "value": "resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd"
+                    "value": "resource_loc1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxvq32hv"
                   },
                   {
                     "kind": "Decimal",

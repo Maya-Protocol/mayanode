@@ -1,6 +1,5 @@
 from chains.account import Account
 
-
 class GenericChain:
     """
     A local simple implementation of a generic chain

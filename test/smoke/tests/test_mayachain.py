@@ -389,6 +389,14 @@ class TestMayachainState(unittest.TestCase):
         # check refund event generated for swap with native CACAO
         expected_events = [
             Event(
+                "fee",
+                [
+                    {"tx_id": "TODO"},
+                    {"coins": "2000000000 MAYA.CACAO"},
+                    {"pool_deduct": "0"},
+                ],
+            ),
+            Event(
                 "refund",
                 [
                     {"code": "108"},
@@ -396,14 +404,6 @@ class TestMayachainState(unittest.TestCase):
                     *tx.get_attributes(),
                 ],
             ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": "2000000000 MAYA.CACAO"},
-                    {"pool_deduct": "0"},
-                ],
-            )
         ]
         self.assertEqual(events, expected_events)
 
@@ -432,6 +432,8 @@ class TestMayachainState(unittest.TestCase):
                     {"liquidity_fee": "4535147392"},
                     {"liquidity_fee_in_cacao": "4535147392"},
                     {"emit_asset": "226757369 BNB.BNB"},
+                    {"streaming_swap_quantity": "1"},
+                    {"streaming_swap_count": "1"},
                     *tx.get_attributes(),
                 ],
             ),
@@ -498,14 +500,6 @@ class TestMayachainState(unittest.TestCase):
                     *tx.get_attributes(),
                 ],
             ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
-                ],
-            ),
         ]
         self.assertEqual(events, expected_events)
 
@@ -521,16 +515,8 @@ class TestMayachainState(unittest.TestCase):
                 "refund",
                 [
                     {"code": "108"},
-                    {"reason": "fail swap, not enough fee"},
+                    {"reason": "not expecting multiple coins in a swap: unknown request"},
                     *tx.get_attributes(),
-                ],
-            ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
                 ],
             ),
         ]
@@ -549,16 +535,16 @@ class TestMayachainState(unittest.TestCase):
         reason = "emit asset 1043104713 less than price limit 999999999999999999999"
         expected_events += [
             Event(
-                "refund",
-                [{"code": "108"}, {"reason": reason}, *tx.get_attributes()],
-            ),
-            Event(
                 "fee",
                 [
                     {"tx_id": "TODO"},
                     {"coins": f"2000000000 {CACAO}"},
                     {"pool_deduct": "0"},
                 ],
+            ),
+            Event(
+                "refund",
+                [{"code": "108"}, {"reason": reason}, *tx.get_attributes()],
             ),
         ]
         self.assertEqual(events, expected_events)
@@ -582,6 +568,8 @@ class TestMayachainState(unittest.TestCase):
                     {"liquidity_fee": "107223"},
                     {"liquidity_fee_in_cacao": "2358503"},
                     {"emit_asset": "22516198 BNB.BNB"},
+                    {"streaming_swap_quantity": "1"},
+                    {"streaming_swap_count": "1"},
                     *tx.get_attributes(),
                 ],
             ),
@@ -606,19 +594,19 @@ class TestMayachainState(unittest.TestCase):
         # check refund event generated for swap with different network
         expected_events += [
             Event(
-                "refund",
-                [
-                    {"code": "105"},
-                    {"reason": "BNBNOMNOM is not recognizable"},
-                    *tx.get_attributes(),
-                ],
-            ),
-            Event(
                 "fee",
                 [
                     {"tx_id": "TODO"},
                     {"coins": f"2000000000 {CACAO}"},
                     {"pool_deduct": "0"},
+                ],
+            ),
+            Event(
+                "refund",
+                [
+                    {"code": "105"},
+                    {"reason": "BNBNOMNOM is not recognizable"},
+                    *tx.get_attributes(),
                 ],
             ),
         ]
@@ -650,19 +638,9 @@ class TestMayachainState(unittest.TestCase):
                     {"liquidity_fee": "138888888"},
                     {"liquidity_fee_in_cacao": "138888888"},
                     {"emit_asset": "694444444 MAYA.CACAO"},
+                    {"streaming_swap_quantity": "1"},
+                    {"streaming_swap_count": "1"},
                     *tx.get_attributes(),
-                ],
-            ),
-            Event(
-                "outbound",
-                [
-                    {"in_tx_id": tx.id},
-                    {"id": Transaction.empty_id},
-                    {"chain": CACAO.get_chain()},
-                    {"from": "PROVIDER-1"},
-                    {"to": "VAULT"},
-                    {"coin": f"694444444 {CACAO}"},
-                    {"memo": "SWAP:BNB.LOK-3C0"},
                 ],
             ),
             Event(
@@ -674,6 +652,8 @@ class TestMayachainState(unittest.TestCase):
                     {"liquidity_fee": "74360499"},
                     {"liquidity_fee_in_cacao": "74360499"},
                     {"emit_asset": "535395597 BNB.LOK-3C0"},
+                    {"streaming_swap_quantity": "1"},
+                    {"streaming_swap_count": "1"},
                     {"id": "TODO"},
                     {"chain": "BNB"},
                     {"from": "PROVIDER-1"},
@@ -1606,19 +1586,19 @@ class TestMayachainState(unittest.TestCase):
         # check refund event generated for provider with no memo
         expected_events += [
             Event(
-                "refund",
-                [
-                    {"code": "105"},
-                    {"reason": "memo can't be empty"},
-                    *tx.get_attributes(),
-                ],
-            ),
-            Event(
                 "fee",
                 [
                     {"tx_id": "TODO"},
                     {"coins": "2000000000 MAYA.CACAO"},
                     {"pool_deduct": "0"},
+                ],
+            ),
+            Event(
+                "refund",
+                [
+                    {"code": "105"},
+                    {"reason": "memo can't be empty"},
+                    *tx.get_attributes(),
                 ],
             ),
         ]
@@ -2004,14 +1984,6 @@ class TestMayachainState(unittest.TestCase):
                 "refund",
                 [{"code": "105"}, {"reason": "Invalid symbol"}, *tx.get_attributes()],
             ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
-                ],
-            ),
         ]
         self.assertEqual(mayachain.events, expected_events)
 
@@ -2027,14 +1999,6 @@ class TestMayachainState(unittest.TestCase):
                 "refund",
                 [{"code": "105"}, {"reason": "Invalid symbol"}, *tx.get_attributes()],
             ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
-                ],
-            ),
         ]
         self.assertEqual(mayachain.events, expected_events)
 
@@ -2047,14 +2011,6 @@ class TestMayachainState(unittest.TestCase):
             Event(
                 "refund",
                 [{"code": "105"}, {"reason": "Invalid symbol"}, *tx.get_attributes()],
-            ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
-                ],
             ),
         ]
         self.assertEqual(mayachain.events, expected_events)
@@ -2131,14 +2087,6 @@ class TestMayachainState(unittest.TestCase):
                     {"code": "105"},
                     {"reason": "refund reason message"},
                     *tx.get_attributes(),
-                ],
-            ),
-            Event(
-                "fee",
-                [
-                    {"tx_id": "TODO"},
-                    {"coins": f"1 {CACAO}"},
-                    {"pool_deduct": "0"},
                 ],
             ),
         ]

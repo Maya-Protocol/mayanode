@@ -559,7 +559,8 @@ class MayachainState:
 
                         if coin.asset.is_xrd() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             max_fee = self.network_fees["XRD"] * 3/2
-                            asset_fee = int(asset_fee / 100) * 100
+                            if coin.asset.get_symbol() == "XRD":
+                              asset_fee = int(asset_fee / 100) * 100
                             tx.max_gas = [Coin(self.get_gas_asset(Radix.chain), max_fee)]
                             gap = int(asset_fee / 2) - max_fee
                             gap = int(gap / 100) * 100
@@ -1204,7 +1205,7 @@ class MayachainState:
                 outbound_asset_amt -= int(estimate_gas_asset)
                 pool.asset_balance += dynamic_fee
                 asset_amt = outbound_asset_amt
-            elif pool.asset.is_xrd():
+            elif pool.asset.get_symbol() == "XRD":
                 emit_asset -= gas.amount
                 outbound_asset_amt -= dynamic_fee
                 pool.asset_balance += gas.amount

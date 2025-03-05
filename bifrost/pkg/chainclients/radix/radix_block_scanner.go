@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
+
+	"gitlab.com/mayachain/mayanode/common/tokenlist"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/router"
@@ -36,7 +39,7 @@ type RadixScanner struct {
 	mayaBridge       mayaclient.MayachainBridge
 	pubKeyValidator  pubkeymanager.PubKeyValidator
 	solvencyReporter SolvencyReporter
-	xrdAddress       string
+	tokensByAddress  map[string]tokenlist.RadixToken
 }
 
 func NewRadixScanner(
@@ -47,7 +50,7 @@ func NewRadixScanner(
 	metrics *metrics.Metrics,
 	pubKeyValidator pubkeymanager.PubKeyValidator,
 	network types.Network,
-	xrdAddress string,
+	tokensByAddress map[string]tokenlist.RadixToken,
 ) (*RadixScanner, error) {
 	if scannerStorage == nil {
 		return nil, errors.New("scannerStorage is nil")
@@ -74,7 +77,7 @@ func NewRadixScanner(
 		network:         network,
 		mayaBridge:      mayaBridge,
 		pubKeyValidator: pubKeyValidator,
-		xrdAddress:      xrdAddress,
+		tokensByAddress: tokensByAddress,
 	}, nil
 }
 
@@ -141,6 +144,25 @@ func (e *RadixScanner) triggerSolvencyReporter(height int64) {
 	}
 }
 
+func (e *RadixScanner) convertResourceAddressToAsset(resourceAddress string) (common.Asset, error) {
+	token, found := e.tokensByAddress[strings.ToUpper(resourceAddress)]
+	if !found {
+		e.logger.Warn().Msgf("ignoring deposit event because the token address isn't listed")
+		return common.EmptyAsset, nil
+	}
+
+	if token.Symbol == common.XRDAsset.Symbol.String() {
+		return common.XRDAsset, nil
+	}
+
+	asset, err := common.NewAsset(fmt.Sprintf("XRD.%s-%s", token.Symbol, token.Address))
+	if err != nil {
+		return common.EmptyAsset, fmt.Errorf("failed to create asset: %w", err)
+	}
+
+	return asset, nil
+}
+
 func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.CommittedTransactionable) ([]stypes.TxInItem, error) {
 	stateVersion := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()
 	receipt := committedTxn.GetReceipt()
@@ -192,12 +214,20 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					txInItem.Memo = depositEvent.Memo
 					txInItem.Sender = depositEvent.Sender
 					txInItem.To = depositEvent.VaultAddress
-					// TODO(radix-non-xrd-assets): handle non-xrd assets
-					if depositEvent.ResourceAddress != e.xrdAddress {
-						e.logger.Warn().Msgf("ignoring deposit event for non-xrd resource at state version %d", stateVersion)
+
+					asset, err := e.convertResourceAddressToAsset(depositEvent.ResourceAddress)
+					if err != nil {
+						return []stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
+					}
+					// We use this to indicate a non-fatal error, which results in the event being ignored
+					if asset == common.EmptyAsset {
+						e.logger.Warn().Msgf("ignoring deposit event at state version %d", stateVersion)
 						continue
 					}
-					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, XrdSubunitsToMayaRoundingDown(depositEvent.AmountXrdSubunits))}
+
+					amountInMayaSubunits := DecimalSubunitsToMayaRoundingDown(depositEvent.AmountInDecimalSubunits)
+					txInItem.Coins = []common.Coin{common.NewCoin(asset, amountInMayaSubunits)}
+
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
@@ -205,7 +235,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					}
 					txInItem.Gas = totalFee
 					e.logger.Info().Msgf("extracted deposit txIn item at height %d memo %s sender %s to %s coins %s gas %s xrd amount %s",
-						stateVersion, depositEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Coins, txInItem.Gas, depositEvent.AmountXrdSubunits)
+						stateVersion, depositEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Coins, txInItem.Gas, depositEvent.AmountInDecimalSubunits)
 					resultantTxInItems = append(resultantTxInItems, txInItem)
 				case router.WithdrawEventName:
 					withdrawEvent, err := router.DecodeWithdrawEventFromApiEvent(event, e.network)
@@ -219,12 +249,20 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					txInItem.Memo = withdrawEvent.Memo
 					txInItem.Sender = withdrawEvent.VaultAddress
 					txInItem.To = withdrawEvent.IntendedRecipient
-					// TODO(radix-non-xrd-assets): handle non-xrd assets
-					if withdrawEvent.ResourceAddress != e.xrdAddress {
-						e.logger.Warn().Msgf("ignoring withdraw event for non-xrd resource at state version %d", stateVersion)
+
+					asset, err := e.convertResourceAddressToAsset(withdrawEvent.ResourceAddress)
+					if err != nil {
+						return []stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
+					}
+					// We use this to indicate a non-fatal error, which results in the event being ignored
+					if asset == common.EmptyAsset {
+						e.logger.Warn().Msgf("ignoring withdraw event at state version %d", stateVersion)
 						continue
 					}
-					txInItem.Coins = []common.Coin{common.NewCoin(common.XRDAsset, XrdSubunitsToMayaRoundingUp(withdrawEvent.AmountXrdSubunits))}
+
+					amountInMayaSubunits := DecimalSubunitsToMayaRoundingUp(withdrawEvent.AmountInDecimalSubunits)
+					txInItem.Coins = []common.Coin{common.NewCoin(asset, amountInMayaSubunits)}
+
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
@@ -235,7 +273,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					txInItem.AggregatorTarget = withdrawEvent.AggregatorTargetAddress
 					txInItem.AggregatorTargetLimit = withdrawEvent.AggregatorMinAmount
 					e.logger.Info().Msgf("extracted withdrawal txIn item at height %d memo %s sender %s to %s aggregator (%s %s %s) coins %s gas %s xrd amount %s",
-						stateVersion, withdrawEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Aggregator, txInItem.AggregatorTarget, txInItem.AggregatorTargetLimit, txInItem.Coins, txInItem.Gas, withdrawEvent.AmountXrdSubunits)
+						stateVersion, withdrawEvent.Memo, txInItem.Sender, txInItem.To, txInItem.Aggregator, txInItem.AggregatorTarget, txInItem.AggregatorTargetLimit, txInItem.Coins, txInItem.Gas, withdrawEvent.AmountInDecimalSubunits)
 					resultantTxInItems = append(resultantTxInItems, txInItem)
 				}
 			}

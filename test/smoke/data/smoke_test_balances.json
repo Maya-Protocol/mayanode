@@ -1,6 +1,6 @@
 [
     {
-        "TX": 19,
+        "TX": 21,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -13,7 +13,7 @@
         }
     },
     {
-        "TX": 20,
+        "TX": 22,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -26,7 +26,7 @@
         }
     },
     {
-        "TX": 21,
+        "TX": 23,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -43,7 +43,7 @@
         }
     },
     {
-        "TX": 22,
+        "TX": 24,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -60,7 +60,7 @@
         }
     },
     {
-        "TX": 23,
+        "TX": 25,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -81,7 +81,7 @@
         }
     },
     {
-        "TX": 24,
+        "TX": 26,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -102,7 +102,7 @@
         }
     },
     {
-        "TX": 25,
+        "TX": 27,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -127,7 +127,7 @@
         }
     },
     {
-        "TX": 26,
+        "TX": 28,
         "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
@@ -152,7 +152,7 @@
         }
     },
     {
-        "TX": 27,
+        "TX": 29,
         "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
@@ -177,7 +177,7 @@
         }
     },
     {
-        "TX": 28,
+        "TX": 30,
         "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
@@ -202,7 +202,7 @@
         }
     },
     {
-        "TX": 29,
+        "TX": 31,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -227,60 +227,6 @@
         }
     },
     {
-        "TX": 30,
-        "OUT": 2,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 35000000000,
-            "MAYA.CACAO": 300000000000
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
-        }
-    },
-    {
-        "TX": 31,
-        "OUT": 0,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 35000000000,
-            "MAYA.CACAO": 300000000000
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 0,
-            "MAYA.CACAO": 0
-        }
-    },
-    {
         "TX": 32,
         "OUT": 0,
         "CONTRIB": {},
@@ -301,17 +247,17 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
+            "XRD.XRD": 135798852658,
+            "MAYA.CACAO": 157638552352
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 20000000000,
-            "MAYA.CACAO": 100000000000
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
         }
     },
     {
         "TX": 33,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -330,12 +276,12 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
+            "XRD.XRD": 135798852658,
+            "MAYA.CACAO": 157638552352
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 15000040000,
-            "MAYA.CACAO": 199999466668
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 100000000000,
+            "MAYA.CACAO": 100000000000
         }
     },
     {
@@ -359,17 +305,17 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
+            "XRD.XRD": 135798852658,
+            "MAYA.CACAO": 157638552352
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 200000000000,
+            "MAYA.CACAO": 75000000000
         }
     },
     {
         "TX": 35,
-        "OUT": 0,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -388,21 +334,17 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
+            "XRD.XRD": 135733629620,
+            "MAYA.CACAO": 157714264813
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 0,
-            "MAYA.CACAO": 0
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 151020448234,
+            "MAYA.CACAO": 174999953568
         }
     },
     {
         "TX": 36,
-        "OUT": 0,
+        "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -421,21 +363,17 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
+            "XRD.XRD": 135668406582,
+            "MAYA.CACAO": 157790050037
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 250000000,
-            "MAYA.CACAO": 10000000000000
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 135918443520,
+            "MAYA.CACAO": 157499911733
         }
     },
     {
         "TX": 37,
-        "OUT": 1,
+        "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -454,21 +392,17 @@
             "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
+            "XRD.XRD": 135603183314,
+            "MAYA.CACAO": 157865908396
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
-        },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 250000000,
-            "MAYA.CACAO": 10998000343578
         }
     },
     {
         "TX": 38,
-        "OUT": 1,
+        "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -490,18 +424,14 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10997771901865
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
         }
     },
     {
         "TX": 39,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -523,17 +453,50 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
         },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10995772262424
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 0,
+            "MAYA.CACAO": 0
         }
     },
     {
         "TX": 40,
+        "OUT": 0,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 20000000000,
+            "MAYA.CACAO": 100000000000
+        }
+    },
+    {
+        "TX": 41,
         "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
@@ -556,55 +519,18 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        }
-    },
-    {
-        "TX": 41,
-        "OUT": 0,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 35000000000,
-            "MAYA.CACAO": 300000000000
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 0,
-            "MAYA.CACAO": 0
+            "THOR.RUNE": 15000040000,
+            "MAYA.CACAO": 199999466668
         }
     },
     {
         "TX": 42,
-        "OUT": 0,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -626,17 +552,13 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
         }
     },
     {
@@ -663,20 +585,16 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 0,
+            "BTC.BTC": 0,
             "MAYA.CACAO": 0
         }
     },
@@ -704,26 +622,22 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
+            "BTC.BTC": 250000000,
+            "MAYA.CACAO": 10000000000000
         }
     },
     {
         "TX": 45,
-        "OUT": 0,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -745,30 +659,22 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
-            "MAYA.CACAO": 0
+            "BTC.BTC": 250000000,
+            "MAYA.CACAO": 10998000343578
         }
     },
     {
         "TX": 46,
-        "OUT": 0,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -790,25 +696,17 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
+            "MAYA.CACAO": 10997771901865
         }
     },
     {
@@ -835,25 +733,17 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 240762851,
-            "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
+            "MAYA.CACAO": 10995772262424
         }
     },
     {
@@ -880,6 +770,10 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
@@ -887,23 +781,11 @@
         "POOL.BTC.BTC": {
             "BTC.BTC": 240762851,
             "MAYA.CACAO": 10993772621331
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 49,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -923,6 +805,51 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 0,
+            "MAYA.CACAO": 0
+        }
+    },
+    {
+        "TX": 50,
+        "OUT": 0,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -935,73 +862,20 @@
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
-        }
-    },
-    {
-        "TX": 50,
-        "OUT": 1,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 150000000000,
-            "MAYA.CACAO": 100000000000
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 35000000000,
-            "MAYA.CACAO": 300000000000
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 16000040000,
-            "MAYA.CACAO": 188280775262
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
             "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 51,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
             "KUJI.USK": 150000000000,
@@ -1015,42 +889,42 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 20000000,
             "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
+            "ARB.ETH": 0,
+            "MAYA.CACAO": 0
         }
     },
     {
         "TX": 52,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
             "DASH.DASH": 35000000000,
@@ -1060,13 +934,17 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 16000040000,
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 20000000,
@@ -1074,35 +952,35 @@
         },
         "POOL.ARB.ETH": {
             "ARB.ETH": 20000000,
-            "MAYA.CACAO": 5000000000000
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
             "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 53,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1110,8 +988,8 @@
             "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 20000000,
@@ -1122,41 +1000,45 @@
             "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
-            "MAYA.CACAO": 5000000000000
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
+            "MAYA.CACAO": 0
         }
     },
     {
         "TX": 54,
-        "OUT": 1,
+        "OUT": 0,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
             "ETH.ETH": 20000000,
@@ -1180,32 +1062,36 @@
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15010564,
-            "MAYA.CACAO": 9992339578249
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
             "ARB.ETH": 20000000,
@@ -1225,32 +1111,36 @@
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 30010564,
-            "MAYA.CACAO": 7494254993226
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
             "ARB.ETH": 20000000,
@@ -1270,36 +1160,40 @@
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
+            "BTC.BTC": 240762851,
+            "MAYA.CACAO": 10993772621331
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 30010564,
-            "MAYA.CACAO": 7494254993226
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 14999959,
-            "MAYA.CACAO": 10000027324804
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
             "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
@@ -1315,36 +1209,40 @@
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.KUJI": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 242562851,
             "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 30010564,
-            "MAYA.CACAO": 7494254993226
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 29999959,
-            "MAYA.CACAO": 7500020493608
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
             "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
@@ -1364,40 +1262,93 @@
             "MAYA.CACAO": 94140625000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
+            "KUJI.USK": 150000000000,
+            "MAYA.CACAO": 100000000000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 242562851,
             "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 23719108,
-            "MAYA.CACAO": 9065360939208
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 29999959,
-            "MAYA.CACAO": 7500020493608
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 300972007,
-            "MAYA.CACAO": 9967704405148
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 60,
+        "OUT": 1,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 35000000000,
+            "MAYA.CACAO": 300000000000
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
+        }
+    },
+    {
+        "TX": 61,
         "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
@@ -1420,75 +1371,34 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 242562851,
-            "MAYA.CACAO": 10912795906109
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 23719108,
-            "MAYA.CACAO": 9065360939208
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 29999959,
-            "MAYA.CACAO": 7500020493608
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972007,
-            "MAYA.CACAO": 9516975618201
-        }
-    },
-    {
-        "TX": 61,
-        "OUT": 2,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 160000000000,
-            "MAYA.CACAO": 94140625000
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 160000000000,
-            "MAYA.CACAO": 94140625000
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 36000000000,
-            "MAYA.CACAO": 291898148149
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 17000040000,
-            "MAYA.CACAO": 177856949107
+            "THOR.RUNE": 16000040000,
+            "MAYA.CACAO": 188280775262
         },
         "POOL.BTC.BTC": {
             "BTC.BTC": 242562851,
             "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 21357689,
-            "MAYA.CACAO": 8154564313999
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 29999959,
-            "MAYA.CACAO": 7500020493608
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972007,
-            "MAYA.CACAO": 9516975618201
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 62,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -1510,6 +1420,10 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 17000040000,
             "MAYA.CACAO": 177856949107
@@ -1519,21 +1433,21 @@
             "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 21357689,
-            "MAYA.CACAO": 8154564313999
+            "ETH.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972007,
-            "MAYA.CACAO": 9516975618201
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 63,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -1553,6 +1467,10 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1564,21 +1482,21 @@
             "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 15010528,
+            "MAYA.CACAO": 9992363167595
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 64,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -1600,30 +1518,34 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 17000040000,
             "MAYA.CACAO": 177856949107
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 218938701,
-            "MAYA.CACAO": 9849505865482
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 30010528,
+            "MAYA.CACAO": 7494272683131
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 20000000,
+            "MAYA.CACAO": 5000000000000
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 65,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -1638,11 +1560,15 @@
             "MAYA.CACAO": 94140625000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 32400005000,
-            "MAYA.CACAO": 262708292792
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1650,25 +1576,25 @@
             "MAYA.CACAO": 177856949107
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 218938701,
-            "MAYA.CACAO": 9849505865482
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 30010528,
+            "MAYA.CACAO": 7494272683131
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 14999959,
+            "MAYA.CACAO": 10000027324804
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 66,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
@@ -1683,122 +1609,134 @@
             "MAYA.CACAO": 94140625000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 32400005000,
-            "MAYA.CACAO": 262708292792
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 15300076000,
-            "MAYA.CACAO": 160070835711
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 218938701,
-            "MAYA.CACAO": 9849505865482
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 30010528,
+            "MAYA.CACAO": 7494272683131
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 29999959,
+            "MAYA.CACAO": 7500020493608
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 400000000,
+            "MAYA.CACAO": 5000000000000
         }
     },
     {
         "TX": 67,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 144000040000,
-            "MAYA.CACAO": 84726538965
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
         },
         "POOL.KUJI.USK": {
             "KUJI.USK": 160000000000,
             "MAYA.CACAO": 94140625000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 32400005000,
-            "MAYA.CACAO": 262708292792
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 15300076000,
-            "MAYA.CACAO": 160070835711
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 218938701,
-            "MAYA.CACAO": 9849505865482
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 23719072,
+            "MAYA.CACAO": 9065384222319
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 29999959,
+            "MAYA.CACAO": 7500020493608
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 300972116,
+            "MAYA.CACAO": 9967700795246
         }
     },
     {
         "TX": 68,
-        "OUT": 2,
+        "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
         "PROVIDER-1": {},
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 144000040000,
-            "MAYA.CACAO": 84726538965
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 144000040000,
-            "MAYA.CACAO": 84726538965
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
         },
         "POOL.DASH.DASH": {
-            "DASH.DASH": 32400005000,
-            "MAYA.CACAO": 262708292792
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
-            "THOR.RUNE": 15300076000,
-            "MAYA.CACAO": 160070835711
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
         },
         "POOL.BTC.BTC": {
-            "BTC.BTC": 218938701,
-            "MAYA.CACAO": 9849505865482
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 15066233,
-            "MAYA.CACAO": 10556700733379
+            "ETH.ETH": 23719072,
+            "MAYA.CACAO": 9065384222319
         },
         "POOL.ARB.ETH": {
-            "ARB.ETH": 26999923,
-            "MAYA.CACAO": 6750028442510
+            "ARB.ETH": 29999959,
+            "MAYA.CACAO": 7500020493608
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022739,
-            "MAYA.CACAO": 8515928817881
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972116,
+            "MAYA.CACAO": 9516972319273
         }
     },
     {
@@ -1810,12 +1748,208 @@
         "PROVIDER-2": {},
         "VAULT": {},
         "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 144000040000,
-            "MAYA.CACAO": 84726538965
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
         },
         "POOL.KUJI.USK": {
-            "KUJI.USK": 144000040000,
-            "MAYA.CACAO": 84726538965
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 21357657,
+            "MAYA.CACAO": 8154585251099
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 29999959,
+            "MAYA.CACAO": 7500020493608
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972116,
+            "MAYA.CACAO": 9516972319273
+        }
+    },
+    {
+        "TX": 70,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 21357657,
+            "MAYA.CACAO": 8154585251099
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 315972116,
+            "MAYA.CACAO": 9516972319273
+        }
+    },
+    {
+        "TX": 71,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 242562851,
+            "MAYA.CACAO": 10912795906109
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
+        }
+    },
+    {
+        "TX": 72,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 36000000000,
+            "MAYA.CACAO": 291898148149
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 218938701,
+            "MAYA.CACAO": 9849505865482
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
+        }
+    },
+    {
+        "TX": 73,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
         },
         "POOL.DASH.DASH": {
             "DASH.DASH": 32400005000,
@@ -1823,6 +1957,59 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 17000040000,
+            "MAYA.CACAO": 177856949107
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 218938701,
+            "MAYA.CACAO": 9849505865482
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
+        }
+    },
+    {
+        "TX": 74,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 32400005000,
+            "MAYA.CACAO": 262708292792
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1834,20 +2021,69 @@
             "MAYA.CACAO": 9849505865482
         },
         "POOL.ETH.ETH": {
-            "ETH.ETH": 8774777,
-            "MAYA.CACAO": 14965036789859
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
         },
         "POOL.ARB.ETH": {
             "ARB.ETH": 26999923,
             "MAYA.CACAO": 6750028442510
         },
         "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
-            "MAYA.CACAO": 0
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
         }
     },
     {
-        "TX": 70,
+        "TX": 75,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 144000040000,
+            "MAYA.CACAO": 84726538965
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 160000000000,
+            "MAYA.CACAO": 94140625000
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 32400005000,
+            "MAYA.CACAO": 262708292792
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 15300076000,
+            "MAYA.CACAO": 160070835711
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 218938701,
+            "MAYA.CACAO": 9849505865482
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
+        }
+    },
+    {
+        "TX": 76,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -1868,6 +2104,108 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 15300076000,
+            "MAYA.CACAO": 160070835711
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 218938701,
+            "MAYA.CACAO": 9849505865482
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 15066201,
+            "MAYA.CACAO": 10556731437150
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 286022845,
+            "MAYA.CACAO": 8515925644672
+        }
+    },
+    {
+        "TX": 77,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 144000040000,
+            "MAYA.CACAO": 84726538965
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 144000040000,
+            "MAYA.CACAO": 84726538965
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 32400005000,
+            "MAYA.CACAO": 262708292792
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 15300076000,
+            "MAYA.CACAO": 160070835711
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 218938701,
+            "MAYA.CACAO": 9849505865482
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 8774745,
+            "MAYA.CACAO": 14965089678265
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 26999923,
+            "MAYA.CACAO": 6750028442510
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
+            "MAYA.CACAO": 0
+        }
+    },
+    {
+        "TX": 78,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 144000040000,
+            "MAYA.CACAO": 84726538965
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 144000040000,
+            "MAYA.CACAO": 84726538965
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 32400005000,
+            "MAYA.CACAO": 262708292792
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1892,7 +2230,7 @@
         }
     },
     {
-        "TX": 71,
+        "TX": 79,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -1913,6 +2251,10 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1937,7 +2279,7 @@
         }
     },
     {
-        "TX": 72,
+        "TX": 80,
         "OUT": 1,
         "CONTRIB": {},
         "USER-1": {},
@@ -1958,6 +2300,10 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -1982,7 +2328,7 @@
         }
     },
     {
-        "TX": 73,
+        "TX": 81,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -2005,6 +2351,10 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 15300076000,
             "MAYA.CACAO": 160070835711
@@ -2027,7 +2377,7 @@
         }
     },
     {
-        "TX": 74,
+        "TX": 82,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -2050,6 +2400,10 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
         "POOL.THOR.RUNE": {
             "THOR.RUNE": 15300076000,
             "MAYA.CACAO": 160070835711
@@ -2072,7 +2426,7 @@
         }
     },
     {
-        "TX": 75,
+        "TX": 83,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -2095,49 +2449,8 @@
             "XRD.XRD": 0,
             "MAYA.CACAO": 0
         },
-        "POOL.THOR.RUNE": {
-            "THOR.RUNE": 15300076000,
-            "MAYA.CACAO": 160070835711
-        },
-        "POOL.BTC.BTC": {
-            "BTC.BTC": 5173253,
-            "MAYA.CACAO": 229962916160
-        },
-        "POOL.ETH.ETH": {
-            "ETH.ETH": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.ARB.ETH": {
-            "ARB.ETH": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
-            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
-            "MAYA.CACAO": 0
-        }
-    },
-    {
-        "TX": 76,
-        "OUT": 2,
-        "CONTRIB": {},
-        "USER-1": {},
-        "PROVIDER-1": {},
-        "PROVIDER-2": {},
-        "VAULT": {},
-        "POOL.KUJI.KUJI": {
-            "KUJI.KUJI": 30000,
-            "MAYA.CACAO": 0
-        },
-        "POOL.KUJI.USK": {
-            "KUJI.USK": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.DASH.DASH": {
-            "DASH.DASH": 0,
-            "MAYA.CACAO": 0
-        },
-        "POOL.XRD.XRD": {
-            "XRD.XRD": 0,
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {
@@ -2162,7 +2475,7 @@
         }
     },
     {
-        "TX": 77,
+        "TX": 84,
         "OUT": 2,
         "CONTRIB": {},
         "USER-1": {},
@@ -2183,6 +2496,59 @@
         },
         "POOL.XRD.XRD": {
             "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.THOR.RUNE": {
+            "THOR.RUNE": 15300076000,
+            "MAYA.CACAO": 160070835711
+        },
+        "POOL.BTC.BTC": {
+            "BTC.BTC": 5173253,
+            "MAYA.CACAO": 229962916160
+        },
+        "POOL.ETH.ETH": {
+            "ETH.ETH": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.ARB.ETH": {
+            "ARB.ETH": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": {
+            "ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922": 0,
+            "MAYA.CACAO": 0
+        }
+    },
+    {
+        "TX": 85,
+        "OUT": 2,
+        "CONTRIB": {},
+        "USER-1": {},
+        "PROVIDER-1": {},
+        "PROVIDER-2": {},
+        "VAULT": {},
+        "POOL.KUJI.KUJI": {
+            "KUJI.KUJI": 30000,
+            "MAYA.CACAO": 0
+        },
+        "POOL.KUJI.USK": {
+            "KUJI.USK": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.DASH.DASH": {
+            "DASH.DASH": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.XRD": {
+            "XRD.XRD": 0,
+            "MAYA.CACAO": 0
+        },
+        "POOL.XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": {
+            "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC": 0,
             "MAYA.CACAO": 0
         },
         "POOL.THOR.RUNE": {

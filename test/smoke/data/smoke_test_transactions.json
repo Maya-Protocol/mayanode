@@ -221,6 +221,32 @@
     "gas": null
   },
   {
+    "chain": "XRD",
+    "from_address": "MASTER",
+    "to_address": "PROVIDER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "XRD",
+    "from_address": "MASTER",
+    "to_address": "USER-1",
+    "memo": "SEED",
+    "coins": [
+      {
+        "asset": "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
     "chain": "ETH",
     "from_address": "MASTER",
     "to_address": "USER-1",
@@ -381,6 +407,84 @@
     "from_address": "PROVIDER-1",
     "to_address": "VAULT",
     "memo": "WITHDRAW:XRD.XRD:1000",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "XRD",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "ADD:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC:PROVIDER-1",
+    "coins": [
+      {
+        "asset": "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "XRD",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:MAYA.CACAO:USER-1",
+    "coins": [
+      {
+        "asset": "XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "USER-1",
+    "to_address": "VAULT",
+    "memo": "SWAP:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC:USER-1",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 100000000000
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC:1000",
+    "coins": [
+      {
+        "asset": "MAYA.CACAO",
+        "amount": 1
+      }
+    ],
+    "gas": null
+  },
+  {
+    "chain": "MAYA",
+    "from_address": "PROVIDER-1",
+    "to_address": "VAULT",
+    "memo": "WITHDRAW:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC",
     "coins": [
       {
         "asset": "MAYA.CACAO",

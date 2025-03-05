@@ -18,6 +18,7 @@ import (
 
 	ctypes "github.com/ethereum/go-ethereum/core/types"
 	"github.com/ethereum/go-ethereum/rlp"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	ttypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
@@ -77,12 +78,13 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 		case mayaclient.MayachainConstants:
 			httpTestHandler(c, rw, "../../../../test/fixtures/endpoints/constants/constants.json")
 		case mayaclient.ChainVersionEndpoint:
-			_, err := rw.Write([]byte(`{"current":"` + types.GetCurrentVersion().String() + `"}`))
+			_, err = rw.Write([]byte(`{"current":"` + types.GetCurrentVersion().String() + `"}`))
 			c.Assert(err, IsNil)
 		case mayaclient.PubKeysEndpoint:
 			priKey, _ := s.thorKeys.GetPrivateKey()
 			tm, _ := codec.ToTmPubKeyInterface(priKey.PubKey())
-			pk, err := common.NewPubKeyFromCrypto(tm)
+			var pk common.PubKey
+			pk, err = common.NewPubKeyFromCrypto(tm)
 			c.Assert(err, IsNil)
 			var content []byte
 			content, err = os.ReadFile("../../../../test/fixtures/endpoints/vaults/pubKeys.json")
@@ -180,7 +182,7 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 }`))
 					c.Assert(err, IsNil)
 				case "0x96395fbdb39e33293999dc1a0a3b87c8a9e51185e177760d1482c2155bb35b87":
-					_, err := rw.Write([]byte(`{
+					_, err = rw.Write([]byte(`{
     "jsonrpc": "2.0",
     "id": 1,
     "result": {
@@ -204,7 +206,7 @@ func (s *UnstuckTestSuite) SetUpTest(c *C) {
 				}
 				return
 			case "eth_gasPrice":
-				_, err := rw.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x1"}`))
+				_, err = rw.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x1"}`))
 				c.Assert(err, IsNil)
 				return
 			case "eth_sendRawTransaction":

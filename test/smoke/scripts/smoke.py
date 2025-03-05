@@ -360,9 +360,15 @@ class Smoker:
             # sim is not smart enough to subtract funds on reorg
             if mock_coin.amount == 0 and reorg:
                 return
-            if sim_coin != mock_coin:
+            if chain.chain == "XRD":
+                # We allow max 1 subunit (1e-18 XRD) of balance deviation due to rounding (of fees, specifically)
+                max_allowed_rounding_error = 1
+            else:
+                # Amounts (fees) on other chains happen to convert without rounding errors
+                max_allowed_rounding_error = 0
+            if abs(sim_coin.amount - mock_coin.amount) > max_allowed_rounding_error:
                 self.error(
-                    f"Bad {chain.name} balance: {name} {mock_coin} != {sim_coin}"
+                    f"Bad {chain.name} balance: {name} {mock_coin} != ({sim_coin} +/- {max_allowed_rounding_error})"
                 )
 
     def check_ethereum(self):
@@ -719,8 +725,7 @@ class Smoker:
             elif txn.memo == "ADD":
                 self.readyToCheckHealth = True
 
-            outbounds, block_height, events, sim_events = self.sim_catch_up(
-                txn)
+            outbounds, block_height, events, sim_events = self.sim_catch_up(txn)
 
             # check if we are verifying the results
             if self.no_verify:

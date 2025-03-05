@@ -51,6 +51,9 @@ class MockRadix(HttpClient):
 
     def __init__(self, base_url, router_address):
         super().__init__(base_url)
+
+        self.next_nonce = 1
+
         self.wait_for_node()
         address_book = known_addresses(self.network_id)
         self.native_token_address = address_book.resource_addresses.xrd
@@ -60,6 +63,7 @@ class MockRadix(HttpClient):
 
         self.init_accounts()
         self.seed_master_account()
+        self.create_test_resource()
 
     def set_vault_address_by_pubkey(self, pubkey):
         """
@@ -67,23 +71,31 @@ class MockRadix(HttpClient):
         """
         aliases_xrd["VAULT"] = self.get_address_from_pubkey(pubkey).address_string()
 
-    def get_balance(self, address):
+    def get_balance(self, address, symbol="XRD"):
         """
         Get RDX balance for an address
         """
         if address == "VAULT" or address == aliases_xrd["VAULT"]:
-            return self.get_vault_balance()
+            return self.get_vault_balance(symbol)
         response = self.post("/state/account", {"network": "localnet", "account_address": address})
         if not response['vaults'] or len(response['vaults']) == 0:
           return 0
-        dec_amt = response['vaults'][0]['resource_amount']['amount']
-        return decimal_string_to_maya_subunits(dec_amt)
+        vaults = response['vaults']
 
-    def get_vault_balance(self):
+        if symbol == "XRD":
+            vault = next((v for v in vaults if v['resource_amount']['resource_address'] == self.native_token_address.address_string()), None)
+        else:
+            vault = next((v for v in vaults if v['resource_amount']['resource_address'] == self.test_token_address), None)
+        return decimal_string_to_maya_subunits(vault['resource_amount']['amount'])
+
+    def get_vault_balance(self, symbol):
         vault_addr = Address(aliases_xrd["VAULT"])
         vault_addr_bytes = vault_addr.bytes().hex()
-        xrd_addr = Address("resource_loc1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxvq32hv") # TODO(radix-smoke): read this from /status/network-configuration
-        xrd_addr_bytes = xrd_addr.bytes().hex()
+        if symbol == "XRD":
+          resource_addr = self.native_token_address
+        else:
+          resource_addr = Address(self.test_token_address)
+        resource_addr_bytes = resource_addr.bytes().hex()
         response = self.post("/transaction/call-preview", {
           "network": "localnet",
           "target": {
@@ -93,7 +105,7 @@ class MockRadix(HttpClient):
           },
           "arguments" : [
             "4d8000" + vault_addr_bytes, # vault address
-            "4d8000" + xrd_addr_bytes # resource address
+            "4d8000" + resource_addr_bytes # resource address
           ]
         })
         dec_value = response["output"]["programmatic_json"]["value"]
@@ -117,7 +129,6 @@ class MockRadix(HttpClient):
         """
         self.post("/status/network-status", {"network": "localnet"})
 
-    @retry(stop=stop_after_delay(30), wait=wait_fixed(1))
     def init_accounts(self):
         for key in self.private_keys_hexes:
             private_key_bytes = bytes.fromhex(key)
@@ -130,6 +141,20 @@ class MockRadix(HttpClient):
     def seed_master_account(self):
         acc_addr = aliases_xrd["MASTER"]
         self.__free_xrd(acc_addr, self.private_keys[acc_addr])
+
+    def create_test_resource(self):
+        mint_to = aliases_xrd["MASTER"]
+        manifest = (
+          ManifestBuilder()
+            .faucet_lock_fee()
+            .create_fungible_resource_manager(OwnerRole.NONE(), False, 10, Decimal("100000"), FungibleResourceRoles(None, None, None, None, None, None), MetadataModuleConfig({}, {}), None)
+            .account_try_deposit_entire_worktop_or_abort(Address(mint_to), None)
+            .build(self.network_id)
+        )
+        intent_hash = self.__submit_manifest(manifest, self.private_keys[mint_to])
+        receipt = self.__get_transaction_receipt(intent_hash)
+        new_resource_address = receipt["committed"]["receipt"]["state_updates"]["new_global_entities"][0]["entity_address"]
+        self.test_token_address = new_resource_address
 
     def get_current_epoch(self):
         return self.post("/status/network-status", {"network": "localnet"})["current_epoch_round"]["epoch"]
@@ -170,19 +195,23 @@ class MockRadix(HttpClient):
                 txn.memo = txn.memo.replace(alias, addr)
 
             if txn.memo == "SEED":
-                self.__native_token_transfer(txn)
+                self.__token_transfer(txn)
             elif txn.memo.startswith("ADD") or is_synth:
                 self.__deposit_to_maya_router(txn)
             elif txn.memo.startswith("SWAP") or is_synth:
                 self.__deposit_to_maya_router(txn)
 
-    def __native_token_transfer(self, txn):
+    def __token_transfer(self, txn):
+        if txn.coins[0].asset.get_symbol() == "XRD":
+            resource_addr = self.native_token_address
+        else:
+            resource_addr = Address(self.test_token_address)
         amount = Decimal(maya_subunits_to_decimal_string(txn.coins[0].amount))
         manifest = (
             ManifestBuilder()
             .faucet_lock_fee()
-            .account_withdraw(Address(txn.from_address), self.native_token_address, amount)
-            .take_from_worktop(self.native_token_address, amount, ManifestBuilderBucket("bucket"))
+            .account_withdraw(Address(txn.from_address), resource_addr, amount)
+            .take_from_worktop(resource_addr, amount, ManifestBuilderBucket("bucket"))
             .account_try_deposit_or_abort(Address(txn.to_address), ManifestBuilderBucket("bucket"), None)
             .build(self.network_id)
         )
@@ -198,24 +227,32 @@ class MockRadix(HttpClient):
         return address
 
     def __deposit_to_maya_router(self, txn):
-        amount = "Decimal(\"{amount}\")".format(amount=maya_subunits_to_decimal_string(txn.coins[0].amount))
-        maya_memo_address = (
+        if txn.coins[0].asset.get_symbol() == "XRD":
+            memo = (
                 "ADD:XRD.XRD:" + aliases_maya["PROVIDER-1"]) if txn.memo.startswith("ADD:") else \
-            "SWAP:MAYA.CACAO:" + aliases_maya["USER-1"]
+                "SWAP:MAYA.CACAO:" + aliases_maya["USER-1"]
+            resource_addr = self.native_token_address.address_string()
+        else:
+            memo = (
+                "ADD:XRD.TEST-" + self.test_token_address + ":" + aliases_maya["PROVIDER-1"]) if txn.memo.startswith("ADD:") else \
+                "SWAP:MAYA.CACAO:" + aliases_maya["USER-1"]
+            resource_addr = self.test_token_address
+
+        amount = "Decimal(\"{amount}\")".format(amount=maya_subunits_to_decimal_string(txn.coins[0].amount))
 
         instructions_string = """
     CALL_METHOD Address(\"{faucet}\") \"lock_fee\" Decimal(\"25\");
-    CALL_METHOD Address(\"{source}\") \"withdraw\" Address(\"{native_token}\") {amount};
-    TAKE_ALL_FROM_WORKTOP Address(\"{native_token}\") Bucket(\"bucket\");
+    CALL_METHOD Address(\"{source}\") \"withdraw\" Address(\"{resource_addr}\") {amount};
+    TAKE_ALL_FROM_WORKTOP Address(\"{resource_addr}\") Bucket(\"bucket\");
     CALL_METHOD Address(\"{router}\") \"user_deposit\" Address(\"{source}\") Address(\"{vault_address}\") Bucket(\"bucket\") \"{memo}\";
     """.format(
             faucet=self.faucet_address.address_string(),
             source=txn.from_address,
             amount=amount,
-            native_token=self.native_token_address.address_string(),
+            resource_addr=resource_addr,
             router=self.maya_router_address.address_string(),
             vault_address=aliases_xrd["VAULT"],
-            memo=maya_memo_address
+            memo=memo
         )
 
         instructions = Instructions.from_string(instructions_string, self.network_id)
@@ -238,13 +275,14 @@ class MockRadix(HttpClient):
         current_epoch = self.get_current_epoch()
         header = TransactionHeader(
             network_id=self.network_id,
-            start_epoch_inclusive=current_epoch,
-            end_epoch_exclusive=current_epoch + 10,
-            nonce=random.randint(0, 0xFFFFFFFF),
+            start_epoch_inclusive=1,
+            end_epoch_exclusive=5000,
+            nonce=self.next_nonce,
             notary_public_key=private_key_for_signing.public_key(),
             notary_is_signatory=True,
             tip_percentage=0,
         )
+        self.next_nonce += 1
 
         notarized_transaction = (
             TransactionBuilder()
@@ -275,6 +313,12 @@ class MockRadix(HttpClient):
              "intent_hash": intent_hash_string}
         )['known_payloads'][0]['status']
 
+    def __get_transaction_receipt(self, intent_hash_string):
+        return self.post(
+            "/transaction/receipt",
+            {"network": "localnet",
+             "intent_hash": intent_hash_string}
+        )
 
 class Radix(GenericChain):
     """
@@ -296,5 +340,11 @@ class Radix(GenericChain):
           return Coin(cls.coin, 62942643)
         elif txn.memo.startswith("SWAP:XRD.XRD"):
             return Coin(cls.coin, 62942468)
+        elif txn.memo.startswith("WITHDRAW:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC:1000"):
+            return Coin(cls.coin, 65223038)
+        elif txn.memo.startswith("WITHDRAW:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC"):
+            return Coin(cls.coin, 65223268)
+        elif txn.memo.startswith("SWAP:XRD.TEST-RESOURCE_LOC1TH5R2TN083J0WJ8PQS2Y44A39HVXN6GCYGFELH97YFF69SJA08U0RC"):
+            return Coin(cls.coin, 65223038)
         else:
           return Coin(cls.coin, 0)

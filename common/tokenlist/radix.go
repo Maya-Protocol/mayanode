@@ -12,7 +12,7 @@ type RadixToken struct {
 	Address  string `json:"address"`
 	Symbol   string `json:"symbol"`
 	Name     string `json:"name"`
-	Decimals int    `json:"decimals"`
+	Decimals int32  `json:"decimals"`
 }
 
 var (
