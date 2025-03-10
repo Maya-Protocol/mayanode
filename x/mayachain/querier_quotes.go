@@ -37,10 +37,11 @@ const (
 	withdrawBasisPointsParam = "withdraw_bps"
 	amountParam              = "amount"
 	// repayBpsParam             = "repay_bps"
-	destinationParam          = "destination"
-	toleranceBasisPointsParam = "tolerance_bps"
-	affiliateParam            = "affiliate"
-	affiliateBpsParam         = "affiliate_bps"
+	destinationParam           = "destination"
+	toleranceBasisPointsParam  = "tolerance_bps"
+	affiliateParam             = "affiliate"
+	affiliateBpsParam          = "affiliate_bps"
+	liquidityToleranceBpsParam = "liquidity_tolerance_bps"
 	// affiliateParams            = "affiliates"
 	// affiliateBpsParam         = "affiliate_bps"
 	minOutParam        = "min_out"
@@ -282,12 +283,6 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}
 
 	msg.Tx.Coins[0].Amount = msg.Tx.Coins[0].Amount.QuoUint64(streamingQuantity)
-
-	// if the generated memo is too long for the source chain send error
-	maxMemoLength := msg.Tx.Coins[0].Asset.Chain.MaxMemoLength()
-	if !msg.Tx.Coins[0].Asset.Synth && len(msg.Tx.Memo) > maxMemoLength {
-		return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("generated memo too long for source chain")
-	}
 
 	// use the first active node account as the signer
 	nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
@@ -586,7 +581,11 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	if amount.LT(fromAsset.Chain.DustThreshold()) {
-		return nil, fmt.Errorf("amount less than dust threshold")
+		return quoteErrorResponse(fmt.Errorf("amount less than dust threshold"))
+	}
+
+	if len(params[toleranceBasisPointsParam]) > 0 && len(params[liquidityToleranceBpsParam]) > 0 {
+		return quoteErrorResponse(fmt.Errorf("must only include one of: tolerance_bps or liquidity_tolerance_bps"))
 	}
 
 	// parse streaming interval
@@ -648,13 +647,14 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		}
 		destination, err = types.GetRandomPubKey().GetAddress(chain)
 		if err != nil {
-			return nil, fmt.Errorf("failed to generate address: %w", err)
+			return quoteErrorResponse(fmt.Errorf("failed to generate address: %w", err))
 		}
 		sendMemo = false // do not send memo if destination was random
 	}
 
 	// parse tolerance basis points
 	limit := sdk.ZeroUint()
+	liquidityToleranceBps := sdk.ZeroUint()
 	if len(params[toleranceBasisPointsParam]) > 0 {
 		// validate tolerance basis points
 		var toleranceBasisPoints sdk.Uint
@@ -674,6 +674,14 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		}
 
 		limit = feelessEmit.MulUint64(10000 - toleranceBasisPoints.Uint64()).QuoUint64(10000)
+	} else if len(params[liquidityToleranceBpsParam]) > 0 {
+		liquidityToleranceBps, err = sdk.ParseUint(params[liquidityToleranceBpsParam][0])
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad liquidity tolerance basis points: %w", err))
+		}
+		if liquidityToleranceBps.GTE(sdk.NewUint(10000)) {
+			return quoteErrorResponse(fmt.Errorf("liquidity tolerance basis points must be less than 10000"))
+		}
 	}
 
 	// custom refund addr
@@ -708,26 +716,28 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		RefundAddress:         refundAddress,
 	}
 
-	// if from asset chain has memo length restrictions use a prefix
 	memoString := memo.String()
-	if !fromAsset.Synth {
-		if len(memo.ShortString()) < len(memoString) { // use short codes if available
-			memoString = memo.ShortString()
-		} else {
-			// attempt to shorten
-			var fuzzyAsset common.Asset
-			fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
-			if err == nil {
-				memo.Asset = fuzzyAsset
-				memoString = memo.String()
+	/*
+		// if from asset chain has memo length restrictions use a prefix
+		if !fromAsset.Synth {
+			if len(memo.ShortString()) < len(memoString) { // use short codes if available
+				memoString = memo.ShortString()
+			} else {
+				// attempt to shorten
+				var fuzzyAsset common.Asset
+				fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
+				if err == nil {
+					memo.Asset = fuzzyAsset
+					memoString = memo.String()
+				}
+			}
+
+			// this is the shortest we can make it
+			if len(memoString) > fromAsset.Chain.MaxMemoLength() {
+				return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
 			}
 		}
-
-		// this is the shortest we can make it
-		if len(memoString) > fromAsset.Chain.MaxMemoLength() {
-			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
-		}
-	}
+	*/
 
 	// create the swap message
 	msg := &types.MsgSwap{
@@ -848,6 +858,33 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 	// the amount out will deduct the outbound fee
 	res.ExpectedAmountOut = emitAmount.Sub(outboundFeeAmount).String()
+
+	// add liquidty_tolerance_bps to the memo
+	if liquidityToleranceBps.GT(sdk.ZeroUint()) {
+		outputLimit := emitAmount.Sub(outboundFeeAmount).MulUint64(10000 - liquidityToleranceBps.Uint64()).QuoUint64(10000)
+		memo.SlipLimit = outputLimit
+		memoString = memo.String()
+	}
+
+	// shorten the memo if necessary
+	memoShortString := memo.ShortString()
+	if !fromAsset.Synth {
+		if len(memoShortString) < len(memoString) { // use short codes if available
+			memoString = memoShortString
+		} else { // otherwise attempt to shorten
+			var fuzzyAsset common.Asset
+			fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
+			if err == nil {
+				memo.Asset = fuzzyAsset
+				memoString = memo.String()
+			}
+		}
+
+		// this is the shortest we can make it
+		if len(memoString) > fromAsset.GetChain().MaxMemoLength() {
+			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
+		}
+	}
 
 	maxQ := int64(maxSwapQuantity)
 	res.MaxStreamingQuantity = &maxQ
