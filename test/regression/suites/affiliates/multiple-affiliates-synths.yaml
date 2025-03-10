@@ -369,5 +369,3 @@ asserts:
   - .[3]|.to_address == "{{ addr_eth_pig }}"
   - .[4]|.chain == "ETH"
   - .[4]|.to_address == "{{ addr_eth_fox }}"
-  
----

@@ -137,6 +137,12 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryBan(ctx, path[1:], req, mgr)
 		case q.QueryRagnarok.Key:
 			return queryRagnarok(ctx, mgr)
+		case q.QueryCACAOPool.Key:
+			return queryCACAOPool(ctx, mgr)
+		case q.QueryCACAOProvider.Key:
+			return queryCACAOProvider(ctx, path[1:], mgr)
+		case q.QueryCACAOProviders.Key:
+			return queryCACAOProviders(ctx, mgr)
 		case q.QueryPendingOutbound.Key:
 			return queryPendingOutbound(ctx, mgr)
 		case q.QueryScheduledOutbound.Key:
@@ -482,6 +488,149 @@ func queryVaultsPubkeys(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		}
 	}
 	return jsonify(ctx, resp)
+}
+
+func queryCACAOPool(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
+	// gather pol data
+	pol, err := mgr.Keeper().GetPOL(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get POL: %w", err)
+	}
+	polValue, err := polPoolValue(ctx, mgr)
+	if err != nil {
+		return nil, fmt.Errorf("fail to fetch POL value: %w", err)
+	}
+	pnl := pol.PnL(polValue)
+
+	// gather cacaopool data
+	cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get CACAO pool: %w", err)
+	}
+
+	// calculate pending units
+	cacaoPoolValue, err := cacaoPoolValue(ctx, mgr)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get cacao pool value: %w", err)
+	}
+	pendingCacao := mgr.Keeper().GetRuneBalanceOfModule(ctx, CACAOPoolName)
+	pendingUnits := common.GetSafeShare(pendingCacao, cacaoPoolValue, cacaoPool.TotalUnits())
+
+	// calculate provider shares
+	providerValue := common.GetSafeShare(cacaoPool.PoolUnits, cacaoPool.TotalUnits(), cacaoPoolValue)
+	providerPnl := sdk.NewIntFromBigInt(providerValue.BigInt()).Sub(cacaoPool.CurrentDeposit())
+
+	// calculate reserve shares
+	reserveValue := common.GetSafeShare(cacaoPool.ReserveUnits, cacaoPool.TotalUnits(), cacaoPoolValue)
+	reserveCurrentDeposit := pol.CurrentDeposit().
+		Sub(cacaoPool.CurrentDeposit()).
+		Add(cosmos.NewIntFromBigInt(pendingCacao.BigInt()))
+	reservePnl := sdk.NewIntFromBigInt(reserveValue.BigInt()).Sub(reserveCurrentDeposit)
+
+	result := openapi.CACAOPoolResponse{
+		Pol: openapi.POL{
+			CacaoDeposited: pol.CacaoDeposited.String(),
+			CacaoWithdrawn: pol.CacaoWithdrawn.String(),
+			Value:          polValue.String(),
+			Pnl:            pnl.String(),
+			CurrentDeposit: pol.CurrentDeposit().String(),
+		},
+		Providers: openapi.CACAOPoolResponseProviders{
+			Units:          cacaoPool.PoolUnits.String(),
+			PendingUnits:   pendingUnits.String(),
+			PendingCacao:   pendingCacao.String(),
+			Value:          providerValue.String(),
+			Pnl:            providerPnl.String(),
+			CurrentDeposit: cacaoPool.CurrentDeposit().String(),
+		},
+		Reserve: openapi.CACAOPoolResponseReserve{
+			Units:          cacaoPool.ReserveUnits.String(),
+			Value:          reserveValue.String(),
+			Pnl:            reservePnl.String(),
+			CurrentDeposit: reserveCurrentDeposit.String(),
+		},
+	}
+
+	return jsonify(ctx, result)
+}
+
+// queryCACAOProvider
+func queryCACAOProvider(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
+	if len(path) == 0 {
+		return nil, errors.New("address not provided")
+	}
+	addr, err := cosmos.AccAddressFromBech32(path[0])
+	if err != nil {
+		return nil, errors.New("unable to decode address")
+	}
+	rp, err := mgr.Keeper().GetCACAOProvider(ctx, addr)
+	if err != nil {
+		return nil, fmt.Errorf("unable to GetCACAOProvider: %s", err)
+	}
+
+	// get cacaopool value to determine current value and pnl
+	cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get CACAO pool: %w", err)
+	}
+	cacaoPoolValue, err := cacaoPoolValue(ctx, mgr)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get cacao pool value: %w", err)
+	}
+	providerValue := common.GetSafeShare(rp.Units, cacaoPool.TotalUnits(), cacaoPoolValue)
+	providerPnl := providerValue.BigInt()
+	providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
+	providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
+
+	result := openapi.CACAOProvider{
+		CacaoAddress:       rp.CacaoAddress.String(),
+		Units:              rp.Units.String(),
+		Value:              providerValue.String(),
+		Pnl:                providerPnl.String(),
+		DepositAmount:      rp.DepositAmount.String(),
+		WithdrawAmount:     rp.WithdrawAmount.String(),
+		LastDepositHeight:  rp.LastDepositHeight,
+		LastWithdrawHeight: rp.LastWithdrawHeight,
+	}
+	return jsonify(ctx, result)
+}
+
+// queryCACAOProviders
+func queryCACAOProviders(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
+	// get cacaopool value to determine current value and pnl
+	cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get CACAO pool: %w", err)
+	}
+	cacaoPoolValue, err := cacaoPoolValue(ctx, mgr)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get cacao pool value: %w", err)
+	}
+
+	var cacaoProviders []openapi.CACAOProvider
+	iterator := mgr.Keeper().GetCACAOProviderIterator(ctx)
+	defer iterator.Close()
+	for ; iterator.Valid(); iterator.Next() {
+		var rp types.CACAOProvider
+		mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &rp)
+
+		providerValue := common.GetSafeShare(rp.Units, cacaoPool.TotalUnits(), cacaoPoolValue)
+		providerPnl := providerValue.BigInt()
+		providerPnl.Sub(providerPnl, rp.DepositAmount.BigInt())
+		providerPnl.Add(providerPnl, rp.WithdrawAmount.BigInt())
+
+		cacaoProviders = append(cacaoProviders, openapi.CACAOProvider{
+			CacaoAddress:       rp.CacaoAddress.String(),
+			Units:              rp.Units.String(),
+			Value:              providerValue.String(),
+			Pnl:                providerPnl.String(),
+			DepositAmount:      rp.DepositAmount.String(),
+			WithdrawAmount:     rp.WithdrawAmount.String(),
+			LastDepositHeight:  rp.LastDepositHeight,
+			LastWithdrawHeight: rp.LastWithdrawHeight,
+		})
+	}
+	return jsonify(ctx, cacaoProviders)
 }
 
 func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {

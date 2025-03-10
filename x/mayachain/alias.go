@@ -14,6 +14,7 @@ const (
 	AsgardName             = types.AsgardName
 	BondName               = types.BondName
 	AffiliateCollectorName = types.AffiliateCollectorName
+	CACAOPoolName          = types.CACAOPoolName
 	RouterKey              = types.RouterKey
 	StoreKey               = types.StoreKey
 	DefaultCodespace       = types.DefaultCodespace
@@ -87,11 +88,14 @@ var (
 	NewPool                        = types.NewPool
 	NewNetwork                     = types.NewNetwork
 	NewProtocolOwnedLiquidity      = types.NewProtocolOwnedLiquidity
+	NewCACAOPool                   = types.NewCACAOPool
 	NewObservedTx                  = types.NewObservedTx
 	NewTssVoter                    = types.NewTssVoter
 	NewBanVoter                    = types.NewBanVoter
 	NewErrataTxVoter               = types.NewErrataTxVoter
 	NewObservedTxVoter             = types.NewObservedTxVoter
+	NewMsgCacaoPoolDeposit         = types.NewMsgCacaoPoolDeposit
+	NewMsgCacaoPoolWithdraw        = types.NewMsgCacaoPoolWithdraw
 	NewMsgForgiveSlash             = types.NewMsgForgiveSlash
 	NewMsgMimir                    = types.NewMsgMimir
 	NewMsgNodePauseChain           = types.NewMsgNodePauseChain
@@ -112,6 +116,7 @@ var (
 	NewMsgSetAztecAddress          = types.NewMsgSetAztecAddress
 	NewMsgManageMAYAName           = types.NewMsgManageMAYAName
 	NewTxOut                       = types.NewTxOut
+	NewEventRewardsV1              = types.NewEventRewardsV1
 	NewEventRewards                = types.NewEventRewards
 	NewEventPool                   = types.NewEventPool
 	NewEventDonate                 = types.NewEventDonate
@@ -142,6 +147,8 @@ var (
 	NewEventPendingLiquidity       = types.NewEventPendingLiquidity
 	NewEventMAYAName               = types.NewEventMAYAName
 	NewEventMAYANameV111           = types.NewEventMAYANameV111
+	NewEventCACAOPoolDeposit       = types.NewEventCACAOPoolDeposit
+	NewEventCACAOPoolWithdraw      = types.NewEventCACAOPoolWithdraw
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx
 	NewMsgOutboundTx               = types.NewMsgOutboundTx
@@ -252,6 +259,8 @@ type (
 	MsgNetworkFee            = types.MsgNetworkFee
 	MsgManageMAYAName        = types.MsgManageMAYAName
 	MsgSolvency              = types.MsgSolvency
+	MsgCacaoPoolDeposit      = types.MsgCacaoPoolDeposit
+	MsgCacaoPoolWithdraw     = types.MsgCacaoPoolWithdraw
 	PoolStatus               = types.PoolStatus
 	Pool                     = types.Pool
 	Pools                    = types.Pools
@@ -277,6 +286,7 @@ type (
 	EventAddLiquidity        = types.EventAddLiquidity
 	EventWithdraw            = types.EventWithdraw
 	EventDonate              = types.EventDonate
+	EventRewardsV1           = types.EventRewardsV1
 	EventRewards             = types.EventRewards
 	EventErrata              = types.EventErrata
 	EventReserve             = types.EventReserve
@@ -317,6 +327,8 @@ type (
 	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	NodeMimir                = types.NodeMimir
 	NodeMimirs               = types.NodeMimirs
+	CACAOProvider            = types.CACAOProvider
+	CACAOPool                = types.CACAOPool
 
 	// Memo
 	SwapMemo              = mem.SwapMemo
@@ -337,6 +349,8 @@ type (
 	ConsolidateMemo       = mem.ConsolidateMemo
 	ManageMAYANameMemo    = mem.ManageMAYANameMemo
 	ForgiveSlashMemo      = mem.ForgiveSlashMemo
+	CacaoPoolDepositMemo  = mem.CacaoPoolDepositMemo
+	CacaoPoolWithdrawMemo = mem.CacaoPoolWithdrawMemo
 
 	// Proto
 	ProtoStrings = types.ProtoStrings

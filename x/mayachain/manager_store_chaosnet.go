@@ -3450,3 +3450,21 @@ func migrateStoreV117(ctx cosmos.Context, mgr *Mgrs) {
 		}
 	}
 }
+
+func migrateStoreV118(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v118", "error", err)
+		}
+	}()
+	fundCacaoPoolV118(ctx, mgr)
+}
+
+func fundCacaoPoolV118(ctx cosmos.Context, mgr *Mgrs) {
+	var err error
+	threeMillionCacao := uint64(3_000_000_0000000000)
+	coinsToCacaoPool := common.NewCoin(common.BaseNative, cosmos.NewUint(threeMillionCacao))
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
+		ctx.Logger().Error("fail to move coins from Reserve to CACAOPool", "error", err)
+	}
+}

@@ -114,7 +114,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			MultipleAffiliatesMaxCount:          5,                   // Maximum number of peer affiliates (in memo a/b/c/d:10/15/10/20)
 			EVMDisableContractWhitelist:         0,                   // enable/disable contract whitelist
 			AffiliateFeeTickGranularity:         100,                 // defines the granularity for affiliate fee calculations in basis points fraction; 100 means 1/100th of a basis point (bps) used for higher precision in fee calculations
-
+			CACAOPoolEnabled:                    0,                   // enable/disable CACAO Pool
+			CACAOPoolDepositMaturityBlocks:      14400,               // blocks from last deposit to allow withdraw - one day
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

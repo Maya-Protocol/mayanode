@@ -5,13 +5,14 @@ import (
 )
 
 const (
-	ModuleName  = types.ModuleName
-	ReserveName = types.ReserveName
-	AsgardName  = types.AsgardName
-	BondName    = types.BondName
-	RouterKey   = types.RouterKey
-	StoreKey    = types.StoreKey
-	MayaFund    = types.MayaFund
+	ModuleName    = types.ModuleName
+	ReserveName   = types.ReserveName
+	AsgardName    = types.AsgardName
+	CACAOPoolName = types.CACAOPoolName
+	BondName      = types.BondName
+	RouterKey     = types.RouterKey
+	StoreKey      = types.StoreKey
+	MayaFund      = types.MayaFund
 
 	ActiveVault = types.VaultStatus_ActiveVault
 
@@ -73,4 +74,6 @@ type (
 	MAYAName                 = types.MAYAName
 	AffiliateFeeCollector    = types.AffiliateFeeCollector
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
+	CACAOProvider            = types.CACAOProvider
+	CACAOPool                = types.CACAOPool
 )

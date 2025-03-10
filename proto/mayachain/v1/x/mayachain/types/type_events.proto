@@ -111,10 +111,16 @@ message PoolAmt {
   int64 amount = 2;
 }
 
+message EventRewardsV1 {
+  string bond_reward = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  repeated PoolAmt pool_rewards = 2 [(gogoproto.nullable) = false];
+}
 
 message EventRewards {
   string bond_reward = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   repeated PoolAmt pool_rewards = 2 [(gogoproto.nullable) = false];
+  string cacao_pool_reward = 3  [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];;
+  string maya_fund_reward = 4  [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];;
 }
 
 message EventRefund {
@@ -268,3 +274,20 @@ message EventSetNodeMimir {
   string address = 3;
 }
 
+message EventCACAOPoolDeposit {
+  bytes cacao_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  string cacao_amount = 2 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string units = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID"];
+}
+
+message EventCACAOPoolWithdraw {
+  bytes cacao_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  int64 basis_points = 2;
+  string cacao_amount = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string units = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string tx_id = 5 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID"];
+  int64 affiliate_basis_pts = 6;
+  string affiliate_amount = 7 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string affiliate_address = 8 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+}

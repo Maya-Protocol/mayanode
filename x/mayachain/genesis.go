@@ -148,6 +148,8 @@ func DefaultGenesisState() GenesisState {
 		AffiliateCollectors: []AffiliateFeeCollector{},
 		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
 		SwapQueueItems:      make([]MsgSwap, 0),
+		CacaoProviders:      make([]CACAOProvider, 0),
+		CacaoPool:           NewCACAOPool(),
 	}
 }
 

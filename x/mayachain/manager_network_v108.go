@@ -1052,7 +1052,7 @@ func (vm *NetworkMgrV108) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		}
 	}
 
-	rewardEvt := NewEventRewards(bondReward, evtPools)
+	rewardEvt := NewEventRewardsV1(bondReward, evtPools)
 	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}

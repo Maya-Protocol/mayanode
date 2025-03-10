@@ -78,6 +78,9 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *BlockApi* | [**Block**](docs/BlockApi.md#block) | **Get** /mayachain/block | 
+*CACAOPoolApi* | [**CacaoPool**](docs/CACAOPoolApi.md#cacaopool) | **Get** /mayachain/cacaopool | 
+*CACAOPoolApi* | [**CacaoProvider**](docs/CACAOPoolApi.md#cacaoprovider) | **Get** /mayachain/cacao_provider/{address} | 
+*CACAOPoolApi* | [**CacaoProviders**](docs/CACAOPoolApi.md#cacaoproviders) | **Get** /mayachain/cacao_providers | 
 *HealthApi* | [**Ping**](docs/HealthApi.md#ping) | **Get** /mayachain/ping | 
 *InvariantsApi* | [**Invariant**](docs/InvariantsApi.md#invariant) | **Get** /mayachain/invariant/{invariant} | 
 *InvariantsApi* | [**Invariants**](docs/InvariantsApi.md#invariants) | **Get** /mayachain/invariants | 
@@ -140,6 +143,10 @@ Class | Method | HTTP request | Description
  - [BlockResponseIdParts](docs/BlockResponseIdParts.md)
  - [BlockTx](docs/BlockTx.md)
  - [BlockTxResult](docs/BlockTxResult.md)
+ - [CACAOPoolResponse](docs/CACAOPoolResponse.md)
+ - [CACAOPoolResponseProviders](docs/CACAOPoolResponseProviders.md)
+ - [CACAOPoolResponseReserve](docs/CACAOPoolResponseReserve.md)
+ - [CACAOProvider](docs/CACAOProvider.md)
  - [ChainHeight](docs/ChainHeight.md)
  - [Coin](docs/Coin.md)
  - [ConstantsResponse](docs/ConstantsResponse.md)
@@ -179,6 +186,7 @@ Class | Method | HTTP request | Description
  - [ObservedTx](docs/ObservedTx.md)
  - [OutboundDelayStage](docs/OutboundDelayStage.md)
  - [OutboundSignedStage](docs/OutboundSignedStage.md)
+ - [POL](docs/POL.md)
  - [POLResponse](docs/POLResponse.md)
  - [Ping](docs/Ping.md)
  - [PlannedOutTx](docs/PlannedOutTx.md)

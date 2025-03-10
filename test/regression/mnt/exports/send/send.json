@@ -297,6 +297,13 @@
           ]
         }
       ],
+      "cacao_pool": {
+        "cacao_deposited": "0",
+        "cacao_withdrawn": "0",
+        "pool_units": "0",
+        "reserve_units": "0"
+      },
+      "cacao_providers": null,
       "chain_contracts": [],
       "last_chain_heights": [],
       "liquidity_providers": [

@@ -18,6 +18,8 @@ import "mayachain/v1/x/mayachain/types/type_node_account.proto";
 import "mayachain/v1/x/mayachain/types/type_observed_tx.proto";
 import "mayachain/v1/x/mayachain/types/type_liquidity_provider.proto";
 import "mayachain/v1/x/mayachain/types/type_mayaname.proto";
+import "mayachain/v1/x/mayachain/types/type_cacao_provider.proto";
+import "mayachain/v1/x/mayachain/types/type_cacao_pool.proto";
 import "gogoproto/gogo.proto";
 
 message lastChainHeight {
@@ -59,4 +61,6 @@ message GenesisState {
   repeated types.AffiliateFeeCollector affiliate_collectors = 31 [(gogoproto.nullable) = false];
   repeated types.MsgSwap swap_queue_items = 32 [(gogoproto.nullable) = false];
   uint64 affiliate_collector_module = 33;
+  repeated types.CACAOProvider cacao_providers = 34 [(gogoproto.nullable) = false];
+  types.CACAOPool cacao_pool = 35 [(gogoproto.nullable) = false];
 }

@@ -157,6 +157,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, KVStore) {
 		BondName:                       {authtypes.Staking},
 		MayaFund:                       {},
 		AffiliateCollectorName:         {},
+		CACAOPoolName:                  {},
 	}
 
 	pk := paramskeeper.NewKeeper(marshaler, legacyCodec, keys[paramstypes.StoreKey], tkeyParams)

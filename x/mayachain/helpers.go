@@ -1901,3 +1901,12 @@ func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 		ctx.Logger().Error("fail to add swap to queue", "error", err)
 	}
 }
+
+////////////////////////////////////////////////////////////////////////////////////////
+// CACAOPool and POL
+////////////////////////////////////////////////////////////////////////////////////////
+
+// cacaoPoolValue is the CACAO in the cacaopool module.
+func cacaoPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
+	return mgr.Keeper().GetRuneBalanceOfModule(ctx, CACAOPoolName), nil
+}

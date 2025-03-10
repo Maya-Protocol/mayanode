@@ -15,6 +15,8 @@ const (
 	AffiliateCollectorName = "affiliate_collector"
 	// MayaFund the module account name to keep the maya fund
 	MayaFund = "maya_fund"
+	// CACAOPoolName the name of the account used to track CACAOPool
+	CACAOPoolName = "cacao_pool"
 
 	// StoreKey to be used when creating the KVStore
 	StoreKey = ModuleName

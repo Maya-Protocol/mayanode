@@ -68,68 +68,6 @@ func (vm *NetworkMgrVCUR) processGenesisSetup(ctx cosmos.Context) error {
 	return nil
 }
 
-func (vm *NetworkMgrVCUR) calcSynthYield(ctx cosmos.Context, mgr Manager, yieldPts int64, bucket Pool) cosmos.Uint {
-	// skip any layer1 pools
-	if !bucket.Asset.IsSyntheticAsset() {
-		return cosmos.ZeroUint()
-	}
-
-	// if bucket is empty, skip it
-	if bucket.BalanceAsset.IsZero() || bucket.LPUnits.IsZero() {
-		return cosmos.ZeroUint()
-	}
-
-	pool, err := mgr.Keeper().GetPool(ctx, bucket.Asset.GetLayer1Asset())
-	if err != nil {
-		ctx.Logger().Error("fail to unmarshal pool", "bucket", bucket.Asset.String(), "error", err)
-		return cosmos.ZeroUint()
-	}
-
-	// if the pool is not active, no need to pay synths for yield
-	if pool.Status != PoolAvailable {
-		return cosmos.ZeroUint()
-	}
-
-	synthSupply := mgr.Keeper().GetTotalSupply(ctx, bucket.Asset.GetSyntheticAsset())
-	pool.CalcUnits(mgr.GetVersion(), synthSupply)
-	currentLUVI := pool.GetLUVI()
-	if currentLUVI.IsZero() {
-		return cosmos.ZeroUint()
-	}
-
-	// get previous LUVI score
-	lastLUVI, err := mgr.Keeper().GetPoolLUVI(ctx, bucket.Asset.GetLayer1Asset())
-	if err != nil {
-		ctx.Logger().Error("fail to fetch previous LUVI score", "bucket", bucket.Asset.String(), "error", err)
-		return cosmos.ZeroUint()
-	}
-	if lastLUVI.IsZero() {
-		mgr.Keeper().SetPoolLUVI(ctx, bucket.Asset.GetLayer1Asset(), currentLUVI)
-		return cosmos.ZeroUint()
-	}
-
-	mgr.Keeper().SetPoolLUVI(ctx, bucket.Asset.GetLayer1Asset(), currentLUVI)
-
-	// skip if LUVI has decreased
-	if currentLUVI.LTE(lastLUVI) {
-		return cosmos.ZeroUint()
-	}
-
-	// sanity check, ensure LUVI has been updated, so we don't repeat yield due to a bug
-	luvi, err := mgr.Keeper().GetPoolLUVI(ctx, bucket.Asset.GetLayer1Asset())
-	if err != nil {
-		return cosmos.ZeroUint()
-	}
-	if !luvi.Equal(currentLUVI) {
-		return cosmos.ZeroUint()
-	}
-
-	// calculate the earnings between luvi1 & luvi2
-	earnings := common.GetSafeShare(common.SafeSub(currentLUVI, lastLUVI), currentLUVI, bucket.BalanceAsset)
-	earnings = common.GetSafeShare(cosmos.NewUint(uint64(yieldPts)), cosmos.NewUint(10_000), earnings)
-	return earnings
-}
-
 // EndBlock move funds from retiring asgard vaults
 func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 	if ctx.BlockHeight() == genesisBlockHeight {
@@ -783,89 +721,89 @@ func (vm *NetworkMgrVCUR) cleanupAsgardIndex(ctx cosmos.Context) error {
 	return nil
 }
 
-// manageChains - checks to see if we have any chains that we are ragnaroking,
-// and ragnaroks them
-func (vm *NetworkMgrVCUR) manageChains(ctx cosmos.Context, mgr Manager) error {
-	chains, err := vm.findChainsToRetire(ctx)
-	if err != nil {
-		return err
-	}
+// // manageChains - checks to see if we have any chains that we are ragnaroking,
+// // and ragnaroks them
+// func (vm *NetworkMgrVCUR) manageChains(ctx cosmos.Context, mgr Manager) error {
+// 	chains, err := vm.findChainsToRetire(ctx)
+// 	if err != nil {
+// 		return err
+// 	}
 
-	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
-	if err != nil {
-		return err
-	}
-	vault := active.SelectByMinCoin(common.BaseAsset())
-	if vault.IsEmpty() {
-		return fmt.Errorf("unable to determine asgard vault")
-	}
+// 	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
+// 	if err != nil {
+// 		return err
+// 	}
+// 	vault := active.SelectByMinCoin(common.BaseAsset())
+// 	if vault.IsEmpty() {
+// 		return fmt.Errorf("unable to determine asgard vault")
+// 	}
 
-	migrateInterval, err := vm.k.GetMimir(ctx, constants.FundMigrationInterval.String())
-	if migrateInterval < 0 || err != nil {
-		migrateInterval = mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
-	}
-	nth := (ctx.BlockHeight()-vault.StatusSince)/migrateInterval + 1
-	if nth > 10 {
-		nth = 10
-	}
+// 	migrateInterval, err := vm.k.GetMimir(ctx, constants.FundMigrationInterval.String())
+// 	if migrateInterval < 0 || err != nil {
+// 		migrateInterval = mgr.GetConstants().GetInt64Value(constants.FundMigrationInterval)
+// 	}
+// 	nth := (ctx.BlockHeight()-vault.StatusSince)/migrateInterval + 1
+// 	if nth > 10 {
+// 		nth = 10
+// 	}
 
-	for _, chain := range chains {
-		// the first round to recall fund from yggdrasil
-		if nth == 1 {
-			if err := vm.RecallChainFunds(ctx, chain, mgr, common.PubKeys{}); err != nil {
-				return err
-			}
-		}
+// 	for _, chain := range chains {
+// 		// the first round to recall fund from yggdrasil
+// 		if nth == 1 {
+// 			if err := vm.RecallChainFunds(ctx, chain, mgr, common.PubKeys{}); err != nil {
+// 				return err
+// 			}
+// 		}
 
-		// only refund after the first nth. This gives yggs time to send funds
-		// back to asgard
-		if nth > 1 {
-			if err := vm.ragnarokChain(ctx, chain, nth, mgr); err != nil {
-				continue
-			}
-		}
-	}
-	return nil
-}
+// 		// only refund after the first nth. This gives yggs time to send funds
+// 		// back to asgard
+// 		if nth > 1 {
+// 			if err := vm.ragnarokChain(ctx, chain, nth, mgr); err != nil {
+// 				continue
+// 			}
+// 		}
+// 	}
+// 	return nil
+// }
 
-// findChainsToRetire - evaluates the chains associated with active asgard
-// vaults vs retiring asgard vaults to determine if any chains need to be
-// ragnarok'ed
-func (vm *NetworkMgrVCUR) findChainsToRetire(ctx cosmos.Context) (common.Chains, error) {
-	chains := make(common.Chains, 0)
+// // findChainsToRetire - evaluates the chains associated with active asgard
+// // vaults vs retiring asgard vaults to determine if any chains need to be
+// // ragnarok'ed
+// func (vm *NetworkMgrVCUR) findChainsToRetire(ctx cosmos.Context) (common.Chains, error) {
+// 	chains := make(common.Chains, 0)
 
-	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
-	if err != nil {
-		return chains, err
-	}
-	retiring, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
-	if err != nil {
-		return chains, err
-	}
+// 	active, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
+// 	if err != nil {
+// 		return chains, err
+// 	}
+// 	retiring, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
+// 	if err != nil {
+// 		return chains, err
+// 	}
 
-	// collect all chains for active vaults
-	activeChains := make(common.Chains, 0)
-	for _, v := range active {
-		activeChains = append(activeChains, v.GetChains()...)
-	}
-	activeChains = activeChains.Distinct()
+// 	// collect all chains for active vaults
+// 	activeChains := make(common.Chains, 0)
+// 	for _, v := range active {
+// 		activeChains = append(activeChains, v.GetChains()...)
+// 	}
+// 	activeChains = activeChains.Distinct()
 
-	// collect all chains for retiring vaults
-	retiringChains := make(common.Chains, 0)
-	for _, v := range retiring {
-		retiringChains = append(retiringChains, v.GetChains()...)
-	}
-	retiringChains = retiringChains.Distinct()
+// 	// collect all chains for retiring vaults
+// 	retiringChains := make(common.Chains, 0)
+// 	for _, v := range retiring {
+// 		retiringChains = append(retiringChains, v.GetChains()...)
+// 	}
+// 	retiringChains = retiringChains.Distinct()
 
-	for _, chain := range retiringChains {
-		// skip chain if its in active and retiring
-		if activeChains.Has(chain) {
-			continue
-		}
-		chains = append(chains, chain)
-	}
-	return chains, nil
-}
+// 	for _, chain := range retiringChains {
+// 		// skip chain if its in active and retiring
+// 		if activeChains.Has(chain) {
+// 			continue
+// 		}
+// 		chains = append(chains, chain)
+// 	}
+// 	return chains, nil
+// }
 
 // RecallChainFunds - sends a message to bifrost nodes to send back all funds
 // associated with given chain
@@ -934,39 +872,39 @@ func (vm *NetworkMgrVCUR) RecallChainFunds(ctx cosmos.Context, chain common.Chai
 	return nil
 }
 
-// ragnarokChain - ends a chain by withdrawing all liquidity providers of any pool that's
-// asset is on the given chain
-func (vm *NetworkMgrVCUR) ragnarokChain(ctx cosmos.Context, chain common.Chain, nth int64, mgr Manager) error {
-	nas, err := vm.k.ListActiveValidators(ctx)
-	if err != nil {
-		ctx.Logger().Error("can't get active nodes", "error", err)
-		return err
-	}
-	if chain.IsBASEChain() {
-		return fmt.Errorf("can't ragnarok THORChain")
-	}
-	if len(nas) == 0 {
-		return fmt.Errorf("can't find any active nodes")
-	}
-	na := nas[0]
+// // ragnarokChain - ends a chain by withdrawing all liquidity providers of any pool that's
+// // asset is on the given chain
+// func (vm *NetworkMgrVCUR) ragnarokChain(ctx cosmos.Context, chain common.Chain, nth int64, mgr Manager) error {
+// 	nas, err := vm.k.ListActiveValidators(ctx)
+// 	if err != nil {
+// 		ctx.Logger().Error("can't get active nodes", "error", err)
+// 		return err
+// 	}
+// 	if chain.IsBASEChain() {
+// 		return fmt.Errorf("can't ragnarok THORChain")
+// 	}
+// 	if len(nas) == 0 {
+// 		return fmt.Errorf("can't find any active nodes")
+// 	}
+// 	na := nas[0]
 
-	pools, err := vm.k.GetPools(ctx)
-	if err != nil {
-		return err
-	}
+// 	pools, err := vm.k.GetPools(ctx)
+// 	if err != nil {
+// 		return err
+// 	}
 
-	// rangarok this chain
-	for _, pool := range pools {
-		if !pool.Asset.GetChain().Equals(chain) || pool.LPUnits.IsZero() {
-			continue
-		}
-		if err := vm.withdrawLiquidity(ctx, pool, na, mgr); err != nil {
-			ctx.Logger().Error("fail to ragnarok liquidity", "error", err)
-		}
-	}
+// 	// rangarok this chain
+// 	for _, pool := range pools {
+// 		if !pool.Asset.GetChain().Equals(chain) || pool.LPUnits.IsZero() {
+// 			continue
+// 		}
+// 		if err := vm.withdrawLiquidity(ctx, pool, na, mgr); err != nil {
+// 			ctx.Logger().Error("fail to ragnarok liquidity", "error", err)
+// 		}
+// 	}
 
-	return nil
-}
+// 	return nil
+// }
 
 // withdrawLiquidity will process a batch of LP per iteration, the batch size is defined by constants.RagnarokProcessNumOfLPPerIteration
 // once the all LP get processed, none-gas pool will be removed , gas pool will be set to Suspended
@@ -1111,6 +1049,7 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	network.BondRewardRune = network.BondRewardRune.Add(bondReward) // Add here for individual Node collection later
 
 	// Move Cacao from the Reserve to the Maya fund
+	mayaFundRewards := cosmos.ZeroUint()
 	coin = common.NewCoin(common.BaseNative, tenPercentLiquidityFees)
 	reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
 	if !tenPercentLiquidityFees.IsZero() && reserveBalance.GTE(tenPercentLiquidityFees) {
@@ -1118,17 +1057,46 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 			ctx.Logger().Error("fail to transfer funds from reserve to maya_fund", "error", err)
 			return fmt.Errorf("fail to transfer funds from reserve to maya_fund: %w", err)
 		}
+		mayaFundRewards = tenPercentLiquidityFees
 	}
 
-	rewardEvt := NewEventRewards(bondReward, evtPools)
-	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
-		return fmt.Errorf("fail to emit reward event: %w", err)
-	}
 	i, err := getTotalActiveNodeWithBond(ctx, vm.k)
 	if err != nil {
 		return fmt.Errorf("fail to get total active node account: %w", err)
 	}
 	network.TotalBondUnits = network.TotalBondUnits.Add(cosmos.NewUint(uint64(i))) // Add 1 unit for each active Node
+
+	// If CACAOPool enabled move %5 liquidity rewards from Reserve to CACAOPool
+	cacaoPoolRewards := cosmos.ZeroUint()
+	cacaoPoolEnabled, err := vm.k.GetMimir(ctx, constants.CACAOPoolEnabled.String())
+	if cacaoPoolEnabled < 0 || err != nil {
+		cacaoPoolEnabled = constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
+	}
+	if cacaoPoolEnabled > 0 {
+		// Move Cacao from the Reserve to the CACAOPool module
+		fivePercentLiquidityFees := tenPercentLiquidityFees.QuoUint64(2)
+		reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
+		if !fivePercentLiquidityFees.IsZero() && reserveBalance.GTE(fivePercentLiquidityFees) {
+			coin = common.NewCoin(common.BaseNative, fivePercentLiquidityFees)
+			if err = vm.k.SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coin)); err != nil {
+				ctx.Logger().Error("fail to transfer funds from Reserve to CACAOPool module", "error", err)
+				return fmt.Errorf("fail to transfer funds from Reserve to CACAOPool module: %w", err)
+			}
+			var cacaoPool CACAOPool
+			cacaoPool, err = vm.k.GetCACAOPool(ctx)
+			if err != nil {
+				return fmt.Errorf("fail to get CACAOPool: %w", err)
+			}
+			cacaoPool.CacaoDeposited = cacaoPool.CacaoDeposited.Add(fivePercentLiquidityFees)
+			vm.k.SetCACAOPool(ctx, cacaoPool)
+			cacaoPoolRewards = fivePercentLiquidityFees
+		}
+	}
+
+	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards)
+	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
+		return fmt.Errorf("fail to emit reward event: %w", err)
+	}
 
 	return vm.k.SetNetwork(ctx, network)
 }
@@ -1231,25 +1199,6 @@ func (vm *NetworkMgrVCUR) calcBlockRewards(ctx cosmos.Context, totalProvidedLiqu
 	bondSplit := cosmos.NewUint(uint64(bondSplitD.RoundInt64()))
 
 	return bondSplit, bondShare
-}
-
-func getTotalActiveNodeWithBond(ctx cosmos.Context, k keeper.Keeper) (int64, error) {
-	nas, err := k.ListActiveValidators(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("fail to get active node accounts: %w", err)
-	}
-	var total int64
-	for _, item := range nas {
-		itemBond, err := k.CalcNodeLiquidityBond(ctx, item)
-		if err != nil {
-			return 0, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
-		}
-
-		if !itemBond.IsZero() {
-			total++
-		}
-	}
-	return total, nil
 }
 
 // deductPoolRewardDeficit - When swap fees accrued by the pools surpass what

@@ -3,6 +3,7 @@
 README.md
 api/openapi.yaml
 api_block.go
+api_cacao_pool.go
 api_health.go
 api_invariants.go
 api_liquidity_providers.go
@@ -31,6 +32,11 @@ docs/BlockResponseId.md
 docs/BlockResponseIdParts.md
 docs/BlockTx.md
 docs/BlockTxResult.md
+docs/CACAOPoolApi.md
+docs/CACAOPoolResponse.md
+docs/CACAOPoolResponseProviders.md
+docs/CACAOPoolResponseReserve.md
+docs/CACAOProvider.md
 docs/ChainHeight.md
 docs/Coin.md
 docs/ConstantsResponse.md
@@ -77,6 +83,7 @@ docs/NodesApi.md
 docs/ObservedTx.md
 docs/OutboundDelayStage.md
 docs/OutboundSignedStage.md
+docs/POL.md
 docs/POLApi.md
 docs/POLResponse.md
 docs/Ping.md
@@ -128,6 +135,10 @@ model_block_response_id.go
 model_block_response_id_parts.go
 model_block_tx.go
 model_block_tx_result.go
+model_cacao_pool_response.go
+model_cacao_pool_response_providers.go
+model_cacao_pool_response_reserve.go
+model_cacao_provider.go
 model_chain_height.go
 model_coin.go
 model_constants_response.go
@@ -169,6 +180,7 @@ model_outbound_delay_stage.go
 model_outbound_signed_stage.go
 model_ping.go
 model_planned_out_tx.go
+model_pol.go
 model_pol_response.go
 model_pool.go
 model_queue_response.go

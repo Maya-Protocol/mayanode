@@ -1075,7 +1075,7 @@ func (vm *NetworkMgrV96) UpdateNetwork(ctx cosmos.Context, constAccessor constan
 	}
 	network.BondRewardRune = network.BondRewardRune.Add(bondReward) // Add here for individual Node collection later
 
-	rewardEvt := NewEventRewards(bondReward, evtPools)
+	rewardEvt := NewEventRewardsV1(bondReward, evtPools)
 	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}

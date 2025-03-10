@@ -18,6 +18,7 @@ func init() {
 		StagedPoolCost:                      10_00000000,
 		PreferredAssetOutboundFeeMultiplier: 100,
 		MAYANameGracePeriodBlocks:           5,
+		CACAOPoolDepositMaturityBlocks:      0,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

@@ -140,6 +140,8 @@ const (
 	ModuleAddrTransfer     = "tmaya1yl6hdjhmkf37639730gffanpzndzdpmhvcqwdf"
 	ModuleAddrReserve      = "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
 	ModuleAddrFeeCollector = "tmaya17xpfvakm2amg962yls6f84z3kell8c5lj7483h"
+	ModuleAddrCacaoPool    = "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg"
+	ModuleAddrMayaFund     = "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////

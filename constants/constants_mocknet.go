@@ -35,6 +35,7 @@ func init() {
 		StreamingSwapMinBPFee:               100,
 		PreferredAssetOutboundFeeMultiplier: 100,
 		MAYANameGracePeriodBlocks:           5,
+		CACAOPoolDepositMaturityBlocks:      0,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

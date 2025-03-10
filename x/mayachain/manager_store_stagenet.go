@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -141,4 +142,96 @@ func migrateStoreV117(ctx cosmos.Context, mgr *Mgrs) {
 			return
 		}
 	}
+}
+
+func migrateStoreV118(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v118", "error", err)
+		}
+	}()
+	fundCacaoPoolV118(ctx, mgr)
+}
+
+func fundCacaoPoolV118(ctx cosmos.Context, mgr *Mgrs) {
+	var err error
+	if err = consolidateStagenetFundsV118(ctx, mgr); err != nil {
+		ctx.Logger().Error("fail to consolidate stagenet funds", "error", err)
+	}
+
+	threeMillionCacao := uint64(3_000_000_0000000000)
+	coinsToCacaoPool := common.NewCoin(common.BaseNative, cosmos.NewUint(threeMillionCacao))
+	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
+		ctx.Logger().Error("fail to move coins from Reserve to CACAOPool", "error", err)
+	}
+}
+
+func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
+	asgard := mgr.Keeper().GetModuleAccAddress(AsgardName)
+	reserve := mgr.Keeper().GetModuleAccAddress(ReserveName)
+	leftover, err := cosmos.AccAddressFromBech32("smaya18z343fsdlav47chtkyp0aawqt6sgxsh3ctcu6u")
+	if err != nil {
+		return fmt.Errorf("fail to parse leftover address")
+	}
+
+	type wallet struct {
+		acc  cosmos.AccAddress
+		coin cosmos.Coin
+	}
+
+	leftoverAmount := cosmos.ZeroUint()
+	wallets := make([]wallet, 0)
+
+	mgr.coinKeeper.IterateAllBalances(ctx, func(addr sdk.AccAddress, coin sdk.Coin) bool {
+		if coin.Denom == common.BaseAsset().Native() && !coin.Amount.IsZero() {
+			if addr.Equals(leftover) {
+				leftoverAmount = cosmos.NewUintFromBigInt(coin.Amount.BigInt())
+			}
+
+			wallets = append(wallets, wallet{
+				acc:  addr,
+				coin: coin,
+			})
+		}
+
+		return false
+	})
+
+	// move everything to leftover except asgard, reserve
+	for _, wallet := range wallets {
+		amount := wallet.coin
+		if !amount.IsZero() {
+			if wallet.acc.Equals(asgard) || wallet.acc.Equals(reserve) || wallet.acc.Equals(leftover) {
+				continue
+			}
+			ctx.Logger().Info("Sending cacao", "from", wallet.acc, "to", leftover, "amount", amount)
+			if err = mgr.Keeper().SendCoins(ctx, wallet.acc, leftover, cosmos.NewCoins(wallet.coin)); err != nil {
+				return fmt.Errorf("fail to send coins: %w", err)
+			}
+
+			leftoverAmount = leftoverAmount.Add(cosmos.NewUintFromBigInt(wallet.coin.Amount.BigInt()))
+		}
+	}
+
+	desiredSupply := cosmos.NewUint(100_000_000_0000000000)
+	supplyCoin := mgr.coinKeeper.GetSupply(ctx, common.BaseAsset().Native())
+	supply := cosmos.NewUintFromBigInt(supplyCoin.Amount.BigInt())
+	// all coins sent to leftover, amounts are calculated
+	if supply.GT(desiredSupply) {
+		excess := supply.Sub(desiredSupply)
+
+		if leftoverAmount.LT(excess) {
+			ctx.Logger().Error("Unable to burn desired excess, module accounts have more than accounts", "excess", excess, "leftover", leftoverAmount)
+			excess = leftoverAmount
+		}
+
+		ctx.Logger().Info("Sending cacao excess amount to mayachain module for burning", "from", leftover, "amount", excess)
+		if err = mgr.Keeper().SendFromAccountToModule(ctx, leftover, ModuleName, common.NewCoins(common.NewCoin(common.BaseNative, excess))); err != nil {
+			return fmt.Errorf("fail to send from leftover to mayachain module: %w", err)
+		}
+		if err = mgr.Keeper().BurnFromModule(ctx, ModuleName, common.NewCoin(common.BaseNative, excess)); err != nil {
+			return fmt.Errorf("fail to burn excess coins: %w", err)
+		}
+	}
+	return nil
 }

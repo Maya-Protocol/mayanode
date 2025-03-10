@@ -72,6 +72,9 @@ var (
 	QueryMimirNodeValues      = Query{Key: "nodemimirs", EndpointTemplate: "/%s/mimir/node/{%s}"}
 	QueryBan                  = Query{Key: "ban", EndpointTemplate: "/%s/ban/{%s}"}
 	QueryRagnarok             = Query{Key: "ragnarok", EndpointTemplate: "/%s/ragnarok"}
+	QueryCACAOPool            = Query{Key: "cacaopool", EndpointTemplate: "/%s/cacaopool"}
+	QueryCACAOProviders       = Query{Key: "cacaoproviders", EndpointTemplate: "/%s/cacao_providers"}
+	QueryCACAOProvider        = Query{Key: "cacaoprovider", EndpointTemplate: "/%s/cacao_provider/{%s}"}
 	QueryPendingOutbound      = Query{Key: "pendingoutbound", EndpointTemplate: "/%s/queue/outbound"}
 	QueryScheduledOutbound    = Query{Key: "scheduledoutbound", EndpointTemplate: "/%s/queue/scheduled"}
 	QuerySwapQueue            = Query{Key: "swapqueue", EndpointTemplate: "/%s/queue/swap"}
@@ -131,6 +134,9 @@ var Queries = []Query{
 	QueryMimirNodeValues,
 	QueryBan,
 	QueryRagnarok,
+	QueryCACAOPool,
+	QueryCACAOProvider,
+	QueryCACAOProviders,
 	QueryPendingOutbound,
 	QueryScheduledOutbound,
 	QuerySwapQueue,
@@ -144,5 +150,4 @@ var Queries = []Query{
 	QueryBlock,
 	QueryInvariants,
 	QueryInvariant,
-	QueryExport,
 }

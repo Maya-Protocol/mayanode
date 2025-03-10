@@ -89,6 +89,7 @@ func (s *MemoSuite) SetUpSuite(c *C) {
 		types.BondName:              {},
 		types.ReserveName:           {},
 		types.MayaFund:              {},
+		types.CACAOPoolName:         {},
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)

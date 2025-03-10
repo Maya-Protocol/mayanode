@@ -22,7 +22,7 @@ type Mayaname struct {
 	PreferredAsset string `json:"preferred_asset"`
 	// Amount of CACAO currently required to swap to preferred asset (this is variable based on outbound fee of the asset).
 	PreferredAssetSwapThresholdCacao *string `json:"preferred_asset_swap_threshold_cacao,omitempty"`
-	// Amount of CACAO currently accrued by this thorname in affiliate fees waiting to be swapped to preferred asset.
+	// Amount of CACAO currently accrued by this mayaname in affiliate fees waiting to be swapped to preferred asset.
 	AffiliateCollectorCacao *string `json:"affiliate_collector_cacao,omitempty"`
 	Aliases []MayanameAlias `json:"aliases"`
 	// Affiliate basis points for calculating affiliate fees, which are applied as the default basis points when the MAYAName is listed as an affiliate in swap memo.

@@ -311,3 +311,59 @@ func AffiliateCollectorInvariant(k KVStore) common.Invariant {
 		return msg, broken
 	}
 }
+
+// CACAOPoolInvariant asserts that the CACAOPool units and provider units are consistent.
+func CACAOPoolInvariant(k KVStore) common.Invariant {
+	return func(ctx cosmos.Context) (msg []string, broken bool) {
+		cacaoPool, err := k.GetCACAOPool(ctx)
+		if err != nil {
+			ctx.Logger().Error("error getting cacao pool", "error", err)
+			return []string{err.Error()}, true
+		}
+
+		providerUnits := cosmos.ZeroUint()
+		providerDeposited := cosmos.ZeroUint()
+		providerWithdrawn := cosmos.ZeroUint()
+		iterator := k.GetCACAOProviderIterator(ctx)
+		defer iterator.Close()
+		for ; iterator.Valid(); iterator.Next() {
+			var rp CACAOProvider
+			k.Cdc().MustUnmarshal(iterator.Value(), &rp)
+			if rp.CacaoAddress.Empty() {
+				continue
+			}
+			providerUnits = providerUnits.Add(rp.Units)
+			providerDeposited = providerDeposited.Add(rp.DepositAmount)
+			providerWithdrawn = providerWithdrawn.Add(rp.WithdrawAmount)
+		}
+
+		if !providerUnits.Equal(cacaoPool.PoolUnits) {
+			m := fmt.Sprintf(
+				"pool units %s != provider units %s",
+				cacaoPool.PoolUnits, providerUnits,
+			)
+			msg = append(msg, m)
+			broken = true
+		}
+
+		if !providerDeposited.Equal(cacaoPool.CacaoDeposited) {
+			m := fmt.Sprintf(
+				"cacao deposited %s != provider cacao deposited %s",
+				cacaoPool.CacaoDeposited, providerDeposited,
+			)
+			msg = append(msg, m)
+			broken = true
+		}
+
+		if !providerWithdrawn.Equal(cacaoPool.CacaoWithdrawn) {
+			m := fmt.Sprintf(
+				"cacao withdrawn %s != provider cacao withdrawn %s",
+				cacaoPool.CacaoWithdrawn, providerWithdrawn,
+			)
+			msg = append(msg, m)
+			broken = true
+		}
+
+		return msg, broken
+	}
+}

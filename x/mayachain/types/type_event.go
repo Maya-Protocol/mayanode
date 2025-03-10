@@ -36,6 +36,8 @@ const (
 	AffiliateFeeEventType      = "affiliate_fee"
 	SwitchEventType            = "switch"
 	MAYANameEventType          = "mayaname"
+	CACAOPoolDepositEventType  = "cacao_pool_deposit"
+	CACAOPoolWithdrawEventType = "cacao_pool_withdraw"
 	TSSKeygenMetricEventType   = "tss_keygen"
 	TSSKeysignMetricEventType  = "tss_keysign"
 	WithdrawEventType          = "withdraw"
@@ -300,10 +302,36 @@ func (m *EventPool) Events() (cosmos.Events, error) {
 }
 
 // NewEventRewards create a new reward event
-func NewEventRewards(bondReward cosmos.Uint, poolRewards []PoolAmt) *EventRewards {
-	return &EventRewards{
+func NewEventRewardsV1(bondReward cosmos.Uint, poolRewards []PoolAmt) *EventRewardsV1 {
+	return &EventRewardsV1{
 		BondReward:  bondReward,
 		PoolRewards: poolRewards,
+	}
+}
+
+// Type return reward event type
+func (m *EventRewardsV1) Type() string {
+	return RewardEventType
+}
+
+// Events return a standard cosmos event
+func (m *EventRewardsV1) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("bond_reward", m.BondReward.String()),
+	)
+	for _, item := range m.PoolRewards {
+		evt = evt.AppendAttributes(cosmos.NewAttribute(item.Asset.String(), strconv.FormatInt(item.Amount, 10)))
+	}
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventRewards create a new reward event
+func NewEventRewards(bondReward cosmos.Uint, poolRewards []PoolAmt, cacaoPoolReward, mayaFundReward cosmos.Uint) *EventRewards {
+	return &EventRewards{
+		BondReward:      bondReward,
+		PoolRewards:     poolRewards,
+		CacaoPoolReward: cacaoPoolReward,
+		MayaFundReward:  mayaFundReward,
 	}
 }
 
@@ -821,6 +849,79 @@ func (m *EventMAYAName) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("affiliate_bps", fmt.Sprintf("%d", m.AffiliateBps)),
 		cosmos.NewAttribute("subaffiliate_name", strings.Join(m.SubaffiliateName, "/")),
 		cosmos.NewAttribute("subaffiliate_bps", strings.Join(subaffiliatesBps, "/")),
+	)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventCACAOPoolWithdraw create a new CACAOPool withdraw event
+func NewEventCACAOPoolWithdraw(
+	cacaoAddress cosmos.AccAddress,
+	basisPts int64,
+	cacaoAmount cosmos.Uint,
+	units cosmos.Uint,
+	txID common.TxID,
+	affAddr common.Address,
+	affBps int64,
+	affAmt cosmos.Uint,
+) *EventCACAOPoolWithdraw {
+	return &EventCACAOPoolWithdraw{
+		CacaoAddress:      cacaoAddress,
+		BasisPoints:       basisPts,
+		CacaoAmount:       cacaoAmount,
+		Units:             units,
+		TxId:              txID,
+		AffiliateAddress:  affAddr,
+		AffiliateBasisPts: affBps,
+		AffiliateAmount:   affAmt,
+	}
+}
+
+// Type return the withdraw event type
+func (m *EventCACAOPoolWithdraw) Type() string {
+	return CACAOPoolWithdrawEventType
+}
+
+// Events return the cosmos event
+func (m *EventCACAOPoolWithdraw) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("basis_points", strconv.FormatInt(m.BasisPoints, 10)),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
+		cosmos.NewAttribute("units", m.Units.String()),
+		cosmos.NewAttribute("tx_id", m.TxId.String()),
+		cosmos.NewAttribute("affiliate_address", m.AffiliateAddress.String()),
+		cosmos.NewAttribute("affiliate_basis_points", strconv.FormatInt(m.AffiliateBasisPts, 10)),
+		cosmos.NewAttribute("affiliate_amount", m.AffiliateAmount.String()))
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventCACAOPoolDeposit create a new CACAOPool deposit event
+func NewEventCACAOPoolDeposit(
+	cacaoAddress cosmos.AccAddress,
+	cacaoAmount cosmos.Uint,
+	units cosmos.Uint,
+	txid common.TxID,
+) *EventCACAOPoolDeposit {
+	return &EventCACAOPoolDeposit{
+		CacaoAddress: cacaoAddress,
+		CacaoAmount:  cacaoAmount,
+		Units:        units,
+		TxId:         txid,
+	}
+}
+
+// Type return the deposit event type
+func (m *EventCACAOPoolDeposit) Type() string {
+	return CACAOPoolDepositEventType
+}
+
+// Events return the cosmos event
+func (m *EventCACAOPoolDeposit) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
+		cosmos.NewAttribute("units", m.Units.String()),
+		cosmos.NewAttribute("tx_id", m.TxId.String()),
 	)
 	return cosmos.Events{evt}, nil
 }

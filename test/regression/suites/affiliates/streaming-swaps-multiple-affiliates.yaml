@@ -180,4 +180,3 @@ endpoint: http://localhost:1317/mayachain/mayaname/fox
 asserts:
   - ${COEF=0.01*0.4} == 0.01 * 0.4
   - (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${OUTPUT_AMOUNT} * ${COEF} - ${GAS}) * 0.001 # 10 bps tolerance
----

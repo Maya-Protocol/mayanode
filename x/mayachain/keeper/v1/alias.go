@@ -13,6 +13,7 @@ const (
 	BondName               = types.BondName
 	StoreKey               = types.StoreKey
 	MayaFund               = types.MayaFund
+	CACAOPoolName          = types.CACAOPoolName
 
 	// Vaults
 	AsgardVault    = types.VaultType_AsgardVault
@@ -50,6 +51,7 @@ var (
 	NewStreamingSwap           = types.NewStreamingSwap
 	NewNetwork                 = types.NewNetwork
 	NewProtocolOwnedLiquidity  = types.NewProtocolOwnedLiquidity
+	NewCACAOPool               = types.NewCACAOPool
 	NewObservedTx              = types.NewObservedTx
 	NewTssVoter                = types.NewTssVoter
 	NewBanVoter                = types.NewBanVoter
@@ -132,6 +134,8 @@ type (
 	NodeMimirs               = types.NodeMimirs
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 	ProtocolOwnedLiquidity   = types.ProtocolOwnedLiquidity
+	CACAOProvider            = types.CACAOProvider
+	CACAOPool                = types.CACAOPool
 
 	ProtoInt64        = types.ProtoInt64
 	ProtoUint64       = types.ProtoUint64

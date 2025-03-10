@@ -35,6 +35,7 @@ func init() {
 		MaxSynthPerPoolDepth:                3_500,
 		StreamingSwapMinBPFee:               100,
 		SigningTransactionPeriod:            3,
+		CACAOPoolDepositMaturityBlocks:      0,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

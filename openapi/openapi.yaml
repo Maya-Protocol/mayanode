@@ -103,6 +103,59 @@ paths:
               schema:
                 $ref: "#/components/schemas/LiquidityProvidersResponse"
 
+  # ------------------------------ cacao pool ------------------------------
+
+  /mayachain/cacaopool:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+    get:
+      description: Returns the pool information for the CACAO pool.
+      operationId: cacaoPool
+      tags:
+        - CACAO Pool
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CACAOPoolResponse"
+
+  # ------------------------------ cacao providers ------------------------------
+
+  /mayachain/cacao_provider/{address}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/address"
+    get:
+      description: Returns the CACAO Provider information for an address.
+      operationId: cacaoProvider
+      tags:
+        - CACAO Pool
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CACAOProviderResponse"
+
+  /mayachain/cacao_providers:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+    get:
+      description: Returns all CACAO Providers.
+      operationId: cacaoProviders
+      tags:
+        - CACAO Pool
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CACAOProvidersResponse"
+
   # # ------------------------------ savers ------------------------------
 
   /mayachain/pool/{asset}/saver/{address}:
@@ -1120,6 +1173,75 @@ components:
           example: true
           description: whether LPs can bond liquidity in the pool to a node
 
+    POL:
+      type: object
+      required:
+        - cacao_deposited
+        - cacao_withdrawn
+        - value
+        - pnl
+        - current_deposit
+      properties:
+        cacao_deposited:
+          type: string
+          example: "857134475040"
+          description: total amount of CACAO deposited into the pools
+        cacao_withdrawn:
+          type: string
+          example: "0"
+          description: total amount of CACAO withdrawn from the pools
+        value:
+          type: string
+          example: "21999180112172346"
+          description: total value of protocol's LP position in CACAO value
+        pnl:
+          type: string
+          example: "21999180112172346"
+          description: profit and loss of protocol owned liquidity
+        current_deposit:
+          type: string
+          example: "21999180112172346"
+          description: current amount of cacao deposited
+
+    CACAOProvider:
+      type: object
+      required:
+        - cacao_address
+        - units
+        - value
+        - pnl
+        - deposit_amount
+        - withdraw_amount
+        - last_deposit_height
+        - last_withdraw_height
+      properties:
+        cacao_address:
+          type: string
+          example: "MAYA.CACAO"
+        units:
+          type: string
+          example: "1234"
+        value:
+          type: string
+          example: "123456"
+        pnl:
+          type: string
+          example: "123456"
+        deposit_amount:
+          type: string
+          example: "6677"
+        withdraw_amount:
+          type: string
+          example: "5443"
+        last_deposit_height:
+          type: integer
+          format: int64
+          example: 82745
+        last_withdraw_height:
+          type: integer
+          format: int64
+          example: 82745
+
     LiquidityProviderSummary:
       type: object
       required:
@@ -2031,7 +2153,7 @@ components:
         affiliate_collector_cacao:
           type: string
           example: "100"
-          description: Amount of CACAO currently accrued by this thorname in affiliate fees waiting to be swapped to preferred asset.
+          description: Amount of CACAO currently accrued by this mayaname in affiliate fees waiting to be swapped to preferred asset.
         aliases:
           type: array
           items:
@@ -2140,6 +2262,86 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/Pool"
+
+    CACAOPoolResponse:
+      type: object
+      required:
+        - pol
+        - providers
+        - reserve
+      properties:
+        pol:
+          $ref: "#/components/schemas/POL"
+        providers:
+          type: object
+          required:
+            - units
+            - pending_units
+            - pending_cacao
+            - value
+            - pnl
+            - cacao_deposited
+            - cacao_withdrawn
+            - current_deposit
+          properties:
+            units:
+              type: string
+              example: "123456"
+              description: the units of CACAOPool owned by providers (including pending)
+            pending_units:
+              type: string
+              example: "123456"
+              description: the units of CACAOPool owned by providers that remain pending
+            pending_cacao:
+              type: string
+              example: "123456"
+              description: the amount of CACAO pending
+            value:
+              type: string
+              example: "123456"
+              description: the value of the provider share of the CACAOPool (includes pending CACAO)
+            pnl:
+              type: string
+              example: "123456"
+              description: the profit and loss of the provider share of the CACAOPool
+            current_deposit:
+              type: string
+              example: "123456"
+              description: the current CACAO deposited by providers
+        reserve:
+          type: object
+          required:
+            - units
+            - value
+            - pnl
+            - cacao_deposited
+            - cacao_withdrawn
+            - current_deposit
+          properties:
+            units:
+              type: string
+              example: "123456"
+              description: the units of CACAOPool owned by the reserve
+            value:
+              type: string
+              example: "123456"
+              description: the value of the reserve share of the CACAOPool
+            pnl:
+              type: string
+              example: "123456"
+              description: the profit and loss of the reserve share of the CACAOPool
+            current_deposit:
+              type: string
+              example: "123456"
+              description: the current CACAO deposited by the reserve
+
+    CACAOProviderResponse:
+      $ref: "#/components/schemas/CACAOProvider"
+
+    CACAOProvidersResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/CACAOProvider"
 
     LiquidityProvidersResponse:
       type: array

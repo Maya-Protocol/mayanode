@@ -137,6 +137,8 @@ const (
 	SignerConcurrency
 	EVMDisableContractWhitelist
 	AffiliateFeeTickGranularity
+	CACAOPoolEnabled
+	CACAOPoolDepositMaturityBlocks
 )
 
 var nameToString = map[ConstantName]string{
@@ -267,6 +269,8 @@ var nameToString = map[ConstantName]string{
 	SignerConcurrency:                   "SignerConcurrency",
 	EVMDisableContractWhitelist:         "EVMDisableContractWhitelist",
 	AffiliateFeeTickGranularity:         "AffiliateFeeTickGranularity",
+	CACAOPoolEnabled:                    "CACAOPoolEnabled",
+	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
 }
 
 // String implement fmt.stringer

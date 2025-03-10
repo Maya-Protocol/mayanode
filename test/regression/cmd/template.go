@@ -53,6 +53,12 @@ var funcMap = template.FuncMap{
 	"addr_module_fee_collector": func() string {
 		return ModuleAddrFeeCollector
 	},
+	"addr_module_cacao_pool": func() string {
+		return ModuleAddrCacaoPool
+	},
+	"addr_module_maya_fund": func() string {
+		return ModuleAddrMayaFund
+	},
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////

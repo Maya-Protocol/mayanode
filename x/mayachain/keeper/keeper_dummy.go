@@ -120,6 +120,19 @@ func (k KVStoreDummy) GetLastChainHeights(ctx cosmos.Context) (map[common.Chain]
 	return nil, kaboom
 }
 
+func (k KVStoreDummy) GetCACAOPool(ctx cosmos.Context) (CACAOPool, error) {
+	return CACAOPool{}, kaboom
+}
+
+func (k KVStoreDummy) SetCACAOPool(ctx cosmos.Context, rp CACAOPool) {}
+
+func (k KVStoreDummy) GetCACAOProvider(ctx cosmos.Context, addr cosmos.AccAddress) (CACAOProvider, error) {
+	return CACAOProvider{}, kaboom
+}
+func (k KVStoreDummy) SetCACAOProvider(ctx cosmos.Context, rp CACAOProvider)       {}
+func (k KVStoreDummy) GetCACAOProviderIterator(ctx cosmos.Context) cosmos.Iterator { return nil }
+func (k KVStoreDummy) RemoveCACAOProvider(ctx cosmos.Context, rp CACAOProvider)    {}
+
 func (k KVStoreDummy) GetRagnarokBlockHeight(_ cosmos.Context) (int64, error) {
 	return 0, kaboom
 }

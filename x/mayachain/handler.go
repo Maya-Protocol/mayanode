@@ -118,6 +118,16 @@ func NewInternalHandler(mgr Manager) cosmos.Handler {
 }
 
 func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return getInternalHandlerMappingV118(mgr)
+	default:
+		return getInternalHandlerMappingV1(mgr)
+	}
+}
+
+func getInternalHandlerMappingV118(mgr Manager) map[string]MsgHandler {
 	// New arch handlers
 	m := make(map[string]MsgHandler)
 	m[MsgOutboundTx{}.Type()] = NewOutboundTxHandler(mgr)
@@ -137,6 +147,8 @@ func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	m[MsgConsolidate{}.Type()] = NewConsolidateHandler(mgr)
 	m[MsgManageMAYAName{}.Type()] = NewManageMAYANameHandler(mgr)
 	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
+	m[MsgCacaoPoolDeposit{}.Type()] = NewCacaoPoolDepositHandler(mgr)
+	m[MsgCacaoPoolWithdraw{}.Type()] = NewCacaoPoolWithdrawHandler(mgr)
 	return m
 }
 
@@ -230,13 +242,16 @@ func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cos
 }
 
 func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
-	if version.GTE(semver.MustParse("0.63.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return processOneTxInV118(ctx, keeper, tx, signer)
+	case version.GTE(semver.MustParse("0.63.0")):
 		return processOneTxInV63(ctx, keeper, tx, signer)
 	}
 	return nil, errBadVersion
 }
 
-func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+func processOneTxInV118(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	memo, err := ParseMemoWithMAYANames(ctx, keeper, tx.Tx.Memo)
 	if err != nil {
 		ctx.Logger().Error("fail to parse memo", "error", err)
@@ -288,6 +303,10 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 		newMsg, err = getMsgManageMAYANameFromMemo(m, tx, signer)
 	case ForgiveSlashMemo:
 		newMsg, err = getMsgForgiveSlashFromMemo(m, tx, signer)
+	case CacaoPoolDepositMemo:
+		newMsg = NewMsgCacaoPoolDeposit(signer, tx.Tx)
+	case CacaoPoolWithdrawMemo:
+		newMsg = NewMsgCacaoPoolWithdraw(signer, tx.Tx, m.GetBasisPts(), m.GetAffiliateAddress(), m.GetAffiliateBasisPoints())
 	default:
 		return nil, errInvalidMemo
 	}

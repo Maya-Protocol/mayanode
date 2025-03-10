@@ -74,6 +74,10 @@ func (p *parser) parse() (mem Memo, err error) {
 		return p.ParseAddLiquidityMemo()
 	case TxWithdraw:
 		return p.ParseWithdrawLiquidityMemo()
+	case TxCacaoPoolDeposit:
+		return p.ParseCacaoPoolDepositMemo()
+	case TxCacaoPoolWithdraw:
+		return p.ParseCacaoPoolWithdrawMemo()
 	case TxSwap:
 		return p.ParseSwapMemo()
 	case TxOutbound:

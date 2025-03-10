@@ -448,4 +448,3 @@ type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - .|length == 0
----

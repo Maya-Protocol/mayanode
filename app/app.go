@@ -96,6 +96,7 @@ var (
 		mayachain.ReserveName:            {},
 		mayachain.MayaFund:               {},
 		mayachain.AffiliateCollectorName: {},
+		mayachain.CACAOPoolName:          {},
 	}
 
 	// module accounts that are allowed to receive tokens

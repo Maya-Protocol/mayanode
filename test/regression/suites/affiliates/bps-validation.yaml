@@ -375,4 +375,3 @@ asserts:
   - .subaffiliates[2].bps == 2000
   - .subaffiliates[3].name == "${ADDR_MAYA_BEE}"
   - .subaffiliates[3].bps == 7000
----

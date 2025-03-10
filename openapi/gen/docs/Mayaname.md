@@ -9,7 +9,7 @@ Name | Type | Description | Notes
 **Owner** | Pointer to **string** |  | [optional] 
 **PreferredAsset** | **string** |  | 
 **PreferredAssetSwapThresholdCacao** | Pointer to **string** | Amount of CACAO currently required to swap to preferred asset (this is variable based on outbound fee of the asset). | [optional] 
-**AffiliateCollectorCacao** | Pointer to **string** | Amount of CACAO currently accrued by this thorname in affiliate fees waiting to be swapped to preferred asset. | [optional] 
+**AffiliateCollectorCacao** | Pointer to **string** | Amount of CACAO currently accrued by this mayaname in affiliate fees waiting to be swapped to preferred asset. | [optional] 
 **Aliases** | [**[]MayanameAlias**](MayanameAlias.md) |  | 
 **AffiliateBps** | Pointer to **int64** | Affiliate basis points for calculating affiliate fees, which are applied as the default basis points when the MAYAName is listed as an affiliate in swap memo. | [optional] 
 **Subaffiliates** | Pointer to [**[]MayanameSubaffiliate**](MayanameSubaffiliate.md) | List of subaffiliates and the corresponding affiliate basis points. If a MAYAName is specified as an affiliate in a swap memo, the shares of the affiliate fee are distributed among the listed subaffiliates based on the basis points assigned to each subaffiliate. | [optional] 

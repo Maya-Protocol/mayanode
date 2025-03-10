@@ -78,6 +78,7 @@ type Keeper interface {
 	KeeperMAYAName
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
+	KeeperCACAOPool
 }
 
 type KeeperConfig interface {
@@ -188,6 +189,15 @@ type KeeperLiquidityFees interface {
 	GetPoolLiquidityFees(ctx cosmos.Context, height uint64, asset common.Asset) (cosmos.Uint, error)
 	GetRollingPoolLiquidityFee(ctx cosmos.Context, asset common.Asset) (uint64, error)
 	ResetRollingPoolLiquidityFee(ctx cosmos.Context, asset common.Asset)
+}
+
+type KeeperCACAOPool interface {
+	GetCACAOPool(ctx cosmos.Context) (CACAOPool, error)
+	SetCACAOPool(ctx cosmos.Context, pool CACAOPool)
+	GetCACAOProviderIterator(ctx cosmos.Context) cosmos.Iterator
+	GetCACAOProvider(ctx cosmos.Context, addr cosmos.AccAddress) (CACAOProvider, error)
+	SetCACAOProvider(ctx cosmos.Context, rp CACAOProvider)
+	RemoveCACAOProvider(ctx cosmos.Context, rp CACAOProvider)
 }
 
 type KeeperVault interface {
