@@ -364,3 +364,43 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
+---
+########################################################################################
+# cacao saver deposit when saver deposits disabled
+########################################################################################
+# Set SAVERDEPOSITDISABLED to 5
+type: tx-mimir
+key: "SAVERDEPOSITDISABLED"
+value: 1
+signer: {{ addr_maya_dog }}
+sequence: 0
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mimir
+asserts:
+  - .SAVERDEPOSITDISABLED == 1
+---
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "10000000000"
+    asset: "cacao"
+memo: "+:BTC/BTC"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - .balances|length == 1
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+---
+type: check
+endpoint: http://localhost:1317/mayachain/block
+asserts:
+  - .txs|length == 1
+  - .txs[0]|.result.log|contains("saver deposits are disabled")

@@ -100,6 +100,8 @@ func (ConstantsTestSuite) TestConstantName_String(c *C) {
 		IBCReceiveEnabled,
 		IBCSendEnabled,
 		RagnarokProcessNumOfLPPerIteration,
+		SaverDepositDisabled,
+		SaverWithdrawalDisabled,
 		SwapOutDexAggregationDisabled,
 	}
 	for _, item := range constantNames {

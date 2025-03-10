@@ -11,6 +11,46 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
+func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
+	if err := msg.ValidateBasic(); err != nil {
+		return errWithdrawFailValidation
+	}
+
+	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
+	if err != nil {
+		errMsg := fmt.Sprintf("fail to get pool(%s)", msg.Asset)
+		return ErrInternal(err, errMsg)
+	}
+
+	if err = pool.EnsureValidPoolStatus(&msg); err != nil {
+		return multierror.Append(errInvalidPoolStatus, err)
+	}
+
+	// when ragnarok kicks off,  all pool will be set PoolStaged , the ragnarok tx's hash will be common.BlankTxID
+	if pool.Status != PoolAvailable && !msg.WithdrawalAsset.IsEmpty() && !msg.Tx.ID.Equals(common.BlankTxID) {
+		return fmt.Errorf("cannot specify a withdrawal asset while the pool is not available")
+	}
+
+	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+		return fmt.Errorf("unable to withdraw liquidity while chain is halted or paused LP actions")
+	}
+
+	lp, err := h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.WithdrawAddress)
+	if err != nil {
+		return multierror.Append(errFailGetLiquidityProvider, err)
+	}
+
+	// If it's a symmetric LP withdrawing from external chain, match the pair address unless it's ragnarok
+	if !msg.Tx.Chain.Equals(common.BASEChain) && msg.WithdrawAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) && !msg.Tx.ID.Equals(common.BlankTxID) {
+		// asymmetric LP trying symmetric withdraw from external chain
+		if !lp.AssetAddress.Equals(msg.Tx.FromAddress) {
+			return errWithdrawLiquidityMismatchAddr
+		}
+	}
+
+	return nil
+}
+
 func (h WithdrawLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return errWithdrawFailValidation

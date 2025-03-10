@@ -102,6 +102,8 @@ const (
 	IBCReceiveEnabled
 	IBCSendEnabled
 	RagnarokProcessNumOfLPPerIteration
+	SaverDepositDisabled
+	SaverWithdrawalDisabled
 	SwapOutDexAggregationDisabled
 	POLMaxNetworkDeposit
 	POLMaxPoolMovement
@@ -233,6 +235,8 @@ var nameToString = map[ConstantName]string{
 	InflationFormulaSumValue:            "InflationFormulaSumValue",
 	IBCReceiveEnabled:                   "IBCReceiveEnabled",
 	IBCSendEnabled:                      "IBCSendEnabled",
+	SaverDepositDisabled:                "SaverDepositDisabled",
+	SaverWithdrawalDisabled:             "SaverWithdrawalDisabled",
 	SwapOutDexAggregationDisabled:       "SwapOutDexAggregationDisabled",
 	POLMaxNetworkDeposit:                "POLMaxNetworkDeposit",
 	POLMaxPoolMovement:                  "POLMaxPoolMovement",

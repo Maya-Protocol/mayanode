@@ -3,6 +3,7 @@ package mayachain
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	. "gopkg.in/check.v1"
 
@@ -924,6 +925,56 @@ func (HandlerAddLiquiditySuite) TestSynthValidate(c *C) {
 	msg = NewMsgAddLiquidity(tx, asset, cosmos.NewUint(1000*common.One), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
 	err = handler.validate(ctx, *msg)
 	c.Assert(err, NotNil)
+}
+
+func (HandlerObservedTxInSuite) TestAddToDisabledSavers(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	asset := common.BTCAsset.GetSyntheticAsset()
+
+	c.Assert(mgr.Keeper().SetPool(ctx, Pool{
+		BalanceCacao: cosmos.NewUint(100 * common.One),
+		BalanceAsset: cosmos.NewUint(10 * common.One),
+		Asset:        asset,
+		LPUnits:      cosmos.ZeroUint(),
+		SynthUnits:   cosmos.ZeroUint(),
+		Status:       PoolAvailable,
+	}), IsNil)
+
+	handler := NewAddLiquidityHandler(mgr)
+
+	addr := GetRandomBTCAddress()
+	signer := GetRandomBech32Addr()
+	addTxHash := GetRandomTxHash()
+
+	tx := common.NewTx(
+		addTxHash,
+		addr,
+		addr,
+		common.Coins{common.NewCoin(asset, cosmos.NewUint(1000*common.One))},
+		BNBGasFeeSingleton,
+		fmt.Sprintf("add:%s", asset.String()),
+	)
+
+	// happy path
+	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
+	err := handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	mgr.Keeper().SetMimir(ctx, "SaverDepositDisabled", 1)
+
+	// unhappy path as Savers are disabled
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "saver deposits are disabled"), Equals, true)
+
+	// normal add liquidity works fine
+	asset = common.BTCAsset
+	tx.Coins = common.Coins{common.NewCoin(asset, cosmos.NewUint(1000*common.One))}
+	// happy path
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
 }
 
 func (HandlerAddLiquiditySuite) TestLiquidityNodeValidate(c *C) {

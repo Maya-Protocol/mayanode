@@ -1139,27 +1139,6 @@ func (vm *NetworkMgrVCUR) getTotalActiveBond(ctx cosmos.Context) (cosmos.Uint, e
 	return totalBonded, nil
 }
 
-// Pays out Rewards
-func (vm *NetworkMgrVCUR) payPoolRewards(ctx cosmos.Context, poolRewards []cosmos.Uint, pools Pools) error {
-	for i, reward := range poolRewards {
-		if reward.IsZero() {
-			continue
-		}
-		pools[i].BalanceCacao = pools[i].BalanceCacao.Add(reward)
-		if err := vm.k.SetPool(ctx, pools[i]); err != nil {
-			return fmt.Errorf("fail to set pool: %w", err)
-		}
-		coin := common.NewCoin(common.BaseNative, reward)
-		if err := vm.k.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
-			return fmt.Errorf("fail to transfer funds from reserve to asgard: %w", err)
-		}
-		if err := vm.paySaverYield(ctx, pools[i].Asset, reward); err != nil {
-			return fmt.Errorf("fail to pay saver yield: %w", err)
-		}
-	}
-	return nil
-}
-
 // Calculate pool deficit based on the pool's accrued fees compared with total fees.
 func (vm *NetworkMgrVCUR) calcPoolDeficit(lpDeficit, totalFees, poolFees cosmos.Uint) cosmos.Uint {
 	return common.GetSafeShare(poolFees, totalFees, lpDeficit)

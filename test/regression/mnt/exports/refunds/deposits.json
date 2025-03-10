@@ -25,7 +25,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
           },
-          "sequence": "10"
+          "sequence": "11"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -78,7 +78,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "Aw/2MBvAhnLEifCInxlpTjCXxV0I/nE8pI5jNI+Zblx6"
           },
-          "sequence": "3"
+          "sequence": "4"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -166,7 +166,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500011149045145",
+              "amount": "3500014949045145",
               "denom": "cacao"
             }
           ]
@@ -175,7 +175,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2499980000000000",
+              "amount": "2499976000000000",
               "denom": "cacao"
             }
           ]
@@ -184,7 +184,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "600000000",
+              "amount": "800000000",
               "denom": "cacao"
             }
           ]
@@ -352,7 +352,12 @@
         }
       ],
       "mayanames": [],
-      "mimirs": [],
+      "mimirs": [
+        {
+          "key": "SAVERDEPOSITDISABLED",
+          "value": "1"
+        }
+      ],
       "msg_swaps": [],
       "network": {
         "LPIncomeSplit": "9997",
@@ -360,7 +365,7 @@
         "bond_reward_rune": "0",
         "outbound_gas_spent_cacao": "5247796121",
         "outbound_gas_withheld_cacao": "6996841266",
-        "total_bond_units": "14"
+        "total_bond_units": "16"
       },
       "network_fees": [
         {
@@ -486,5 +491,5 @@
     },
     "version": {}
   },
-  "initial_height": "15"
+  "initial_height": "17"
 }

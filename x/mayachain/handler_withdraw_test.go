@@ -2,6 +2,8 @@ package mayachain
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 
 	. "gopkg.in/check.v1"
 
@@ -667,4 +669,89 @@ func (s *HandlerWithdrawSuite) TestWithdrawLiquidityHandlerFromGenesisNode(c *C)
 
 	expected := common.NewCoin(common.BaseAsset(), cosmos.NewUint(34405336284411))
 	c.Check(reserveBalAfter.Sub(reserveBalBefore).Uint64(), Equals, expected.Amount.Uint64(), Commentf("%d", reserveBalAfter.Sub(reserveBalBefore).Uint64()))
+}
+
+func (HandlerObservedTxInSuite) TestWithdrawFromDisabledSavers(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	asset := common.BTCAsset.GetSyntheticAsset()
+
+	addHandler := NewAddLiquidityHandler(mgr)
+	withdrawHandler := NewWithdrawLiquidityHandler(mgr)
+
+	addr := GetRandomBTCAddress()
+	signer := GetRandomBech32Addr()
+	addTxHash := GetRandomTxHash()
+
+	tx := common.NewTx(
+		addTxHash,
+		addr,
+		addr,
+		common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(1000*common.One))},
+		BNBGasFeeSingleton,
+		fmt.Sprintf("add:%s", asset.String()),
+	)
+
+	// BTC.BTC pool
+	c.Assert(mgr.Keeper().SetPool(ctx, Pool{
+		BalanceCacao: cosmos.NewUint(100000 * common.One),
+		BalanceAsset: cosmos.NewUint(10000 * common.One),
+		Asset:        common.BTCAsset,
+		LPUnits:      cosmos.ZeroUint(),
+		SynthUnits:   cosmos.ZeroUint(),
+		Status:       PoolAvailable,
+	}), IsNil)
+
+	// BTC/BTC pool
+	pool := NewPool()
+	pool.Asset = asset
+	pool.Status = PoolAvailable
+	pool.BalanceCacao = cosmos.NewUint(0)
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.LPUnits = cosmos.NewUint(100)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	coin := common.NewCoin(asset, pool.BalanceAsset)
+	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, coin), IsNil)
+	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(coin)), IsNil)
+
+	//	constAccessor := constants.GetConstantValues(GetCurrentVersion())
+	//	h := NewAddLiquidityHandler(NewDummyMgrWithKeeper(mgr.Keeper()))
+	addCoin := common.NewCoin(asset, cosmos.NewUint(100*common.One))
+	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, addCoin), IsNil)
+	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(addCoin)), IsNil)
+	//	err := h.addLiquidity(ctx, asset, cosmos.ZeroUint(), addCoin.Amount, common.NoAddress, addr, tx, false, constAccessor, 0)
+	//	c.Assert(err, IsNil)
+
+	// happy path add
+	msg := NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
+	_, err := addHandler.Run(ctx, msg)
+	c.Assert(err, IsNil)
+
+	// withdraw should be ok
+	tx.ID = GetRandomTxHash()
+	msgWithdraw := NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)/2), common.BTCAsset, common.BaseAsset(), signer)
+	err = withdrawHandler.validate(ctx, *msgWithdraw)
+	c.Assert(err, IsNil)
+
+	mgr.Keeper().SetMimir(ctx, "SaverWithdrawalDisabled", 1)
+
+	// withdraw the rest, but withdrawals are disabled
+	tx.ID = GetRandomTxHash()
+	msgWithdraw = NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), asset, common.BaseAsset(), signer)
+	_, err = withdrawHandler.Run(ctx, msgWithdraw)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "saver withdrawals are disabled"), Equals, true)
+
+	// normal add liquidity works fine
+	asset = common.BTCAsset
+	msg = NewMsgAddLiquidity(tx, asset, cosmos.ZeroUint(), cosmos.NewUint(1000*common.One), common.NoAddress, addr, common.NoAddress, cosmos.ZeroUint(), signer, 1)
+	err = addHandler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+	// normal withdraw liquidity works fine even when SaverWithdrawalDisabled is set
+	asset = common.BTCAsset
+	tx.Coins = common.Coins{common.NewCoin(asset, cosmos.NewUint(1000*common.One))}
+	msgWithdraw = NewMsgWithdrawLiquidity(tx, addr, cosmos.NewUint(uint64(MaxWithdrawBasisPoints)), common.BTCAsset, common.BaseAsset(), signer)
+	err = withdrawHandler.validate(ctx, *msgWithdraw)
+	c.Assert(err, IsNil)
 }

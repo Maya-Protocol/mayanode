@@ -209,7 +209,6 @@ func processOneTxInV63(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, 
 	}
 	// MsgAddLiquidity, MsgSwap, MsgSetAztecAddress & MsgManageMAYAName has a new version of validateBasic
 	version := keeper.GetVersion()
-	_ = version
 	switch m := newMsg.(type) {
 	case *MsgAddLiquidity:
 		switch {

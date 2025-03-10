@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/armon/go-metrics"
@@ -48,6 +49,8 @@ func (h WithdrawLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return h.validateV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.validateV105(ctx, msg)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -57,9 +60,19 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	}
 }
 
-func (h WithdrawLiquidityHandler) validateV105(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
+func (h WithdrawLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return errWithdrawFailValidation
+	}
+
+	// check if it is a withdrawal from Savers & if saver withdrawals are enabled
+	saverWithdrawalDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverWithdrawalDisabled.String())
+	if saverWithdrawalDisabled < 0 || err != nil {
+		saverWithdrawalDisabled = 0
+	}
+	if saverWithdrawalDisabled != 0 && msg.Asset.IsSyntheticAsset() {
+		ctx.Logger().Info("Saver withdrawals are disabled", "msg", msg)
+		return errors.New("saver withdrawals are disabled")
 	}
 
 	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
