@@ -101,6 +101,55 @@ func refundTransactions(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefun
 	}
 }
 
+// nolint
+type adhocRefundTxV118 struct {
+	inboundHash common.TxID
+	toAddr      common.Address
+	amount      cosmos.Uint
+	asset       common.Asset
+}
+
+// refundTransactionsV118 is design to use store migration to refund adhoc transactions
+// nolint
+func refundTransactionsV118(ctx cosmos.Context, mgr *Mgrs, pubKey string, adhocRefundTxes ...adhocRefundTxV118) {
+	asgardPubKey, err := common.NewPubKey(pubKey)
+	if err != nil {
+		ctx.Logger().Error("fail to parse pub key", "error", err, "pubkey", pubKey)
+		return
+	}
+	for _, item := range adhocRefundTxes {
+		coin := common.NewCoin(item.asset, item.amount)
+		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, coin.Asset.GetChain())
+		if err != nil {
+			ctx.Logger().Error("fail to get max gas", "error", err)
+			continue
+		}
+		toi := TxOutItem{
+			Chain:       coin.Asset.GetChain(),
+			InHash:      item.inboundHash,
+			ToAddress:   item.toAddr,
+			Coin:        coin,
+			Memo:        NewOutboundMemo(item.inboundHash).String(),
+			MaxGas:      common.Gas{maxGas},
+			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, coin.Asset.GetChain()).Uint64()),
+			VaultPubKey: asgardPubKey,
+		}
+
+		voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, toi.InHash)
+		if err != nil {
+			ctx.Logger().Error("fail to get observe tx in voter", "error", err)
+			continue
+		}
+		voter.OutboundHeight = ctx.BlockHeight()
+		voter.Actions = append(voter.Actions, toi)
+		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
+			ctx.Logger().Error("fail to send manual refund", "address", item.toAddr, "error", err)
+		}
+	}
+}
+
 // When an ObservedTxInVoter has dangling Actions items swallowed by the vaults, requeue them.
 func requeueDanglingActions(ctx cosmos.Context, mgr *Mgrs, txIDs []common.TxID) {
 	// Select the least secure ActiveVault Asgard for all outbounds.

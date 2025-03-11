@@ -3457,14 +3457,210 @@ func migrateStoreV118(ctx cosmos.Context, mgr *Mgrs) {
 			ctx.Logger().Error("fail to migrate store to v118", "error", err)
 		}
 	}()
-	fundCacaoPoolV118(ctx, mgr)
-}
 
-func fundCacaoPoolV118(ctx cosmos.Context, mgr *Mgrs) {
+	manualRefunds := []RefundTxCACAO{
+		// 68BE10668462DD55357C6E07B76E1989150CDF96DA9189ECE0136A208B343EE7
+		{sendAddress: "maya1tz5fcf4wy8a2dpd47p5mq92aq2j3h48n6xu7av", amount: cosmos.NewUint(300_0000000000)},
+		// ticket 3374 | F5C78780E201485CC668EDD60E639E2B41ADD5276DDAEF00D96D42D41052E99A
+		{sendAddress: "maya1tz5fcf4wy8a2dpd47p5mq92aq2j3h48n6xu7av", amount: cosmos.NewUint(1710_0000000000)},
+		// ticket 2268 | 3F231BC06E0DF29C1BCE6C9F594F55F8C6A21E7D211D4F786E5D3A6B4A091BDB
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(7920_8200000000)},
+		// ticket 2278 | D1093D487E8D3D705DA9A7884A00829918DFA467749D40E0FED43CF642846711
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(13217_4300000000)},
+		// ticket 2296 | 74A78008689FCB3CF901F8EB14636C735D3ACAFEB525F345962F2238CFE018D7
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(560_4000000000)},
+		// ticket 2322 | EA45E9B0B52FED567FDAF5B6701EE9C8F93727C5C1E61123F620E912D82F7C77
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(1618_5100000000)},
+		// ticket 2325 | 2FE6A777E1D30100083A1BA3FC674CEF981157337503C236075E2D7C77E05270
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(8715_0500000000)},
+		// ticket 2327 | D212EA89ECFB26DA0D560A1902426DC77811B3414BE15BE0A3744D03C6150019
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(652_8000000000)},
+		// ticket 2330 | 773069E8F749F2B2D3D9E144B974AE8B5001C78934C17AEFCA451724FDF4C59D
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(1972_0000000000)},
+		// F577CBF8F0BA175AD7EF87E838E18FF72AF96D92BA4430DB18314E79BCC6FD03
+		{sendAddress: "maya18k4zmua8l3q9fgpwuw23v5p6pfzmlg9srqkl48", amount: cosmos.NewUint(10465_2200000000)},
+		// Immunefi Bug Bounty Payout
+		{sendAddress: "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz", amount: cosmos.NewUint(54000_0000000000)},
+	}
+	refundTxsCACAO(ctx, mgr, manualRefunds)
+
+	danglingInboundTxIDs := []common.TxID{
+		// before churn at height 9311136
+		"7470B7703CFBA1909C7FDE0133313D2DD9BF6CCF334ABF55B021FC81F3DB5710",
+
+		// from height 9311136
+		"1788DA46369CBB39192C4E8292108AC7E8E410A65C86A22E1D445A8CE77AF0B7",
+		"1A46648C8F3A35D6BACF8CEBD235B98BCECB174087C0B39DB4B33A75884CB4B1",
+		"4D92650A618DDC6EFAB70230F2E47FD7DDE83557714CD3F8F1C9247E400F4AEB",
+		"57E586A076C16BFAF5C0A316DA287A35B47129B73B6E48D1AB5B87E3C53D763A",
+
+		"B7171EED57914355E3985B7B83EDAF1DF356A9915539B1BD86DA4B520B5BE467",
+
+		"05220C3B320305774E0223D15DA52EA9D75E3C6F8F892AA47C338D86C56CA583",
+		"5D77D255F6352E2D7D7B81213609CB0E77B09986098829421AA284426CAC10A0",
+		"71B5774FA613EAD125208CBAB4D1D9279991445872177996B717F108569DA98D",
+		"0EBE87AFA1131D68AA39382CA3191D8211BD970CB6CA7C2F3A2E96085499FA8E",
+		"11546FB1113FA741B0BE0BC47AB03AD0BCCD7B61E76F73E09097716B219B097A",
+		"394224F486215D6332459A39737B617774C824BBDC6CDFD3B7678707DABA1E19",
+		"71E4424C5196D20746157C8537F98816B0F89517347C278593581AB6F470D1CF",
+		"B3E508B19524E16D7464E03F660CFA212F89D273E332B987D7FF3C33CA878527",
+		"B8080E2AE5EAF02151F05D6CD578F01E90EA56F93599849E7C708F35287E8E48",
+		"EF161A4195A1861D98A8E41BCE84D257A7A4867E4AD9756D56170D065B6C19B0",
+
+		// ticket 2323
+		"6DC7DC2AAB3CAFE12692AE8225942593CDDF61660BF40FB23946D9C2012BF285",
+		"84B94E5972C168FAAF4C510438CA59477421B6D9C1ED2CE028549A0875223D35",
+
+		// ticket 2377
+		"26EFB08BE430A313ADDF9CF7CDEF0B72F4C64E122031F8165C50E3706AB8102D",
+		"AAFB49BB42742D12D19BAD7BA3212E04CB4FAF9DF3FFF22D6F29DB6435C7D3B5",
+		"915096240F078E003649AE384C3AB843C9E449516D4B79476CB27BEDDC1A4E24",
+		"71C81A58D93B5C92B2FDFB5DA31D97F178F3D10BB74AAC4BD763A75FB11C09F9",
+		"4C7ADBDC81EEB4C4610024FC55D2E8D835E53BA5D65A45B0AB8079866DCFFE54",
+		"2AF854EF3EFFA7641F29EDBA4CD082C5E0D20185737D369C44DEB8C6E67584B8",
+		"3C5A3511FD20A70EDA5FAB2C4AEE9E52C8463C34BF11274FF3C341F74AB60A5B",
+		"2AD75D942DADE4B9D8E707A6CAB22247031C1BD115AAA9FA664993F93E8CAC5F",
+		"541C3B7D04278A7336F88C8C75D0F60EB736B087F8D42F751A10B2293F2E5C2C",
+		"394189EBB40657881D0DA20229C2042D835E7C4E5AA8BD283706B4F35327C000",
+		"7D1E3B1FF2530CBA25DE99AFB3E874D082444E176D1A59CDF6E088E88E5095C8",
+		"F74CF8590E80D8E947F729BB7369BFB0DEE28270B1D8DC59E6FB8B569C46D7FA",
+		"87C4106AAFE1177D9D771BDF9170D4CFB0A1820D25D71A845E5D22AD71988AFE",
+		"A45E3C3F97B2B53A3F3B53A325BC608827E6688ED3739A2C12AC8DE2D4CDD534",
+		"A78FE99BC929DD1C586D1314A0137874416A192BFF1FFA8A8D7BA6C3316D0A31",
+		"B12B045BE8DE5D3A2EA51F0C612E3C4A15B5F7D7796DF5CC47F2D2027DF1523F",
+		"4C5CD591A48EB12C750B137C769F346DF62B3FC006093DD43628646619B6B6A7",
+
+		// ticket 2384
+		"389B22E31A6EAC4A53400D3536ADCD3A9D75C1AA08F3F198440961239C4272D8",
+		"5CF645B49002A04BA48F429A441BFCEA90C25B7FEB6AF685F967427A85EFC906",
+
+		// dropped queue
+		"41D68FE63C0C77A7DBFE622FC58FC2EAE28B53155A517CB85DA8DB7A3458A2BC",
+	}
+	requeueDanglingActions(ctx, mgr, danglingInboundTxIDs)
+
+	// Unbond bond providers from node account
+	unbondAddresses := []unbondBondProvider{
+		// ticket 2331
+		{bondProviderAddress: "maya192ynka6qjuprdfe040ynnlrzf26nyg38vckr2s", nodeAccountAddress: "maya1rzr9m407svj4jmc6rsxzsg75cx7gm3lsyyttyj"},
+	}
+	unbondBondProviders(ctx, mgr, unbondAddresses)
+
 	var err error
 	threeMillionCacao := uint64(3_000_000_0000000000)
 	coinsToCacaoPool := common.NewCoin(common.BaseNative, cosmos.NewUint(threeMillionCacao))
 	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
 		ctx.Logger().Error("fail to move coins from Reserve to CACAOPool", "error", err)
 	}
+
+	notProcessedTxs := []adhocRefundTxV118{
+		// ticket 2323
+		// The attached url is the block where the streaming swap finished successfully and an outbound should've been emitted
+		// https://mayanode.mayachain.info/mayachain/block\?height=9192251
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2265726193),
+			inboundHash: "4EBBF14B944B67632D226B4DD78CA6BEF0EE940120593AE2567FDC2DFFCC316B",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9192928
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2247963380),
+			inboundHash: "3159C0B7237408338D43C17035DE89D7B51417BA5C32CC6C1E72047E9BA815B8",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9209512
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2287040807),
+			inboundHash: "E139A83442EDF690AC85034015F71B92D32ACCBF94EE25C99595D5A996CCEBBB",
+		},
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(1159125984),
+			inboundHash: "138837EC26E9A34902D63DB16BE81A07BB72C7B9889F1E871E67726D5696F802",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9315285
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(1154682283),
+			inboundHash: "C4A82E6A2FF2500D05A307C4A59DA782DC89F560B2CE5343181A6707011CAD51",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346087
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2656250623),
+			inboundHash: "E2D164EE84E41700C7C6894B66169AF5A3C66D242A440A805B015770C820F4EE",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346089
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2652335794),
+			inboundHash: "48AB8B7DD5DD33BE6F57B51FED3A293CC18F7093B69D0CB0077B8D9449F76DCD",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346095
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2629327963),
+			inboundHash: "4EAA9C45E48D26A3A55E2E8D8286D2F2670FEC32BFCEAA6D23D4F7D07F0F8ECC",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346120
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2603202316),
+			inboundHash: "734B45D4757BA95C5DFEEFA1084D6AEE014698B55ADF33FEB57360BFF12CB899",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346125
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2578647935),
+			inboundHash: "FC64BEA7D52D3F645B1984CA2E5DCEFA066B4A836813620C11475EE34514FC7C",
+		},
+		// ticket 2278
+		// https://mayanode.mayachain.info/mayachain/block\?height=9346036
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2730828052),
+			inboundHash: "7AC14816A35D0EEFD9670D940218D727D2CDCAE80C0434A8EA220ADDE37F7E48",
+		},
+		// https://mayanode.mayachain.info/mayachain/block\?height=9342843
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(2699474450),
+			inboundHash: "A5A91E37A41D4B423FAB01C7737580FBC77A3189B1F17992CB4D70BB22E9F56C",
+		},
+		// ticket 2349
+		// https://mayanode.mayachain.info/mayachain/block\?height=9319463
+		{
+			toAddr:      "Xgi4EkCqj6v7uf4Dp5GhXXd678HGmGiQuS",
+			asset:       common.DASHAsset,
+			amount:      cosmos.NewUint(802318801),
+			inboundHash: "CEAADBC39F2CC1C9E630049051E5D8E54574246B66DB47E428EBAEE903150BD6",
+		},
+	}
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	refundTransactionsV118(ctx, mgr, vaultPubKey.String(), notProcessedTxs...)
 }
