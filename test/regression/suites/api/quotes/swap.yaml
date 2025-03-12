@@ -866,6 +866,32 @@ params:
 asserts:
   - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
 ---
+# new affiliate parameter format
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: ETH.ETH
+  amount: 100000000000
+  affiliate: xx/yy/zz
+  affiliate_bps: 10/20/30
+  destination: {{ addr_eth_fox }}
+asserts:
+  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
+---
+# combined affiliate parameter format
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: ETH.ETH
+  amount: 100000000000
+  affiliate: xx/yy,zz
+  affiliate_bps: 10/20,30
+  destination: {{ addr_eth_fox }}
+asserts:
+  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
+---
 ########################################################################################
 # Inbound below dust threshold should error
 ########################################################################################

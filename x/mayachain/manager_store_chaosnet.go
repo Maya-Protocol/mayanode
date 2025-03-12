@@ -3546,11 +3546,18 @@ func migrateStoreV118(ctx cosmos.Context, mgr *Mgrs) {
 	}
 	unbondBondProviders(ctx, mgr, unbondAddresses)
 
-	var err error
-	threeMillionCacao := uint64(3_000_000_0000000000)
-	coinsToCacaoPool := common.NewCoin(common.BaseNative, cosmos.NewUint(threeMillionCacao))
-	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
+	threeMillionCacao := cosmos.NewUint(uint64(3_000_000_0000000000))
+	coinsToCacaoPool := common.NewCoin(common.BaseNative, threeMillionCacao)
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
 		ctx.Logger().Error("fail to move coins from Reserve to CACAOPool", "error", err)
+	} else {
+		cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+		if err != nil {
+			ctx.Logger().Error("fail to get cacao pool: %s", err)
+		} else {
+			cacaoPool.ReserveUnits = threeMillionCacao
+			mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
+		}
 	}
 
 	notProcessedTxs := []adhocRefundTxV118{

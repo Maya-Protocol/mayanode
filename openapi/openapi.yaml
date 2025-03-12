@@ -889,17 +889,16 @@ paths:
           example: 100
       - name: affiliate_bps
         in: query
-        description: the affiliate fee in basis points
-        schema:
-          type: integer
-          format: int64
-          example: 100
-      - name: affiliate
-        in: query
-        description: the affiliate (address or mayaname)
+        description: the affiliate fee in basis points; use "/" to separate multiple values
         schema:
           type: string
-          example: "t"
+          example: 100/50
+      - name: affiliate
+        in: query
+        description: the affiliate (address or mayaname); use "/" to separate multiple values
+        schema:
+          type: string
+          example: "t/dx"
     get:
       description: Provide a quote estimate for the provided swap.
       operationId: quoteswap

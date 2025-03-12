@@ -182,8 +182,8 @@ func main() {
     streamingQuantity := int64(10) // int64 | the quantity of swaps within a streaming swap (optional)
     toleranceBps := int64(100) // int64 | the maximum basis points from the current feeless swap price to set the limit in the generated memo (optional)
     liquidityToleranceBps := int64(100) // int64 | the maximum basis points of tolerance for pool price movements to set the limit in the generated memo (optional)
-    affiliateBps := int64(100) // int64 | the affiliate fee in basis points (optional)
-    affiliate := "t" // string | the affiliate (address or mayaname) (optional)
+    affiliateBps := "100/50" // string | the affiliate fee in basis points; use \"/\" to separate multiple values (optional)
+    affiliate := "t/dx" // string | the affiliate (address or mayaname); use \"/\" to separate multiple values (optional)
 
     configuration := openapiclient.NewConfiguration()
     apiClient := openapiclient.NewAPIClient(configuration)
@@ -217,8 +217,8 @@ Name | Type | Description  | Notes
  **streamingQuantity** | **int64** | the quantity of swaps within a streaming swap | 
  **toleranceBps** | **int64** | the maximum basis points from the current feeless swap price to set the limit in the generated memo | 
  **liquidityToleranceBps** | **int64** | the maximum basis points of tolerance for pool price movements to set the limit in the generated memo | 
- **affiliateBps** | **int64** | the affiliate fee in basis points | 
- **affiliate** | **string** | the affiliate (address or mayaname) | 
+ **affiliateBps** | **string** | the affiliate fee in basis points; use \&quot;/\&quot; to separate multiple values | 
+ **affiliate** | **string** | the affiliate (address or mayaname); use \&quot;/\&quot; to separate multiple values | 
 
 ### Return type
 

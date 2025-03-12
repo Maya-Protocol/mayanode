@@ -281,13 +281,15 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 		mn.SetAffiliateBps(msg.AffiliateBps)
 	}
 
+	h.mgr.Keeper().SetMAYAName(ctx, mn)
+
 	// set the subaffiliates & subaffiliates' fees
 	if len(msg.SubaffiliateName) != 0 {
-		err = h.manageSubAffiliates(ctx, msg, mn, registrationFeePaid, fundPaid)
-		return &cosmos.Result{}, err
+		if err = h.manageSubAffiliates(ctx, msg, mn, registrationFeePaid, fundPaid); err != nil {
+			return &cosmos.Result{}, err
+		}
 	}
 
-	h.mgr.Keeper().SetMAYAName(ctx, mn)
 	evt := NewEventMAYAName(mn.Name, msg.Chain, msg.Address, registrationFeePaid, fundPaid, mn.ExpireBlockHeight, mn.Owner, msg.AffiliateBps.BigInt().Int64(), msg.SubaffiliateName, msg.SubaffiliateBps)
 	if err = h.mgr.EventMgr().EmitEvent(ctx, evt); nil != err {
 		ctx.Logger().Error("fail to emit MAYAName event", "error", err)

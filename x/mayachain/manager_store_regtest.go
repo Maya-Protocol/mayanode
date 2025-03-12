@@ -406,15 +406,22 @@ func migrateStoreV118(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func fundCacaoPoolV118(ctx cosmos.Context, mgr *Mgrs) {
-	var err error
-	if err = consolidateStagenetFundsV118(ctx, mgr); err != nil {
+	if err := consolidateStagenetFundsV118(ctx, mgr); err != nil {
 		ctx.Logger().Error("fail to consolidate stagenet funds", "error", err)
 	}
 
-	threeMillionCacao := uint64(3_000_000_0000000000)
-	coinsToCacaoPool := common.NewCoin(common.BaseNative, cosmos.NewUint(threeMillionCacao))
-	if err = mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
+	threeMillionCacao := cosmos.NewUint(uint64(3_000_000_0000000000))
+	coinsToCacaoPool := common.NewCoin(common.BaseNative, threeMillionCacao)
+	if err := mgr.Keeper().SendFromModuleToModule(ctx, ReserveName, CACAOPoolName, common.NewCoins(coinsToCacaoPool)); err != nil {
 		ctx.Logger().Error("fail to move coins from Reserve to CACAOPool", "error", err)
+	} else {
+		cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+		if err != nil {
+			ctx.Logger().Error("fail to get cacao pool: %s", err)
+		} else {
+			cacaoPool.ReserveUnits = threeMillionCacao
+			mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
+		}
 	}
 }
 
@@ -475,6 +482,9 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 		if leftoverAmount.LT(excess) {
 			ctx.Logger().Error("Unable to burn desired excess, module accounts have more than accounts", "excess", excess, "leftover", leftoverAmount)
 			excess = leftoverAmount
+			leftoverAmount = cosmos.ZeroUint()
+		} else {
+			leftoverAmount = leftoverAmount.Sub(excess)
 		}
 
 		ctx.Logger().Info("Sending cacao excess amount to mayachain module for burning", "from", leftover, "amount", excess)
@@ -483,6 +493,20 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 		}
 		if err = mgr.Keeper().BurnFromModule(ctx, ModuleName, common.NewCoin(common.BaseNative, excess)); err != nil {
 			return fmt.Errorf("fail to burn excess coins: %w", err)
+		}
+	}
+	// send 3M cacao to Reserve if there is less than 3M
+	ctx.Logger().Info("Leftover", "amount", leftoverAmount)
+	amountToReserve := cosmos.NewUint(uint64(3_000_000_0000000000))
+	reserveBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
+	if reserveBalance.LTE(amountToReserve) {
+		ctx.Logger().Info("Reserve balance is less than 3M cacao", "Reserve", reserveBalance)
+		if leftoverAmount.LT(amountToReserve) {
+			amountToReserve = leftoverAmount
+		}
+		ctx.Logger().Info("Sending cacao from Leftover to Reserve for CacaoPool funding", "amounnt", amountToReserve)
+		if err = mgr.Keeper().SendFromAccountToModule(ctx, leftover, ReserveName, common.NewCoins(common.NewCoin(common.BaseNative, amountToReserve))); err != nil {
+			return fmt.Errorf("fail to send from 3M cacao to reserve module: %w", err)
 		}
 	}
 	return nil

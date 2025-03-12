@@ -10,6 +10,15 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
+func isModuleAccAddressV112(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName))
+}
+
 func isModuleAccAddressV110(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||

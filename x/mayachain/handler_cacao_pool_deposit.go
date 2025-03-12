@@ -100,11 +100,7 @@ func (h CacaoPoolDepositHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPool
 		return fmt.Errorf("unable to SendFromModuleToModule: %s", err)
 	}
 
-	accAddr, err := cosmos.AccAddressFromBech32(msg.Signer.String())
-	if err != nil {
-		return fmt.Errorf("unable to decode AccAddressFromBech32: %s", err)
-	}
-	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, accAddr)
+	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, msg.Signer)
 	if err != nil {
 		return fmt.Errorf("unable to GetCACAOProvider: %s", err)
 	}

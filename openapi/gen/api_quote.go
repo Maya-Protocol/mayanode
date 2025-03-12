@@ -302,7 +302,7 @@ type ApiQuoteswapRequest struct {
 	streamingQuantity *int64
 	toleranceBps *int64
 	liquidityToleranceBps *int64
-	affiliateBps *int64
+	affiliateBps *string
 	affiliate *string
 }
 
@@ -360,13 +360,13 @@ func (r ApiQuoteswapRequest) LiquidityToleranceBps(liquidityToleranceBps int64) 
 	return r
 }
 
-// the affiliate fee in basis points
-func (r ApiQuoteswapRequest) AffiliateBps(affiliateBps int64) ApiQuoteswapRequest {
+// the affiliate fee in basis points; use \&quot;/\&quot; to separate multiple values
+func (r ApiQuoteswapRequest) AffiliateBps(affiliateBps string) ApiQuoteswapRequest {
 	r.affiliateBps = &affiliateBps
 	return r
 }
 
-// the affiliate (address or mayaname)
+// the affiliate (address or mayaname); use \&quot;/\&quot; to separate multiple values
 func (r ApiQuoteswapRequest) Affiliate(affiliate string) ApiQuoteswapRequest {
 	r.affiliate = &affiliate
 	return r

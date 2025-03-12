@@ -147,25 +147,36 @@ func quoteParseAddressWithBps(ctx cosmos.Context, mgr *Mgrs, addrString string, 
 }
 
 // parseMultipleAffiliateParams - attempts to parse one or more affiliates + affiliate bps
-func parseMultipleAffiliateParams(ctx cosmos.Context, mgr *Mgrs, affParams []string, affFeeBpsStr []string) (affiliateBps []sdk.Uint, affiliateForMemo []sdk.Uint, totalBps cosmos.Uint, err error) {
+func parseMultipleAffiliateParams(ctx cosmos.Context, mgr *Mgrs, affParamsIn []string, affFeeBpsStrIn []string) (affParams []string, affiliateBps []sdk.Uint, affiliateForMemo []sdk.Uint, totalBps cosmos.Uint, err error) {
 	totalBps = cosmos.ZeroUint()
 
+	// split every affiliate name param by '/'
+	for i := 0; i < len(affParamsIn); i++ {
+		affParamsStrs := strings.Split(affParamsIn[i], "/")
+		affParams = append(affParams, affParamsStrs...)
+	}
+
 	// affiliate bpss as provided, empty bps set to EmptyBps, needed for constructing the correct memo
-	affiliateForMemo = make([]sdk.Uint, len(affFeeBpsStr))
-	for i := 0; i < len(affFeeBpsStr); i++ {
-		if affFeeBpsStr[i] == "" {
-			affiliateForMemo[i] = types.EmptyBps
-		} else {
-			affiliateForMemo[i], err = cosmos.ParseUint(affFeeBpsStr[i])
-			if err != nil {
-				return affiliateBps, affiliateForMemo, totalBps, fmt.Errorf("fail to parse Uint %s, error: %w", affFeeBpsStr[i], err)
+	for i := 0; i < len(affFeeBpsStrIn); i++ {
+		// split every affiliate bps param by '/'
+		affFeeBpsStrs := strings.Split(affFeeBpsStrIn[i], "/")
+		for _, affFeeBps1 := range affFeeBpsStrs {
+			if affFeeBps1 == "" {
+				affiliateForMemo = append(affiliateForMemo, types.EmptyBps)
+			} else {
+				var val cosmos.Uint
+				val, err = cosmos.ParseUint(affFeeBps1)
+				if err != nil {
+					return affParams, affiliateBps, affiliateForMemo, totalBps, fmt.Errorf("fail to parse Uint %s, error: %w", affFeeBps1, err)
+				}
+				affiliateForMemo = append(affiliateForMemo, val)
 			}
 		}
 	}
 	maxAffiliateFeeBasisPoints := uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
 	affiliateBps, totalBps, err = mem.GetMultipleAffiliatesAndBps(ctx, mgr.Keeper(), false, cosmos.NewUint(maxAffiliateFeeBasisPoints), affParams, affiliateForMemo)
 
-	return
+	return affParams, affiliateBps, affiliateForMemo, totalBps, err
 }
 
 func quoteHandleAffiliate(ctx cosmos.Context, mgr *Mgrs, params url.Values, amount sdk.Uint) (affiliate common.Address, memo string, bps, newAmount, affiliateAmt sdk.Uint, explicitBps bool, err error) {
@@ -694,8 +705,7 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	// parse affiliate params
-	affiliates := params[affiliateParam]
-	affiliateBps, affiliateForMemo, totalBps, err := parseMultipleAffiliateParams(ctx, mgr, affiliates, params[affiliateBpsParam])
+	affiliates, affiliateBps, affiliateForMemo, totalBps, err := parseMultipleAffiliateParams(ctx, mgr, params[affiliateParam], params[affiliateBpsParam])
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad affiliate params: %w", err))
 	}

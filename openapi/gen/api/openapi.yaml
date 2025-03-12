@@ -1418,23 +1418,24 @@ paths:
           format: int64
           type: integer
         style: form
-      - description: the affiliate fee in basis points
+      - description: the affiliate fee in basis points; use "/" to separate multiple
+          values
         explode: true
         in: query
         name: affiliate_bps
         required: false
         schema:
-          example: 100
-          format: int64
-          type: integer
+          example: 100/50
+          type: string
         style: form
-      - description: the affiliate (address or mayaname)
+      - description: the affiliate (address or mayaname); use "/" to separate multiple
+          values
         explode: true
         in: query
         name: affiliate
         required: false
         schema:
-          example: t
+          example: t/dx
           type: string
         style: form
       responses:

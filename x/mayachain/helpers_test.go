@@ -1585,3 +1585,27 @@ func (s *HelperSuite) TestAffiliateShareCalculating2(c *C) {
 	c.Assert(shares[3].mayaname.Name, Equals, "cat")
 	c.Assert(shares[3].amount.Uint64(), Equals, expected) // 15000000
 }
+
+func (s *HelperSuite) TestIsModuleAccAddress(c *C) {
+	_, k := setupKeeperForTest(c)
+
+	nonModuleAdd, err := GetRandomBaseAddress().AccAddress()
+	c.Assert(err, IsNil)
+	c.Assert(IsModuleAccAddress(k, nonModuleAdd), Equals, false)
+
+	modules := []string{
+		ModuleName,
+		DefaultCodespace,
+		ReserveName,
+		AsgardName,
+		BondName,
+		AffiliateCollectorName,
+		MayaFund,
+		CACAOPoolName,
+	}
+
+	for _, module := range modules {
+		moduleAccAdd := k.GetModuleAccAddress(module)
+		c.Assert(IsModuleAccAddress(k, moduleAccAdd), Equals, true)
+	}
+}

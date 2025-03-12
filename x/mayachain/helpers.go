@@ -1559,6 +1559,8 @@ func getSlipFeeAddedBasisPoints(ctx cosmos.Context, mgr Manager) uint64 {
 func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	version := keeper.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.118.0")):
+		return isModuleAccAddressV118(keeper, accAddr)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return isModuleAccAddressV112(keeper, accAddr)
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -1568,12 +1570,13 @@ func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	}
 }
 
-func isModuleAccAddressV112(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+func isModuleAccAddressV118(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(CACAOPoolName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName))
 }
 

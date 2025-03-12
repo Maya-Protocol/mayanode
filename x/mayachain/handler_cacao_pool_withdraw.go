@@ -90,11 +90,7 @@ func (h CacaoPoolWithdrawHandler) handle(ctx cosmos.Context, msg MsgCacaoPoolWit
 }
 
 func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
-	accAddr, err := cosmos.AccAddressFromBech32(msg.Signer.String())
-	if err != nil {
-		return fmt.Errorf("unable to AccAddressFromBech32: %s", err)
-	}
-	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, accAddr)
+	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, msg.Signer)
 	if err != nil {
 		return fmt.Errorf("unable to GetCACAOProvider: %s", err)
 	}
