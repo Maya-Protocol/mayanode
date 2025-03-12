@@ -80,7 +80,7 @@ func (h AddLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgAddLiquidit
 	}
 
 	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn
-		if err := msg.ValidateBasicV112(); err != nil {
+		if err = msg.ValidateBasicV112(); err != nil {
 			ctx.Logger().Error(err.Error())
 			return errAddLiquidityFailValidation
 		}
