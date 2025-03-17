@@ -141,6 +141,7 @@ const (
 	AffiliateFeeTickGranularity
 	CACAOPoolEnabled
 	CACAOPoolDepositMaturityBlocks
+	ChurnMigrateRounds
 )
 
 var nameToString = map[ConstantName]string{
@@ -275,6 +276,7 @@ var nameToString = map[ConstantName]string{
 	AffiliateFeeTickGranularity:         "AffiliateFeeTickGranularity",
 	CACAOPoolEnabled:                    "CACAOPoolEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
+	ChurnMigrateRounds:                  "ChurnMigrateRounds",
 }
 
 // String implement fmt.stringer

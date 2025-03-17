@@ -116,6 +116,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			AffiliateFeeTickGranularity:         100,                 // defines the granularity for affiliate fee calculations in basis points fraction; 100 means 1/100th of a basis point (bps) used for higher precision in fee calculations
 			CACAOPoolEnabled:                    0,                   // enable/disable CACAO Pool
 			CACAOPoolDepositMaturityBlocks:      14400,               // blocks from last deposit to allow withdraw - one day
+			ChurnMigrateRounds:                  5,                   // Number of rounds to migrate vaults during churn
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,
