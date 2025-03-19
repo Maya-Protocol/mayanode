@@ -160,7 +160,7 @@ if [ "$VALIDATOR" = "true" ]; then
 fi
 
 # calculate MAYA chain sync progress
-MAYA_SYNC_HEIGHT=$(curl -sL --fail -m 10 "$CHAIN_RPC/status" | jq -r ".result.sync_info.latest_block_height")
+MAYA_SYNC_HEIGHT=$(curl -sL --fail -m 10 mayanode:"$MAYANODE_PORT/status" | jq -r ".result.sync_info.latest_block_height")
 if [ "$PEER" != "" ]; then
   MAYA_HEIGHT=$(curl -sL --fail -m 10 "$PEER:$MAYANODE_PORT/status" | jq -r ".result.sync_info.latest_block_height")
 elif [ "$SEEDS" != "" ]; then
@@ -177,10 +177,10 @@ fi
 MAYA_PROGRESS=$(printf "%.3f%%" "$(jq -n "$MAYA_SYNC_HEIGHT"/"$MAYA_HEIGHT"*100 2>/dev/null)" 2>/dev/null) || MAYA_PROGRESS=Error
 
 cat <<EOF
-   __  ________  _____   _  __        __   
-  /  |/  /   \ \/ /   | / |/ /__  ___/ /__ 
+   __  ________  _____   _  __        __
+  /  |/  /   \ \/ /   | / |/ /__  ___/ /__
  / /|_/ / /| |\  / /| |/    / __\/ __ / -_)
-/_/  /_/_/ |_|/_/_/ |_/_/|_/\___/\_,_/\__/ 
+/_/  /_/_/ |_|/_/_/ |_/_/|_/\___/\_,_/\__/
 EOF
 echo
 
