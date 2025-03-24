@@ -2,6 +2,7 @@ package radix
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -210,8 +211,18 @@ func (s *BlockScannerTestSuite) TestProcessBlock(c *C) {
 
 func tokensByAddress() map[string]tokenlist.RadixToken {
 	ret := make(map[string]tokenlist.RadixToken)
+	symbols := make(map[string]bool)
 	for _, token := range tokenlist.GetRadixTokenList(common.LatestVersion) {
-		ret[strings.ToUpper(token.Address)] = token
+		upperAddr := strings.ToUpper(token.Address)
+		symbol := strings.ToUpper(token.Symbol)
+		if _, exists := ret[upperAddr]; exists {
+			panic(fmt.Sprintf("Duplicate token address detected: %s", upperAddr))
+		}
+		if _, exists := symbols[symbol]; exists {
+			panic(fmt.Sprintf("Duplicate token symbol detected: %s", symbol))
+		}
+		ret[upperAddr] = token
+		symbols[symbol] = true
 	}
 	return ret
 }
