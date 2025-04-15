@@ -12,6 +12,7 @@ var (
 	arbTokenListV110 EVMTokenList
 	arbTokenListV111 EVMTokenList
 	arbTokenListV112 EVMTokenList
+	arbTokenListV119 EVMTokenList
 )
 
 func init() {
@@ -27,10 +28,15 @@ func init() {
 	if err := json.Unmarshal(arbtokens.ARBTokenListRawV112, &arbTokenListV112); err != nil {
 		panic(err)
 	}
+	if err := json.Unmarshal(arbtokens.ARBTokenListRawV119, &arbTokenListV119); err != nil {
+		panic(err)
+	}
 }
 
 func GetARBTokenList(version semver.Version) EVMTokenList {
 	switch {
+	case version.GTE(semver.MustParse("1.119.0")):
+		return arbTokenListV119
 	case version.GTE(semver.MustParse("1.112.0")):
 		return arbTokenListV112
 	case version.GTE(semver.MustParse("1.111.0")):
