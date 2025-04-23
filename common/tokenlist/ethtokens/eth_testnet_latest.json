@@ -116,6 +116,14 @@
       "name": "Test token",
       "decimals": 18,
       "tags": []
+    },
+    {
+      "chainId": 4,
+      "address": "0x53312F85Bba24C8cb99CFFc13BF82420157230d3",
+      "symbol": "Moca",
+      "name": "Moca",
+      "decimals": 18,
+      "tags": []
     }
   ],
   "version": {

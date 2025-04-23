@@ -9014,6 +9014,14 @@
       "symbol": "LLD",
       "decimals": 18,
       "logoURI": "https://assets.coingecko.com/coins/images/33625/standard/Liberland_Dollar_Square_200px.png"
+    },
+    {
+      "address": "0x53312F85Bba24C8cb99CFFc13BF82420157230d3",
+      "chainId": 1,
+      "name": "Moca",
+      "symbol": "Moca",
+      "decimals": 18,
+      "logoURI": "https://etherscan.io/token/images/mocaapp_32.png"
     }
   ],
   "logoURI": "https://1inch.exchange/assets/images/logo.png"

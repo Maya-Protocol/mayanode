@@ -14,6 +14,7 @@ var (
 	ethTokenListV109 EVMTokenList
 	ethTokenListV110 EVMTokenList
 	ethTokenListV112 EVMTokenList
+	ethTokenListV119 EVMTokenList
 )
 
 func init() {
@@ -35,10 +36,15 @@ func init() {
 	if err := json.Unmarshal(ethtokens.ETHTokenListRawV112, &ethTokenListV112); err != nil {
 		panic(err)
 	}
+	if err := json.Unmarshal(ethtokens.ETHTokenListRawV119, &ethTokenListV119); err != nil {
+		panic(err)
+	}
 }
 
 func GetETHTokenList(version semver.Version) EVMTokenList {
 	switch {
+	case version.GTE(semver.MustParse("1.119.0")):
+		return ethTokenListV119
 	case version.GTE(semver.MustParse("1.112.0")):
 		return ethTokenListV112
 	case version.GTE(semver.MustParse("1.110.0")):
