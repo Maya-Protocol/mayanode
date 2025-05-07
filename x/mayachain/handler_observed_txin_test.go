@@ -1480,7 +1480,7 @@ func (s *MultipleAffiliatesSuite) handleDeposit(msg *MsgDeposit) error {
 	_, err := s._depositHandler.handle(s.ctx, *msg)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	} else {
 		fmt.Print(err)
@@ -1500,7 +1500,7 @@ func (s *MultipleAffiliatesSuite) processTx() error {
 	_, err := s.handler.handle(s.ctx, *msg)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	}
 	return err
@@ -1511,7 +1511,7 @@ func (s *MultipleAffiliatesSuite) fetchQueue() (swapItems, error) {
 	swaps, err := s.queue.FetchQueue(s.ctx, s.mgr)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	}
 	sort.SliceStable(swaps, func(i, j int) bool {
@@ -1524,7 +1524,7 @@ func (s *MultipleAffiliatesSuite) queueEndBlock() error {
 	err := s.queue.EndBlock(s.ctx, s.mgr)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	} else {
 		fmt.Print(err)

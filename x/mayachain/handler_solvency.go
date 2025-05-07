@@ -144,7 +144,7 @@ func (h SolvencyHandler) handleV87(ctx cosmos.Context, msg MsgSolvency) (*cosmos
 	// stop solvency checker per chain
 	// this allows the network to stop solvency checker for ETH chain for example , while other chains like BNB/BTC chains
 	// their solvency checker are still active
-	stopSolvencyCheckChain, err := h.mgr.Keeper().GetMimir(ctx, fmt.Sprintf(StopSolvencyCheckKey+voter.Chain.String()))
+	stopSolvencyCheckChain, err := h.mgr.Keeper().GetMimir(ctx, StopSolvencyCheckKey+voter.Chain.String())
 	if err != nil {
 		ctx.Logger().Error("fail to get mimir", "key", StopSolvencyCheckKey+voter.Chain.String(), "error", err)
 	}

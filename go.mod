@@ -1,6 +1,6 @@
 module gitlab.com/mayachain/mayanode
 
-go 1.22.1
+go 1.23.4
 
 require github.com/ethereum/go-ethereum v1.11.5
 

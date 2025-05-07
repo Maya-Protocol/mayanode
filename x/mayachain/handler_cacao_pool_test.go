@@ -9,6 +9,7 @@ import (
 	. "gopkg.in/check.v1"
 
 	"github.com/tendermint/tendermint/libs/log"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -302,7 +303,7 @@ func (s *CacaoPoolTestSuite) handleDeposit(msg *MsgDeposit) error {
 	_, err := s._depositHandler.handle(s.ctx, *msg)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	}
 	return err
@@ -313,7 +314,7 @@ func (s *CacaoPoolTestSuite) fetchQueue() (swapItems, error) {
 	swaps, err := s.queue.FetchQueue(s.ctx, s.mgr)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf(str)
+			err = fmt.Errorf("%s", str)
 		}
 	}
 	sort.SliceStable(swaps, func(i, j int) bool {

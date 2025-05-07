@@ -4,7 +4,7 @@
 
 #
 # Build
-FROM registry.gitlab.com/mayachain/mayanode:builder-v6@sha256:0ff9c939773306b8afc7d3b9393e1774765ceb7b7f09754bbd042834126e1679 AS build
+FROM registry.gitlab.com/mayachain/mayanode:builder-v7@sha256:5b01c816f40948929682490006bae7d03eea11d7e9c04670dd5aa0c71f47d434 AS build
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go

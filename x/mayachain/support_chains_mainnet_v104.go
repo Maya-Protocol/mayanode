@@ -1,7 +1,6 @@
 //go:build !testnet && !mocknet && !stagenet
 // +build !testnet,!mocknet,!stagenet
 
-// go:build !testnet && !mocknet && !stagenet
 package mayachain
 
 import "gitlab.com/mayachain/mayanode/common"

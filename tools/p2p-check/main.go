@@ -17,6 +17,7 @@ import (
 	peer "github.com/libp2p/go-libp2p-core/peer"
 	dht "github.com/libp2p/go-libp2p-kad-dht"
 	ma "github.com/multiformats/go-multiaddr"
+
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -250,7 +251,7 @@ func fetchPeerId(addr, peerID string) (string, error) {
 		if resp != nil {
 			msg = fmt.Sprintf("%s: %s", resp.Status, err.Error())
 		}
-		return "", fmt.Errorf(msg)
+		return "", fmt.Errorf("%s", msg)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode > 300 {
