@@ -3,7 +3,7 @@ import json
 import requests
 
 from web3 import Web3, HTTPProvider
-from web3.middleware import geth_poa_middleware
+from web3.middleware import ExtraDataToPOAMiddleware, SignAndSendRawMiddlewareBuilder
 from eth_keys import KeyAPI
 from utils.common import Coin, get_cacao_asset, get_gas_from_recipient, get_gas_price_from_tx, Asset
 from chains.aliases import aliases_arb, get_aliases, get_alias_address
@@ -46,12 +46,33 @@ class MockArbitrum:
     default_account_address = "0x3f1eae7d46d88f08fc2f8ed27fcb2ab183eb2d0e"
     vault_contract_addr = "0xda52b25ddB0e3B9CC393b0690Ac62245Ac772527"
 
+    priv_keys = {
+        "0x3f1eae7d46d88f08fc2f8ed27fcb2ab183eb2d0e": "0xb6b15c8cb491557369f3c7d2c287b053eb229daa9c22138887752191c9520659",
+        "0x1dD3B27eD3CAA2fba3345D105819f86D9D414778": "0x5f59133458bfa3cd887b1d03b41b568f0de5006ac531fafe27f4dcbbdd723178",
+        "0x0d5ef8047b37C8D26D066ff1De85bdEB8D5D2916": "0xec55d4fe85f9a3031a051239149eb0cd3531f295a932c8660fa16e6f8c99e133",
+        "0x140AD7786f9578c8ff6371c69bC3fFC776863933": "0x3d5320f3501c27cde5d09dc75cbe109f748c43473769fa8fd6ea62e4fad6eaae"
+    }
+    loaded_accounts = []
     def __init__(self, base_url):
         self.url = base_url
         self.web3 = Web3(HTTPProvider(base_url))
-        self.web3.middleware_onion.inject(geth_poa_middleware, layer=0)
-        self.accounts = self.web3.geth.personal.list_accounts()
-        self.web3.eth.defaultAccount = self.default_account_address
+        self.web3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
+        
+        self.imported_accounts = {
+            account.address: account
+            for account in [self.web3.eth.account.from_key(key) for key in self.priv_keys.values()]
+        }
+        # self.accounts is a list of addresses
+        self.accounts = [account.address for account in self.imported_accounts.values()]
+        
+        self.web3.eth.default_account = self.accounts[0]
+        
+        self.web3.middleware_onion.inject(
+            SignAndSendRawMiddlewareBuilder.build(self.imported_accounts.get(self.accounts[0])),
+            layer=0
+        )
+        self.loaded_accounts.append(self.accounts[0])
+        
         self.vault = self.get_vault()
         self.send_init_txs(100)
 
@@ -116,7 +137,7 @@ class MockArbitrum:
         """
         Get ARB balance for an address
         """
-        return self.web3.eth.getBalance(Web3.toChecksumAddress(address), "latest")
+        return self.web3.eth.get_balance(Web3.to_checksum_address(address), "latest")
     
     def get_passphrase(self, address):
         blank_passphrase_addresses = [
@@ -132,14 +153,8 @@ class MockArbitrum:
     
     def get_private_key(self, address):
         # Mock addresses and keys
-        priv_keys = {
-            "0x3f1eae7d46d88f08fc2f8ed27fcb2ab183eb2d0e": "0xb6b15c8cb491557369f3c7d2c287b053eb229daa9c22138887752191c9520659",
-            "0x1dD3B27eD3CAA2fba3345D105819f86D9D414778": "0x5f59133458bfa3cd887b1d03b41b568f0de5006ac531fafe27f4dcbbdd723178",
-            "0x0d5ef8047b37C8D26D066ff1De85bdEB8D5D2916": "0xec55d4fe85f9a3031a051239149eb0cd3531f295a932c8660fa16e6f8c99e133",
-            "0x140AD7786f9578c8ff6371c69bC3fFC776863933": "0x3d5320f3501c27cde5d09dc75cbe109f748c43473769fa8fd6ea62e4fad6eaae"
-        }
-        if address in priv_keys.keys():
-            return priv_keys[address]
+        if address in self.priv_keys.keys():
+            return self.priv_keys[address]
 
         return ""
 
@@ -179,16 +194,20 @@ class MockArbitrum:
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
-        for account in self.web3.eth.accounts:
-            if account.lower() == txn.from_address.lower():
-                self.web3.geth.personal.unlock_account(account, self.get_passphrase(account.lower()))
-                self.web3.eth.defaultAccount = account
+            for account in self.imported_accounts.keys():
+                if txn.from_address.lower() == account.lower():
+                    self.web3.eth.default_account = account
+                    if account not in self.loaded_accounts:
+                        self.web3.middleware_onion.inject(
+                            SignAndSendRawMiddlewareBuilder.build(self.imported_accounts.get(account)), layer=0
+                        )
+                        self.loaded_accounts.append(account)
 
         spent_gas = 0
-        from_address_checksum = Web3.toChecksumAddress(txn.from_address)
-        to_address_checksum = Web3.toChecksumAddress(txn.to_address)
+        from_address_checksum = Web3.to_checksum_address(txn.from_address)
+        to_address_checksum = Web3.to_checksum_address(txn.to_address)
         tx = {
-            'nonce': self.web3.eth.getTransactionCount(from_address_checksum),
+            'nonce': self.web3.eth.get_transaction_count(from_address_checksum),
             'to': to_address_checksum,
             'value': txn.coins[0].amount,
             'gas': 3500000,
@@ -196,14 +215,14 @@ class MockArbitrum:
             'gasPrice': 100000000,
             'data': txn.memo.encode('utf-8').hex()
         }
-        signed_tx = self.web3.eth.account.signTransaction(tx, self.get_private_key(txn.from_address))
-        tx_hash = self.web3.eth.sendRawTransaction(signed_tx.rawTransaction)
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
-        txn.id = receipt.transactionHash.hex()[2:].upper()
+        signed_tx = self.web3.eth.account.sign_transaction(tx, self.get_private_key(txn.from_address))
+        tx_hash = self.web3.eth.send_raw_transaction(signed_tx.raw_transaction)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
+        txn.id = receipt.get('transactionHash').hex().upper()
         txn.gas = [
             Coin(
                 "ARB.ETH",
-                (receipt.gasUsed * int(receipt.effectiveGasPrice, 0) + spent_gas) * 1,
+                (receipt.get('gasUsed') * receipt.get('effectiveGasPrice') + spent_gas) * 1,
             )
         ]
 
@@ -211,10 +230,10 @@ class MockArbitrum:
         from_address = "0x3f1eae7d46d88f08fc2f8ed27fcb2ab183eb2d0e"
         to_address = "0xA4548B48096f9f4F0aFbcBB0E6E17c927772922d"
         # Set up the transaction
-        from_address_with_checksum = Web3.toChecksumAddress(
+        from_address_with_checksum = Web3.to_checksum_address(
             from_address
         )
-        to_address_with_checksum = Web3.toChecksumAddress(
+        to_address_with_checksum = Web3.to_checksum_address(
             to_address
         )
 
@@ -223,9 +242,9 @@ class MockArbitrum:
         for i in range(number_of_txs):
             # gasPrice = 0.1 + 0.05 + (i % 12) / 100
             tx = {
-                "nonce": self.web3.eth.getTransactionCount(from_address_with_checksum),
+                "nonce": self.web3.eth.get_transaction_count(from_address_with_checksum),
                 "to": to_address_with_checksum,
-                "value": self.web3.toWei(0.1, "ether"),
+                "value": self.web3.to_wei(0.1, "ether"),
                 "gas": 2000000,
                 'gasPrice': 100000000,
                 "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
@@ -233,8 +252,8 @@ class MockArbitrum:
             }
 
             # Sign and send the tx
-            signed_tx = self.web3.eth.account.signTransaction(tx, self.get_private_key(from_address))
-            tx_hash = self.web3.eth.sendRawTransaction(signed_tx.rawTransaction)
+            signed_tx = self.web3.eth.account.sign_transaction(tx, self.get_private_key(from_address))
+            tx_hash = self.web3.eth.send_raw_transaction(signed_tx.raw_transaction)
             txs.append(tx_hash)
         logging.info(f"Total init ARB txs: {len(txs)}")
 

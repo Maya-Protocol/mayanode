@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import requests
 from eth_typing import ChecksumAddress
 from web3 import HTTPProvider, Web3
-from web3.middleware import geth_poa_middleware
+from web3.middleware import ExtraDataToPOAMiddleware, SignAndSendRawMiddlewareBuilder
 from web3.types import TxParams, Wei
 
 ########################################################################################
@@ -43,7 +43,7 @@ class EVMSetupTool:
         self.chain = chain
         self.rpc_url = base_url
         self.web3 = Web3(HTTPProvider(self.rpc_url))
-        self.web3.middleware_onion.inject(geth_poa_middleware, layer=0)
+        self.web3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
         admin_key = self.admin_key
 
         if self.chain == "ARB":
@@ -53,36 +53,28 @@ class EVMSetupTool:
         self.account = self.web3.eth.account.from_key(admin_key)
         self.addr = self.account.address
 
-        # import admin key (assume loaded if running hardhat)
-        if self.web3.net.version != "31337":
-            # check if account already exists
-            if (
-                self.addr not in self.web3.geth.personal.list_accounts()
-                and self.chain != "ARB"
-            ):
-                print("importing admin key...")
-                self.web3.geth.personal.import_raw_key(admin_key, "")
-                self.web3.geth.personal.import_raw_key(self.arb_admin_key, "")
-
-            # setup admin account
-            if self.chain != "ARB":  # geth creates a random first account so skip it
-
-                # fund simulation account
-                coinbase_addr = self.web3.geth.personal.list_accounts()[0]
-                self.fund_account(
-                    coinbase_addr, self.simulation_master, int(1000e18)
-                )  # 1k ETH
-                if self.web3.eth.get_balance(self.addr) == 0:
-                    self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
-            else:
-                balance = self.web3.eth.get_balance(self.addr)
-                print(f"{self.addr} balance: {balance}")
-
-        # unlock default account (assume unlocked if running hardhat)
-        if self.web3.net.version != "31337":
-            self.web3.eth.default_account = self.addr
-            if self.chain != "ARB":
-                self.web3.geth.personal.unlock_account(self.addr, self.password)
+        # setup admin account
+        if self.chain != "ARB":  # geth creates a random first account so skip it
+            # fund simulation account
+            coinbase_addr = self.web3.eth.accounts[0]
+            self.fund_account(
+                coinbase_addr, self.simulation_master, int(1000e18)
+            )  # 1k ETH
+            if self.web3.eth.get_balance(self.addr) == 0:
+                self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
+        else:
+            balance = self.web3.eth.get_balance(self.addr)
+            print(f"{self.addr} balance: {balance}")
+        # setup default account signing
+        self.web3.eth.default_account = self.addr
+        self.web3.middleware_onion.inject(
+            SignAndSendRawMiddlewareBuilder.build(self.account), layer=0
+        )
+        # done if this is hardhat
+        if self.web3.net.version == "31337":
+            return
+        balance = self.web3.eth.get_balance(self.addr)
+        print(f"{self.addr} balance: {balance}")
 
     def gas_asset(self):
         if self.chain == "ETH":
@@ -93,7 +85,7 @@ class EVMSetupTool:
             logging.fatal(f"unknown chain: {self.chain}")
 
     def fund_account(self, from_address, to_address, amount):
-        print(f"funding account: {to_address} {amount}")
+        print(f"funding account: {from_address} -> {to_address} {amount}")
         tx: TxParams = {
             "from": Web3.to_checksum_address(from_address),
             "to": Web3.to_checksum_address(to_address),
@@ -102,7 +94,7 @@ class EVMSetupTool:
         }
 
         # wait for the transaction to be mined
-        tx_hash = self.web3.geth.personal.send_transaction(tx, self.password)
+        tx_hash = self.web3.eth.send_transaction(tx)
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"fund account tx receipt: {receipt}")
 
@@ -119,7 +111,9 @@ class EVMSetupTool:
         print("deploying token contract...")
         tx_hash = self.token_contract().constructor().transact()
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
-        print(f"Token Contract Address: {receipt.contractAddress}")
+        print(f"Token Contract Address: {receipt.get('contractAddress')}")
+        if receipt.get("status") != 1:
+            raise Exception(f"failed: {receipt}")
 
     def deploy_router(self):
         print("deploying router contract...")
@@ -129,7 +123,9 @@ class EVMSetupTool:
         else:
             tx_hash = self.send_router_tx_arb(router)
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
-        print(f"Router Contract Address: {receipt.contractAddress}")
+        print(f"Router Contract Address: {receipt.get('contractAddress')}")
+        if receipt.get("status") != 1:
+            raise Exception(f"failed: {receipt}")
 
     def send_dex_tx_arb(self, dex):
         nonce = self.web3.eth.get_transaction_count(self.addr)
@@ -144,7 +140,7 @@ class EVMSetupTool:
         signed_txn = self.web3.eth.account.sign_transaction(
             transaction, self.arb_admin_key
         )
-        return self.web3.eth.send_raw_transaction(signed_txn.rawTransaction)
+        return self.web3.eth.send_raw_transaction(signed_txn.raw_transaction)
 
     def send_router_tx_arb(self, router):
         nonce = self.web3.eth.get_transaction_count(self.addr)
@@ -159,7 +155,7 @@ class EVMSetupTool:
         signed_txn = self.web3.eth.account.sign_transaction(
             transaction, self.arb_admin_key
         )
-        return self.web3.eth.send_raw_transaction(signed_txn.rawTransaction)
+        return self.web3.eth.send_raw_transaction(signed_txn.raw_transaction)
 
     def deploy_dex(self):
         print("deploying dex contract...")
@@ -169,7 +165,7 @@ class EVMSetupTool:
         else:
             tx_hash = self.send_dex_tx_arb(dex)
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
-        print(f"Dex Contract Address: {receipt.contractAddress}")
+        print(f"Dex Contract Address: {receipt.get('contractAddress')}")
 
     # --------------------------------- helpers ---------------------------------
 
@@ -298,26 +294,26 @@ class EVMSetupTool:
         dex, _ = self.dex_contract(address=args.dex_address)
         memo = args.memo or f"=:THOR.RUNE:{args.thor_address}"
         tx_hash = dex.functions.callDeposit(
-            Web3.toChecksumAddress(self.get_router_addr()),
-            Web3.toChecksumAddress(self.get_vault_addr()),
+            Web3.to_checksum_address(self.get_router_addr()),
+            Web3.to_checksum_address(self.get_vault_addr()),
             self.zero_address,
             0,
             memo,
         ).transact({"value": Wei(args.amount)})
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Deposit from DEX Receipt: {receipt}")
 
     def deposit_from_dex_with_logs(self, args):
         dex, _ = self.dex_contract(address=args.dex_address)
         memo = args.memo or f"=:THOR.RUNE:{args.thor_address}"
         tx_hash = dex.functions.callDepositWithLogs(
-            Web3.toChecksumAddress(self.get_router_addr()),
-            Web3.toChecksumAddress(self.get_vault_addr()),
+            Web3.to_checksum_address(self.get_router_addr()),
+            Web3.to_checksum_address(self.get_vault_addr()),
             self.zero_address,
             0,
             memo,
         ).transact({"value": Wei(args.amount)})
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Deposit from DEX Receipt: {receipt}")
 
     def deposit_token(self, args):

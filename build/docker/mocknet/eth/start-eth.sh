@@ -4,7 +4,7 @@ ETH_BLOCK_TIME="${ETH_BLOCK_TIME:=5}"
 
 geth --ws \
   --ws.addr=0.0.0.0 \
-  --ws.api=personal,eth,net,web3,debug,txpool \
+  --ws.api=eth,net,web3,debug,txpool \
   --ws.origins="*" \
   --dev \
   --dev.period "$ETH_BLOCK_TIME" \
@@ -15,7 +15,7 @@ geth --ws \
   -http \
   --http.addr 0.0.0.0 \
   --http.port 8545 \
-  --http.api "eth,net,web3,miner,personal,txpool,debug" \
+  --http.api "eth,net,web3,miner,txpool,debug" \
   --http.corsdomain "*" \
   -nodiscover \
   --http.vhosts="*" \

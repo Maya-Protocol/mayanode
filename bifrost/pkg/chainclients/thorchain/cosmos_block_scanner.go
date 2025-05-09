@@ -114,6 +114,7 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	}
 
 	httpClient := retryablehttp.NewClient()
+	httpClient.Logger = nil
 
 	return &CosmosBlockScanner{
 		cfg:              cfg,

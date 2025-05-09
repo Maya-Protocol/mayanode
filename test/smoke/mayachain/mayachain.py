@@ -18,6 +18,7 @@ from utils.common import (
 )
 
 from chains.aliases import get_alias, get_alias_address, get_aliases
+from chains.bitcoin import Bitcoin
 from chains.dash import Dash
 from chains.kuji import Kuji
 from chains.thorchain import Thorchain

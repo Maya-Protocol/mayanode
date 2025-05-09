@@ -3,7 +3,7 @@ import json
 import requests
 
 from web3 import Web3, HTTPProvider
-from web3.middleware import geth_poa_middleware
+from web3.middleware import ExtraDataToPOAMiddleware, SignAndSendRawMiddlewareBuilder
 from eth_keys import KeyAPI
 from utils.common import Coin, get_cacao_asset, get_gas_from_recipient, Asset
 from chains.aliases import aliases_eth, get_aliases, get_alias_address
@@ -39,18 +39,29 @@ class MockEthereum:
         "a96e62ed3955e65be32703f12d87b6b5cf26039ecfa948dc5107a495418e5330",
         "9294f4d108465fd293f7fe299e6923ef71a77f2cb1eb6d4394839c64ec25d5c0",
     ]
-
+    loaded_accounts = []
     def __init__(self, base_url):
         self.url = base_url
         self.web3 = Web3(HTTPProvider(base_url))
-        self.web3.middleware_onion.inject(geth_poa_middleware, layer=0)
-        for key in self.private_keys[1:]:
-            self.web3.geth.personal.import_raw_key(key, self.passphrase)
-        self.accounts = self.web3.geth.personal.list_accounts()
-        self.web3.eth.defaultAccount = self.accounts[1]
-        self.web3.geth.personal.unlock_account(
-            self.web3.eth.defaultAccount, self.passphrase
+        self.web3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
+        
+        self.imported_accounts = {
+            account.address: account
+            for account in [self.web3.eth.account.from_key(key) for key in self.private_keys]
+        }
+        # self.accounts is a list of addresses
+        self.accounts = [account.address for account in self.imported_accounts.values()]
+        
+        
+        # set self.web3.eth.default_account to the account where the address is = self.default_account_address
+        # self.default_account = self.get_address_from_pubkey(self.default_account_address)
+        self.web3.eth.default_account = self.accounts[0]
+        self.web3.middleware_onion.inject(
+            SignAndSendRawMiddlewareBuilder.build(self.imported_accounts.get(self.accounts[0])),
+            layer=0
         )
+        self.loaded_accounts.append(self.accounts[0])
+        
         self.vault = self.get_vault()
         token = self.get_token()
         symbol = token.functions.symbol().call()
@@ -123,14 +134,14 @@ class MockEthereum:
         Get ETH or token balance for an address
         """
         if symbol == "ETH":
-            return self.web3.eth.getBalance(Web3.toChecksumAddress(address), "latest")
+            return self.web3.eth.get_balance(Web3.to_checksum_address(address), "latest")
 
         if address == "VAULT" or address == aliases_eth["VAULT"]:
             address = self.vault.address
 
         return (
             self.tokens[symbol]
-            .functions.balanceOf(Web3.toChecksumAddress(address))
+            .functions.balanceOf(Web3.to_checksum_address(address))
             .call()
         )
 
@@ -170,18 +181,22 @@ class MockEthereum:
             addr = get_alias_address(chain, alias)
             txn.memo = txn.memo.replace(alias, addr)
 
-        for account in self.web3.eth.accounts:
-            if account.lower() == txn.from_address.lower():
-                self.web3.geth.personal.unlock_account(account, "")
-                self.web3.eth.defaultAccount = account
-
+        for account in self.imported_accounts.keys():
+            if txn.from_address.lower() == account.lower():
+                self.web3.eth.default_account = account
+                if account not in self.loaded_accounts:
+                    self.web3.middleware_onion.inject(
+                        SignAndSendRawMiddlewareBuilder.build(self.imported_accounts.get(account)), layer=0
+                    )
+                    self.loaded_accounts.append(account)
+            
         spent_gas = 0
         if txn.memo == self.seed:
 
             if txn.coins[0].asset.get_symbol() == Ethereum.chain:
                 tx_hash = self.vault.functions.deposit(
-                    Web3.toChecksumAddress(txn.to_address),
-                    Web3.toChecksumAddress(self.zero_address),
+                    Web3.to_checksum_address(txn.to_address),
+                    Web3.to_checksum_address(self.zero_address),
                     0,
                     txn.memo,
                 ).transact(
@@ -194,7 +209,7 @@ class MockEthereum:
                 tx_hash = (
                     self.tokens[txn.coins[0].asset.get_symbol().split("-")[0]]
                     .functions.transfer(
-                        Web3.toChecksumAddress(txn.to_address), txn.coins[0].amount
+                        Web3.to_checksum_address(txn.to_address), txn.coins[0].amount
                     )
                     .transact()
                 )
@@ -203,8 +218,8 @@ class MockEthereum:
 
             if txn.coins[0].asset.get_symbol().split("-")[0] == Ethereum.chain:
                 tx_hash = self.vault.functions.deposit(
-                    Web3.toChecksumAddress(txn.to_address),
-                    Web3.toChecksumAddress(self.zero_address),
+                    Web3.to_checksum_address(txn.to_address),
+                    Web3.to_checksum_address(self.zero_address),
                     0,
                     txn.memo,
                 ).transact({"value": txn.coins[0].amount})
@@ -214,26 +229,26 @@ class MockEthereum:
                 tx_hash = (
                     self.tokens[symbol]
                     .functions.approve(
-                        Web3.toChecksumAddress(self.vault.address), txn.coins[0].amount
+                        Web3.to_checksum_address(self.vault.address), txn.coins[0].amount
                     )
                     .transact()
                 )
+                receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
+                spent_gas = receipt.get('gasUsed') * receipt.get('effectiveGasPrice')
                 token_address = self.tokens[symbol].address
-                receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
-                spent_gas = receipt.gasUsed * int(receipt.effectiveGasPrice, 0)
                 tx_hash = self.vault.functions.deposit(
-                    Web3.toChecksumAddress(txn.to_address),
+                    Web3.to_checksum_address(txn.to_address),
                     token_address,
                     txn.coins[0].amount,
-                    memo.encode("utf-8"),
+                    memo,
                 ).transact()
 
-        receipt = self.web3.eth.waitForTransactionReceipt(tx_hash)
-        txn.id = receipt.transactionHash.hex()[2:].upper()
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
+        txn.id = receipt.get('transactionHash').hex().upper()
         txn.gas = [
             Coin(
                 "ETH.ETH",
-                (receipt.gasUsed * int(receipt.effectiveGasPrice, 0) + spent_gas) * 1,
+                (receipt.get('gasUsed') * receipt.get('effectiveGasPrice') + spent_gas),
             )
         ]
 

@@ -10,6 +10,7 @@ from tenacity import retry, stop_after_delay, wait_fixed
 from utils.segwit_addr import decode_address
 from chains.binance import Binance, MockBinance
 from chains.kuji import Kuji, MockKuji
+from chains.bitcoin import Bitcoin, MockBitcoin
 from chains.dash import Dash, MockDash
 from chains.thorchain import Thorchain, MockThorchain
 from chains.ethereum import Ethereum, MockEthereum
@@ -46,6 +47,11 @@ def main():
         "--thor",
         default="http://localhost:1318",
         help="Local thor server",
+    )
+    parser.add_argument(
+        "--bitcoin",
+        default="http://mayachain:password@localhost:18443",
+        help="Regtest bitcoin server",
     )
     parser.add_argument(
         "--dash",
@@ -86,6 +92,12 @@ def main():
         "--chain", default="", help="Chain to run smoke tests on"
     )
 
+    parser.add_argument(
+        "--bitcoin-reorg",
+        default=False,
+        type=bool,
+        help="Trigger a Bitcoin chain reorg",
+    )
 
     parser.add_argument(
         "--ethereum-reorg",
@@ -121,6 +133,7 @@ def main():
     smoker = Smoker(
         args.binance,
         args.kuji,
+        args.bitcoin,
         args.dash,
         args.thor,
         args.ethereum,
@@ -132,6 +145,7 @@ def main():
         args.generate_balances,
         args.fast_fail,
         args.no_verify,
+        args.bitcoin_reorg,
         args.ethereum_reorg,
         args.arbitrum_reorg,
         args.bootstrap_only,
@@ -150,6 +164,7 @@ class Smoker:
         self,
         bnb,
         kuji_url,
+        btc,
         dash,
         thor_url,
         eth,
@@ -161,12 +176,14 @@ class Smoker:
         gen_balances=False,
         fast_fail=False,
         no_verify=False,
+        bitcoin_reorg=False,
         ethereum_reorg=False,
         arbitrum_reorg=False,
         bootstrap_only=False,
     ):
         self.binance = Binance()
         self.kuji = Kuji()
+        self.bitcoin = Bitcoin()
         self.dash = Dash()
         self.thor = Thorchain()
         self.ethereum = Ethereum()
@@ -195,8 +212,18 @@ class Smoker:
         poolBTC.status = "Available"
         self.mayachain_state.set_pool(poolBTC)
 
+        if INIT_BTC_ASSET_BALANCE != 0:
+            acct = self.bitcoin.get_account("bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk")
+            init_btc_coin = Coin("BTC.BTC", INIT_BTC_ASSET_BALANCE)
+            acct.add(init_btc_coin)
+            self.bitcoin.set_account(acct)
+
         self.mock_mayachain = MockMayachain(maya)
 
+        # setup bitcoin
+        self.mock_bitcoin = MockBitcoin(btc)
+        bitcoin_address = MockBitcoin.get_address_from_pubkey(raw_pubkey)
+        self.mock_bitcoin.set_vault_address(bitcoin_address)
 
         # setup dash
         self.mock_dash = MockDash(dash)
@@ -232,6 +259,7 @@ class Smoker:
         self.generate_balances = gen_balances
         self.fast_fail = fast_fail
         self.no_verify = no_verify or bootstrap_only
+        self.bitcoin_reorg = bitcoin_reorg
         self.ethereum_reorg = ethereum_reorg
         self.arbitrum_reorg = arbitrum_reorg
         self.bootstrap_only = bootstrap_only
@@ -430,6 +458,8 @@ class Smoker:
         """
         if txn.chain == Binance.chain:
             return self.mock_binance.transfer(txn)
+        if txn.chain == Bitcoin.chain:
+            return self.mock_bitcoin.transfer(txn)
         if txn.chain == Dash.chain:
             return self.mock_dash.transfer(txn)
         if txn.chain == Thorchain.chain:
@@ -453,6 +483,8 @@ class Smoker:
             return self.binance.transfer(txn)
         if txn.chain == Kuji.chain:
             return self.kuji.transfer(txn)
+        if txn.chain == Bitcoin.chain:
+            return self.bitcoin.transfer(txn)
         if txn.chain == Dash.chain:
             return self.dash.transfer(txn)
         if txn.chain == Ethereum.chain:
@@ -473,6 +505,7 @@ class Smoker:
         Retrieve network fees on chain for each txn
         and update mayachain state
         """
+        btc = self.mock_bitcoin.block_stats
         dash = self.mock_dash.block_stats
         thor = self.mock_thor.block_stats
         kuji = self.mock_kuji.block_stats
@@ -481,12 +514,14 @@ class Smoker:
             "BNB": self.mock_binance.singleton_gas,
             "ETH": self.mock_ethereum.gas_price * self.mock_ethereum.default_gas,
             "ARB": self.mock_arbitrum.gas_price * self.mock_arbitrum.default_gas,
+            "BTC": btc["tx_size"] * btc["tx_rate"],
             "DASH": dash["tx_size"] * self.mock_dash.estimated_dash_gas_rate,
             "KUJI": kuji["tx_size"] * kuji["tx_rate"],
             "THOR": thor["tx_size"] * thor["tx_rate"],
             "XRD": self.mock_radix.estimated_txn_fee
         }
         self.mayachain_state.set_network_fees(fees)
+        self.mayachain_state.set_btc_tx_rate(btc["tx_rate"])
         self.mayachain_state.set_dash_tx_rate(dash["tx_rate"])
         self.mayachain_state.set_kuji_tx_rate(kuji["tx_rate"])
         self.mayachain_state.set_thor_tx_rate(thor["tx_rate"])
@@ -642,6 +677,20 @@ class Smoker:
             ):
                 continue
 
+            if self.bitcoin_reorg:
+                # get block hash from bitcoin we are going to invalidate later
+                if i == 14 or i == 24:
+                    current_height = self.mock_bitcoin.get_block_height()
+                    block_hash = self.mock_bitcoin.get_block_hash(
+                        current_height)
+                    logging.info(
+                        f"Block to invalidate {current_height} {block_hash}")
+
+                # now we processed some btc txs and we invalidate an older block
+                # to make those txs not valid anymore and test mayanode reaction
+                if i == 18 or i == 28:
+                    self.mock_bitcoin.invalidate_block(block_hash)
+                    logging.info("Reorg triggered")
 
             if self.ethereum_reorg:
                 # get block hash from ethereum we are going to invalidate later
@@ -695,7 +744,9 @@ class Smoker:
             self.check_binance()
             self.check_cosmos(self.kuji, self.mock_kuji)
             self.check_thorchain(self.thor, self.mock_thor)
-            self.check_chain(self.dash, self.mock_dash, False)
+            self.check_chain(self.bitcoin, self.mock_bitcoin,
+                             self.bitcoin_reorg)
+            self.check_chain(self.dash, self.mock_dash, self.bitcoin_reorg)
             self.check_ethereum()
             self.check_chain(self.radix, self.mock_radix, False)
             self.check_arbitrum()

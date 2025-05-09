@@ -27,7 +27,7 @@ RUN make install
 
 COPY build/scripts /scripts
 
-FROM registry.gitlab.com/mayachain/mayanode:runner-base-v4@sha256:a6698f334d8da9b6a1439230bd21a4b155fdb8eff004f4d4b722d936215b7a25
+FROM registry.gitlab.com/mayachain/mayanode:runner-base-v5@sha256:e0e470b2f361b8363128f76a267604a374e0ba4e0ec027519896e594f59884e4
 
 # Copy the compiled binaries over
 COPY --from=build /go/bin/generate /go/bin/mayanode /go/bin/bifrost /usr/bin/
