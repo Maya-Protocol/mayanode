@@ -6,7 +6,6 @@ import os
 import socket
 import sys
 import time
-from contextlib import closing
 from urllib.parse import urlparse
 
 import requests
@@ -36,6 +35,7 @@ class EVMSetupTool:
     password = ""
     arb_password = "passphrase"
     arb_admin_key = "0xb6b15c8cb491557369f3c7d2c287b053eb229daa9c22138887752191c9520659"
+    simulation_master = "0xEE4eaA642b992412F628fF4Cec1C96cf2Fd0eA4D"
     erc20rune = "0x3155BA85D5F96b2d030a4966AF206230e46849cb"  # mainnet, does not matter
 
     def __init__(self, chain, base_url):
@@ -43,9 +43,6 @@ class EVMSetupTool:
         self.chain = chain
         self.rpc_url = base_url
         self.web3 = Web3(HTTPProvider(self.rpc_url))
-        if chain == "ARB":
-            # Setup eth connection for bridging funds
-            self.w3eth = Web3(Web3.HTTPProvider("http://ethereum:8545"))
         self.web3.middleware_onion.inject(geth_poa_middleware, layer=0)
         admin_key = self.admin_key
 
@@ -68,36 +65,15 @@ class EVMSetupTool:
                 self.web3.geth.personal.import_raw_key(self.arb_admin_key, "")
 
             # setup admin account
-            if (
-                self.chain != "AVAX" and self.chain != "ARB"
-            ):  # geth creates a random first account so skip it
+            if self.chain != "ARB":  # geth creates a random first account so skip it
+
+                # fund simulation account
                 coinbase_addr = self.web3.geth.personal.list_accounts()[0]
+                self.fund_account(
+                    coinbase_addr, self.simulation_master, int(1000e18)
+                )  # 1k ETH
                 if self.web3.eth.get_balance(self.addr) == 0:
                     self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
-                # Setup Arb accounts from ETH
-                if self.chain == "ETH":
-                    self.fund_account(
-                        coinbase_addr,
-                        "0x3f1Eae7D46d88F08fc2F8ed27FCb2AB183EB2d0E",
-                        int(1000000e18),
-                    )  # 1m ETH for chain owner in Arb
-                    self.fund_account(
-                        coinbase_addr,
-                        "0x6A568afe0f82d34759347bb36F14A6bB171d2CBe",
-                        int(1000e18),
-                    )  # 1k ETH for Validator
-                    self.fund_account(
-                        coinbase_addr,
-                        "0xe2148eE53c0755215Df69b2616E552154EdC584f",
-                        int(1000e18),
-                    )  # 1k ETH for Sequencer
-                    self.fund_account(
-                        coinbase_addr,
-                        "0x5E1497dD1f08C87b2d8FE23e9AAB6c1De833D927",
-                        int(1000e18),
-                    )  # 1k ETH for l2owner
-                    # l1 traffic for arb
-                    # self.fund_account(coinbase_addr, "0x058E6C774025ade66153C65672219191c72c7095", int(1000e18))  # 1k ETH for user 1
             else:
                 balance = self.web3.eth.get_balance(self.addr)
                 print(f"{self.addr} balance: {balance}")
@@ -109,9 +85,7 @@ class EVMSetupTool:
                 self.web3.geth.personal.unlock_account(self.addr, self.password)
 
     def gas_asset(self):
-        if self.chain == "AVAX":
-            return "AVAX.AVAX"
-        elif self.chain == "ETH":
+        if self.chain == "ETH":
             return "ETH.ETH"
         elif self.chain == "ARB":
             return "ARB.ETH"
@@ -129,20 +103,13 @@ class EVMSetupTool:
 
         # wait for the transaction to be mined
         tx_hash = self.web3.geth.personal.send_transaction(tx, self.password)
-        self.web3.eth.wait_for_transaction_receipt(tx_hash)
+        receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
+        print(f"fund account tx receipt: {receipt}")
 
     def calculate_gas(self, msg) -> Wei:
         return Wei(self.default_gas + self.gas_per_byte * len(msg))
 
     def deploy_init_contracts(self):
-        if self.chain == "ARB":
-            self.bridge_arb_funds()
-            # Check for brdiged funds
-            balance = self.web3.eth.get_balance(self.addr)
-            while balance == 0:
-                balance = self.web3.eth.get_balance(self.addr)
-                print(f"Waiting bridge funds to be available in arb: {balance}")
-                time.sleep(20)
         if self.chain != "ARB":
             self.deploy_token()
         self.deploy_router()
@@ -164,60 +131,13 @@ class EVMSetupTool:
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"Router Contract Address: {receipt.contractAddress}")
 
-    def bridge_arb_funds(self):
-        # Set up the transaction
-        from_address_with_checksum = Web3.to_checksum_address(
-            "0x3f1Eae7D46d88F08fc2F8ed27FCb2AB183EB2d0E"
-        )
-        to_address_with_checksum = Web3.to_checksum_address(
-            "0xa5d8d368c4fc06d71724d91561d6f2a880fd4fd9"
-        )
-        tx = {
-            "nonce": self.w3eth.eth.get_transaction_count(from_address_with_checksum),
-            "to": to_address_with_checksum,
-            "value": self.w3eth.to_wei(100000, "ether"),
-            "gas": 2000000,
-            "gasPrice": self.w3eth.to_wei("50", "gwei"),
-            "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
-            "chainId": 1337,
-        }
-
-        tx_2 = {
-            "nonce": self.w3eth.eth.get_transaction_count(from_address_with_checksum)
-            + 1,
-            "to": to_address_with_checksum,
-            "value": self.w3eth.to_wei(1000, "ether"),
-            "gas": 2000000,
-            "gasPrice": self.w3eth.to_wei("50", "gwei"),
-            "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
-            "chainId": 1337,
-        }
-
-        # Sign and send the transactions
-        signed_tx = self.w3eth.eth.account.sign_transaction(tx, self.arb_admin_key)
-        tx_hash = self.w3eth.eth.send_raw_transaction(signed_tx.rawTransaction)
-
-        signed_tx_2 = self.w3eth.eth.account.sign_transaction(tx_2, self.arb_admin_key)
-        tx_hash_2 = self.w3eth.eth.send_raw_transaction(signed_tx_2.rawTransaction)
-
-        # Get the transaction hash
-        print("Bridge first hash:", self.w3eth.to_hex(tx_hash))
-        print("Bridge second hash:", self.w3eth.to_hex(tx_hash_2))
-
-        # Wait for balance in arb to change
-        balance = self.web3.eth.get_balance(self.addr)
-        while balance == 0:
-            balance = self.web3.eth.get_balance(self.addr)
-            print(f"Waiting bridge funds to be available in arb: {balance}")
-            time.sleep(20)
-
     def send_dex_tx_arb(self, dex):
         nonce = self.web3.eth.get_transaction_count(self.addr)
         transaction = dex.constructor().build_transaction(
             {
                 "chainId": 412346,
-                "gas": 2000000,
-                "gasPrice": self.web3.to_wei("50", "gwei"),
+                "gas": 36856379,
+                "gasPrice": 100000001,
                 "nonce": nonce,
             }
         )
@@ -231,8 +151,8 @@ class EVMSetupTool:
         transaction = router.constructor().build_transaction(
             {
                 "chainId": 412346,
-                "gas": 2000000,
-                "gasPrice": self.web3.to_wei("50", "gwei"),
+                "gas": 32900000,
+                "gasPrice": 100000001,
                 "nonce": nonce,
             }
         )
@@ -447,12 +367,19 @@ class EVMSetupTool:
 ########################################################################################
 
 
-def check_socket(host, port):
-    with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
-        if sock.connect_ex((host, port)) == 0:
-            return True
-        else:
-            return False
+def check_socket(host, port, max_retries=3, retry_delay=1):
+    for attempt in range(max_retries):
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(2)
+            result = sock.connect_ex((host, port))
+            sock.close()
+            return result == 0
+        except socket.gaierror:
+            if attempt < max_retries - 1:
+                time.sleep(retry_delay)
+            else:
+                raise
 
 
 ########################################################################################

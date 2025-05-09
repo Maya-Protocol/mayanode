@@ -1,4 +1,4 @@
-image: registry.gitlab.com/mayachain/mayanode:builder-v7@sha256:5b01c816f40948929682490006bae7d03eea11d7e9c04670dd5aa0c71f47d434
+image: registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e
 
 workflow:
   rules:
@@ -242,6 +242,41 @@ test-regression:
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
+
+test-simulation:
+  stage: long-test
+  tags:
+    - mayachain
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI == "true"
+      when: on_success
+  allow_failure: true
+  <<: *use_dind
+  artifacts:
+    when: on_failure
+    name: $CI_JOB_NAME-$CI_COMMIT_REF_NAME
+    paths:
+      - ./logs/
+  environment:
+    name: integration
+  before_script:
+    - apk -U add git make protoc bash
+    - |
+      PLUGIN="$HOME/.docker/cli-plugins/docker-compose"
+      mkdir -p $(dirname $PLUGIN)
+      wget https://github.com/docker/compose/releases/download/v2.11.1/docker-compose-linux-x86_64 -O $PLUGIN
+      chmod +x $PLUGIN
+  script:
+    - make test-simulation
+  after_script:
+    - mkdir logs
+    - docker ps -a >./logs/ps.log 2>&1
+    - |
+      for name in $(docker ps --format '{{.Names}}'); do
+        docker logs "$name" >"./logs/$name.log" 2>&1
+      done
 
 # NOTE: The following included jobs have internal rule definitions that need to be
 # overwritten for them to trigger on merge requests. We overwrite all with the default

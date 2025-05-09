@@ -7,7 +7,7 @@ CHAIN_API="${CHAIN_API:=127.0.0.1:1317}"
 . "$(dirname "$0")/core.sh"
 "$(dirname "$0")/wait-for-mayachain.sh" "$CHAIN_API" "MAYAChain"
 
-create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
+create_maya_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
 # dynamically set external ip if mocknet and unset
 if [ "$NET" = "mocknet" ] && [ -z "$EXTERNAL_IP" ]; then

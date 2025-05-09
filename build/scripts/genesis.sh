@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 set -o pipefail
 
@@ -27,7 +27,7 @@ if [ "$SEED" = "$(hostname)" ]; then
   fi
 fi
 
-create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
+create_maya_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
 VALIDATOR=$(mayanode tendermint show-validator | mayanode pubkey --bech cons)
 NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
@@ -54,25 +54,34 @@ if [ "$SEED" = "$(hostname)" ]; then
       # 100K cacao of bond
       add_account "$NODE_ADDRESS" cacao 100000000000
       add_account "$NODE_ADDRESS" maya 8440000000
-      add_lp "BTC.BTC" "$NODE_ADDRESS" "" 10000000000 "$NODE_ADDRESS"
+
+      # Uses master account of sims to have a healthy btc pool
+      # Since MAYAChain needs to start with a bonded pool for the first liquidity node we have to do the accountability side of the BTC.BTC
+      # that will later be sent by the ./mock/start-btc.sh script. This script will send a `noop` to the asgard vault to match the amount of
+      # BTC.BTC added here.
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "bcrt1qqat4ax3ks7x2l7ah572367u39ukeyd4rv46l3g" 10000000000 100000000 "$NODE_ADDRESS"
 
       # founders maya tokens
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 10000000000
       add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
 
+      # simulation master
+      add_account tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc cacao 100000000000000
+
       # local cluster accounts for genesis nodes
-      CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
-      add_account "$CAT" cacao 30000000000 # cat
-      add_lp "BTC.BTC" "$CAT" "" 10000000000 "$NODE_ADDRESS"
-      DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
-      add_account "$DOG" cacao 10000000000000000 # dog
-      add_lp "BTC.BTC" "$DOG" "" 10000000000 "$NODE_ADDRESS"
-      FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
-      add_account "$FOX" cacao 300000000000 # fox
-      add_lp "BTC.BTC" "$FOX" "" 10000000000 "$NODE_ADDRESS"
-      PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
-      add_account "$PIG" cacao 300000000000 # pig
-      add_lp "BTC.BTC" "$PIG" "" 10000000000 "$NODE_ADDRESS"
+      # TODO Move to simulation framework to do step-by-step testing
+      # CAT=tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z
+      # add_account "$CAT" cacao 30000000000 # cat
+      # add_lp "BTC.BTC" "$CAT" "" 10000000000 "$NODE_ADDRESS"
+      # DOG=tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt
+      # add_account "$DOG" cacao 10000000000000000 # dog
+      # add_lp "BTC.BTC" "$DOG" "" 10000000000 "$NODE_ADDRESS"
+      # FOX=tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv
+      # add_account "$FOX" cacao 300000000000 # fox
+      # add_lp "BTC.BTC" "$FOX" "" 10000000000 "$NODE_ADDRESS"
+      # PIG=tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn
+      # add_account "$PIG" cacao 300000000000 # pig
+      # add_lp "BTC.BTC" "$PIG" "" 10000000000 "$NODE_ADDRESS"
 
       add_mayaname itzamna 5256000 tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648 MAYA
       add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
@@ -92,6 +101,9 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       # deploy evm contracts
       deploy_evm_contracts
+      set_eth_contract "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+      set_arb_contract "0xda52b25ddB0e3B9CC393b0690Ac62245Ac772527"
+      # deploy_arb_router
       deploy_radix_router
     else
       echo "ETH Contract Address: $ETH_CONTRACT"

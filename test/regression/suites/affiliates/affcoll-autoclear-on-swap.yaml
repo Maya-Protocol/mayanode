@@ -74,4 +74,3 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - (${CAT_BALANCE}+${AFFCOLL_BALANCE}+${SWAP_AMT}*${BPS}/10000) - (.balances[]|select(.denom=="cacao")|.amount|tonumber) < (.balances[]|select(.denom=="cacao")|.amount|tonumber) * 0.001 # 10 bps tolerance
----

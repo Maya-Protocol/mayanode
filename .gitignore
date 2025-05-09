@@ -17,6 +17,8 @@ openapi/openapi.json
 test/smoke/mayanode_proto
 __pycache__
 test/regression/mnt/coverage
+build/scripts/evm/cache
+build/scripts/evm/out
 
 # IDE
 .idea/

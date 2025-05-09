@@ -81,6 +81,13 @@
         },
         {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "account_number": "18",
+          "address": "tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc",
+          "pub_key": null,
+          "sequence": "0"
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
           "account_number": "15",
           "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
           "pub_key": null,
@@ -127,7 +134,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "18",
+            "account_number": "19",
             "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
             "pub_key": null,
             "sequence": "0"
@@ -249,6 +256,15 @@
           ]
         },
         {
+          "address": "tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc",
+          "coins": [
+            {
+              "amount": "100000000000",
+              "denom": "maya.mimir"
+            }
+          ]
+        },
+        {
           "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
           "coins": [
             {
@@ -359,7 +375,7 @@
           "denom": "cacao"
         },
         {
-          "amount": "200000000000",
+          "amount": "300000000000",
           "denom": "maya.mimir"
         }
       ]

@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-FLAGS="-j8 --ci"
+FLAGS="-j4 --ci"
 
 if [ -n "${CI_MERGE_REQUEST_ID-}" ]; then
   # if go modules or trunk settings changed, also run with --all on merge requests

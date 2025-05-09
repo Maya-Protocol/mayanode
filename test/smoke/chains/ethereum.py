@@ -262,7 +262,7 @@ class Ethereum(GenericChain):
         if txn.memo == "WITHDRAW:ETH.ETH:1000":
             gas = 39836
         elif txn.memo.startswith("SWAP:ETH.ETH:"):
-            gas = 39824
+            gas = 39812
         elif (txn.memo.startswith("SWAP:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922") or
               txn.memo.startswith("WITHDRAW:ETH.TKN-0X52C84043CD9C865236F11D9FC9F56AA003C1F922")):
             gas = get_gas_from_recipient(txn.id, eth_url)

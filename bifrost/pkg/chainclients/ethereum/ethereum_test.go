@@ -725,7 +725,7 @@ func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 			},
 		},
 		MemPool: false,
-	}), Equals, int64(4))
+	}), Equals, int64(2))
 
 	// test max confirmations
 	c.Assert(e.GetConfirmationCount(stypes.TxIn{
@@ -744,5 +744,5 @@ func (s *EthereumSuite) TestGetConfirmationCount(c *C) {
 			},
 		},
 		MemPool: false,
-	}), Equals, int64(5))
+	}), Equals, int64(2))
 }

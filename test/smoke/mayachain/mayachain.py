@@ -18,7 +18,6 @@ from utils.common import (
 )
 
 from chains.aliases import get_alias, get_alias_address, get_aliases
-from chains.bitcoin import Bitcoin
 from chains.dash import Dash
 from chains.kuji import Kuji
 from chains.thorchain import Thorchain
@@ -30,8 +29,9 @@ from chains.mayachain import Mayachain
 from tenacity import retry, stop_after_delay, wait_fixed
 
 CACAO = get_cacao_asset()
-INIT_BTC_CACAO_BALANCE = 50000000005
-INIT_BTC_LP_UNITS = 50000000005
+INIT_BTC_CACAO_BALANCE = 10000000000
+INIT_BTC_ASSET_BALANCE = 100000000
+INIT_BTC_LP_UNITS = 10000000000
 
 SUBSCRIBE_BLOCK = {
     "jsonrpc": "2.0",
@@ -228,7 +228,7 @@ class MayachainState:
         self.btc_estimate_size = 188
         self.thor_estimate_size = 1
         self.dash_estimate_size = 180
-        self.arb_estimate_size = 500000
+        self.arb_estimate_size = 5000000
         self.gaia_estimate_size = 1
         self.kuji_estimate_size = 1
         self.btc_tx_rate = 0
@@ -403,6 +403,8 @@ class MayachainState:
         if chain == "MAYA":
             return Coin(CACAO, self.cacao_fee)
         gas_asset = self.get_gas_asset(chain)
+        if chain == "ARB":
+            amount = int(self.arb_tx_rate * 3 / 2) * self.arb_estimate_size
         if chain == "BTC":
             amount = int(self.btc_tx_rate * 3 / 2) * self.btc_estimate_size
         if chain == "THOR":
@@ -442,6 +444,9 @@ class MayachainState:
         if pool.asset_balance == 0 or pool.cacao_balance == 0:
             return self.cacao_fee
         multiplier_bps = self._calc_outbound_fee_multiplier()
+        # convert from 1e11 to 1e8
+        if chain == "ARB":
+            chain_fee = int(chain_fee / 1000)
         chain_fee = get_share(chain_fee, 10_000, multiplier_bps)
         if chain == "KUJI":
             chain_fee = int(chain_fee / 100) * 100

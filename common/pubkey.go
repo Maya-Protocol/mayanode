@@ -122,8 +122,6 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		switch chainNetwork {
 		case MockNet:
 			net = &chaincfg.RegressionNetParams
-		case TestNet:
-			net = &chaincfg.TestNet3Params
 		case MainNet, StageNet:
 			net = &chaincfg.MainNetParams
 		}

@@ -1,17 +1,17 @@
-FROM golang:1.23.4
+FROM golang:1.23.4-bookworm
 
+ENV GOPATH=/go
+ENV GOBIN=/go/bin
+ENV GOOS=linux
 ENV CGO_ENABLED=1
 
-# hadolint ignore=DL3008,DL4006
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-    curl git jq make protobuf-compiler xz-utils sudo python3-pip \
-    # required packages so that we can build for musl libc
-    musl-tools linux-headers-amd64 build-essential \
-    && rm -rf /var/cache/apt/lists \
-    && go install mvdan.cc/gofumpt@v0.5.0
+# Install required packages - no musl-tools needed anymore
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    jq=1.6-2.1 \
+    protobuf-compiler=3.21.12-3 \
+    build-essential=12.9 \
+    linux-libc-dev=6.1.135-1 \
+    libusb-1.0-0-dev=2:1.0.26-1 && \
+    rm -rf /var/lib/apt/lists/*
 
-# Add the required kernel headers symlinks for musl libc
-RUN ln -s /usr/include/linux /usr/include/x86_64-linux-musl/ \
-    && ln -s /usr/include/asm-generic /usr/include/x86_64-linux-musl/ \
-    && ln -s /usr/include/x86_64-linux-gnu/asm /usr/include/x86_64-linux-musl/

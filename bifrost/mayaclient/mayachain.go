@@ -127,6 +127,12 @@ func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metric
 	httpClient := retryablehttp.NewClient()
 	httpClient.Logger = nil
 
+	// Reduce timeouts
+	httpClient.RetryWaitMin = 250 * time.Millisecond
+	httpClient.RetryWaitMax = 1 * time.Second
+	// Reduce max retries - default is 4
+	httpClient.RetryMax = 2
+
 	return &mayachainBridge{
 		logger:        logger,
 		cfg:           cfg,

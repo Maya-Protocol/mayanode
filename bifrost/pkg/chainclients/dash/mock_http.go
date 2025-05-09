@@ -6,25 +6,59 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
+
+	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
-	. "gopkg.in/check.v1"
 )
 
 type jsonmap map[string]interface{}
 
+// fixtureCache caches fixture data to avoid repeated disk reads
+var fixtureCache = struct {
+	sync.RWMutex
+	data map[string][]byte
+}{
+	data: make(map[string][]byte),
+}
+
+// getCachedFixture returns fixture data from cache or reads from disk if not cached
+func getCachedFixture(path string, c *C) []byte {
+	// Check cache first
+	fixtureCache.RLock()
+	content, exists := fixtureCache.data[path]
+	fixtureCache.RUnlock()
+
+	if exists {
+		return content
+	}
+
+	// Read from disk if not in cache
+	fullPath := "../../../../test/fixtures" + path
+	content, err := os.ReadFile(fullPath)
+	if err != nil {
+		c.Fatal(err)
+	}
+
+	// Cache the content
+	fixtureCache.Lock()
+	fixtureCache.data[path] = content
+	fixtureCache.Unlock()
+
+	return content
+}
+
 func mockHttpResponses(c *C) http.HandlerFunc {
 	return func(rw http.ResponseWriter, req *http.Request) {
 		fixture := func(path string) {
-			content, err := os.ReadFile("../../../../test/fixtures" + path)
-			if err != nil {
-				c.Fatal(err)
-			}
+			content := getCachedFixture(path, c)
 			rw.Header().Set("Content-Type", "application/json")
 			if _, err := rw.Write(content); err != nil {
 				c.Fatal(err)
 			}
 		}
+
 		mockDashNodeResponse := func() {
 			r := struct {
 				Method string        `json:"method"`

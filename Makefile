@@ -80,7 +80,7 @@ protob:
 
 protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v7@sha256:5b01c816f40948929682490006bae7d03eea11d7e9c04670dd5aa0c71f47d434 \
+		registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e \
 		make protob
 
 smoke-protob:
@@ -97,7 +97,7 @@ smoke-protob:
 
 smoke-protob-docker:
 	@docker run --rm -v $(shell pwd):/app -w /app \
-		registry.gitlab.com/mayachain/mayanode:builder-v7@sha256:5b01c816f40948929682490006bae7d03eea11d7e9c04670dd5aa0c71f47d434 \
+		registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e \
 		sh -c 'make smoke-protob'
 
 $(SMOKE_PROTO_DIR):
@@ -196,6 +196,25 @@ docker-gitlab-build:
 		$(shell sh ./build/docker/semver_tags.sh registry.gitlab.com/mayachain/mayanode ${BRANCH} $(shell cat version)) \
 		-t registry.gitlab.com/mayachain/mayanode:${GITREF} --build-arg TAG=${BUILDTAG} .
 
+# ------------------------------ Simulation Tests ------------------------------
+
+test-simulation: build-simulation stop-mocknet run-simulation-mocknet
+	@docker run --rm ${DOCKER_TTY_ARGS} \
+		-e PARALLELISM --network host -w /app \
+		mayanode-simtest sh -c 'make _test-simulation'
+
+build-simulation:
+	@DOCKER_BUILDKIT=1 docker buildx build --platform linux/amd64 -t mayanode-simtest -f ci/Dockerfile.simtest .
+
+# internal target used in docker build
+_build-test-simulation:
+	@${CGO_VARS} go build -ldflags '$(ldflags)' -tags mocknet -o /simtest/simtest ./test/simulation/cmd
+
+# internal target used in test run
+_test-simulation:
+	@cd test/simulation && /simtest/simtest
+
+
 # ------------------------------ Smoke Tests ------------------------------
 
 SMOKE_DOCKER_OPTS = --network=host --rm -e RUNE=MAYA.CACAO -e LOGLEVEL=INFO -e PYTHONPATH=/app -w /app -v ${PWD}/test/smoke:/app
@@ -284,8 +303,15 @@ cli-mocknet:
 run-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard up -d
 
+run-simulation-mocknet:
+	@BTC_MASTER_ADDR="bcrt1qf4l5dlqhaujgkxxqmug4stfvmvt58vx2h44c39" \
+		docker compose -f build/docker/docker-compose.yml --profile mocknet up -d
+
 stop-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down -v
+
+halt-mocknet:
+	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard down
 
 build-mocknet:
 	@docker compose -f build/docker/docker-compose.yml --profile mocknet --profile midgard build

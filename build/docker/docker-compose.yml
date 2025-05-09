@@ -72,7 +72,6 @@ services:
       THOR_HOST: ${THOR_HOST:-http://thorchain:26657}
       THOR_GRPC_HOST: ${THOR_GRPC_HOST:-thorchain:9090}
       THOR_GRPC_TLS: false
-      AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
       KUJI_HOST: ${KUJI_HOST:-http://kuji:26657}
     entrypoint: /bin/bash
     command:
@@ -86,6 +85,7 @@ services:
   # ------------------------------ mayanode ------------------------------
 
   mayanode: &mayanode
+    container_name: mayanode
     <<: *mayachain-defaults
     hostname: mayanode # required for genesis.sh
     profiles:
@@ -94,11 +94,12 @@ services:
       - mocknet-cluster
     depends_on:
       - ethereum
-      - avalanche
+      - arbitrum
     environment: &mayanode-environment
       <<: *mayachain-environment
       NODES: 1
       SEED: mayanode
+      SIGNER_SEED_PHRASE: "dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil"
       THOR_BLOCK_TIME: ${THOR_BLOCK_TIME:-5s}
       THOR_API_LIMIT_COUNT: 100
       THOR_API_LIMIT_DURATION: 1s
@@ -114,7 +115,7 @@ services:
       - 6060:6060
     volumes:
       - "../scripts:/docker/scripts"
-      - "../docker/mocknet/radix:/docker/mocknet/radix"
+      - "./mocknet/xrd:/docker/mocknet/xrd"
       - mayanode:/root/.mayanode
     entrypoint: /docker/scripts/genesis.sh
     command:
@@ -124,6 +125,7 @@ services:
   # ------------------------------ bifrost ------------------------------
 
   bifrost: &bifrost
+    container_name: bifrost
     <<: *mayachain-defaults
     profiles:
       - mayanode
@@ -132,7 +134,6 @@ services:
       - bifrost
       - validator
     depends_on:
-      - binance
       - bitcoin
       - dash1
       - ethereum
@@ -143,7 +144,6 @@ services:
       CHAIN_API: mayanode:1317
       CHAIN_RPC: mayanode:26657
       MAYANODE_SERVICE_PORT_RPC: 26657
-      AVAX_HOST: ${AVAX_HOST:-http://avalanche:9650/ext/bc/C/rpc}
       AVAX_DISABLED: true
       BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BNB_DISABLED: true
@@ -170,12 +170,15 @@ services:
 
       # set fixed gas rate for evm chains
       BIFROST_CHAINS_ETH_BLOCK_SCANNER_FIXED_GAS_RATE: 20_000_000_000 # 20 gwei
-      BIFROST_CHAINS_ARB_BLOCK_SCANNER_FIXED_GAS_RATE: 200_000_000
+      BIFROST_CHAINS_ARB_BLOCK_SCANNER_FIXED_GAS_RATE: 100_000_000
+      BIFROST_CHAINS_ARB_BLOCK_SCANNER_MAX_GAS_LIMIT: 5_000_000
+      # so we can read the asgard noop for btc pool
+      BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
     ports:
       - 5040:5040
       - 6040:6040
       - 9000:9000
-    entrypoint: /docker/scripts/bifrost.sh
+    entrypoint: "bash /docker/scripts/bifrost.sh"
     volumes:
       - "../scripts:/docker/scripts"
       - bifrost:/var/data/bifrost
@@ -185,6 +188,7 @@ services:
   # ------------------------------ midgard ------------------------------
 
   midgard:
+    container_name: midgard
     profiles:
       - midgard
     depends_on:
@@ -202,6 +206,7 @@ services:
     logging: *logging
 
   midgard-db:
+    container_name: midgard-db
     profiles:
       - midgard
     image: timescale/timescaledb:2.2.0-pg13
@@ -383,6 +388,7 @@ services:
   # ------------------------------ binance ------------------------------
 
   binance:
+    container_name: bnb
     profiles:
       - mocknet
       - mocknet-cluster
@@ -393,6 +399,7 @@ services:
   # ------------------------------ kuji ------------------------------
 
   kuji:
+    container_name: kuji
     profiles:
       - mocknet
       - mocknet-cluster
@@ -405,19 +412,20 @@ services:
       - "22257:26657"
       - "9092:9090"
       - "31317:1317"
-    entrypoint: /mocknet/init-kuji.sh
+    entrypoint: /mocknet/kuji/init-kuji.sh
 
   # ------------------------------ thorchain ------------------------------
 
   thorchain:
-    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-mocknet-3.1.0
+    container_name: thor
+    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-3.5.2
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:
       - mocknet
       - mocknet-cluster
     volumes:
-      - "./mocknet/thorchain:/mocknet"
+      - "./mocknet:/mocknet"
     environment:
       NET: mocknet
       CHAIN_ID: thorchain
@@ -425,6 +433,7 @@ services:
       SEED: thorchain
       THOR_BLOCK_TIME: 5s
       THORNODE_API_ENABLE: "true"
+      THOR_COSMOS_GRPC_ENABLE: "true"
       SIGNER_NAME: thorchain
       SIGNER_PASSWD: password
     ports:
@@ -433,7 +442,7 @@ services:
       - 1318:1317
       - 6061:6060
       - 9090:9090
-    entrypoint: /mocknet/genesis.sh
+    entrypoint: /mocknet/thor/genesis.sh
     command:
       - thornode
       - start
@@ -449,18 +458,22 @@ services:
   # ------------------------------ bitcoin ------------------------------
 
   bitcoin:
+    container_name: btc
     user: root
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-24.1
+    image: registry.gitlab.com/mayachain/devops/node-launcher:bitcoin-daemon-26.2
     restart: unless-stopped
     environment:
+      BTC_MASTER_ADDR: ${BTC_MASTER_ADDR:-bcrt1qf4l5dlqhaujgkxxqmug4stfvmvt58vx2h44c39}
       BLOCK_TIME: ${BLOCK_TIME:-1}
+    volumes:
+      - "./mocknet:/mocknet"
     ports:
       - 18443:18443
       - 18444:18444
-    entrypoint: "/scripts/entrypoint-mock.sh"
+    entrypoint: /mocknet/btc/start-btc.sh
 
   # ------------------------------ dash ------------------------------
 
@@ -472,9 +485,11 @@ services:
     container_name: dash1
     hostname: dash1
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
-    entrypoint: "/scripts/entrypoint-regtest-genesis.sh"
+    entrypoint: "/mocknet/entrypoint-genesis.sh"
     ports:
       - "19898:19898"
       - "28332:28332"
@@ -487,9 +502,11 @@ services:
     container_name: dash2
     hostname: dash2
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
-    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
+    entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash3:
     profiles:
@@ -499,9 +516,11 @@ services:
     container_name: dash3
     hostname: dash3
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
-    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
+    entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash4:
     profiles:
@@ -511,17 +530,19 @@ services:
     container_name: dash4
     hostname: dash4
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
     environment:
       BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
-    entrypoint: "/scripts/entrypoint-regtest-masternode.sh"
+    entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------
 
   ethereum:
+    container_name: eth
     profiles:
       - mocknet
       - mocknet-cluster
-      - arbitrum
     image: ethereum/client-go:v1.14.2
     restart: unless-stopped
     environment:
@@ -533,52 +554,26 @@ services:
       - 30301:30301
       - 30303:30303
     volumes:
-      - "../scripts:/docker/scripts"
-    entrypoint: /docker/scripts/mock/start-eth.sh
-
-  # ------------------------------ avalanche ------------------------------
-
-  avalanche:
-    profiles:
-      - mocknet
-      - mocknet-cluster
-    restart: unless-stopped
-    image: registry.gitlab.com/mayachain/devops/node-launcher:avalanche-daemon-1.9.9
-    volumes:
-      - "./mocknet/avax:/mocknet"
-    command:
-      - ./avalanchego
-      - --network-id=local
-      - --staking-enabled=false
-      - --http-host=
-      - --chain-config-dir=/mocknet/configs
-    ports:
-      - 9650:9650
-    environment:
-      RPC_PORT: "9650"
+      - "./mocknet/eth:/mocknet"
+    entrypoint: /mocknet/start-eth.sh
 
   # ------------------------------ arbitrum ------------------------------
   arbitrum:
+    container_name: arb
     profiles:
       - mocknet
       - mocknet-cluster
       - arbitrum
-    image: offchainlabs/nitro-node:v2.2.2-8f33fea-dev
+    image: offchainlabs/nitro-node:v3.5.3-0a9c975
     ports:
       - "8547:8547"
-      - "8548:8548"
-      - "9642:9642"
-    depends_on:
-      - ethereum
     volumes:
-      - "../scripts:/docker/scripts"
-      - "seqdata:/home/user/.arbitrum/local/nitro"
-      - "./mocknet/arbitrum/l1keystore:/home/user/l1keystore"
-      - "./mocknet/arbitrum/config:/config"
-    entrypoint: /docker/scripts/mock/start-arb.sh
+      - "./mocknet/arb:/mocknet"
+    entrypoint: /mocknet/start-arb.sh
 
   # -------------------------- radix -------------------------------------
   radix:
+    container_name: xrd
     profiles:
       - mocknet
       - mocknet-cluster

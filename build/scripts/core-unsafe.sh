@@ -44,24 +44,17 @@ add_account() {
 }
 
 deploy_evm_contracts() {
+  rpc=""
   for CHAIN in ETH ARB; do
-    if [ "$CHAIN" = "ARB" ]; then
-      wait_arbitrum
-    fi
     # deploy contract and get address from output
-    echo "Deploying $CHAIN contracts"
-    if ! python3 scripts/evm/evm-tool.py --chain "$CHAIN" --rpc "$(eval echo "\$${CHAIN}_HOST")" --action deploy >/tmp/evm-tool.log 2>&1; then
-      cat /tmp/evm-tool.log && exit 1
-    fi
+    (
+      rpc="$(eval echo "\$${CHAIN}_HOST")"
+      echo "Deploying $CHAIN contracts on $rpc"
+      if ! python3 /docker/scripts/evm/evm-tool.py --chain "$CHAIN" --rpc "$rpc" --action deploy >/tmp/evm-tool.log 2>&1; then
+        cat /tmp/evm-tool.log && exit 1
+      fi
+    ) &
     cat /tmp/evm-tool.log
-    CONTRACT=$(grep </tmp/evm-tool.log "Router Contract Address" | awk '{print $NF}')
-
-    # add contract address to genesis
-    echo "$CHAIN Contract Address: $CONTRACT"
-    jq --arg CHAIN "$CHAIN" --arg CONTRACT "$CONTRACT" \
-      '.app_state.mayachain.chain_contracts += [{"chain": $CHAIN, "router": $CONTRACT}]' \
-      ~/.mayanode/config/genesis.json >/tmp/genesis.json
-    mv /tmp/genesis.json ~/.mayanode/config/genesis.json
   done
 }
 
@@ -80,7 +73,7 @@ deploy_radix_router() {
   done
   echo "cuttlefish-part2 protocol update has been enacted, deploying the router..."
 
-  if ! python3 ./docker/mocknet/radix/deploy-radix-router.py "$CORE_API_URL" "./docker/mocknet/radix/maya_router.wasm" "./docker/mocknet/radix/maya_router.rpd" >/tmp/deploy-radix-router.log 2>&1; then
+  if ! python3 ./docker/mocknet/xrd/deploy-radix-router.py "$CORE_API_URL" "./docker/mocknet/xrd/maya_router.wasm" "./docker/mocknet/xrd/maya_router.rpd" >/tmp/deploy-radix-router.log 2>&1; then
     cat /tmp/deploy-radix-router.log && exit 1
   fi
 

@@ -10,4 +10,7 @@ var ADMINS = []string{
 	// "dog" mnemonic key for local testing:
 	// dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil
 	"tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+
+	// "master" mnemonic for simulation tests
+	"tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc",
 }

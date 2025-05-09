@@ -8,10 +8,11 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
+	tssMessages "gitlab.com/thorchain/tss/go-tss/messages"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
-	tssMessages "gitlab.com/thorchain/tss/go-tss/messages"
 )
 
 func (h TssKeysignHandler) handleV104(ctx cosmos.Context, msg MsgTssKeysignFail) (*cosmos.Result, error) {

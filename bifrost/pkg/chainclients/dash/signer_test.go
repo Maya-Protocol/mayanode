@@ -6,8 +6,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strconv"
-	"time"
 
 	"github.com/btcsuite/btcd/btcec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -18,6 +16,8 @@ import (
 	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	dashec "gitlab.com/mayachain/dashd-go/btcec"
 	"gitlab.com/mayachain/dashd-go/btcjson"
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
@@ -27,22 +27,44 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
-	. "gopkg.in/check.v1"
 )
 
 type DashSignerSuite struct {
 	client *Client
-	server *httptest.Server
 	bridge mayaclient.MayachainBridge
 	cfg    config.BifrostChainConfiguration
 	m      *metrics.Metrics
 	db     *leveldb.DB
+	kb     cKeys.Keyring
 }
 
 var _ = Suite(&DashSignerSuite{})
 
-func (s *DashSignerSuite) SetUpTest(c *C) {
+// Static shared vars for signer tests
+var (
+	signerSharedBridge mayaclient.MayachainBridge
+	signerSharedClient *Client
+)
+
+// SetUpSuite initializes shared resources that are reused across all tests
+func (s *DashSignerSuite) SetUpSuite(c *C) {
+	// Initialize shared HTTP server once for all tests if not already created
+	if server == nil {
+		server = httptest.NewServer(mockHttpResponses(c))
+	}
+
+	// Reuse the keybase created in the main suite if possible
+	if keybase == nil {
+		keybase = cKeys.NewInMemory()
+		_, _, err := keybase.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
+		c.Assert(err, IsNil)
+	}
+	s.kb = keybase
+
+	// Initialize metrics once
 	s.m = GetMetricForTest(c)
+
+	// Set up shared config for all tests
 	s.cfg = config.BifrostChainConfiguration{
 		ChainID:     "DASH",
 		UserName:    "bob",
@@ -53,43 +75,55 @@ func (s *DashSignerSuite) SetUpTest(c *C) {
 			StartBlockHeight: 1, // avoids querying mayachain for block height
 		},
 	}
-	ns := strconv.Itoa(time.Now().Nanosecond())
+	s.cfg.RPCHost = server.Listener.Addr().String()
+
+	// Set up the initial network configuration
 	types2.SetupConfigForTest()
 	ctypes.Network = ctypes.TestNetwork
 
-	mayadir := filepath.Join(os.TempDir(), ns, ".mayacli")
+	// Create a shared maya directory
+	mayadir := filepath.Join(os.TempDir(), "dash_signer_test_shared", ".mayacli")
+
+	// Set up maya bridge config
 	cfg := config.BifrostClientConfiguration{
 		ChainID:         "mayachain",
-		ChainHost:       "localhost",
+		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
 		SignerPasswd:    "password",
 		ChainHomeFolder: mayadir,
 	}
 
-	kb := cKeys.NewInMemory()
-	_, _, err := kb.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
-	c.Assert(err, IsNil)
-	mayaKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	// Create shared bridge and client only once
+	if signerSharedBridge == nil {
+		mayaKeys := mayaclient.NewKeysWithKeybase(s.kb, cfg.SignerName, cfg.SignerPasswd)
+		var err error
+		signerSharedBridge, err = mayaclient.NewMayachainBridge(cfg, s.m, mayaKeys)
+		c.Assert(err, IsNil)
 
-	s.server = httptest.NewServer(mockHttpResponses(c))
-	s.cfg.RPCHost = s.server.Listener.Addr().String()
-	cfg.ChainHost = s.server.Listener.Addr().String()
-	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, mayaKeys)
-	c.Assert(err, IsNil)
-	s.client, err = NewClient(mayaKeys, s.cfg, nil, s.bridge, s.m)
-	c.Assert(err, IsNil)
-	storage := storage.NewMemStorage()
-	db, err := leveldb.Open(storage, nil)
+		signerSharedClient, err = NewClient(mayaKeys, s.cfg, nil, signerSharedBridge, s.m)
+		c.Assert(err, IsNil)
+
+	}
+
+	// Set the shared instances on the suite
+	s.bridge = signerSharedBridge
+	s.client = signerSharedClient
+
+	// Create a new database for each test suite
+	var err error
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
 	c.Assert(err, IsNil)
 	s.client.temporalStorage, err = utxo.NewTemporalStorage(db, 0)
-	s.db = db
 	c.Assert(err, IsNil)
+	s.db = db
 	c.Assert(s.client, NotNil)
 }
 
-func (s *DashSignerSuite) TearDownTest(c *C) {
-	s.server.Close()
-	c.Assert(s.db.Close(), IsNil)
+func (s *DashSignerSuite) TearDownSuite(c *C) {
+	if s.db != nil {
+		c.Assert(s.db.Close(), IsNil)
+	}
 }
 
 func (s *DashSignerSuite) TestGetDASHPrivateKey(c *C) {

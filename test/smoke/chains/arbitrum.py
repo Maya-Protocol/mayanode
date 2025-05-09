@@ -34,10 +34,10 @@ class MockArbitrum:
     """
     An client implementation for a localnet/rinkebye/ropston Arbitrum server
     """
-    default_gas = int(500000000 / 1000)
-    gas_price = 20
+    default_gas = int(5000000)
+    gas_price = 10
     block_stats = {
-        "tx_rate": 20,
+        "tx_rate": 10,
         "tx_size": default_gas,
     }
     seed = "SEED"
@@ -191,9 +191,9 @@ class MockArbitrum:
             'nonce': self.web3.eth.getTransactionCount(from_address_checksum),
             'to': to_address_checksum,
             'value': txn.coins[0].amount,
-            'gas': 2000000,
+            'gas': 3500000,
             'chainId': 412346,
-            'gasPrice': self.web3.toWei('50', 'gwei'),
+            'gasPrice': 100000000,
             'data': txn.memo.encode('utf-8').hex()
         }
         signed_tx = self.web3.eth.account.signTransaction(tx, self.get_private_key(txn.from_address))
@@ -221,13 +221,13 @@ class MockArbitrum:
         txs = []
         # Send a total of number_of_txs
         for i in range(number_of_txs):
-            gasPrice = 0.1 + 0.05 + (i % 12) / 100
+            # gasPrice = 0.1 + 0.05 + (i % 12) / 100
             tx = {
                 "nonce": self.web3.eth.getTransactionCount(from_address_with_checksum),
                 "to": to_address_with_checksum,
                 "value": self.web3.toWei(0.1, "ether"),
-                "gas": 200000,
-                "gasPrice": self.web3.toWei(gasPrice, "gwei"),
+                "gas": 2000000,
+                'gasPrice': 100000000,
                 "data": "0x0f4d14e9000000000000000000000000000000000000000000000000000082f79cd90000",
                 "chainId": 412346,
             }

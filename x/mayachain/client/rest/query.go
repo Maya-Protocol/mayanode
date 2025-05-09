@@ -53,7 +53,7 @@ func getHandlerWrapper(q query.Query, storeName string, cliCtx client.Context) h
 		latest, err := cliCtx.Client.Block(r.Context(), nil)
 		if err != nil {
 			log.Debug().Err(err).Msg("fail to get latest block")
-		} else {
+		} else if latest != nil && latest.Block != nil {
 			w.Header().Set("X-Mayachain-Height", fmt.Sprintf("%d", latest.Block.Height))
 			w.Header().Set("X-Mayachain-Time", latest.Block.Time.Format(time.RFC3339))
 		}

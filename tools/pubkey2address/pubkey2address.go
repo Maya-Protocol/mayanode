@@ -47,16 +47,7 @@ func main() {
 		panic(err)
 	}
 
-	chains := common.Chains{
-		common.BASEChain,
-		common.BNBChain,
-		common.BTCChain,
-		common.ETHChain,
-		common.BASEChain,
-		common.DASHChain,
-	}
-
-	for _, chain := range chains {
+	for _, chain := range common.AllChains {
 		addr, err := pk.GetAddress(chain)
 		if err != nil {
 			panic(err)

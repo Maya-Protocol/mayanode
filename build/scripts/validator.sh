@@ -16,7 +16,7 @@ BINANCE=${BINANCE:=$PEER:26660}
 if [ ! -f ~/.mayanode/config/genesis.json ]; then
   echo "Setting MAYANode as Validator node"
 
-  create_thor_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
+  create_maya_user "$SIGNER_NAME" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE"
 
   NODE_ADDRESS=$(echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" -a --keyring-backend file)
   init_chain "$NODE_ADDRESS"

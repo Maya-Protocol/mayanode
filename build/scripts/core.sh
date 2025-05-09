@@ -145,8 +145,8 @@ add_lp() {
   RUNE_ADDRESS=$2
   ASSET_ADDRESS=$3
   UNITS=$4
-  NODE_ADDRESS=$5
-  BOND=$6
+  ASSET_AMOUNT=$5
+  NODE_ADDRESS=$6
 
   if [ "$RUNE_ADDRESS" = "$NODE_ADDRESS" ]; then
     if [ "$BOND" = "true" ]; then
@@ -156,7 +156,7 @@ add_lp() {
       BONDED_NODES='[]'
     fi
 
-    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" --argjson BONDED_NODES "$BONDED_NODES" \ '.app_state.mayachain.liquidity_providers += [
+    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg ASSET_AMOUNT "$ASSET_AMOUNT" --arg NODE_ADDRESS "$NODE_ADDRESS" --argjson BONDED_NODES "$BONDED_NODES" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
       "cacao_address": $RUNE_ADDRESS,
@@ -167,15 +167,15 @@ add_lp() {
       "pending_cacao": "0",
       "pending_asset": "0",
       "pending_tx_Id": "",
-      "cacao_deposit_value": "0",
-      "asset_deposit_value": "0",
+      "cacao_deposit_value": $UNITS,
+      "asset_deposit_value": $ASSET_AMOUNT,
       "node_bond_address": null,
       "withdraw_counter": "0",
       "last_withdraw_counter_height": "0",
       "bonded_nodes": $BONDED_NODES
     }]' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   else
-    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
+    jq --arg ASSET "$ASSET" --arg RUNE_ADDRESS "$RUNE_ADDRESS" --arg ASSET_ADDRESS "$ASSET_ADDRESS" --arg UNITS "$UNITS" --arg ASSET_AMOUNT "$ASSET_AMOUNT" --arg NODE_ADDRESS "$NODE_ADDRESS" \ '.app_state.mayachain.liquidity_providers += [
     {
       "asset": $ASSET,
       "cacao_address": $RUNE_ADDRESS,
@@ -186,8 +186,8 @@ add_lp() {
       "pending_cacao": "0",
       "pending_asset": "0",
       "pending_tx_Id": "",
-      "cacao_deposit_value": "0",
-      "asset_deposit_value": "0",
+      "cacao_deposit_value": $UNITS,
+      "asset_deposit_value": $ASSET_AMOUNT,
       "node_bond_address": null,
       "withdraw_counter": "0",
       "last_withdraw_counter_height": "0"
@@ -196,11 +196,15 @@ add_lp() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_cacao | tonumber)+($UNITS|tonumber) | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  mv /tmp/genesis.json ~/.mayanode/config/genesis.json
+
+  # Add asset balance to pool
+  jq --arg ASSET "$ASSET" --arg ASSET_AMOUNT "$ASSET_AMOUNT" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_asset) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .balance_asset | tonumber)+($ASSET_AMOUNT|tonumber) | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 
   # Add balance to liquidity pool units
-  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber)+1 | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
+  jq --arg ASSET "$ASSET" --arg UNITS "$UNITS" '(.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units) = ((.app_state.mayachain.pools[] | select(.asset == $ASSET) | .LP_units | tonumber)+($UNITS|tonumber) | tostring)' <~/.mayanode/config/genesis.json >/tmp/genesis.json
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
@@ -315,7 +319,7 @@ fetch_version() {
   mayanode query mayachain version --output json | jq -r .version
 }
 
-create_thor_user() {
+create_maya_user() {
   SIGNER_NAME="$1"
   SIGNER_PASSWD="$2"
   SIGNER_SEED_PHRASE="$3"

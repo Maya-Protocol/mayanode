@@ -12,6 +12,8 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	"gitlab.com/mayachain/dashd-go/btcjson"
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
@@ -21,7 +23,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
-	. "gopkg.in/check.v1"
 )
 
 const (
@@ -32,18 +33,25 @@ const (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 type DashSuite struct {
-	client *Client
-	server *httptest.Server
-	bridge mayaclient.MayachainBridge
-	cfg    config.BifrostChainConfiguration
-	m      *metrics.Metrics
+	client  *Client
+	bridge  mayaclient.MayachainBridge
+	cfg     config.BifrostChainConfiguration
+	m       *metrics.Metrics
+	kb      cKeys.Keyring
+	mayadir string
 }
 
 var _ = Suite(
 	&DashSuite{},
 )
 
-var m *metrics.Metrics
+var (
+	m       *metrics.Metrics
+	server  *httptest.Server
+	client  *Client
+	bridge  mayaclient.MayachainBridge
+	keybase cKeys.Keyring
+)
 
 func GetMetricForTest(c *C) *metrics.Metrics {
 	if m == nil {
@@ -61,8 +69,21 @@ func GetMetricForTest(c *C) *metrics.Metrics {
 	return m
 }
 
-func (s *DashSuite) SetUpTest(c *C) {
+// SetUpSuite initializes all shared resources between tests
+func (s *DashSuite) SetUpSuite(c *C) {
+	// Initialize shared HTTP server once for all tests
+	server = httptest.NewServer(mockHttpResponses(c))
+
+	// Create a shared in-memory keybase
+	keybase = cKeys.NewInMemory()
+	_, _, err := keybase.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
+	c.Assert(err, IsNil)
+	s.kb = keybase
+
+	// Initialize metrics once
 	s.m = GetMetricForTest(c)
+
+	// Set up shared config for all tests
 	s.cfg = config.BifrostChainConfiguration{
 		ChainID:     "DASH",
 		UserName:    "bob",
@@ -70,41 +91,52 @@ func (s *DashSuite) SetUpTest(c *C) {
 		DisableTLS:  true,
 		HTTPostMode: true,
 		BlockScanner: config.BifrostBlockScannerConfiguration{
-			StartBlockHeight:     1, // avoids querying mayachain for block height
+			StartBlockHeight:     1,
 			MaxReorgRescanBlocks: 1,
 		},
 	}
-	ns := strconv.Itoa(time.Now().Nanosecond())
+	s.cfg.RPCHost = server.Listener.Addr().String()
+
+	// Set up the initial network configuration once
 	ttypes.SetupConfigForTest()
 	ctypes.Network = ctypes.TestNetwork
 
-	mayadir := filepath.Join(os.TempDir(), ns, ".mayacli")
+	// Create a directory for maya bridge
+	ns := strconv.Itoa(time.Now().Nanosecond())
+	s.mayadir = filepath.Join(os.TempDir(), ns, ".mayacli")
+
+	// Set up maya bridge config
 	cfg := config.BifrostClientConfiguration{
 		ChainID:         "mayachain",
-		ChainHost:       "localhost",
+		ChainHost:       server.Listener.Addr().String(),
 		SignerName:      "bob",
 		SignerPasswd:    "password",
-		ChainHomeFolder: mayadir,
+		ChainHomeFolder: s.mayadir,
 	}
 
-	kb := cKeys.NewInMemory()
-	_, _, err := kb.NewMnemonic(bob, cKeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
-	c.Assert(err, IsNil)
-	mayaKeys := mayaclient.NewKeysWithKeybase(kb, cfg.SignerName, cfg.SignerPasswd)
+	// Create shared bridge and client to be reused across tests
+	mayaKeys := mayaclient.NewKeysWithKeybase(s.kb, cfg.SignerName, cfg.SignerPasswd)
+	bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, mayaKeys)
 	c.Assert(err, IsNil)
 
-	s.server = httptest.NewServer(mockHttpResponses(c))
-	cfg.ChainHost = s.server.Listener.Addr().String()
-	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, mayaKeys)
+	client, err = NewClient(mayaKeys, s.cfg, nil, bridge, s.m)
 	c.Assert(err, IsNil)
-	s.cfg.RPCHost = s.server.Listener.Addr().String()
-	s.client, err = NewClient(mayaKeys, s.cfg, nil, s.bridge, s.m)
-	c.Assert(err, IsNil)
-	c.Assert(s.client, NotNil)
+	c.Assert(client, NotNil)
+
+	// Set the shared instances on the suite
+	s.bridge = bridge
+	s.client = client
 }
 
-func (s *DashSuite) TearDownTest(c *C) {
-	s.server.Close()
+func (s *DashSuite) TearDownSuite(c *C) {
+	if server != nil {
+		server.Close()
+		server = nil
+	}
+
+	if err := os.RemoveAll(s.mayadir); err != nil {
+		c.Error(err)
+	}
 }
 
 func (s *DashSuite) TestGetBlock(c *C) {

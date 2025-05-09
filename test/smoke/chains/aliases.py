@@ -8,15 +8,6 @@ aliases_kuji = {
     "VAULT": "",
 }
 
-aliases_btc = {
-    "MASTER": "bcrt1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynawhcf2xa",
-    "CONTRIB": "bcrt1qzupk5lmc84r2dh738a9g3zscavannjy3084p2x",
-    "USER-1": "bcrt1qqqnde7kqe5sf96j6zf8jpzwr44dh4gkd3ehaqh",
-    "PROVIDER-1": "bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt",
-    "PROVIDER-2": "bcrt1qjw8h4l3dtz5xxc7uyh5ys70qkezspgfutyswxm",
-    "VAULT": "",
-}
-
 aliases_dash = {
     "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
     "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
@@ -88,14 +79,12 @@ aliases_xrd = {
 
 
 def get_aliases():
-    return aliases_btc.keys()
+    return aliases_dash.keys()
 
 
 def get_address_prefix(chain):
     if chain == "BNB":
         return "tbnb"
-    if chain == "BTC":
-        return "tbc"
     if chain == "KUJI":
         return "kujira"
     if chain == "MAYA":
@@ -112,8 +101,6 @@ def get_alias_address(chain, alias):
         return
     if chain == "BNB":
         return aliases_bnb[alias]
-    if chain == "BTC":
-        return aliases_btc[alias]
     if chain == "DASH":
         return aliases_dash[alias]
     if chain == "ETH":
@@ -134,8 +121,6 @@ def get_alias_address(chain, alias):
 def get_alias(chain, addr):
     if chain == "BNB":
         aliases = aliases_bnb
-    if chain == "BTC":
-        aliases = aliases_btc
     if chain == "DASH":
         aliases = aliases_dash
     if chain == "ETH":

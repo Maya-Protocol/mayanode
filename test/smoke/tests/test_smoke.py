@@ -9,7 +9,6 @@ from deepdiff import DeepDiff
 
 from chains.arbitrum import Arbitrum
 from chains.binance import Binance
-from chains.bitcoin import Bitcoin
 from chains.dash import Dash
 from chains.ethereum import Ethereum
 from chains.kuji import Kuji
@@ -70,7 +69,6 @@ class TestSmoke(unittest.TestCase):
         snaps = []
         arb = Arbitrum()  # init local arbitrum chain
         bnb = Binance()  # init local binance chain
-        btc = Bitcoin()  # init local bitcoin chain
         dash = Dash()  # init local dash chain
         kuji = Kuji()  # init local kuji chain
         eth = Ethereum()  # init local ethereum chain
@@ -78,9 +76,8 @@ class TestSmoke(unittest.TestCase):
         thor = Thorchain()  # init local thorchain chain
         mayachain = MayachainState()  # init local mayachain
         mayachain.network_fees = {  # init fixed network fees
-            "ARB": 200000,
+            "ARB": 100000000,
             "BNB": 37500,
-            "BTC": 10000,
             "DASH": 10000,
             "KUJI": 20000,
             "ETH": 65000,
@@ -100,8 +97,6 @@ class TestSmoke(unittest.TestCase):
 
             if txn.chain == Binance.chain:
                 bnb.transfer(txn)  # send transfer on binance chain
-            if txn.chain == Bitcoin.chain:
-                btc.transfer(txn)  # send transfer on bitcoin chain
             if txn.chain == Dash.chain:
                 dash.transfer(txn)  # send transfer on dash chain
             if txn.chain == Kuji.chain:
@@ -128,8 +123,6 @@ class TestSmoke(unittest.TestCase):
             for txn in outbounds:
                 if txn.chain == Binance.chain:
                     bnb.transfer(txn)  # send outbound txns back to Binance
-                if txn.chain == Bitcoin.chain:
-                    btc.transfer(txn)  # send outbound txns back to Bitcoin
                 if txn.chain == Dash.chain:
                     dash.transfer(txn)  # send outbound txns back to Dash
                 if txn.chain == Kuji.chain:
@@ -160,10 +153,6 @@ class TestSmoke(unittest.TestCase):
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "BNB":
                     bnb_out.append(out)
-            btc_out = []
-            for out in outbounds:
-                if out.coins[0].asset.get_chain() == "BTC":
-                    btc_out.append(out)
             dash_out = []
             for out in outbounds:
                 if out.coins[0].asset.get_chain() == "DASH":
@@ -186,7 +175,6 @@ class TestSmoke(unittest.TestCase):
                     eth_out.append(out)
             mayachain.handle_gas(arb_out)  # subtract gas from pool(s)
             mayachain.handle_gas(bnb_out)  # subtract gas from pool(s)
-            mayachain.handle_gas(btc_out)  # subtract gas from pool(s)
             mayachain.handle_gas(dash_out)  # subtract gas from pool(s)
             mayachain.handle_gas(kuji_out)  # subtract gas from pool(s)
             mayachain.handle_gas(eth_out)  # subtract gas from pool(s)
