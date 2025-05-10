@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -235,3 +236,5 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 	}
 	return nil
 }
+
+func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {}

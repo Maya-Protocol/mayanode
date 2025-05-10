@@ -511,3 +511,33 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 	}
 	return nil
 }
+
+func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v118", "error", err)
+		}
+	}()
+
+	sender, err := cosmos.AccAddressFromBech32("tmaya18z343fsdlav47chtkyp0aawqt6sgxsh3g94648")
+	if err != nil {
+		ctx.Logger().Error("fail to parse sender address", "error", err)
+		return
+	}
+	recipient, err := cosmos.AccAddressFromBech32("tmaya16nmqmg5qrd6f2pkte4skyv04pye23us0quhgwu")
+	if err != nil {
+		ctx.Logger().Error("fail to parse recipient address", "error", err)
+		return
+	}
+
+	balances := mgr.Keeper().GetBalance(ctx, sender)
+
+	if err := mgr.coinKeeper.SendCoinsFromAccountToModule(ctx, sender, ModuleName, balances); err != nil {
+		ctx.Logger().Error("fail to send sender to module", "error", err)
+		return
+	}
+	if err := mgr.coinKeeper.SendCoinsFromModuleToAccount(ctx, ModuleName, recipient, balances); err != nil {
+		ctx.Logger().Error("fail to send module to recipient", "error", err)
+		return
+	}
+}
