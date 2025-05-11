@@ -25,9 +25,9 @@ ARG NET=mainnet
 # Standard build with the system's gcc (glibc)
 RUN make install
 
-COPY build/scripts /scripts
-
 FROM registry.gitlab.com/mayachain/mayanode:runner-base-v5@sha256:e0e470b2f361b8363128f76a267604a374e0ba4e0ec027519896e594f59884e4
+
+COPY build/scripts /scripts
 
 # Copy the compiled binaries over
 COPY --from=build /go/bin/generate /go/bin/mayanode /go/bin/bifrost /usr/bin/
