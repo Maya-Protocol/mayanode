@@ -13,6 +13,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/tokenlist"
 
 	ecrypto "github.com/ethereum/go-ethereum/crypto"
+
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/router"
@@ -27,6 +28,8 @@ import (
 	apiclient "github.com/radixdlt/maya/radix_core_api_client"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
@@ -38,7 +41,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 )
 
 type Client struct {
@@ -436,23 +438,27 @@ func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account
 func (c *Client) getOnChainBalances(pkey common.PubKey, assets []common.Asset) (common.Coins, error) {
 	var coins []common.Coin
 
+	routerAddresses := c.pubKeyValidator.GetContracts(common.XRDChain)
+	if len(routerAddresses) < 1 {
+		return common.Coins{}, fmt.Errorf("radix router address is missing")
+	}
+	routerAddress := routerAddresses[0].String()
+
 	for _, asset := range assets {
 		token, found := c.tokensBySymbol[strings.ToUpper(asset.Symbol.String())]
 		if !found {
-			return common.Coins{}, fmt.Errorf("unknown token: %s", asset.Symbol.String())
+			c.logger.Error().Str("asset", asset.Symbol.String()).Msg("unknown token")
+			continue
 		}
-		routerAddresses := c.pubKeyValidator.GetContracts(common.XRDChain)
-		if len(routerAddresses) < 1 {
-			return common.Coins{}, fmt.Errorf("radix router address is missisig")
-		}
-		routerAddress := routerAddresses[0].String()
 		tokenBalanceDec, err := router.GetVaultBalanceInRouter(c.coreApiWrapper, routerAddress, pkey, token.Address, c.network.Id)
 		if err != nil {
-			return common.Coins{}, fmt.Errorf("failed to get vault token balance: %w", err)
+			c.logger.Error().Str("asset", asset.Symbol.String()).Err(err).Msg("failed to get vault token balance")
+			continue
 		}
 		tokenBalanceUintSubunits, err := decimal.NonNegativeDecimalToUintSubunits(tokenBalanceDec)
 		if err != nil {
-			return common.Coins{}, fmt.Errorf("failed to convert token balance to uint: %w", err)
+			c.logger.Error().Str("asset", asset.Symbol.String()).Err(err).Msg("failed to convert token balance to uint")
+			continue
 		}
 		xrdBalanceMayaSubunits := DecimalSubunitsToMayaRoundingDown(tokenBalanceUintSubunits)
 
