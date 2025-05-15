@@ -564,7 +564,7 @@ services:
       - mocknet
       - mocknet-cluster
       - arbitrum
-    image: offchainlabs/nitro-node:v3.5.3-0a9c975
+    image: offchainlabs/nitro-node:v3.6.2-5b41a2d
     ports:
       - "8547:8547"
     volumes:
