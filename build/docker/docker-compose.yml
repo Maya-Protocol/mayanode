@@ -403,7 +403,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: registry.gitlab.com/mayachain/devops/node-launcher:kuji-daemon-0.9.1-3
+    image: registry.gitlab.com/mayachain/devops/node-launcher:kuji-daemon-1.1.0
     volumes:
       - "./mocknet:/mocknet"
     environment:
