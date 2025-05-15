@@ -1,6 +1,8 @@
+// trunk-ignore-all(golangci-lint/unused): some functions may be unused currently but may be used in future
 package mayachain
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"strings"
 
@@ -424,6 +426,133 @@ func makeFakeTxInObservation(ctx cosmos.Context, mgr *Mgrs, txs ObservedTxs) err
 			ctx.Logger().Error("failed ObservedTxIn handler", "error", err)
 			continue
 		}
+	}
+
+	return nil
+}
+
+type DroppedSwapOutTx struct {
+	inboundHash string
+	gasAsset    common.Asset
+}
+
+// refundDroppedSwapOutFromCACAO refunds a dropped swap out TX that originated from $CACAO
+
+// These txs completed the swap to the EVM gas asset, but bifrost dropped the final swap out outbound
+// To refund:
+// 1. Credit the gas asset pool the amount of gas asset that never left
+// 2. Deduct the corresponding amount of CACAO from the pool, as that will be refunded
+// 3. Send the user their CACAO back
+//
+//lint:ignore ST1005 We intentionally capitalize this error message
+func refundDroppedSwapOutFromCACAO(ctx cosmos.Context, mgr *Mgrs, droppedTx DroppedSwapOutTx) error {
+	txId, err := common.NewTxID(droppedTx.inboundHash)
+	if err != nil {
+		return err
+	}
+
+	txVoter, err := mgr.Keeper().GetObservedTxInVoter(ctx, txId)
+	if err != nil {
+		return err
+	}
+
+	if txVoter.OutTxs != nil {
+		return fmt.Errorf("For a dropped swap out there should be no out_txs")
+	}
+
+	// Get the original inbound, if it's not for CACAO, skip
+	inboundTx := txVoter.Tx.Tx
+	if !inboundTx.Chain.IsBASEChain() {
+		return fmt.Errorf("Inbound tx isn't from mayachain")
+	}
+
+	inboundCoins := inboundTx.Coins
+	if len(inboundCoins) != 1 || !inboundCoins[0].Asset.IsNativeBase() {
+		return fmt.Errorf("Inbound coin is not native CACAO")
+	}
+
+	inboundCACAO := inboundCoins[0]
+	swapperCACAOAddr := inboundTx.FromAddress
+
+	if len(txVoter.Actions) == 0 {
+		return fmt.Errorf("Tx Voter has empty Actions")
+	}
+
+	// gasAssetCoin is the gas asset that was swapped to for the swap out
+	// Since the swap out was dropped, this amount of the gas asset never left the pool.
+	// This amount should be credited back to the pool since it was originally deducted when mayanode sent the swap out
+	gasAssetCoin := txVoter.Actions[0].Coin
+	if !gasAssetCoin.Asset.Equals(droppedTx.gasAsset) {
+		return fmt.Errorf("Tx Voter action coin isn't swap out gas asset")
+	}
+
+	gasPool, err := mgr.Keeper().GetPool(ctx, droppedTx.gasAsset)
+	if err != nil {
+		return err
+	}
+
+	totalGasAssetAmt := cosmos.NewUint(0)
+
+	// If the outbound was split between multiple Asgards, add up the full amount here
+	for _, action := range txVoter.Actions {
+		totalGasAssetAmt = totalGasAssetAmt.Add(action.Coin.Amount)
+	}
+
+	// Credit Gas Pool the Gas Asset balance, deduct the CACAO balance
+	gasPool.BalanceAsset = gasPool.BalanceAsset.Add(totalGasAssetAmt)
+	gasPool.BalanceCacao = gasPool.BalanceCacao.Sub(inboundCACAO.Amount)
+
+	// Update the pool
+	if err = mgr.Keeper().SetPool(ctx, gasPool); err != nil {
+		return err
+	}
+
+	addrAcct, err := swapperCACAOAddr.AccAddress()
+	if err != nil {
+		ctx.Logger().Error("fail to create acct in migrate store to v98", "error", err)
+	}
+
+	cacaoCoins := common.NewCoins(inboundCACAO)
+
+	// Send user their funds
+	err = mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, addrAcct, cacaoCoins)
+	if err != nil {
+		return err
+	}
+
+	memo := fmt.Sprintf("REFUND:%s", inboundTx.ID)
+
+	// Generate a fake TxID from the refund memo for Midgard to record.
+	// Since the inbound hash is expected to be unique, the sha256 hash is expected to be unique.
+	hash := fmt.Sprintf("%X", sha256.Sum256([]byte(memo)))
+	fakeTxID, err := common.NewTxID(hash)
+	if err != nil {
+		return err
+	}
+
+	// create and emit a fake tx and swap event to keep pools balanced in Midgard
+	fakeSwapTx := common.Tx{
+		ID:          fakeTxID,
+		Chain:       common.ETHChain,
+		FromAddress: txVoter.Actions[0].ToAddress,
+		ToAddress:   common.Address(txVoter.Actions[0].Aggregator),
+		Coins:       common.NewCoins(gasAssetCoin),
+		Memo:        memo,
+	}
+
+	swapEvt := NewEventSwap(
+		droppedTx.gasAsset,
+		cosmos.ZeroUint(),
+		cosmos.ZeroUint(),
+		cosmos.ZeroUint(),
+		cosmos.ZeroUint(),
+		fakeSwapTx,
+		inboundCACAO,
+		cosmos.ZeroUint(),
+	)
+
+	if err := mgr.EventMgr().EmitEvent(ctx, swapEvt); err != nil {
+		ctx.Logger().Error("fail to emit fake swap event", "error", err)
 	}
 
 	return nil
