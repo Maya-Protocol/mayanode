@@ -1164,3 +1164,70 @@ func checkSwapQuoteResults(c *C, qsr openapi.QuoteSwapResponse, pool Pool, amtIn
 	expectedAffFee := amt.Sub(feesLiquidity).MulUint64(affBps).QuoUint64(10000).Sub(cacaoFee.QuoUint64(100))
 	c.Assert(feesAffiliate, EqualTo1Percent, expectedAffFee)
 }
+
+func (s *QuerierSuite) TestQueryNodesShowsRequestedToLeave(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	querier := NewQuerier(mgr, s.kb)
+
+	// Create a node that has requested to leave with significant bond
+	nodeLeavingWithBond := GetRandomValidatorNode(NodeActive)
+	nodeLeavingWithBond.Bond = cosmos.NewUint(100 * common.One)
+	nodeLeavingWithBond.RequestedToLeave = true
+	bp := NewBondProviders(nodeLeavingWithBond.NodeAddress)
+	acc, err := nodeLeavingWithBond.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, nodeLeavingWithBond.BondAddress, nodeLeavingWithBond, cosmos.NewUint(100*common.One))
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, nodeLeavingWithBond), IsNil)
+
+	// Create a node that has requested to leave with very little bond
+	nodeLeavingNoBond := GetRandomValidatorNode(NodeActive)
+	nodeLeavingNoBond.Bond = cosmos.NewUint(common.One / 2)
+	nodeLeavingNoBond.RequestedToLeave = true
+	bp2 := NewBondProviders(nodeLeavingNoBond.NodeAddress)
+	acc2, err := nodeLeavingNoBond.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp2.Providers = append(bp2.Providers, NewBondProvider(acc2))
+	bp2.Providers[0].Bonded = true
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BNBAsset, nodeLeavingNoBond.BondAddress, nodeLeavingNoBond, cosmos.NewUint(common.One/2))
+	c.Assert(mgr.Keeper().SetBondProviders(ctx, bp2), IsNil)
+	c.Assert(mgr.Keeper().SetNodeAccount(ctx, nodeLeavingNoBond), IsNil)
+
+	// Create active vault to satisfy the queryNodes requirements
+	vault := GetRandomVault()
+	vault.Status = ActiveVault
+	vault.BlockHeight = 1
+	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+
+	result, err := querier(ctx, []string{query.QueryNodes.Key}, abci.RequestQuery{})
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+
+	var nodes []openapi.Node
+	err = json.Unmarshal(result, &nodes)
+	c.Assert(err, IsNil)
+
+	// Verify the node with bond is in the results
+	foundWithBond := false
+	for _, n := range nodes {
+		if n.NodeAddress == nodeLeavingWithBond.NodeAddress.String() {
+			foundWithBond = true
+			c.Assert(n.RequestedToLeave, Equals, true)
+			c.Assert(n.Bond, Not(Equals), "")
+			break
+		}
+	}
+	c.Assert(foundWithBond, Equals, true, Commentf("Node that requested to leave with bond should be in results"))
+
+	// Verify the node with very little bond is NOT in the results
+	foundNoBond := false
+	for _, n := range nodes {
+		if n.NodeAddress == nodeLeavingNoBond.NodeAddress.String() {
+			foundNoBond = true
+			break
+		}
+	}
+	c.Assert(foundNoBond, Equals, false, Commentf("Node that requested to leave with little bond should not be in results"))
+}
