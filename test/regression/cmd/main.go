@@ -20,6 +20,8 @@ import (
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func main() {
+	cleanExports()
+
 	// parse the regex in the RUN environment variable to determine which tests to run
 	runRegex := regexp.MustCompile(".*")
 	if len(os.Getenv("RUN")) > 0 {
@@ -54,7 +56,7 @@ func main() {
 	counts := make(map[string]int)
 	for _, file := range files {
 		fmt.Println("file: ", file)
-		ops, _, _ := parseOps(log.Output(io.Discard), file, template.Must(templates.Clone()), []string{})
+		ops, _, _, _ := parseOps(log.Output(io.Discard), file, template.Must(templates.Clone()), []string{})
 		counts[file] = blockCount(ops)
 	}
 	sort.Slice(files, func(i, j int) bool {
