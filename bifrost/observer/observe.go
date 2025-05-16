@@ -261,7 +261,7 @@ func (o *Observer) processTxIns() {
 			o.logger.Debug().Msg("processing txIn")
 			o.logger.Debug().Msg(fmt.Sprintf("%s %d", txIn.Chain.String(), len(txIn.TxArray)))
 			found := false
-			o.logger.Debug().Int("onDeck", len(o.onDeck))
+			o.logger.Debug().Int("onDeck", len(o.onDeck)).Send()
 			for i, in := range o.onDeck {
 				if in.Chain != txIn.Chain {
 					o.logger.Debug().Msg("skipping due to chain")

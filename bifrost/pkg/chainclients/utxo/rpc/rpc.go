@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -21,10 +20,7 @@ import (
 // Interfaces
 ////////////////////////////////////////////////////////////////////////////////////////
 
-type SerializableTx interface {
-	SerializeSize() int
-	Serialize(io.Writer) error
-}
+// SerializableTx interface already defined in interface.go
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Client
@@ -37,6 +33,9 @@ type Client struct {
 	log        zerolog.Logger
 	maxRetries int
 }
+
+// Ensure Client implements UTXOClient interface
+var _ UTXOClient = (*Client)(nil)
 
 // NewClient returns a client connection to a UTXO daemon.
 func NewClient(host, user, password string, maxRetries int, log zerolog.Logger) (
@@ -98,7 +97,7 @@ func (c *Client) GetBlockHash(height int64) (string, error) {
 	return hash, extractBTCError(err)
 }
 
-// GetBlockVerbose returns information about the block with verbosity 2.
+// GetBlockVerboseTxs returns information about the block with verbosity 2.
 func (c *Client) GetBlockVerboseTxs(hash string) (*btcjson.GetBlockVerboseTxResult, error) {
 	var block btcjson.GetBlockVerboseTxResult
 	err := c.Call(&block, "getblock", hash, 2)
@@ -248,18 +247,27 @@ func (c *Client) ListUnspent(address string) ([]btcjson.ListUnspentResult, error
 	return unspent, extractBTCError(err)
 }
 
+// GetNetworkInfo returns information about the node's network connection.
 func (c *Client) GetNetworkInfo() (*btcjson.GetNetworkInfoResult, error) {
 	var info btcjson.GetNetworkInfoResult
 	err := c.Call(&info, "getnetworkinfo")
 	return &info, extractBTCError(err)
 }
 
+// Call invokes a raw RPC method on the node.
 func (c *Client) Call(result any, method string, args ...interface{}) error {
 	fn := func() error {
 		return c.c.Call(result, method, args...)
 	}
 	err := c.retry(fn)
 	return extractBTCError(err)
+}
+
+// Shutdown closes the connection to the RPC server.
+func (c *Client) Shutdown() {
+	if c.c != nil {
+		c.c.Close()
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -322,14 +330,11 @@ func (c *Client) retry(fn func() error) error {
 
 		// break if not a retryable error
 		if !retry {
-			c.log.Err(err).
-				Msgf("non-retryable error after %d retries", i+1)
 			break
 		}
 
 		// break if this was the last retry
 		if i == c.maxRetries {
-			c.log.Err(err).Msgf("reached max retries after %d attempts", i+1)
 			break
 		}
 

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/common"
 	sdk "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -29,6 +30,10 @@ func init() {
 	}
 }
 
+func BaseURL() string {
+	return mayanodeURL
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Exported
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -41,7 +46,7 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 			Amount string `json:"amount"`
 		} `json:"balances"`
 	}
-	err := get(url, &balances)
+	err := Get(url, &balances)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +71,7 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 func GetInboundAddress(chain common.Chain) (common.Address, error) {
 	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
 	var inboundAddresses []openapi.InboundAddress
-	err := get(url, &inboundAddresses)
+	err := Get(url, &inboundAddresses)
 	if err != nil {
 		return "", err
 	}
@@ -84,21 +89,21 @@ func GetInboundAddress(chain common.Chain) (common.Address, error) {
 func GetLiquidityProviders(asset common.Asset) ([]openapi.LiquidityProvider, error) {
 	url := fmt.Sprintf("%s/mayachain/pool/%s/liquidity_providers", mayanodeURL, asset.String())
 	var liquidityProviders []openapi.LiquidityProvider
-	err := get(url, &liquidityProviders)
+	err := Get(url, &liquidityProviders)
 	return liquidityProviders, err
 }
 
 func GetPools() ([]openapi.Pool, error) {
 	url := fmt.Sprintf("%s/mayachain/pools", mayanodeURL)
 	var pools []openapi.Pool
-	err := get(url, &pools)
+	err := Get(url, &pools)
 	return pools, err
 }
 
 func GetPool(asset common.Asset) (openapi.Pool, error) {
 	url := fmt.Sprintf("%s/mayachain/pool/%s", mayanodeURL, asset.String())
 	var pool openapi.Pool
-	err := get(url, &pool)
+	err := Get(url, &pool)
 	return pool, err
 }
 
@@ -116,31 +121,43 @@ func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResp
 	url := parsedURL.String()
 
 	var quote openapi.QuoteSwapResponse
-	err = get(url, &quote)
+	err = Get(url, &quote)
+	log.Debug().Str("url", url).Msg("get swap quote")
 	return quote, err
 }
 
 func GetTxStages(txid string) (openapi.TxStagesResponse, error) {
 	url := fmt.Sprintf("%s/mayachain/tx/stages/%s", mayanodeURL, txid)
 	var stages openapi.TxStagesResponse
-	err := get(url, &stages)
+	err := Get(url, &stages)
 	return stages, err
 }
 
-////////////////////////////////////////////////////////////////////////////////////////
-// Internal
-////////////////////////////////////////////////////////////////////////////////////////
+func GetBlock(height int64) (openapi.BlockResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/block", mayanodeURL)
+	if height > 0 {
+		url = fmt.Sprintf("%s?height=%d", url, height)
+	}
+	var block openapi.BlockResponse
+	err := Get(url, &block)
+	return block, err
+}
 
-func get(url string, target interface{}) error {
+func Get(url string, target interface{}) error {
 	resp, err := http.Get(url)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("(%s) HTTP: %d => %s", url, resp.StatusCode, body)
+	}
+
 	// extract error if the request failed
 	type ErrorResponse struct {
-		Error string `json:"error"`
+		ErrorMsg string `json:"error"`
 	}
 	buf, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -148,8 +165,8 @@ func get(url string, target interface{}) error {
 	}
 	errResp := ErrorResponse{}
 	err = json.Unmarshal(buf, &errResp)
-	if err == nil && errResp.Error != "" {
-		return fmt.Errorf("%s", errResp.Error)
+	if err == nil && errResp.ErrorMsg != "" {
+		return fmt.Errorf("error message: %s", errResp.ErrorMsg)
 	}
 
 	// decode response

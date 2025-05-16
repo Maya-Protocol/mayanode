@@ -22,6 +22,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/kuji"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/thorchain"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash"
 )
 
 // LoadChains returns chain clients from chain configuration
@@ -57,6 +58,8 @@ func LoadChains(thorKeys *mayaclient.Keys,
 			return thorchain.NewCosmosClient(thorKeys, chain, server, mayachainBridge, m)
 		case common.XRDChain:
 			return radix.NewClient(thorKeys, chain, server, mayachainBridge, m, pubKeyValidator)
+		case common.ZECChain:
+			return zcash.NewClient(thorKeys, chain, server, mayachainBridge, m)
 		default:
 			log.Fatal().Msgf("chain %s is not supported", chain.ChainID)
 			return nil, nil
@@ -80,6 +83,10 @@ func LoadChains(thorKeys *mayaclient.Keys,
 		case common.DASHChain:
 			if err == nil {
 				pubKeyValidator.RegisterCallback(client.(*dash.Client).RegisterPublicKey)
+			}
+		case common.ZECChain:
+			if err == nil {
+				pubKeyValidator.RegisterCallback(client.(*zcash.Client).RegisterPublicKey)
 			}
 		}
 

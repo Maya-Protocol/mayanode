@@ -180,6 +180,18 @@ func Init() {
 		"AVAX_START_BLOCK_HEIGHT",
 	))
 	assert(viper.BindEnv(
+		"bifrost.chains.ZEC.rpc_host",
+		"ZCASH_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ZEC.block_scanner.rpc_host",
+		"ZCASH_HOST",
+	))
+	assert(viper.BindEnv(
+		"bifrost.chains.ZEC.block_scanner.start_block_height",
+		"ZCASH_START_BLOCK_HEIGHT",
+	))
+	assert(viper.BindEnv(
 		"bifrost.chains.DASH.rpc_host",
 		"DASH_HOST",
 	))
@@ -278,6 +290,7 @@ func Init() {
 	assert(viper.BindEnv("bifrost.chains.KUJI.disabled", "KUJI_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.BNB.disabled", "BNB_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.THOR.disabled", "THOR_DISABLED"))
+	assert(viper.BindEnv("bifrost.chains.ZEC.disabled", "ZCASH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.DASH.disabled", "DASH_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.AVAX.disabled", "AVAX_DISABLED"))
 	assert(viper.BindEnv("bifrost.chains.ARB.disabled", "ARB_DISABLED"))

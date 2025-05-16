@@ -36,6 +36,7 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(ETHChain.GetGasAsset(), Equals, ETHAsset)
 	c.Assert(DASHChain.GetGasAsset(), Equals, DASHAsset)
 	c.Assert(XRDChain.GetGasAsset(), Equals, XRDAsset)
+	c.Assert(ZECChain.GetGasAsset(), Equals, ZECAsset)
 	c.Assert(EmptyChain.GetGasAsset(), Equals, EmptyAsset)
 
 	c.Assert(BNBChain.AddressPrefix(MockNet), Equals, btypes.TestNetwork.Bech32Prefixes())
@@ -57,4 +58,9 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(XRDChain.AddressPrefix(TestNet), Equals, "account_tdx_22_")
 	c.Assert(XRDChain.AddressPrefix(StageNet), Equals, "account_rdx")
 	c.Assert(XRDChain.AddressPrefix(MainNet), Equals, "account_rdx")
+
+	c.Assert(ZECChain.AddressPrefix(MockNet), Equals, "tm")
+	c.Assert(ZECChain.AddressPrefix(TestNet), Equals, "tm")
+	c.Assert(ZECChain.AddressPrefix(MainNet), Equals, "t")
+	c.Assert(ZECChain.AddressPrefix(StageNet), Equals, "t")
 }

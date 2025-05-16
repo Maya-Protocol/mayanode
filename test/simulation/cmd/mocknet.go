@@ -23,6 +23,7 @@ import (
 
 var chainRPCs = map[common.Chain]string{
 	common.BTCChain:  "http://localhost:18443",
+	common.ZECChain:  "http://localhost:18232",
 	common.DASHChain: "http://localhost:19898",
 	common.ETHChain:  "http://localhost:8545",
 	common.ARBChain:  "http://localhost:8547",
@@ -138,13 +139,26 @@ func InitConfig(parallelism int) *OpConfig {
 				Stringer("address", master.Address(chain)).
 				Str("amount", coin.Amount.String())
 
-			// on evm chains, also log token decimals for debugging
-			if chain.IsEVM() {
-				token := evm.Tokens(chain)[coin.Asset]
+			// on evm chains, also wait for token to be deployed and log token decimals for debugging
+			if chain.IsEVM() && !coin.Asset.IsGasAsset() {
+				token, found := evm.Tokens(chain)[coin.Asset]
+				if !found {
+					log.Fatal().Stringer("asset", coin.Asset).Stringer("chain", chain).Msg("asset not found in token list")
+				}
 				evmClient, ok := master.ChainClients[chain].(*evm.Client)
 				if !ok {
 					log.Fatal().Stringer("chain client is not instance of evm %s", chain)
 				}
+
+				var isDeployed bool
+				isDeployed, err = evmClient.IsContractDeployed(token.Address)
+				if err != nil {
+					log.Fatal().Err(err).Msg("failed to get token decimals")
+				}
+				if !isDeployed {
+					log.Fatal().Str("token", token.Address).Stringer("asset", coin.Asset).Stringer("chain", chain).Msg("contract not deployed")
+				}
+
 				tokenDecimals, err := evmClient.GetTokenDecimals(token.Address)
 				if err != nil {
 					log.Fatal().Err(err).Msg("failed to get token decimals")
@@ -155,6 +169,8 @@ func InitConfig(parallelism int) *OpConfig {
 					log.Fatal().
 						Int("actual", tokenDecimals).
 						Int("configured", token.Decimals).
+						Stringer("chain", chain).
+						Stringer("asset", coin.Asset).
 						Err(err).
 						Msg("token decimals mismatch")
 				}
@@ -185,8 +201,8 @@ func InitConfig(parallelism int) *OpConfig {
 		switch chain {
 		case common.BTCChain, common.ETHChain:
 			chainSeedAmount = sdk.NewUint(10 * common.One)
-		// case common.DASHChain:
-		// 	chainSeedAmount = sdk.NewUint(100 * common.One)
+		case common.ZECChain, common.DASHChain:
+			chainSeedAmount = sdk.NewUint(100 * common.One)
 		// case common.KUJIChain:
 		// 	chainSeedAmount = sdk.NewUint(1000 * common.One)
 		default:
@@ -215,10 +231,18 @@ func fundUserChainAccounts(master *Account, users []*Account, chain common.Chain
 }
 
 func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.Uint) {
+	// Check if the chain client exists in the map
+	client, ok := master.ChainClients[chain]
+	if !ok {
+		log.Warn().Stringer("chain", chain).Msg("no chain client found for chain, skipping funding")
+		return
+	}
+
 	// build tx
 	addr, err := user.PubKey().GetAddress(chain)
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to get address")
+		log.Error().Err(err).Stringer("chain", chain).Msg("failed to get address, skipping funding")
+		return
 	}
 	tx := SimTx{
 		Chain:     chain,
@@ -227,20 +251,29 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
 	}
 
-	// sign tx
-	signed, err := master.ChainClients[chain].SignTx(tx)
+	from, err := master.PubKey().GetAddress(chain)
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to sign master tx")
+		log.Error().Err(err).Stringer("chain", chain).Msg("fail to get address for master pubkey")
+		return
+	}
+
+	// sign tx
+	signed, err := client.SignTx(tx)
+	if err != nil {
+		log.Error().Err(err).Stringer("chain", chain).Msgf("failed to sign master tx, skipping funding: %s → %s (%d)", from, tx.ToAddress, tx.Coin.Amount.Uint64())
+		return
 	}
 
 	// broadcast tx
-	txid, err := master.ChainClients[chain].BroadcastTx(signed)
+	txid, err := client.BroadcastTx(signed)
 	if err != nil {
-		from, _ := master.PubKey().GetAddress(chain)
-		log.Fatal().Err(err).
+		log.Error().Err(err).
+			Str("account", user.Name()).
 			Stringer("chain", chain).
+			Stringer("address", addr).
 			Stringer("from", from).
-			Msg("failed to broadcast funding tx")
+			Msg("failed to broadcast funding tx, skipping funding")
+		return
 	}
 
 	amountFloat := float64(amount.Uint64()) / float64(common.One)

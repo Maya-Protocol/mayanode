@@ -5,15 +5,16 @@ import (
 	"regexp"
 	"strings"
 
-	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
-
 	"github.com/blang/semver"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
 	eth "github.com/ethereum/go-ethereum/common"
+	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
+
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -30,6 +31,8 @@ var addressRegexV111 = regexp.MustCompile("^[:_A-Za-z0-9]*$")
 
 func NewAddress(address string, version semver.Version) (Address, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.120.0")): // zcash
+		return NewAddressV120(address)
 	case version.GTE(semver.MustParse("1.111.0")):
 		return NewAddressV111(address)
 	default:
@@ -38,7 +41,7 @@ func NewAddress(address string, version semver.Version) (Address, error) {
 }
 
 // NewAddress create a new Address. Supports Binance, Bitcoin, and Ethereum
-func NewAddressV111(address string) (Address, error) {
+func NewAddressV120(address string) (Address, error) {
 	if len(address) == 0 {
 		return NoAddress, nil
 	}
@@ -95,7 +98,15 @@ func NewAddressV111(address string) (Address, error) {
 		return Address(processedAddr), nil
 	}
 
-	return NoAddress, fmt.Errorf("address format not supported: %s", address)
+	err = zec.ValidateAddress(address, zec.MainNetParams.Net)
+	if err == nil {
+		return Address(address), nil
+	}
+	err = zec.ValidateAddress(address, zec.RegtestNetParams.Net)
+	if err == nil {
+		return Address(address), nil
+	}
+	return NoAddress, fmt.Errorf("address format not supported: %s, err: %w", address, err)
 }
 
 // tryUnabbreviateAddress try to unabbreviate the address with specific rule
@@ -120,6 +131,8 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	switch {
+	case version.GTE(semver.MustParse("1.120.0")): // zcash
+		return addr.IsChainV120(chain)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return addr.IsChainV112(chain)
 	case version.GTE(semver.MustParse("1.111.0")):
@@ -128,6 +141,81 @@ func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 		return addr.IsChainV108(chain)
 	default:
 		return addr.IsChainV107(chain)
+	}
+}
+
+func (addr Address) IsChainV120(chain Chain) bool {
+	if addr.String() == "" {
+		return false
+	}
+
+	if chain.IsEVM() {
+		return strings.HasPrefix(addr.String(), "0x")
+	}
+	switch chain {
+	case BNBChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "bnb" || prefix == "tbnb"
+	case AZTECChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
+	case BASEChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "thor" || prefix == "tthor"
+	case KUJIChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "kujira"
+	case BTCChain:
+		prefix, _, err := bech32.Decode(addr.String())
+		if err == nil && (prefix == "bc" || prefix == "tb") {
+			return true
+		}
+		// Check mainnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		return false
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case XRDChain:
+		_, err := ret.NewAddress(addr.String())
+		return err == nil
+	case ZECChain:
+		err := zec.ValidateAddress(addr.String(), zec.MainNetParams.Net)
+		if err == nil {
+			return true
+		}
+		err = zec.ValidateAddress(addr.String(), zec.RegtestNetParams.Net)
+		if err == nil {
+			return true
+		}
+		return false
+	default:
+		return true // if THORNode don't specifically check a chain yet, assume its ok.
 	}
 }
 
@@ -375,6 +463,8 @@ func (addr Address) IsChainV107(chain Chain) bool {
 
 func (addr Address) GetChain(version semver.Version) Chain {
 	switch {
+	case version.GTE(semver.MustParse("1.120.0")): // zcash
+		return addr.getChainV120(version)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return addr.getChainV112(version)
 	case version.GTE(semver.MustParse("1.109.0")):
@@ -384,6 +474,15 @@ func (addr Address) GetChain(version semver.Version) Chain {
 	default:
 		return addr.getChainV105(version)
 	}
+}
+
+func (addr Address) getChainV120(version semver.Version) Chain {
+	for _, chain := range []Chain{ETHChain, BNBChain, BASEChain, BTCChain, DASHChain, THORChain, KUJIChain, AVAXChain, ARBChain, XRDChain, ZECChain} {
+		if addr.IsChain(chain, version) {
+			return chain
+		}
+	}
+	return EmptyChain
 }
 
 func (addr Address) getChainV112(version semver.Version) Chain {
@@ -424,11 +523,132 @@ func (addr Address) getChainV105(version semver.Version) Chain {
 
 func (addr Address) GetNetwork(version semver.Version, chain Chain) ChainNetwork {
 	switch {
+	case version.GTE(semver.MustParse("1.120.0")): // zcash
+		return addr.getNetworkV120(chain)
 	case version.GTE(semver.MustParse("1.111.0")):
 		return addr.getNetworkV111(chain)
 	default:
 		return addr.getNetworkV1(version, chain)
 	}
+}
+
+func (addr Address) getNetworkV120(chain Chain) ChainNetwork {
+	mainNetPredicate := func() ChainNetwork {
+		if CurrentChainNetwork == StageNet {
+			return StageNet
+		}
+		return MainNet
+	}
+	if addr == NoAddress {
+		return mainNetPredicate()
+	}
+	// EVM addresses don't have different prefixes per network
+	if chain.IsEVM() {
+		return CurrentChainNetwork
+	}
+	switch chain {
+	case BNBChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		if strings.EqualFold(prefix, "bnb") {
+			return mainNetPredicate()
+		}
+		if strings.EqualFold(prefix, "tbnb") {
+			return TestNet
+		}
+	case AZTECChain:
+		return CurrentChainNetwork
+	case BASEChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		if strings.EqualFold(prefix, "maya") {
+			return mainNetPredicate()
+		}
+		if strings.EqualFold(prefix, "tmaya") {
+			return TestNet
+		}
+		if strings.EqualFold(prefix, "smaya") {
+			return StageNet
+		}
+	case KUJIChain:
+		return CurrentChainNetwork
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		if strings.EqualFold(prefix, "thor") {
+			return mainNetPredicate()
+		}
+		if strings.EqualFold(prefix, "tthor") {
+			return TestNet
+		}
+	case BTCChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		switch prefix {
+		case "bc":
+			return mainNetPredicate()
+		case "tb":
+			return TestNet
+		case "bcrt":
+			return MockNet
+		default:
+			_, err := btcutil.DecodeAddress(addr.String(), &chaincfg.MainNetParams)
+			if err == nil {
+				return mainNetPredicate()
+			}
+			_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
+			if err == nil {
+				return TestNet
+			}
+			_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.RegressionNetParams)
+			if err == nil {
+				return MockNet
+			}
+		}
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return mainNetPredicate()
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return TestNet
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return MockNet
+		}
+	case XRDChain:
+		retAddr, err := ret.NewAddress(addr.String())
+		if err != nil {
+			return mainNetPredicate()
+		}
+		switch retAddr.NetworkId() {
+		case 1:
+			return mainNetPredicate()
+		case 2:
+			return StageNet
+		case 34:
+			return TestNet
+		case 240:
+			return MockNet
+		default:
+			return mainNetPredicate()
+		}
+	case ZECChain:
+		// Check testnet prefixes
+		if strings.HasPrefix(addr.String(), "tm") ||
+			strings.HasPrefix(addr.String(), "t2") ||
+			strings.HasPrefix(addr.String(), "ztestsapling") ||
+			strings.HasPrefix(addr.String(), "uregtest") ||
+			strings.HasPrefix(addr.String(), "utest") {
+			return TestNet
+		}
+		// All other valid Zcash addresses are mainnet
+		if addr.IsChain(ZECChain, LatestVersion) {
+			return mainNetPredicate()
+		}
+	}
+	return CurrentChainNetwork
 }
 
 func (addr Address) getNetworkV111(chain Chain) ChainNetwork {

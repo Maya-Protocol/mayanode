@@ -245,6 +245,7 @@ class MayachainState:
         """
         self.btc_tx_rate = tx_rate
 
+
     def set_dash_tx_rate(self, tx_rate):
         """
         Set median DASH tx rate , used to calculate gas
@@ -540,6 +541,7 @@ class MayachainState:
                                 coin.amount += gap
                             else:
                                 tx.gas = tx.max_gas
+
 
                         if coin.asset.is_dash() and not coin.asset.is_synth_asset() and not asset_fee == 0:
                             tx.max_gas = [Coin(coin.asset, int(

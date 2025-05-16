@@ -268,7 +268,7 @@ func (s *MayachainSuite) TestGetAsgards(c *C) {
 func (s *MayachainSuite) TestGetPubKeys(c *C) {
 	pks, err := s.bridge.GetPubKeys()
 	c.Assert(err, IsNil)
-	c.Assert(pks, HasLen, 6)
+	c.Assert(pks, HasLen, 7)
 }
 
 func (s *MayachainSuite) TestPostNetworkFee(c *C) {

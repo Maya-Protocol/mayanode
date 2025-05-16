@@ -264,6 +264,7 @@ class Asset(str, Jsonable):
         """
         return self.get_symbol().startswith("CACAO")
 
+
     def is_dash(self):
         """
         Is this asset dash?

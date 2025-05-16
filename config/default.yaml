@@ -25,6 +25,7 @@ bifrost:
       - KUJI
       - THOR
       - XRD
+      - ZEC
   mayachain:
     chain_id: mayachain
     chain_host: localhost:1317
@@ -264,7 +265,14 @@ bifrost:
         observation_flexibility_blocks: 40
       mempool_tx_id_cache_size: 0
       scanner_leveldb: *default-leveldb
-
+    zec:
+      <<: *default-chain
+      chain_id: ZEC
+      block_scanner:
+        <<: *default-block-scanner
+        chain_id: ZEC
+      mempool_tx_id_cache_size: 1_000_000
+      scanner_leveldb: *default-leveldb
     xrd:
       <<: *default-chain
       chain_id: XRD

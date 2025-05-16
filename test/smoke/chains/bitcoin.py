@@ -52,7 +52,7 @@ class MockBitcoin(HttpClient):
     def create_wallet(self):
         wallets = self.call("listwallets")
         if len(wallets) == 0:
-            self.call("createwallet", "", "false", "false", "", "false", "false")
+            self.call("createwallet", "", False, False, "", False, False, False)
 
     def scan_blocks(self):
         while True:

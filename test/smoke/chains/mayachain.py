@@ -145,6 +145,7 @@ class MockMayachain(HttpClient):
                 if asset and not is_synth:
                     chain = asset.get_chain()
                 addr = get_alias_address(chain, alias)
+
                 txn.memo = txn.memo.replace(alias, addr)
 
             coins = Coins(txn.coins)

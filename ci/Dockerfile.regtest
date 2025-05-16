@@ -3,17 +3,18 @@ FROM golang:1.23.4
 # hadolint ignore=DL3008,DL4006
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-    curl git jq make protobuf-compiler xz-utils sudo python3-pip \
+    xz-utils sudo python3-pip jq \
     && rm -rf /var/cache/apt/lists \
     && go install mvdan.cc/gofumpt@v0.5.0
 
 ENV GOBIN=/go/bin
 ENV GOPATH=/go
 ENV CGO_ENABLED=1
-ENV CGO_LDFLAGS="-L/usr/lib -lradix_engine_toolkit_uniffi"
+ENV CGO_LDFLAGS="-L/usr/lib -lradix_engine_toolkit_uniffi -lzec"
 ENV GOOS=linux
 
 COPY ./lib/libradix_engine_toolkit_uniffi.so /usr/lib
+COPY ./lib/libzec.so /usr/lib
 
 RUN mkdir /regtest
 

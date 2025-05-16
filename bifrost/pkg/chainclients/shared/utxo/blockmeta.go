@@ -1,6 +1,7 @@
 package utxo
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/rs/zerolog/log"
@@ -22,6 +23,9 @@ type BlockMeta struct {
 
 	// CustomerTransactions records txids that our vaults have received.
 	CustomerTransactions []string `json:"customer_transactions,omitempty"`
+
+	// SpentUtxos records UTXOs that our vaults already used as inputs in outbound transactions.
+	SpentUtxos []string `json:"spent_utxos,omitempty"`
 }
 
 func NewBlockMeta(previousHash string, height int64, blockHash string) *BlockMeta {
@@ -70,6 +74,12 @@ func (b *BlockMeta) TransactionHashExists(hash string) bool {
 		}
 	}
 	return false
+}
+
+// AddSpentUtxo adds the provided utxo to the BlockMeta self transactions.
+func (b *BlockMeta) AddSpentUtxo(txID string, voutIndex uint32) {
+	utxoKey := fmt.Sprintf("%s:%d", txID, voutIndex)
+	b.SpentUtxos = addTransaction(b.SpentUtxos, utxoKey)
 }
 
 // ------------------------------ internal ------------------------------

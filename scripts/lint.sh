@@ -13,7 +13,7 @@ if ! grep "^  version: ${version}" openapi/openapi.yaml; then
 fi
 
 which gofumpt &>/dev/null || go install mvdan.cc/gofumpt@v0.5.0
-FILTER=(-e '^docs/' -e '.pb.go$' -e '^openapi/gen' -e '_gen.go')
+FILTER=(-e '^docs/' -e '.pb.go$' -e '^openapi/gen' -e '_gen.go' -e '^chain/zec/go/zec/zec.go')
 
 if [ -n "$(git ls-files '*.go' | grep -v "${FILTER[@]}" | xargs gofumpt -l 2>/dev/null)" ]; then
   git ls-files '*.go' | grep -v "${FILTER[@]}" | xargs gofumpt -d 2>/dev/null

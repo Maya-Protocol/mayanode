@@ -7,13 +7,13 @@ lint:
   definitions:
     - name: codespell
       commands:
-        - run: codespell --uri-ignore-words-list=* --ignore-words-list=toi,amountIn ${target}
+        - run: codespell --uri-ignore-words-list=* --ignore-words-list=toi,amountIn,BU,crate ${target}
     - name: golangci-lint
       environment:
         - name: PATH
           list: ["${linter}/bin", "/usr/bin"]
         - name: CGO_LDFLAGS
-          value: "-lradix_engine_toolkit_uniffi"
+          value: "-lradix_engine_toolkit_uniffi -lzec"
         - name: CGO_ENABLED
           value: "1"
   enabled:
@@ -43,6 +43,7 @@ lint:
         - test/smoke
         - openapi/gen
         - "**/*gen.go"
+        - chain/zec/go/zec
     - linters:
         - prettier
         - yamllint

@@ -64,7 +64,6 @@ services:
       <<: *mayachain-environment
       CHAIN_API: mayanode:1317
       CHAIN_RPC: mayanode:26657
-      BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
@@ -144,11 +143,10 @@ services:
       CHAIN_API: mayanode:1317
       CHAIN_RPC: mayanode:26657
       MAYANODE_SERVICE_PORT_RPC: 26657
-      AVAX_DISABLED: true
-      BINANCE_HOST: ${BINANCE_HOST:-http://binance:26660}
       BNB_DISABLED: true
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DASH_HOST: ${DASH_HOST:-dash1:19898}
+      ZCASH_HOST: ${ZCASH_HOST:-zcash:18232}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
       XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
@@ -183,7 +181,7 @@ services:
       - "../scripts:/docker/scripts"
       - bifrost:/var/data/bifrost
       - mayanode:/root/.mayanode
-    command: ["bifrost", "-p"]
+    command: ["bifrost", "-p", "--log-level=info"]
 
   # ------------------------------ midgard ------------------------------
 
@@ -475,14 +473,34 @@ services:
       - 18444:18444
     entrypoint: /mocknet/btc/start-btc.sh
 
+  # ------------------------------ zcash ------------------------------
+
+  zcash:
+    container_name: zcash
+    user: root
+    profiles:
+      - mocknet
+      - mocknet-cluster
+    image: electriccoinco/zcashd:v6.2.0
+    restart: unless-stopped
+    environment:
+      ZCASH_MASTER_ADDR: ${ZCASH_MASTER_ADDR:-tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh}
+      BLOCK_TIME: ${BLOCK_TIME:-1}
+    volumes:
+      - "./mocknet/zec/zcash.conf:/srv/zcashd/.zcash/zcash.conf"
+      - "./mocknet/zec/start-zcash.sh:/srv/zcashd/start-zcash.sh"
+    ports:
+      - 18232:18232
+    entrypoint: /srv/zcashd/start-zcash.sh
+
   # ------------------------------ dash ------------------------------
 
   dash1:
+    container_name: dash-1
     profiles:
       - dash
       - mocknet
       - mocknet-cluster
-    container_name: dash1
     hostname: dash1
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     volumes:
@@ -495,11 +513,11 @@ services:
       - "28332:28332"
 
   dash2:
+    container_name: dash-2
     profiles:
       - dash
       - mocknet
       - mocknet-cluster
-    container_name: dash2
     hostname: dash2
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     volumes:
@@ -509,11 +527,11 @@ services:
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash3:
+    container_name: dash-3
     profiles:
       - dash
       - mocknet
       - mocknet-cluster
-    container_name: dash3
     hostname: dash3
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     volumes:
@@ -523,11 +541,11 @@ services:
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash4:
+    container_name: dash-4
     profiles:
       - dash
       - mocknet
       - mocknet-cluster
-    container_name: dash4
     hostname: dash4
     image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
     volumes:

@@ -59,6 +59,7 @@ func run(out io.Writer, path string, routine int) (failExportInvariants bool, er
 	// if DEBUG is set also output mayanode debug logs
 	if os.Getenv("DEBUG") != "" {
 		env = append(env, "MAYA_TENDERMINT_LOG_LEVEL=debug")
+		env = append(env, "RUST_BACKTRACE=1")
 	}
 
 	// init chain with dog mnemonic
@@ -203,8 +204,11 @@ func run(out io.Writer, path string, routine int) (failExportInvariants bool, er
 		mayanode.Stderr = os.Stderr
 	}
 
+	localLog.Debug().Msg("Clearing data directory")
+
 	// start mayanode process
-	localLog.Debug().Msg("Starting mayanode")
+	localLog.Debug().Str("ENV", strings.Join(env, "; ")).Msg("Starting mayanode")
+
 	err = mayanode.Start()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to start mayanode")

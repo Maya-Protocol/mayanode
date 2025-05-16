@@ -17,6 +17,8 @@ aliases_btc = {
     "VAULT": "",
 }
 
+
+
 aliases_dash = {
     "MASTER": "yZnyJAdouDu3gmAuhG3dTc66hroS4AXxnL",
     "CONTRIB": "yNR8UxqY4ZUq8wYYgJ19pW42mJ7xt2J8FU",
@@ -96,6 +98,8 @@ def get_address_prefix(chain):
         return "tbnb"
     if chain == "BTC":
         return "tbc"
+    if chain == "GAIA":
+        return "gaia"
     if chain == "KUJI":
         return "kujira"
     if chain == "MAYA":

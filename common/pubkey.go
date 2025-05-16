@@ -7,11 +7,14 @@ import (
 	"strings"
 
 	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
+	//nolint:staticcheck
 
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 
-	secp256k1 "github.com/btcsuite/btcd/btcec"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
+
+	"github.com/btcsuite/btcd/btcec"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcutil"
 	"github.com/btcsuite/btcutil/bech32"
@@ -77,6 +80,15 @@ func (pubKey PubKey) String() string {
 	return string(pubKey)
 }
 
+// String stringer implementation
+func (pubKey PubKey) Bytes() ([]byte, error) {
+	pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
+	if err != nil {
+		return []byte{}, err
+	}
+	return pk.Bytes(), nil
+}
+
 // EVMPubkeyToAddress converts a pubkey of an EVM chain to the corresponding address
 func (pubKey PubKey) EVMPubkeyToAddress() (Address, error) {
 	// retrieve compressed pubkey bytes from bechh32 encoded str
@@ -85,7 +97,7 @@ func (pubKey PubKey) EVMPubkeyToAddress() (Address, error) {
 		return NoAddress, err
 	}
 	// parse compressed bytes removing 5 first bytes (amino encoding) to get uncompressed
-	pub, err := secp256k1.ParsePubKey(pk.Bytes(), secp256k1.S256())
+	pub, err := btcec.ParsePubKey(pk.Bytes(), btcec.S256())
 	if err != nil {
 		return NoAddress, err
 	}
@@ -130,6 +142,19 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
 		return NewAddress(addr.String(), LatestVersion)
+	case ZECChain:
+		var net *zec.NetworkParams
+		switch chainNetwork {
+		case MockNet, TestNet:
+			net = &zec.RegtestNetParams
+		case MainNet, StageNet:
+			net = &zec.MainNetParams
+		}
+		addr, err := zec.NewAddressWitnessPubKeyHash(pubKey.String(), net)
+		if err != nil {
+			return NoAddress, fmt.Errorf("fail to get zec address from public key: %w", err)
+		}
+		return NewAddress(addr, LatestVersion)
 	case DASHChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {

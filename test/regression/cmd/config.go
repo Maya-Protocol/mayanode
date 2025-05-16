@@ -244,7 +244,7 @@ func init() {
 			var addr common.Address
 			addr, err = common.PubKey(ecdsaPubKey).GetAddress(chain)
 			if err != nil {
-				log.Fatal().Err(err).Msg("failed to get address")
+				log.Fatal().Err(err).Msgf("failed to get address for chain %s", chain)
 			}
 			lowerChain := strings.ToLower(chain.String())
 			templateAddress[fmt.Sprintf("addr_%s_%s", lowerChain, name)] = addr.String()

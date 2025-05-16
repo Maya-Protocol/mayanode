@@ -374,10 +374,18 @@ func (c *Client) SignContractTx(tx SimContractTx) ([]byte, error) {
 }
 
 func (c *Client) GetTokenDecimals(address string) (int, error) {
+	isDeployed, err := c.IsContractDeployed(address)
+	if err != nil {
+		return 0, err
+	}
+	if !isDeployed {
+		return 0, fmt.Errorf("evm contract %s not deployed", address)
+	}
 	// build contract read call
 	addr := ecommon.HexToAddress(address)
 	abi := ERC20ABI()
-	data, err := abi.Pack("decimals")
+	var data []byte
+	data, err = abi.Pack("decimals")
 	if err != nil {
 		return 0, fmt.Errorf("fail to pack decimals call: %w", err)
 	}
@@ -395,4 +403,13 @@ func (c *Client) GetTokenDecimals(address string) (int, error) {
 	decimals := new(big.Int)
 	decimals.SetBytes(result)
 	return int(decimals.Uint64()), nil
+}
+
+func (c *Client) IsContractDeployed(address string) (bool, error) {
+	addr := ecommon.HexToAddress(address)
+	code, err := c.rpc.CodeAt(ctx(), addr, nil) // nil for latest block
+	if err != nil {
+		return false, fmt.Errorf("fail to get code for token address %s, err: %w", address, err)
+	}
+	return len(code) > 0, nil
 }

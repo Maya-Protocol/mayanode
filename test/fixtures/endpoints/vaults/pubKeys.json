@@ -67,6 +67,23 @@
           "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
         }
       ]
+    },
+    {
+      "pub_key": "tmayapub1addwnpepqwg0u7w3wxdtvqmfe8n3quu6a7ua0k6pzue65ugmgeakqge0glvp7t0p3ng",
+      "routers": [
+        {
+          "chain": "ETH",
+          "router": "0xE65e9d372F8cAcc7b6dfcd4af6507851Ed31bb44"
+        },
+        {
+          "chain": "AVAX",
+          "router": "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
+        },
+        {
+          "chain": "XRD",
+          "router": "component_rdx1cp7hrk7k0pjavnpt5h6dsel096kzlj96r8ukw2ywqgdc5tlvpvn0as"
+        }
+      ]
     }
   ],
   "yggdrasil": [

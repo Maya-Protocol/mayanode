@@ -27,6 +27,7 @@ var (
 	KUJIChain  = Chain("KUJI")
 	ARBChain   = Chain("ARB")
 	XRDChain   = Chain("XRD")
+	ZECChain   = Chain("ZEC")
 
 	SigningAlgoSecp256k1 = SigningAlgo("secp256k1")
 	SigningAlgoEd25519   = SigningAlgo("ed25519")
@@ -41,6 +42,7 @@ var AllChains = Chains{
 	KUJIChain,
 	ARBChain,
 	XRDChain,
+	ZECChain,
 }
 
 type SigningAlgo string
@@ -189,6 +191,8 @@ func (c Chain) GetGasAsset() Asset {
 		return AETHAsset
 	case XRDChain:
 		return XRDAsset
+	case ZECChain:
+		return ZECAsset
 	default:
 		return EmptyAsset
 	}
@@ -215,6 +219,8 @@ func (c Chain) GetGasUnits() string {
 		return "rune"
 	case XRDChain:
 		return "costunits"
+	case ZECChain:
+		return "satsperbyte"
 	default:
 		return ""
 	}
@@ -268,6 +274,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.RegressionNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_loc"
+		case ZECChain:
+			return "tm"
 		}
 	case TestNet:
 		switch c {
@@ -290,6 +298,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.TestNet3Params.Bech32HRPSegwit
 		case XRDChain:
 			return "account_tdx_22_"
+		case ZECChain:
+			return "tm"
 		}
 	case StageNet:
 		switch c {
@@ -311,6 +321,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_rdx"
+		case ZECChain:
+			return "t"
 		}
 	case MainNet:
 		switch c {
@@ -332,6 +344,8 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 			return dashchaincfg.MainNetParams.Bech32HRPSegwit
 		case XRDChain:
 			return "account_rdx"
+		case ZECChain:
+			return "t"
 		}
 	}
 	return ""
@@ -345,7 +359,7 @@ func (c Chain) AddressPrefix(cn ChainNetwork) string {
 // NOTE: these should all be in 8 decimal places
 func (c Chain) DustThreshold() cosmos.Uint {
 	switch c {
-	case BTCChain, DASHChain:
+	case BTCChain, DASHChain, ZECChain:
 		return cosmos.NewUint(10_000)
 	case ETHChain, BNBChain, BASEChain, THORChain, AZTECChain, KUJIChain, ARBChain:
 		return cosmos.NewUint(0)
@@ -357,7 +371,7 @@ func (c Chain) DustThreshold() cosmos.Uint {
 // MaxMemoLength returns the max memo length for each chain. Returns 0 if no max is configured.
 func (c Chain) MaxMemoLength() int {
 	switch c {
-	case BTCChain, DASHChain:
+	case BTCChain, DASHChain, ZECChain:
 		return 80
 	default:
 		// Default to the max memo size that we will process, regardless
@@ -372,9 +386,11 @@ func (c Chain) MaxMemoLength() int {
 func (c Chain) DefaultCoinbase() float64 {
 	switch c {
 	case BTCChain:
-		return 3.125
+		return 3.125 // halving every 210,000 blocks
 	case DASHChain:
-		return 1.902
+		return 1.902 // nSubsidy/14 every 210,240 blocks (https://github.com/dashpay/dash/blob/develop/src/validation.cpp#L1071)
+	case ZECChain:
+		return 1.5625 // halving every 840,000 blocks
 	default:
 		return 0
 	}
@@ -402,6 +418,8 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 		return 260
 	case XRDChain:
 		return 500
+	case ZECChain:
+		return 75_000
 	default:
 		return 0
 	}
@@ -409,7 +427,7 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 
 func (c Chain) InboundNotes() string {
 	switch c {
-	case BTCChain, DASHChain:
+	case BTCChain, DASHChain, ZECChain:
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
 	case ETHChain, AVAXChain, ARBChain:
 		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."

@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "E66837E2065E53F43258A081397F68E46D58B0FDCC5EF676E9716AC689650DB6",
+      "app_hash": "69044299CAF31B508D271F2239F04A920A82E8D71254D30291FEED4E85397F17",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -163,7 +163,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"refund\",\"attributes\":[{\"key\":\"code\",\"value\":\"105\"},{\"key\":\"reason\",\"value\":\"MEMO: donate:\\nPARSE FAILURE(S): cannot parse '' as an asset: invalid symbol; fail to refund (200000000 BTC.BTC): fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"to\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"coin\",\"value\":\"200000000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"donate:\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "176347",
+          "gas_used": "176512",
           "events": [
             {
               "fee": "",
@@ -226,8 +226,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "AB14A6E0EB9027D7A16BEF2C79F80054198D00D46209E921C117B23BDCF1E91A",
-      "last_results_hash": "A4E35E580FFC6393D0086ED298737A5E998C37B0CEF5EDA03CD11FAE48EC2356",
+      "app_hash": "03879C469EC02DCB02D0B990614F5665836A0BDE9EB133D28F6F66B7A7347E38",
+      "last_results_hash": "C2A8D5BA0D6A95B38E6E3913B5274F0123DB29A7588BD252D960AD636998DFAC",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -296,7 +296,7 @@
           "data": "\n\u0014\n\u0012/types.MsgSolvency",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"solvency\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"3\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "100262",
+          "gas_used": "100277",
           "events": [
             {
               "fee": "",
@@ -353,8 +353,8 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "A0EEEC487094E3A89E6FDADA13A60BE44D08E1D77D35BF79F93CB7B278F96224",
-      "last_results_hash": "1D0EBA89A442D55B64E96B169F470C469A7339FA77DBC4DB4B4A53E9BBFB43F6",
+      "app_hash": "7AE4260191005571DA76962C3A4C23C3B989BA792BCB5521FF0608EDDBF262CD",
+      "last_results_hash": "45914C29BFFA73BEACF613B59EC2163490BF1FD6FFC85CAC3D2DBEA3FAFE7366",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

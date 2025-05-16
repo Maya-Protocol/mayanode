@@ -7,12 +7,15 @@
 FROM registry.gitlab.com/mayachain/mayanode:builder-v8@sha256:9d39b645cda9368857c8ca0845396b5dd5f01a548ab3df9f396f34cb9687d36e AS build
 
 # Enable CGO and specify the Radix library path
-ENV CGO_LDFLAGS="-L/usr/lib -lradix_engine_toolkit_uniffi"
+ENV CGO_ENABLED=1
+ENV CGO_LDFLAGS="-L/usr/lib -lradix_engine_toolkit_uniffi -lzec"
 
 WORKDIR /app
 
 # Copy Radix Engine Toolkit (RET) native lib
 COPY ./lib/libradix_engine_toolkit_uniffi.so /usr/lib
+# Copy zec lib
+COPY ./lib/libzec.so /usr/lib
 
 COPY go.mod go.sum ./
 RUN go mod download
@@ -34,6 +37,8 @@ COPY --from=build /go/bin/generate /go/bin/mayanode /go/bin/bifrost /usr/bin/
 # Copy Radix Engine Toolkit (RET) native lib
 COPY ./lib/libradix_engine_toolkit_uniffi.so /lib
 
+# Copy zec lib
+COPY ./lib/libzec.so /lib
 
 # Ensure binaries are executable
 RUN chmod +x /usr/bin/generate /usr/bin/mayanode /usr/bin/bifrost

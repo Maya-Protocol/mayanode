@@ -12,6 +12,7 @@ import (
 	prefix "gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/test/simulation/actors/features"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/dag"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
@@ -30,6 +31,7 @@ const (
 
 var liteClientConstructors = map[common.Chain]LiteChainClientConstructor{
 	common.BTCChain: utxo.NewConstructor(chainRPCs[common.BTCChain]),
+	common.ZECChain: utxo.NewConstructor(chainRPCs[common.ZECChain]),
 	common.ETHChain: evm.NewConstructor(chainRPCs[common.ETHChain]),
 	// common.KUJIChain: pkgcosmos.NewConstructor(chainRPCs[common.KUJIChain]),
 }
@@ -64,6 +66,8 @@ func main() {
 	root := &Actor{Name: "root"}
 	root.Append(static.Bootstrap())
 	root.Append(static.Swaps())
+	root.Append(features.Consolidate())
+
 	// root.Append(static.Ragnarok())
 
 	// gather config from the environment

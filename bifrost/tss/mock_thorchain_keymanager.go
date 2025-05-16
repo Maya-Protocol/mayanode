@@ -12,7 +12,10 @@ import (
 )
 
 // MockThorchainKeymanager is to mock the TSS , so as we could test it
+
 type MockMayachainKeyManager struct{}
+
+// keys.KeyManager interface methods
 
 func (k *MockMayachainKeyManager) Sign(tx.StdSignMsg) ([]byte, error) {
 	return nil, nil
@@ -41,6 +44,8 @@ func (k *MockMayachainKeyManager) ExportAsKeyStore(password string) (*keys.Encry
 func (k *MockMayachainKeyManager) SignWithPool(msg tx.StdSignMsg, poolPubKey common.PubKey) ([]byte, error) {
 	return nil, nil
 }
+
+// ThorchainKeyManager interface added methods (SignWithPool, RemoteSign)
 
 func (k *MockMayachainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]byte, []byte, error) {
 	// this is the key we are using to test TSS keysign result in BTC chain
@@ -78,12 +83,92 @@ func (k *MockMayachainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]b
 			return sig, nil, err
 		}
 	}
-	if poolPubKey == "tmayapub1addwnpepqtvzm6wa6ezgjj9l4sdvzcf64wf0wzs8x9mgjfhjp6tkzcvkyfyqgrdn7w2" {
+	if poolPubKey == "tmayapub1addwnpepqf2w20d7yxdw0fdr6zx46kpq3qfwud4ejq945e9eru0d9zc59785xm433h0" {
 		msgToSign := base64.StdEncoding.EncodeToString(msg)
 		if msgToSign == "PIZUt687khEYQizRpYbLyQgDw1Ou+xzbSrLQ8fTKiaw=" {
 			sig, err := base64.StdEncoding.DecodeString("HxT9xOyBYuhHfK8iLSbPniJq6u6KYfJVmq28iO+/Sa44ocAuckpzs3g6zBelr4pUaxatoKixAaPt2UtlgPP2sA==")
 			return sig, nil, err
 		}
 	}
+	// ZEC test pubkeys & msgs
+	if poolPubKey == "tmayapub1addwnpepqf2k093fjdpp428msc3zzecvmqxqr80lkwpx4arax3ac3q4kupsp5sl0wjg" {
+		// pkwif: "cNPJRpojP7Fd8Gp3poQ5ChWD8SVMmozHmKzUukusPEJhZwyAWPaj", tag: "alone"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "QGkfmBY+cFJxRmowCz5ws1AiqJiEqA1m8GfMaEHJjQc=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("WJVJHn8jx2I/oSCJwVuDjnUK+u/pZRaDY6OD9BqTtfc=", "FA3MS8ulA+aCXWDZ5y2XdiPLLlAP6QBD9/ynGvFW4XQ=")
+			return sig, nil, err
+		case "/BmFjPQbaAWg4OQmLgD2ZGhjjF3Kk8zmCCzy9N2HqBU=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("rlolQD6vtgQo3FOrPbzVKTUXIO24tydvVCIs+1QdNy4=", "a4hGMPAgi/hTFTCTEUhQhdR8Jct2z8kGOu/Ns3fpaJo=")
+			return sig, nil, err
+		}
+	}
+	if poolPubKey == "tmayapub1addwnpepqgk5v3txwyfuh6kah6zrplw9sj7svpvfd82gpgyv7zaqu0qkcr9xqmpvc7c" {
+		// pkwif: "cQaw235gKVrNrw9x1uDBwGGsqJgMCMvWLnmaYdcnf7dS1wEsLjAX", tag: "tent"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "BErXh/iSXy47Aw2w7wNhfD8a7pxWXfjncrndXqHQu40=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("qb2Q5QRtOxVg7t9hRZ/WuqDWPfafgdAaamqP4ZH6+sQ=", "dW/XaEn62HBPyy8AasooV0WccR4mOijBbwvpYsbH7Ws=")
+			return sig, nil, err
+		case "BKRHpqqFpV31fBn3ErlKLApJpYDrKTn0UOBFYqokT24=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("DboWXD3ai3tk/lDllDYK2vFFJMMfM2az5U9LISakx5Y=", "GPbsXwrQ23MoNlNZPAfoSI0czUqsFyzm5NU7/n5xfC4=")
+			return sig, nil, err
+		}
+	}
+
+	// ZEC test pubkeys & msgs - height 185
+	switch poolPubKey {
+	case "tmayapub1addwnpepqw35p34cta9gt37k837xqs3h499n3zl9gaegkq4vn0v5fjyn47j4kuutge7":
+		// pkwif: "cQ24hdAZXPXSP5DHmRADhLEYQ67NsTSpZS57AsDNM2wiho4n1CvQ", tag: "wallet02"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "5R7ns7I6fHM+GS8rSU0IHEjNfYt0aEBxYdEeW13TVVM=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("35LUtRTbWKPnvn/cS34wVL6pqvf10rRB9oz1ZQfkyuQ=", "R/HFwKmf6eU+TnwcIBNzfjae28ZZcryH9EPnO9UK6Uk=")
+			return sig, nil, err
+		case "O69Kkk5eNbCjwdLvxzzkRvrcUPPKW0/Mm7rcl4Qrnok=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("Iul00gqO+JkZFe5w/1/quvRlpBi+B+bXlMSj9sRScD4=", "T409xr1Maa7byCAMLvqbdoGNmyff70fImJD9za52qwI=")
+			return sig, nil, err
+		}
+
+	case "tmayapub1addwnpepqgwg2uc7njp33myd9yj8en7sa3tft9fmfhuh36zs0eqthm00wt7tkahw5jy":
+		// pkwif: "cT5r3oWRA7aezz7EA9h68QzscJkL2P69faJ5hrZN35RRp5C5eZYK", tag: "wallet03"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "k6gduCSvqTxzexbnP0kqhyvSTkbDlCve2T50SDdcXfo=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("F/48TOjqNYaVqPWXK1+a5R8PmI4pR9SY3f1Nd5u/7GA=", "S/X9dPlHYyE4hK3o0/enmbb60yHlv+0GilnseOha4Rc=")
+			return sig, nil, err
+		case "NOt8pmy85xIYQbRLDGI/3JCsSAvieM9aFj0RbFkqZME=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("kwe1D+NaDhOQoqZeT2aIk5/1JvzeD/1Qt2XgT5tnSQk=", "WjN3VXR3WE6nAhRLEQD5wWhTZwY9szGcqZe1lya/tBc=")
+			return sig, nil, err
+		}
+	}
+
+	// ZEC test pubkeys & msgs - height 186
+	switch poolPubKey {
+	case "tmayapub1addwnpepqw35p34cta9gt37k837xqs3h499n3zl9gaegkq4vn0v5fjyn47j4kuutge7":
+		// pkwif: "cQ24hdAZXPXSP5DHmRADhLEYQ67NsTSpZS57AsDNM2wiho4n1CvQ", tag: "wallet02"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "L2r13lQUvY07dKiLIVYeGBpyy2PX03lKbvZfh0GrNXg=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("BNLWTvNHyo0JZ8hZIv0I9gmwUI9gAWSPafJxO9UyC3M=", "OoVoe2ynAd4ne5v+sRpqt2jCHnQt8iGeFSOLAGvTa0Y=")
+			return sig, nil, err
+		case "fC3YTBYAKYFBWrZwKD7C5tARYUjJdQYM4jApOYwEJoY=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("9aHpgDnVBuNhyGcH1yFbrGK4GohgGlwj+DQdF6oHbzE=", "cOo8ld4W9Hwx+TjuVf0sZlK5UGvHcsw/KKjylKUG4j4=")
+			return sig, nil, err
+		}
+
+	case "tmayapub1addwnpepqgwg2uc7njp33myd9yj8en7sa3tft9fmfhuh36zs0eqthm00wt7tkahw5jy":
+		// pkwif: "cT5r3oWRA7aezz7EA9h68QzscJkL2P69faJ5hrZN35RRp5C5eZYK", tag: "wallet03"
+		msgToSign := base64.StdEncoding.EncodeToString(msg)
+		switch msgToSign {
+		case "uM5jnQx8xjkApVP+M6EB1XFF1nu7e4hoyq5iBeM5Z6w=": // toAddress = "tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP"
+			sig, err := getSignature("xNEqAf2TQUBOkRz+xNwM/TbzytLEqM0QTa48qi1+z50=", "EDpJgLK8fOAXiwA6jtTQXzCT5mPaH6T1hZPoGJZBFMw=")
+			return sig, nil, err
+		case "IIkm3yxFLdu6pum0fVMXK+mPkC4MMxwMx79MsmVYUfM=": // toAddress = "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"
+			sig, err := getSignature("oM8SqxjEUsV+tvorGme0m+vRguJ7tRe6sk+kmfkudHI=", "WiDNgH4yWi+V393zu5EXEyS5XKaDP5nMRlnZmM5NYqA=")
+			return sig, nil, err
+		}
+	}
+
 	return nil, nil, nil
 }

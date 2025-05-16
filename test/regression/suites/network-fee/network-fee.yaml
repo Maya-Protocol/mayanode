@@ -16,7 +16,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .|length == 7
+  - .|length == 8
   - .[1].chain == "BTC"
   - .[1].outbound_tx_size == "3"
   - .[1].outbound_fee == "42"
@@ -39,7 +39,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/inbound_addresses
 asserts:
-  - .|length == 7
+  - .|length == 8
   - .[1].chain == "BTC"
   - .[1].outbound_tx_size == "3"
   - .[1].outbound_fee == "42"

@@ -85,3 +85,8 @@ preparam.data
 coverage.xml
 report.xml
 UTC--*
+target/
+
+# Zcash test files
+test/zcash/export
+test/zcash/regtest

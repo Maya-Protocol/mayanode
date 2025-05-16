@@ -2,6 +2,7 @@ package actors
 
 import (
 	"fmt"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -144,10 +145,47 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 			Continue: false,
 		}
 	}
+	{ // TODO: this is only a temporary solution for debugging
+		if quote.ExpectedAmountOut == "" {
+			for range 3 {
+				a.Log().Warn().Msg("get swap quote returned empty values - trying again")
+				// ping mayanode
+				url := fmt.Sprintf("%s/mayachain/ping", mayanode.BaseURL())
+				var ping struct {
+					Ping string `json:"ping"`
+				}
+				err := mayanode.Get(url, &ping)
+				if err != nil || ping.Ping != "pong" {
+					a.Log().Error().Err(err).Str("ping", ping.Ping).Msg("failed to ping mayanode")
+					return OpResult{
+						Continue: false,
+					}
+				}
+				time.Sleep(time.Second)
+				// try get quote once more
+				quote, err = mayanode.GetSwapQuote(a.from, a.to, a.swapAmount)
+				if err != nil {
+					a.Log().Error().Err(err).Stringer("amount", a.swapAmount).Msg("failed to get swap quote")
+					return OpResult{
+						Continue: false,
+					}
+				}
+				if quote.ExpectedAmountOut != "" {
+					break
+				}
+			}
+		}
+	}
+	if quote.ExpectedAmountOut == "" {
+		a.Log().Error().Str("amount", a.swapAmount.String()).Msg("failed to get swap quote")
+		return OpResult{
+			Continue: false,
+		}
+	}
 
 	// store expected range to fail if received amount is outside 5% tolerance
 	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
-	tolerance := quoteOut.QuoUint64(20)
+	tolerance := quoteOut.QuoUint64(10)
 	a.minExpected = quoteOut.Sub(tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
@@ -243,7 +281,64 @@ func (a *SwapActor) verifyOutbound(config *OpConfig) OpResult {
 
 	// fail if received amount is outside expected range
 	if received.LT(a.minExpected) || received.GT(a.maxExpected) {
+		a.Log().Error().Msg("received amount outside of tolerance")
 		err = fmt.Errorf("received amount outside of tolerance")
+	}
+	{ // debug log
+		quote, errQ := mayanode.GetSwapQuote(a.from, a.to, a.swapAmount)
+		if errQ != nil {
+			a.Log().Error().Err(errQ).Str("amount", a.swapAmount.String()).Msg("failed to get swap quote after swap completed")
+			return OpResult{
+				Continue: false,
+			}
+		}
+		{ // TODO: this is only a temporary solution for debugging
+			if quote.ExpectedAmountOut == "" {
+				for range 10 {
+					a.Log().Warn().Msg("get swap quote returned empty values - trying again")
+					// ping mayanode
+					url := fmt.Sprintf("%s/mayachain/ping", mayanode.BaseURL())
+					var ping struct {
+						Ping string `json:"ping"`
+					}
+					err = mayanode.Get(url, &ping)
+					if err != nil || ping.Ping != "pong" {
+						a.Log().Error().Err(err).Str("ping", ping.Ping).Msg("failed to ping mayanode")
+						return OpResult{
+							Continue: false,
+						}
+					}
+					time.Sleep(time.Second)
+					// try get quote once more
+					quote, err = mayanode.GetSwapQuote(a.from, a.to, a.swapAmount)
+					if err != nil {
+						a.Log().Error().Err(err).Stringer("amount", a.swapAmount).Msg("failed to get swap quote")
+						return OpResult{
+							Continue: false,
+						}
+					}
+					if quote.ExpectedAmountOut != "" {
+						break
+					}
+				}
+			}
+			if quote.ExpectedAmountOut == "" {
+				a.Log().Error().Str("amount", a.swapAmount.String()).Msg("failed to get swap quote")
+				return OpResult{
+					Continue: false,
+				}
+			}
+		}
+		quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
+		tolerance := quoteOut.QuoUint64(10)
+		minExpected := quoteOut.Sub(tolerance)
+		maxExpected := quoteOut.Add(tolerance)
+		a.Log().Info().
+			Stringer("prev minExpected", a.minExpected).
+			Stringer("prev maxExpected", a.maxExpected).
+			Stringer("cur minExpected", minExpected).
+			Stringer("cur maxExpected", maxExpected).
+			Msg("test quote after swap completed")
 	}
 
 	// release user

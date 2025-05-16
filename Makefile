@@ -34,9 +34,9 @@ TEST_DIR?="./..."
 # check kernel to set CGO_VARS
 KERNEL_NAME = $(shell uname)
 ifeq ($(KERNEL_NAME), Linux)
-	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" LD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
 else ifeq ($(KERNEL_NAME), Darwin)
-	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi" DYLD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L${PWD}/lib -lradix_engine_toolkit_uniffi -lzec" DYLD_LIBRARY_PATH="${PWD}/lib" CGO_ENABLED=1 
 else
 	@echo "Invalid kernel, can't set CGO_VARS"
 endif
@@ -46,7 +46,8 @@ TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
 BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
 BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
-      ./bifrost/pkg/chainclients/dash/...
+      ./bifrost/pkg/chainclients/dash/... \
+	  ./bifrost/pkg/chainclients/zcash/...
 
 
 # docker tty args are disabled in CI
@@ -198,7 +199,7 @@ docker-gitlab-build:
 
 # ------------------------------ Simulation Tests ------------------------------
 
-test-simulation: build-simulation stop-mocknet run-simulation-mocknet
+test-simulation: build-simulation reset-mocknet run-simulation-mocknet
 	@docker run --rm ${DOCKER_TTY_ARGS} \
 		-e PARALLELISM --network host -w /app \
 		mayanode-simtest sh -c 'make _test-simulation'
@@ -259,6 +260,10 @@ smoke-remote-ci: reset-mocknet
 
 test-regression: build-test-regression
 	@docker run --rm ${DOCKER_TTY_ARGS} \
+		-e ZCASH_SERVER_HOST="" \
+		-e ZCASH_SERVER_USER=mayachain \
+		-e ZCASH_SERVER_PASSWORD=password \
+		-e ZCASH_MAINNET=false \
 		-e DEBUG -e RUN -e EXPORT -e TIME_FACTOR -e PARALLELISM -e FAIL_FAST \
 		-e AUTO_UPDATE -e IGNORE_FAILURES \
 		-e UID=$(shell id -u) -e GID=$(shell id -g) \

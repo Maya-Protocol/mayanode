@@ -201,6 +201,12 @@ func GetRandomXRDAddress() common.Address {
 	return addr
 }
 
+func GetRandomZECAddress() common.Address {
+	pubKey := GetRandomPubKey()
+	addr, _ := pubKey.GetAddress(common.ZECChain)
+	return addr
+}
+
 // GetRandomTxHash create a random txHash used for test purpose
 func GetRandomTxHash() common.TxID {
 	txHash, _ := common.NewTxID(common.RandHexString(64))
