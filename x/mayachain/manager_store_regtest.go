@@ -541,3 +541,5 @@ func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 }
+
+func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {}

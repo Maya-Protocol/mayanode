@@ -3701,3 +3701,36 @@ func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {
 		return
 	}
 }
+
+func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v120", "error", err)
+		}
+	}()
+
+	// THOR Dangling Actions
+	thorDanglingTxIDs := []string{
+		"AB4F498280D3557FF93AF3AB9D170CB5867B82461220794256FD62D88D2DFED4",
+		"4370E25192677DF80F4C05CE2ACCA74C3DE86334AE0E18F39686128108E59385",
+		"48E2FE9F61F853A0ABE71B63B140BE3D84D1A059A20C1A337DBDDD4DC615E762",
+		"BD31D5D9224CC85E152DE8714225484168B303BB98A0FC5BF8B5D5E888D98CBD",
+		"3DE1C2F7AA1266D72C5BF21E52B0FF497648D131CE1950F4A293E11AF2E2566C",
+	}
+
+	// Convert string TxIDs to common.TxID
+	var txIDs []common.TxID
+	for _, txIDStr := range thorDanglingTxIDs {
+		txID, err := common.NewTxID(txIDStr)
+		if err != nil {
+			ctx.Logger().Error("fail to parse txID", "error", err, "txID", txIDStr)
+			continue
+		}
+		txIDs = append(txIDs, txID)
+	}
+
+	// Requeue dangling actions
+	if len(txIDs) > 0 {
+		requeueDanglingActions(ctx, mgr, txIDs)
+	}
+}
