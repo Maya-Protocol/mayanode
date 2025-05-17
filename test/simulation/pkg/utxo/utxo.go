@@ -111,13 +111,6 @@ func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChai
 			return nil, fmt.Errorf("fail to create zcash rpc client: %w", err)
 		}
 
-		// Import the address as needed
-		if keys.GetSignerInfo().GetName() == "master" {
-			err = zecClient.ImportAddressRescan(address.String())
-		} else {
-			err = zecClient.ImportAddress(address.String())
-		}
-
 		// Use ZcashClient directly as it implements the UTXOClient interface
 		rpcClient = zecClient
 	} else {
@@ -129,7 +122,7 @@ func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChai
 
 		// Import address to wallet, rescan if master account
 		if keys.GetSignerInfo().GetName() == "master" {
-			err = rpcClient.ImportAddressRescan(address.String())
+			err = rpcClient.ImportAddressRescan(address.String(), true)
 		} else {
 			err = rpcClient.ImportAddress(address.String())
 		}

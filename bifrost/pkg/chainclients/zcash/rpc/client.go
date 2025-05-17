@@ -256,8 +256,8 @@ func (c *ZcashClient) ImportAddress(address string) error {
 }
 
 // ImportAddressRescan imports the address with rescan.
-func (c *ZcashClient) ImportAddressRescan(address string) error {
-	return c.baseClient.ImportAddressRescan(address)
+func (c *ZcashClient) ImportAddressRescan(address string, rescan bool) error {
+	return c.baseClient.ImportAddressRescan(address, rescan)
 }
 
 // Shutdown closes the connection to the RPC server

@@ -220,8 +220,8 @@ func (c *Client) ImportAddress(address string) error {
 }
 
 // ImportAddressRescan imports the address with rescan.
-func (c *Client) ImportAddressRescan(address string) error {
-	err := c.Call(nil, "importaddress", address, "", true)
+func (c *Client) ImportAddressRescan(address string, rescan bool) error {
+	err := c.Call(nil, "importaddress", address, "", rescan)
 	return extractBTCError(err)
 }
 

@@ -1012,13 +1012,7 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 // registerAddressInWalletAsWatch make a RPC call to import the address relevant to the given pubkey
 // in wallet as watch only , so as when bifrost call ListUnspent , it will return appropriate result
 func (c *Client) registerAddressInWalletAsWatch(pkey common.PubKey) error {
-	addr, err := pkey.GetAddress(common.ZECChain)
-	if err != nil {
-		return fmt.Errorf("fail to get ZEC address from pubkey(%s): %w", pkey, err)
-	}
-
-	c.logger.Info().Msgf("import address: %s", addr.String())
-	return c.client.ImportAddressRescan(addr.String())
+	return nil
 }
 
 // RegisterPublicKey register the given pubkey to zcash wallet

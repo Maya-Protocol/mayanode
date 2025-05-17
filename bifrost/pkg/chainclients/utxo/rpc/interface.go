@@ -24,7 +24,7 @@ type UTXOClient interface {
 	GetMempoolEntry(txid string) (*btcjson.GetMempoolEntryResult, error)
 	GetRawMempool() ([]string, error)
 	ImportAddress(address string) error
-	ImportAddressRescan(address string) error
+	ImportAddressRescan(address string, rescan bool) error
 	ListUnspent(address string) ([]btcjson.ListUnspentResult, error)
 	SendRawTransaction(tx SerializableTx, maxFeeParam any) (string, error)
 	GetNetworkInfo() (*btcjson.GetNetworkInfoResult, error)
