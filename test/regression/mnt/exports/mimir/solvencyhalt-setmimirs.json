@@ -303,8 +303,7 @@
       "mayanames": [],
       "mimirs": [
         {
-          "key": "SOLVENCYHALTBTCCHAIN",
-          "value": "2"
+          "key": "SOLVENCYHALTBTCCHAIN"
         }
       ],
       "msg_swaps": [],
@@ -425,5 +424,5 @@
     },
     "version": {}
   },
-  "initial_height": "3"
+  "initial_height": "4"
 }

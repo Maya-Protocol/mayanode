@@ -90,7 +90,20 @@ coins:
 height: 1
 sequence: 0
 ---
-# In the same block, a second solvency message
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/mimir
+asserts:
+  - .SOLVENCYHALTBTCCHAIN > 0
+---
+type: check
+endpoint: http://localhost:1317/mayachain/block
+asserts:
+  - .|[.txs[].result.events[]|select(.type == "set_mimir")]|length == 1
+---
+# In next block, a second solvency message
 type: tx-solvency
 signer: {{ addr_maya_dog }}
 chain: BTC
@@ -98,7 +111,7 @@ pub_key: tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz
 coins:
   - asset: BTC.BTC
     amount: "70000000" # solvent vault
-height: 1
+height: 2
 sequence: 1
 ---
 type: create-blocks
@@ -107,9 +120,9 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/mimir
 asserts:
-  - .SOLVENCYHALTBTCCHAIN != 0
+  - .SOLVENCYHALTBTCCHAIN == 0
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
-  - .|[.txs[].result.events[]|select(.type == "set_mimir")]|length == 3
+  - .|[.txs[].result.events[]|select(.type == "set_mimir")]|length == 1

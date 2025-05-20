@@ -65,7 +65,7 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "2CAAA84F3E6F803D637D8572B2CA02039946EDE44A21ADC0E03F9D748972CFD9",
+      "data_hash": "E599DCEE520C7777C40E2CF6BC971A97FA56F9E1ACD6D009B0C4A8F04EBF49F4",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
@@ -165,9 +165,52 @@
             }
           ]
         }
+      }
+    ]
+  },
+  {
+    "id": {
+      "hash": "",
+      "parts": {
+        "total": 0,
+        "hash": ""
+      }
+    },
+    "header": {
+      "version": {
+        "block": "11",
+        "app": "0"
       },
+      "chain_id": "mayachain",
+      "height": 3,
+      "time": "",
+      "last_block_id": {
+        "hash": "",
+        "parts": {
+          "total": 0,
+          "hash": ""
+        }
+      },
+      "last_commit_hash": "",
+      "data_hash": "B7437D37A7C73CB6E3EC6F96A6B9BBFDD2DBF17DB8BF1A0CCA8234AAF30F164C",
+      "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
+      "app_hash": "837600F88A038A1BFAE640D8D67034084080A297FA5BA83C67CBD885A3BDB32A",
+      "last_results_hash": "535190A45E71E283B83DB5805FFEF6A3349446B429A98E058F9DDEA0AD8E51B5",
+      "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
+    },
+    "begin_block_events": [],
+    "end_block_events": [
       {
-        "hash": "80A2F59F8EBB161B8EC0ACB90000727D8B2DA27012DC8C56BC185A9C109749B1",
+        "bond_reward": "0",
+        "type": "rewards"
+      }
+    ],
+    "txs": [
+      {
+        "hash": "180C65D40C5D97FCD1318F3DE4574BF800E7D438DDBE9DD47FDD5F70B2BE1068",
         "tx": {
           "auth_info": {
             "fee": {
@@ -205,8 +248,8 @@
                     "decimals": "0"
                   }
                 ],
-                "height": "1",
-                "id": "A753B1E78B9E753E1DE48421A6214F2E55F358254D9E05005C4EE8C7D51CF254",
+                "height": "2",
+                "id": "97EBD1B9EA03DE2597501EB390757E995F824E2CF5CF8DEF998F72D621349264",
                 "pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
                 "signer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt"
               }
@@ -215,15 +258,15 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "4WHT8AJ3fCmDpX8MRWVD4V/gnleNCQgnuLE6g1EAtoUrciItPRDaYrHYWBVeBJcL/SS1G+hFmr+BBIFN0Xmqwg=="
+            "JTOCN3KVEbtuboI3owYuVrmZd91YOZsHh36eiqTIUAhMflY0/2m0NOFO1n2Ce6H9/7eINCyLHvWbXabqfNk4lQ=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0014\n\u0012/types.MsgSolvency",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"solvency\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"0\"},{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"2\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"solvency\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"SOLVENCYHALTBTCCHAIN\"},{\"key\":\"value\",\"value\":\"0\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "104982",
+          "gas_used": "102118",
           "events": [
             {
               "fee": "",
@@ -235,7 +278,7 @@
               "type": "tx"
             },
             {
-              "signature": "4WHT8AJ3fCmDpX8MRWVD4V/gnleNCQgnuLE6g1EAtoUrciItPRDaYrHYWBVeBJcL/SS1G+hFmr+BBIFN0Xmqwg==",
+              "signature": "JTOCN3KVEbtuboI3owYuVrmZd91YOZsHh36eiqTIUAhMflY0/2m0NOFO1n2Ce6H9/7eINCyLHvWbXabqfNk4lQ==",
               "type": "tx"
             },
             {
@@ -246,11 +289,6 @@
               "key": "SOLVENCYHALTBTCCHAIN",
               "type": "set_mimir",
               "value": "0"
-            },
-            {
-              "key": "SOLVENCYHALTBTCCHAIN",
-              "type": "set_mimir",
-              "value": "2"
             }
           ]
         }
