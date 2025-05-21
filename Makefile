@@ -199,7 +199,7 @@ docker-gitlab-build:
 
 # ------------------------------ Simulation Tests ------------------------------
 
-test-simulation: build-simulation reset-mocknet run-simulation-mocknet
+test-simulation: build-simulation stop-mocknet run-simulation-mocknet
 	@docker run --rm ${DOCKER_TTY_ARGS} \
 		-e PARALLELISM --network host -w /app \
 		mayanode-simtest sh -c 'make _test-simulation'
