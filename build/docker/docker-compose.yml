@@ -561,7 +561,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: ethereum/client-go:v1.15.9
+    image: ethereum/client-go:v1.15.11
     restart: unless-stopped
     environment:
       ETH_BLOCK_TIME: ${ETH_BLOCK_TIME:-5}
