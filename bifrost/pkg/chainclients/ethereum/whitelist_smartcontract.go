@@ -4,4 +4,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 )
 
-var whitelistSmartContractAddress = []common.Address{}
+var (
+	useWhitelistSmartContract     = false
+	whitelistSmartContractAddress = []common.Address{}
+)
