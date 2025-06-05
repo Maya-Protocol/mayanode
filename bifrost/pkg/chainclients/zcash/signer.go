@@ -64,9 +64,9 @@ func (c *Client) getMaximumUtxosToSpend() int64 {
 	return utxosToSpend
 }
 
-// getUtxosToSpend selects UTXOs for a transaction without calculating fees
+// getUtxoToSpend selects UTXOs for a transaction without calculating fees
 // This follows the same pattern as the Bitcoin client
-func (c *Client) getUtxosToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc.Utxo, error) {
+func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc.Utxo, error) {
 	maxUtxosToSpend := c.getMaximumUtxosToSpend()
 	isYggdrasil := c.isYggdrasil(pubKey)
 	addr, err := pubKey.GetAddress(common.ZECChain)
@@ -134,8 +134,10 @@ func (c *Client) getUtxosToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rp
 		selectedUtxos = append(selectedUtxos, utxo)
 		inputAmount = inputAmount.AddUint64(uint64(utxo.Value))
 
-		// Stop if we've reached max UTXOs or have enough funds to cover amount if provided
-		if int64(len(selectedUtxos)) >= maxUtxosToSpend || !amount.IsZero() && inputAmount.GTE(amount) {
+		// in the scenario that there are too many unspent utxos available, make sure it doesn't spend too much
+		// as too much UTXO will cause huge pressure on TSS, also make sure it will spend at least maxUTXOsToSpend
+		// so the UTXOs will be consolidated
+		if int64(len(selectedUtxos)) >= maxUtxosToSpend && inputAmount.GTE(amount) {
 			break
 		}
 	}
@@ -361,6 +363,10 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		}
 		return "", fmt.Errorf("fail to broadcast transaction to chain: %w", err)
 	}
+
+	// commit pending spent utxos after successful broadcast
+	bm.CommitPendingUtxoSpent(txId)
+
 	// save tx id to block meta in case we need to errata later
 	c.logger.Info().Str("hash", txId).Msg("broadcast to ZEC chain successfully")
 	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), txId); err != nil {
@@ -401,7 +407,7 @@ func (c *Client) consolidateUTXOs() {
 		}
 
 		// Get filtered UTXOs directly
-		utxos, err := c.getUtxosToSpend(vault.PubKey, cosmos.ZeroUint())
+		utxos, err := c.getUtxoToSpend(vault.PubKey, cosmos.ZeroUint())
 		if err != nil {
 			c.logger.Err(err).Msg("fail to get filtered utxos")
 			continue
@@ -433,10 +439,10 @@ func (c *Client) consolidateUTXOs() {
 			ToAddress:   vaultAddr,
 			VaultPubKey: vault.PubKey,
 			Coins: common.Coins{
-				common.NewCoin(common.ZECAsset, totalAmount.SubUint64(maxFeeRate)),
+				common.NewCoin(common.ZECAsset, totalAmount),
 			},
 			Memo:    memo,
-			MaxGas:  common.Gas(common.NewCoins(common.NewCoin(common.ZECAsset, cosmos.NewUint(maxFeeRate)))),
+			MaxGas:  nil,
 			GasRate: int64(maxFeeRate),
 		}
 
@@ -614,9 +620,6 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		return zec.PartialTx{}, nil, fmt.Errorf("fail to get zec address from tx vault pub key: %s, err: %w", tx.VaultPubKey, err)
 	}
 
-	// customer payment amount
-	coinToCustomer := tx.Coins.GetCoin(common.ZECAsset)
-
 	getZecUtxos := func(rpcUtxos []rpc.Utxo) []zec.Utxo {
 		utxos := make([]zec.Utxo, len(rpcUtxos))
 		for i, utxo := range rpcUtxos {
@@ -632,7 +635,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	}
 
 	// Get UTXOs to spend
-	utxos, err := c.getUtxosToSpend(tx.VaultPubKey, c.getZECPaymentAmount(tx))
+	utxos, err := c.getUtxoToSpend(tx.VaultPubKey, c.getZECPaymentAmount(tx))
 	if err != nil {
 		return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: %w", err)
 	}
@@ -649,6 +652,9 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// Calculate fee based on input/output count following ZIP-317
 	fee := zec.CalculateFeeWithMemo(uint64(len(utxos)), 2, tx.Memo)
 
+	// customer payment amount
+	amountToCustomer := tx.Coins.GetCoin(common.ZECAsset).Amount
+
 	// If maximum gas is specified, ensure we don't exceed it
 	if !tx.MaxGas.IsEmpty() {
 		maxGasCoin := tx.MaxGas.ToCoins().GetCoin(common.ZECAsset)
@@ -660,7 +666,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 			// If we use less gas than allocated, add the difference to the customer's payment
 			gap := maxGasCoin.Amount.Uint64() - fee
 			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to customer", tx.MaxGas, fee, gap)
-			coinToCustomer.Amount = coinToCustomer.Amount.Add(cosmos.NewUint(gap))
+			amountToCustomer = amountToCustomer.Add(cosmos.NewUint(gap))
 		}
 	} else {
 		// Handle special memos like TxYggdrasilReturn or TxConsolidate
@@ -668,19 +674,22 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
 		if err == nil && (memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate) {
 			c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", fee)
-			coinToCustomer.Amount = common.SafeSub(coinToCustomer.Amount, cosmos.NewUint(fee))
+			amountToCustomer = common.SafeSub(amountToCustomer, cosmos.NewUint(fee))
 		}
 	}
 
+	if totalInputAmount.LT(amountToCustomer.AddUint64(fee)) {
+		return zec.PartialTx{}, nil, fmt.Errorf("total utxo amount (%s) is less than out amount (%s) + gas (%d) = (%s)", totalInputAmount, amountToCustomer, fee, amountToCustomer.AddUint64(fee))
+	}
+
 	// Calculate change
-	totalToCustomer := coinToCustomer.Amount.Uint64()
 	change := uint64(0)
-	if totalInputAmount.Uint64() > totalToCustomer+fee {
-		change = totalInputAmount.Uint64() - totalToCustomer - fee
+	if totalInputAmount.GT(amountToCustomer.AddUint64(fee)) {
+		change = totalInputAmount.Sub(amountToCustomer).SubUint64(fee).BigInt().Uint64()
 	}
 
 	c.logger.Info().Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
-		totalInputAmount.Uint64(), totalToCustomer, fee, change)
+		totalInputAmount.Uint64(), amountToCustomer, fee, change)
 
 	// Create partial transaction
 	ptx := zec.PartialTx{
@@ -690,7 +699,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		Outputs: []zec.Output{
 			{
 				Address: tx.ToAddress.String(),
-				Amount:  totalToCustomer,
+				Amount:  amountToCustomer.BigInt().Uint64(),
 				Memo:    tx.Memo,
 			},
 		},
@@ -720,7 +729,8 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		return zec.PartialTx{}, checkpoint, fmt.Errorf("rust build_ptx failed: %w", err)
 	}
 
-	c.logger.Info().Str("txid", hex.EncodeToString(ptx.Txid)).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
+	ptxID := hex.EncodeToString(ptx.Txid)
+	c.logger.Info().Str("txid", ptxID).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
 
 	// sanity check sighashes were populated
 	if len(ptx.Sighashes) != len(ptx.Inputs) {
@@ -736,7 +746,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		bm = utxo.NewBlockMeta("", zecHeight, "")
 	}
 	for _, utxo := range utxos {
-		bm.AddSpentUtxo(utxo.Txid, utxo.Vout)
+		bm.AddPendingSpentUtxo(ptxID, utxo.Txid, utxo.Vout)
 	}
 	if err = c.temporalStorage.SaveBlockMeta(zecHeight, bm); err != nil {
 		c.logger.Err(err).Msg("fail to save block metadata")

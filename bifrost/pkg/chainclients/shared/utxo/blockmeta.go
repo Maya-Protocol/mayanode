@@ -26,6 +26,10 @@ type BlockMeta struct {
 
 	// SpentUtxos records UTXOs that our vaults already used as inputs in outbound transactions.
 	SpentUtxos []string `json:"spent_utxos,omitempty"`
+
+	// PendingSpentUtxos records UTXOs that our vaults are about to use as inputs in outbound transactions,
+	// to be marked as spent only if the transaction is successfully broadcast.
+	PendingSpentUtxos []string `json:"pending_spent_utxos,omitempty"`
 }
 
 func NewBlockMeta(previousHash string, height int64, blockHash string) *BlockMeta {
@@ -76,10 +80,26 @@ func (b *BlockMeta) TransactionHashExists(hash string) bool {
 	return false
 }
 
-// AddSpentUtxo adds the provided utxo to the BlockMeta self transactions.
-func (b *BlockMeta) AddSpentUtxo(txID string, voutIndex uint32) {
-	utxoKey := fmt.Sprintf("%s:%d", txID, voutIndex)
-	b.SpentUtxos = addTransaction(b.SpentUtxos, utxoKey)
+// AddPendingSpentUtxo registers a UTXO as a pending input for the specified outbound transaction.
+// These UTXOs are candidates to be marked as spent once the transaction is successfully broadcast.
+func (b *BlockMeta) AddPendingSpentUtxo(txID, utxoOutTxID string, voutIndex uint32) {
+	pendingUtxoKey := fmt.Sprintf("%s:%s:%d", txID, utxoOutTxID, voutIndex)
+	b.PendingSpentUtxos = addTransaction(b.PendingSpentUtxos, pendingUtxoKey)
+}
+
+// CommitPendingUtxoSpent finalizes the UTXOs associated with the specified transaction,
+// marking them as spent and discarding all other pending UTXOs, since their transactions were not broadcast successfully.
+func (b *BlockMeta) CommitPendingUtxoSpent(txID string) {
+	for _, item := range b.PendingSpentUtxos {
+		prefix := txID + ":"
+		// process only pending utxos from the specified outbound transaction
+		if strings.HasPrefix(item, prefix) {
+			utxoKey := strings.Split(item, prefix)
+			b.SpentUtxos = addTransaction(b.SpentUtxos, utxoKey[1])
+		}
+	}
+	// clear all pending utxos
+	b.PendingSpentUtxos = []string{}
 }
 
 // ------------------------------ internal ------------------------------

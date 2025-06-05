@@ -179,6 +179,17 @@ func (s *DashSignerSuite) TestSignTx(c *C) {
 	result, _, _, err = s.client.SignTx(txOutItem, 4)
 	c.Assert(err, NotNil)
 	c.Assert(result, IsNil)
+
+	// Test 6: Valid migrate transaction
+	txOutItem.Coins[0].Amount = cosmos.NewUint(10673374) // this is exactly the sum of amounts of utxos - MaxGas
+	txOutItem.MaxGas[0].Amount = cosmos.NewUint(1001)
+	txOutItem.Memo = "MIGRATE:1024"
+	txOutItem.VaultPubKey = s.client.nodePubKey
+	signed1, signed2, obs, err2 := s.client.SignTx(txOutItem, 1)
+	c.Assert(err2, IsNil)
+	c.Assert(signed1, NotNil)
+	c.Assert(signed2, IsNil)
+	c.Assert(obs, NotNil)
 }
 
 func (s *DashSignerSuite) TestSignTxHappyPathWithPrivateKey(c *C) {

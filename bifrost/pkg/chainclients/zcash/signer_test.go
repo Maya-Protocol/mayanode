@@ -335,6 +335,134 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	result, _, _, err = s.client.SignTx(txOutItem, 4)
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
+
+	// release all utxos for spending again for testing
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+
+	addr := types2.GetRandomZECAddress()
+	// Test cases
+	// Test 1: Empty to address
+	signed1, signed2, obs, err := s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   "",
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1e8)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		Memo: "OUT:ABCD",
+	}, 1)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "tx toAddress is invalid"), Equals, true)
+	c.Assert(signed1, IsNil)
+	c.Assert(signed2, IsNil)
+	c.Assert(obs, IsNil)
+
+	// Test 2: Empty vault pubkey
+	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   addr,
+		VaultPubKey: "",
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1e8)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		Memo: "OUT:ABCD",
+	}, 1)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "fail to get vault pubkey bytes: decoding Bech32 address failed: must provide a non empty address"), Equals, true)
+	c.Assert(signed1, IsNil)
+	c.Assert(signed2, IsNil)
+	c.Assert(obs, IsNil)
+
+	// Test 3: Invalid amount
+	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   addr,
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1e18)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		Memo: "",
+	}, 1)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "total utxo amount") && strings.Contains(err.Error(), "is less than out amount"), Equals, true)
+	c.Assert(signed1, IsNil)
+	c.Assert(signed2, IsNil)
+	c.Assert(obs, IsNil)
+
+	// Test 4: Valid outbound transaction
+	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   addr,
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1e8)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		GasRate: 1,
+		Memo:    "OUT:4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87",
+	}, 1)
+	c.Assert(err, IsNil)
+	c.Assert(signed1, NotNil)
+	c.Assert(signed2, NotNil)
+	c.Assert(obs, NotNil)
+
+	// release all utxos for spending again for testing
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+
+	// Test 5: Valid refund transaction
+	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   addr,
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1e8)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		GasRate: 1,
+		Memo:    "REFUND:t1My73pkNMDbmTfF9HjnPHenK1EQM7jbLfS",
+	}, 1)
+	c.Assert(err, IsNil)
+	c.Assert(signed1, NotNil)
+	c.Assert(signed2, NotNil)
+	c.Assert(obs, NotNil)
+
+	// release all utxos for spending again for testing
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+
+	// Test 6: Valid migrate transaction
+	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   addr,
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(6499835000)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(165000)),
+		},
+		GasRate: 1,
+		Memo:    "MIGRATE:1024",
+	}, 1)
+	c.Assert(err, IsNil)
+	c.Assert(signed1, NotNil)
+	c.Assert(signed2, NotNil)
+	c.Assert(obs, NotNil)
+
+	// release all utxos for spending again for testing
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
 }
 
 func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
@@ -357,6 +485,8 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 		testToAddress = testToAddressTestnet
 	}
 	for _, toAddressStr := range testToAddress {
+		// clean spent utxos
+		c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
 		var toAddress common.Address
 		toAddress, err = common.NewAddress(toAddressStr, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
@@ -634,12 +764,41 @@ func (s *ZcashSuite) TestIsSelfTransaction(c *C) {
 }
 
 func (s *ZcashSuite) TestIsSpentUtxo(c *C) {
-	hash := "66d2d6b5eb564972c59e4797683a1225a02515a41119f0a8919381236b63e948"
+	txidSomeTxID, _ := common.NewTxID(common.RandHexString(64))
+	txidSomeHash, _ := common.NewTxID(common.RandHexString(64))
+	txidTxID, _ := common.NewTxID(common.RandHexString(64))
+	txidHash, _ := common.NewTxID(common.RandHexString(64))
+	someTxID := string(txidSomeTxID)
+	someHash := string(txidSomeHash)
+	txID := string(txidTxID)
+	hash := string(txidHash)
+
 	_, isSpent := s.client.isSelfTransactionAndSpentUtxo(hash, 0)
 	c.Check(isSpent, Equals, false)
 	bm := utxo.NewBlockMeta("", 1024, "")
-	bm.AddSpentUtxo(hash, 0)
+	bm.AddPendingSpentUtxo(txID, hash, 0)
+	bm.AddPendingSpentUtxo(someTxID, someHash, 0)
 	c.Assert(s.client.temporalStorage.SaveBlockMeta(1024, bm), IsNil)
+	// not yet committed as spent
+	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(hash, 0)
+	c.Check(isSpent, Equals, false)
+	// not yet committed as spent
+	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(someHash, 0)
+	c.Check(isSpent, Equals, false)
+
+	var err error
+	bm, err = s.client.temporalStorage.GetBlockMeta(1024)
+	c.Assert(err, IsNil)
+	// our tx + some other tx
+	c.Assert(bm.PendingSpentUtxos, HasLen, 2)
+	bm.CommitPendingUtxoSpent(txID)
+	c.Assert(s.client.temporalStorage.SaveBlockMeta(1024, bm), IsNil)
+	// now it should be flagged as spent
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(hash, 0)
 	c.Check(isSpent, Equals, true)
+	// the other utxo from some other tx should not be committed
+	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(someHash, 0)
+	c.Check(isSpent, Equals, false)
+	// pending utxos should be cleared
+	c.Assert(bm.PendingSpentUtxos, HasLen, 0)
 }

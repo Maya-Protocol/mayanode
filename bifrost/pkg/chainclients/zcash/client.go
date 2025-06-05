@@ -611,6 +611,11 @@ func (c *Client) ReportSolvency(height int64) error {
 			PubKey: asgard.PubKey,
 			Coins:  acct.Coins,
 		}:
+			c.logger.Debug().
+				Int64("height", height).
+				Stringer("chain", common.ZECChain).
+				Stringer("wallet amount", acct.Coins[0].Amount).
+				Msg("insolvency report sent to global solvency queue")
 		case <-time.After(constants.MayachainBlockTime):
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
@@ -621,7 +626,7 @@ func (c *Client) ReportSolvency(height int64) error {
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 1
+	return height-c.lastSolvencyCheckHeight > 10
 }
 
 func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
@@ -653,13 +658,14 @@ func (c *Client) getMaxGas() uint64 {
 // as the feeRate is every time the same sendNetworkFee will call PostNetworkFee only once
 func (c *Client) sendNetworkFee(height int64) error {
 	feeRate := c.getMaxGas()
-	if c.lastFeeRate != feeRate {
+	// send network fee if changed and every 100-th block (~= every 2 hours) just to be safe
+	if c.lastFeeRate != feeRate || height%100 == 0 {
 		c.m.GetCounter(metrics.GasPriceChange(common.ZECChain)).Inc()
-		c.lastFeeRate = feeRate
 		txid, err := c.bridge.PostNetworkFee(height, common.ZECChain, 1, feeRate)
 		if err != nil {
 			return fmt.Errorf("fail to post network fee to thornode: %w", err)
 		}
+		c.lastFeeRate = feeRate
 		c.logger.Debug().Str("txid", txid.String()).Msg("send network fee to THORNode successfully")
 	}
 	return nil
