@@ -900,31 +900,41 @@ func (c *Client) getAddressesFromScriptPubKey(scriptPubKey rpc.ScriptPubKey) []s
 
 // getOutput retrieves the correct output from a Zcash transaction for inbound/outbound scenarios.
 //
-// Logic:
-//  1. If FROM == TO, it's an outbound change output back to the vault, and we need to select the other output.
-//  2. Bifrost already filtered the txs to only have txs with a maximum of 2 outputs with values.
-//
-// Exception:
-//   - An exception needs to be made for consolidate transactions because consolidate transactions will be sent from Asgard back to Asgard itself.
+// logic is if sender is a vault then prefer the first Vout with value,
+// else prefer the first Vout with value that's to a vault
 func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (rpc.Vout, error) {
 	if txscript.IsTransactionShielded(tx) {
 		return rpc.Vout{}, ErrTxHassShieldedOuts
 	}
+
+	isSenderAsgard := c.isAsgardAddress(sender)
 	for _, vout := range tx.Vout {
 		if strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
 			continue
 		}
+		if vout.Value <= 0 {
+			continue
+		}
 		addresses := c.getAddressesFromScriptPubKey(vout.ScriptPubKey)
 		if len(addresses) != 1 {
-			return rpc.Vout{}, fmt.Errorf("no vout address available") // no vout address available"
+			// If more than one address, ignore this Vout.
+			// TODO check what we do if get multiple addresses
+			continue
 		}
-		if vout.Value > 0 {
-			if consolidate && addresses[0] == sender {
-				return vout, nil
-			}
-			if !consolidate && addresses[0] != sender {
-				return vout, nil
-			}
+		receiver := addresses[0]
+		// To be observed, either the sender or receiver must be an observed THORChain vault;
+		// if the sender is a vault then assume the first Vout is the output (and a later Vout could be change).
+		// If the sender isn't a vault, then do do not for instance
+		// return a change address Vout as the output if before the vault-inbound Vout.
+		if !isSenderAsgard && !c.isAsgardAddress(receiver) {
+			continue
+		}
+
+		if consolidate && receiver == sender {
+			return vout, nil
+		}
+		if !consolidate && receiver != sender {
+			return vout, nil
 		}
 	}
 	return rpc.Vout{}, btypes.ErrFailOutputMatchCriteria

@@ -11,6 +11,7 @@ import (
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/common"
 )
 
 type jsonmap map[string]interface{}
@@ -176,6 +177,14 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 			case strings.HasPrefix(req.RequestURI, "/mayachain/vaults") &&
 				strings.HasSuffix(req.RequestURI, "/signers"):
 				fixture("/endpoints/tss/keysign_party.json")
+
+			case strings.HasPrefix(req.RequestURI, "/mayachain/vaults") &&
+				strings.HasSuffix(req.RequestURI, "/pubkeys"):
+				if common.CurrentChainNetwork == common.MainNet {
+					fixture("/endpoints/vaults/pubKeys-Mainnet.json")
+				} else {
+					fixture("/endpoints/vaults/pubKeys.json")
+				}
 
 			default:
 				c.Fatalf("No Thorchain response for uri '%s' has been mocked.", req.RequestURI)

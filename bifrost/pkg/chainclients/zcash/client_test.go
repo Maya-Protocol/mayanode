@@ -476,12 +476,24 @@ func (s *ZcashSuite) TestGetBlock(c *C) {
 	block, err := s.client.getBlock(182)
 	c.Assert(err, IsNil)
 	c.Assert(block.Hash, Equals, "07c7c32a978e9d697fc84b8a2fe8c90d0ab432761a043021fff3eec0851b665b")
-	c.Assert(block.Tx, HasLen, 2)
+	c.Assert(block.Tx, HasLen, 3)
 	c.Assert(block.Tx[0].Txid, Equals, "f2e8e3a4163d93265210f03b6e64af4c33417d32af7af7421c8104c6a73dc609")
 	c.Assert(block.Tx[1].Txid, Equals, "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9")
 }
 
 func (s *ZcashSuite) TestFetchTxs(c *C) {
+	var vaultPubKey common.PubKey
+	var err error
+	if common.CurrentChainNetwork == common.MainNet {
+		vaultPubKey, err = common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za") // from PubKeys-Mainnet.json
+	} else {
+		vaultPubKey, err = common.NewPubKey("tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr") // from PubKeys.json
+	}
+	c.Assert(err, IsNil, Commentf(vaultPubKey.String()))
+	vaultAddress, err := vaultPubKey.GetAddress(s.client.GetChain())
+	c.Assert(err, IsNil)
+	vaultAddressString := vaultAddress.String()
+
 	txs, err := s.client.FetchTxs(182, 182)
 	c.Assert(err, IsNil)
 	c.Assert(txs.Chain, Equals, common.ZECChain)
@@ -490,7 +502,7 @@ func (s *ZcashSuite) TestFetchTxs(c *C) {
 	c.Assert(txs.TxArray[0].BlockHeight, Equals, int64(182))
 	c.Assert(txs.TxArray[0].Tx, Equals, "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9")
 	c.Assert(txs.TxArray[0].Sender, Equals, "tmLqsSEy6cDjcTnRUd3ENKu1wWAckuiVUFx")
-	c.Assert(txs.TxArray[0].To, Equals, "tmCtf4gJ8eb8mXh7hBk6DVW2byu41wPo1GN") // node
+	c.Assert(txs.TxArray[0].To, Equals, vaultAddressString) // node
 	c.Assert(txs.TxArray[0].Coins.Equals(common.Coins{common.NewCoin(common.ZECAsset, cosmos.NewUint(1500000000))}), Equals, true)
 	c.Assert(txs.TxArray[0].Gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1000000))}), Equals, true)
 }
@@ -1068,6 +1080,18 @@ func (s *ZcashSuite) TestOnObservedTxIn(c *C) {
 }
 
 func (s *ZcashSuite) TestGetOutput(c *C) {
+	var vaultPubKey common.PubKey
+	var err error
+	if common.CurrentChainNetwork == common.MainNet {
+		vaultPubKey, err = common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za") // from PubKeys-Mainnet.json
+	} else {
+		vaultPubKey, err = common.NewPubKey("tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr") // from PubKeys.json
+	}
+	c.Assert(err, IsNil, Commentf(vaultPubKey.String()))
+	vaultAddress, err := vaultPubKey.GetAddress(s.client.GetChain())
+	c.Assert(err, IsNil)
+	vaultAddressString := vaultAddress.String()
+
 	tx := rpc.TxVerbose{
 		Vin: []rpc.Vin{
 			{
@@ -1079,7 +1103,7 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			{
 				Value: 0.00195384,
 				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+					Addresses: []string{vaultAddressString},
 				},
 			},
 			{
@@ -1096,9 +1120,141 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err := s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
+	out, err := s.client.getOutput(vaultAddressString, &tx, false)
 	c.Assert(err, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []rpc.Vout{
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				Value: 1.49655603,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []rpc.Vout{
+			{
+				Value: 0.00195384,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+			{
+				Value: 1.49655603,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []rpc.Vout{
+			{
+				Value: 1.49655603,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []rpc.Vout{
+			{
+				Value: 1.49655603,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, true)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
 
 	tx = rpc.TxVerbose{
@@ -1124,112 +1280,13 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			{
 				Value: 1.49655603,
 				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+					Addresses: []string{vaultAddressString},
 				},
 			},
 		},
 	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = rpc.TxVerbose{
-		Vin: []rpc.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []rpc.Vout{
-			{
-				Value: 0.00195384,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: rpc.ScriptPubKey{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-			{
-				Value: 1.49655603,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = rpc.TxVerbose{
-		Vin: []rpc.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []rpc.Vout{
-			{
-				Value: 1.49655603,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
-				},
-			},
-			{
-				Value: 0.00195384,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: rpc.ScriptPubKey{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = rpc.TxVerbose{
-		Vin: []rpc.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []rpc.Vout{
-			{
-				Value: 1.49655603,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				Value: 0.00195384,
-				ScriptPubKey: rpc.ScriptPubKey{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: rpc.ScriptPubKey{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, true)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6")
+	out, err = s.client.getOutput("tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835", &tx, false)
+	c.Assert(err, IsNil, Commentf(vaultAddressString))
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
 }

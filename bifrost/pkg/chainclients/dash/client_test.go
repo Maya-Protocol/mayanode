@@ -144,10 +144,22 @@ func (s *DashSuite) TestGetBlock(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(block.Hash, Equals, "0000000000000002cb2f0d030e9744cd6d93b913b80958b232e4f0b84d828ecf")
 	c.Assert(block.Tx[0].Txid, Equals, "cc80c1b9768195613e67703c6aca3df45f0705f585da8498d1ffaef3b746352a")
-	c.Assert(len(block.Tx), Equals, 6)
+	c.Assert(len(block.Tx), Equals, 9)
 }
 
 func (s *DashSuite) TestFetchTxs(c *C) {
+	var vaultPubKey common.PubKey
+	var err error
+	if common.CurrentChainNetwork == common.MainNet {
+		vaultPubKey, err = common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za") // from PubKeys-Mainnet.json
+	} else {
+		vaultPubKey, err = common.NewPubKey("tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr") // from PubKeys.json
+	}
+	c.Assert(err, IsNil, Commentf(vaultPubKey.String()))
+	vaultAddress, err := vaultPubKey.GetAddress(s.client.GetChain())
+	c.Assert(err, IsNil)
+	vaultAddressString := vaultAddress.String()
+
 	txs, err := s.client.FetchTxs(0, 0)
 	c.Assert(err, IsNil)
 	c.Assert(txs.Chain, Equals, common.DASHChain)
@@ -155,7 +167,7 @@ func (s *DashSuite) TestFetchTxs(c *C) {
 	c.Assert(txs.TxArray[0].BlockHeight, Equals, int64(1500000))
 	c.Assert(txs.TxArray[0].Tx, Equals, "257cf06031508e0c98281dce36b8053025b4c940a9babf129ef09055871e4576")
 	c.Assert(txs.TxArray[0].Sender, Equals, "XfzcD6HBSkYzW35Z5yaCnpMkdngp1d1uzA")
-	c.Assert(txs.TxArray[0].To, Equals, "7bhSPoNLn5WYUCMrw7AFqN2dN1gSwffYnC")
+	c.Assert(txs.TxArray[0].To, Equals, vaultAddressString)
 	c.Assert(txs.TxArray[0].Coins.Equals(common.Coins{common.NewCoin(common.DASHAsset, cosmos.NewUint(101483085))}), Equals, true)
 	c.Assert(txs.TxArray[0].Gas.Equals(common.Gas{common.NewCoin(common.DASHAsset, cosmos.NewUint(100000))}), Equals, true)
 	c.Assert(len(txs.TxArray), Equals, 3)
@@ -739,6 +751,18 @@ func (s *DashSuite) TestOnObservedTxIn(c *C) {
 }
 
 func (s *DashSuite) TestGetOutput(c *C) {
+	var vaultPubKey common.PubKey
+	var err error
+	if common.CurrentChainNetwork == common.MainNet {
+		vaultPubKey, err = common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za") // from PubKeys-Mainnet.json
+	} else {
+		vaultPubKey, err = common.NewPubKey("tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr") // from PubKeys.json
+	}
+	c.Assert(err, IsNil, Commentf(vaultPubKey.String()))
+	vaultAddress, err := vaultPubKey.GetAddress(s.client.GetChain())
+	c.Assert(err, IsNil)
+	vaultAddressString := vaultAddress.String()
+
 	tx := btcjson.TxRawResult{
 		Vin: []btcjson.Vin{
 			{
@@ -750,7 +774,7 @@ func (s *DashSuite) TestGetOutput(c *C) {
 			{
 				Value: 0.00195384,
 				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
+					Addresses: []string{vaultAddressString},
 				},
 			},
 			{
@@ -767,9 +791,141 @@ func (s *DashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err := s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
+	out, err := s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil, Commentf(vaultAddressString))
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				Value: 1.49655603,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
 	c.Assert(err, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				Value: 0.00195384,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+			{
+				Value: 1.49655603,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				Value: 1.49655603,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
+	c.Assert(out.Value, Equals, 1.49655603)
+
+	tx = btcjson.TxRawResult{
+		Vin: []btcjson.Vin{
+			{
+				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
+				Vout: 1,
+			},
+		},
+		Vout: []btcjson.Vout{
+			{
+				Value: 1.49655603,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				Value: 0.00195384,
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Addresses: []string{vaultAddressString},
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	out, err = s.client.getOutput(vaultAddressString, &tx, true)
+	c.Assert(err, IsNil)
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
 
 	tx = btcjson.TxRawResult{
@@ -795,112 +951,13 @@ func (s *DashSuite) TestGetOutput(c *C) {
 			{
 				Value: 1.49655603,
 				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
+					Addresses: []string{vaultAddressString},
 				},
 			},
 		},
 	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = btcjson.TxRawResult{
-		Vin: []btcjson.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []btcjson.Vout{
-			{
-				Value: 0.00195384,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-			{
-				Value: 1.49655603,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = btcjson.TxRawResult{
-		Vin: []btcjson.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []btcjson.Vout{
-			{
-				Value: 1.49655603,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835"},
-				},
-			},
-			{
-				Value: 0.00195384,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, false)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
-	c.Assert(out.Value, Equals, 1.49655603)
-
-	tx = btcjson.TxRawResult{
-		Vin: []btcjson.Vin{
-			{
-				Txid: "5b0876dcc027d2f0c671fc250460ee388df39697c3ff082007b6ddd9cb9a7513",
-				Vout: 1,
-			},
-		},
-		Vout: []btcjson.Vout{
-			{
-				Value: 1.49655603,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				Value: 0.00195384,
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Addresses: []string{"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6"},
-				},
-			},
-			{
-				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Type: "nulldata",
-				},
-			},
-		},
-	}
-	out, err = s.client.getOutput("tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6", &tx, true)
-	c.Assert(err, IsNil)
-	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6")
+	out, err = s.client.getOutput("tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835", &tx, false)
+	c.Assert(err, IsNil, Commentf(vaultAddressString))
+	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
 }

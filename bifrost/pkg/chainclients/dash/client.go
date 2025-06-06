@@ -700,27 +700,37 @@ func (c *Client) getAddressesFromScriptPubKey(scriptPubKey btcjson.ScriptPubKeyR
 
 // getOutput retrieve the correct output for both inbound
 // outbound tx.
-// logic is if FROM == TO then its an outbound change output
-// back to the vault and we need to select the other output
-// as Bifrost already filtered the txs to only have here
-// txs with max 2 outputs with values
-// an exception need to be made for consolidate tx , because consolidate tx will be send from asgard back asgard itself
+// logic is if sender is a vault then prefer the first Vout with value,
+// else prefer the first Vout with value that's to a vault
 func (c *Client) getOutput(sender string, tx *btcjson.TxRawResult, consolidate bool) (btcjson.Vout, error) {
+	isSenderAsgard := c.isAsgardAddress(sender)
 	for _, vout := range tx.Vout {
 		if strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
 			continue
 		}
+		if vout.Value <= 0 {
+			continue
+		}
 		addresses := c.getAddressesFromScriptPubKey(vout.ScriptPubKey)
 		if len(addresses) != 1 {
-			return btcjson.Vout{}, fmt.Errorf("no vout address available")
+			// If more than one address, ignore this Vout.
+			// TODO check what we do if get multiple addresses
+			continue
 		}
-		if vout.Value > 0 {
-			if consolidate && addresses[0] == sender {
-				return vout, nil
-			}
-			if !consolidate && addresses[0] != sender {
-				return vout, nil
-			}
+		receiver := addresses[0]
+		// To be observed, either the sender or receiver must be an observed THORChain vault;
+		// if the sender is a vault then assume the first Vout is the output (and a later Vout could be change).
+		// If the sender isn't a vault, then do do not for instance
+		// return a change address Vout as the output if before the vault-inbound Vout.
+		if !isSenderAsgard && !c.isAsgardAddress(receiver) {
+			continue
+		}
+
+		if consolidate && receiver == sender {
+			return vout, nil
+		}
+		if !consolidate && receiver != sender {
+			return vout, nil
 		}
 	}
 	return btcjson.Vout{}, btypes.ErrFailOutputMatchCriteria

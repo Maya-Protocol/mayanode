@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
 	//nolint:staticcheck
@@ -35,9 +36,12 @@ type (
 	PubKeys []PubKey
 )
 
-var EmptyPubKey PubKey
-
-var EmptyPubKeySet PubKeySet
+var (
+	EmptyPubKey            PubKey
+	EmptyPubKeySet         PubKeySet
+	pubkeyToAddressCache   = make(map[string]Address)
+	pubkeyToAddressCacheMu = &sync.Mutex{}
+)
 
 // NewPubKey create a new instance of PubKey
 // key is bech32 encoded string
@@ -110,10 +114,18 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 	if pubKey.IsEmpty() {
 		return NoAddress, nil
 	}
-	chainNetwork := CurrentChainNetwork
-	if chain.IsEVM() {
-		return pubKey.EVMPubkeyToAddress()
+
+	// cache pubkey to address, since this is expensive with many vaults in pubkey manager
+	key := fmt.Sprintf("%s-%s", chain.String(), pubKey.String())
+	pubkeyToAddressCacheMu.Lock()
+	defer pubkeyToAddressCacheMu.Unlock()
+	if v, ok := pubkeyToAddressCache[key]; ok {
+		return v, nil
 	}
+
+	chainNetwork := CurrentChainNetwork
+	var addressString string
+
 	switch chain {
 	case BNBChain, BASEChain, THORChain, KUJIChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
@@ -124,7 +136,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
-		return NewAddress(str, LatestVersion)
+		addressString = str
 	case BTCChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -141,7 +153,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to bech32 encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String(), LatestVersion)
+		addressString = addr.String()
 	case ZECChain:
 		var net *zec.NetworkParams
 		switch chainNetwork {
@@ -154,7 +166,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to get zec address from public key: %w", err)
 		}
-		return NewAddress(addr, LatestVersion)
+		addressString = addr
 	case DASHChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -173,7 +185,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
-		return NewAddress(addr.String(), LatestVersion)
+		addressString = addr.String()
 	case XRDChain:
 		pk, err := cosmos.GetPubKeyFromBech32(cosmos.Bech32PubKeyTypeAccPub, string(pubKey))
 		if err != nil {
@@ -203,10 +215,25 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 		if err != nil {
 			return NoAddress, fmt.Errorf("fail to encode the address, err: %w", err)
 		}
-		return NewAddress(addr.AsStr(), LatestVersion)
+		addressString = addr.AsStr()
+	default:
+		// Only EVM chains remain.
+		if !chain.IsEVM() {
+			return NoAddress, nil
+		}
+		addr, err := pubKey.EVMPubkeyToAddress()
+		if err != nil {
+			return addr, err
+		}
+		addressString = addr.String()
 	}
 
-	return NoAddress, nil
+	address, err := NewAddress(addressString, LatestVersion)
+	if err != nil {
+		return address, err
+	}
+	pubkeyToAddressCache[key] = address
+	return address, nil
 }
 
 func (pubKey PubKey) GetThorAddress() (cosmos.AccAddress, error) {
