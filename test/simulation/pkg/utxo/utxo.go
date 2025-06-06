@@ -648,9 +648,10 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 
 	// Create partial transaction
 	ptx := zec.PartialTx{
-		Height: uint32(expiryHeight),
-		Inputs: getZecUtxos(utxos),
-		Fee:    fee,
+		Height:       uint32(zecHeight),
+		ExpiryHeight: uint32(expiryHeight),
+		Inputs:       getZecUtxos(utxos),
+		Fee:          fee,
 		Outputs: []zec.Output{
 			{
 				Address: tx.ToAddress.String(),

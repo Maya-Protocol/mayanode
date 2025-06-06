@@ -585,12 +585,14 @@ func (_ FfiDestroyerTypeOutput) Destroy(value Output) {
 }
 
 type PartialTx struct {
-	Height    uint32
-	Txid      []byte
-	Inputs    []Utxo
-	Outputs   []Output
-	Fee       uint64
-	Sighashes [][]byte
+	Height       uint32
+	Txid         []byte
+	Inputs       []Utxo
+	Outputs      []Output
+	Fee          uint64
+	Sighashes    [][]byte
+	ExpiryHeight uint32
+	Version      uint32
 }
 
 func (r *PartialTx) Destroy() {
@@ -600,6 +602,8 @@ func (r *PartialTx) Destroy() {
 	FfiDestroyerSequenceTypeOutput{}.Destroy(r.Outputs)
 	FfiDestroyerUint64{}.Destroy(r.Fee)
 	FfiDestroyerSequenceBytes{}.Destroy(r.Sighashes)
+	FfiDestroyerUint32{}.Destroy(r.ExpiryHeight)
+	FfiDestroyerUint32{}.Destroy(r.Version)
 }
 
 type FfiConverterTypePartialTx struct{}
@@ -618,6 +622,8 @@ func (c FfiConverterTypePartialTx) Read(reader io.Reader) PartialTx {
 		FfiConverterSequenceTypeOutputINSTANCE.Read(reader),
 		FfiConverterUint64INSTANCE.Read(reader),
 		FfiConverterSequenceBytesINSTANCE.Read(reader),
+		FfiConverterUint32INSTANCE.Read(reader),
+		FfiConverterUint32INSTANCE.Read(reader),
 	}
 }
 
@@ -632,6 +638,8 @@ func (c FfiConverterTypePartialTx) Write(writer io.Writer, value PartialTx) {
 	FfiConverterSequenceTypeOutputINSTANCE.Write(writer, value.Outputs)
 	FfiConverterUint64INSTANCE.Write(writer, value.Fee)
 	FfiConverterSequenceBytesINSTANCE.Write(writer, value.Sighashes)
+	FfiConverterUint32INSTANCE.Write(writer, value.ExpiryHeight)
+	FfiConverterUint32INSTANCE.Write(writer, value.Version)
 }
 
 type FfiDestroyerTypePartialTx struct{}

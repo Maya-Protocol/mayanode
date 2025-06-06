@@ -612,7 +612,6 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	if err != nil {
 		return zec.PartialTx{}, nil, fmt.Errorf("fail to get signer ZEC last height: %w", err)
 	}
-	expiryHeight := zecHeight + expiryHeightDelta
 
 	// get from address
 	from, err := tx.VaultPubKey.GetAddress(common.ZECChain)
@@ -693,9 +692,10 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 
 	// Create partial transaction
 	ptx := zec.PartialTx{
-		Height: uint32(expiryHeight),
-		Inputs: getZecUtxos(utxos),
-		Fee:    fee,
+		Height:       uint32(zecHeight),
+		ExpiryHeight: 0, // never expires
+		Inputs:       getZecUtxos(utxos),
+		Fee:          fee,
 		Outputs: []zec.Output{
 			{
 				Address: tx.ToAddress.String(),

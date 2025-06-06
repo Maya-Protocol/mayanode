@@ -1,6 +1,7 @@
 use crate::config::get_config;
 use crate::error::ZecError;
 use tracing::{debug, info, warn}; // Import tracing macros
+#[cfg(feature = "uniffi")]
 use uniffi::{export, Enum};
 use zcash_keys::address::Address;
 use zcash_primitives::consensus::Parameters;

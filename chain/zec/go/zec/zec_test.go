@@ -46,7 +46,8 @@ var testPtx zec.PartialTx = zec.PartialTx{
 			Memo:    "",
 		},
 	},
-	Fee: 10000,
+	Fee:          10000,
+	ExpiryHeight: 211,
 }
 
 func signSighashWithPrivKey(c *C, hash []byte) []byte {

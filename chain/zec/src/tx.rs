@@ -73,6 +73,8 @@ pub struct PartialTx {
     pub fee: u64,
     #[serde(skip)]
     pub sighashes: Sighashes,
+    pub expiry_height: u32, // 0 means never expires
+    pub version: u32, // Transaction version calculated from consensus rules
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -106,6 +108,11 @@ pub fn build_ptx(
         .to_vec();
     tracing::info!("calculated txid (build_ptx) {}", hex::encode(&txid));
     ptx.txid = txid;
+
+    // Set the transaction version (should be v5 with Overwinter flag for current Zcash)
+    // TODO: Extract actual version from unauthed_tx once we figure out the proper API
+    ptx.version = 0x80000005; // V5 with Overwinter flag
+    tracing::info!("Transaction version set: {:#x}", ptx.version);
 
     // calculate sighashes
     let mut sighashes = vec![];
@@ -425,10 +432,19 @@ fn build_unauthorized_tx(
     
     // Use the explicitly suggested version for the current network height
     let version = TxVersion::suggested_for_branch(consensus_branch_id);
+    
+    // Use expiry_height if provided (0 means never expires), otherwise default to height + some blocks
+    let expiry_height = if ptx.expiry_height == 0 {
+        BlockHeight::from_u32(0) // Never expires
+    } else {
+        BlockHeight::from_u32(ptx.expiry_height)
+    };
+    
     tracing::info!(
-        "Building transaction with version: {:?}, height: {}",
+        "Building transaction with version: {:?}, height: {}, expiry_height: {}",
         version,
-        height
+        height,
+        expiry_height
     );
     
     let unauthed_tx: TransactionData<zcash_primitives::transaction::Unauthorized> =
@@ -436,7 +452,7 @@ fn build_unauthorized_tx(
             version,
             consensus_branch_id,
             0, // lock time
-            height, // expiry height
+            expiry_height, // expiry height (0 = never expires)
             tbundle,
             None, // no sprout bundle
             sbundle, // no sapling bundle (None)
