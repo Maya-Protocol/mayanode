@@ -165,6 +165,8 @@ func (p *parser) ParseSwapMemo() (SwapMemo, error) {
 		return ParseSwapMemoV1(p.ctx, p.keeper, p.getAsset(1, true, common.EmptyAsset), p.parts)
 	}
 	switch {
+	case p.keeper.GetVersion().GTE(semver.MustParse("1.121.0")):
+		return p.ParseSwapMemoV121()
 	case p.keeper.GetVersion().GTE(semver.MustParse("1.118.0")):
 		return p.ParseSwapMemoV118()
 	case p.keeper.GetVersion().GTE(semver.MustParse("1.112.0")):
@@ -178,7 +180,7 @@ func (p *parser) ParseSwapMemo() (SwapMemo, error) {
 	}
 }
 
-func (p *parser) ParseSwapMemoV118() (SwapMemo, error) {
+func (p *parser) ParseSwapMemoV121() (SwapMemo, error) {
 	var err error
 	var order types.OrderType
 	asset := p.getAsset(1, true, common.EmptyAsset)
@@ -200,21 +202,20 @@ func (p *parser) ParseSwapMemoV118() (SwapMemo, error) {
 		if len(parts) < 1 {
 			return SwapMemo{}, fmt.Errorf("invalid streaming swap format: %s", p.get(3))
 		}
-		slip, err = cosmos.ParseUint(parts[0])
+		slip, err = parseTradeTarget(parts[0])
 		if err != nil {
-			return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid", parts[0])
+			return SwapMemo{}, fmt.Errorf("swap price limit:%s is invalid: %s", parts[0], err)
 		}
 		if len(parts) > 1 {
 			streamInterval, err = strconv.ParseUint(parts[1], 10, 64)
 			if err != nil {
-				return SwapMemo{}, fmt.Errorf("swap stream interval:%s is invalid", parts[1])
+				return SwapMemo{}, fmt.Errorf("failed to parse stream frequency: %s: %s", parts[1], err)
 			}
 		}
-
 		if len(parts) > 2 {
 			streamQuantity, err = strconv.ParseUint(parts[2], 10, 64)
 			if err != nil {
-				return SwapMemo{}, fmt.Errorf("swap stream quantity:%s is invalid", parts[2])
+				return SwapMemo{}, fmt.Errorf("failed to parse stream quantity: %s: %s", parts[2], err)
 			}
 		}
 	} else {

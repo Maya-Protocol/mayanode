@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"fmt"
+	"math/big"
 	"strings"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -317,4 +318,15 @@ func FetchAddress(ctx cosmos.Context, keeper keeper.Keeper, name string, chain c
 	}
 
 	return common.NoAddress, fmt.Errorf("%s is not recognizable", name)
+}
+
+func parseTradeTarget(limit string) (cosmos.Uint, error) {
+	f, _, err := big.ParseFloat(limit, 10, 0, big.ToZero)
+	if err != nil {
+		return cosmos.ZeroUint(), err
+	}
+	i := new(big.Int)
+	f.Int(i) // Note: fractional part will be discarded
+	result := cosmos.NewUintFromBigInt(i)
+	return result, nil
 }
