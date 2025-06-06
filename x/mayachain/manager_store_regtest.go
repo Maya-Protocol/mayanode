@@ -417,7 +417,7 @@ func fundCacaoPoolV118(ctx cosmos.Context, mgr *Mgrs) {
 	} else {
 		cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
 		if err != nil {
-			ctx.Logger().Error("fail to get cacao pool: %s", err)
+			ctx.Logger().Error("fail to get cacao pool", "error", err)
 		} else {
 			cacaoPool.ReserveUnits = threeMillionCacao
 			mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
@@ -543,3 +543,5 @@ func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {
 }
 
 func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {}
+
+func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {}

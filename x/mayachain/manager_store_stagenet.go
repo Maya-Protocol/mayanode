@@ -240,3 +240,14 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {}
 
 func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {}
+
+func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
+	cacaoPool, err := mgr.Keeper().GetCACAOPool(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get cacao pool", "error", err)
+	} else {
+		threeMillionCacao := cosmos.NewUint(uint64(3_000_000_0000000000))
+		cacaoPool.ReserveUnits = threeMillionCacao
+		mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
+	}
+}
