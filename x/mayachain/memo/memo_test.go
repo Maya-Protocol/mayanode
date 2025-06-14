@@ -447,6 +447,11 @@ func (s *MemoSuite) TestParse(c *C) {
 	name := types.NewMAYAName("hello", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
 	name.Owner = baseAccAddr
 	k.SetMAYAName(ctx, name)
+	baseAddr2 := types.GetRandomBaseAddress()
+	baseAccAddr2, _ := baseAddr2.AccAddress()
+	name2 := types.NewMAYAName("hello2", 50, []types.MAYANameAlias{{Chain: common.BASEChain, Address: baseAddr2}}, common.EmptyAsset, nil, cosmos.ZeroUint(), nil)
+	name2.Owner = baseAccAddr2
+	k.SetMAYAName(ctx, name2)
 
 	// happy paths
 	memo, err := ParseMemoWithMAYANames(ctx, k, "d:"+common.BaseAsset().String())
@@ -733,6 +738,8 @@ func (s *MemoSuite) TestParse(c *C) {
 	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:xxxx:yyyy") // mayaname xxxx doesn't exist
 	c.Assert(err, NotNil)
 	_, err = ParseMemoWithMAYANames(ctx, k, "add:BTC.BTC:hello:yyyy") // mayaname yyyy doesn't exist
+	c.Assert(err, NotNil)
+	_, err = ParseMemoWithMAYANames(ctx, k, "~:cat:::::::hello/hello2:/") // cannot parse '' as an uint
 	c.Assert(err, NotNil)
 }
 

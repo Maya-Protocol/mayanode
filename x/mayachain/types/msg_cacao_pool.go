@@ -1,6 +1,8 @@
 package types
 
 import (
+	"fmt"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -54,13 +56,12 @@ func (m *MsgCacaoPoolDeposit) GetSigners() []cosmos.AccAddress {
 }
 
 // NewMsgCacaoPoolWithdraw create new MsgCacaoPoolWithdraw message
-func NewMsgCacaoPoolWithdraw(signer cosmos.AccAddress, tx common.Tx, basisPoints cosmos.Uint, affAddr common.Address, affBps cosmos.Uint) *MsgCacaoPoolWithdraw {
+func NewMsgCacaoPoolWithdraw(signer cosmos.AccAddress, tx common.Tx, basisPoints cosmos.Uint, affiliateBps cosmos.Uint) *MsgCacaoPoolWithdraw {
 	return &MsgCacaoPoolWithdraw{
 		Signer:               signer,
 		Tx:                   tx,
 		BasisPoints:          basisPoints,
-		AffiliateAddress:     affAddr,
-		AffiliateBasisPoints: affBps,
+		AffiliateBasisPoints: affiliateBps,
 	}
 }
 
@@ -82,10 +83,7 @@ func (m *MsgCacaoPoolWithdraw) ValidateBasic() error {
 		return cosmos.ErrUnknownRequest("invalid basis points")
 	}
 	if m.AffiliateBasisPoints.GT(cosmos.NewUint(constants.MaxBasisPts)) {
-		return cosmos.ErrUnknownRequest("invalid affiliate basis points")
-	}
-	if !m.AffiliateBasisPoints.IsZero() && m.AffiliateAddress.IsEmpty() {
-		return cosmos.ErrInvalidAddress("affiliate basis points with no affiliate address")
+		return cosmos.ErrUnknownRequest(fmt.Sprintf("the total basis points for subaffiliates must not exceed %d", constants.MaxBasisPts))
 	}
 
 	return nil

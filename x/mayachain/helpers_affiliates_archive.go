@@ -27,10 +27,10 @@ func skimAffiliateFeesV1(ctx cosmos.Context, mgr Manager, mainTx common.Tx, sign
 	swapIndex := 1
 	totalDistributed := cosmos.ZeroUint()
 	totalSwapAmount := mainTx.Coins[0].Amount
-	shares := calculateAffiliateShares(ctx, mgr, totalSwapAmount, affiliates, affiliatesBps)
+	shares := calculateAffiliateShares(ctx, mgr, totalSwapAmount, affiliates, affiliatesBps, cosmos.ZeroUint())
 	for _, share := range shares {
 		if !share.amount.IsZero() {
-			distributed := distributeShare(ctx, mgr, share, mainTx, signer, &swapIndex)
+			distributed := distributeShare(ctx, mgr, share, mainTx, signer, &swapIndex, AsgardName)
 			totalDistributed = totalDistributed.Add(distributed)
 		}
 	}
@@ -45,7 +45,7 @@ func calculateAffiliateSharesV1(ctx cosmos.Context, mgr Manager, inputAmount cos
 		virtualSubAffiliates[i].Bps = affiliatesBps[i]
 	}
 	virtualMayaname := NewMAYAName("", 0, nil, common.EmptyAsset, nil, cosmos.ZeroUint(), virtualSubAffiliates)
-	nestedAffShares, _ := calculateNestedAffiliateShares(ctx, mgr, virtualMayaname, inputAmount)
+	nestedAffShares, _ := calculateNestedAffiliateShares(ctx, mgr, virtualMayaname, inputAmount, cosmos.ZeroUint())
 	return nestedAffShares
 }
 
@@ -80,7 +80,7 @@ func calculateNestedAffiliateSharesV1(ctx cosmos.Context, mgr Manager, mayaname 
 				ctx.Logger().Error(fmt.Sprintf("fail to get sub-affiliate MAYAName %s for MAYAName %s", subAff.Name, mayaname.Name))
 				continue
 			}
-			nestedAffShares, _ := calculateNestedAffiliateShares(ctx, mgr, subAffMn, subAmt)
+			nestedAffShares, _ := calculateNestedAffiliateShares(ctx, mgr, subAffMn, subAmt, cosmos.ZeroUint())
 			shares = append(shares, nestedAffShares...)
 		} else {
 			shares = append(shares, affiliateFeeShare{
@@ -137,7 +137,7 @@ func sendShareV1(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, swapI
 		// preferred asset provided
 		// send cacao to affiliate collector
 		ctx.Logger().Info("sending affiliate fee to affiliate collector", "amount", share.amount, "mayaname", share.mayaname.Name)
-		err := addToAffiliateCollector(ctx, mgr, share.amount, share.mayaname, swapIndex)
+		err := addToAffiliateCollector(ctx, mgr, share.amount, share.mayaname, swapIndex, AsgardName)
 		if err != nil {
 			return fmt.Errorf("failed to send funds to affiliate collector, error: %w", err)
 		}

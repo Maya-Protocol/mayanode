@@ -1513,7 +1513,7 @@ func (s *HelperSuite) TestAffiliateShareCalculating(c *C) {
 		{Name: "aff1", Bps: cosmos.NewUint(3000)},
 		{Name: "aff2", Bps: cosmos.NewUint(2000)},
 	}))
-	shares := calculateAffiliateShares(ctx, mgr, cosmos.NewUint(10000), []string{"main"}, []cosmos.Uint{cosmos.NewUint(100)})
+	shares := calculateAffiliateShares(ctx, mgr, cosmos.NewUint(10000), []string{"main"}, []cosmos.Uint{cosmos.NewUint(100)}, cosmos.ZeroUint())
 	c.Assert(shares, HasLen, 4)
 	// 40% of 30% (of aff1) goes to subaffOfAff1 (=12%)
 	c.Assert(shares[0].mayaname.Name, Equals, "subaffOfAff1")
@@ -1537,7 +1537,7 @@ func (s *HelperSuite) TestAffiliateShareCalculating(c *C) {
 		{Name: "aff2", Bps: cosmos.NewUint(2000)},
 		{Name: "aff3", Bps: cosmos.NewUint(9000)},
 	}))
-	shares = calculateAffiliateShares(ctx, mgr, cosmos.NewUint(10000), []string{"main"}, []cosmos.Uint{cosmos.NewUint(100)})
+	shares = calculateAffiliateShares(ctx, mgr, cosmos.NewUint(10000), []string{"main"}, []cosmos.Uint{cosmos.NewUint(100)}, cosmos.ZeroUint())
 	c.Assert(shares, HasLen, 3)
 	// 30% goes to aff2
 	c.Assert(shares[0].mayaname.Name, Equals, "aff1")
@@ -1564,7 +1564,7 @@ func (s *HelperSuite) TestAffiliateShareCalculating2(c *C) {
 	}))
 	amt := uint64(5000000000)
 	mainBps := uint64(75)
-	shares := calculateAffiliateShares(ctx, mgr, cosmos.NewUint(amt), []string{"cat"}, []cosmos.Uint{cosmos.NewUint(mainBps)})
+	shares := calculateAffiliateShares(ctx, mgr, cosmos.NewUint(amt), []string{"cat"}, []cosmos.Uint{cosmos.NewUint(mainBps)}, cosmos.ZeroUint())
 	c.Assert(shares, HasLen, 4)
 	grossFee := amt * mainBps / 100_00
 

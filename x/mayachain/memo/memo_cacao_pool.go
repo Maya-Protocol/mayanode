@@ -3,7 +3,7 @@ package mayachain
 import (
 	"strings"
 
-	"gitlab.com/mayachain/mayanode/common"
+	"github.com/blang/semver"
 	cosmos "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
@@ -40,32 +40,47 @@ func (p *parser) ParseCacaoPoolDepositMemo() (CacaoPoolDepositMemo, error) {
 
 type CacaoPoolWithdrawMemo struct {
 	MemoBase
-	BasisPoints          cosmos.Uint
-	AffiliateAddress     common.Address
-	AffiliateBasisPoints cosmos.Uint
+	BasisPoints           cosmos.Uint
+	AffiliateBasisPoints  cosmos.Uint
+	Affiliates            []string
+	AffiliatesBasisPoints []cosmos.Uint
 }
 
 func (m CacaoPoolWithdrawMemo) GetBasisPts() cosmos.Uint             { return m.BasisPoints }
-func (m CacaoPoolWithdrawMemo) GetAffiliateAddress() common.Address  { return m.AffiliateAddress }
 func (m CacaoPoolWithdrawMemo) GetAffiliateBasisPoints() cosmos.Uint { return m.AffiliateBasisPoints }
+func (m CacaoPoolWithdrawMemo) GetAffiliates() []string              { return m.Affiliates }
+func (m CacaoPoolWithdrawMemo) GetAffiliatesBasisPoints() []cosmos.Uint {
+	return m.AffiliatesBasisPoints
+}
 
 func (m CacaoPoolWithdrawMemo) String() string {
-	args := []string{TxCacaoPoolWithdraw.String(), m.BasisPoints.String(), m.AffiliateAddress.String(), m.AffiliateBasisPoints.String()}
+	affString, affBpsString := getAffiliatesMemoString(m.Affiliates, m.AffiliatesBasisPoints)
+	args := []string{TxCacaoPoolWithdraw.String(), m.BasisPoints.String(), affString, affBpsString}
 	return strings.Join(args, ":")
 }
 
-func NewCacaoPoolWithdrawMemo(basisPoints cosmos.Uint, affAddr common.Address, affBps cosmos.Uint) CacaoPoolWithdrawMemo {
+func NewCacaoPoolWithdrawMemo(basisPoints cosmos.Uint, affiliateBps cosmos.Uint, affiliates []string, affiliatesBasisPoints []cosmos.Uint) CacaoPoolWithdrawMemo {
 	return CacaoPoolWithdrawMemo{
-		MemoBase:             MemoBase{TxType: TxCacaoPoolWithdraw},
-		BasisPoints:          basisPoints,
-		AffiliateAddress:     affAddr,
-		AffiliateBasisPoints: affBps,
+		MemoBase:              MemoBase{TxType: TxCacaoPoolWithdraw},
+		BasisPoints:           basisPoints,
+		AffiliateBasisPoints:  affiliateBps,
+		Affiliates:            affiliates,
+		AffiliatesBasisPoints: affiliatesBasisPoints,
 	}
 }
 
 func (p *parser) ParseCacaoPoolWithdrawMemo() (CacaoPoolWithdrawMemo, error) {
+	switch {
+	case p.version.GTE(semver.MustParse("1.121.0")): // cacaopool-aff
+		return p.ParseCacaoPoolWithdrawMemoV121()
+	default:
+		return p.ParseCacaoPoolWithdrawMemoV1()
+	}
+}
+
+func (p *parser) ParseCacaoPoolWithdrawMemoV121() (CacaoPoolWithdrawMemo, error) {
 	basisPoints := p.getUint(1, true, cosmos.ZeroInt().Uint64())
-	affiliateAddress := p.getAddressWithKeeper(2, false, common.NoAddress, common.BASEChain, p.version)
-	affiliateBasisPoints := p.getUintWithMaxValue(3, false, 0, constants.MaxBasisPts)
-	return NewCacaoPoolWithdrawMemo(basisPoints, affiliateAddress, affiliateBasisPoints), p.Error()
+	maxBps := cosmos.NewUint(constants.MaxBasisPts) // 100%
+	affiliates, affiliatesBps, totalAffBps := p.getMultipleAffiliatesAndBps(2, false, maxBps)
+	return NewCacaoPoolWithdrawMemo(basisPoints, totalAffBps, affiliates, affiliatesBps), p.Error()
 }

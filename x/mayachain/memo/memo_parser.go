@@ -240,6 +240,15 @@ func (p *parser) getStringArrayBySeparator(idx int, required bool, separator str
 }
 
 func (p *parser) getUintArrayBySeparator(idx int, required bool, separator string, def, max cosmos.Uint) []cosmos.Uint {
+	switch {
+	case p.version.GTE(semver.MustParse("1.121.0")): // cacaopool-tx
+		return p.getUintArrayBySeparatorV121(idx, required, separator, def, max)
+	default:
+		return p.getUintArrayBySeparatorV1(idx, required, separator, def, max)
+	}
+}
+
+func (p *parser) getUintArrayBySeparatorV121(idx int, required bool, separator string, def, max cosmos.Uint) []cosmos.Uint {
 	p.incRequired(required)
 	value := p.get(idx)
 	if value == "" {
@@ -253,9 +262,8 @@ func (p *parser) getUintArrayBySeparator(idx int, required bool, separator strin
 			if required {
 				p.addErr(fmt.Errorf("cannot parse '%s' as an uint: %w", str, err))
 				return []cosmos.Uint{}
-			} else if str == "" {
-				u = def
 			}
+			u = def
 		}
 		if !u.Equal(def) && !max.IsZero() && u.GT(max) {
 			p.addErr(fmt.Errorf("uint value %s is greater than max value %s", u, max))
@@ -642,4 +650,31 @@ func (p *parser) getConfigInt64(key constants.ConstantName) int64 {
 		val = constants.GetConstantValues(p.version).GetInt64Value(key)
 	}
 	return val
+}
+
+func getAffiliatesMemoString(affiliates []string, affiliatesBasisPoints []cosmos.Uint) (string, string) {
+	// affiliates
+	mns := make([]string, len(affiliates))
+	copy(mns, affiliates)
+	for i, aff := range affiliates {
+		// shorten the addresses, if possible
+		affiliateAddress, err := common.NewAddress(aff, common.LatestVersion)
+		if err == nil && !affiliateAddress.IsEmpty() {
+			mns[i] = affiliateAddress.AbbreviatedString(common.LatestVersion)
+		}
+	}
+
+	// bps
+	affbps := make([]string, len(affiliatesBasisPoints))
+	for i, bps := range affiliatesBasisPoints {
+		// set empty string if bps is EmptyBps
+		if bps != types.EmptyBps {
+			affbps[i] = bps.String()
+		}
+	}
+
+	affString := strings.Join(mns, "/")
+	affBpsString := strings.Join(affbps, "/")
+
+	return affString, affBpsString
 }

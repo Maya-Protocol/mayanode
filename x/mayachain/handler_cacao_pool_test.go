@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 
 	. "gopkg.in/check.v1"
 
@@ -673,4 +674,189 @@ func (s *CacaoPoolTestSuite) TestCACAOPoolTwoProviders(c *C) {
 	cacaoFee := uint64(2000000000)
 	c.Assert(newBalFox, Equals, prevBalFox-cacaoFee+248500)
 	c.Assert(newBalCat, Equals, prevBalCat-cacaoFee+124250)
+}
+
+func (s *CacaoPoolTestSuite) TestCACAOPoolWithdrawAffiliates(c *C) {
+	var err error
+	var aAcc, bAcc, cAcc cosmos.AccAddress
+	aAddr := GetRandomBaseAddress()
+	bAddr := GetRandomBaseAddress()
+	cAddr := GetRandomBaseAddress()
+	aAcc, err = aAddr.AccAddress()
+	c.Assert(err, IsNil)
+	bAcc, err = bAddr.AccAddress()
+	c.Assert(err, IsNil)
+	cAcc, err = cAddr.AccAddress()
+	c.Assert(err, IsNil)
+	s.txDeposit("110000000000", fmt.Sprintf("~:a:MAYA:%s", aAddr), s.signer, 0, c)
+	s.txDeposit("110000000000", fmt.Sprintf("~:c:MAYA:%s", cAddr), s.signer, 0, c)
+	s.txDeposit("110000000000", fmt.Sprintf("~:b:MAYA:%s:::::c:4000", bAddr), s.signer, 0, c)
+
+	// CACAOPool is empty
+	cp := s.getCACAOPool(c)
+	p := s.getCACAOProvider(s.addrMayaFox, c)
+	ps := s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "0")
+	c.Assert(cp.Providers.Units, Equals, "0")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "0")
+	c.Assert(p.Units, Equals, "0")
+	c.Assert(p.Value, Equals, "0")
+	c.Assert(ps, HasLen, 0)
+
+	// deposit to CACAOPool
+	s.txDeposit("1000", "pool+", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "1000")
+	c.Assert(cp.Providers.Units, Equals, "1000")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "1000")
+	c.Assert(p.Units, Equals, "1000")
+	c.Assert(p.Value, Equals, "1000")
+	c.Assert(ps, HasLen, 1)
+
+	// withdraw 50%
+	s.txDeposit("0", "pool-:5000:a/b:3000/4000", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "500")
+	c.Assert(cp.Providers.Units, Equals, "500")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "1000")
+	c.Assert(p.WithdrawAmount, Equals, "500")
+	c.Assert(p.Units, Equals, "500")
+	c.Assert(p.Value, Equals, "500")
+	c.Assert(ps, HasLen, 1)
+
+	// no yield -> no affiliate yield
+	aBal := s.mgr.Keeper().GetBalance(s.ctx, aAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	bBal := s.mgr.Keeper().GetBalance(s.ctx, bAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	cBal := s.mgr.Keeper().GetBalance(s.ctx, cAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	c.Assert(aBal, Equals, uint64(0))
+	c.Assert(bBal, Equals, uint64(0))
+	c.Assert(cBal, Equals, uint64(0))
+
+	// withdraw all
+	s.txDeposit("0", "pool-:10000:a/b:3000/4000", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "0")
+	c.Assert(cp.Providers.Units, Equals, "0")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "1000")
+	c.Assert(p.WithdrawAmount, Equals, "1000")
+	c.Assert(p.Units, Equals, "0")
+	c.Assert(p.Value, Equals, "0")
+	c.Assert(ps, HasLen, 1)
+	// no yield -> no affiliate yield
+	aBal = s.mgr.Keeper().GetBalance(s.ctx, aAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	bBal = s.mgr.Keeper().GetBalance(s.ctx, bAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	cBal = s.mgr.Keeper().GetBalance(s.ctx, cAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	c.Assert(aBal, Equals, uint64(0))
+	c.Assert(bBal, Equals, uint64(0))
+	c.Assert(cBal, Equals, uint64(0))
+
+	// deposit again
+	s.txDeposit("1000", "pool+", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "1000")
+	c.Assert(cp.Providers.Units, Equals, "1000")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "2000")
+	c.Assert(p.WithdrawAmount, Equals, "1000")
+	c.Assert(p.Units, Equals, "1000")
+	c.Assert(p.Value, Equals, "1000")
+	c.Assert(ps, HasLen, 1)
+
+	// make swap to generate swap fee for LPs
+	s.txDeposit("100000000000", fmt.Sprintf("=:BTC.BTC:%s", s.addrBtcFox), s.accMayaFox, 1, c)
+
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "496000") // added fees
+	c.Assert(cp.Providers.Units, Equals, "1000")   // units didn't change
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "2000")
+	c.Assert(p.WithdrawAmount, Equals, "1000")
+	c.Assert(p.Units, Equals, "1000")   // units didn't change
+	c.Assert(p.Value, Equals, "496000") // added fees
+	c.Assert(p.Pnl, Equals, "495000")   // fees - deposited
+	c.Assert(ps, HasLen, 1)
+
+	var yieldInt int
+	yieldInt, err = strconv.Atoi(p.Pnl)
+	c.Assert(err, IsNil)
+	yield := uint64(yieldInt)
+
+	// withdraw 50%
+	s.txDeposit("0", "pool-:5000:a/b:3000/4000", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "248000")
+	c.Assert(cp.Providers.Units, Equals, "500")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "2000")
+	c.Assert(p.WithdrawAmount, Equals, "249000")
+	c.Assert(p.Units, Equals, "500")
+	c.Assert(p.Value, Equals, "248000")
+	c.Assert(p.Pnl, Equals, "495000")
+	c.Assert(ps, HasLen, 1)
+
+	aBal = s.mgr.Keeper().GetBalance(s.ctx, aAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	bBal = s.mgr.Keeper().GetBalance(s.ctx, bAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	cBal = s.mgr.Keeper().GetBalance(s.ctx, cAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+
+	// only 50% withdrawn
+	yield /= 2
+
+	c.Assert(aBal, Equals, yield*30/100) // 30% aff
+	c.Assert(bBal, Equals, yield*24/100) // 24% aff = 60% of 40%
+	c.Assert(cBal, Equals, yield*16/100) // 16% aff = 40% of 40%
+	aPrevBal, bPrevBal, cPrevBal := aBal, bBal, cBal
+
+	// withdraw all
+	s.txDeposit("0", "pool-:10000:a/b:3000/4000", s.accMayaFox, 0, c)
+	cp = s.getCACAOPool(c)
+	p = s.getCACAOProvider(s.addrMayaFox, c)
+	ps = s.getCACAOProviders(c)
+	c.Assert(cp.Pol.Value, Equals, "0")
+	c.Assert(cp.Reserve.Value, Equals, "0")
+	c.Assert(cp.Providers.Value, Equals, "0")
+	c.Assert(cp.Providers.Units, Equals, "0")
+	c.Assert(p.CacaoAddress, Equals, s.addrMayaFox.String())
+	c.Assert(p.DepositAmount, Equals, "2000")
+	c.Assert(p.WithdrawAmount, Equals, "497000")
+	c.Assert(p.Units, Equals, "0")
+	c.Assert(p.Value, Equals, "0")
+	c.Assert(ps, HasLen, 1)
+
+	aBal = s.mgr.Keeper().GetBalance(s.ctx, aAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	bBal = s.mgr.Keeper().GetBalance(s.ctx, bAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	cBal = s.mgr.Keeper().GetBalance(s.ctx, cAcc).AmountOf(common.BaseNative.Native()).BigInt().Uint64()
+	yield = 248000
+	c.Assert(aBal-aPrevBal, Equals, yield*30/100) // 30% aff
+	c.Assert(bBal-bPrevBal, Equals, yield*24/100) // 24% aff = 60% of 40%
+	c.Assert(cBal-cPrevBal, Equals, yield*16/100) // 16% aff = 40% of 40%
 }

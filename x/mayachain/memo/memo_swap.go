@@ -83,24 +83,7 @@ func (m SwapMemo) string(short bool) string {
 		destString = destString + "/" + m.RefundAddress.AbbreviatedString(common.LatestVersion)
 	}
 
-	mns := make([]string, len(m.Affiliates))
-	affbps := make([]string, len(m.AffiliatesBasisPoints))
-	copy(mns, m.Affiliates)
-	for i, bps := range m.AffiliatesBasisPoints {
-		// shorten the addresses, if possible
-		affiliateAddress, err := common.NewAddress(mns[i], common.LatestVersion)
-		if err == nil && !affiliateAddress.IsEmpty() {
-			mns[i] = affiliateAddress.AbbreviatedString(common.LatestVersion)
-		}
-		if bps == types.EmptyBps {
-			affbps[i] = ""
-		} else {
-			affbps[i] = bps.String()
-		}
-	}
-
-	affString := strings.Join(mns, "/")
-	affBpsString := strings.Join(affbps, "/")
+	affString, affBpsString := getAffiliatesMemoString(m.Affiliates, m.AffiliatesBasisPoints)
 
 	args := []string{
 		txType,

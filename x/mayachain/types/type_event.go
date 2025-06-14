@@ -853,6 +853,48 @@ func (m *EventMAYAName) Events() (cosmos.Events, error) {
 	return cosmos.Events{evt}, nil
 }
 
+// NewEventCACAOPoolWithdrawV118 create a new CACAOPool withdraw event
+func NewEventCACAOPoolWithdrawV118(
+	cacaoAddress cosmos.AccAddress,
+	basisPts int64,
+	cacaoAmount cosmos.Uint,
+	units cosmos.Uint,
+	txID common.TxID,
+	affAddr common.Address,
+	affBps int64,
+	affAmt cosmos.Uint,
+) *EventCACAOPoolWithdrawV118 {
+	return &EventCACAOPoolWithdrawV118{
+		CacaoAddress:      cacaoAddress,
+		BasisPoints:       basisPts,
+		CacaoAmount:       cacaoAmount,
+		Units:             units,
+		TxId:              txID,
+		AffiliateAddress:  affAddr,
+		AffiliateBasisPts: affBps,
+		AffiliateAmount:   affAmt,
+	}
+}
+
+// Type return the withdraw event type
+func (m *EventCACAOPoolWithdrawV118) Type() string {
+	return CACAOPoolWithdrawEventType
+}
+
+// Events return the cosmos event
+func (m *EventCACAOPoolWithdrawV118) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("basis_points", strconv.FormatInt(m.BasisPoints, 10)),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
+		cosmos.NewAttribute("units", m.Units.String()),
+		cosmos.NewAttribute("tx_id", m.TxId.String()),
+		cosmos.NewAttribute("affiliate_address", m.AffiliateAddress.String()),
+		cosmos.NewAttribute("affiliate_basis_points", strconv.FormatInt(m.AffiliateBasisPts, 10)),
+		cosmos.NewAttribute("affiliate_amount", m.AffiliateAmount.String()))
+	return cosmos.Events{evt}, nil
+}
+
 // NewEventCACAOPoolWithdraw create a new CACAOPool withdraw event
 func NewEventCACAOPoolWithdraw(
 	cacaoAddress cosmos.AccAddress,
@@ -860,7 +902,6 @@ func NewEventCACAOPoolWithdraw(
 	cacaoAmount cosmos.Uint,
 	units cosmos.Uint,
 	txID common.TxID,
-	affAddr common.Address,
 	affBps int64,
 	affAmt cosmos.Uint,
 ) *EventCACAOPoolWithdraw {
@@ -870,7 +911,6 @@ func NewEventCACAOPoolWithdraw(
 		CacaoAmount:       cacaoAmount,
 		Units:             units,
 		TxId:              txID,
-		AffiliateAddress:  affAddr,
 		AffiliateBasisPts: affBps,
 		AffiliateAmount:   affAmt,
 	}
@@ -889,7 +929,6 @@ func (m *EventCACAOPoolWithdraw) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
 		cosmos.NewAttribute("units", m.Units.String()),
 		cosmos.NewAttribute("tx_id", m.TxId.String()),
-		cosmos.NewAttribute("affiliate_address", m.AffiliateAddress.String()),
 		cosmos.NewAttribute("affiliate_basis_points", strconv.FormatInt(m.AffiliateBasisPts, 10)),
 		cosmos.NewAttribute("affiliate_amount", m.AffiliateAmount.String()))
 	return cosmos.Events{evt}, nil

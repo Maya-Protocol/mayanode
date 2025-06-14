@@ -148,6 +148,7 @@ var (
 	NewEventMAYAName               = types.NewEventMAYAName
 	NewEventMAYANameV111           = types.NewEventMAYANameV111
 	NewEventCACAOPoolDeposit       = types.NewEventCACAOPoolDeposit
+	NewEventCACAOPoolWithdrawV118  = types.NewEventCACAOPoolWithdrawV118
 	NewEventCACAOPoolWithdraw      = types.NewEventCACAOPoolWithdraw
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx

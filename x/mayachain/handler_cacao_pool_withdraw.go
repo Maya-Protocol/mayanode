@@ -34,9 +34,8 @@ func (h CacaoPoolWithdrawHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 		"tx_id", msg.Tx.ID,
 		"signer", msg.Signer,
 		"basis_points", msg.BasisPoints,
-		// TODO: uncomment when affiliate is implemented for MsgCacaoPoolWithdraw
-		//		"affiliate_address", msg.AffiliateAddress,
-		//		"affiliate_basis_points", msg.AffiliateBasisPoints,
+		"affiliates_basis_points", msg.AffiliateBasisPoints,
+		"memo", msg.Tx.Memo,
 	)
 
 	if err := h.validate(ctx, *msg); err != nil {
@@ -71,17 +70,14 @@ func (h CacaoPoolWithdrawHandler) validateV118(ctx cosmos.Context, msg MsgCacaoP
 	if cacaoPoolEnabled <= 0 {
 		return fmt.Errorf("CACAOPool disabled")
 	}
-	// TODO: uncomment when MaxAffiliateFeeBasisPoints implemented
-	// maxAffBasisPts := h.mgr.GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints)
-	// if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateBasisPoints.GT(cosmos.NewUint(uint64(maxAffBasisPts))) {
-	// 	return fmt.Errorf("invalid affiliate basis points, max: %d, request: %d", maxAffBasisPts, msg.AffiliateBasisPoints.Uint64())
-	// }
 	return nil
 }
 
 func (h CacaoPoolWithdrawHandler) handle(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.121.0")): // cacaopool-aff
+		return h.handleV121(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.handleV118(ctx, msg)
 	default:
@@ -89,7 +85,7 @@ func (h CacaoPoolWithdrawHandler) handle(ctx cosmos.Context, msg MsgCacaoPoolWit
 	}
 }
 
-func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
+func (h CacaoPoolWithdrawHandler) handleV121(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	cacaoProvider, err := h.mgr.Keeper().GetCACAOProvider(ctx, msg.Signer)
 	if err != nil {
 		return fmt.Errorf("unable to GetCACAOProvider: %s", err)
@@ -119,17 +115,16 @@ func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoo
 	}
 
 	// determine the profit of the withdraw amount to share with affiliate
-	affiliateAmount := cosmos.ZeroUint()
+	withdrawYield := cosmos.ZeroUint()
 
-	// TODO: uncomment when affiliate is implemented for MsgCacaoPoolWithdraw
-	// if !msg.AffiliateBasisPoints.IsZero() {
-	// 	totalUnits := cacaoPool.TotalUnits()
-	// 	currentValue := common.GetSafeShare(cacaoProvider.Units, totalUnits, totalCacaoPoolValue)
-	// 	depositRemaining := common.SafeSub(cacaoProvider.DepositAmount, cacaoProvider.WithdrawAmount)
-	// 	currentYield := common.SafeSub(currentValue, depositRemaining)
-	// 	withdrawYield := common.GetSafeShare(msg.BasisPoints, maxBps, currentYield)
-	// 	affiliateAmount = common.GetSafeShare(msg.AffiliateBasisPoints, maxBps, withdrawYield)
-	// }
+	// process affiliates
+	if !msg.AffiliateBasisPoints.IsZero() {
+		totalUnits := cacaoPool.TotalUnits()
+		currentValue := common.GetSafeShare(cacaoProvider.Units, totalUnits, totalCacaoPoolValue)
+		depositRemaining := common.SafeSub(cacaoProvider.DepositAmount, cacaoProvider.WithdrawAmount)
+		currentYield := common.SafeSub(currentValue, depositRemaining)
+		withdrawYield = common.GetSafeShare(msg.BasisPoints, maxBps, currentYield)
+	}
 
 	// compute withdraw amount
 	withdrawAmount := common.GetSafeShare(withdrawUnits, cacaoPool.TotalUnits(), totalCacaoPoolValue)
@@ -148,21 +143,22 @@ func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoo
 	cacaoPool.CacaoWithdrawn = cacaoPool.CacaoWithdrawn.Add(withdrawAmount)
 	h.mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
 
-	// send the affiliate fee
+	// process the affiliate fee
+	affiliateAmount := cosmos.ZeroUint()
+	if !msg.AffiliateBasisPoints.IsZero() && !withdrawYield.IsZero() {
+		tx := msg.Tx
+		tx.Coins = common.NewCoins(common.NewCoin(common.BaseNative, withdrawYield))
+		// for cacao pool withdraw we allow affiliate fees up to 100% of the yield
+		affiliateAmount, err = skimAffiliateFeesWithMaxTotal(ctx, h.mgr, tx, msg.Signer, tx.Memo, maxBps, CACAOPoolName)
+		if err != nil {
+			return fmt.Errorf("fail to skim affiliate fees: %w", err)
+		}
+		// sanity check
+		if affiliateAmount.GT(withdrawYield) {
+			affiliateAmount = withdrawYield
+		}
+	}
 	userAmount := common.SafeSub(withdrawAmount, affiliateAmount)
-
-	// TODO: uncomment when affiliate is implemented for MsgCacaoPoolWithdraw
-	// if !affiliateAmount.IsZero() {
-	// 	affiliateCoins := common.NewCoins(common.NewCoin(common.BaseNative, affiliateAmount))
-	// 	affiliateAddress, err := msg.AffiliateAddress.AccAddress()
-	// 	if err != nil {
-	// 		return fmt.Errorf("fail to get affiliate address: %w", err)
-	// 	}
-	// 	err = h.mgr.Keeper().SendFromModuleToAccount(ctx, CACAOPoolName, affiliateAddress, affiliateCoins)
-	// 	if err != nil {
-	// 		return fmt.Errorf("fail to send affiliate fee: %w", err)
-	// 	}
-	// }
 
 	// send the user the withdraw
 	userCoins := common.NewCoins(common.NewCoin(common.BaseNative, userAmount))
@@ -185,11 +181,8 @@ func (h CacaoPoolWithdrawHandler) handleV118(ctx cosmos.Context, msg MsgCacaoPoo
 		withdrawAmount,
 		withdrawUnits,
 		msg.Tx.ID,
-		// TODO: uncomment when affiliate is implemented for MsgCacaoPoolWithdraw
-		// msg.AffiliateAddress,
-		// int64(msg.AffiliateBasisPoints.Uint64()),
-		// affiliateAmount,
-		common.NoAddress, 0, cosmos.ZeroUint(),
+		int64(msg.AffiliateBasisPoints.Uint64()),
+		affiliateAmount,
 	)
 	if err := h.mgr.EventMgr().EmitEvent(ctx, withdrawEvent); err != nil {
 		ctx.Logger().Error("fail to emit cacao pool withdraw event", "error", err)

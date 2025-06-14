@@ -281,7 +281,7 @@ message EventCACAOPoolDeposit {
   string tx_id = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID"];
 }
 
-message EventCACAOPoolWithdraw {
+message EventCACAOPoolWithdrawV118 {
   bytes cacao_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   int64 basis_points = 2;
   string cacao_amount = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
@@ -290,4 +290,15 @@ message EventCACAOPoolWithdraw {
   int64 affiliate_basis_pts = 6;
   string affiliate_amount = 7 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
   string affiliate_address = 8 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+
+}
+
+message EventCACAOPoolWithdraw {
+  bytes cacao_address = 1 [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
+  int64 basis_points = 2;
+  string cacao_amount = 3 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string units = 4 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  string tx_id = 5 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID"];
+  int64 affiliate_basis_pts = 6;
+  string affiliate_amount = 7 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }

@@ -306,7 +306,7 @@ func processOneTxInV118(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 	case CacaoPoolDepositMemo:
 		newMsg = NewMsgCacaoPoolDeposit(signer, tx.Tx)
 	case CacaoPoolWithdrawMemo:
-		newMsg = NewMsgCacaoPoolWithdraw(signer, tx.Tx, m.GetBasisPts(), m.GetAffiliateAddress(), m.GetAffiliateBasisPoints())
+		newMsg = NewMsgCacaoPoolWithdraw(signer, tx.Tx, m.GetBasisPts(), m.GetAffiliateBasisPoints())
 	default:
 		return nil, errInvalidMemo
 	}
