@@ -192,3 +192,63 @@ func (s *StoreManagerTestSuite) TestMemoHash(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(fakeTxID.String(), Equals, "AC0605F714563B3D5A34C64CCB6D90C1EA4EF13E1BA5E8638FE1FC796547332F")
 }
+
+func (s *StoreManagerTestSuite) TestRemoveBondedNodeFromLP(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	SetupConfigForTest()
+
+	accAddress, err := GetRandomBaseAddress().AccAddress()
+	c.Assert(err, IsNil)
+	accAddress2, err := GetRandomBaseAddress().AccAddress()
+	c.Assert(err, IsNil)
+	address3 := GetRandomBaseAddress()
+	accAddress3, err := address3.AccAddress()
+	c.Assert(err, IsNil)
+	accAddress4, err := GetRandomBaseAddress().AccAddress()
+	c.Assert(err, IsNil)
+
+	lp := LiquidityProvider{
+		Asset:             common.AETHAsset,
+		CacaoAddress:      GetRandomBaseAddress(),
+		AssetAddress:      GetRandomETHAddress(),
+		Units:             cosmos.NewUint(100_000_000_000),
+		CacaoDepositValue: cosmos.NewUint(100_000_000_000),
+		AssetDepositValue: cosmos.NewUint(100_000_000_000),
+		BondedNodes: []LPBondedNode{
+			{
+				NodeAddress: accAddress,
+				Units:       cosmos.NewUint(25_000_000_000),
+			},
+			{
+				NodeAddress: accAddress2,
+				Units:       cosmos.NewUint(25_000_000_000),
+			},
+			{
+				NodeAddress: accAddress3,
+				Units:       cosmos.NewUint(25_000_000_000),
+			},
+			{
+				NodeAddress: accAddress4,
+				Units:       cosmos.NewUint(25_000_000_000),
+			},
+		},
+	}
+
+	mgr.K.SetLiquidityProvider(ctx, lp)
+
+	removed, err := removeBondedNodeFromLP(ctx, mgr, BondedNodeRemovalParams{
+		LPAddress:         lp.CacaoAddress,
+		BondedNodeAddress: address3,
+		Asset:             lp.Asset,
+	})
+	c.Assert(err, IsNil)
+	c.Assert(removed, Equals, true)
+
+	newLp, err := mgr.K.GetLiquidityProvider(ctx, lp.Asset, lp.CacaoAddress)
+	c.Assert(err, IsNil)
+
+	c.Assert(len(newLp.BondedNodes), Equals, 3)
+	c.Assert(newLp.BondedNodes[0].NodeAddress.Equals(accAddress), Equals, true)
+	c.Assert(newLp.BondedNodes[1].NodeAddress.Equals(accAddress2), Equals, true)
+	c.Assert(newLp.BondedNodes[2].NodeAddress.Equals(accAddress4), Equals, true)
+}

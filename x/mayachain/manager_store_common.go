@@ -557,3 +557,70 @@ func refundDroppedSwapOutFromCACAO(ctx cosmos.Context, mgr *Mgrs, droppedTx Drop
 
 	return nil
 }
+
+func deductFromAsgardModule(ctx cosmos.Context, mgr *Mgrs, sAsset common.Asset) error {
+	asgardModuleBalance := mgr.Keeper().GetBalanceOfModule(ctx, AsgardName, sAsset.Native())
+	if asgardModuleBalance.IsZero() {
+		ctx.Logger().Info("no asgard module balance for asset", "asset", sAsset.String())
+		return nil
+	}
+
+	err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ModuleName, common.NewCoins(common.NewCoin(sAsset, asgardModuleBalance)))
+	if err != nil {
+		ctx.Logger().Error("fail to send from module to asgard", "error", err)
+		return err
+	}
+
+	if err := mgr.Keeper().BurnFromModule(ctx, ModuleName, common.NewCoin(sAsset, asgardModuleBalance)); err != nil {
+		ctx.Logger().Error("fail to burn synth asset", "error", err)
+		return err
+	}
+
+	return nil
+}
+
+type BondedNodeRemovalParams struct {
+	LPAddress         common.Address
+	BondedNodeAddress common.Address
+	Asset             common.Asset
+}
+
+func removeBondedNodeFromLP(ctx cosmos.Context, mgr *Mgrs, params BondedNodeRemovalParams) (bool, error) {
+	removed := false
+	bondedNodeToRemove, err := params.BondedNodeAddress.AccAddress()
+	if err != nil {
+		return removed, err
+	}
+
+	lp, err := mgr.K.GetLiquidityProvider(ctx, params.Asset, params.LPAddress)
+	if err != nil {
+		return removed, err
+	}
+
+	if len(lp.BondedNodes) == 0 {
+		ctx.Logger().Error("failed to remove bonded node", "bonded_node", params.BondedNodeAddress.String(), "liquidity_provider", params.LPAddress.String())
+		return removed, nil
+	}
+
+	var filteredBondedNodes []types.LPBondedNode
+	for _, bondedNode := range lp.BondedNodes {
+		if bondedNode.NodeAddress.Equals(bondedNodeToRemove) {
+			ctx.Logger().Info("removing bonded node from LP", "bonded_node", bondedNode.NodeAddress.String(), "liquidity_provider", lp.CacaoAddress.String())
+			removed = true
+			continue
+		}
+		filteredBondedNodes = append(filteredBondedNodes, bondedNode)
+	}
+
+	if removed {
+		lp.BondedNodes = filteredBondedNodes
+		mgr.K.SetLiquidityProvider(ctx, lp)
+	}
+
+	return removed, nil
+}
+
+func makeTxID(fromAddress common.Address, toAddress common.Address, coins common.Coins) string {
+	str := fmt.Sprintf("%s|%s|%s", fromAddress, toAddress, coins)
+	return fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
+}

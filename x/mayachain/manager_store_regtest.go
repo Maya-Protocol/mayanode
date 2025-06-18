@@ -12,6 +12,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -544,4 +545,201 @@ func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {
 
 func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {}
 
-func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {}
+func migrateStoreV121RemoveLp(ctx cosmos.Context, mgr *Mgrs) {
+	lpAddressToRemove, err := common.NewAddress("tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail get address", "error", err)
+		return
+	}
+
+	bondAddressAddressToRemove, err := common.NewAddress("tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail get address", "error", err)
+		return
+	}
+
+	removed, err := removeBondedNodeFromLP(ctx, mgr, BondedNodeRemovalParams{
+		LPAddress:         lpAddressToRemove,
+		BondedNodeAddress: bondAddressAddressToRemove,
+		Asset:             common.BTCAsset,
+	})
+	if err != nil || !removed {
+		ctx.Logger().Error("fail to remove bonded node from liquidity provider", "error", err)
+	}
+}
+
+func migrateStoreV121DropSavers(ctx cosmos.Context, mgr *Mgrs) {
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardAcc, err := cosmos.AccAddressFromBech32(asgardAddress.String())
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardCoins := mgr.Keeper().GetBalance(ctx, asgardAcc)
+	for _, coin := range asgardCoins {
+		var sAsset common.Asset
+		sAsset, err = common.NewAsset(coin.Denom)
+		if err != nil {
+			ctx.Logger().Error("fail to parse asset", "asset", coin.Denom, "error", err)
+			continue
+		}
+
+		if !sAsset.IsSyntheticAsset() {
+			ctx.Logger().Info("skipping non-synthetic asset", "asset", sAsset.String())
+			continue
+		}
+
+		iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, sAsset)
+		for ; iterator.Valid(); iterator.Next() {
+			var lp types.LiquidityProvider
+			mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+
+			var pool types.Pool
+			pool, err = mgr.Keeper().GetPool(ctx, sAsset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for asset", "asset", sAsset.String(), "error", err)
+				continue
+			}
+			redeemAmount := lp.GetSaversAssetRedeemValue(pool)
+			if redeemAmount.IsZero() {
+				ctx.Logger().Info("Dropping empty saver", "address", lp.AssetAddress.String())
+				mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+				continue
+			}
+
+			moduleBalance := mgr.Keeper().GetBalanceOfModule(ctx, AsgardName, sAsset.Native())
+			if moduleBalance.LT(redeemAmount) {
+				deficit := redeemAmount.Sub(moduleBalance)
+
+				maxSynthPerAssetDepth := mgr.GetConstants().GetInt64Value(constants.MaxSynthPerAssetDepth)
+				poolAssetDepth := pool.BalanceAsset
+				maxSupply := cosmos.NewUint(uint64(maxSynthPerAssetDepth)).Mul(poolAssetDepth).QuoUint64(10000)
+				synthSupply := mgr.Keeper().GetTotalSupply(ctx, sAsset)
+
+				if (synthSupply.Add(deficit)).GT(maxSupply) {
+					ctx.Logger().Error("synth supply is more than max allowed supply, skipping.", "Asset", sAsset.String(), "synth supply", synthSupply.String(), "deficit", deficit.String(), "max supply", maxSupply.String())
+					continue
+				}
+				err = mgr.Keeper().MintToModule(ctx, ModuleName, common.NewCoin(sAsset, deficit))
+				if err != nil {
+					ctx.Logger().Error("fail to mint to module", "error", err)
+					continue
+				}
+				err = mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(common.NewCoin(sAsset, deficit)))
+				if err != nil {
+					ctx.Logger().Error("fail to send from module to asgard", "error", err)
+					continue
+				}
+			}
+
+			var addr common.Address
+			addr, err = common.NewAddress(lp.AssetAddress.String(), mgr.Keeper().GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address", "address", lp.AssetAddress.String(), "error", err)
+				continue
+			}
+
+			asset := sAsset.GetLayer1Asset()
+			var maxGas common.Coin
+			maxGas, err = mgr.GasMgr().GetMaxGas(ctx, asset.GetChain())
+			if err != nil {
+				ctx.Logger().Error("fail to get max gas", "error", err)
+				continue
+			}
+
+			coin := common.NewCoin(sAsset, redeemAmount)
+
+			txIDStr := makeTxID(asgardAddress, addr, common.Coins{coin})
+			var txID common.TxID
+			txID, err = common.NewTxID(txIDStr)
+			if err != nil {
+				ctx.Logger().Error("fail to parse txID", "error", err, "txID", txID)
+				continue
+			}
+
+			unobservedTxs := ObservedTxs{NewObservedTx(common.Tx{
+				ID:          txID,
+				Chain:       asset.GetChain(),
+				FromAddress: asgardAddress,
+				ToAddress:   addr,
+				Coins: common.NewCoins(common.Coin{
+					Asset:  asset,
+					Amount: redeemAmount,
+				}),
+				Gas: common.Gas{common.Coin{
+					Asset:  asset,
+					Amount: maxGas.Amount,
+				}},
+			}, ctx.BlockHeight(), vaultPubKey, ctx.BlockHeight())}
+
+			err = makeFakeTxInObservation(ctx, mgr, unobservedTxs)
+			if err != nil {
+				ctx.Logger().Error("failed to make tx in observation", "error", err)
+			}
+
+			memo := fmt.Sprintf("SWAP:%s:%s", asset.String(), addr.String())
+
+			tx := common.NewTx(
+				txID,
+				asgardAddress,
+				addr,
+				common.Coins{coin},
+				common.Gas{maxGas},
+				memo,
+			)
+
+			swapMsg := NewMsgSwap(
+				tx,
+				asset,
+				addr,
+				cosmos.ZeroUint(),
+				"",
+				cosmos.ZeroUint(),
+				"", "", nil,
+				MarketOrder,
+				0, 0,
+				asgardAcc,
+			)
+
+			handler := NewSwapHandler(mgr)
+			_, err = handler.Run(ctx, swapMsg)
+			if err != nil {
+				ctx.Logger().Error("Failed to run swap for saver refund", "error", err, "address", lp.AssetAddress.String())
+				continue
+			}
+
+			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+		}
+		iterator.Close()
+
+		// deduct the remaining balance
+		err = deductFromAsgardModule(ctx, mgr, sAsset)
+		if err != nil {
+			ctx.Logger().Error("fail to deduct from asgard module", "error", err)
+			continue
+		}
+	}
+}
+
+func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v121", "error", err)
+		}
+	}()
+	migrateStoreV121RemoveLp(ctx, mgr)
+	migrateStoreV121DropSavers(ctx, mgr)
+}

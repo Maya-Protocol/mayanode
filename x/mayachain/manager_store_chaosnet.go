@@ -3735,4 +3735,316 @@ func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {
 	}
 }
 
-func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {}
+// /////////////////////
+// -> Skipped tx, ticket-58
+// https://www.blockchain.com/explorer/transactions/btc/dfe9d645f3a7822dd4b5678668f17d2561328954ddf770738111a75a85f4937a
+// /////////////////////
+func migrateStoreV121SkippedTx(ctx cosmos.Context, mgr *Mgrs) {
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+	vaultBTCAddress, err := vaultPubKey.GetAddress(common.BTCChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get vault BTC address", "error", err)
+		return
+	}
+
+	fromAddr, err := common.NewAddress("bc1quw9jp968x2ngsvg3a5g5a3vxwkxvt4yxdy4hqn", mgr.Keeper().GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to create addr", "addr", fromAddr.String(), "error", err)
+		return
+	}
+
+	unobservedTxs := ObservedTxs{}
+	unobservedTxs = append(
+		unobservedTxs,
+		NewObservedTx(common.Tx{
+			ID:          "DFE9D645F3A7822DD4B5678668F17D2561328954DDF770738111A75A85F4937A",
+			Chain:       common.BTCChain,
+			FromAddress: fromAddr,
+			ToAddress:   vaultBTCAddress,
+			Coins: common.NewCoins(common.Coin{
+				Asset:  common.BTCAsset,
+				Amount: cosmos.NewUint(9000000), // 0.09000000
+			}),
+			Gas: common.Gas{common.Coin{
+				Asset:  common.BTCAsset,
+				Amount: cosmos.NewUint(1060), // 0.00001060
+			}},
+			Memo: "=:e:0x458d76deff89674bb6e315fcd57d93f20adb5ab8:331575828/1/0:_/zak:20/20",
+		}, ctx.BlockHeight(), vaultPubKey, ctx.BlockHeight()),
+	)
+
+	err = makeFakeTxInObservation(ctx, mgr, unobservedTxs)
+	if err != nil {
+		ctx.Logger().Error("failed to make txin observation for migrate v121", "error", err)
+	}
+}
+
+// /////////////////////
+// -> dropped txs
+// /////////////////////
+func migrateStoreV121DroppedTxs(ctx cosmos.Context, mgr *Mgrs) {
+	droppedTxs := []common.TxID{
+		"19A901A6408EE00E565F6642152A1F4339F538F895D883A75684B0FC3E43656C",
+		"1BA806DA8A4BEA49E8E97961EB63DE0890489FF4CE1820D63646F45EE361AB4E",
+		"E604FBEE71D0A1A6E43971B7C3DE81CD1E0094524FFC4C4A257A1D82A08DA91E",
+		"02031E3C5D13D0D643AC661B76E3A73B58F62E6B4AA47697F9D4722628C6CAAD",
+		"53233D76BEF65B38D2A652F205D95EC29AD4D71702F3001609FB566B5EB8CEBB",
+		"389B22E31A6EAC4A53400D3536ADCD3A9D75C1AA08F3F198440961239C4272D8",
+		"5CF645B49002A04BA48F429A441BFCEA90C25B7FEB6AF685F967427A85EFC906",
+		"41D68FE63C0C77A7DBFE622FC58FC2EAE28B53155A517CB85DA8DB7A3458A2BC",
+		"E573C3B03C09F55F96A1D2C6B6C4249499442D391DB3EA65B44E8FC6202A65DD",
+		"E0EECEB47B1849D0911CE8DA28D294067873A23374DC8AF1AE5C29A9D2AF85D7",
+		"F4E11AE2573827EFD1C08B84958B0BD6918F4B799358662B7619752F7C6316F2",
+		"4104331CF4C1BFD3850D452A910E004403D34631F3FCB6AC1DA7CDAE07525B8D",
+		"01E0A5C4AA29742C14D06AB56ADE3597C800E38DFAD9C3775F116D51DB7A9C26",
+		"86946D783B4B4B012F47CAD28B1BBBED02C0355C43DAB28F7BB2F10EEA03E8EB",
+		"DDF793E61FBBBD9572CF437922D3B66E871785C9D60CDC81B6E293BC23F208EF",
+		"80E97FCD0B84791EBA7BD77BF2728BD87EFEFF5951F319B5A85BA13508D30AC6",
+		"C6B49B177203F03870056A88C67A6B9D12D536A762E4ED2D473A3A0A973005B1",
+		"61FC12CB073E12E9E7DE9EC5A8DF48801515CE196439C228FF688686B8A36816",
+		"50AA42F2ED1052A7B5969F0BC1EBEAF1F5CE15F2E6D6D64BAD41182835026C86",
+		"86BE62B9B9432FBB47259840BFC9A806BBCC5198DF3F8257335134090A1F8961",
+		"2809EA569DE29BF94E1D8DB1C2642BD5DCC1211744ECC315464996BBE3D9867C",
+		"9391AC2FE01E7B44A689AE593A246EA0C0AB601B1850AF42B77B3DD50EC15922",
+		"C407D40C5E41C46507B04F8ADFEF140BCDB6ACE2A32EE848D7CA9CE850500D12",
+		"8130F7D0E5E12B1C292034B1B3371BD2296F78C6D23F747B42CA1F984049A916",
+		"60B26E36103B76D88625C1FAD7B1564FEA6B16AE8A7935D4246DFCA960B5A2A5",
+		"ED1666C51D21316B3C974AE0FAA9830FC90761123AB4244B81487167D28DE411",
+		"7FC90C5B373A2281F6CAFE6849DD78E67AEA9F08DF818D52FEC80A25FE6DCEEE",
+		"D4099CD045B1F3424E460084FC8235C9A2BC4D7EEB8BC898F8AC1C09FB1DBAE4",
+		"85B2037B09DAE58DAA063C22A2F33A62B761764C1B64EA117FDD175D56D441AB",
+		"9AA3FFAEB43E8B9B0BD8B394EDA8FCDA04C6E843BDF89F0177043B232B5D3434",
+		"F3C75E6B3A42A6D3E1F63567C1181096CCFDAB8251F90F7ADDB9C3BF316192A8",
+		"E0CE732DE6882E34B2F34218C778088D85102A753FBB898C7147CD0B69D35A34",
+		"B561294F0A077E727DC337D0EF7BA61D5245688EB347F1FC9DC419A28AED82A0",
+		"083FBA01202D365C25FF2CE610ECE079D7E04B0924ED920660AEFDEA6CFEC890",
+		"82E60EABA1B92731616C5ED226892C5FEEEB77130244AB4E196E8227E517CFDF",
+		"CB97518259A2BD0B36AF68DD700A0ADB770BBF5B93B063DB949D62E7A2708F6B",
+		"542ABD91D806D062C0FDB5ECE3CC4622C61A8E83E024E260AF5DB9596EFAA330",
+		"2771B3F1880CF49C430CFCC302074F7C00AEE30F08FFE1959DF8F348495694E3",
+		"7C71F253208DC7E717225E95119C9FF3F6409196AC7F2845F205C49472CFB171",
+		"33B7F8CFCC62528623F9D9974DC11A76B818617801252CCD16E28A3F34FB1B82",
+		"C533094A82076F1A90568246CED27ABC276F5426A26CDC36B825DA23A8C4111D",
+		"D94A80EE6DE039849324217A2B188BCE923DB114EBC182BA8392CB6F8CFDFA64",
+		"2C012BD1817AC88201A925D852B205DDF0738DAB5006B31217DB5ABBA15696A6",
+		"6653123C7EBE64BCFA3C2A5C7F8FE954707FB23C8021A5BEA260D18D9F4D10FE",
+		"5B454487D25E22112CBC54BD7AEE4C698A7C428E78D72F5B3471C4772F7060E8",
+		"DCF7350CE6778636DF49D30030BB1792006067A0A49FD5F50B99A7A0DD726ACA",
+	}
+	requeueDanglingActions(ctx, mgr, droppedTxs)
+}
+
+// ARB.ETH liquidity provider maya192ynka6qjuprdfe040ynnlrzf26nyg38vckr2s has units bonded to
+// node address maya1rzr9m407svj4jmc6rsxzsg75cx7gm3lsyyttyj but node doesn't have that address listed as providers
+func migrateStoreV121RemoveLp(ctx cosmos.Context, mgr *Mgrs) {
+	lpAddressToRemove, err := common.NewAddress("maya192ynka6qjuprdfe040ynnlrzf26nyg38vckr2s", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail get address", "error", err)
+		return
+	}
+
+	bondedNodeAddrToRemove, err := common.NewAddress("maya1rzr9m407svj4jmc6rsxzsg75cx7gm3lsyyttyj", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail get address", "error", err)
+		return
+	}
+
+	removed, err := removeBondedNodeFromLP(ctx, mgr, BondedNodeRemovalParams{
+		LPAddress:         lpAddressToRemove,
+		BondedNodeAddress: bondedNodeAddrToRemove,
+		Asset:             common.AETHAsset,
+	})
+	if err != nil {
+		ctx.Logger().Error("failed to remove bonded node from LP", "error", err)
+	} else if !removed {
+		ctx.Logger().Info("bonded node already absent from LP, no action required")
+	}
+}
+
+// /////////////////////
+// -> drop savers
+// /////////////////////
+func migrateStoreV121DropSavers(ctx cosmos.Context, mgr *Mgrs) {
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardAcc, err := cosmos.AccAddressFromBech32(asgardAddress.String())
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardCoins := mgr.Keeper().GetBalance(ctx, asgardAcc)
+	for _, coin := range asgardCoins {
+		var sAsset common.Asset
+		sAsset, err = common.NewAsset(coin.Denom)
+		if err != nil {
+			ctx.Logger().Error("fail to parse asset", "asset", coin.Denom, "error", err)
+			continue
+		}
+
+		if !sAsset.IsSyntheticAsset() {
+			ctx.Logger().Info("skipping non-synthetic asset", "asset", sAsset.String())
+			continue
+		}
+
+		iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, sAsset)
+		for ; iterator.Valid(); iterator.Next() {
+			var lp types.LiquidityProvider
+			mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+
+			var pool types.Pool
+			pool, err = mgr.Keeper().GetPool(ctx, sAsset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for asset", "asset", sAsset.String(), "error", err)
+				continue
+			}
+			redeemAmount := lp.GetSaversAssetRedeemValue(pool)
+			if redeemAmount.IsZero() {
+				ctx.Logger().Info("Dropping empty saver", "address", lp.AssetAddress.String())
+				mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+				continue
+			}
+
+			moduleBalance := mgr.Keeper().GetBalanceOfModule(ctx, AsgardName, sAsset.Native())
+			if moduleBalance.LT(redeemAmount) {
+				deficit := redeemAmount.Sub(moduleBalance)
+
+				maxSynthPerAssetDepth := mgr.GetConstants().GetInt64Value(constants.MaxSynthPerAssetDepth)
+				poolAssetDepth := pool.BalanceAsset
+				maxSupply := cosmos.NewUint(uint64(maxSynthPerAssetDepth)).Mul(poolAssetDepth).QuoUint64(10000)
+				synthSupply := mgr.Keeper().GetTotalSupply(ctx, sAsset)
+
+				if (synthSupply.Add(deficit)).GT(maxSupply) {
+					ctx.Logger().Error("synth supply is more than max allowed supply, skipping.", "Asset", sAsset.String(), "synth supply", synthSupply.String(), "deficit", deficit.String(), "max supply", maxSupply.String())
+					continue
+				}
+
+				err = mgr.Keeper().MintToModule(ctx, ModuleName, common.NewCoin(sAsset, deficit))
+				if err != nil {
+					ctx.Logger().Error("fail to mint to module", "error", err)
+					continue
+				}
+				err = mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(common.NewCoin(sAsset, deficit)))
+				if err != nil {
+					ctx.Logger().Error("fail to send from module to asgard", "error", err)
+					continue
+				}
+			}
+
+			var addr common.Address
+			addr, err = common.NewAddress(lp.AssetAddress.String(), mgr.Keeper().GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address", "address", lp.AssetAddress.String(), "error", err)
+				continue
+			}
+
+			asset := sAsset.GetLayer1Asset()
+			var maxGas common.Coin
+			maxGas, err = mgr.GasMgr().GetMaxGas(ctx, asset.GetChain())
+			if err != nil {
+				ctx.Logger().Error("fail to get max gas", "error", err)
+				continue
+			}
+
+			coin := common.NewCoin(sAsset, redeemAmount)
+
+			txIDStr := makeTxID(asgardAddress, addr, common.Coins{coin})
+			var txID common.TxID
+			txID, err = common.NewTxID(txIDStr)
+			if err != nil {
+				ctx.Logger().Error("fail to parse txID", "error", err, "txID", txID)
+				continue
+			}
+
+			unobservedTxs := ObservedTxs{NewObservedTx(common.Tx{
+				ID:          txID,
+				Chain:       asset.GetChain(),
+				FromAddress: asgardAddress,
+				ToAddress:   addr,
+				Coins: common.NewCoins(common.Coin{
+					Asset:  asset,
+					Amount: redeemAmount,
+				}),
+				Gas: common.Gas{common.Coin{
+					Asset:  asset,
+					Amount: maxGas.Amount,
+				}},
+			}, ctx.BlockHeight(), vaultPubKey, ctx.BlockHeight())}
+
+			err = makeFakeTxInObservation(ctx, mgr, unobservedTxs)
+			if err != nil {
+				ctx.Logger().Error("failed to make tx in observation", "error", err)
+			}
+
+			memo := fmt.Sprintf("SWAP:%s:%s", asset.String(), addr.String())
+
+			tx := common.NewTx(
+				txID,
+				asgardAddress,
+				addr,
+				common.Coins{coin},
+				common.Gas{maxGas},
+				memo,
+			)
+
+			swapMsg := NewMsgSwap(
+				tx,
+				asset,
+				addr,
+				cosmos.ZeroUint(),
+				"",
+				cosmos.ZeroUint(),
+				"", "", nil,
+				MarketOrder,
+				0, 0,
+				asgardAcc,
+			)
+
+			handler := NewSwapHandler(mgr)
+			_, err = handler.Run(ctx, swapMsg)
+			if err != nil {
+				ctx.Logger().Error("Failed to run swap for saver refund", "error", err, "address", lp.AssetAddress.String())
+				continue
+			}
+
+			mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+		}
+		iterator.Close()
+
+		// deduct the remaining balance
+		err = deductFromAsgardModule(ctx, mgr, sAsset)
+		if err != nil {
+			ctx.Logger().Error("fail to deduct from asgard module", "error", err)
+			continue
+		}
+	}
+}
+
+func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v121", "error", err)
+		}
+	}()
+
+	migrateStoreV121SkippedTx(ctx, mgr)
+	migrateStoreV121DroppedTxs(ctx, mgr)
+	migrateStoreV121RemoveLp(ctx, mgr)
+	migrateStoreV121DropSavers(ctx, mgr)
+}

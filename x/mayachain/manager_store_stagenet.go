@@ -238,7 +238,6 @@ func consolidateStagenetFundsV118(ctx cosmos.Context, mgr *Mgrs) error {
 }
 
 func migrateStoreV119(ctx cosmos.Context, mgr *Mgrs) {}
-
 func migrateStoreV120(ctx cosmos.Context, mgr *Mgrs) {}
 
 func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
