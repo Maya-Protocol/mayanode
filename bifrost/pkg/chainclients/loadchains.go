@@ -6,7 +6,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/evm"
 
 	"github.com/rs/zerolog/log"
-	"gitlab.com/thorchain/tss/go-tss/tss"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"

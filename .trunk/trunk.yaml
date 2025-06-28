@@ -44,6 +44,9 @@ lint:
         - openapi/gen
         - "**/*gen.go"
         - chain/zec/go/zec
+        # TODO: fix all lint errors in imported repos and enable lint for these.
+        - bifrost/tss/go-tss
+        - bifrost/txscript
     - linters:
         - prettier
         - yamllint

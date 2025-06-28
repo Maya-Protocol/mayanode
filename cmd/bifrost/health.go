@@ -18,11 +18,11 @@ import (
 	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
-	"gitlab.com/thorchain/tss/go-tss/tss"
 )
 
 // -------------------------------------------------------------------------------------

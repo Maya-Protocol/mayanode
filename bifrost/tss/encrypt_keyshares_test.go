@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/itchio/lzma"
-	"gitlab.com/thorchain/tss/go-tss/storage"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/storage"
 	. "gopkg.in/check.v1"
 )
 

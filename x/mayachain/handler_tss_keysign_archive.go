@@ -8,7 +8,7 @@ import (
 	"github.com/armon/go-metrics"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 
-	tssMessages "gitlab.com/thorchain/tss/go-tss/messages"
+	tssMessages "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/messages"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"

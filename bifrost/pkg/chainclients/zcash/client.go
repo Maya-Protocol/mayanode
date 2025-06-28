@@ -19,7 +19,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.uber.org/atomic"
 
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"github.com/btcsuite/btcd/btcec"
 

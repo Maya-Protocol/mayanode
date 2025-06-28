@@ -3,7 +3,7 @@ package tss
 import (
 	"fmt"
 
-	tssMessages "gitlab.com/thorchain/tss/go-tss/messages"
+	tssMessages "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/messages"
 
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )

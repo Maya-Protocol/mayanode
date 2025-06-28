@@ -18,8 +18,8 @@ import (
 	"github.com/cosmos/go-bip39"
 	"github.com/itchio/lzma"
 	"github.com/rs/zerolog/log"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/storage"
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/thorchain/tss/go-tss/storage"
 	"golang.org/x/crypto/chacha20poly1305"
 )
 

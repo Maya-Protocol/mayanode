@@ -15,10 +15,10 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/btcd/btcec"
 	"github.com/tendermint/tendermint/crypto"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/keysign"
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	"gitlab.com/thorchain/binance-sdk/keys"
 	"gitlab.com/thorchain/binance-sdk/types/tx"
-	"gitlab.com/thorchain/tss/go-tss/keysign"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"

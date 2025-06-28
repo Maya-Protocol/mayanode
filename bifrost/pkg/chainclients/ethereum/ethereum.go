@@ -28,7 +28,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"

@@ -19,7 +19,7 @@ import (
 	"github.com/btcsuite/btcutil"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	"github.com/hashicorp/go-multierror"
-	"gitlab.com/mayachain/bifrost/txscript"
+	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"

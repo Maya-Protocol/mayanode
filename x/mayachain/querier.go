@@ -20,7 +20,7 @@ import (
 	tmhttp "github.com/tendermint/tendermint/rpc/client/http"
 
 	authtx "github.com/cosmos/cosmos-sdk/x/auth/tx"
-	"gitlab.com/thorchain/tss/go-tss/conversion"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/conversion"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"

@@ -26,7 +26,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto"
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"

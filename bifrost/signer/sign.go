@@ -14,7 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/app"
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"

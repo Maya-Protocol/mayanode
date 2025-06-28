@@ -10,8 +10,8 @@ import (
 	"github.com/blang/semver"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"gitlab.com/thorchain/tss/go-tss/keygen"
-	"gitlab.com/thorchain/tss/go-tss/tss"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/keygen"
+	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"

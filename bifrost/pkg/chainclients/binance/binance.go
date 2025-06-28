@@ -19,12 +19,12 @@ import (
 	"github.com/hashicorp/go-multierror"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 	"gitlab.com/thorchain/binance-sdk/common/types"
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	ttypes "gitlab.com/thorchain/binance-sdk/types"
 	"gitlab.com/thorchain/binance-sdk/types/msg"
 	btx "gitlab.com/thorchain/binance-sdk/types/tx"
-	tssp "gitlab.com/thorchain/tss/go-tss/tss"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"

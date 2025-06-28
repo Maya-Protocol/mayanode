@@ -20,7 +20,7 @@ import (
 	"github.com/btcsuite/btcd/wire"
 	btcwire "github.com/btcsuite/btcd/wire"
 	"github.com/btcsuite/btcutil"
-	btctxscript "gitlab.com/mayachain/bifrost/txscript"
+	btctxscript "gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"

@@ -7,9 +7,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/tendermint/tendermint/crypto/secp256k1"
-	"gitlab.com/mayachain/bifrost/txscript"
 	dashec "gitlab.com/mayachain/dashd-go/btcec"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 	"gitlab.com/mayachain/mayanode/common"
 )
 
