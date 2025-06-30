@@ -133,6 +133,8 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	ctx.Logger().Info("handleMsgTssPool request", "ID:", msg.ID)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.122.0")):
+		return h.handleV122(ctx, msg)
 	case version.GTE(semver.MustParse("1.93.0")):
 		return h.handleV93(ctx, msg)
 	default:
@@ -140,10 +142,10 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	}
 }
 
-func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
+func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
+	blames := make([]string, 0)
 	if !msg.Blame.IsEmpty() {
-		blames := make([]string, len(msg.Blame.BlameNodes))
 		for i := range msg.Blame.BlameNodes {
 			pk, err := common.NewPubKey(msg.Blame.BlameNodes[i].Pubkey)
 			if err != nil {
@@ -155,7 +157,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.Blame.BlameNodes[i].Pubkey, "error", err)
 				continue
 			}
-			blames[i] = acc.String()
+			blames = append(blames, acc.String())
 		}
 		sort.Strings(blames)
 		ctx.Logger().Info(
@@ -283,6 +285,21 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 			} else {
 				ctx.Logger().Info("not enough keygen yet", "expecting", len(keygenBlock.Keygens), "current", len(initVaults))
 			}
+
+			var addrs []cosmos.AccAddress
+			addrs, err = vault.GetMembership().Addresses()
+			members := make([]string, len(addrs))
+			if err != nil {
+				ctx.Logger().Error("fail to get member addresses", "error", err)
+			} else {
+				for i, addr := range addrs {
+					members[i] = addr.String()
+				}
+				if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenSuccess(msg.PoolPubKey, msg.Height, members)); err != nil {
+					ctx.Logger().Error("fail to emit keygen success event")
+				}
+			}
+
 		} else {
 			// if a node fail to join the keygen, thus hold off the network
 			// from churning then it will be slashed accordingly
@@ -367,6 +384,10 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 					return nil, fmt.Errorf("fail to emit bond event: %w", err)
 				}
 
+			}
+
+			if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenFailure(msg.Blame.FailReason, msg.Blame.Round, msg.Blame.IsUnicast, msg.Height, blames)); err != nil {
+				ctx.Logger().Error("fail to emit keygen failure event")
 			}
 
 		}
