@@ -662,7 +662,7 @@ func migrateStoreV121DropSavers(ctx cosmos.Context, mgr *Mgrs) {
 
 			coin := common.NewCoin(sAsset, redeemAmount)
 
-			txIDStr := makeTxID(asgardAddress, addr, common.Coins{coin})
+			txIDStr := makeTxID(asgardAddress, addr, common.Coins{coin}, "")
 			var txID common.TxID
 			txID, err = common.NewTxID(txIDStr)
 			if err != nil {
@@ -742,4 +742,320 @@ func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
 	}()
 	migrateStoreV121RemoveLp(ctx, mgr)
 	migrateStoreV121DropSavers(ctx, mgr)
+}
+
+// migrateStoreV122 is an empty migration for regtest
+func migrateStoreV122(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Starting v122 store migration")
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v122", "error", err)
+		}
+	}()
+
+	// Fix the LastObserveHeight for affected chains first
+	migrateStoreV122FixLastObserveHeight(ctx, mgr)
+
+	// Fix stuck transactions
+	migrateStoreV122FinalizeStuckTxs(ctx, mgr)
+
+	// Process payouts last
+	migrateStoreV122Payouts(ctx, mgr)
+
+	ctx.Logger().Info("Completed v122 store migration")
+}
+
+// migrateStoreV122FinalizeStuckTxs - finalize stuck transactions with incorrect external_confirmation_delay_height
+func migrateStoreV122FinalizeStuckTxs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Starting v122 migration to finalize stuck transactions")
+
+	// Transaction IDs that need to be finalized
+	stuckTxIDs := []string{
+		"13d5c6a1dbfd6d8d4eb76b20512bdcab58d08acef1ade50241ea12044109f105", // TRUST
+		"d8766cafb07465557becf5f23592ba0260457ac675cdb2ea2bab9fd8039d3c84",
+		"60965f801abd1bee82a09b814b21145c5950c168b74341ebb07f7e379dfa900b",
+		"84f4354cee98a5e53c6606784da34d9e6b109210fcaaec5ccac0d1f113d5a03b",
+		"6811b8f6070ab71b5cfffabf1fb20ca43630cdc18f6d45e51059bc411f563645",
+		"9c70fba436e6a4242bf207567efdeb0d52a75ccded2670cfbc4812c80afb821b", // Hyperion
+	}
+
+	// Map of txIDs that need destination address updates
+	destinationUpdates := map[string]string{
+		"d8766cafb07465557becf5f23592ba0260457ac675cdb2ea2bab9fd8039d3c84": "0xef1c6f153afaf86424fd984728d32535902f1c3d",
+		"60965f801abd1bee82a09b814b21145c5950c168b74341ebb07f7e379dfa900b": "0xef1c6f153afaf86424fd984728d32535902f1c3d",
+	}
+
+	for _, txIDStr := range stuckTxIDs {
+		ctx.Logger().Info("Processing stuck transaction", "txid", txIDStr)
+
+		txID, err := common.NewTxID(txIDStr)
+		if err != nil {
+			ctx.Logger().Error("fail to parse tx id", "error", err, "tx_id", txIDStr)
+			continue
+		}
+
+		// Get the voter
+		voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, txID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx voter", "error", err, "tx_id", txIDStr)
+			continue
+		}
+
+		ctx.Logger().Info("Found transaction voter",
+			"tx_id", txIDStr,
+			"consensus_height", voter.Height,
+			"finalized_height", voter.FinalisedHeight,
+			"consensus_finalise_height", voter.Tx.FinaliseHeight,
+			"num_observations", len(voter.Txs),
+			"consensus_block_height", voter.Tx.BlockHeight)
+
+		// Check if already finalized
+		if voter.FinalisedHeight > 0 {
+			ctx.Logger().Info("Transaction already finalized", "tx_id", txIDStr, "finalized_height", voter.FinalisedHeight)
+			continue
+		}
+
+		// Force finalize the transaction by setting the correct confirmation delay
+		voter.FinalisedHeight = ctx.BlockHeight()
+
+		// If no observations yet, we can't fix the heights
+		if len(voter.Txs) == 0 {
+			ctx.Logger().Info("No observations yet for transaction, skipping height fixes", "tx_id", txIDStr)
+			// Save the voter with just the FinalisedHeight set
+			mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+			continue
+		}
+
+		// Check if this transaction needs destination address and memo updates
+		newDestination, needsMemoUpdate := destinationUpdates[txIDStr]
+
+		// Fix the external confirmation delay height to the correct value (should be external_observed_height)
+		// Fix ALL observations, not just the consensus one
+		fixedCount := 0
+		for i := range voter.Txs {
+			oldFinaliseHeight := voter.Txs[i].FinaliseHeight
+			if voter.Txs[i].FinaliseHeight == 11773983 || voter.Txs[i].FinaliseHeight == 11773978 || voter.Txs[i].FinaliseHeight == 11773976 {
+				// Fix the incorrect finalise height - use same as block height for instant finalization
+				voter.Txs[i].FinaliseHeight = voter.Txs[i].BlockHeight
+				fixedCount++
+				ctx.Logger().Info("Fixed observation confirmation delay",
+					"tx_id", txIDStr,
+					"observation_index", i,
+					"observed_height", voter.Txs[i].BlockHeight,
+					"old_finalise_height", oldFinaliseHeight,
+					"new_finalise_height", voter.Txs[i].FinaliseHeight,
+					"signers", len(voter.Txs[i].Signers))
+			}
+
+			// Update memo if needed
+			if needsMemoUpdate && voter.Txs[i].Tx.Memo != "" {
+				oldMemo := voter.Txs[i].Tx.Memo
+				// Parse the memo and replace the destination address
+				// Expected format: =:ASSET:DESTINATION:...
+				memoParts := strings.Split(oldMemo, ":")
+				if len(memoParts) >= 3 {
+					memoParts[2] = newDestination
+					newMemo := strings.Join(memoParts, ":")
+					voter.Txs[i].Tx.Memo = newMemo
+					ctx.Logger().Info("Updated transaction memo",
+						"tx_id", txIDStr,
+						"observation_index", i,
+						"old_memo", oldMemo,
+						"new_memo", newMemo)
+				}
+			}
+		}
+
+		// Also update the consensus Tx memo
+		if needsMemoUpdate && voter.Tx.Tx.Memo != "" {
+			oldMemo := voter.Tx.Tx.Memo
+			memoParts := strings.Split(oldMemo, ":")
+			if len(memoParts) >= 3 {
+				memoParts[2] = newDestination
+				newMemo := strings.Join(memoParts, ":")
+				voter.Tx.Tx.Memo = newMemo
+				ctx.Logger().Info("Updated consensus transaction memo",
+					"tx_id", txIDStr,
+					"old_memo", oldMemo,
+					"new_memo", newMemo)
+			}
+		}
+
+		// Fix the consensus transaction's FinaliseHeight
+		// Use same height as block height for instant finalization
+		oldConsensusHeight := voter.Tx.FinaliseHeight
+		expectedHeight := voter.Tx.BlockHeight
+		if voter.Tx.FinaliseHeight != expectedHeight {
+			voter.Tx.FinaliseHeight = expectedHeight
+			ctx.Logger().Info("Fixed consensus transaction finalise height",
+				"tx_id", txIDStr,
+				"observed_height", voter.Tx.BlockHeight,
+				"old_finalise_height", oldConsensusHeight,
+				"new_finalise_height", voter.Tx.FinaliseHeight)
+		}
+
+		if fixedCount > 0 {
+			ctx.Logger().Info("Fixed confirmation delays for transaction",
+				"tx_id", txIDStr,
+				"total_observations", len(voter.Txs),
+				"fixed_observations", fixedCount)
+		}
+
+		// Save the updated voter
+		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+		// Log the final voter fields
+		ctx.Logger().Info("Finalized stuck transaction",
+			"tx_id", txIDStr,
+			"consensus_height", voter.Height,
+			"finalized_height", voter.FinalisedHeight,
+			"consensus_tx_memo", voter.Tx.Tx.Memo,
+			"consensus_tx_coins", voter.Tx.Tx.Coins.String(),
+			"consensus_tx_gas", voter.Tx.Tx.Gas,
+			"consensus_finalise_height", voter.Tx.FinaliseHeight,
+			"num_observations", len(voter.Txs),
+			"out_txs_count", len(voter.OutTxs))
+	}
+
+	ctx.Logger().Info("Completed v122 migration to finalize stuck transactions")
+
+	// Fix the LastObserveHeight for nodes that observed these transactions
+	migrateStoreV122FixLastObserveHeight(ctx, mgr)
+}
+
+// migrateStoreV122FixLastObserveHeight - fix incorrect LastObserveHeight that were set to MAYA heights instead of BTC/DASH heights
+func migrateStoreV122FixLastObserveHeight(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Fixing LastObserveHeight for affected chains")
+
+	// Reset BTC heights
+	ctx.Logger().Info("Resetting BTC observation heights", "height", 903536)
+	resetObservationHeights(ctx, mgr, 122, common.BTCChain, 903536)
+
+	// Reset DASH heights
+	ctx.Logger().Info("Resetting DASH observation heights", "height", 2297619)
+	resetObservationHeights(ctx, mgr, 122, common.DASHChain, 2297619)
+
+	ctx.Logger().Info("Completed fixing LastObserveHeight")
+}
+
+// migrateStoreV122Payouts - process payouts for v122 migration
+func migrateStoreV122Payouts(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Processing v122 payouts")
+
+	// Payout BTC - 0.86 BTC to bcrt1qa7gg93dgwlulsrqf6qtage985ujhpu06l8ya9x
+	btcFromAddr, err := common.NewAddress("bcrt1qa7gg93dgwlulsrqf6qtage985ujhpu06l8ya9x", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse BTC from address", "error", err)
+		return
+	}
+
+	// Create streaming swap memo
+	memo := "=:c:tmaya1a7gg93dgwlulsrqf6qtage985ujhpu06r4w0hm:0/1/0"
+	btcCoins := common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(86000000))) // 0.86 BTC
+	btcHash := makeTxID(btcFromAddr, btcFromAddr, btcCoins, memo)
+	btcTxID, err := common.NewTxID(btcHash)
+	if err != nil {
+		ctx.Logger().Error("fail to create BTC tx id", "error", err)
+		return
+	}
+
+	// Get vault for BTC
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	vault := activeAsgards[0]
+	vaultBTCAddress, err := vault.PubKey.GetAddress(common.BTCChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get vault BTC address", "error", err)
+		return
+	}
+
+	// Create fake BTC observation
+	btcTx := common.Tx{
+		ID:          btcTxID,
+		Chain:       common.BTCChain,
+		FromAddress: btcFromAddr,
+		ToAddress:   vaultBTCAddress,
+		Coins:       btcCoins,
+		Gas: common.Gas{common.Coin{
+			Asset:  common.BTCAsset,
+			Amount: cosmos.NewUint(1000),
+		}},
+		Memo: memo,
+	}
+
+	// Get the last BTC chain height
+	btcHeight, err := mgr.Keeper().GetLastChainHeight(ctx, common.BTCChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get last BTC chain height", "error", err)
+		btcHeight = 903536 // fallback to expected height
+	}
+
+	// Create and save the fake observation with same height for instant finalization
+	btcObservedTx := NewObservedTx(btcTx, btcHeight, vault.PubKey, btcHeight)
+	btcObservedTxs := ObservedTxs{btcObservedTx}
+	if err = makeFakeTxInObservation(ctx, mgr, btcObservedTxs); err != nil {
+		ctx.Logger().Error("fail to make BTC fake observation", "error", err)
+	}
+
+	// Payout RUNE - 25,422.69 RUNE to tthor1a7gg93dgwlulsrqf6qtage985ujhpu06rzsrpt
+	runeFromAddr, err := common.NewAddress("tthor1a7gg93dgwlulsrqf6qtage985ujhpu06rzsrpt", mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse RUNE from address", "error", err)
+		return
+	}
+
+	// Create streaming swap memo
+	runeCoins := common.NewCoins(common.NewCoin(common.RUNEAsset, cosmos.NewUint(2542269000000))) // 25,422.69 RUNE
+	runeHash := makeTxID(runeFromAddr, runeFromAddr, runeCoins, memo)
+	runeTxID, err := common.NewTxID(runeHash)
+	if err != nil {
+		ctx.Logger().Error("fail to create RUNE tx id", "error", err)
+		return
+	}
+
+	// For THOR.RUNE we need to use the THOR chain
+	vaultTHORAddress, err := vault.PubKey.GetAddress(common.THORChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get vault THOR address", "error", err)
+		return
+	}
+
+	// Create fake RUNE observation
+	runeTx := common.Tx{
+		ID:          runeTxID,
+		Chain:       common.THORChain,
+		FromAddress: runeFromAddr,
+		ToAddress:   vaultTHORAddress,
+		Coins:       runeCoins,
+		Gas: common.Gas{common.Coin{
+			Asset:  common.RUNEAsset,
+			Amount: cosmos.NewUint(2000000),
+		}},
+		Memo: memo,
+	}
+
+	// Get the last THOR chain height
+	thorHeight, err := mgr.Keeper().GetLastChainHeight(ctx, common.THORChain)
+	if err != nil {
+		ctx.Logger().Error("fail to get last THOR chain height", "error", err)
+		thorHeight = 100000 // fallback to a reasonable height
+	}
+
+	// Create and save the fake observation with same height for instant finalization
+	runeObservedTx := NewObservedTx(runeTx, thorHeight, vault.PubKey, thorHeight)
+	runeObservedTxs := ObservedTxs{runeObservedTx}
+	if err := makeFakeTxInObservation(ctx, mgr, runeObservedTxs); err != nil {
+		ctx.Logger().Error("fail to make RUNE fake observation", "error", err)
+	}
+
+	ctx.Logger().Info("Completed v122 payouts",
+		"btc_amount", "0.86 BTC",
+		"btc_from", btcFromAddr,
+		"btc_txid", btcTxID,
+		"rune_amount", "25,422.69 RUNE",
+		"rune_from", runeFromAddr,
+		"rune_txid", runeTxID)
 }

@@ -1,5 +1,5 @@
-//go:build !mocknet && !stagenet
-// +build !mocknet,!stagenet
+//go:build !mocknet && !stagenet && !regtest
+// +build !mocknet,!stagenet,!regtest
 
 package mayachain
 

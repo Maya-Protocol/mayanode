@@ -250,3 +250,6 @@ func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
 		mgr.Keeper().SetCACAOPool(ctx, cacaoPool)
 	}
 }
+
+// migrateStoreV122 is an empty migration for stagenet
+func migrateStoreV122(ctx cosmos.Context, mgr *Mgrs) {}

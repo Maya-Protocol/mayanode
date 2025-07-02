@@ -620,7 +620,36 @@ func removeBondedNodeFromLP(ctx cosmos.Context, mgr *Mgrs, params BondedNodeRemo
 	return removed, nil
 }
 
-func makeTxID(fromAddress common.Address, toAddress common.Address, coins common.Coins) string {
-	str := fmt.Sprintf("%s|%s|%s", fromAddress, toAddress, coins)
+func makeTxID(fromAddress common.Address, toAddress common.Address, coins common.Coins, memo string) string {
+	str := fmt.Sprintf("%s|%s|%s%s", fromAddress, toAddress, coins, memo)
 	return fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
+}
+
+// resetObservationHeights will force reset the last chain and last observed heights for
+// all active nodes.
+func resetObservationHeights(ctx cosmos.Context, mgr *Mgrs, version int, chain common.Chain, height int64) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error(fmt.Sprintf("fail to migrate store to v%d", version), "error", err)
+		}
+	}()
+
+	// get active nodes
+	activeNodes, err := mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		ctx.Logger().Error("failed to get active nodes", "err", err)
+		return
+	}
+
+	// force set last observed height on all nodes
+	for _, node := range activeNodes {
+		if err := mgr.Keeper().ForceSetLastObserveHeight(ctx, chain, node.NodeAddress, height); err != nil {
+			ctx.Logger().Error("failed to force set last observe height", "err", err, "node", node.NodeAddress, "chain", chain, "height", height)
+		}
+	}
+
+	// force set chain height
+	if err := mgr.Keeper().ForceSetLastChainHeight(ctx, chain, height); err != nil {
+		ctx.Logger().Error("failed to force set last chain height", "err", err, "chain", chain, "height", height)
+	}
 }

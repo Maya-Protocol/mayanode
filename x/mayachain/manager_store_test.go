@@ -4,10 +4,11 @@ import (
 	"crypto/sha256"
 	"fmt"
 
+	. "gopkg.in/check.v1"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
-	. "gopkg.in/check.v1"
 )
 
 type StoreManagerTestSuite struct{}
