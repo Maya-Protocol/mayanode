@@ -4088,6 +4088,7 @@ func migrateStoreV122FinalizeStuckTxs(ctx cosmos.Context, mgr *Mgrs) {
 	destinationUpdates := map[string]string{
 		"d8766cafb07465557becf5f23592ba0260457ac675cdb2ea2bab9fd8039d3c84": "0xef1c6f153afaf86424fd984728d32535902f1c3d",
 		"60965f801abd1bee82a09b814b21145c5950c168b74341ebb07f7e379dfa900b": "0xef1c6f153afaf86424fd984728d32535902f1c3d",
+		"84f4354cee98a5e53c6606784da34d9e6b109210fcaaec5ccac0d1f113d5a03b": "0xef1c6f153afaf86424fd984728d32535902f1c3d",
 	}
 
 	for _, txIDStr := range stuckTxIDs {
@@ -4210,6 +4211,41 @@ func migrateStoreV122FinalizeStuckTxs(ctx cosmos.Context, mgr *Mgrs) {
 
 		// Save the updated voter
 		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+		// If transaction is finalized but has no actions, process it
+		if voter.FinalisedHeight > 0 && len(voter.Actions) == 0 && voter.Tx.Tx.Memo != "" {
+			ctx.Logger().Info("Processing finalized transaction without actions", "tx_id", txIDStr)
+
+			// Get signer address (use node account)
+			nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
+			if err != nil || len(nodeAccounts) == 0 {
+				ctx.Logger().Error("Failed to get active validators", "error", err)
+				continue
+			}
+			signer := nodeAccounts[0].NodeAddress
+
+			// Process the transaction using the standard handler logic
+			msg, txErr := processOneTxIn(ctx, mgr.GetVersion(), mgr.Keeper(), voter.Tx, signer)
+			if txErr != nil {
+				ctx.Logger().Error("fail to process inbound tx", "error", txErr.Error(), "tx_hash", voter.Tx.Tx.ID.String())
+				if refundErr := refundTx(ctx, voter.Tx, mgr, CodeInvalidMemo, txErr.Error(), ""); refundErr != nil {
+					ctx.Logger().Error("fail to refund", "error", refundErr.Error())
+				}
+				continue
+			}
+
+			// Handle the message based on its type
+			if msg != nil {
+				// If it's a swap, use addSwapDirect (all 6 transactions should be swaps)
+				swapMsg, isSwap := msg.(*MsgSwap)
+				if isSwap {
+					ctx.Logger().Info("Adding swap to queue", "tx_id", txIDStr)
+					addSwapDirect(ctx, mgr, *swapMsg)
+				} else {
+					ctx.Logger().Info("Transaction processed but not a swap", "tx_id", txIDStr)
+				}
+			}
+		}
 
 		// Log the final voter fields
 		ctx.Logger().Info("Finalized stuck transaction",
