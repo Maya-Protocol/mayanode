@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -1068,13 +1069,18 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	}
 	network.TotalBondUnits = network.TotalBondUnits.Add(cosmos.NewUint(uint64(i))) // Add 1 unit for each active Node
 
-	// If CACAOPool enabled move %5 liquidity rewards from Reserve to CACAOPool
+	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
-	cacaoPoolEnabled, err := vm.k.GetMimir(ctx, constants.CACAOPoolEnabled.String())
-	if cacaoPoolEnabled < 0 || err != nil {
-		cacaoPoolEnabled = constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
+
+	// TODO: Remove version check and use only CACAOPoolRewardsEnabled after v1.125.0
+	// Older versions (< 1.122.0) use CACAOPoolEnabled (disabled by default)
+	// Newer versions (>= 1.122.0) use CACAOPoolRewardsEnabled (enabled by default)
+	cacaoPoolRewardsEnabled := constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
+	if vm.k.GetVersion().GTE(semver.MustParse("1.122.0")) {
+		// newer version uses CACAOPoolRewardsEnabled and enabled by default
+		cacaoPoolRewardsEnabled = vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
 	}
-	if cacaoPoolEnabled > 0 {
+	if cacaoPoolRewardsEnabled > 0 {
 		// Move Cacao from the Reserve to the CACAOPool module
 		fivePercentLiquidityFees := tenPercentLiquidityFees.QuoUint64(2)
 		reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)

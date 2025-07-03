@@ -234,6 +234,26 @@
         "type": "message"
       },
       {
+        "amount": "2074869848cacao",
+        "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "coin_spent"
+      },
+      {
+        "amount": "2074869848cacao",
+        "receiver": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
+        "type": "coin_received"
+      },
+      {
+        "amount": "2074869848cacao",
+        "recipient": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
+        "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "transfer"
+      },
+      {
+        "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "message"
+      },
+      {
         "BTC.BTC": "-7777637043",
         "ETH.ETH": "-6455712566",
         "bond_reward": "5933870217",
@@ -374,7 +394,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "A666EA08107B03E3A36CA47D82F903B3033049519B3F3409A6C14BB020C1BC74",
+      "app_hash": "F94964BEC3E115B19C02FC212034B442ABF1F26E70F97D1D8F0D75921DE171D6",
       "last_results_hash": "C943B1E117806E83F19A10157CFD89016767C4D94F83FAA9EC445839087B80D8",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"

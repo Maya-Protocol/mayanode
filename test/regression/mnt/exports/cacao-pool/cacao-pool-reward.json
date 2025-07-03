@@ -32,7 +32,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
           },
-          "sequence": "1"
+          "sequence": "2"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -411,7 +411,7 @@
       "mayanames": [],
       "mimirs": [
         {
-          "key": "CACAOPOOLENABLED",
+          "key": "CACAOPOOLREWARDSENABLED",
           "value": "1"
         }
       ],
@@ -458,10 +458,10 @@
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             }
           ],
-          "finalised_height": "3",
-          "height": "3",
+          "finalised_height": "5",
+          "height": "5",
           "out_txs": null,
-          "outbound_height": "3",
+          "outbound_height": "5",
           "tx": {
             "tx": {
               "chain": "MAYA",
@@ -539,7 +539,7 @@
       "swap_queue_items": [],
       "tx_outs": [
         {
-          "height": "3",
+          "height": "5",
           "tx_array": [
             {
               "chain": "BTC",
@@ -631,5 +631,5 @@
     },
     "version": {}
   },
-  "initial_height": "4"
+  "initial_height": "6"
 }

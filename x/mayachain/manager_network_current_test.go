@@ -298,6 +298,8 @@ func (s *NetworkManagerVCURTestSuite) TestUpdateNetwork(c *C) {
 	mgr.K = helper
 	networkMgr := newNetworkMgrVCUR(helper, mgr.TxOutStore(), mgr.EventMgr())
 
+	helper.Keeper.SetMimir(ctx, constants.CACAOPoolRewardsEnabled.String(), 0)
+
 	// fail to get Network should return error
 	helper.failGetNetwork = true
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.gasMgr, mgr.eventMgr), NotNil)

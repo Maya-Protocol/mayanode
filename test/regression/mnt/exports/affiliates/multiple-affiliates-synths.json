@@ -107,7 +107,7 @@
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
-            "account_number": "15",
+            "account_number": "16",
             "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
             "pub_key": null,
             "sequence": "0"
@@ -134,6 +134,17 @@
             "sequence": "0"
           },
           "name": "maya_fund",
+          "permissions": []
+        },
+        {
+          "@type": "/cosmos.auth.v1beta1.ModuleAccount",
+          "base_account": {
+            "account_number": "15",
+            "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
+            "pub_key": null,
+            "sequence": "0"
+          },
+          "name": "cacao_pool",
           "permissions": []
         },
         {
@@ -254,7 +265,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3502009466144994",
+              "amount": "3501934850619600",
               "denom": "cacao"
             }
           ]
@@ -273,6 +284,15 @@
           "coins": [
             {
               "amount": "151831050789",
+              "denom": "cacao"
+            }
+          ]
+        },
+        {
+          "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
+          "coins": [
+            {
+              "amount": "74615525394",
               "denom": "cacao"
             }
           ]

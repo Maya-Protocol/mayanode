@@ -4,9 +4,17 @@ type: create-blocks
 count: 1
 ---
 ########################################################################################
-# check with disabled CACAOPool
+# check with CACAOPoolRewards disabled
 # make swap to generate rewards
 ########################################################################################
+type: tx-mimir
+key: CACAOPoolRewardsEnabled
+value: 0
+signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
+---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
@@ -40,12 +48,15 @@ asserts:
   - .coins[0].amount|tonumber == ${RESERVE_BAL=35001899429426}
 ---
 ########################################################################################
-# now enable CACAOPool
+# now enable CACAOPool Rewards
 ########################################################################################
 type: tx-mimir
-key: CACAOPoolEnabled
+key: CACAOPoolRewardsEnabled
 value: 1
 signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/pools

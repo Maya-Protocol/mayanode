@@ -115,6 +115,7 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		ReserveName:                 {},
 		AffiliateCollectorName:      {},
 		MayaFund:                    {},
+		CACAOPoolName:               {},
 	})
 
 	bk := bankkeeper.NewBaseKeeper(marshaler, keyBank, ak, pk.Subspace(banktypes.ModuleName), nil)

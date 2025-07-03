@@ -140,6 +140,7 @@ const (
 	EVMDisableContractWhitelist
 	AffiliateFeeTickGranularity
 	CACAOPoolEnabled
+	CACAOPoolRewardsEnabled
 	CACAOPoolDepositMaturityBlocks
 	ChurnMigrateRounds
 )
@@ -275,6 +276,7 @@ var nameToString = map[ConstantName]string{
 	EVMDisableContractWhitelist:         "EVMDisableContractWhitelist",
 	AffiliateFeeTickGranularity:         "AffiliateFeeTickGranularity",
 	CACAOPoolEnabled:                    "CACAOPoolEnabled",
+	CACAOPoolRewardsEnabled:             "CACAOPoolRewardsEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
 	ChurnMigrateRounds:                  "ChurnMigrateRounds",
 }

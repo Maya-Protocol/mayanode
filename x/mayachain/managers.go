@@ -409,6 +409,8 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
+	// FIXME: check NetworkMgrVCUR.UpdateNetwork when adding new version
+	// - Remove version check for new CACAOPoolRewardsEnabled mimir
 	case version.GTE(semver.MustParse("1.118.0")):
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.109.0")):

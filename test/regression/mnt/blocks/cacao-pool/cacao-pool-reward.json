@@ -65,12 +65,130 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "F4F47C105D0A97A13FE73755ADD22066441E10DFA72AF3A129F89C0F71BF9712",
+      "data_hash": "213BA5EB27A60D9C92572A028FC9F0B007C7EC75288A218E11C2E09FED59910A",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "C05F7E9293440A0A75266CA62D6FA7E89F00A3C7ADC5A4A28B8A91B976870738",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
+    },
+    "begin_block_events": [],
+    "end_block_events": [
+      {
+        "bond_reward": "0",
+        "type": "rewards"
+      }
+    ],
+    "txs": [
+      {
+        "hash": "B67F092C2AD6F829C842ECC8EAD1BD2D37EE53F26EFD3CF73E73341B8D158219",
+        "tx": {
+          "auth_info": {
+            "fee": {
+              "amount": [],
+              "gas_limit": "2000000",
+              "granter": "",
+              "payer": ""
+            },
+            "signer_infos": [
+              {
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
+                },
+                "sequence": "0"
+              }
+            ]
+          },
+          "body": {
+            "extension_options": [],
+            "memo": "",
+            "messages": [
+              {
+                "@type": "/types.MsgMimir",
+                "key": "CACAOPoolRewardsEnabled",
+                "signer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+                "value": "0"
+              }
+            ],
+            "non_critical_extension_options": [],
+            "timeout_height": "0"
+          },
+          "signatures": [
+            "9EOkcmom7FqtHvqFxmNWYIlDc0skI6SP/VR3xdv1Hx1mwwb3yHnGEtejhMmO9ASjAXwK0Vehbqt6H7Snn1nEtQ=="
+          ]
+        },
+        "result": {
+          "code": 0,
+          "data": "\n\u0011\n\u000f/types.MsgMimir",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_mimir_attr\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"CACAOPOOLREWARDSENABLED\"},{\"key\":\"value\",\"value\":\"0\"}]}]}]",
+          "gas_wanted": "2000000",
+          "gas_used": "52651",
+          "events": [
+            {
+              "fee": "",
+              "fee_payer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+              "type": "tx"
+            },
+            {
+              "acc_seq": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt/0",
+              "type": "tx"
+            },
+            {
+              "signature": "9EOkcmom7FqtHvqFxmNWYIlDc0skI6SP/VR3xdv1Hx1mwwb3yHnGEtejhMmO9ASjAXwK0Vehbqt6H7Snn1nEtQ==",
+              "type": "tx"
+            },
+            {
+              "action": "set_mimir_attr",
+              "type": "message"
+            },
+            {
+              "key": "CACAOPOOLREWARDSENABLED",
+              "type": "set_mimir",
+              "value": "0"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": {
+      "hash": "",
+      "parts": {
+        "total": 0,
+        "hash": ""
+      }
+    },
+    "header": {
+      "version": {
+        "block": "11",
+        "app": "0"
+      },
+      "chain_id": "mayachain",
+      "height": 3,
+      "time": "",
+      "last_block_id": {
+        "hash": "",
+        "parts": {
+          "total": 0,
+          "hash": ""
+        }
+      },
+      "last_commit_hash": "",
+      "data_hash": "F4F47C105D0A97A13FE73755ADD22066441E10DFA72AF3A129F89C0F71BF9712",
+      "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
+      "app_hash": "D4FDC1D36BD050D827387B3653B42B7D8558C6F705ACD9EF7CC7E01454893820",
+      "last_results_hash": "B5DE256D706155B0CCFA32CF5E788EC58B0B66230CF664383F58529D0DA3767D",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -355,7 +473,7 @@
         "app": "0"
       },
       "chain_id": "mayachain",
-      "height": 3,
+      "height": 4,
       "time": "",
       "last_block_id": {
         "hash": "",
@@ -365,12 +483,130 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "0611DD5E9D67922582B218D47BF7418B6714F7F7A3DAED41DDA236062B8D47CD",
+      "data_hash": "69CBADD55FC20F984AD4FD4CFF057E12FD846D14AA2A2BAA16D84D6BD94AD63D",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "F4296C255E03CEFD6C047DE23B652E075C13E69997C34973941C79BFB41DDFA1",
+      "app_hash": "344542C166B3EEE7BC983FE3EE8BC11C656D72D503A59423E10D5F5B5E76A81C",
       "last_results_hash": "4B5E99E0DD539716F31F40BBF9A119D862FA93C55CB892C58F4CDF7980F8FCC6",
+      "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
+    },
+    "begin_block_events": [],
+    "end_block_events": [
+      {
+        "bond_reward": "0",
+        "type": "rewards"
+      }
+    ],
+    "txs": [
+      {
+        "hash": "93D9963AF2FDAF2F41AC5602B6D3112608BDB946A48FC49256E4B023961E9996",
+        "tx": {
+          "auth_info": {
+            "fee": {
+              "amount": [],
+              "gas_limit": "2000000",
+              "granter": "",
+              "payer": ""
+            },
+            "signer_infos": [
+              {
+                "mode_info": {
+                  "single": {
+                    "mode": "SIGN_MODE_DIRECT"
+                  }
+                },
+                "public_key": {
+                  "@type": "/cosmos.crypto.secp256k1.PubKey",
+                  "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
+                },
+                "sequence": "1"
+              }
+            ]
+          },
+          "body": {
+            "extension_options": [],
+            "memo": "",
+            "messages": [
+              {
+                "@type": "/types.MsgMimir",
+                "key": "CACAOPoolRewardsEnabled",
+                "signer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+                "value": "1"
+              }
+            ],
+            "non_critical_extension_options": [],
+            "timeout_height": "0"
+          },
+          "signatures": [
+            "otSVyi7Nr6t3u54EitWA3uqkj4tpd2xbrscCvag9dpZN7IM6q+ZXjUpvsiPBMKYutyARfHzJFyJJsOqnc+iLmA=="
+          ]
+        },
+        "result": {
+          "code": 0,
+          "data": "\n\u0011\n\u000f/types.MsgMimir",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_mimir_attr\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"CACAOPOOLREWARDSENABLED\"},{\"key\":\"value\",\"value\":\"1\"}]}]}]",
+          "gas_wanted": "2000000",
+          "gas_used": "46993",
+          "events": [
+            {
+              "fee": "",
+              "fee_payer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+              "type": "tx"
+            },
+            {
+              "acc_seq": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt/1",
+              "type": "tx"
+            },
+            {
+              "signature": "otSVyi7Nr6t3u54EitWA3uqkj4tpd2xbrscCvag9dpZN7IM6q+ZXjUpvsiPBMKYutyARfHzJFyJJsOqnc+iLmA==",
+              "type": "tx"
+            },
+            {
+              "action": "set_mimir_attr",
+              "type": "message"
+            },
+            {
+              "key": "CACAOPOOLREWARDSENABLED",
+              "type": "set_mimir",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": {
+      "hash": "",
+      "parts": {
+        "total": 0,
+        "hash": ""
+      }
+    },
+    "header": {
+      "version": {
+        "block": "11",
+        "app": "0"
+      },
+      "chain_id": "mayachain",
+      "height": 5,
+      "time": "",
+      "last_block_id": {
+        "hash": "",
+        "parts": {
+          "total": 0,
+          "hash": ""
+        }
+      },
+      "last_commit_hash": "",
+      "data_hash": "4CB22C782C90B16454FB44FF69FD814053B5B3B08C9E38978F81455FA747771F",
+      "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
+      "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
+      "app_hash": "BBC85EFB5F4B47EFB2CA4D0C3C3AFFCDAA0D7BA9C52CDA9AD636641C6CCF3244",
+      "last_results_hash": "7E72617054820045685BE36D8F815E16BD2791AE9B96EFC9F12D50EE39DCF66A",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -523,81 +759,6 @@
       }
     ],
     "txs": [
-      {
-        "hash": "72E5A0ED75DDE465C19B0B5B59A48175B184B6EA6D07D831117BEA7CB85F4098",
-        "tx": {
-          "auth_info": {
-            "fee": {
-              "amount": [],
-              "gas_limit": "2000000",
-              "granter": "",
-              "payer": ""
-            },
-            "signer_infos": [
-              {
-                "mode_info": {
-                  "single": {
-                    "mode": "SIGN_MODE_DIRECT"
-                  }
-                },
-                "public_key": {
-                  "@type": "/cosmos.crypto.secp256k1.PubKey",
-                  "key": "AmF4AUTWZEUSBtgqiR5n2Lgic/Yrr1mWupMo5TAubNRO"
-                },
-                "sequence": "0"
-              }
-            ]
-          },
-          "body": {
-            "extension_options": [],
-            "memo": "",
-            "messages": [
-              {
-                "@type": "/types.MsgMimir",
-                "key": "CACAOPoolEnabled",
-                "signer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-                "value": "1"
-              }
-            ],
-            "non_critical_extension_options": [],
-            "timeout_height": "0"
-          },
-          "signatures": [
-            "ap/lImyj7Pv1WpMb8xXnpGRE4jYCsc+M55ljieN4/t5ntcjsEECLAYUrAiTsmnmuNDR+20tRTlNkk0YH1c4Tvw=="
-          ]
-        },
-        "result": {
-          "code": 0,
-          "data": "\n\u0011\n\u000f/types.MsgMimir",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_mimir_attr\"}]},{\"type\":\"set_mimir\",\"attributes\":[{\"key\":\"key\",\"value\":\"CACAOPOOLENABLED\"},{\"key\":\"value\",\"value\":\"1\"}]}]}]",
-          "gas_wanted": "2000000",
-          "gas_used": "52451",
-          "events": [
-            {
-              "fee": "",
-              "fee_payer": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-              "type": "tx"
-            },
-            {
-              "acc_seq": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt/0",
-              "type": "tx"
-            },
-            {
-              "signature": "ap/lImyj7Pv1WpMb8xXnpGRE4jYCsc+M55ljieN4/t5ntcjsEECLAYUrAiTsmnmuNDR+20tRTlNkk0YH1c4Tvw==",
-              "type": "tx"
-            },
-            {
-              "action": "set_mimir_attr",
-              "type": "message"
-            },
-            {
-              "key": "CACAOPOOLENABLED",
-              "type": "set_mimir",
-              "value": "1"
-            }
-          ]
-        }
-      },
       {
         "hash": "B9CC3CBFA15FFE00B85F94F9806540DE582009F382784F91450B8968973B1D58",
         "tx": {
