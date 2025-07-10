@@ -68,22 +68,26 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 	return coins, nil
 }
 
-func GetInboundAddress(chain common.Chain) (common.Address, error) {
+func GetInboundAddress(chain common.Chain) (address common.Address, router *common.Address, err error) {
 	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
 	var inboundAddresses []openapi.InboundAddress
-	err := Get(url, &inboundAddresses)
+	err = Get(url, &inboundAddresses)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	// find address for chain
 	for _, inboundAddress := range inboundAddresses {
 		if *inboundAddress.Chain == string(chain) {
-			return common.Address(*inboundAddress.Address), nil
+			if inboundAddress.Router != nil {
+				router = new(common.Address)
+				*router = common.Address(*inboundAddress.Router)
+			}
+			return common.Address(*inboundAddress.Address), router, nil
 		}
 	}
 
-	return "", fmt.Errorf("no inbound address found for chain %s", chain)
+	return "", nil, fmt.Errorf("no inbound address found for chain %s", chain)
 }
 
 func GetLiquidityProviders(asset common.Asset) ([]openapi.LiquidityProvider, error) {
@@ -141,6 +145,13 @@ func GetBlock(height int64) (openapi.BlockResponse, error) {
 	var block openapi.BlockResponse
 	err := Get(url, &block)
 	return block, err
+}
+
+func GetTradeAccount(address common.Address) ([]openapi.TradeAccountResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/trade/account/%s", mayanodeURL, address.String())
+	var tradeAccount []openapi.TradeAccountResponse
+	err := Get(url, &tradeAccount)
+	return tradeAccount, err
 }
 
 func Get(url string, target interface{}) error {

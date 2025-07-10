@@ -79,6 +79,7 @@ type Keeper interface {
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
 	KeeperCACAOPool
+	KeeperTradeAccount
 }
 
 type KeeperConfig interface {
@@ -357,6 +358,17 @@ type KeeperMAYAName interface {
 	GetAffiliateCollector(ctx cosmos.Context, accAddress cosmos.AccAddress) (AffiliateFeeCollector, error)
 	GetAffiliateCollectorIterator(ctx cosmos.Context) cosmos.Iterator
 	GetAffiliateCollectors(ctx cosmos.Context) ([]AffiliateFeeCollector, error)
+}
+
+type KeeperTradeAccount interface {
+	GetTradeAccount(ctx cosmos.Context, addr cosmos.AccAddress, asset common.Asset) (TradeAccount, error)
+	SetTradeAccount(ctx cosmos.Context, record TradeAccount)
+	RemoveTradeAccount(ctx cosmos.Context, record TradeAccount)
+	GetTradeAccountIterator(ctx cosmos.Context) cosmos.Iterator
+	GetTradeAccountIteratorWithAddress(ctx cosmos.Context, addr cosmos.AccAddress) cosmos.Iterator
+	GetTradeUnit(ctx cosmos.Context, asset common.Asset) (TradeUnit, error)
+	SetTradeUnit(ctx cosmos.Context, unit TradeUnit)
+	GetTradeUnitIterator(ctx cosmos.Context) cosmos.Iterator
 }
 
 // NewKVStore creates new instances of the thorchain Keeper

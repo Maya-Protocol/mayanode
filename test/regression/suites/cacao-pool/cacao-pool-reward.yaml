@@ -18,7 +18,7 @@ count: 1
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "10000000000"
+  - amount: "1000000000000"
     asset: "cacao"
 memo: "=:BTC.BTC:{{ addr_btc_fox }}"
 ---
@@ -44,8 +44,8 @@ asserts:
   - .name == "reserve"
   - .address == "{{ addr_module_reserve }}" # "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == 35000000000000 + ${RESERVE_GAS=1800000000} + ${TEN_PERCENT_REWARD=82644600} + ${OTHER=16784826}
-  - .coins[0].amount|tonumber == ${RESERVE_BAL=35001899429426}
+  - .coins[0].amount|tonumber == 35000000000000 + ${RESERVE_GAS=1800000000} + ${TEN_PERCENT_REWARD=980200000} + ${OTHER=14277967428}
+  - .coins[0].amount|tonumber == ${RESERVE_BAL=35017058167428}
 ---
 ########################################################################################
 # now enable CACAOPool Rewards
@@ -61,7 +61,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/pools
 asserts:
-  - .|length == 2
+  - .|length == 3
 ---
 ########################################################################################
 # make swap to generate rewards
@@ -69,7 +69,7 @@ asserts:
 type: tx-deposit
 signer: {{ addr_maya_fox }}
 coins:
-  - amount: "10000000000"
+  - amount: "1000000000000"
     asset: "cacao"
 memo: "=:BTC.BTC:{{ addr_btc_fox }}"
 ---
@@ -85,7 +85,7 @@ asserts:
   - .name == "cacao_pool"
   - .address == "{{ addr_module_cacao_pool }}" # "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == ${FIVE_PERCENT_REWARD=38439973}
+  - .coins[0].amount|tonumber == ${FIVE_PERCENT_REWARD=485488095}
 ---
 ########################################################################################
 # check Reserve - should receive 5% of rewards
@@ -96,5 +96,5 @@ asserts:
   - .name == "reserve"
   - .address == "{{ addr_module_reserve }}" # "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
   - .coins|length == 1
-  - .coins[0].amount|tonumber == ${RESERVE_BAL} + ${RESERVE_GAS} + ${FIVE_PERCENT_REWARD} + ${OTHER=19693047}
+  - .coins[0].amount|tonumber == ${RESERVE_BAL} + ${RESERVE_GAS} + ${FIVE_PERCENT_REWARD} + ${OTHER=14503228284}
 

@@ -118,6 +118,9 @@ func NewConstantValueVCUR() *ConstantVals {
 			CACAOPoolRewardsEnabled:             1,                   // enable/disable CACAO Pool rewards
 			CACAOPoolDepositMaturityBlocks:      14400,               // blocks from last deposit to allow withdraw - one day
 			ChurnMigrateRounds:                  5,                   // Number of rounds to migrate vaults during churn
+			TradeAccountsEnabled:                0,                   // enable/disable trade account
+			TradeAccountsDepositEnabled:         0,                   // enable/disable trade account deposits
+			TradeAccountsWithdrawEnabled:        0,                   // enable/disable trade account withdrawals
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

@@ -52,21 +52,21 @@ if [ "$SEED" = "$(hostname)" ]; then
       echo "Adding pool and lp bonder for first node"
       add_pool "BTC.BTC" 8
       # 100K cacao of bond
-      add_account "$NODE_ADDRESS" cacao 100000000000
+      add_account "$NODE_ADDRESS" cacao 100000000000000
       add_account "$NODE_ADDRESS" maya 8440000000
 
       # Uses master account of sims to have a healthy btc pool
       # Since MAYAChain needs to start with a bonded pool for the first liquidity node we have to do the accountability side of the BTC.BTC
       # that will later be sent by the ./mock/start-btc.sh script. This script will send a `noop` to the asgard vault to match the amount of
       # BTC.BTC added here.
-      add_lp "BTC.BTC" "$NODE_ADDRESS" "bcrt1qqat4ax3ks7x2l7ah572367u39ukeyd4rv46l3g" 10000000000 100000000 "$NODE_ADDRESS"
+      add_lp "BTC.BTC" "$NODE_ADDRESS" "bcrt1qqat4ax3ks7x2l7ah572367u39ukeyd4rv46l3g" 10000000000000 100000000 "$NODE_ADDRESS"
 
       # founders maya tokens
-      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 10000000000
-      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000
+      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf cacao 10000000000000
+      add_account tmaya1m3t5wwrpfylss8e9g3jvq5chsv2xl3ucn9rdrf maya 1560000000000
 
       # simulation master
-      add_account tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc cacao 100000000000000
+      add_account tmaya1f4l5dlqhaujgkxxqmug4stfvmvt58vx2t8l2rc cacao 100000000000000000
 
       # local cluster accounts for genesis nodes
       # TODO Move to simulation framework to do step-by-step testing

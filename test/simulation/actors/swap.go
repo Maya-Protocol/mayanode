@@ -169,7 +169,7 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 
 func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(a.from.Chain)
+	inboundAddr, _, err := mayanode.GetInboundAddress(a.from.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{

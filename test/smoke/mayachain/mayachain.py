@@ -30,9 +30,9 @@ from chains.mayachain import Mayachain
 from tenacity import retry, stop_after_delay, wait_fixed
 
 CACAO = get_cacao_asset()
-INIT_BTC_CACAO_BALANCE = 10000000000
+INIT_BTC_CACAO_BALANCE = 10000000000000
 INIT_BTC_ASSET_BALANCE = 100000000
-INIT_BTC_LP_UNITS = 10000000000
+INIT_BTC_LP_UNITS = 10000000000000
 
 SUBSCRIBE_BLOCK = {
     "jsonrpc": "2.0",

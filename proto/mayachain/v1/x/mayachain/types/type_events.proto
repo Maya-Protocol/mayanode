@@ -316,3 +316,20 @@ message EventCACAOPoolWithdraw {
   int64 affiliate_basis_pts = 6;
   string affiliate_amount = 7 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
 }
+
+message EventTradeAccountDeposit {
+  string amount = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  common.Asset asset = 2 [(gogoproto.nullable) = false];
+  string asset_address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+  string cacao_address = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+  string tx_id = 5 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID", (gogoproto.customname) = "TxID"];
+
+}
+
+message EventTradeAccountWithdraw {
+  string amount = 1 [(gogoproto.customtype) = "github.com/cosmos/cosmos-sdk/types.Uint", (gogoproto.nullable) = false];
+  common.Asset asset = 2 [(gogoproto.nullable) = false];
+  string asset_address = 3 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+  string cacao_address = 4 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.Address"];
+  string tx_id = 5 [(gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.TxID", (gogoproto.customname) = "TxID"];
+}

@@ -44,6 +44,15 @@ type Manager interface {
 	OrderBookMgr() OrderBook
 	Slasher() Slasher
 	YggManager() YggManager
+	TradeAccountManager() TradeAccountManager
+}
+
+// TradeAccountManager define all the methods required to manage trade accounts
+type TradeAccountManager interface {
+	EndBlock(ctx cosmos.Context, keeper keeper.Keeper) error
+	Deposit(_ cosmos.Context, _ common.Asset, amount cosmos.Uint, owner cosmos.AccAddress, assetAddr common.Address, _ common.TxID) (cosmos.Uint, error)
+	Withdrawal(_ cosmos.Context, _ common.Asset, amount cosmos.Uint, owner cosmos.AccAddress, assetAddr common.Address, _ common.TxID) (cosmos.Uint, error)
+	BalanceOf(_ cosmos.Context, _ common.Asset, owner cosmos.AccAddress) cosmos.Uint
 }
 
 // GasManager define all the methods required to manage gas
@@ -174,6 +183,7 @@ type Mgrs struct {
 	orderBook      OrderBook
 	slasher        Slasher
 	yggManager     YggManager
+	tradeManager   TradeAccountManager
 
 	K                 keeper.Keeper
 	cdc               codec.BinaryCodec
@@ -291,6 +301,13 @@ func (mgr *Mgrs) BeginBlock(ctx cosmos.Context) error {
 	if err != nil {
 		return fmt.Errorf("fail to create swap queue: %w", err)
 	}
+
+	if v.GTE(semver.MustParse("1.123.0")) { // trade-accounts // TODO: remove on hard fork
+		mgr.tradeManager, err = GetTradeAccountManager(v, mgr.K, mgr.eventMgr)
+		if err != nil {
+			return fmt.Errorf("fail to create trade manager: %w", err)
+		}
+	}
 	return nil
 }
 
@@ -330,6 +347,9 @@ func (mgr *Mgrs) Slasher() Slasher { return mgr.slasher }
 // YggManager return an implementation of YggManager
 func (mgr *Mgrs) YggManager() YggManager { return mgr.yggManager }
 
+// TradeAccountManager return an implementation of TradeAccountManager
+func (mgr *Mgrs) TradeAccountManager() TradeAccountManager { return mgr.tradeManager } // may be nil before v1.121
+
 // GetKeeper return Keeper
 func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkeeper.Keeper, accountKeeper authkeeper.AccountKeeper, ibcTransferkeeper ibctransferkeeper.Keeper, storeKey cosmos.StoreKey) (keeper.Keeper, error) {
 	if version.GTE(semver.MustParse("0.1.0")) {
@@ -342,8 +362,10 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.112.0")):
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newGasMgrVCUR(constAcessor, keeper), nil
+	case version.GTE(semver.MustParse("1.112.0")):
+		return newGasMgrV112(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.109.0")):
 		return newGasMgrV109(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.108.0")):
@@ -379,8 +401,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.120.0")):
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.120.0")):
+		return newTxOutStorageV120(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.118.0")):
 		return newTxOutStorageV118(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.113.0")):
@@ -538,8 +562,10 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.112.0")):
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.112.0")):
+		return newSwapperV112(), nil
 	case version.GTE(semver.MustParse("1.111.0")):
 		return newSwapperV111(), nil
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -550,6 +576,15 @@ func GetSwapper(version semver.Version) (Swapper, error) {
 		return newSwapperV107(), nil
 	case version.GTE(semver.MustParse("1.95.0")):
 		return newSwapperV95(), nil
+	default:
+		return nil, errInvalidVersion
+	}
+}
+
+func GetTradeAccountManager(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (TradeAccountManager, error) {
+	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return newTradeMgrVCUR(keeper, eventMgr), nil
 	default:
 		return nil, errInvalidVersion
 	}

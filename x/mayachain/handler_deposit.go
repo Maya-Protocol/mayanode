@@ -75,6 +75,8 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return h.handleV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.handleV110(ctx, msg)
 	case version.GTE(semver.MustParse("1.90.0")):
@@ -84,23 +86,14 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	}
 }
 
-func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
+func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	var haltHeight int64
 	var err error
 
-	// FIXME Remove when a more critical change in handler_deposit.go is made
-	switch {
-	case version.GTE(semver.MustParse(("1.105.0"))):
-		haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltMAYAChain")
-		if err != nil {
-			return nil, fmt.Errorf("failed to get mimir setting: %w", err)
-		}
-	default:
-		haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltTHORChain")
-		if err != nil {
-			return nil, fmt.Errorf("failed to get mimir setting: %w", err)
-		}
+	haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltMAYAChain")
+	if err != nil {
+		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
 	}
 
 	if haltHeight > 0 && ctx.BlockHeight() > haltHeight {
@@ -117,14 +110,25 @@ func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 		return nil, fmt.Errorf("fail to get gas fee: %w", err)
 	}
 
-	coins, err := msg.Coins.Native()
-	if err != nil {
-		return nil, ErrInternal(err, "coins are native to BASEChain")
-	}
+	if msg.Coins[0].Asset.IsTradeAsset() {
+		balance := h.mgr.TradeAccountManager().BalanceOf(ctx, msg.Coins[0].Asset, msg.Signer)
+		if msg.Coins[0].Amount.GT(balance) {
+			ctx.Logger().Info("TradeAccountManager", "signer", msg.Signer, "have", balance, "needed", msg.Coins[0].Amount, "asset", msg.Coins[0].Asset)
+			return nil, se.ErrInsufficientFunds
+		}
+		if !h.mgr.Keeper().HasCoins(ctx, msg.GetSigners()[0], cosmos.NewCoins(gasFee)) {
+			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
+		}
+	} else {
+		coins, err := msg.Coins.Native()
+		if err != nil {
+			return nil, ErrInternal(err, "coins are not native to MAYAChain")
+		}
 
-	totalCoins := cosmos.NewCoins(gasFee).Add(coins...)
-	if !h.mgr.Keeper().HasCoins(ctx, msg.GetSigners()[0], totalCoins) {
-		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
+		totalCoins := cosmos.NewCoins(gasFee).Add(coins...)
+		if !h.mgr.Keeper().HasCoins(ctx, msg.GetSigners()[0], totalCoins) {
+			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
+		}
 	}
 
 	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
@@ -180,7 +184,7 @@ func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 		targetModule = AsgardName
 	}
 	coinsInMsg := msg.Coins
-	if !coinsInMsg.IsEmpty() {
+	if !coinsInMsg.IsEmpty() && !coinsInMsg[0].Asset.IsTradeAsset() {
 		// send funds to target module
 		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], targetModule, msg.Coins)
 		if sdkErr != nil {

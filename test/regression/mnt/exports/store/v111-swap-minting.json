@@ -414,6 +414,8 @@
           }
         }
       ],
+      "trade_accounts": null,
+      "trade_units": null,
       "tx_outs": null,
       "vaults": [
         {

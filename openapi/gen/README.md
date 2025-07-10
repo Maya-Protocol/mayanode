@@ -121,6 +121,10 @@ Class | Method | HTTP request | Description
 *TSSApi* | [**KeysignPubkey**](docs/TSSApi.md#keysignpubkey) | **Get** /mayachain/keysign/{height}/{pubkey} | 
 *TSSApi* | [**Metrics**](docs/TSSApi.md#metrics) | **Get** /mayachain/metrics | 
 *TSSApi* | [**MetricsKeygen**](docs/TSSApi.md#metricskeygen) | **Get** /mayachain/metric/keygen/{pubkey} | 
+*TradeAccountApi* | [**TradeAccount**](docs/TradeAccountApi.md#tradeaccount) | **Get** /mayachain/trade/account/{address} | 
+*TradeAccountsApi* | [**TradeAccounts**](docs/TradeAccountsApi.md#tradeaccounts) | **Get** /mayachain/trade/accounts/{asset} | 
+*TradeUnitApi* | [**TradeUnit**](docs/TradeUnitApi.md#tradeunit) | **Get** /mayachain/trade/unit/{asset} | 
+*TradeUnitsApi* | [**TradeUnits**](docs/TradeUnitsApi.md#tradeunits) | **Get** /mayachain/trade/units | 
 *TransactionsApi* | [**Tx**](docs/TransactionsApi.md#tx) | **Get** /mayachain/tx/{hash} | 
 *TransactionsApi* | [**TxSigners**](docs/TransactionsApi.md#txsigners) | **Get** /mayachain/tx/details/{hash} | 
 *TransactionsApi* | [**TxSignersOld**](docs/TransactionsApi.md#txsignersold) | **Get** /mayachain/tx/{hash}/signers | 
@@ -201,6 +205,8 @@ Class | Method | HTTP request | Description
  - [StreamingSwap](docs/StreamingSwap.md)
  - [SwapFinalisedStage](docs/SwapFinalisedStage.md)
  - [SwapStatus](docs/SwapStatus.md)
+ - [TradeAccountResponse](docs/TradeAccountResponse.md)
+ - [TradeUnitResponse](docs/TradeUnitResponse.md)
  - [TssKeysignMetric](docs/TssKeysignMetric.md)
  - [TssMetric](docs/TssMetric.md)
  - [Tx](docs/Tx.md)

@@ -22,7 +22,7 @@ params:
   destination: "tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
 asserts:
   - .expected_amount_out|tonumber == 898002
-  - .memo == "=:z:tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
+  - .memo == "=:ZEC.ZEC:tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
   - .inbound_address == null
   - .recommended_min_amount_in == "8000000000"
   - .fees.liquidity == "998"

@@ -120,6 +120,8 @@ func NewInternalHandler(mgr Manager) cosmos.Handler {
 func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return getInternalHandlerMappingV123(mgr)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return getInternalHandlerMappingV118(mgr)
 	default:
@@ -127,7 +129,7 @@ func getInternalHandlerMapping(mgr Manager) map[string]MsgHandler {
 	}
 }
 
-func getInternalHandlerMappingV118(mgr Manager) map[string]MsgHandler {
+func getInternalHandlerMappingV123(mgr Manager) map[string]MsgHandler {
 	// New arch handlers
 	m := make(map[string]MsgHandler)
 	m[MsgOutboundTx{}.Type()] = NewOutboundTxHandler(mgr)
@@ -149,6 +151,8 @@ func getInternalHandlerMappingV118(mgr Manager) map[string]MsgHandler {
 	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
 	m[MsgCacaoPoolDeposit{}.Type()] = NewCacaoPoolDepositHandler(mgr)
 	m[MsgCacaoPoolWithdraw{}.Type()] = NewCacaoPoolWithdrawHandler(mgr)
+	m[MsgTradeAccountDeposit{}.Type()] = NewTradeAccountDepositHandler(mgr)
+	m[MsgTradeAccountWithdrawal{}.Type()] = NewTradeAccountWithdrawalHandler(mgr)
 	return m
 }
 
@@ -243,6 +247,8 @@ func getMsgForgiveSlashFromMemo(memo ForgiveSlashMemo, tx ObservedTx, signer cos
 
 func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return processOneTxInV123(ctx, keeper, tx, signer)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return processOneTxInV118(ctx, keeper, tx, signer)
 	case version.GTE(semver.MustParse("0.63.0")):
@@ -251,7 +257,11 @@ func processOneTxIn(ctx cosmos.Context, version semver.Version, keeper keeper.Ke
 	return nil, errBadVersion
 }
 
-func processOneTxInV118(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+func processOneTxInV123(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx, signer cosmos.AccAddress) (cosmos.Msg, error) {
+	if len(tx.Tx.Coins) != 1 {
+		return nil, cosmos.ErrInvalidCoins("only send 1 coins per message")
+	}
+
 	memo, err := ParseMemoWithMAYANames(ctx, keeper, tx.Tx.Memo)
 	if err != nil {
 		ctx.Logger().Error("fail to parse memo", "error", err)
@@ -307,6 +317,12 @@ func processOneTxInV118(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 		newMsg = NewMsgCacaoPoolDeposit(signer, tx.Tx)
 	case CacaoPoolWithdrawMemo:
 		newMsg = NewMsgCacaoPoolWithdraw(signer, tx.Tx, m.GetBasisPts(), m.GetAffiliateBasisPoints())
+	case TradeAccountDepositMemo:
+		coin := tx.Tx.Coins[0]
+		newMsg = NewMsgTradeAccountDeposit(coin.Asset, coin.Amount, m.GetAccAddress(), signer, tx.Tx)
+	case TradeAccountWithdrawalMemo:
+		coin := tx.Tx.Coins[0]
+		newMsg = NewMsgTradeAccountWithdrawal(coin.Asset, coin.Amount, m.GetAddress(), signer, tx.Tx)
 	default:
 		return nil, errInvalidMemo
 	}
@@ -351,19 +367,25 @@ func processOneTxInV118(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 		default:
 			return newMsg, m.ValidateBasic()
 		}
+	case *MsgTradeAccountWithdrawal:
+		return newMsg, m.ValidateBasicVersioned(version)
 	}
 	return newMsg, newMsg.ValidateBasic()
 }
 
 func fuzzyAssetMatch(ctx cosmos.Context, keeper keeper.Keeper, asset common.Asset) common.Asset {
 	version := keeper.GetVersion()
-	if version.GTE(semver.MustParse("1.83.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return fuzzyAssetMatchV123(ctx, keeper, asset)
+	case version.GTE(semver.MustParse("1.83.0")):
 		return fuzzyAssetMatchV83(ctx, keeper, asset)
+	default:
+		return fuzzyAssetMatchV1(ctx, keeper, asset)
 	}
-	return fuzzyAssetMatchV1(ctx, keeper, asset)
 }
 
-func fuzzyAssetMatchV83(ctx cosmos.Context, keeper keeper.Keeper, origAsset common.Asset) common.Asset {
+func fuzzyAssetMatchV123(ctx cosmos.Context, keeper keeper.Keeper, origAsset common.Asset) common.Asset {
 	asset := origAsset.GetLayer1Asset()
 	// if its already an exact match, return it immediately
 	if keeper.PoolExist(ctx, asset.GetLayer1Asset()) {
@@ -418,9 +440,10 @@ func fuzzyAssetMatchV83(ctx cosmos.Context, keeper keeper.Keeper, origAsset comm
 		}
 	}
 
-	winner.Asset.Synth = origAsset.Synth
-
-	return winner.Asset
+	// Since the Chain and Ticker must already match, replace just the Symbol with the winner's,
+	// keeping other fields like Synth and Trade the same as the original.
+	origAsset.Symbol = winner.Asset.Symbol
+	return origAsset
 }
 
 func externalAssetMatch(version semver.Version, chain common.Chain, hint string) string {

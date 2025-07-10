@@ -45,6 +45,8 @@ func (h SwapHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return h.validateV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return h.validateV112(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -60,7 +62,7 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	}
 }
 
-func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
+func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
 	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
 	}
@@ -85,6 +87,12 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 		// so if not resolvable it should not be a network module address.
 		if err == nil && IsModuleAccAddress(h.mgr.Keeper(), destAccAddr) {
 			return fmt.Errorf("a network module cannot be the final destination of a swap memo")
+		}
+
+		if target.IsSyntheticAsset() && h.mgr.Keeper().GetConfigInt64(ctx, constants.ManualSwapsToSynthDisabled) > 0 {
+			// Reject manual swap attempts for minting synths (encouraging Trade Assets for manual swaps),
+			// allowing synth minting only in other contexts like with add liquidity memos (Savers) or internal memos.
+			return fmt.Errorf("manual swaps to synths not supported, use trade assets instead")
 		}
 	}
 
@@ -115,6 +123,10 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 
 	if target.IsSyntheticAsset() && target.GetLayer1Asset().IsNative() {
 		return errors.New("minting a synthetic of a native coin is not allowed")
+	}
+
+	if target.IsTradeAsset() && target.GetLayer1Asset().IsNative() {
+		return errors.New("swapping to a trade asset of a native coin is not allowed")
 	}
 
 	var sourceCoin common.Coin

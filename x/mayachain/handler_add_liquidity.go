@@ -53,6 +53,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return h.validateV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.validateV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -68,7 +70,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgAddLiquidity) error {
+func (h AddLiquidityHandler) validateV123(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	// check if it is an addition to Savers & if saver deposits are enabled
 	saverDepositDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverDepositDisabled.String())
 	if saverDepositDisabled < 0 || err != nil {
@@ -84,6 +86,10 @@ func (h AddLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgAddLiquidit
 			ctx.Logger().Error(err.Error())
 			return errAddLiquidityFailValidation
 		}
+	}
+
+	if msg.Asset.IsTradeAsset() {
+		return fmt.Errorf("asset cannot be a trade asset")
 	}
 
 	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))

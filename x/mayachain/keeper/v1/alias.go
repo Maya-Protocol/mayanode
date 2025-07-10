@@ -88,6 +88,8 @@ var (
 	SetupConfigForTest         = types.SetupConfigForTest
 	NewChainContract           = types.NewChainContract
 	GetLiquidityPools          = types.GetLiquidityPools
+	NewTradeAccount            = types.NewTradeAccount
+	NewTradeUnit               = types.NewTradeUnit
 )
 
 type (
@@ -136,6 +138,8 @@ type (
 	ProtocolOwnedLiquidity   = types.ProtocolOwnedLiquidity
 	CACAOProvider            = types.CACAOProvider
 	CACAOPool                = types.CACAOPool
+	TradeAccount             = types.TradeAccount
+	TradeUnit                = types.TradeUnit
 
 	ProtoInt64        = types.ProtoInt64
 	ProtoUint64       = types.ProtoUint64

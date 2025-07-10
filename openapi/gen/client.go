@@ -80,6 +80,14 @@ type APIClient struct {
 
 	TSSApi *TSSApiService
 
+	TradeAccountApi *TradeAccountApiService
+
+	TradeAccountsApi *TradeAccountsApiService
+
+	TradeUnitApi *TradeUnitApiService
+
+	TradeUnitsApi *TradeUnitsApiService
+
 	TransactionsApi *TransactionsApiService
 
 	VaultsApi *VaultsApiService
@@ -117,6 +125,10 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.SaversApi = (*SaversApiService)(&c.common)
 	c.StreamingSwapApi = (*StreamingSwapApiService)(&c.common)
 	c.TSSApi = (*TSSApiService)(&c.common)
+	c.TradeAccountApi = (*TradeAccountApiService)(&c.common)
+	c.TradeAccountsApi = (*TradeAccountsApiService)(&c.common)
+	c.TradeUnitApi = (*TradeUnitApiService)(&c.common)
+	c.TradeUnitsApi = (*TradeUnitsApiService)(&c.common)
 	c.TransactionsApi = (*TransactionsApiService)(&c.common)
 	c.VaultsApi = (*VaultsApiService)(&c.common)
 

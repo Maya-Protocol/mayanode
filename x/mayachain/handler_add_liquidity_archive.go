@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,6 +11,180 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
+
+func (h AddLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgAddLiquidity) error {
+	// check if it is an addition to Savers & if saver deposits are enabled
+	saverDepositDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverDepositDisabled.String())
+	if saverDepositDisabled < 0 || err != nil {
+		saverDepositDisabled = 0
+	}
+	if saverDepositDisabled != 0 && msg.Asset.IsSyntheticAsset() {
+		ctx.Logger().Info("Saver deposits are disabled", "msg", msg)
+		return errors.New("saver deposits are disabled")
+	}
+
+	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn
+		if err = msg.ValidateBasicV112(); err != nil {
+			ctx.Logger().Error(err.Error())
+			return errAddLiquidityFailValidation
+		}
+	}
+
+	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
+	// if AffiliateBasisPoints provided, it must not be greater than MaxAffiliateFeeBasisPoints
+	if !msg.AffiliateBasisPoints.Equal(EmptyBps) && msg.AffiliateBasisPoints.GT(cosmos.NewUint(maxAffiliateFeeBasisPoints)) {
+		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
+	}
+
+	if msg.Asset.IsVaultAsset() {
+		if !msg.Asset.GetLayer1Asset().IsGasAsset() {
+			return fmt.Errorf("asset must be a gas asset for the layer1 protocol")
+		}
+		if !msg.AssetAddress.IsChain(msg.Asset.GetLayer1Asset().GetChain(), h.mgr.GetVersion()) {
+			return fmt.Errorf("asset address must be layer1 chain")
+		}
+		if !msg.CacaoAmount.IsZero() {
+			return fmt.Errorf("cannot deposit rune into a vault")
+		}
+	}
+
+	if !msg.CacaoAddress.IsEmpty() && !msg.CacaoAddress.IsChain(common.BASEChain, h.mgr.GetVersion()) {
+		ctx.Logger().Error("rune address must be BASEChain")
+		return errAddLiquidityFailValidation
+	}
+
+	// check if swap meets standards
+	if h.needsSwap(msg) {
+		if !msg.Asset.IsVaultAsset() {
+			return fmt.Errorf("swap & add liquidity is only available for synthetic pools")
+		}
+		if !msg.Asset.GetLayer1Asset().Equals(msg.Tx.Coins[0].Asset) {
+			return fmt.Errorf("deposit asset must be the layer1 equivalent for the synthetic asset")
+		}
+	}
+
+	pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
+	if err != nil {
+		return ErrInternal(err, "fail to get pool")
+	}
+	if err = pool.EnsureValidPoolStatus(&msg); err != nil {
+		ctx.Logger().Error("fail to check pool status", "error", err)
+		return errInvalidPoolStatus
+	}
+
+	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
+	}
+
+	liquidityPools := GetLiquidityPools(h.mgr.GetVersion())
+	if liquidityPools.Contains(msg.Asset) {
+		var lp LiquidityProvider
+		lp, err = h.mgr.Keeper().GetLiquidityProvider(ctx, msg.Asset, msg.CacaoAddress)
+		if err != nil {
+			return ErrInternal(err, "failed to get LP")
+		}
+
+		// Is a liquidity bond provider. If this is set it means the pool is already available
+		if !lp.NodeBondAddress.Empty() {
+			// check if it's a genesis node
+			for _, genesis := range GenesisNodes {
+				var genAddr cosmos.AccAddress
+				genAddr, err = cosmos.AccAddressFromBech32(genesis)
+				if err != nil {
+					return ErrInternal(err, "fail to parse genesis node address")
+				}
+				if genAddr.Equals(lp.NodeBondAddress) {
+					ctx.Logger().Error("cannot add liquidity to genesis node", "node", lp.NodeBondAddress)
+					return fmt.Errorf("cannot add liquidity to genesis node: %s", lp.NodeBondAddress)
+				}
+			}
+
+			var na NodeAccount
+			na, err = h.mgr.Keeper().GetNodeAccount(ctx, lp.NodeBondAddress)
+			if err != nil {
+				ctx.Logger().Error("failed to get node account for lbp")
+				return ErrInternal(err, "failed to get node account for lbp")
+			}
+
+			if na.Status == NodeReady {
+				ctx.Logger().Error("cannot add bond while node is ready status", "node", lp.NodeBondAddress)
+				return fmt.Errorf("cannot add bond while node is ready status: %s", lp.NodeBondAddress)
+			}
+
+			if h.mgr.Keeper().GetConfigInt64(ctx, constants.PauseBond) > 0 {
+				ctx.Logger().Error("bonding has been paused", "node", lp.NodeBondAddress)
+				return fmt.Errorf("bonding has been paused")
+			}
+
+			var liquidityBond cosmos.Uint
+			liquidityBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+			if err != nil {
+				return ErrInternal(err, fmt.Sprintf("fail to calculate liquidity bond for address: %s", lp.CacaoAddress))
+			}
+
+			bond := liquidityBond.Add(msg.CacaoAmount)
+			var maxBond int64
+			maxBond, err = h.mgr.Keeper().GetMimir(ctx, "MaximumBondInRune")
+			if maxBond > 0 && err == nil {
+				maxValidatorBond := cosmos.NewUint(uint64(maxBond))
+				if bond.GT(maxValidatorBond) {
+					return cosmos.ErrUnknownRequest(fmt.Sprintf("too much bond, max validator bond (%s), bond(%s)", maxValidatorBond.String(), bond))
+				}
+			}
+
+		}
+	}
+
+	ensureLiquidityNoLargerThanBondInt64, err := h.mgr.Keeper().GetMimir(ctx, "EnsureLiquidityNoLargerThanBond")
+	if err != nil {
+		ctx.Logger().Error("fail to get mimir", "error", err)
+	}
+	// 0 not active, 1 active, -1 use default
+	var ensureLiquidityNoLargerThanBond bool
+	if ensureLiquidityNoLargerThanBondInt64 < 0 {
+		ensureLiquidityNoLargerThanBond = h.mgr.GetConstants().GetBoolValue(constants.StrictBondLiquidityRatio)
+	} else {
+		ensureLiquidityNoLargerThanBond = ensureLiquidityNoLargerThanBondInt64 == 1
+	}
+
+	// if the pool is THORChain no need to check economic security
+	if msg.Asset.IsVaultAsset() || !ensureLiquidityNoLargerThanBond {
+		return nil
+	}
+
+	totalLiquidity, err := h.getTotalLiquidityBase(ctx)
+	if err != nil {
+		return ErrInternal(err, "fail to get total liquidity CACAO")
+	}
+
+	// total liquidity RUNE after current add liquidity
+	pool, err = h.mgr.Keeper().GetPool(ctx, msg.Asset)
+	if err != nil {
+		return ErrInternal(err, "fail to get pool")
+	}
+	totalLiquidity = totalLiquidity.Add(msg.CacaoAmount)
+	totalLiquidity = totalLiquidity.Add(pool.AssetValueInRune(msg.AssetAmount))
+	maximumLiquidityRune, err := h.mgr.Keeper().GetMimir(ctx, constants.MaximumLiquidityCacao.String())
+	if maximumLiquidityRune < 0 || err != nil {
+		maximumLiquidityRune = h.mgr.GetConstants().GetInt64Value(constants.MaximumLiquidityCacao)
+	}
+	if maximumLiquidityRune > 0 {
+		if totalLiquidity.GT(cosmos.NewUint(uint64(maximumLiquidityRune))) {
+			return errAddLiquidityRUNEOverLimit
+		}
+	}
+
+	coins := common.NewCoins(
+		common.NewCoin(common.BaseAsset(), msg.CacaoAmount),
+		common.NewCoin(msg.Asset, msg.AssetAmount),
+	)
+
+	if atTVLCap(ctx, coins, h.mgr) {
+		return errAddLiquidityCACAOMoreThanBond
+	}
+
+	return nil
+}
 
 func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn

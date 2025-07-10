@@ -39,6 +39,8 @@ var WhitelistedArbsV107 = []string{ // treasury addresses
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return refundTxV123(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return refundTxV112(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -52,12 +54,20 @@ func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32,
 	}
 }
 
-func refundTxV112(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTxV123(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	// If THORNode recognize one of the coins, and therefore able to refund
 	// withholding fees, refund all coins.
 
 	refundCoins := make(common.Coins, 0)
 	for _, coin := range tx.Tx.Coins {
+		// Do not emit Trade Asset refund event or attempt refund txout,
+		// as Trade Asset withdrawals take place in the internal handlers
+		// (state changes and event emission only if the internal handler succeeds)
+		// and not in the deposit handler.
+		if coin.Asset.IsTradeAsset() {
+			continue
+		}
+
 		if coin.Asset.IsBase() && coin.Asset.GetChain().Equals(common.ETHChain) {
 			continue
 		}
@@ -1266,6 +1276,16 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			price = runeUSDPrice * telem(pool.BalanceCacao) / telem(pool.BalanceAsset)
 		}
 		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "price", "usd"}, price, labels)
+
+		// trade accounts
+		var tu keeper.TradeUnit
+		tu, err = mgr.Keeper().GetTradeUnit(ctx, pool.Asset.GetTradeAsset())
+		if err != nil {
+			ctx.Logger().Error("fail to get trade unit", "error", err)
+			continue
+		}
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "tradeasset", "units"}, telem(tu.Units), labels)
+		telemetry.SetGaugeWithLabels([]string{"mayanode", "pool", "tradeasset", "depth"}, telem(tu.Depth), labels)
 	}
 
 	// emit vault metrics
@@ -1744,9 +1764,9 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 func unrefundableCoinCleanup(ctx cosmos.Context, mgr Manager, toi TxOutItem, burnReason string) {
 	coin := toi.Coin
 
-	// if coin.Asset.IsTradeAsset() {
-	// 	return
-	// }
+	if coin.Asset.IsTradeAsset() {
+		return
+	}
 
 	sourceModuleName := toi.GetModuleName() // Ensure that non-"".
 

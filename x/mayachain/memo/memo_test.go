@@ -182,6 +182,22 @@ func (s *MemoSuite) TestParseWithAbbreviated(c *C) {
 	c.Check(memo.IsOutbound(), Equals, false)
 	c.Check(memo.GetAsset().String(), Equals, "MAYA.CACAO")
 
+	// trade account unit tests
+	trAccAddr := types.GetRandomBech32Addr()
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("trade+:%s", trAccAddr))
+	c.Assert(err, IsNil)
+	tr1, ok := memo.(TradeAccountDepositMemo)
+	c.Assert(ok, Equals, true)
+	c.Check(tr1.GetAccAddress().Equals(trAccAddr), Equals, true)
+
+	bnbAddr := types.GetRandomBNBAddress()
+	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("trade-:%s", bnbAddr))
+	c.Assert(err, IsNil)
+	tr2, ok := memo.(TradeAccountWithdrawalMemo)
+	c.Assert(ok, Equals, true)
+	fmt.Println(tr2)
+	c.Check(tr2.GetAddress().Equals(bnbAddr), Equals, true)
+
 	// custom refund address
 	refundAddr := types.GetRandomBaseAddress()
 	memo, err = ParseMemoWithMAYANames(ctx, k, fmt.Sprintf("=:b:bnb1lejrrtta9cgr49fuh7ktu3sddhe0ff7wenlpn6/%s:87e7", refundAddr.String()))

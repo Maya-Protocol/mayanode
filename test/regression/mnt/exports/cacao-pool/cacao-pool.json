@@ -208,7 +208,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "200000000000",
+              "amount": "20000000000000",
               "denom": "cacao"
             }
           ]
@@ -255,6 +255,10 @@
             {
               "amount": "2490000000000",
               "denom": "cacao"
+            },
+            {
+              "amount": "50000000",
+              "denom": "maya"
             }
           ]
         },
@@ -293,8 +297,12 @@
       },
       "supply": [
         {
-          "amount": "65200000000000",
+          "amount": "85000000000000",
           "denom": "cacao"
+        },
+        {
+          "amount": "50000000",
+          "denom": "maya"
         },
         {
           "amount": "300000000000",
@@ -400,6 +408,19 @@
           "pending_cacao": "0",
           "units": "100000000000",
           "withdraw_counter": "0"
+        },
+        {
+          "asset": "MAYA.MAYA",
+          "asset_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+          "asset_deposit_value": "1000000",
+          "bonded_nodes": null,
+          "cacao_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+          "cacao_deposit_value": "10000000000000",
+          "last_add_height": "1",
+          "pending_asset": "0",
+          "pending_cacao": "0",
+          "units": "10000000000000",
+          "withdraw_counter": "0"
         }
       ],
       "mayanames": [],
@@ -439,7 +460,7 @@
           "LP_units": "100000000000",
           "asset": "BTC.BTC",
           "balance_asset": "100000000",
-          "balance_cacao": "100000000000",
+          "balance_cacao": "100000000000000",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -450,8 +471,18 @@
           "LP_units": "100000000000",
           "asset": "ETH.ETH",
           "balance_asset": "1000000000",
-          "balance_cacao": "100000000000",
+          "balance_cacao": "100000000000000",
           "decimals": "8",
+          "pending_inbound_asset": "0",
+          "pending_inbound_cacao": "0",
+          "status": "Available",
+          "synth_units": "0"
+        },
+        {
+          "LP_units": "100000000000",
+          "asset": "MAYA.MAYA",
+          "balance_asset": "100000000",
+          "balance_cacao": "1000000000000000",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -461,6 +492,8 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "trade_accounts": null,
+      "trade_units": null,
       "tx_outs": null,
       "vaults": [
         {
@@ -483,6 +516,11 @@
               "amount": "1000000000",
               "asset": "ETH.ETH",
               "decimals": "8"
+            },
+            {
+              "amount": "1000000",
+              "asset": "MAYA.MAYA",
+              "decimals": "4"
             }
           ],
           "inbound_tx_count": "2",

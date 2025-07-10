@@ -40,6 +40,8 @@ const (
 	TxForgiveSlash
 	TxCacaoPoolDeposit
 	TxCacaoPoolWithdraw
+	TxTradeAccountDeposit
+	TxTradeAccountWithdrawal
 )
 
 var stringToTxTypeMap = map[string]TxType{
@@ -70,29 +72,33 @@ var stringToTxTypeMap = map[string]TxType{
 	"~":           TxMAYAName,
 	"pool+":       TxCacaoPoolDeposit,
 	"pool-":       TxCacaoPoolWithdraw,
+	"trade+":      TxTradeAccountDeposit,
+	"trade-":      TxTradeAccountWithdrawal,
 }
 
 var txToStringMap = map[TxType]string{
-	TxAdd:               "add",
-	TxWithdraw:          "withdraw",
-	TxSwap:              "swap",
-	TxOutbound:          "out",
-	TxRefund:            "refund",
-	TxDonate:            "donate",
-	TxBond:              "bond",
-	TxUnbond:            "unbond",
-	TxLeave:             "leave",
-	TxYggdrasilFund:     "yggdrasil+",
-	TxYggdrasilReturn:   "yggdrasil-",
-	TxReserve:           "reserve",
-	TxMigrate:           "migrate",
-	TxRagnarok:          "ragnarok",
-	TxNoOp:              "noop",
-	TxConsolidate:       "consolidate",
-	TxMAYAName:          "mayaname",
-	TxForgiveSlash:      "forgive_slash",
-	TxCacaoPoolDeposit:  "pool+",
-	TxCacaoPoolWithdraw: "pool-",
+	TxAdd:                    "add",
+	TxWithdraw:               "withdraw",
+	TxSwap:                   "swap",
+	TxOutbound:               "out",
+	TxRefund:                 "refund",
+	TxDonate:                 "donate",
+	TxBond:                   "bond",
+	TxUnbond:                 "unbond",
+	TxLeave:                  "leave",
+	TxYggdrasilFund:          "yggdrasil+",
+	TxYggdrasilReturn:        "yggdrasil-",
+	TxReserve:                "reserve",
+	TxMigrate:                "migrate",
+	TxRagnarok:               "ragnarok",
+	TxNoOp:                   "noop",
+	TxConsolidate:            "consolidate",
+	TxMAYAName:               "mayaname",
+	TxForgiveSlash:           "forgive_slash",
+	TxCacaoPoolDeposit:       "pool+",
+	TxCacaoPoolWithdraw:      "pool-",
+	TxTradeAccountDeposit:    "trade+",
+	TxTradeAccountWithdrawal: "trade-",
 }
 
 // converts a string into a txType
@@ -108,7 +114,7 @@ func StringToTxType(s string) (TxType, error) {
 
 func (tx TxType) IsInbound() bool {
 	switch tx {
-	case TxAdd, TxWithdraw, TxCacaoPoolDeposit, TxCacaoPoolWithdraw, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxMAYAName, TxForgiveSlash:
+	case TxAdd, TxWithdraw, TxCacaoPoolDeposit, TxCacaoPoolWithdraw, TxTradeAccountDeposit, TxSwap, TxDonate, TxBond, TxUnbond, TxLeave, TxReserve, TxNoOp, TxMAYAName, TxForgiveSlash:
 		return true
 	default:
 		return false
@@ -136,7 +142,7 @@ func (tx TxType) IsInternal() bool {
 // HasOutbound whether the txtype might trigger outbound tx
 func (tx TxType) HasOutbound() bool {
 	switch tx {
-	case TxAdd, TxBond, TxCacaoPoolDeposit, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
+	case TxAdd, TxBond, TxCacaoPoolDeposit, TxTradeAccountDeposit, TxDonate, TxYggdrasilReturn, TxReserve, TxMigrate, TxRagnarok:
 		return false
 	default:
 		return true

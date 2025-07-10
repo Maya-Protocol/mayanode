@@ -130,7 +130,7 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 
 func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(a.asset.Chain)
+	inboundAddr, _, err := mayanode.GetInboundAddress(a.asset.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{

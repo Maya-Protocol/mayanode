@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
@@ -28,6 +29,12 @@ func (s *SwapperVCUR) validateMessage(tx common.Tx, target common.Asset, destina
 	}
 	if destination.IsEmpty() {
 		return errors.New("destination is empty")
+	}
+	if tx.Coins[0].Asset.IsTradeAsset() && !target.IsTradeAsset() && !target.IsBase() {
+		return errors.New("swaps from trade asset to L1 incur slip, use trade-")
+	}
+	if target.IsTradeAsset() && !tx.Coins[0].Asset.IsTradeAsset() && !tx.Coins[0].Asset.IsBase() {
+		return errors.New("swaps from L1 to trade asset incur slip, use trade+")
 	}
 
 	return nil
@@ -170,6 +177,10 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	synthVirtualDepthMult int64,
 	mgr Manager,
 ) (amt cosmos.Uint, evt *EventSwap, swapErr error) {
+	tradeAccountsEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsEnabled)
+	tradeAccountsDepositEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsDepositEnabled)
+	tradeAccountsWithdrawEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsWithdrawEnabled)
+
 	source := tx.Coins[0].Asset
 	amount := tx.Coins[0].Amount
 
@@ -183,6 +194,27 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 		poolAsset = source.GetLayer1Asset()
 	}
 
+	if source.IsTradeAsset() {
+		if tradeAccountsEnabled <= 0 {
+			return cosmos.ZeroUint(), evt, fmt.Errorf("trade accounts are disabled")
+		}
+		if tradeAccountsWithdrawEnabled <= 0 {
+			return cosmos.ZeroUint(), evt, fmt.Errorf("trade accounts withdrawals are disabled")
+		}
+		fromAcc, err := cosmos.AccAddressFromBech32(tx.FromAddress.String())
+		if err != nil {
+			return cosmos.ZeroUint(), evt, ErrInternal(err, "fail to parse from address")
+		}
+		amount, err = mgr.TradeAccountManager().Withdrawal(ctx, source, amount, fromAcc, common.NoAddress, tx.ID)
+		if err != nil {
+			return cosmos.ZeroUint(), evt, ErrInternal(err, "fail to withdraw from trade")
+		}
+	}
+
+	if target.IsTradeAsset() && tradeAccountsDepositEnabled <= 0 {
+		return cosmos.ZeroUint(), evt, fmt.Errorf("trade accounts deposits are disabled")
+	}
+
 	swapEvt := NewEventSwap(
 		poolAsset,
 		swapTarget,
@@ -193,6 +225,11 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 		common.NoCoin,
 		cosmos.ZeroUint(),
 	)
+
+	// Update swap event input with source and amount details,
+	// notably for if the Trade/Secured amount withdrawn is less than the transaction-specified amount.
+	// For streaming swaps, InTx already only represents the sub-swap amount, not the original inbound.
+	swapEvt.InTx.Coins = common.NewCoins(common.NewCoin(source, amount))
 
 	// Check if pool exists
 	if !keeper.PoolExist(ctx, poolAsset) {
@@ -337,6 +374,13 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 
 	if err := keeper.SetPool(ctx, pool); err != nil {
 		return cosmos.ZeroUint(), evt, fmt.Errorf("fail to set pool")
+	}
+
+	// if target is trade account, check whether swaps to trade assets are enabled
+	if target.IsTradeAsset() {
+		if tradeAccountsEnabled <= 0 {
+			return cosmos.ZeroUint(), evt, fmt.Errorf("trade accounts are disabled")
+		}
 	}
 
 	return emitAssets, swapEvt, nil

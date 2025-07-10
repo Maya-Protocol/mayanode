@@ -74,7 +74,7 @@ signer: {{ addr_maya_dog }}
 type: check
 endpoint: http://localhost:1317/mayachain/pools
 asserts:
-  - .|length == 2
+  - .|length == 3
 ---
 ########################################################################################
 # check balances before deposit

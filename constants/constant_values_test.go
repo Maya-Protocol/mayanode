@@ -29,8 +29,6 @@ func (ConstantsTestSuite) TestConstantName_String(c *C) {
 		AsgardSize,
 		ChurnInterval,
 		ChurnRetryInterval,
-		ValidatorsChangeWindow,
-		LeaveProcessPerBlockHeight,
 		BadValidatorRedline,
 		BadValidatorRate,
 		OldValidatorRate,

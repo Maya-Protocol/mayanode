@@ -194,3 +194,20 @@ func SafeUintFromInt64(i int64) Uint {
 	}
 	return NewUint(uint64(i))
 }
+
+// MinUint returns the minimum of two Uints.
+func MinUint(u1, u2 Uint) Uint {
+	if u1.LT(u2) {
+		return u1
+	}
+	return u2
+}
+
+// Sum returns the sum of all the Uints in the slice.
+func Sum(u []Uint) Uint {
+	sum := ZeroUint()
+	for _, i := range u {
+		sum = sum.Add(i)
+	}
+	return sum
+}

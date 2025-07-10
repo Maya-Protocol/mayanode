@@ -47,6 +47,8 @@ const (
 	prefixPOL                     kvTypes.DbPrefix = "pol/"
 	prefixCACAOProvider           kvTypes.DbPrefix = "cacao_provider/"
 	prefixCACAOPool               kvTypes.DbPrefix = "cacao_pool/"
+	prefixTradeAccount            kvTypes.DbPrefix = "tr_acct/"
+	prefixTradeUnit               kvTypes.DbPrefix = "tr_unit/"
 	prefixStreamingSwap           kvTypes.DbPrefix = "stream/"
 	prefixObservingAddresses      kvTypes.DbPrefix = "observing_addresses/"
 	prefixTss                     kvTypes.DbPrefix = "tss/"

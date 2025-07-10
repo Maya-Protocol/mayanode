@@ -31,6 +31,7 @@ const MaxBasisPts = uint64(10_000)
 // MaxMemoSize Maximum Memo Size
 const MaxMemoSize = 250
 
+// TODO: remove on hard fork.
 // streaming swap math
 const StreamingSwapMinBPFeeMulti = int64(100)
 

@@ -104,6 +104,10 @@ func (p *parser) parse() (mem Memo, err error) {
 		return p.ParseConsolidateMemo()
 	case TxMAYAName:
 		return p.ParseManageMAYANameMemo()
+	case TxTradeAccountDeposit:
+		return p.ParseTradeAccountDeposit()
+	case TxTradeAccountWithdrawal:
+		return p.ParseTradeAccountWithdrawal()
 	default:
 		return EmptyMemo, fmt.Errorf("TxType not supported: %s", p.getType().String())
 	}
@@ -331,6 +335,25 @@ func (p *parser) getChain(idx int, required bool, def common.Chain) common.Chain
 }
 
 func (p *parser) getAsset(idx int, required bool, def common.Asset) common.Asset {
+	switch {
+	case p.version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return p.getAssetV123(idx, required, def)
+	default:
+		return p.getAssetV1(idx, required, def)
+	}
+}
+
+func (p *parser) getAssetV123(idx int, required bool, def common.Asset) common.Asset {
+	p.incRequired(required)
+	value, err := common.NewAssetWithShortCodes(p.version, p.get(idx))
+	if err != nil && (required || p.get(idx) != "") {
+		p.addErr(fmt.Errorf("cannot parse '%s' as an asset: %w", p.get(idx), err))
+		return def
+	}
+	return value
+}
+
+func (p *parser) getAssetV1(idx int, required bool, def common.Asset) common.Asset {
 	p.incRequired(required)
 	value, err := common.NewAssetWithShortCodes(p.version, p.get(idx))
 	if err != nil {

@@ -42,6 +42,9 @@ func init() {
 		MAYANameGracePeriodBlocks:           5,
 		CACAOPoolDepositMaturityBlocks:      0,
 		CACAOPoolRewardsEnabled:             1,
+		TradeAccountsEnabled:                1,
+		TradeAccountsDepositEnabled:         1,
+		TradeAccountsWithdrawEnabled:        1,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

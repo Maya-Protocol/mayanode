@@ -321,7 +321,7 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}
 	finalSwap := swaps[len(swaps)-1]
 
-	// parse outbound fee from event (except on trade assets with no outbound fee)
+	// parse outbound fee from event
 	outboundFeeCoin, err := common.ParseCoin(fee["coins"])
 	if err != nil {
 		return nil, sdk.ZeroUint(), sdk.ZeroUint(), fmt.Errorf("unable to parse outbound fee coin: %w", err)
@@ -559,7 +559,7 @@ func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset co
 	return minSwapAmount, nil
 }
 
-func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
 	// extract parameters
 	params, err := quoteParseParams(req.Data)
 	if err != nil {
@@ -727,34 +727,38 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 	}
 
 	memoString := memo.String()
-	/*
-		// if from asset chain has memo length restrictions use a prefix
-		if !fromAsset.Synth {
-			if len(memo.ShortString()) < len(memoString) { // use short codes if available
-				memoString = memo.ShortString()
-			} else {
-				// attempt to shorten
-				var fuzzyAsset common.Asset
-				fuzzyAsset, err = quoteReverseFuzzyAsset(ctx, mgr, toAsset)
-				if err == nil {
-					memo.Asset = fuzzyAsset
-					memoString = memo.String()
-				}
-			}
 
-			// this is the shortest we can make it
-			if len(memoString) > fromAsset.Chain.MaxMemoLength() {
-				return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
-			}
+	// trade assets must have from address on the source tx
+	fromChain := fromAsset.Chain
+	if fromAsset.IsSyntheticAsset() || fromAsset.IsTradeAsset() {
+		fromChain = common.BASEChain
+	}
+	fromPubkey := types.GetRandomPubKey()
+	var fromAddress common.Address
+	fromAddress, err = fromPubkey.GetAddress(fromChain)
+	if err != nil {
+		return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+	}
+
+	// if from asset is a trade asset, create fake balance
+	if fromAsset.IsTradeAsset() {
+		var mayaAddr cosmos.AccAddress
+		mayaAddr, err = fromPubkey.GetThorAddress()
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to get maya address: %w", err))
 		}
-	*/
+		_, err = mgr.TradeAccountManager().Deposit(ctx, fromAsset, amount, mayaAddr, common.NoAddress, common.BlankTxID)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("failed to deposit trade asset: %w", err))
+		}
+	}
 
 	// create the swap message
 	msg := &types.MsgSwap{
 		Tx: common.Tx{
 			ID:          common.BlankTxID,
 			Chain:       fromAsset.Chain,
-			FromAddress: common.NoopAddress,
+			FromAddress: fromAddress,
 			ToAddress:   common.NoopAddress,
 			Coins: []common.Coin{
 				{
@@ -843,7 +847,6 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 			}
 			// skip affiliate if the affiliate amount is less than the cacao tx fee
 			if affAmountInCacao.LTE(transactionFee) {
-				// ctx.Logger().Error("\033[33mmaffiliate amount in cacao for is less than cacao transaction fee, affiliate fee payment skipped", "affAmtInTargetAsset", affAmtInTargetAsset, "affAmountInCacao", affAmountInCacao, "affiliate", affiliates[i])
 				continue
 			}
 			totalAffFee = totalAffFee.Add(affAmtInTargetAsset)
@@ -878,7 +881,8 @@ func queryQuoteSwap(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 
 	// shorten the memo if necessary
 	memoShortString := memo.ShortString()
-	if !fromAsset.Synth {
+	// don't need to shorten memo for BASEChain
+	if !fromAsset.IsNative() {
 		if len(memoShortString) < len(memoString) { // use short codes if available
 			memoString = memoShortString
 		} else { // otherwise attempt to shorten
@@ -1033,7 +1037,7 @@ func queryQuoteSaverDeposit(ctx cosmos.Context, path []string, req abci.RequestQ
 	// }
 
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
-	swapResRaw, err := queryQuoteSwap(ctx, nil, swapReq, mgr)
+	swapResRaw, err := queryQuoteSwap(ctx, swapReq, mgr)
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("unable to queryQuoteSwap: %w", err))
 	}
@@ -1153,7 +1157,7 @@ func queryQuoteSaverWithdraw(ctx cosmos.Context, path []string, req abci.Request
 	q.Add("destination", address.String()) // required param, not actually used, spoof it
 
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
-	swapResRaw, err := queryQuoteSwap(ctx, nil, swapReq, mgr)
+	swapResRaw, err := queryQuoteSwap(ctx, swapReq, mgr)
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("unable to queryQuoteSwap: %w", err))
 	}

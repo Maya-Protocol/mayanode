@@ -17,6 +17,10 @@ api_queue.go
 api_quote.go
 api_savers.go
 api_streaming_swap.go
+api_trade_account.go
+api_trade_accounts.go
+api_trade_unit.go
+api_trade_units.go
 api_transactions.go
 api_tss.go
 api_vaults.go
@@ -105,6 +109,12 @@ docs/StreamingSwapApi.md
 docs/SwapFinalisedStage.md
 docs/SwapStatus.md
 docs/TSSApi.md
+docs/TradeAccountApi.md
+docs/TradeAccountResponse.md
+docs/TradeAccountsApi.md
+docs/TradeUnitApi.md
+docs/TradeUnitResponse.md
+docs/TradeUnitsApi.md
 docs/TransactionsApi.md
 docs/TssKeysignMetric.md
 docs/TssMetric.md
@@ -193,6 +203,8 @@ model_streaming_status.go
 model_streaming_swap.go
 model_swap_finalised_stage.go
 model_swap_status.go
+model_trade_account_response.go
+model_trade_unit_response.go
 model_tss_keysign_metric.go
 model_tss_metric.go
 model_tx.go

@@ -66,6 +66,7 @@ func main() {
 	root := &Actor{Name: "root"}
 	root.Append(static.Bootstrap())
 	root.Append(static.Swaps())
+	root.Append(static.Arbs())
 	root.Append(features.Consolidate())
 
 	// root.Append(static.Ragnarok())

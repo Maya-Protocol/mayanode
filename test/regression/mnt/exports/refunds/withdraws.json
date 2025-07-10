@@ -562,6 +562,8 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "trade_accounts": null,
+      "trade_units": null,
       "tx_outs": null,
       "vaults": [
         {

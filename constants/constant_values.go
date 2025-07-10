@@ -143,6 +143,14 @@ const (
 	CACAOPoolRewardsEnabled
 	CACAOPoolDepositMaturityBlocks
 	ChurnMigrateRounds
+	TradeAccountsEnabled
+	TradeAccountsDepositEnabled
+	TradeAccountsWithdrawEnabled
+
+	// These are new implicitly-0 Constants undisplayed in the API endpoint (no explicit value set).
+	BurnSynths
+	ManualSwapsToSynthDisabled
+	MintSynths
 )
 
 var nameToString = map[ConstantName]string{
@@ -162,8 +170,6 @@ var nameToString = map[ConstantName]string{
 	AsgardSize:                          "AsgardSize",
 	ChurnInterval:                       "ChurnInterval",
 	ChurnRetryInterval:                  "ChurnRetryInterval",
-	ValidatorsChangeWindow:              "ValidatorsChangeWindow",
-	LeaveProcessPerBlockHeight:          "LeaveProcessPerBlockHeight",
 	BadValidatorRedline:                 "BadValidatorRedline",
 	BadValidatorRate:                    "BadValidatorRate",
 	OldValidatorRate:                    "OldValidatorRate",
@@ -259,7 +265,7 @@ var nameToString = map[ConstantName]string{
 	TargetOutboundFeeSurplusRune:        "TargetOutboundFeeSurplusRune",
 	MaxOutboundFeeMultiplierBasisPoints: "MaxOutboundFeeMultiplierBasisPoints",
 	MinOutboundFeeMultiplierBasisPoints: "MinOutboundFeeMultiplierBasisPoints",
-	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints",
+	SlipFeeAddedBasisPoints:             "SlipFeeAddedBasisPoints", // TODO: remove on hardfork
 	PayBPNodeRewards:                    "PayBPNodeRewards",
 	PendingLiquidityAgeLimit:            "PendingLiquidityAgeLimit",
 	StreamingSwapPause:                  "StreamingSwapPause",
@@ -279,6 +285,9 @@ var nameToString = map[ConstantName]string{
 	CACAOPoolRewardsEnabled:             "CACAOPoolRewardsEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
 	ChurnMigrateRounds:                  "ChurnMigrateRounds",
+	TradeAccountsEnabled:                "TradeAccountsEnabled",
+	TradeAccountsDepositEnabled:         "TradeAccountsDepositEnabled",
+	TradeAccountsWithdrawEnabled:        "TradeAccountsWithdrawEnabled",
 }
 
 // String implement fmt.stringer

@@ -11,62 +11,64 @@ import (
 
 // all event types support by BASEChain
 const (
-	AddLiquidityEventType      = "add_liquidity"
-	BondEventType              = "bond"
-	DonateEventType            = "donate"
-	ErrataEventType            = "errata"
-	FeeEventType               = "fee"
-	GasEventType               = "gas"
-	OutboundEventType          = "outbound"
-	PendingLiquidity           = "pending_liquidity"
-	PoolBalanceChangeEventType = "pool_balance_change"
-	PoolEventType              = "pool"
-	RefundEventType            = "refund"
-	ReserveEventType           = "reserve"
-	RewardEventType            = "rewards"
-	ScheduledOutboundEventType = "scheduled_outbound"
-	SecurityEventType          = "security"
-	SetMimirEventType          = "set_mimir"
-	SetNodeMimirEventType      = "set_node_mimir"
-	SlashEventType             = "slash"
-	SlashLiquidityEventType    = "slash_liquidity"
-	SlashPointEventType        = "slash_points"
-	StreamingSwapEventType     = "streaming_swap"
-	SwapEventType              = "swap"
-	AffiliateFeeEventType      = "affiliate_fee"
-	SwitchEventType            = "switch"
-	MAYANameEventType          = "mayaname"
-	CACAOPoolDepositEventType  = "cacao_pool_deposit"
-	CACAOPoolWithdrawEventType = "cacao_pool_withdraw"
-	TSSKeygenSuccess           = "tss_keygen_success"
-	TSSKeygenFailure           = "tss_keygen_failure"
-	TSSKeygenMetricEventType   = "tss_keygen"
-	TSSKeysignMetricEventType  = "tss_keysign"
-	WithdrawEventType          = "withdraw"
+	AddLiquidityEventType         = "add_liquidity"
+	BondEventType                 = "bond"
+	DonateEventType               = "donate"
+	ErrataEventType               = "errata"
+	FeeEventType                  = "fee"
+	GasEventType                  = "gas"
+	OutboundEventType             = "outbound"
+	PendingLiquidity              = "pending_liquidity"
+	PoolBalanceChangeEventType    = "pool_balance_change"
+	PoolEventType                 = "pool"
+	RefundEventType               = "refund"
+	ReserveEventType              = "reserve"
+	RewardEventType               = "rewards"
+	ScheduledOutboundEventType    = "scheduled_outbound"
+	SecurityEventType             = "security"
+	SetMimirEventType             = "set_mimir"
+	SetNodeMimirEventType         = "set_node_mimir"
+	SlashEventType                = "slash"
+	SlashLiquidityEventType       = "slash_liquidity"
+	SlashPointEventType           = "slash_points"
+	StreamingSwapEventType        = "streaming_swap"
+	SwapEventType                 = "swap"
+	AffiliateFeeEventType         = "affiliate_fee"
+	SwitchEventType               = "switch"
+	MAYANameEventType             = "mayaname"
+	CACAOPoolDepositEventType     = "cacao_pool_deposit"
+	CACAOPoolWithdrawEventType    = "cacao_pool_withdraw"
+	TSSKeygenSuccess              = "tss_keygen_success"
+	TSSKeygenFailure              = "tss_keygen_failure"
+	TSSKeygenMetricEventType      = "tss_keygen"
+	TSSKeysignMetricEventType     = "tss_keysign"
+	WithdrawEventType             = "withdraw"
+	TradeAccountDepositEventType  = "trade_account_deposit"
+	TradeAccountWithdrawEventType = "trade_account_withdraw"
 )
 
 // PoolMods a list of pool modifications
 type PoolMods []PoolMod
 
 // NewPoolMod create a new instance of PoolMod
-func NewPoolMod(asset common.Asset, runeAmt cosmos.Uint, runeAdd bool, assetAmt cosmos.Uint, assetAdd bool) PoolMod {
+func NewPoolMod(asset common.Asset, mayaAmt cosmos.Uint, mayaAdd bool, assetAmt cosmos.Uint, assetAdd bool) PoolMod {
 	return PoolMod{
 		Asset:    asset,
-		CacaoAmt: runeAmt,
-		CacaoAdd: runeAdd,
+		CacaoAmt: mayaAmt,
+		CacaoAdd: mayaAdd,
 		AssetAmt: assetAmt,
 		AssetAdd: assetAdd,
 	}
 }
 
 // NewEventSwap create a new swap event
-func NewEventSwap(pool common.Asset, swapTarget, fee, swapSlip, liquidityFeeInRune cosmos.Uint, inTx common.Tx, emitAsset common.Coin, synthUnits cosmos.Uint) *EventSwap {
+func NewEventSwap(pool common.Asset, swapTarget, fee, swapSlip, liquidityFeeInCacao cosmos.Uint, inTx common.Tx, emitAsset common.Coin, synthUnits cosmos.Uint) *EventSwap {
 	return &EventSwap{
 		Pool:                  pool,
 		SwapTarget:            swapTarget,
 		SwapSlip:              swapSlip,
 		LiquidityFee:          fee,
-		LiquidityFeeInCacao:   liquidityFeeInRune,
+		LiquidityFeeInCacao:   liquidityFeeInCacao,
 		InTx:                  inTx,
 		EmitAsset:             emitAsset,
 		SynthUnits:            synthUnits,
@@ -819,8 +821,8 @@ func (m *EventSwitch) Events() (cosmos.Events, error) {
 // NewEventPendingLiquidity create a new add pending liquidity event
 func NewEventPendingLiquidity(pool common.Asset,
 	ptype PendingLiquidityType,
-	runeAddress common.Address,
-	runeAmount cosmos.Uint,
+	mayaAddress common.Address,
+	mayaAmount cosmos.Uint,
 	assetAddress common.Address,
 	assetAmount cosmos.Uint,
 	cacaoTxID,
@@ -829,8 +831,8 @@ func NewEventPendingLiquidity(pool common.Asset,
 	return &EventPendingLiquidity{
 		Pool:         pool,
 		PendingType:  ptype,
-		CacaoAddress: runeAddress,
-		CacaoAmount:  runeAmount,
+		CacaoAddress: mayaAddress,
+		CacaoAmount:  mayaAmount,
 		AssetAddress: assetAddress,
 		AssetAmount:  assetAmount,
 		RuneTxID:     cacaoTxID,
@@ -1016,6 +1018,72 @@ func (m *EventCACAOPoolDeposit) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("units", m.Units.String()),
 		cosmos.NewAttribute("tx_id", m.TxId.String()),
 	)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventWithdraw create a new withdraw event
+func NewEventTradeAccountDeposit(
+	amt cosmos.Uint,
+	asset common.Asset,
+	assetAddress common.Address,
+	cacaoAddress common.Address,
+	txID common.TxID,
+) *EventTradeAccountDeposit {
+	return &EventTradeAccountDeposit{
+		Amount:       amt,
+		Asset:        asset,
+		AssetAddress: assetAddress,
+		CacaoAddress: cacaoAddress,
+		TxID:         txID,
+	}
+}
+
+// Type return the withdraw event type
+func (m *EventTradeAccountDeposit) Type() string {
+	return TradeAccountDepositEventType
+}
+
+// Events return the cosmos event
+func (m *EventTradeAccountDeposit) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("amount", m.Amount.String()),
+		cosmos.NewAttribute("asset", m.Asset.String()),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("asset_address", m.AssetAddress.String()),
+		cosmos.NewAttribute("tx_id", m.TxID.String()))
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventWithdraw create a new withdraw event
+func NewEventTradeAccountWithdraw(
+	amt cosmos.Uint,
+	asset common.Asset,
+	assetAddress common.Address,
+	mayaAddress common.Address,
+	txID common.TxID,
+) *EventTradeAccountWithdraw {
+	return &EventTradeAccountWithdraw{
+		Amount:       amt,
+		Asset:        asset,
+		AssetAddress: assetAddress,
+		CacaoAddress: mayaAddress,
+		TxID:         txID,
+	}
+}
+
+// Type return the withdraw event type
+func (m *EventTradeAccountWithdraw) Type() string {
+	return TradeAccountWithdrawEventType
+}
+
+// Events return the cosmos event
+func (m *EventTradeAccountWithdraw) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("amount", m.Amount.String()),
+		cosmos.NewAttribute("asset", m.Asset.String()),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("asset_address", m.AssetAddress.String()),
+		cosmos.NewAttribute("tx_id", m.TxID.String()))
 	return cosmos.Events{evt}, nil
 }
 

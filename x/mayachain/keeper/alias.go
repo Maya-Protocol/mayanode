@@ -76,4 +76,6 @@ type (
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 	CACAOProvider            = types.CACAOProvider
 	CACAOPool                = types.CACAOPool
+	TradeAccount             = types.TradeAccount
+	TradeUnit                = types.TradeUnit
 )

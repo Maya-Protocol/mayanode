@@ -154,10 +154,14 @@ func (tos *TxOutStorageVCUR) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, to
 
 	// Deduct affiliate fee from outbound amount
 	amount, err := tos.takeAffiliateFee(cacheCtx, mgr, toi)
-	if err == nil {
-		toi.Coin.Amount = amount
-	} else {
+	if err != nil {
 		ctx.Logger().Error("fail to take affiliate fee", "error", err)
+	} else if !toi.Coin.Asset.IsTradeAsset() {
+		// For Trade Assets do not decrement the affiliate fee here,
+		// as the affiliate fee swap will take it from the user's balance after the outbound.
+		// (Since Trade Asset Withdraw is done in the MsgSwap internal handler,
+		//  not the MsgDeposit external handler.)
+		toi.Coin.Amount = amount
 	}
 
 	success, err := tos.cachedTryAddTxOutItem(cacheCtx, mgr, toi, minOut)
@@ -613,7 +617,8 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 
 					outputs[i].Coin.Amount = common.SafeSub(outputs[i].Coin.Amount, assetFee) // Deduct Asset fee
 					if outputs[i].Coin.Asset.IsSyntheticAsset() {
-						// burn the synth asset which used to pay for fee, that's only required when the synth is sending from asgard
+						// burn the native asset which used to pay for fee, that's only required when sending Synthetic/Derived assets from asgard
+						// (not for instance applicable for Trade Assets which are not (1-to-1) Cosmos-SDK coins transferred from the Pool Module)
 						if outputs[i].ModuleName == "" || outputs[i].ModuleName == AsgardName {
 							if err = tos.keeper.SendFromModuleToModule(ctx,
 								AsgardName,
@@ -858,7 +863,7 @@ func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.
 }
 
 func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {
-	addr, err := cosmos.AccAddressFromBech32(toi.ToAddress.String())
+	addr, err := toi.ToAddress.AccAddress()
 	if err != nil {
 		return err
 	}
@@ -889,6 +894,12 @@ func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 	// send funds to/from modules
 	var sdkErr error
 	switch {
+	case toi.Coin.Asset.IsTradeAsset():
+		// Even if trade accounts are not enabled, outbounds (as for streaming swap refunds) should complete.
+		_, err = mgr.TradeAccountManager().Deposit(ctx, toi.Coin.Asset, toi.Coin.Amount, addr, common.NoAddress, toi.InHash)
+		if err != nil {
+			return ErrInternal(err, "fail to deposit to trade account")
+		}
 	case polAddress.Equals(toi.ToAddress):
 		sdkErr = tos.keeper.SendFromModuleToModule(ctx, toi.ModuleName, ReserveName, common.NewCoins(toi.Coin))
 	case affColAddress.Equals(toi.ToAddress):

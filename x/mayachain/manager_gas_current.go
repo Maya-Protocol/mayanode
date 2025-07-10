@@ -77,7 +77,7 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 
 	// if the asset is synthetic asset , it need to get the layer 1 asset pool and convert it
 	// synthetic asset live on BASEChain , thus it doesn't need to get the layer1 network fee
-	if asset.IsSyntheticAsset() {
+	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
 		return gm.getRuneInAssetValue(ctx, transactionFee, asset)
 	}
 
@@ -141,7 +141,6 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	}
 	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(network.OutboundGasSpentCacao), cosmos.NewUint(network.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
 	finalFee := common.GetUncappedShare(cosmos.NewUint(chainBaseFee), cosmos.NewUint(10_000), feeMultiplierBps)
-
 	fee = cosmos.RoundToDecimal(
 		finalFee,
 		pool.Decimals,
@@ -203,7 +202,7 @@ func (gm *GasMgrVCUR) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplu
 // getRuneInAssetValue convert the transaction fee to asset value , when the given asset is synthetic , it will need to get
 // the layer1 asset first , and then use the pool to convert
 func (gm *GasMgrVCUR) getRuneInAssetValue(ctx cosmos.Context, transactionFee cosmos.Uint, asset common.Asset) cosmos.Uint {
-	if asset.IsSyntheticAsset() {
+	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
 		asset = asset.GetLayer1Asset()
 	}
 	pool, err := gm.keeper.GetPool(ctx, asset)

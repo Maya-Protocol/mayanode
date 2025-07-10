@@ -21,6 +21,7 @@ type DummyMgr struct {
 	orderBook     OrderBook
 	slasher       Slasher
 	yggManager    YggManager
+	tradeMgr      TradeAccountManager
 }
 
 func NewDummyMgrWithKeeper(k keeper.Keeper) *DummyMgr {
@@ -36,6 +37,7 @@ func NewDummyMgrWithKeeper(k keeper.Keeper) *DummyMgr {
 		poolMgr:       NewDummyPoolManager(),
 		slasher:       NewDummySlasher(),
 		yggManager:    NewDummyYggManger(),
+		tradeMgr:      NewDummyTradeAccountManager(),
 		// TODO add dummy swap queue
 		// TODO add dummy order book
 	}
@@ -54,6 +56,7 @@ func NewDummyMgr() *DummyMgr {
 		poolMgr:       NewDummyPoolManager(),
 		slasher:       NewDummySlasher(),
 		yggManager:    NewDummyYggManger(),
+		tradeMgr:      NewDummyTradeAccountManager(),
 		// TODO add dummy swap queue
 		// TODO add dummy order book
 	}
@@ -71,15 +74,16 @@ func (m DummyMgr) GetConfigInt64(ctx cosmos.Context, key constants.ConstantName)
 	}
 	return val
 }
-func (m DummyMgr) Keeper() keeper.Keeper          { return m.K }
-func (m DummyMgr) GasMgr() GasManager             { return m.gasMgr }
-func (m DummyMgr) EventMgr() EventManager         { return m.eventMgr }
-func (m DummyMgr) TxOutStore() TxOutStore         { return m.txOutStore }
-func (m DummyMgr) NetworkMgr() NetworkManager     { return m.networkMgr }
-func (m DummyMgr) ValidatorMgr() ValidatorManager { return m.validatorMgr }
-func (m DummyMgr) ObMgr() ObserverManager         { return m.obMgr }
-func (m DummyMgr) PoolMgr() PoolManager           { return m.poolMgr }
-func (m DummyMgr) SwapQ() SwapQueue               { return m.swapQ }
-func (m DummyMgr) Slasher() Slasher               { return m.slasher }
-func (m DummyMgr) YggManager() YggManager         { return m.yggManager }
-func (m DummyMgr) OrderBookMgr() OrderBook        { return m.orderBook }
+func (m DummyMgr) Keeper() keeper.Keeper                    { return m.K }
+func (m DummyMgr) GasMgr() GasManager                       { return m.gasMgr }
+func (m DummyMgr) EventMgr() EventManager                   { return m.eventMgr }
+func (m DummyMgr) TxOutStore() TxOutStore                   { return m.txOutStore }
+func (m DummyMgr) NetworkMgr() NetworkManager               { return m.networkMgr }
+func (m DummyMgr) ValidatorMgr() ValidatorManager           { return m.validatorMgr }
+func (m DummyMgr) ObMgr() ObserverManager                   { return m.obMgr }
+func (m DummyMgr) PoolMgr() PoolManager                     { return m.poolMgr }
+func (m DummyMgr) SwapQ() SwapQueue                         { return m.swapQ }
+func (m DummyMgr) Slasher() Slasher                         { return m.slasher }
+func (m DummyMgr) YggManager() YggManager                   { return m.yggManager }
+func (m DummyMgr) OrderBookMgr() OrderBook                  { return m.orderBook }
+func (m DummyMgr) TradeAccountManager() TradeAccountManager { return m.tradeMgr }

@@ -40,6 +40,10 @@ var (
 	QuerySavers               = Query{Key: "savers", EndpointTemplate: "/%s/pool/{%s}/savers"}
 	QuerySaver                = Query{Key: "saver", EndpointTemplate: "/%s/pool/{%s}/saver/{%s}"}
 	QueryTx                   = Query{Key: "tx", EndpointTemplate: "/%s/tx/{%s}"}
+	QueryTradeUnit            = Query{Key: "tradeunit", EndpointTemplate: "/%s/trade/unit/{%s}"}
+	QueryTradeUnits           = Query{Key: "tradeunits", EndpointTemplate: "/%s/trade/units"}
+	QueryTradeAccount         = Query{Key: "tradeaccount", EndpointTemplate: "/%s/trade/account/{%s}"}
+	QueryTradeAccounts        = Query{Key: "tradeaccounts", EndpointTemplate: "/%s/trade/accounts/{%s}"}
 	QueryTxVoterOld           = Query{Key: "txvoterold", EndpointTemplate: "/%s/tx/{%s}/signers"}
 	QueryTxVoter              = Query{Key: "txvoter", EndpointTemplate: "/%s/tx/details/{%s}"}
 	QueryTxStages             = Query{Key: "txstages", EndpointTemplate: "/%s/tx/stages/{%s}"}
@@ -103,6 +107,10 @@ var Queries = []Query{
 	QuerySaver,
 	QueryTxStages,
 	QueryTxStatus,
+	QueryTradeUnit,
+	QueryTradeUnits,
+	QueryTradeAccount,
+	QueryTradeAccounts,
 	QueryTxVoter,
 	QueryTxVoterOld,
 	QueryTx,

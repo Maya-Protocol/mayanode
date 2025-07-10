@@ -308,7 +308,7 @@ func fundUserMayaAccount(master, user *Account) bool {
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get user maya address")
 	}
-	seedAmount := sdk.NewInt(1000 * common.One)
+	seedAmount := sdk.NewInt(1000000 * common.One) // zlyzol: added 3 zeros
 	seedAmountFloat := float64(seedAmount.Uint64()) / float64(common.One)
 	tx := &ttypes.MsgSend{
 		FromAddress: masterMayaAddress,

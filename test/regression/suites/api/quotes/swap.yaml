@@ -22,7 +22,7 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   - .expected_amount_out|tonumber == 8250462
-  - .memo == "=:b:{{ addr_btc_fox }}"
+  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}"
   - .inbound_address == null
   - .recommended_min_amount_in == "8000000000"
   - .fees.liquidity == "82644628"
@@ -228,7 +228,7 @@ params:
   tolerance_bps: 1000
   destination: {{ addr_btc_fox }}
 asserts:
-  - .memo == "=:b:{{ addr_btc_fox }}:1903621"
+  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:1903621"
   - .expected_amount_out|tonumber == ${AMT_OUT=2017674}
   - .recommended_min_amount_in == "8000000000"
   - .fees.affiliate == "0"
@@ -265,7 +265,7 @@ params:
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 150
 asserts:
-  - .memo == "=:b:{{ addr_btc_fox }}:1903621:{{ addr_maya_pig }}:150"
+  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}:1903621:{{ addr_maya_pig }}:150"
   - .expected_amount_out|tonumber == (${AMT_OUT} - (${AMT_OUT} + ${OF}) * 0.015 | round)
   - .recommended_min_amount_in == "266666666666"
   - .fees.affiliate == "30475"
@@ -789,7 +789,7 @@ params:
   affiliate_bps: 2
   destination: {{ addr_eth_fox }}
 asserts:
-  - .memo == "=:e:{{ addr_eth_fox }}::xx:2"
+  - .memo == "=:ETH.ETH:{{ addr_eth_fox }}::xx:2"
   - .expected_amount_out|tonumber == 3869662
   - .recommended_min_amount_in == "20000000000000"
   - .fees.affiliate == "0"
@@ -864,7 +864,7 @@ params:
   affiliate_bps: 10,20,30
   destination: {{ addr_eth_fox }}
 asserts:
-  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
+  - .memo == "=:ETH.ETH:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
 ---
 # new affiliate parameter format
 type: check
@@ -877,7 +877,7 @@ params:
   affiliate_bps: 10/20/30
   destination: {{ addr_eth_fox }}
 asserts:
-  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
+  - .memo == "=:ETH.ETH:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
 ---
 # combined affiliate parameter format
 type: check
@@ -890,7 +890,7 @@ params:
   affiliate_bps: 10/20,30
   destination: {{ addr_eth_fox }}
 asserts:
-  - .memo == "=:e:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
+  - .memo == "=:ETH.ETH:{{ addr_eth_fox }}::xx/yy/zz:10/20/30"
 ---
 ########################################################################################
 # Inbound below dust threshold should error
@@ -963,3 +963,18 @@ params:
 asserts:
   - .memo == "=:c:{{ addr_maya_fox }}:87341055019:xx:500"
   - .expected_amount_out|tonumber == 88223287898
+---
+########################################################################################
+# Trade Asset swap quote with affiliate
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: BTC~BTC
+  to_asset: MAYA.CACAO
+  amount: 1000000
+  affiliate: xx
+  affiliate_bps: 10
+  destination: {{ addr_maya_fox }}
+asserts:
+  - .memo == "=:MAYA.CACAO:tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn::xx:10"
