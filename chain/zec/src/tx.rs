@@ -64,7 +64,7 @@ pub struct TxBytes {
 pub type Sighash = Vec<u8>;
 pub type Sighashes = Vec<Sighash>;
 
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 pub struct PartialTx {
     pub height: u32,
     pub txid: Vec<u8>,
@@ -102,6 +102,7 @@ pub fn build_ptx(
 ) -> Result<PartialTx, ZecError> {
     let unauthed_tx = build_unauthorized_tx(vault, &ptx, network)?;
 
+    // Calculate and set the TXID
     let txid_parts = unauthed_tx.digest(TxIdDigester);
     let txid = signature_hash(&unauthed_tx, &SignableInput::Shielded, &txid_parts)
         .as_ref()
@@ -109,12 +110,12 @@ pub fn build_ptx(
     tracing::info!("calculated txid (build_ptx) {}", hex::encode(&txid));
     ptx.txid = txid;
 
-    // Set the transaction version (should be v5 with Overwinter flag for current Zcash)
-    // TODO: Extract actual version from unauthed_tx once we figure out the proper API
-    ptx.version = 0x80000005; // V5 with Overwinter flag
-    tracing::info!("Transaction version set: {:#x}", ptx.version);
+    // The build_unauthorized_tx already determined the version and included it in unauthed_tx
+    let version = unauthed_tx.version();
+    ptx.version = version.header();
+    tracing::info!("Transaction version extracted: {:#x}", ptx.version);
 
-    // calculate sighashes
+    // Calculate sighashes
     let mut sighashes = vec![];
     for (index, inp) in ptx.inputs.iter().enumerate() {
         let value = Zatoshis::from_u64(inp.value)
@@ -179,6 +180,7 @@ pub fn apply_signatures(
         tracing::info!("DER Signature {}: length={}, hex={}", i, sig_der.len(), hex::encode(sig_der));
     }
     
+    // Prepare secp256k1 signatures from DER format
     let secp_signatures = signatures_der
         .iter()
         .map(|s| Signature::from_der(&s))
@@ -189,42 +191,47 @@ pub fn apply_signatures(
     let signed_transparent_bundle_opt: Option<zcash_transparent::bundle::Bundle<zcash_transparent::bundle::Authorized>>;
 
     if let Some(unauth_transparent_bundle) = unauthed_tx.transparent_bundle().cloned() {
-        let sighashes_for_context: Vec<[u8; 32]> = ptx.sighashes.iter().map(|sh_vec| {
-            let mut arr = [0u8; 32];
-            if sh_vec.len() == 32 {
-                arr.copy_from_slice(sh_vec);
-                Ok(arr)
-            } else {
-                Err(ZecError::GenericError(format!(
-                    "Sighash has incorrect length: expected 32, got {}",
-                    sh_vec.len()
-                )))
-            }
-        }).collect::<Result<Vec<_>, _>>()?;
+        // Define the sighash calculation logic as a closure.
+        let txid_parts = unauthed_tx.digest(TxIdDigester);
+        let calculate_sighash = |signable_input: TransparentSignableInputData| -> [u8; 32] {
+            let hash = signature_hash(
+                &unauthed_tx,
+                &SignableInput::Transparent(signable_input),
+                &txid_parts,
+            );
+            let hash_slice: &[u8] = hash.as_ref();
+            hash_slice
+                .try_into()
+                .expect("signature_hash must be 32 bytes")
+        };
 
+        // Prepare the signing context by passing the closure.
         let secp = Secp256k1::verification_only();
         let mut context = unauth_transparent_bundle
-            .prepare_transparent_signatures(&sighashes_for_context, &secp)
+            .prepare_transparent_signatures(calculate_sighash, &secp)
             .map_err(|e: zcash_transparent::builder::Error| ZecError::GenericError(format!("Failed to prepare transparent signatures: {}", e)))?;
 
-        // append_external_signatures will handle cases:
-        // - secp_signatures is empty -> does nothing, Ok.
-        // - context has no inputs, but secp_signatures is not empty -> Error::NoMatchingInputForSignature.
-        // - context has inputs, secp_signatures has items -> attempts to match.
-        context.append_external_signatures(&secp_signatures)
+        // Append external signatures
+        context = context
+            .append_external_signatures(&secp_signatures)
             .map_err(|e: zcash_transparent::builder::Error| ZecError::GenericError(format!("Failed to append external transparent signatures: {}", e)))?;
-        tracing::info!("Appended {} secp256k1 signatures to transparent context.", secp_signatures.len());
+        tracing::info!(
+            "Appended {} secp256k1 signatures to transparent context.",
+            secp_signatures.len()
+        );
         
         // Finalize the signed transparent bundle
         let signed_bundle = context.finalize_signatures()
-            .map_err(|e: zcash_transparent::builder::Error| ZecError::GenericError(format!("Failed to finalize transparent signatures: {}", e)))?;
+            .map_err(|e: zcash_transparent::builder::Error| {
+                ZecError::GenericError(format!("Failed to finalize transparent signatures: {}", e))
+            })?;
         tracing::info!("Transparent signatures finalized.");
         signed_transparent_bundle_opt = Some(signed_bundle);
     } else {
         // No transparent bundle at all
         tracing::info!("No transparent bundle in the transaction.");
         if !secp_signatures.is_empty() {
-            return Err(ZecError::GenericError("Signatures provided but no transparent bundle in transaction".into()));
+            return Err(ZecError::GenericError("Signatures provided but no transparent bundle in transaction".into()))
         }
         signed_transparent_bundle_opt = None;
     }

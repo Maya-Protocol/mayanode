@@ -36,6 +36,11 @@ import (
 	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
+const (
+	regtestVaultPrivKeyHex = "8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9" // value from maya_zcash regtest (func TestApplySignatures) - vault_sk
+	regtestVaultPubKeyHex  = "03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7"
+)
+
 func createP2PKHScript(pubKey []byte) (string, error) {
 	// Hash the public key using SHA-256
 	sha256Hash := sha256.Sum256(pubKey)
@@ -143,9 +148,6 @@ func (s *ZcashSuite) signTestCommon(c *C, expectedVaultPrivKey, expectedVaultPub
 	c.Assert(err, IsNil)
 
 	memo := "MEMO OUT"
-	hash32 := sha256.Sum256([]byte("blabla"))
-	hash := hash32[:]
-	// hash, err = base64.StdEncoding.DecodeString("FldU1TIHQeLU+aEBy/m+9aXdd67XIgE762F+ykn3MaE=") // hash calculated in maya_zcash regtest
 	inAmount := uint64(540000000)
 	amount := uint64(500000)
 	fee := getUsualGas()
@@ -171,10 +173,15 @@ func (s *ZcashSuite) signTestCommon(c *C, expectedVaultPrivKey, expectedVaultPub
 				Memo:    "",
 			},
 		},
-		Fee:       fee,
-		Sighashes: [][]byte{hash},
+		Fee: fee,
+		// Sighashes: [][]byte{hash},
 	}
 
+	// Calculate the REAL sighashes in Rust
+	ptx, err = zec.BuildPtx(nodePubKeyBytes, ptx, s.client.getChainCfg().Net)
+	c.Assert(err, IsNil)
+
+	// Sign the sighashes returned from Rust
 	var txb []byte
 	signatures := make([][]byte, 0)
 	for _, sigHash := range ptx.Sighashes {
@@ -219,65 +226,67 @@ func (s *ZcashSuite) TestApplySignaturesFromMayaZcashRegtest(c *C) {
 	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
 		return // this test is not supported on mainnet as the wallet addresses are tesnet addresses
 	}
-	vault_sk, _ := hex.DecodeString("8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9")
-	vault, _ := hex.DecodeString("03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7")
+	vaultPrivKeyBytes, _ := hex.DecodeString(regtestVaultPrivKeyHex)
+	vaultPubKeyBytes, _ := hex.DecodeString(regtestVaultPubKeyHex)
 	// transpa: tm9j9tS8nTnNQqoJuw8ToinJCapd3WdzGVu
 	// sapling: zregtestsapling18ywlqhk60zglax5drk3kwltkmcatf5eptxyrkrx20hcqma5nsvrgh63843seye923qk5wfvxpnr
 	// orchard: uregtest1w7mhyq5xd5h8zrlqfdnf8kqrd0g8n8q9hg8502e63sr5xuenhyvama2jytdul0k2krj2kq86x86ch8x9eejxh4se8en4jpwdkse7l0gl
 	var ptx zec.PartialTx
 	jsonData := `{
-		"Height": 200,
-		"Inputs": [
-			{
-			"Txid": "3005b0052fcd17a91da4ab975fed5fa1dd518477b37dd95a2dc015ef04538577",
-			"Height": 161,
-			"Vout": 0,
-			"Script": "76a9144fb7f7b9ea3859086b151cde4d3c75152e51547288ac",
-			"Value": 540000000
-			}
-		],
-		"Outputs": [
-			{
-			"Address": "tm9j9tS8nTnNQqoJuw8ToinJCapd3WdzGVu",
-			"Amount": 500000,
-			"Memo": "MEMO OUT"
-			},
-			{
-			"Address": "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6",
-			"Amount": 539485000,
-			"Memo": ""
-			}
-		],
-		"Fee": 15000,
-		"Sighashes": [ "FldU1TIHQeLU+aEBy/m+9aXdd67XIgE762F+ykn3MaE=" ]
-		}`
+			"Height": 200,
+			"Inputs": [
+				{
+				"Txid": "3005b0052fcd17a91da4ab975fed5fa1dd518477b37dd95a2dc015ef04538577",
+				"Height": 161,
+				"Vout": 0,
+				"Script": "76a9144fb7f7b9ea3859086b151cde4d3c75152e51547288ac",
+				"Value": 540000000
+				}
+			],
+			"Outputs": [
+				{
+				"Address": "tm9j9tS8nTnNQqoJuw8ToinJCapd3WdzGVu",
+				"Amount": 500000,
+				"Memo": "MEMO OUT"
+				},
+				{
+				"Address": "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6",
+				"Amount": 539485000,
+				"Memo": ""
+				}
+			],
+			"Fee": 15000,
+			"Sighashes": [ "" ]
+			}`
 	// unmarshal the JSON from maya_zcash regtest
 	err := json.Unmarshal([]byte(jsonData), &ptx)
+	c.Assert(err, IsNil)
+
+	// Calculate the REAL sighashes in Rust
+	ptx, err = zec.BuildPtx(vaultPubKeyBytes, ptx, s.client.getChainCfg().Net)
 	c.Assert(err, IsNil)
 
 	sighashes := ptx.Sighashes
 	signatures := make([][]byte, 0)
 	for _, sighash := range sighashes {
 		var signature []byte
-		pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), vault_sk)
+		pkey, _ := btcec.PrivKeyFromBytes(btcec.S256(), vaultPrivKeyBytes)
 		signature, err = signSighashWithPrivKey(pkey, sighash)
 		c.Assert(err, IsNil)
 		signatures = append(signatures, signature)
 	}
-	txb, err := zec.ApplySignatures(vault, ptx, signatures, s.client.getChainCfg().Net)
+	txb, err := zec.ApplySignatures(vaultPubKeyBytes, ptx, signatures, s.client.getChainCfg().Net)
 	c.Assert(err, IsNil)
 	c.Assert(txb, NotNil)
 }
 
 func (s *ZcashSuite) TestSignFromMayaZcash(c *C) {
-	regtestVaultPrivKey := "8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9" // value from maya_zcash regtest (func TestApplySignatures) - vault_sk
 	// this pubkey is for check only:
-	regtestVaultPubKey := "03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7" // value from maya_zcash regtest (func TestApplySignatures)
 	regtestScript := "76a9144fb7f7b9ea3859086b151cde4d3c75152e51547288ac"
-	privKeyBytes, err := hex.DecodeString(regtestVaultPrivKey)
+	privKeyBytes, err := hex.DecodeString(regtestVaultPrivKeyHex)
 	c.Assert(err, IsNil)
 	s.updateClientKeys(c, privKeyBytes)
-	txb, err := s.signTestCommon(c, regtestVaultPrivKey, regtestVaultPubKey, regtestScript)
+	txb, err := s.signTestCommon(c, regtestVaultPrivKeyHex, regtestVaultPubKeyHex, regtestScript)
 	c.Assert(err, IsNil)
 	c.Assert(txb, NotNil)
 }
@@ -540,23 +549,20 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 }
 
 func (s *ZcashSuite) TestWifConversions(c *C) {
-	// from maya_zcash regtest
-	vaultSkHex := "8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9"
-	vaultPubHex := "03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7"
-	vaultSk, err := hex.DecodeString(vaultSkHex)
+	vaultSk, err := hex.DecodeString(regtestVaultPrivKeyHex)
 	c.Assert(err, IsNil)
-	_, err = hex.DecodeString(vaultPubHex)
+	_, err = hex.DecodeString(regtestVaultPubKeyHex)
 	c.Assert(err, IsNil)
 	privKeyWIF := encodePrivateKeyToWIF(vaultSk, false, true)
 	wif, err := btcutil.DecodeWIF(privKeyWIF)
 	c.Assert(err, IsNil)
 	privKeyBytes := wif.PrivKey.Serialize()
 	privKeyHex := hex.EncodeToString(privKeyBytes)
-	c.Assert(privKeyHex, Equals, vaultSkHex)
+	c.Assert(privKeyHex, Equals, regtestVaultPrivKeyHex)
 	pubKey := btcec.PublicKey(wif.PrivKey.PublicKey)
 	pubKeyBytes := pubKey.SerializeCompressed()
 	pubKeyHex := hex.EncodeToString(pubKeyBytes)
-	c.Assert(pubKeyHex, Equals, vaultPubHex)
+	c.Assert(pubKeyHex, Equals, regtestVaultPubKeyHex)
 }
 
 func (s *ZcashSuite) TestBuildPtx(c *C) {
