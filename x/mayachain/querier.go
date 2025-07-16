@@ -1015,7 +1015,12 @@ func queryNodes(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	lastChurnHeight := vaults[0].BlockHeight
 	result := make([]openapi.Node, len(nodeAccounts))
 	for i, na := range nodeAccounts {
-		if na.RequestedToLeave && na.Bond.LTE(cosmos.NewUint(common.One)) {
+		var naBond cosmos.Uint
+		naBond, err = mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get node bond: %w", err)
+		}
+		if na.RequestedToLeave && naBond.LTE(cosmos.NewUint(common.One)) {
 			// ignore the node , it left and also has very little bond
 			// Set the default display for fields which would otherwise be "".
 			result[i] = openapi.Node{
