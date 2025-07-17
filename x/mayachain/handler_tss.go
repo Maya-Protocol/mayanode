@@ -133,6 +133,8 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	ctx.Logger().Info("handleMsgTssPool request", "ID:", msg.ID)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")):
+		return h.handleV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.122.0")):
 		return h.handleV122(ctx, msg)
 	case version.GTE(semver.MustParse("1.93.0")):
@@ -142,7 +144,7 @@ func (h TssHandler) handle(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, 
 	}
 }
 
-func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
+func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
 	blames := make([]string, 0)
 	if !msg.Blame.IsEmpty() {
@@ -301,6 +303,20 @@ func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 			}
 
 		} else {
+			// since the keygen failed, its now safe to reset all nodes in
+			// ready status back to standby status
+			var ready NodeAccounts
+			ready, err = h.mgr.Keeper().ListValidatorsByStatus(ctx, NodeReady)
+			if err != nil {
+				ctx.Logger().Error("fail to get list of ready node accounts", "error", err)
+			}
+			for _, na := range ready {
+				na.UpdateStatus(NodeStandby, ctx.BlockHeight())
+				if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+					ctx.Logger().Error("fail to set node account", "error", err)
+				}
+			}
+
 			// if a node fail to join the keygen, thus hold off the network
 			// from churning then it will be slashed accordingly
 			slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeygenSlashPoints)

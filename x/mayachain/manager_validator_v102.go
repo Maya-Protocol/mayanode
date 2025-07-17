@@ -36,7 +36,9 @@ func newValidatorMgrV102(k keeper.Keeper, networkMgr NetworkManager, txOutStore 
 }
 
 // BeginBlock when block begin
-func (vm *validatorMgrV102) BeginBlock(ctx cosmos.Context, constAccessor constants.ConstantValues, existingValidators []string) error {
+func (vm *validatorMgrV102) BeginBlock(ctx cosmos.Context, mgr Manager, existingValidators []string) error {
+	constAccessor := mgr.GetConstants()
+
 	vm.existingValidators = existingValidators
 	height := ctx.BlockHeight()
 	if height == genesisBlockHeight {
@@ -1491,7 +1493,7 @@ func (vm *validatorMgrV102) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 		return active[i].LeaveScore < active[j].LeaveScore
 	})
 
-	toRemove := findCountToRemove(ctx.BlockHeight(), active)
+	toRemove := findCountToRemove(active)
 	if toRemove > 0 {
 		rotation = true
 		active = active[toRemove:]

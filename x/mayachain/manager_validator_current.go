@@ -36,7 +36,9 @@ func newValidatorMgrVCUR(k keeper.Keeper, networkMgr NetworkManager, txOutStore 
 }
 
 // BeginBlock when block begin
-func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, constAccessor constants.ConstantValues, existingValidators []string) error {
+func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, mgr Manager, existingValidators []string) error {
+	constAccessor := mgr.GetConstants()
+
 	vm.existingValidators = existingValidators
 	height := ctx.BlockHeight()
 	if height == genesisBlockHeight {
@@ -48,15 +50,19 @@ func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, constAccessor constan
 		// ragnarok is in progress, no point to check node rotation
 		return nil
 	}
-	minimumNodesForBFT := constAccessor.GetInt64Value(constants.MinimumNodesForBFT)
-	totalActiveNodes, err := vm.k.TotalActiveValidators(ctx)
-	if err != nil {
-		return err
+	lastChurnHeight := vm.getLastChurnHeight(ctx)
+
+	churnInterval := vm.k.GetConfigInt64(ctx, constants.ChurnInterval)
+	churnRetryInterval := vm.k.GetConfigInt64(ctx, constants.ChurnRetryInterval)
+	onChurnTick := (ctx.BlockHeight()-lastChurnHeight-churnInterval)%churnRetryInterval == 0
+	if !onChurnTick {
+		return nil
 	}
 
-	churnInterval, err := vm.k.GetMimir(ctx, constants.ChurnInterval.String())
-	if churnInterval < 0 || err != nil {
-		churnInterval = constAccessor.GetInt64Value(constants.ChurnInterval)
+	halt, err := vm.k.GetMimir(ctx, "HaltChurning")
+	if halt > 0 && halt <= ctx.BlockHeight() && err == nil {
+		ctx.Logger().Info("churn event skipped due to mimir has halted churning")
+		return nil
 	}
 
 	vaults, err := vm.k.GetAsgardVaultsByStatus(ctx, ActiveVault)
@@ -65,95 +71,113 @@ func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, constAccessor constan
 		return err
 	}
 
-	lastChurnHeight := vm.getLastChurnHeight(ctx)
-
-	// get constants
-	desiredValidatorSet, err := vm.k.GetMimir(ctx, constants.DesiredValidatorSet.String())
-	if desiredValidatorSet < 0 || err != nil {
-		desiredValidatorSet = constAccessor.GetInt64Value(constants.DesiredValidatorSet)
-	}
-	churnRetryInterval := constAccessor.GetInt64Value(constants.ChurnRetryInterval)
-	asgardSize, err := vm.k.GetMimir(ctx, constants.AsgardSize.String())
-	if asgardSize < 0 || err != nil {
-		asgardSize = constAccessor.GetInt64Value(constants.AsgardSize)
-	}
-
 	// calculate if we need to retry a churn because we are overdue for a
 	// successful one
 	nas, err := vm.k.ListActiveValidators(ctx)
 	if err != nil {
 		return err
 	}
+
+	asgardSize := vm.k.GetConfigInt64(ctx, constants.AsgardSize)
 	expectedActiveVaults := int64(len(nas)) / asgardSize
 	if int64(len(nas))%asgardSize > 0 {
 		expectedActiveVaults++
 	}
 	incompleteChurnCheck := int64(len(vaults)) != expectedActiveVaults
 	oldVaultCheck := ctx.BlockHeight()-lastChurnHeight > churnInterval
-	onChurnTick := (ctx.BlockHeight()-lastChurnHeight-churnInterval)%churnRetryInterval == 0
 	retryChurn := (oldVaultCheck || incompleteChurnCheck) && onChurnTick
 
-	if lastChurnHeight+churnInterval == ctx.BlockHeight() || retryChurn {
-		if retryChurn {
-			ctx.Logger().Info("Checking for node account rotation... (retry)")
-		} else {
-			ctx.Logger().Info("Checking for node account rotation...")
-		}
+	// skip churn if any active chain is halted
+	shouldChurn := lastChurnHeight+churnInterval == ctx.BlockHeight() || retryChurn
+	if !shouldChurn {
+		return nil
+	}
 
-		// don't churn if we have retiring asgard vaults that still have funds
-		retiringVaults, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
-		if err != nil {
-			return err
-		}
-		for _, vault := range retiringVaults {
-			if vault.HasFunds() {
-				ctx.Logger().Info("Skipping rotation due to retiring vaults still have funds.")
-				return nil
-			}
-		}
+	// collect all chains for active vaults
+	activeChains := make(common.Chains, 0)
+	for _, v := range vaults {
+		activeChains = append(activeChains, v.GetChains()...)
+	}
+	activeChains = activeChains.Distinct()
 
-		// Mark bad, old, low, and old version validators
-		if minimumNodesForBFT+2 < int64(totalActiveNodes) {
-			var redline int64
-			redline, err = vm.k.GetMimir(ctx, constants.BadValidatorRedline.String())
-			if err != nil || redline < 0 {
-				redline = constAccessor.GetInt64Value(constants.BadValidatorRedline)
-			}
-			var minSlashPointsForBadValidator int64
-			minSlashPointsForBadValidator, err = vm.k.GetMimir(ctx, constants.MinSlashPointsForBadValidator.String())
-			if err != nil || minSlashPointsForBadValidator < 0 {
-				minSlashPointsForBadValidator = constAccessor.GetInt64Value(constants.MinSlashPointsForBadValidator)
-			}
-			if err = vm.markBadActor(ctx, minSlashPointsForBadValidator, redline); err != nil {
-				return err
-			}
-			if !retryChurn { // Only mark old/low actors on initial churn
-				if err = vm.markOldActor(ctx); err != nil {
-					return err
-				}
-				if err = vm.markLowBondActor(ctx); err != nil {
-					return err
-				}
-			}
-			// when the active nodes didn't upgrade , boot them out one at a time
-			if err = vm.markLowVersionValidators(ctx, constAccessor); err != nil {
-				return err
-			}
-		}
-
-		next, ok, err := vm.nextVaultNodeAccounts(ctx, int(desiredValidatorSet), constAccessor)
-		if err != nil {
-			return err
-		}
-		if ok {
-			for _, nodeAccSet := range vm.splitNext(ctx, next, asgardSize) {
-				if err := vm.networkMgr.TriggerKeygen(ctx, nodeAccSet); err != nil {
-					return err
-				}
-			}
+	for _, chain := range activeChains {
+		if isChainHalted(ctx, mgr, chain) {
+			ctx.Logger().Info("Skipping node account rotation for halted chain", "chain", chain)
+			return nil
 		}
 	}
 
+	// don't churn if we have retiring asgard vaults that still have funds
+	retiringVaults, err := vm.k.GetAsgardVaultsByStatus(ctx, RetiringVault)
+	if err != nil {
+		return err
+	}
+	if len(retiringVaults) > 0 {
+		ctx.Logger().Info("Skipping rotation due to retiring vaults still have funds.")
+		return nil
+	}
+
+	if retryChurn {
+		ctx.Logger().Info("Checking for node account rotation... (retry)")
+	} else {
+		ctx.Logger().Info("Checking for node account rotation...")
+	}
+	return vm.churn(ctx)
+}
+
+func (vm *ValidatorMgrVCUR) churn(ctx cosmos.Context) error {
+	constAccessor := vm.k.GetConstants()
+
+	desiredValidatorSet := vm.k.GetConfigInt64(ctx, constants.DesiredValidatorSet)
+	asgardSize := vm.k.GetConfigInt64(ctx, constants.AsgardSize)
+	redline := vm.k.GetConfigInt64(ctx, constants.BadValidatorRedline)
+	minSlashPointsForBadValidator := vm.k.GetConfigInt64(ctx, constants.MinSlashPointsForBadValidator)
+
+	// update list of ready actors
+	if err := vm.markReadyActors(ctx, constAccessor); err != nil {
+		return err
+	}
+
+	// clear leave scores
+	if err := vm.clearLeaveScores(ctx); err != nil {
+		return err
+	}
+
+	// Mark bad, old, low bond, and old version validators
+	// mark someone to get churned out for bad behavior
+	err := vm.markBadActor(ctx, minSlashPointsForBadValidator, redline)
+	if err != nil {
+		return err
+	}
+
+	// mark someone to get churned out for low bond
+	if err = vm.markLowBondActor(ctx); err != nil {
+		return err
+	}
+
+	// mark someone to get churned out for low version
+	if err = vm.markLowVersionValidators(ctx, constAccessor); err != nil {
+		return err
+	}
+
+	// mark someone to get churned out for age
+	if err = vm.markOldActor(ctx); err != nil {
+		return err
+	}
+
+	var next NodeAccounts
+	var ok bool
+	next, ok, err = vm.nextVaultNodeAccounts(ctx, int(desiredValidatorSet), constAccessor)
+	if err != nil {
+		return err
+	}
+	if ok {
+		for _, nodeAccSet := range vm.splitNext(ctx, next, asgardSize) {
+			if err = vm.networkMgr.TriggerKeygen(ctx, nodeAccSet); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -1443,6 +1467,28 @@ func (vm *ValidatorMgrVCUR) findLowVersionValidators(ctx cosmos.Context, maxNode
 	return nodeAccs, nil
 }
 
+// clearLeaveScores - clears all leaves scores of active validators except for
+// ones that requested to leave
+func (vm *ValidatorMgrVCUR) clearLeaveScores(ctx cosmos.Context) error {
+	active, err := vm.k.ListActiveValidators(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, na := range active {
+		if na.RequestedToLeave || na.ForcedToLeave {
+			continue
+		}
+		na.LeaveScore = 0
+
+		if err := vm.k.SetNodeAccount(ctx, na); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // find any actor that are ready to become "ready" status
 func (vm *ValidatorMgrVCUR) markReadyActors(ctx cosmos.Context, constAccessor constants.ConstantValues) error {
 	standby, err := vm.k.ListValidatorsByStatus(ctx, NodeStandby)
@@ -1514,10 +1560,7 @@ func (vm *ValidatorMgrVCUR) NodeAccountPreflightCheck(ctx cosmos.Context, na Nod
 	}
 
 	// ensure we have enough rune
-	minBond, err := vm.k.GetMimir(ctx, constants.MinimumBondInCacao.String())
-	if minBond < 0 || err != nil {
-		minBond = constAccessor.GetInt64Value(constants.MinimumBondInCacao)
-	}
+	minBond := vm.k.GetConfigInt64(ctx, constants.MinimumBondInCacao)
 	if naBond.LT(cosmos.NewUint(uint64(minBond))) {
 		return NodeStandby, fmt.Errorf("node account does not have minimum bond requirement: %d/%d", naBond.Uint64(), minBond)
 	}
@@ -1619,7 +1662,7 @@ func (vm *ValidatorMgrVCUR) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 		return active[i].LeaveScore < active[j].LeaveScore
 	})
 
-	toRemove := findCountToRemove(ctx.BlockHeight(), active)
+	toRemove := findCountToRemove(active)
 	if toRemove > 0 {
 		rotation = true
 		active = active[toRemove:]
@@ -1628,12 +1671,14 @@ func (vm *ValidatorMgrVCUR) nextVaultNodeAccounts(ctx cosmos.Context, targetCoun
 	if err != nil || newNode <= 0 {
 		newNode = 1
 	}
+
 	// add ready nodes to become active
 	limit := toRemove + int(newNode) // Max limit of ready nodes to churn in
 	minimumNodesForBFT := constAccessor.GetInt64Value(constants.MinimumNodesForBFT)
 	if len(active)+limit < int(minimumNodesForBFT) {
 		limit = int(minimumNodesForBFT) - len(active)
 	}
+
 	for i := 1; targetCount > len(active); i++ {
 		if len(ready) >= i {
 			rotation = true

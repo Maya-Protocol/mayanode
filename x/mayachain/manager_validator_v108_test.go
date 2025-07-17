@@ -44,7 +44,7 @@ func (vts *ValidatorMgrV108TestSuite) TestSetupValidatorNodes(c *C) {
 	// it should take both of the node as active
 	networkMgr1 := newValidatorMgrV108(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 
-	c.Assert(networkMgr1.BeginBlock(ctx, constAccessor, nil), IsNil)
+	c.Assert(networkMgr1.BeginBlock(ctx, mgr, nil), IsNil)
 	activeNodes, err := k.ListActiveValidators(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(len(activeNodes) == 2, Equals, true)
@@ -56,7 +56,7 @@ func (vts *ValidatorMgrV108TestSuite) TestSetupValidatorNodes(c *C) {
 
 	// three active nodes and 1 ready nodes, it should take them all
 	networkMgr2 := newValidatorMgrV108(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
-	c.Assert(networkMgr2.BeginBlock(ctx, constAccessor, nil), IsNil)
+	c.Assert(networkMgr2.BeginBlock(ctx, mgr, nil), IsNil)
 
 	activeNodes1, err := k.ListActiveValidators(ctx)
 	c.Assert(err, IsNil)
@@ -95,7 +95,7 @@ func (vts *ValidatorMgrV108TestSuite) TestRagnarokForChaosnet(c *C) {
 
 	// trigger ragnarok
 	ctx = ctx.WithBlockHeight(1024)
-	c.Assert(networkMgr.BeginBlock(ctx, mgr.GetConstants(), nil), IsNil)
+	c.Assert(networkMgr.BeginBlock(ctx, mgr, nil), IsNil)
 	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	for _, item := range nodeAccounts {
 		vault.Membership = append(vault.Membership, item.PubKeySet.Secp256k1.String())
@@ -448,7 +448,7 @@ func (vts *ValidatorMgrV108TestSuite) TestSplitNext(c *C) {
 
 func (vts *ValidatorMgrV108TestSuite) TestFindCounToRemove(c *C) {
 	// remove one
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{},
 		NodeAccount{},
@@ -457,7 +457,7 @@ func (vts *ValidatorMgrV108TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// don't remove one
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{},
@@ -465,7 +465,7 @@ func (vts *ValidatorMgrV108TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 0)
 
 	// remove one because of request to leave
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12, RequestedToLeave: true},
 		NodeAccount{},
 		NodeAccount{},
@@ -473,7 +473,7 @@ func (vts *ValidatorMgrV108TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// remove one because of banned
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12, ForcedToLeave: true},
 		NodeAccount{},
 		NodeAccount{},
@@ -481,7 +481,7 @@ func (vts *ValidatorMgrV108TestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// don't remove more than 1/3rd of node accounts
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},

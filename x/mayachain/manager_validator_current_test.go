@@ -16,6 +16,52 @@ func (vts *validatorMgrVCURTestSuite) SetUpSuite(_ *C) {
 	SetupConfigForTest()
 }
 
+func (vts *validatorMgrVCURTestSuite) TestChurnWithChainHalt(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	ctx = ctx.WithBlockHeight(60) // churn height
+	mgr := NewDummyMgr()
+	mgr.K = k
+	networkMgr := newValidatorMgrVCUR(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	c.Assert(networkMgr, NotNil)
+
+	// 1 standby node
+	standbyNode := GetRandomValidatorNode(NodeStandby)
+	c.Assert(k.SetNodeAccount(ctx, standbyNode), IsNil)
+
+	bp := NewBondProviders(standbyNode.NodeAddress)
+	acc, err := standbyNode.BondAddress.AccAddress()
+	c.Assert(err, IsNil)
+	bp.Providers = append(bp.Providers, NewBondProvider(acc))
+	bp.Providers[0].Bonded = true
+	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
+
+	SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.BTCAsset, standbyNode.BondAddress, standbyNode, cosmos.NewUint(200000000))
+
+	// 1 vault with btc
+	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BTCChain}.Strings(), []ChainContract{})
+	vault.Membership = append(vault.Membership, standbyNode.PubKeySet.Secp256k1.String())
+	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+
+	// set mimir to halt btc chain
+	mgr.Keeper().SetMimir(ctx, "HaltBTCChain", 1)
+	mgr.Keeper().SetMimir(ctx, "HaltBNBChain", 1) // ignored since not in active vault
+
+	// should not start churn with chain halted
+	c.Assert(networkMgr.BeginBlock(ctx, mgr, nil), IsNil)
+	ready, err := k.ListValidatorsByStatus(ctx, NodeReady)
+	c.Assert(err, IsNil)
+	c.Assert(len(ready), Equals, 0) // standby node should not be ready if churn did not start
+
+	// set mimir to halt btc chain
+	mgr.Keeper().SetMimir(ctx, "HaltBTCChain", -1)
+
+	// should start churn with chain unhalted
+	c.Assert(networkMgr.BeginBlock(ctx, mgr, nil), IsNil)
+	ready, err = k.ListValidatorsByStatus(ctx, NodeReady)
+	c.Assert(err, IsNil)
+	c.Assert(len(ready), Equals, 1) // standby node should be ready if churn started
+}
+
 func (vts *validatorMgrVCURTestSuite) TestSetupValidatorNodes(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1)
@@ -44,7 +90,7 @@ func (vts *validatorMgrVCURTestSuite) TestSetupValidatorNodes(c *C) {
 	// it should take both of the node as active
 	networkMgr1 := newValidatorMgrVCUR(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
 
-	c.Assert(networkMgr1.BeginBlock(ctx, constAccessor, nil), IsNil)
+	c.Assert(networkMgr1.BeginBlock(ctx, mgr, nil), IsNil)
 	activeNodes, err := k.ListActiveValidators(ctx)
 	c.Assert(err, IsNil)
 	c.Assert(len(activeNodes) == 2, Equals, true)
@@ -56,7 +102,7 @@ func (vts *validatorMgrVCURTestSuite) TestSetupValidatorNodes(c *C) {
 
 	// three active nodes and 1 ready nodes, it should take them all
 	networkMgr2 := newValidatorMgrVCUR(k, mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
-	c.Assert(networkMgr2.BeginBlock(ctx, constAccessor, nil), IsNil)
+	c.Assert(networkMgr2.BeginBlock(ctx, mgr, nil), IsNil)
 
 	activeNodes1, err := k.ListActiveValidators(ctx)
 	c.Assert(err, IsNil)
@@ -95,7 +141,7 @@ func (vts *validatorMgrVCURTestSuite) TestRagnarokForChaosnet(c *C) {
 
 	// trigger ragnarok
 	ctx = ctx.WithBlockHeight(1024)
-	c.Assert(networkMgr.BeginBlock(ctx, mgr.GetConstants(), nil), IsNil)
+	c.Assert(networkMgr.BeginBlock(ctx, mgr, nil), IsNil)
 	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain}.Strings(), []ChainContract{})
 	for _, item := range nodeAccounts {
 		vault.Membership = append(vault.Membership, item.PubKeySet.Secp256k1.String())
@@ -448,7 +494,7 @@ func (vts *validatorMgrVCURTestSuite) TestSplitNext(c *C) {
 
 func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	// remove one
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{},
 		NodeAccount{},
@@ -457,7 +503,7 @@ func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// don't remove one
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{},
@@ -465,7 +511,7 @@ func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 0)
 
 	// remove one because of request to leave
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12, RequestedToLeave: true},
 		NodeAccount{},
 		NodeAccount{},
@@ -473,7 +519,7 @@ func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// remove one because of banned
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12, ForcedToLeave: true},
 		NodeAccount{},
 		NodeAccount{},
@@ -481,7 +527,7 @@ func (vts *validatorMgrVCURTestSuite) TestFindCounToRemove(c *C) {
 	}), Equals, 1)
 
 	// don't remove more than 1/3rd of node accounts
-	c.Check(findCountToRemove(0, NodeAccounts{
+	c.Check(findCountToRemove(NodeAccounts{
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},
 		NodeAccount{LeaveScore: 12},
@@ -704,4 +750,33 @@ func (vts *validatorMgrVCURTestSuite) TestActiveNodeRequestToLeaveShouldBeStandb
 	naAfter, err := mgr.Keeper().GetNodeAccount(ctx, na.NodeAddress)
 	c.Assert(err, IsNil)
 	c.Assert(naAfter.RequestedToLeave, Equals, false)
+}
+
+func (vts *validatorMgrVCURTestSuite) TestFindNextVaultNodeAccountsBFT(c *C) {
+	// ensure that we don't lose BFT when more nodes will churn out that nodes
+	// that can churn in
+	ctx, mgr := setupManagerForTest(c)
+	validatorMgr := newValidatorMgrVCUR(mgr.Keeper(), mgr.NetworkMgr(), mgr.TxOutStore(), mgr.EventMgr())
+	constAccessor := mgr.GetConstants()
+
+	c.Assert(validatorMgr, NotNil)
+	// create active nodes
+	for i := 0; i < 4; i++ {
+		na := GetRandomValidatorNode(NodeActive)
+		if i < 3 {
+			na.LeaveScore = 1024
+		}
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+	}
+	// create standby nodes
+	for i := 0; i < 2; i++ {
+		na := GetRandomValidatorNode(NodeReady)
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+	}
+	err := validatorMgr.markReadyActors(ctx, constAccessor)
+	c.Assert(err, IsNil)
+	nasAfter, rotate, err := validatorMgr.nextVaultNodeAccounts(ctx, 4, constAccessor)
+	c.Assert(err, IsNil)
+	c.Assert(rotate, Equals, false)
+	c.Assert(nasAfter, HasLen, 4, Commentf("%d", len(nasAfter)))
 }
