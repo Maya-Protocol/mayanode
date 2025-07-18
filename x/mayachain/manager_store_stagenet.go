@@ -253,3 +253,4 @@ func migrateStoreV121(ctx cosmos.Context, mgr *Mgrs) {
 
 // migrateStoreV122 is an empty migration for stagenet
 func migrateStoreV122(ctx cosmos.Context, mgr *Mgrs) {}
+func migrateStoreV123(ctx cosmos.Context, mgr *Mgrs) {}

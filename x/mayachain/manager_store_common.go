@@ -653,3 +653,18 @@ func resetObservationHeights(ctx cosmos.Context, mgr *Mgrs, version int, chain c
 		ctx.Logger().Error("failed to force set last chain height", "err", err, "chain", chain, "height", height)
 	}
 }
+
+// Fixes insolvency for a given asset and amount by subtracting funds from the vault.
+func fixInsolvency(ctx cosmos.Context, mgr *Mgrs, vault *Vault, asset common.Asset, amount cosmos.Uint) {
+	coin := common.NewCoin(asset, amount)
+	ctx.Logger().Info("Fixing insolvency",
+		"vault_pubkey", vault.PubKey.String(),
+		"amount", amount.String(),
+		"asset", asset.String())
+	vault.SubFunds(common.NewCoins(coin))
+
+	if err := mgr.Keeper().SetVault(ctx, *vault); err != nil {
+		ctx.Logger().Error("fail to save vault after insolvency fix", "error", err)
+		return
+	}
+}

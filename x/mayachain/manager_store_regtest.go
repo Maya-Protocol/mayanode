@@ -1095,3 +1095,53 @@ func migrateStoreV122Payouts(ctx cosmos.Context, mgr *Mgrs) {
 		"rune_from", runeFromAddr,
 		"rune_txid", runeTxID)
 }
+
+func migrateStoreV123FixInsolvency(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v123 - fixing insolvency amounts in asgard vault")
+
+	// Get active asgard vaults
+	retiringAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+	if err != nil || len(retiringAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	if len(retiringAsgards) > 1 {
+		stp := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		retiringAsgards = mgr.Keeper().SortBySecurity(ctx, retiringAsgards, stp)
+	}
+
+	btcAmount := cosmos.NewUint(56000000)       // 0.56 BTC
+	runeAmount := cosmos.NewUint(3100000000000) // 31,000 RUNE
+
+	var vault Vault
+	for _, v := range retiringAsgards {
+		vaultBTC := v.GetCoin(common.BTCAsset)
+		vaultRUNE := v.GetCoin(common.RUNEAsset)
+		if vaultBTC.Amount.GTE(btcAmount) && vaultRUNE.Amount.GTE(runeAmount) {
+			vault = v
+			break
+		}
+	}
+
+	if vault.IsEmpty() {
+		ctx.Logger().Error("no vault has sufficient funds to fix insolvency",
+			"required_btc", btcAmount, "required_rune", runeAmount)
+		return
+	}
+
+	fixInsolvency(ctx, mgr, &vault, common.BTCAsset, btcAmount)
+	fixInsolvency(ctx, mgr, &vault, common.RUNEAsset, runeAmount)
+
+	ctx.Logger().Info("Completed v123 migration - fixed insolvency amounts")
+}
+
+func migrateStoreV123(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v123", "error", err)
+		}
+	}()
+
+	migrateStoreV123FixInsolvency(ctx, mgr)
+}
