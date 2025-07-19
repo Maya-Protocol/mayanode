@@ -163,7 +163,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"add_liquidity\",\"attributes\":[{\"key\":\"pool\",\"value\":\"BTC.BTC\"},{\"key\":\"liquidity_provider_units\",\"value\":\"2500000000000\"},{\"key\":\"cacao_address\"},{\"key\":\"cacao_amount\",\"value\":\"0\"},{\"key\":\"asset_amount\",\"value\":\"100000000\"},{\"key\":\"asset_address\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"BTC_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "247304",
+          "gas_used": "249304",
           "events": [
             {
               "fee": "",
@@ -226,7 +226,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "24991AE7C3349082D7050BF5E13ADD76FFF74D7C21BABCA33A3F71AFA09E1386",
-      "last_results_hash": "BE6571EBFE58A83DDB1A0E6E9A402BE6F58F8F7C5C7B1C2093B0CFCE1FA82D18",
+      "last_results_hash": "7AC957E433B87E40BAD64079CB63A486C33B3E74806F15E0755E7296D18877AD",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -319,7 +319,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"add_liquidity\",\"attributes\":[{\"key\":\"pool\",\"value\":\"ETH.ETH\"},{\"key\":\"liquidity_provider_units\",\"value\":\"2500000000000\"},{\"key\":\"cacao_address\"},{\"key\":\"cacao_amount\",\"value\":\"0\"},{\"key\":\"asset_amount\",\"value\":\"1000000000\"},{\"key\":\"asset_address\",\"value\":\"0xe3c64974c78f5693bd2bc68b3221d58df5c6e877\"},{\"key\":\"ETH_txid\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "240999",
+          "gas_used": "242999",
           "events": [
             {
               "fee": "",
@@ -382,7 +382,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "067F040D601BCF2FDD93C6F184F7F0A2E4F5C6E3300FF1F4F4EA7FEC402D2ADA",
-      "last_results_hash": "34625B42F32927C5BC2D2B00A513247604351B67B49EB1BAB9D4F53FBCCFAE4E",
+      "last_results_hash": "29E495355EF68ADB6FF71351BBCB5B80A09618C9AB240B5B94AECA96085A5BDE",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -675,7 +675,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "282147",
+          "gas_used": "288147",
           "events": [
             {
               "fee": "",
@@ -728,7 +728,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "954538BCE298B1CCF25AB3547BC04AC6F4DC52BC3FD9274D47C7251DF2CE5702",
-      "last_results_hash": "E8888354EF6F472FE252F6459D98D37CE32BE18AC01F3057F9FDBA9DCF136806",
+      "last_results_hash": "1DAAC9FFAA7434D87BEAFBB1422E95BBB76F50AB6ADC4A4D6F915C99A8D05D96",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -1021,7 +1021,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "281775",
+          "gas_used": "287775",
           "events": [
             {
               "fee": "",
@@ -1074,7 +1074,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "D4EF625A0A6A3A8EB89BDD41A506B491DA967CBD613151A3961B921DFB793DC8",
-      "last_results_hash": "31488D4C7BE10BED231F7A07F4EE301683B67197AD80361D0A7E01441025DBE2",
+      "last_results_hash": "E1C6846DB39D2729C63D822C9B9CED4139CE401ED6646FA6417A3D3B4A9D7F92",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

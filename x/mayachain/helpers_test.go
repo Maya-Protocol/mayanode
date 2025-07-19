@@ -939,6 +939,15 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
 	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "SolvencyHaltBTCChain"), IsNil)
+
+	// Test per-pool halt trading
+	mgr.Keeper().SetMimir(ctx, "HaltTrading-BTC-BTC", 1)
+	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, true)
+	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, true)
+	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
+	c.Assert(mgr.Keeper().DeleteMimir(ctx, "HaltTrading-BTC-BTC"), IsNil)
 }
 
 func (s *HelperSuite) TestUpdateTxOutGas(c *C) {

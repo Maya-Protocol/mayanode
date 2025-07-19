@@ -886,10 +886,14 @@ func getWithdrawLimitV102(ctx cosmos.Context, mgr Manager, cv constants.Constant
 // isTradingHalt has been used in two handlers , thus put it here
 func isTradingHalt(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	version := mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.65.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.123.0")):
+		return isTradingHaltV123(ctx, msg, mgr)
+	case version.GTE(semver.MustParse("0.65.0")):
 		return isTradingHaltV65(ctx, msg, mgr)
+	default:
+		return false
 	}
-	return false
 }
 
 func getWhitelistedArbs(ctx cosmos.Context, mgr Manager) []string {
@@ -901,7 +905,7 @@ func getWhitelistedArbs(ctx cosmos.Context, mgr Manager) []string {
 	return WhitelistedArbs
 }
 
-func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+func isTradingHaltV123(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	switch m := msg.(type) {
 	case *MsgSwap:
 		whitelistedArbs := getWhitelistedArbs(ctx, mgr)
@@ -916,12 +920,28 @@ func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 			}
 		}
 		source := common.EmptyChain
+		sourceAsset := common.EmptyAsset
 		if len(m.Tx.Coins) > 0 {
-			source = m.Tx.Coins[0].Asset.GetLayer1Asset().Chain
+			sourceAsset = m.Tx.Coins[0].Asset
+			source = sourceAsset.GetLayer1Asset().Chain
 		}
 		target := m.TargetAsset.GetLayer1Asset().Chain
+		targetAsset := m.TargetAsset
+		if !sourceAsset.IsEmpty() && isPoolTradingHalted(ctx, mgr, sourceAsset) {
+			ctx.Logger().Info("trading is halted for source asset", "asset", sourceAsset.String())
+			return true
+		}
+		if !targetAsset.IsEmpty() && isPoolTradingHalted(ctx, mgr, targetAsset) {
+			ctx.Logger().Info("trading is halted for target asset", "asset", targetAsset.String())
+			return true
+		}
+
 		return isChainTradingHalted(ctx, mgr, source) || isChainTradingHalted(ctx, mgr, target) || isGlobalTradingHalted(ctx, mgr)
 	case *MsgAddLiquidity:
+		if isPoolTradingHalted(ctx, mgr, m.Asset) {
+			ctx.Logger().Info("trading is halted for asset", "asset", m.Asset.String())
+			return true
+		}
 		return isChainTradingHalted(ctx, mgr, m.Asset.Chain) || isGlobalTradingHalted(ctx, mgr)
 	default:
 		return isGlobalTradingHalted(ctx, mgr)
@@ -947,6 +967,16 @@ func isChainTradingHalted(ctx cosmos.Context, mgr Manager, chain common.Chain) b
 	}
 	// further to check whether the chain is halted
 	return isChainHalted(ctx, mgr, chain)
+}
+
+func isPoolTradingHalted(ctx cosmos.Context, mgr Manager, asset common.Asset) bool {
+	mimirKey := fmt.Sprintf("HaltTrading-%s", asset.MimirString())
+	haltPoolTrading, err := mgr.Keeper().GetMimir(ctx, mimirKey)
+	if err == nil && (haltPoolTrading > 0 && haltPoolTrading < ctx.BlockHeight()) {
+		ctx.Logger().Info("pool trading is halt", "asset", asset.String())
+		return true
+	}
+	return false
 }
 
 func isChainHalted(ctx cosmos.Context, mgr Manager, chain common.Chain) bool {
