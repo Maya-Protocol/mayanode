@@ -46,6 +46,8 @@ var (
 	QueryTradeAccounts        = Query{Key: "tradeaccounts", EndpointTemplate: "/%s/trade/accounts/{%s}"}
 	QueryTxVoterOld           = Query{Key: "txvoterold", EndpointTemplate: "/%s/tx/{%s}/signers"}
 	QueryTxVoter              = Query{Key: "txvoter", EndpointTemplate: "/%s/tx/details/{%s}"}
+	QueryTxInVoter            = Query{Key: "txinvoter", EndpointTemplate: "/%s/tx/in/{%s}"}
+	QueryTxOutVoter           = Query{Key: "txoutvoter", EndpointTemplate: "/%s/tx/out/{%s}"}
 	QueryTxStages             = Query{Key: "txstages", EndpointTemplate: "/%s/tx/stages/{%s}"}
 	QueryTxStatus             = Query{Key: "txstatus", EndpointTemplate: "/%s/tx/status/{%s}"}
 	QueryKeysignArray         = Query{Key: "keysign", EndpointTemplate: "/%s/keysign/{%s}"}
@@ -113,6 +115,8 @@ var Queries = []Query{
 	QueryTradeAccounts,
 	QueryTxVoter,
 	QueryTxVoterOld,
+	QueryTxInVoter,
+	QueryTxOutVoter,
 	QueryTx,
 	QueryKeysignArray,
 	QueryKeysignArrayPubkey,

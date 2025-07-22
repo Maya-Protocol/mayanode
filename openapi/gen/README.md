@@ -126,6 +126,8 @@ Class | Method | HTTP request | Description
 *TradeUnitApi* | [**TradeUnit**](docs/TradeUnitApi.md#tradeunit) | **Get** /mayachain/trade/unit/{asset} | 
 *TradeUnitsApi* | [**TradeUnits**](docs/TradeUnitsApi.md#tradeunits) | **Get** /mayachain/trade/units | 
 *TransactionsApi* | [**Tx**](docs/TransactionsApi.md#tx) | **Get** /mayachain/tx/{hash} | 
+*TransactionsApi* | [**TxInVoter**](docs/TransactionsApi.md#txinvoter) | **Get** /mayachain/tx/in/{hash} | 
+*TransactionsApi* | [**TxOutVoter**](docs/TransactionsApi.md#txoutvoter) | **Get** /mayachain/tx/out/{hash} | 
 *TransactionsApi* | [**TxSigners**](docs/TransactionsApi.md#txsigners) | **Get** /mayachain/tx/details/{hash} | 
 *TransactionsApi* | [**TxSignersOld**](docs/TransactionsApi.md#txsignersold) | **Get** /mayachain/tx/{hash}/signers | 
 *TransactionsApi* | [**TxStages**](docs/TransactionsApi.md#txstages) | **Get** /mayachain/tx/stages/{hash} | 

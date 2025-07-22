@@ -20,6 +20,7 @@ import (
 	tmhttp "github.com/tendermint/tendermint/rpc/client/http"
 
 	authtx "github.com/cosmos/cosmos-sdk/x/auth/tx"
+
 	"gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/conversion"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -91,6 +92,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryTxVoters(ctx, path[1:], req, mgr)
 		case q.QueryTxVoterOld.Key:
 			return queryTxVotersOld(ctx, path[1:], req, mgr)
+		case q.QueryTxInVoter.Key:
+			return queryTxInVoter(ctx, path[1:], req, mgr)
+		case q.QueryTxOutVoter.Key:
+			return queryTxOutVoter(ctx, path[1:], req, mgr)
 		case q.QueryTx.Key:
 			return queryTx(ctx, path[1:], req, mgr)
 		case q.QueryKeysignArray.Key:
@@ -1815,6 +1820,128 @@ func queryTxVotersOld(ctx cosmos.Context, path []string, req abci.RequestQuery, 
 		return nil, fmt.Errorf("fail to marshal tx hash to json: %w", err)
 	}
 	return res, nil
+}
+
+func queryTxInVoter(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	if len(path) == 0 {
+		return nil, errors.New("tx id not provided")
+	}
+	hash, err := common.NewTxID(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to parse tx id", "error", err)
+		return nil, fmt.Errorf("fail to parse tx id: %w", err)
+	}
+	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, hash)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in voter", "error", err)
+		return nil, fmt.Errorf("fail to get observed tx in voter: %w", err)
+	}
+	if len(voter.Txs) == 0 {
+		return nil, fmt.Errorf("tx in voter: %s doesn't exist", hash)
+	}
+
+	var txs []openapi.ObservedTx
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Txs != nil {
+		txs = make([]openapi.ObservedTx, len(voter.Txs))
+		for i := range voter.Txs {
+			txs[i] = castObservedTx(voter.Txs[i])
+		}
+	}
+
+	var actions []openapi.TxOutItem
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Actions != nil {
+		actions = make([]openapi.TxOutItem, len(voter.Actions))
+		for i := range voter.Actions {
+			actions[i] = castTxOutItem(voter.Actions[i], 0) // Omitted Height field
+		}
+	}
+
+	var outTxs []openapi.Tx
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.OutTxs != nil {
+		outTxs = make([]openapi.Tx, len(voter.OutTxs))
+		for i := range voter.OutTxs {
+			outTxs[i] = castTx(voter.OutTxs[i])
+		}
+	}
+
+	result := openapi.TxDetailsResponse{
+		TxId:            wrapString(voter.TxID.String()),
+		Tx:              castObservedTx(voter.Tx),
+		Txs:             txs,
+		Actions:         actions,
+		OutTxs:          outTxs,
+		ConsensusHeight: wrapInt64(voter.Height),
+		FinalisedHeight: wrapInt64(voter.FinalisedHeight),
+		UpdatedVault:    wrapBool(voter.UpdatedVault),
+		Reverted:        wrapBool(voter.Reverted),
+		OutboundHeight:  wrapInt64(voter.OutboundHeight),
+	}
+
+	return jsonify(ctx, result)
+}
+
+func queryTxOutVoter(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	if len(path) == 0 {
+		return nil, errors.New("tx id not provided")
+	}
+	hash, err := common.NewTxID(path[0])
+	if err != nil {
+		ctx.Logger().Error("fail to parse tx id", "error", err)
+		return nil, fmt.Errorf("fail to parse tx id: %w", err)
+	}
+	voter, err := mgr.Keeper().GetObservedTxOutVoter(ctx, hash)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx out voter", "error", err)
+		return nil, fmt.Errorf("fail to get observed tx out voter: %w", err)
+	}
+	if len(voter.Txs) == 0 {
+		return nil, fmt.Errorf("tx out voter: %s doesn't exist", hash)
+	}
+
+	var txs []openapi.ObservedTx
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Txs != nil {
+		txs = make([]openapi.ObservedTx, len(voter.Txs))
+		for i := range voter.Txs {
+			txs[i] = castObservedTx(voter.Txs[i])
+		}
+	}
+
+	var actions []openapi.TxOutItem
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.Actions != nil {
+		actions = make([]openapi.TxOutItem, len(voter.Actions))
+		for i := range voter.Actions {
+			actions[i] = castTxOutItem(voter.Actions[i], 0) // Omitted Height field
+		}
+	}
+
+	var outTxs []openapi.Tx
+	// Leave this nil (null rather than []) if the source is nil.
+	if voter.OutTxs != nil {
+		outTxs = make([]openapi.Tx, len(voter.OutTxs))
+		for i := range voter.OutTxs {
+			outTxs[i] = castTx(voter.OutTxs[i])
+		}
+	}
+
+	result := openapi.TxDetailsResponse{
+		TxId:            wrapString(voter.TxID.String()),
+		Tx:              castObservedTx(voter.Tx),
+		Txs:             txs,
+		Actions:         actions,
+		OutTxs:          outTxs,
+		ConsensusHeight: wrapInt64(voter.Height),
+		FinalisedHeight: wrapInt64(voter.FinalisedHeight),
+		UpdatedVault:    wrapBool(voter.UpdatedVault),
+		Reverted:        wrapBool(voter.Reverted),
+		OutboundHeight:  wrapInt64(voter.OutboundHeight),
+	}
+
+	return jsonify(ctx, result)
 }
 
 // Get the largest number of signers for a not-final (pre-confirmation-counting) and final Txs respectively.

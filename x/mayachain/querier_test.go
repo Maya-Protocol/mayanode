@@ -404,6 +404,112 @@ func (s *QuerierSuite) TestQueryTxInVoter(c *C) {
 	c.Assert(len(voter.Txs[0].Tx.Coins) == 0, Equals, false)
 }
 
+func (s *QuerierSuite) TestQueryTxInVoterNew(c *C) {
+	req := abci.RequestQuery{
+		Data:   nil,
+		Path:   query.QueryTxInVoter.Key,
+		Height: s.ctx.BlockHeight(),
+		Prove:  false,
+	}
+	tx := GetRandomTx()
+
+	// test getTxInVoter - should fail when voter doesn't exist
+	result, err := s.querier(s.ctx, []string{query.QueryTxInVoter.Key, tx.ID.String()}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, fmt.Sprintf("tx in voter: %s doesn't exist", tx.ID))
+
+	// Add TxInVoter
+	observedTxInVote := NewObservedTxVoter(tx.ID, []ObservedTx{NewObservedTx(tx, s.ctx.BlockHeight(), GetRandomPubKey(), s.ctx.BlockHeight())})
+	s.k.SetObservedTxInVoter(s.ctx, observedTxInVote)
+
+	// Query should succeed now
+	result, err = s.querier(s.ctx, []string{query.QueryTxInVoter.Key, tx.ID.String()}, req)
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+	var voter openapi.TxDetailsResponse
+	c.Assert(json.Unmarshal(result, &voter), IsNil)
+
+	// Verify response fields
+	c.Assert(voter.TxId == nil, Equals, false)
+	c.Assert(*voter.TxId, Equals, tx.ID.String())
+	c.Assert(len(voter.Txs) == 1, Equals, true)
+	c.Assert(voter.Txs[0].ExternalObservedHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalObservedHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].ObservedPubKey == nil, Equals, false)
+	c.Assert(voter.Txs[0].ExternalConfirmationDelayHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalConfirmationDelayHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Id == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.FromAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.ToAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Chain == nil, Equals, false)
+	c.Assert(len(voter.Txs[0].Tx.Coins) == 0, Equals, false)
+
+	// Test with no path - should fail
+	result, err = s.querier(s.ctx, []string{query.QueryTxInVoter.Key}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, "tx id not provided")
+
+	// Test with invalid tx id
+	result, err = s.querier(s.ctx, []string{query.QueryTxInVoter.Key, "invalid-tx-id"}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+}
+
+func (s *QuerierSuite) TestQueryTxOutVoterNew(c *C) {
+	req := abci.RequestQuery{
+		Data:   nil,
+		Path:   query.QueryTxOutVoter.Key,
+		Height: s.ctx.BlockHeight(),
+		Prove:  false,
+	}
+	tx := GetRandomTx()
+
+	// test getTxOutVoter - should fail when voter doesn't exist
+	result, err := s.querier(s.ctx, []string{query.QueryTxOutVoter.Key, tx.ID.String()}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, fmt.Sprintf("tx out voter: %s doesn't exist", tx.ID))
+
+	// Add TxOutVoter
+	observedTxOutVote := NewObservedTxVoter(tx.ID, []ObservedTx{NewObservedTx(tx, s.ctx.BlockHeight(), GetRandomPubKey(), s.ctx.BlockHeight())})
+	s.k.SetObservedTxOutVoter(s.ctx, observedTxOutVote)
+
+	// Query should succeed now
+	result, err = s.querier(s.ctx, []string{query.QueryTxOutVoter.Key, tx.ID.String()}, req)
+	c.Assert(err, IsNil)
+	c.Assert(result, NotNil)
+	var voter openapi.TxDetailsResponse
+	c.Assert(json.Unmarshal(result, &voter), IsNil)
+
+	// Verify response fields
+	c.Assert(voter.TxId == nil, Equals, false)
+	c.Assert(*voter.TxId, Equals, tx.ID.String())
+	c.Assert(len(voter.Txs) == 1, Equals, true)
+	c.Assert(voter.Txs[0].ExternalObservedHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalObservedHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].ObservedPubKey == nil, Equals, false)
+	c.Assert(voter.Txs[0].ExternalConfirmationDelayHeight == nil, Equals, false)
+	c.Assert(*voter.Txs[0].ExternalConfirmationDelayHeight <= 0, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Id == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.FromAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.ToAddress == nil, Equals, false)
+	c.Assert(voter.Txs[0].Tx.Chain == nil, Equals, false)
+	c.Assert(len(voter.Txs[0].Tx.Coins) == 0, Equals, false)
+
+	// Test with no path - should fail
+	result, err = s.querier(s.ctx, []string{query.QueryTxOutVoter.Key}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+	c.Assert(err.Error(), Equals, "tx id not provided")
+
+	// Test with invalid tx id
+	result, err = s.querier(s.ctx, []string{query.QueryTxOutVoter.Key, "invalid-tx-id"}, req)
+	c.Assert(result, IsNil)
+	c.Assert(err, NotNil)
+}
+
 // func (s *QuerierSuite) TestQueryTxStages(c *C) {
 // 	req := abci.RequestQuery{
 // 		Data:   nil,

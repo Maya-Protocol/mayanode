@@ -397,6 +397,70 @@ paths:
           description: OK
       tags:
       - Transactions
+  /mayachain/tx/in/{hash}:
+    get:
+      description: Returns the inbound transaction voter for a provided hash.
+      operationId: txInVoter
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      - explode: false
+        in: path
+        name: hash
+        required: true
+        schema:
+          example: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxDetailsResponse'
+          description: OK
+      tags:
+      - Transactions
+  /mayachain/tx/out/{hash}:
+    get:
+      description: Returns the outbound transaction voter for a provided hash.
+      operationId: txOutVoter
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      - explode: false
+        in: path
+        name: hash
+        required: true
+        schema:
+          example: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxDetailsResponse'
+          description: OK
+      tags:
+      - Transactions
   /mayachain/tx/stages/{hash}:
     get:
       description: Returns the processing stages of a provided inbound hash.

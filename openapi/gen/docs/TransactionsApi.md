@@ -5,6 +5,8 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**Tx**](TransactionsApi.md#Tx) | **Get** /mayachain/tx/{hash} | 
+[**TxInVoter**](TransactionsApi.md#TxInVoter) | **Get** /mayachain/tx/in/{hash} | 
+[**TxOutVoter**](TransactionsApi.md#TxOutVoter) | **Get** /mayachain/tx/out/{hash} | 
 [**TxSigners**](TransactionsApi.md#TxSigners) | **Get** /mayachain/tx/details/{hash} | 
 [**TxSignersOld**](TransactionsApi.md#TxSignersOld) | **Get** /mayachain/tx/{hash}/signers | 
 [**TxStages**](TransactionsApi.md#TxStages) | **Get** /mayachain/tx/stages/{hash} | 
@@ -69,6 +71,150 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**TxResponse**](TxResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## TxInVoter
+
+> TxDetailsResponse TxInVoter(ctx, hash).Height(height).Execute()
+
+
+
+
+
+### Example
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "os"
+    openapiclient "./openapi"
+)
+
+func main() {
+    hash := "CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7" // string | 
+    height := int64(789) // int64 | optional block height, defaults to current tip (optional)
+
+    configuration := openapiclient.NewConfiguration()
+    apiClient := openapiclient.NewAPIClient(configuration)
+    resp, r, err := apiClient.TransactionsApi.TxInVoter(context.Background(), hash).Height(height).Execute()
+    if err != nil {
+        fmt.Fprintf(os.Stderr, "Error when calling `TransactionsApi.TxInVoter``: %v\n", err)
+        fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+    }
+    // response from `TxInVoter`: TxDetailsResponse
+    fmt.Fprintf(os.Stdout, "Response from `TransactionsApi.TxInVoter`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**hash** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiTxInVoterRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **height** | **int64** | optional block height, defaults to current tip | 
+
+### Return type
+
+[**TxDetailsResponse**](TxDetailsResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## TxOutVoter
+
+> TxDetailsResponse TxOutVoter(ctx, hash).Height(height).Execute()
+
+
+
+
+
+### Example
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "os"
+    openapiclient "./openapi"
+)
+
+func main() {
+    hash := "CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7" // string | 
+    height := int64(789) // int64 | optional block height, defaults to current tip (optional)
+
+    configuration := openapiclient.NewConfiguration()
+    apiClient := openapiclient.NewAPIClient(configuration)
+    resp, r, err := apiClient.TransactionsApi.TxOutVoter(context.Background(), hash).Height(height).Execute()
+    if err != nil {
+        fmt.Fprintf(os.Stderr, "Error when calling `TransactionsApi.TxOutVoter``: %v\n", err)
+        fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+    }
+    // response from `TxOutVoter`: TxDetailsResponse
+    fmt.Fprintf(os.Stdout, "Response from `TransactionsApi.TxOutVoter`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**hash** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiTxOutVoterRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **height** | **int64** | optional block height, defaults to current tip | 
+
+### Return type
+
+[**TxDetailsResponse**](TxDetailsResponse.md)
 
 ### Authorization
 

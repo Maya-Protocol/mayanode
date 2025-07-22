@@ -18,7 +18,6 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
-
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -435,14 +434,14 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 		if txids != "" {
 			txidList := strings.Split(txids, ",")
 			for _, txid := range txidList {
-				observation, err := findLackingObservation(txid, nodeAddress, mayaNodeAPI)
+				observation, err := findLackingObservation(txid, nodeAddress, mayaNodeAPI, outbound)
 				if err != nil {
 					return fmt.Errorf("failed to find lacking observation: %w", err)
 				}
-				if observation == nil {
-					continue
+
+				if observation != nil {
+					observations = append(observations, *observation)
 				}
-				observations = append(observations, *observation)
 
 				// small sleep to avoid spamming the node or hitting rate limit
 				time.Sleep(100 * time.Millisecond)
@@ -463,11 +462,17 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 
 		// abort if no observations
 		if len(observations) == 0 {
-			fmt.Println("node has broadcast all observation versions")
+			// The detailed messages have already been printed by findLackingObservation
+			// Just provide a summary
+			fmt.Println("\nNo new observations to broadcast")
 			return nil
 		}
 
-		// create the message
+		// output the message to be broadcast
+		enc := json.NewEncoder(cmd.OutOrStdout())
+		enc.SetIndent("", "  ")
+
+		// create the message based on the command type
 		var msg cosmos.Msg
 		if outbound {
 			msg = types.NewMsgObservedTxOut(observations, clientCtx.GetFromAddress())
@@ -475,9 +480,6 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 			msg = types.NewMsgObservedTxIn(observations, clientCtx.GetFromAddress())
 		}
 
-		// output the message to be broadcast
-		enc := json.NewEncoder(cmd.OutOrStdout())
-		enc.SetIndent("", "  ")
 		if err := enc.Encode(msg); err != nil {
 			return fmt.Errorf("failed to encode message: %w", err)
 		}
@@ -488,9 +490,13 @@ func observeTxs(outbound bool) func(cmd *cobra.Command, args []string) error {
 
 // findLackingObservation retrieves the highest count observation this node did not
 // broadcast for the provided transaction ID.
-func findLackingObservation(txid, address, mayanodeAPI string) (*types.ObservedTx, error) {
-	// get tx details from mayanode API
-	url := fmt.Sprintf("%s/mayachain/tx/details/%s", mayanodeAPI, txid)
+func findLackingObservation(txid, address, mayanodeAPI string, outbound bool) (*types.ObservedTx, error) {
+	// get tx details from mayanode API using explicit in/out voter endpoints
+	endpoint := "in"
+	if outbound {
+		endpoint = "out"
+	}
+	url := fmt.Sprintf("%s/mayachain/tx/%s/%s", mayanodeAPI, endpoint, txid)
 	resp, err := http.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tx details: %w", err)
@@ -505,22 +511,31 @@ func findLackingObservation(txid, address, mayanodeAPI string) (*types.ObservedT
 	// short address for concise output
 	shortAddress := address[len(address)-4:]
 
+	// Check if any observations exist
+	if len(txDetails.Txs) == 0 {
+		fmt.Printf("[%s] no %s observations exist yet for this transaction\n", txid, endpoint)
+		return nil, nil
+	}
+
 	// find the highest count observation this node did not broadcast
 	var observation *types.ObservedTx
 	highestCount := 0
+	alreadySigned := false
+
 	for _, tx := range txDetails.Txs {
 		// determine if we have already taken part in this observation
 		signed := false
 		for _, signer := range tx.Signers {
 			if signer == address {
 				signed = true
+				alreadySigned = true
 				break
 			}
 		}
 
 		// skip if we already signed
 		if signed {
-			fmt.Printf("[%s] %s observed tx with %d others\n", txid, shortAddress, len(tx.Signers))
+			fmt.Printf("[%s] %s already observed tx with %d others\n", txid, shortAddress, len(tx.Signers))
 			continue
 		}
 
@@ -536,6 +551,8 @@ func findLackingObservation(txid, address, mayanodeAPI string) (*types.ObservedT
 
 	if observation != nil {
 		fmt.Printf("[%s] %s will observe tx with %d signers\n", txid, shortAddress, highestCount)
+	} else if alreadySigned {
+		fmt.Printf("[%s] %s has already signed all existing observations\n", txid, shortAddress)
 	}
 
 	return observation, nil

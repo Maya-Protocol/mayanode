@@ -246,6 +246,40 @@ paths:
               schema:
                 $ref: "#/components/schemas/TxDetailsResponse"
 
+  /mayachain/tx/in/{hash}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/hash"
+    get:
+      description: Returns the inbound transaction voter for a provided hash.
+      operationId: txInVoter
+      tags:
+        - Transactions
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TxDetailsResponse"
+
+  /mayachain/tx/out/{hash}:
+    parameters:
+      - $ref: "#/components/parameters/queryHeight"
+      - $ref: "#/components/parameters/hash"
+    get:
+      description: Returns the outbound transaction voter for a provided hash.
+      operationId: txOutVoter
+      tags:
+        - Transactions
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TxDetailsResponse"
+
   /mayachain/tx/stages/{hash}:
     parameters:
       - $ref: "#/components/parameters/queryHeight"
