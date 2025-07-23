@@ -1072,11 +1072,11 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
 
-	// TODO: Remove version check and use only CACAOPoolRewardsEnabled after v1.125.0
-	// Older versions (< 1.122.0) use CACAOPoolEnabled (disabled by default)
-	// Newer versions (>= 1.122.0) use CACAOPoolRewardsEnabled (enabled by default)
+	// TODO: Remove version check and use only CACAOPoolRewardsEnabled after v1.123.0
+	// Older versions (< 1.123.0) use CACAOPoolEnabled (disabled by default)
+	// Newer versions (>= 1.123.0) use CACAOPoolRewardsEnabled (enabled by default)
 	cacaoPoolRewardsEnabled := constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
-	if vm.k.GetVersion().GTE(semver.MustParse("1.122.0")) {
+	if vm.k.GetVersion().GTE(semver.MustParse("1.123.0")) {
 		// newer version uses CACAOPoolRewardsEnabled and enabled by default
 		cacaoPoolRewardsEnabled = vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
 	}

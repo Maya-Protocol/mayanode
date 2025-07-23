@@ -208,6 +208,7 @@ func (s *CacaoPoolTestSuite) SetUpTest(c *C) {
 	// s.mgr.Keeper().SetMimir(s.ctx, "POL-BTC-BTC", 1)
 
 	s.mgr.Keeper().SetMimir(s.ctx, constants.CACAOPoolEnabled.String(), 1)
+	s.mgr.Keeper().SetMimir(s.ctx, constants.CACAOPoolRewardsEnabled.String(), 1)
 }
 
 func setupManagerForTestAsInRegtest(c *C) (cosmos.Context, *Mgrs) {
