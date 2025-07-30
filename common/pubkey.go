@@ -206,9 +206,13 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 			radixPk = ret.PublicKeySecp256k1{
 				Value: pk.Bytes(),
 			}
+		case SigningAlgoEd25519:
+			radixPk = ret.PublicKeyEd25519{
+				Value: pk.Bytes(),
+			}
 		default:
 			// See chain.GetSigningAlgo
-			return NoAddress, fmt.Errorf("%v key type not supported, only secp256k1 is supported for now", pk.Type())
+			return NoAddress, fmt.Errorf("%v key type not supported, only secp256k1 and ed25519 are supported for now", pk.Type())
 		}
 
 		addr, err := ret.DeriveVirtualAccountAddressFromPublicKey(radixPk, networkId)

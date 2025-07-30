@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -54,7 +53,7 @@ func (vm *NetworkMgrVCUR) processGenesisSetup(ctx cosmos.Context) error {
 	}
 	if len(active) == 1 {
 		supportChains := GetSupportChains(vm.k.GetVersion())
-		vault := NewVault(0, ActiveVault, AsgardVault, active[0].PubKeySet.Secp256k1, supportChains.Strings(), vm.k.GetChainContracts(ctx, supportChains))
+		vault := NewVaultV2(0, ActiveVault, AsgardVault, active[0].PubKeySet.Secp256k1, supportChains.Strings(), vm.k.GetChainContracts(ctx, supportChains), active[0].PubKeySet.Ed25519)
 		vault.Membership = common.PubKeys{active[0].PubKeySet.Secp256k1}.Strings()
 		if err := vm.k.SetVault(ctx, vault); err != nil {
 			return fmt.Errorf("fail to save vault: %w", err)
@@ -167,7 +166,7 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					}
 				}
 				// get address of asgard pubkey
-				addr, err := target.PubKey.GetAddress(coin.Asset.GetChain())
+				addr, err := target.GetAddress(coin.Asset.GetChain())
 				if err != nil {
 					return err
 				}
@@ -243,10 +242,11 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					}
 				}
 				toi := TxOutItem{
-					Chain:       coin.Asset.GetChain(),
-					InHash:      common.BlankTxID,
-					ToAddress:   addr,
-					VaultPubKey: vault.PubKey,
+					Chain:            coin.Asset.GetChain(),
+					InHash:           common.BlankTxID,
+					ToAddress:        addr,
+					VaultPubKey:      vault.PubKey,
+					VaultPubKeyEddsa: vault.PubKeyEddsa,
 					Coin: common.Coin{
 						Asset:  coin.Asset,
 						Amount: amt,
@@ -1072,14 +1072,7 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
 
-	// TODO: Remove version check and use only CACAOPoolRewardsEnabled after v1.123.0
-	// Older versions (< 1.123.0) use CACAOPoolEnabled (disabled by default)
-	// Newer versions (>= 1.123.0) use CACAOPoolRewardsEnabled (enabled by default)
-	cacaoPoolRewardsEnabled := constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
-	if vm.k.GetVersion().GTE(semver.MustParse("1.123.0")) {
-		// newer version uses CACAOPoolRewardsEnabled and enabled by default
-		cacaoPoolRewardsEnabled = vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
-	}
+	cacaoPoolRewardsEnabled := vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
 	if cacaoPoolRewardsEnabled > 0 {
 		// Move Cacao from the Reserve to the CACAOPool module
 		fivePercentLiquidityFees := tenPercentLiquidityFees.QuoUint64(2)

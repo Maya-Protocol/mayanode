@@ -65,11 +65,11 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "A3DFA3ABCDDFC04F92BA13B18C910E3208DAD5429CA817C4CCDB42A684CFDC66",
+      "data_hash": "D698B759EF3F954706BBE00867899E3BC8EF90B3B813FE3D1D1E8AA45AB5DE54",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "69044299CAF31B508D271F2239F04A920A82E8D71254D30291FEED4E85397F17",
+      "app_hash": "4433015C39710057E74EFCCC097C473E0FE6D28C3A2B276DBDF66000B7E1DC74",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -83,7 +83,7 @@
     ],
     "txs": [
       {
-        "hash": "302FF79CCC6F672AC62DC15CE2B545F10E2EADBA66BBEC0D24C9C315D6F81F43",
+        "hash": "B5FD70FD946F25E268105DDB5DBA0D2D933E6189050D512A8F8D391ECF792613",
         "tx": {
           "auth_info": {
             "fee": {
@@ -113,12 +113,7 @@
             "messages": [
               {
                 "@type": "/types.MsgTssPool",
-                "blame": {
-                  "blame_nodes": [],
-                  "fail_reason": "",
-                  "is_unicast": false,
-                  "round": ""
-                },
+                "blame": [],
                 "chains": [
                   "MAYA"
                 ],
@@ -127,7 +122,9 @@
                 "keygen_time": "0",
                 "keygen_type": "UnknownKeygen",
                 "keyshares_backup": null,
+                "keyshares_backup_eddsa": null,
                 "pool_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
+                "pool_pub_key_eddsa": "",
                 "pub_keys": [
                   "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx",
                   "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
@@ -139,14 +136,14 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "MXnUYEK3io3ANP+k5eBUZ6XITg9UjCdpSgBMxho8E+BnTHeMNGXUlcDFtPA41LJCXYJZ3PMPbQfNxH4uHTqJjg=="
+            "jRperfZb0D1zEXmgzxFY+i8Y1hifrDjwjlo1mLeSPO0jOyZ4EVRwOJzmGNL9x/UU8ud3oSJmrRt2CGCveiQVEQ=="
           ]
         },
         "result": {
           "code": 4,
           "log": "failed to execute message; message index: 0: not authorized: unauthorized",
           "gas_wanted": "2000000",
-          "gas_used": "52631",
+          "gas_used": "52611",
           "events": [
             {
               "fee": "",
@@ -158,7 +155,7 @@
               "type": "tx"
             },
             {
-              "signature": "MXnUYEK3io3ANP+k5eBUZ6XITg9UjCdpSgBMxho8E+BnTHeMNGXUlcDFtPA41LJCXYJZ3PMPbQfNxH4uHTqJjg==",
+              "signature": "jRperfZb0D1zEXmgzxFY+i8Y1hifrDjwjlo1mLeSPO0jOyZ4EVRwOJzmGNL9x/UU8ud3oSJmrRt2CGCveiQVEQ==",
               "type": "tx"
             }
           ]
@@ -190,12 +187,12 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "AD94C3819E4247DFC621F36513001AAAB8C57BB48655B318212ED4B12BB43BEA",
+      "data_hash": "38EDC41E2B65CA0B75D175760271F3D3CC1DC0B25202F1BEF690B192E6284C00",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "9D4FDBA93F511F8F80578846B67350A92B9E2BA9D4AD25B5B157AB0F0E95FA7D",
-      "last_results_hash": "D3F20594ABF82B8DFF01C583194CFD6BC112D43752D91A0455FD609B26BD39C9",
+      "app_hash": "95A20A4418CAF0FFCD2BCC5D3621EF9A1CBD1CB529FC13C0681BB06AB2B56933",
+      "last_results_hash": "23ED5703AD697F156F8D6B27CC242EC885CAA1DA5C90B192C42DB7F0CF2B10A1",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -208,7 +205,7 @@
     ],
     "txs": [
       {
-        "hash": "1D117CD6478AD276F38749276EF3BAC54B8B8BD4A9941E3281F8BAFA21E1F979",
+        "hash": "C3F1A657194C1E36130978848A0B4D84088786366BEDF573D33B81CC6AED4B86",
         "tx": {
           "auth_info": {
             "fee": {
@@ -238,12 +235,7 @@
             "messages": [
               {
                 "@type": "/types.MsgTssPool",
-                "blame": {
-                  "blame_nodes": [],
-                  "fail_reason": "",
-                  "is_unicast": false,
-                  "round": ""
-                },
+                "blame": [],
                 "chains": [
                   "MAYA"
                 ],
@@ -252,7 +244,9 @@
                 "keygen_time": "0",
                 "keygen_type": "UnknownKeygen",
                 "keyshares_backup": null,
+                "keyshares_backup_eddsa": null,
                 "pool_pub_key": "tmayapub1addwnpepqv8lvvqmczr893yf7zyf7xtffccf032aprl8z09y3e3nfruedew854pe9l8",
+                "pool_pub_key_eddsa": "",
                 "pub_keys": [
                   "tmayapub1addwnpepqv8lvvqmczr893yf7zyf7xtffccf032aprl8z09y3e3nfruedew854pe9l8",
                   "tmayapub1addwnpepqv8lvvqmczr893yf7zyf7xtffccf032aprl8z09y3e3nfruedew854pe9l8"
@@ -264,14 +258,14 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "4eB6whpLkkYkmqRdObWYRenyYevaMLBHsaVvu9sP66l7rHWsXtfM/mf3611S3wgljXmC9wPpq9JKiD652Yi3cA=="
+            "PlImhwejmOtp7b/vzPkwwZ/hDL3M8UuJaGqaTeBcicFgwdX+Zuc2u+e/Z+LSmn9CJLU3paJS3byUl2nUndSA+g=="
           ]
         },
         "result": {
           "code": 4,
           "log": "failed to execute message; message index: 0: not authorized: unauthorized",
           "gas_wanted": "2000000",
-          "gas_used": "52631",
+          "gas_used": "52611",
           "events": [
             {
               "fee": "",
@@ -283,7 +277,7 @@
               "type": "tx"
             },
             {
-              "signature": "4eB6whpLkkYkmqRdObWYRenyYevaMLBHsaVvu9sP66l7rHWsXtfM/mf3611S3wgljXmC9wPpq9JKiD652Yi3cA==",
+              "signature": "PlImhwejmOtp7b/vzPkwwZ/hDL3M8UuJaGqaTeBcicFgwdX+Zuc2u+e/Z+LSmn9CJLU3paJS3byUl2nUndSA+g==",
               "type": "tx"
             }
           ]

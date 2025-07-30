@@ -299,7 +299,7 @@ set_node_keys() {
   SIGNER_PASSWD="$2"
   PEER="$3"
   NODE_PUB_KEY="$(echo "$SIGNER_PASSWD" | mayanode keys show thorchain --pubkey --keyring-backend file | mayanode pubkey)"
-  NODE_PUB_KEY_ED25519="$(printf "%s\n" "$SIGNER_PASSWD" | mayanode ed25519)"
+  NODE_PUB_KEY_ED25519="$(mayanode ed25519)"
   VALIDATOR="$(mayanode tendermint show-validator | mayanode pubkey --bech cons)"
   echo "Setting MAYANode keys"
   printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | mayanode tx mayachain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node "tcp://$PEER:$PORT_RPC" --from "$SIGNER_NAME" --yes
@@ -336,5 +336,5 @@ create_maya_user() {
       SIGNER_SEED_PHRASE=$(echo "$RESULT" | jq -r '.mnemonic')
     fi
   fi
-  NODE_PUB_KEY_ED25519=$(printf "%s\n%s\n" "$SIGNER_PASSWD" "$SIGNER_SEED_PHRASE" | mayanode ed25519)
+  NODE_PUB_KEY_ED25519=$(printf "%s\n" "$SIGNER_SEED_PHRASE" | mayanode ed25519)
 }

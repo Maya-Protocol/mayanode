@@ -239,7 +239,7 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 	}
 
 	// build tx
-	addr, err := user.PubKey().GetAddress(chain)
+	addr, err := user.PubKey(chain).GetAddress(chain)
 	if err != nil {
 		log.Error().Err(err).Stringer("chain", chain).Msg("failed to get address, skipping funding")
 		return
@@ -251,7 +251,7 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
 	}
 
-	from, err := master.PubKey().GetAddress(chain)
+	from, err := master.PubKey(chain).GetAddress(chain)
 	if err != nil {
 		log.Error().Err(err).Stringer("chain", chain).Msg("fail to get address for master pubkey")
 		return
@@ -287,13 +287,13 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 }
 
 func fundUserMayaAccount(master, user *Account) bool {
-	masterMayaAddress, err := master.PubKey().GetThorAddress()
+	masterMayaAddress, err := master.PubKey(common.BASEChain).GetThorAddress()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get master maya address")
 	}
 
 	// skip seeding user if mayachain account has balance
-	userMayaAddress, err := user.PubKey().GetAddress(common.BASEChain)
+	userMayaAddress, err := user.PubKey(common.BASEChain).GetAddress(common.BASEChain)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get user maya address")
 	}
@@ -304,7 +304,7 @@ func fundUserMayaAccount(master, user *Account) bool {
 	}
 
 	// seed mayachain account
-	userMayaAccAddress, err := user.PubKey().GetThorAddress()
+	userMayaAccAddress, err := user.PubKey(common.BASEChain).GetThorAddress()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get user maya address")
 	}

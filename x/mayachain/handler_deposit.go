@@ -120,7 +120,8 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 		}
 	} else {
-		coins, err := msg.Coins.Native()
+		var coins cosmos.Coins
+		coins, err = msg.Coins.Native()
 		if err != nil {
 			return nil, ErrInternal(err, "coins are not native to MAYAChain")
 		}

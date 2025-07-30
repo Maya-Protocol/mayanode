@@ -60,6 +60,7 @@ if [ ! -f ~/.mayanode/config/genesis.json ]; then
     VALIDATOR=$(mayanode tendermint show-validator | mayanode pubkey --bech cons)
 
     # set node keys
+    NODE_PUB_KEY_ED25519=$(echo "password" | mayanode ed25519)
     until printf "%s\n" "$SIGNER_PASSWD" | mayanode tx mayachain set-node-keys "$NODE_PUB_KEY" "$NODE_PUB_KEY_ED25519" "$VALIDATOR" --node tcp://"$PEER":26657 --from "$SIGNER_NAME" --keyring-backend=file --chain-id "$CHAIN_ID" --yes; do
       sleep 5
     done

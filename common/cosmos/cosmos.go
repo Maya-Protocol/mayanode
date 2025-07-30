@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/cosmos/cosmos-sdk/client/input"
+	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	ckeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/bech32/legacybech32" // nolint
@@ -18,6 +19,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/hashicorp/go-multierror"
 	log "github.com/rs/zerolog/log"
+	"gitlab.com/mayachain/mayanode/common/crypto/ed25519"
 )
 
 const (
@@ -177,7 +179,9 @@ func GetKeybase(thorchainHome string) (KeybaseStore, error) {
 		cliDir = filepath.Join(usr.HomeDir, ".mayanode")
 	}
 
-	kb, err := ckeys.New(KeyringServiceName(), ckeys.BackendFile, cliDir, buf)
+	kb, err := ckeys.New(KeyringServiceName(), ckeys.BackendFile, cliDir, buf, func(options *ckeys.Options) {
+		options.SupportedAlgos = ckeys.SigningAlgoList{hd.Secp256k1, ed25519.Ed25519}
+	})
 	return KeybaseStore{
 		SignerName:   username,
 		SignerPasswd: password,

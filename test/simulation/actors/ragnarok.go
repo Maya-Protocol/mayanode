@@ -49,7 +49,7 @@ func NewRagnarokPoolActor(asset common.Asset) *Actor {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *RagnarokPoolActor) sendMimir(config *OpConfig) OpResult {
-	accAddr, err := config.AdminAccount.PubKey().GetThorAddress()
+	accAddr, err := config.AdminAccount.PubKey(common.BASEChain).GetThorAddress()
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{

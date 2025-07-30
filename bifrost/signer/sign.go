@@ -48,7 +48,8 @@ type Signer struct {
 	tssKeygen             *tss.KeyGen
 	pubkeyMgr             pubkeymanager.PubKeyValidator
 	constantsProvider     *ConstantsProvider
-	localPubKey           common.PubKey
+	localPubKeyECDSA      common.PubKey
+	localPubKeyEDDSA      common.PubKey
 	tssKeysignMetricMgr   *metrics.TssKeysignMetricMgr
 	observer              *observer.Observer
 	pipeline              *pipeline
@@ -86,12 +87,17 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 		log.Info().Msg("Waiting for node account to be registered...")
 	}
 	for _, item := range na.GetSignerMembership() {
-		pubkeyMgr.AddPubKey(item, true)
+		pubkeyMgr.AddPubKey(item, true, common.SigningAlgoSecp256k1)
 	}
 	if na.PubKeySet.Secp256k1.IsEmpty() {
 		return nil, fmt.Errorf("unable to find pubkey for this node account. exiting... ")
 	}
-	pubkeyMgr.AddNodePubKey(na.PubKeySet.Secp256k1)
+
+	pubkeyMgr.AddNodePubKey(na.PubKeySet.Secp256k1, common.SigningAlgoSecp256k1)
+
+	if !na.PubKeySet.Ed25519.IsEmpty() {
+		pubkeyMgr.AddNodePubKey(na.PubKeySet.Ed25519, common.SigningAlgoEd25519)
+	}
 
 	cfg.BlockScanner.ChainID = common.BASEChain // hard code to basechain
 
@@ -126,7 +132,8 @@ func NewSigner(cfg config.BifrostSignerConfiguration,
 		mayachainBridge:       mayachainBridge,
 		tssKeygen:             kg,
 		constantsProvider:     constantProvider,
-		localPubKey:           na.PubKeySet.Secp256k1,
+		localPubKeyECDSA:      na.PubKeySet.Secp256k1,
+		localPubKeyEDDSA:      na.PubKeySet.Ed25519,
 		tssKeysignMetricMgr:   tssKeysignMetricMgr,
 		observer:              obs,
 	}, nil
@@ -157,7 +164,7 @@ func (s *Signer) Start() error {
 }
 
 func (s *Signer) shouldSign(tx types.TxOutItem) bool {
-	return s.pubkeyMgr.HasPubKey(tx.VaultPubKey)
+	return s.pubkeyMgr.HasPubKey(tx.VaultPubKey) || s.pubkeyMgr.HasPubKey(tx.VaultPubKeyEddsa)
 }
 
 // signTransactions - looks for work to do by getting a list of all unsigned
@@ -355,9 +362,13 @@ func (s *Signer) processKeygenBlock(keygenBlock ttypes.KeygenBlock) {
 		var err error
 		keygenStart := time.Now()
 		pubKey, blame, err := s.tssKeygen.GenerateNewKey(keygenBlock.Height, keygenReq.GetMembers())
-		if !blame.IsEmpty() {
-			err = fmt.Errorf("reason: %s, nodes %+v", blame.FailReason, blame.BlameNodes)
-			s.logger.Error().Err(err).Msg("Blame")
+		if len(blame) > 0 {
+			for _, b := range blame {
+				s.logger.Error().
+					Str("reason", b.FailReason).
+					Interface("nodes", b.BlameNodes).
+					Msg("keygen blame")
+			}
 		}
 		keygenTime := time.Since(keygenStart).Milliseconds()
 
@@ -367,29 +378,32 @@ func (s *Signer) processKeygenBlock(keygenBlock ttypes.KeygenBlock) {
 		}
 
 		// re-enqueue the keygen block to retry if we failed to generate a key
-		if pubKey.Secp256k1.IsEmpty() {
+		if pubKey.Secp256k1.IsEmpty() || pubKey.Ed25519.IsEmpty() {
 			if s.scheduleKeygenRetry(keygenBlock) {
 				return
 			}
 			s.logger.Error().Interface("keygenBlock", keygenBlock).Msg("done with keygen retries")
 		}
 
-		if err := s.sendKeygenToMayachain(keygenBlock.Height, pubKey.Secp256k1, blame, keygenReq.GetMembers(), keygenReq.Type, keygenTime); err != nil {
+		if err := s.sendKeygenToMayachain(keygenBlock.Height, pubKey.Secp256k1, blame, keygenReq.GetMembers(), keygenReq.Type, keygenTime, pubKey.Ed25519); err != nil {
 			s.errCounter.WithLabelValues("fail_to_broadcast_keygen", "").Inc()
 			s.logger.Error().Err(err).Msg("fail to broadcast keygen")
 		}
 
 		// monitor the new pubkey and any new members
 		if !pubKey.Secp256k1.IsEmpty() {
-			s.pubkeyMgr.AddPubKey(pubKey.Secp256k1, true)
+			s.pubkeyMgr.AddPubKey(pubKey.Secp256k1, true, common.SigningAlgoSecp256k1)
+		}
+		if !pubKey.Ed25519.IsEmpty() {
+			s.pubkeyMgr.AddPubKey(pubKey.Ed25519, true, common.SigningAlgoEd25519)
 		}
 		for _, pk := range keygenReq.GetMembers() {
-			s.pubkeyMgr.AddPubKey(pk, false)
+			s.pubkeyMgr.AddPubKey(pk, false, common.SigningAlgoSecp256k1)
 		}
 	}
 }
 
-func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame ttypes.Blame, input common.PubKeys, keygenType ttypes.KeygenType, keygenTime int64) error {
+func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame []ttypes.Blame, input common.PubKeys, keygenType ttypes.KeygenType, keygenTime int64, poolPubKeyEddsa common.PubKey) error {
 	// collect supported chains in the configuration
 	chains := common.Chains{
 		common.BASEChain,
@@ -401,18 +415,32 @@ func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame
 	}
 
 	// make a best effort to add encrypted keyshares to the message
-	var keyshares []byte
-	var err error
+	var (
+		keyshares      []byte
+		keysharesEddsa []byte
+		err            error
+	)
 	if s.cfg.BackupKeyshares {
-		keyshares, err = tss.EncryptKeyshares(
-			filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPk)),
-			os.Getenv("SIGNER_SEED_PHRASE"),
-		)
-		if err != nil {
-			s.logger.Error().Err(err).Msg("fail to encrypt keyshares")
+		if !poolPk.IsEmpty() {
+			keyshares, err = tss.EncryptKeyshares(
+				filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPk)),
+				os.Getenv("SIGNER_SEED_PHRASE"),
+			)
+			if err != nil {
+				s.logger.Error().Err(err).Msg("fail to encrypt secp256k1 keyshares")
+			}
+		}
+		if !poolPubKeyEddsa.IsEmpty() {
+			keysharesEddsa, err = tss.EncryptKeyshares(
+				filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPubKeyEddsa)),
+				os.Getenv("SIGNER_SEED_PHRASE"),
+			)
+			if err != nil {
+				s.logger.Error().Err(err).Msg("fail to encrypt eddsa keyshares")
+			}
 		}
 	}
-	keygenMsg, err := s.mayachainBridge.GetKeygenStdTx(poolPk, keyshares, blame, input, keygenType, chains, height, keygenTime)
+	keygenMsg, err := s.mayachainBridge.GetKeygenStdTx(poolPk, keyshares, blame, input, keygenType, chains, height, keygenTime, poolPubKeyEddsa, keysharesEddsa)
 	if err != nil {
 		return fmt.Errorf("fail to get keygen id: %w", err)
 	}
@@ -621,7 +649,7 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 		return nil, observation, err
 	}
 
-	if s.isTssKeysign(tx.VaultPubKey) {
+	if s.isTssKeysign(tx.VaultPubKey) || s.isTssKeysign(tx.VaultPubKeyEddsa) {
 		s.tssKeysignMetricMgr.SetTssKeysignMetric(hash, elapse.Milliseconds())
 	}
 
@@ -665,7 +693,7 @@ func (s *Signer) handleYggReturn(height int64, tx types.TxOutItem) (types.TxOutI
 }
 
 func (s *Signer) isTssKeysign(pubKey common.PubKey) bool {
-	return !s.localPubKey.Equals(pubKey)
+	return !s.localPubKeyECDSA.Equals(pubKey) && !s.localPubKeyEDDSA.Equals(pubKey)
 }
 
 // Stop the signer process

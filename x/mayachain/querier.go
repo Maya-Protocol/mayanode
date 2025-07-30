@@ -360,7 +360,7 @@ func getVaultChainAddresses(ctx cosmos.Context, vault Vault) []openapi.VaultAddr
 	var result []openapi.VaultAddress
 	allChains := append(vault.GetChains(), common.BASEChain)
 	for _, c := range allChains.Distinct() {
-		addr, err := vault.PubKey.GetAddress(c)
+		addr, err := vault.GetAddress(c)
 		if err != nil {
 			ctx.Logger().Error("fail to get address for %s:%w", c.String(), err)
 			continue
@@ -733,7 +733,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		isChainLpPaused := isLPPaused(ctx, chain, mgr)
 
 		var vaultAddress common.Address
-		vaultAddress, err = vault.PubKey.GetAddress(chain)
+		vaultAddress, err = vault.GetAddress(chain)
 		if err != nil {
 			ctx.Logger().Error("fail to get address for chain", "error", err)
 			return nil, fmt.Errorf("fail to get address for chain: %w", err)

@@ -124,6 +124,7 @@ class MayachainClient(HttpClient):
                 "tx",
                 "coinbase",
                 "burn",
+                "tss_keysign",
             ]:
                 continue
             if event["type"] == "rewards" and event["attributes"][0]["value"] == 'MA==':

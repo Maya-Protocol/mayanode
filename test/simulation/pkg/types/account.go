@@ -11,6 +11,7 @@ import (
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/common/crypto/ed25519"
 	"gitlab.com/mayachain/mayanode/config"
 )
 
@@ -26,9 +27,10 @@ type Account struct {
 	// ChainClients is a map of chain to the corresponding client for the account.
 	ChainClients map[common.Chain]LiteChainClient
 
-	lock     chan struct{}
-	pubkey   common.PubKey
-	mnemonic string
+	lock        chan struct{}
+	pubkey      common.PubKey
+	eddsaPubkey common.PubKey
+	mnemonic    string
 }
 
 // NewAccount returns a new client using the private key from the given mnemonic.
@@ -45,10 +47,30 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	}
 	pubkey := common.PubKey(s)
 
+	// EdDSA pubkey
+	edPriv, err := ed25519.Ed25519.Derive()(mnemonic, "", ed25519.HDPath)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to derive ed25519 private key")
+	}
+	edPrivKey := ed25519.Ed25519.Generate()(edPriv)
+	edS, err := cosmos.Bech32ifyPubKey(cosmos.Bech32PubKeyTypeAccPub, edPrivKey.PubKey())
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to bech32ify eddsa pubkey")
+	}
+	edPubkey := common.PubKey(edS)
+
 	// add key to keyring
-	kr := keyring.NewInMemory()
+	kr := keyring.NewInMemory(func(options *keyring.Options) {
+		options.SupportedAlgos = keyring.SigningAlgoList{hd.Secp256k1, ed25519.Ed25519}
+	})
 	name := strings.Split(mnemonic, " ")[0]
 	_, err = kr.NewAccount(name, mnemonic, "", cmd.BASEChainHDPath, hd.Secp256k1)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to add account to keyring")
+	}
+
+	// Add Ed25519 key to keyring
+	_, err = kr.NewAccount(ed25519.SignerNameEDDSA(name), mnemonic, "", ed25519.HDPath, ed25519.Ed25519)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to add account to keyring")
 	}
@@ -62,7 +84,8 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	// create chain clients
 	chainClients := make(map[common.Chain]LiteChainClient)
 	for chain := range constructors {
-		chainClients[chain], err = constructors[chain](chain, keys)
+		pKeys := keys
+		chainClients[chain], err = constructors[chain](chain, pKeys)
 		if err != nil {
 			log.Fatal().Err(err).Stringer("chain", chain).Msg("failed to create chain client")
 		}
@@ -81,6 +104,7 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 		Mayachain:    mayachain,
 		lock:         make(chan struct{}, 1),
 		pubkey:       pubkey,
+		eddsaPubkey:  edPubkey,
 		mnemonic:     mnemonic,
 	}
 }
@@ -107,12 +131,22 @@ func (a *Account) Release() {
 }
 
 // PubKey returns the public key of the client.
-func (a *Account) PubKey() common.PubKey {
+func (a *Account) PubKey(chain common.Chain) common.PubKey {
+	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		return a.eddsaPubkey
+	}
 	return a.pubkey
 }
 
 // Address returns the address of the client for the given chain.
 func (a *Account) Address(chain common.Chain) common.Address {
+	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		address, err := a.eddsaPubkey.GetAddress(chain)
+		if err != nil {
+			log.Fatal().Err(err).Stringer("chain", chain).Msg("failed to get address")
+		}
+		return address
+	}
 	address, err := a.pubkey.GetAddress(chain)
 	if err != nil {
 		log.Fatal().Err(err).Stringer("chain", chain).Msg("failed to get address")

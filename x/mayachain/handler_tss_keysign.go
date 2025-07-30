@@ -119,6 +119,8 @@ func (h TssKeysignHandler) handle(ctx cosmos.Context, msg MsgTssKeysignFail) (*c
 	ctx.Logger().Info("handle MsgTssKeysignFail request", "ID", msg.ID, "signer", msg.Signer, "pubkey", msg.PubKey, "blame", msg.Blame.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.115.0")):
 		return h.handleV115(ctx, msg)
 	case version.GTE(semver.MustParse("1.104.0")):
@@ -129,7 +131,7 @@ func (h TssKeysignHandler) handle(ctx cosmos.Context, msg MsgTssKeysignFail) (*c
 	return nil, errBadVersion
 }
 
-func (h TssKeysignHandler) handleV115(ctx cosmos.Context, msg MsgTssKeysignFail) (*cosmos.Result, error) {
+func (h TssKeysignHandler) handleV124(ctx cosmos.Context, msg MsgTssKeysignFail) (*cosmos.Result, error) {
 	voter, err := h.mgr.Keeper().GetTssKeysignFailVoter(ctx, msg.ID)
 	if err != nil {
 		return nil, err
@@ -155,9 +157,9 @@ func (h TssKeysignHandler) handleV115(ctx cosmos.Context, msg MsgTssKeysignFail)
 		return &cosmos.Result{}, nil
 	}
 
-	// track the count of round 7 failures
-	if msg.Blame.Round == tssMessages.KEYSIGN7 {
-		voter.Round7Count++
+	// track the count of last round failures
+	if msg.Blame.Round == tssMessages.KEYSIGN7 || msg.Blame.Round == tssMessages.EDDSAKEYSIGN3 {
+		voter.LastRoundCount++
 	}
 
 	h.mgr.Keeper().SetTssKeysignFailVoter(ctx, voter)
@@ -211,7 +213,7 @@ func (h TssKeysignHandler) handleV115(ctx cosmos.Context, msg MsgTssKeysignFail)
 	// There is a tradeoff here between the number of nodes required to maliciously freeze
 	// the vault and the number of nodes required to maliciously prevent freeze - we err
 	// on the side of over-freezing.
-	if voter.Round7Count > 1 || (voter.Round7Count > 0 && len(voter.Signers) <= 2) {
+	if voter.LastRoundCount > 1 || (voter.LastRoundCount > 0 && len(voter.Signers) <= 2) {
 		vault, err = h.mgr.Keeper().GetVault(ctx, msg.PubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to fetch vault", "pubkey", msg.PubKey, "error", err)
@@ -239,7 +241,7 @@ func (h TssKeysignHandler) handleV115(ctx cosmos.Context, msg MsgTssKeysignFail)
 	h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
 	// h.mgr.Slasher().ShadowDecSlashPoints(slashCtx, common.BaseNative, observeSlashPoints, voter.GetSigners()...)
 	voter.Signers = nil
-	voter.Round7Count = 0
+	voter.LastRoundCount = 0
 	h.mgr.Keeper().SetTssKeysignFailVoter(ctx, voter)
 
 	slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeysignSlashPoints)

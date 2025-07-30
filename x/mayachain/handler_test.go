@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
@@ -858,4 +859,11 @@ func (s *HandlerSuite) TestExternalAssetMatch(c *C) {
 	c.Check(externalAssetMatch(v, common.ETHChain, "3"), Equals, "3")
 	c.Check(externalAssetMatch(v, common.ETHChain, ""), Equals, "")
 	c.Check(externalAssetMatch(v, common.BTCChain, "foo"), Equals, "foo")
+}
+
+func makeFakeSignature(c *C) []byte {
+	signature := make([]byte, 1024)
+	_, err := rand.Read(signature)
+	c.Assert(err, IsNil)
+	return signature
 }

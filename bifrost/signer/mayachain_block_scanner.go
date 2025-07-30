@@ -15,6 +15,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -82,7 +83,7 @@ func (b *ThorchainBlockScan) FetchTxs(height, _ int64) (types.TxIn, error) {
 }
 
 func (b *ThorchainBlockScan) processKeygenBlock(blockHeight int64) error {
-	pk := b.pubkeyMgr.GetNodePubKey()
+	pk := b.pubkeyMgr.GetNodePubKey(common.SigningAlgoSecp256k1)
 	keygen, err := b.thorchain.GetKeygenBlock(blockHeight, pk.String())
 	if err != nil {
 		return fmt.Errorf("fail to get keygen from thorchain: %w", err)

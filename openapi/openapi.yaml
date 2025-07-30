@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Mayanode API
-  version: 1.123.0
+  version: 1.124.0
   contact:
     email: devs@mayachain.org
   description: Mayanode REST API.
@@ -1569,6 +1569,8 @@ components:
           format: int64
         pub_key:
           type: string
+        pub_key_eddsa:
+          type: string
         coins:
           type: array
           items:
@@ -1714,6 +1716,9 @@ components:
         pub_key:
           type: string
           example: "mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
+        pub_key_eddsa:
+          type: string
+          example: "mayapub1addwnpepq068dr0x7ue973drmq4eqmzhcq3650n7nx5fhgn9gl207luxp6vaklu52tc"
         routers:
           type: array
           items:
@@ -1847,6 +1852,9 @@ components:
         observed_pub_key:
           type: string
           example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
+        observed_pub_key_eddsa:
+          type: string
+          example: "mayapub1addwnpepq27ck6u44zl8qqdnmzjjc8rg72amrxrsp42p9vd7kt6marhy6ww76z8shwe"
         external_observed_height:
           type: integer
           format: int64
@@ -1965,6 +1973,9 @@ components:
           type: string
           example: "0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b"
         vault_pub_key:
+          type: string
+          example: "mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4"
+        vault_pub_key_eddsa:
           type: string
           example: "mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4"
         coin:

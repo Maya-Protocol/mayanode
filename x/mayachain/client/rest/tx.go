@@ -117,7 +117,7 @@ type newTssPool struct {
 	InputPubKeys    []string         `json:"input_pubkeys"`
 	KeygenType      types.KeygenType `json:"keygen_type"`
 	Height          int64            `json:"height"`
-	Blame           types.Blame      `json:"blame"`
+	Blame           []types.Blame    `json:"blame"`
 	PoolPubKey      common.PubKey    `json:"pool_pub_key"`
 	Chains          []string         `json:"chains"`
 	KeygenTime      int64            `json:"keygen_time"`

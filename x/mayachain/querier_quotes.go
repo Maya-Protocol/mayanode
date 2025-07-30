@@ -3,7 +3,6 @@ package mayachain
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"math/big"
 	"net/url"
 	"strconv"
@@ -11,13 +10,11 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/rs/zerolog"
 	abci "github.com/tendermint/tendermint/abci/types"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
-	"gitlab.com/mayachain/mayanode/log"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -54,7 +51,7 @@ const (
 	ethBlockRewardAndFee = 3 * 1e18
 )
 
-var nullLogger = &log.TendermintLogWrapper{Logger: zerolog.New(io.Discard)}
+// var nullLogger = &log.TendermintLogWrapper{Logger: zerolog.New(io.Discard)}
 
 // debug logger
 // var debug_logger = zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout}).With().Timestamp().Caller().Logger()
@@ -388,7 +385,7 @@ func quoteInboundInfo(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, chain comm
 		constAccessor := mgr.GetConstants()
 		signingTransactionPeriod := constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
 		vault := mgr.Keeper().GetMostSecure(ctx, active, signingTransactionPeriod)
-		address, err = vault.PubKey.GetAddress(chain)
+		address, err = vault.GetAddress(chain)
 		if err != nil {
 			return common.NoAddress, common.NoAddress, 0, err
 		}
@@ -656,7 +653,7 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		if !toAsset.IsSyntheticAsset() {
 			chain = toAsset.Chain
 		}
-		destination, err = types.GetRandomPubKey().GetAddress(chain)
+		destination, err = types.GetRandomPubkeyForChain(chain).GetAddress(chain)
 		if err != nil {
 			return quoteErrorResponse(fmt.Errorf("failed to generate address: %w", err))
 		}

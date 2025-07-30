@@ -86,7 +86,7 @@ func (a *ArbActor) acquireUser(config *OpConfig) OpResult {
 		a.account = user
 
 		// set mayachain address for later use
-		mayaAddress, err := user.PubKey().GetThorAddress()
+		mayaAddress, err := user.PubKey(common.BASEChain).GetThorAddress()
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get thor address")
 			user.Release()
@@ -123,7 +123,7 @@ func (a *ArbActor) enableTradeAssets(config *OpConfig) OpResult {
 	// Release all the node users at the end of the function.
 	defer node.Release()
 
-	accAddr, err := node.PubKey().GetThorAddress()
+	accAddr, err := node.PubKey(common.BASEChain).GetThorAddress()
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get thor address")
 		return OpResult{
@@ -244,7 +244,7 @@ func (a *ArbActor) verifyTradeAsset(config *OpConfig) OpResult {
 	}
 
 	// get user trade assets
-	mayaAddress, err := a.account.PubKey().GetAddress(common.BASEChain)
+	mayaAddress, err := a.account.PubKey(common.BASEChain).GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{
@@ -293,7 +293,7 @@ func (a *ArbActor) arb(config *OpConfig) OpResult {
 	cacaoNativeFee := cosmos.NewUint(2000000000)
 
 	// if user doesn't have enough CACAO to pay tx fee then we are done
-	mayaAddress, err := a.account.PubKey().GetAddress(common.BASEChain)
+	mayaAddress, err := a.account.PubKey(common.BASEChain).GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{

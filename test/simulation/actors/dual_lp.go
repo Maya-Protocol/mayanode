@@ -65,7 +65,7 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		}
 
 		// skip users that don't have CACAO balance
-		mayaAddress, err := user.PubKey().GetAddress(common.BASEChain)
+		mayaAddress, err := user.PubKey(common.BASEChain).GetAddress(common.BASEChain)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get maya address")
 			user.Release()
@@ -99,7 +99,7 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		// TODO: skip users that already have a position in this pool
 
 		// get l1 address to store in state context
-		l1Address, err := user.PubKey().GetAddress(a.asset.Chain)
+		l1Address, err := user.PubKey(common.BASEChain).GetAddress(a.asset.Chain)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get L1 address")
 			user.Release()
@@ -175,7 +175,7 @@ func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
 
 func (a *DualLPActor) depositCacao(config *OpConfig) OpResult {
 	memo := fmt.Sprintf("+:%s:%s", a.asset, a.l1Address)
-	accAddr, err := a.account.PubKey().GetThorAddress()
+	accAddr, err := a.account.PubKey(common.BASEChain).GetThorAddress()
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{

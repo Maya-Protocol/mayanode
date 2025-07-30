@@ -39,6 +39,8 @@ var WhitelistedArbsV107 = []string{ // treasury addresses
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // trade-accounts
+		return refundTxV124(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return refundTxV123(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -54,7 +56,7 @@ func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32,
 	}
 }
 
-func refundTxV123(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTxV124(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	// If THORNode recognize one of the coins, and therefore able to refund
 	// withholding fees, refund all coins.
 
@@ -89,14 +91,29 @@ func refundTxV123(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 				}
 			}
 
+			var vault Vault
+			if !tx.ObservedPubKey.IsEmpty() {
+				vault, err = mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+				if err != nil {
+					return fmt.Errorf("fail to get vault: %w", err)
+				}
+			}
+
 			toi := TxOutItem{
-				Chain:       coin.Asset.GetChain(),
-				InHash:      tx.Tx.ID,
-				ToAddress:   toAddr,
-				VaultPubKey: tx.ObservedPubKey,
-				Coin:        coin,
-				Memo:        NewRefundMemo(tx.Tx.ID).String(),
-				ModuleName:  nativeRuneModuleName,
+				Chain:                 coin.Asset.GetChain(),
+				ToAddress:             toAddr,
+				VaultPubKey:           vault.PubKey,
+				VaultPubKeyEddsa:      vault.PubKeyEddsa,
+				Coin:                  coin,
+				Memo:                  NewRefundMemo(tx.Tx.ID).String(),
+				MaxGas:                []common.Coin{},
+				GasRate:               0,
+				InHash:                tx.Tx.ID,
+				OutHash:               "",
+				ModuleName:            nativeRuneModuleName,
+				Aggregator:            "",
+				AggregatorTargetAsset: "",
+				AggregatorTargetLimit: &cosmos.Uint{},
 			}
 
 			success, err := mgr.TxOutStore().TryAddTxOutItem(ctx, mgr, toi, cosmos.ZeroUint())

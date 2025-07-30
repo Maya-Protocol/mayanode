@@ -3,9 +3,11 @@ package common
 import (
 	"fmt"
 
+	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	"github.com/tendermint/tendermint/crypto"
+	tmed25519 "github.com/tendermint/tendermint/crypto/ed25519"
 	tmsecp256k1 "github.com/tendermint/tendermint/crypto/secp256k1"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -68,6 +70,9 @@ func CosmosPrivateKeyToTMPrivateKey(privateKey cryptotypes.PrivKey) crypto.PrivK
 	switch k := privateKey.(type) {
 	case *secp256k1.PrivKey:
 		return tmsecp256k1.PrivKey(k.Bytes())
+	// trunk-ignore(golangci-lint/staticcheck): deprecated
+	case *ed25519.PrivKey:
+		return tmed25519.PrivKey(k.Bytes())
 	default:
 		return nil
 	}

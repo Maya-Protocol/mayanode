@@ -20,12 +20,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
 	"github.com/hashicorp/go-retryablehttp"
 
-	"github.com/cometbft/cometbft/crypto/tmhash"
 	cmttypes "github.com/cometbft/cometbft/types"
 	ctypes "github.com/cosmos/cosmos-sdk/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"github.com/tendermint/tendermint/crypto/tmhash"
 
 	mayachaintypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 

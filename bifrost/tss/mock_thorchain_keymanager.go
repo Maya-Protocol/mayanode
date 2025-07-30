@@ -47,7 +47,7 @@ func (k *MockMayachainKeyManager) SignWithPool(msg tx.StdSignMsg, poolPubKey com
 
 // ThorchainKeyManager interface added methods (SignWithPool, RemoteSign)
 
-func (k *MockMayachainKeyManager) RemoteSign(msg []byte, poolPubKey string) ([]byte, []byte, error) {
+func (k *MockMayachainKeyManager) RemoteSign(msg []byte, algo common.SigningAlgo, poolPubKey string) ([]byte, []byte, error) {
 	// this is the key we are using to test TSS keysign result in BTC chain
 	// tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q
 	if poolPubKey == "tmayapub1addwnpepqwznsrgk2t5vn2cszr6ku6zned6tqxknugzw3vhdcjza284d7djp59sf99q" {

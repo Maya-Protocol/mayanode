@@ -63,6 +63,7 @@ func main() {
 		addr.AddrList(p2pConf.BootstrapPeers),
 		p2pConf.Port,
 		priKey,
+		priKey,
 		p2pConf.RendezvousString,
 		baseFolder,
 		tssConf,

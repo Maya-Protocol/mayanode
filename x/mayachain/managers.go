@@ -435,8 +435,10 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 	switch {
 	// FIXME: check NetworkMgrVCUR.UpdateNetwork when adding new version
 	// - Remove version check for new CACAOPoolRewardsEnabled mimir
-	case version.GTE(semver.MustParse("1.118.0")):
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.118.0")):
+		return newNetworkMgrV118(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.109.0")):
 		return newNetworkMgrV109(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.108.0")):

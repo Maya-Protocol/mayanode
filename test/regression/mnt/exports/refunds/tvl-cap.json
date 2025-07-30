@@ -331,6 +331,7 @@
         {
           "actions": [
             {
+              "aggregator_target_limit": "0",
               "chain": "BTC",
               "coin": {
                 "amount": "4999986000",
@@ -441,6 +442,7 @@
           "height": "3",
           "tx_array": [
             {
+              "aggregator_target_limit": "0",
               "chain": "BTC",
               "coin": {
                 "amount": "4999986000",

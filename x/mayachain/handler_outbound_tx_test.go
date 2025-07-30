@@ -47,7 +47,7 @@ func (s *HandlerOutboundTxSuite) TestValidate(c *C) {
 
 	handler := NewOutboundTxHandler(mgr)
 
-	addr, err := k.vault.PubKey.GetAddress(common.BNBChain)
+	addr, err := k.vault.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 
 	tx := NewObservedTx(common.Tx{
@@ -201,7 +201,7 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	asgardVault.AddFunds(vaultCoins)
 	c.Assert(mgr.Keeper().SetVault(ctx, asgardVault), IsNil)
 
-	addr, err := asgardVault.PubKey.GetAddress(common.BaseAsset().Chain)
+	addr, err := asgardVault.GetAddress(common.BaseAsset().Chain)
 	yggVault := GetRandomVault()
 	yggVault.Membership = []string{yggVault.PubKey.String()}
 	yggVault.Coins = common.NewCoins(
@@ -227,7 +227,9 @@ func newOutboundTxHandlerTestHelper(c *C) outboundTxHandlerTestHelper {
 	c.Assert(keeperHelper.SetPool(ctx, pool), IsNil)
 
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
+	addr, err = yggVault.GetAddress(common.BASEChain)
+	c.Assert(err, IsNil)
+	nodeAccount.NodeAddress, err = addr.AccAddress()
 	c.Assert(err, IsNil)
 	SetupLiquidityBondForTest(c, ctx, keeperHelper.Keeper, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	bp := NewBondProviders(nodeAccount.NodeAddress)
@@ -339,7 +341,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerShouldUpdateTxOut(c *C) {
 	for _, tc := range testCases {
 		helper := newOutboundTxHandlerTestHelper(c)
 		handler := NewOutboundTxHandler(helper.mgr)
-		fromAddr, err := helper.yggVault.PubKey.GetAddress(common.BNBChain)
+		fromAddr, err := helper.yggVault.GetAddress(common.BNBChain)
 		c.Assert(err, IsNil)
 		tx := NewObservedTx(common.Tx{
 			ID:    GetRandomTxHash(),
@@ -366,7 +368,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxNormalCase(c *C) {
 	helper := newOutboundTxHandlerTestHelper(c)
 	handler := NewOutboundTxHandler(helper.mgr)
 
-	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.BNBChain)
+	fromAddr, err := helper.yggVault.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	tx := NewObservedTx(common.Tx{
 		ID:    GetRandomTxHash(),
@@ -393,7 +395,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxNormalCase(c *C) {
 func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashed(c *C) {
 	helper := newOutboundTxHandlerTestHelper(c)
 	handler := NewOutboundTxHandler(helper.mgr)
-	fromAddr, err := helper.asgardVault.PubKey.GetAddress(common.BNBChain)
+	fromAddr, err := helper.asgardVault.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	tx := NewObservedTx(common.Tx{
 		ID:    GetRandomTxHash(),
@@ -426,7 +428,7 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldBeSlashed(c *C) {
 	helper := newOutboundTxHandlerTestHelper(c)
 	handler := NewOutboundTxHandler(helper.mgr)
-	fromAddr, err := helper.asgardVault.PubKey.GetAddress(common.BNBChain)
+	fromAddr, err := helper.asgardVault.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	tx := NewObservedTx(common.Tx{
 		ID:    GetRandomTxHash(),
@@ -452,7 +454,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerSendAdditionalCoinsShouldB
 func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSlash(c *C) {
 	helper := newOutboundTxHandlerTestHelper(c)
 	handler := NewOutboundTxHandler(helper.mgr)
-	fromAddr, err := helper.asgardVault.PubKey.GetAddress(common.BNBChain)
+	fromAddr, err := helper.asgardVault.GetAddress(common.BNBChain)
 	c.Assert(err, IsNil)
 	tx := NewObservedTx(common.Tx{
 		ID:    GetRandomTxHash(),
@@ -495,7 +497,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasSho
 	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
-	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
+	fromAddr, err := helper.yggVault.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
@@ -545,7 +547,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerETHChainSpendTooMuchGasPer
 	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
-	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
+	fromAddr, err := helper.yggVault.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 	usdtAsset, err := common.NewAsset("ETH.USDT-0XA3910454BF2CB59B8B3A401589A3BACC5CA42306")
 	c.Assert(err, IsNil)
@@ -602,7 +604,7 @@ func (s *HandlerOutboundTxSuite) TestOutboundTxHandlerMismatchDecimalShouldNotSl
 	pool.Decimals = 6
 	pool.LPUnits = pool.BalanceCacao
 	c.Assert(helper.keeper.SetPool(helper.ctx, pool), IsNil)
-	fromAddr, err := helper.yggVault.PubKey.GetAddress(common.ETHChain)
+	fromAddr, err := helper.yggVault.GetAddress(common.ETHChain)
 	c.Assert(err, IsNil)
 
 	txOutStorage := newTxOutStorageVCUR(helper.keeper, helper.constAccessor, NewDummyEventMgr(), newGasMgrVCUR(helper.constAccessor, helper.keeper))

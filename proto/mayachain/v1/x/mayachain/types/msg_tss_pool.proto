@@ -15,9 +15,17 @@ message MsgTssPool {
   KeygenType keygen_type = 3 [(gogoproto.casttype) = "KeygenType"];
   repeated string pub_keys = 4;
   int64 height = 5;
-  Blame blame = 6 [(gogoproto.nullable) = false];
+  repeated Blame blame = 6 [(gogoproto.nullable) = false];
   repeated string chains = 7;
   bytes signer = 8  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   int64 keygen_time = 9;
   bytes keyshares_backup = 10;
+  // Skipping if we later need to add secp256k1_signature as field number 11
+  string pool_pub_key_eddsa = 12 [
+    (gogoproto.casttype) = "gitlab.com/mayachain/mayanode/common.PubKey",
+    (gogoproto.nullable) = true
+  ];
+  bytes keyshares_backup_eddsa = 13 [
+    (gogoproto.nullable) = true
+  ];
 }

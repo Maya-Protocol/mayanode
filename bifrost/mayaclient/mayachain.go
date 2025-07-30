@@ -87,7 +87,7 @@ type MayachainBridge interface {
 	GetContext() client.Context
 	GetContractAddress() ([]PubKeyContractAddressPair, error)
 	GetErrataMsg(txID common.TxID, chain common.Chain) sdk.Msg
-	GetKeygenStdTx(poolPubKey common.PubKey, keyshares []byte, blame stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64) (sdk.Msg, error)
+	GetKeygenStdTx(poolPubKey common.PubKey, keyshares []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error)
 	GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error)
 	GetMimir(key string) (int64, error)
 	GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error)
@@ -289,8 +289,8 @@ func (b *mayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKe
 }
 
 // GetKeygenStdTx get keygen tx from params
-func (b *mayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, keysharesBackup []byte, blame stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64) (sdk.Msg, error) {
-	return stypes.NewMsgTssPool(inputPks.Strings(), poolPubKey, keysharesBackup, keygenType, height, blame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime)
+func (b *mayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, keysharesBackup []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error) {
+	return stypes.NewMsgTssPoolV2(inputPks.Strings(), poolPubKey, keysharesBackup, keygenType, height, blame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime, poolPubKeyEddsa, keysharesBackupEddsa)
 }
 
 // GetObservationsStdTx get observations tx from txIns
@@ -522,9 +522,21 @@ func (b *mayachainBridge) GetPubKeys() ([]PubKeyContractAddressPair, error) {
 	}
 	var addressPairs []PubKeyContractAddressPair
 	for _, v := range append(result.Asgard, append(result.Yggdrasil, result.Inactive...)...) {
+		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
+			kp := PubKeyContractAddressPair{
+				PubKey:    common.PubKey(*v.PubKeyEddsa),
+				Contracts: make(map[common.Chain]common.Address),
+				Algo:      common.SigningAlgoEd25519,
+			}
+			for _, item := range v.Routers {
+				kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
+			}
+			addressPairs = append(addressPairs, kp)
+		}
 		kp := PubKeyContractAddressPair{
 			PubKey:    common.PubKey(v.PubKey),
 			Contracts: make(map[common.Chain]common.Address),
+			Algo:      common.SigningAlgoSecp256k1,
 		}
 		for _, item := range v.Routers {
 			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
@@ -546,9 +558,21 @@ func (b *mayachainBridge) GetAsgardPubKeys() ([]PubKeyContractAddressPair, error
 	}
 	var addressPairs []PubKeyContractAddressPair
 	for _, v := range append(result.Asgard, result.Inactive...) {
+		if v.PubKeyEddsa != nil && *v.PubKeyEddsa != "" {
+			kp := PubKeyContractAddressPair{
+				PubKey:    common.PubKey(*v.PubKeyEddsa),
+				Contracts: make(map[common.Chain]common.Address),
+				Algo:      common.SigningAlgoEd25519,
+			}
+			for _, item := range v.Routers {
+				kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
+			}
+			addressPairs = append(addressPairs, kp)
+		}
 		kp := PubKeyContractAddressPair{
 			PubKey:    common.PubKey(v.PubKey),
 			Contracts: make(map[common.Chain]common.Address),
+			Algo:      common.SigningAlgoSecp256k1,
 		}
 		for _, item := range v.Routers {
 			kp.Contracts[common.Chain(*item.Chain)] = common.Address(*item.Router)
@@ -646,6 +670,7 @@ func (b *mayachainBridge) GetMimir(key string) (int64, error) {
 type PubKeyContractAddressPair struct {
 	PubKey    common.PubKey
 	Contracts map[common.Chain]common.Address
+	Algo      common.SigningAlgo
 }
 
 // GetContractAddress retrieve the contract address from asgard

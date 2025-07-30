@@ -82,7 +82,7 @@ func (h *SignerHelper) Sign(txOutItem stypes.TxOutItem, signedIntent *ret.Signed
 }
 
 func (h *SignerHelper) signTSS(hashToSign []byte, poolPubKey common.PubKey) ([]byte, error) {
-	sig, recovery, err := h.tssKeyManager.RemoteSign(hashToSign, poolPubKey.String())
+	sig, recovery, err := h.tssKeyManager.RemoteSign(hashToSign, common.SigningAlgoSecp256k1, poolPubKey.String())
 	if err != nil {
 		return nil, err
 	}
