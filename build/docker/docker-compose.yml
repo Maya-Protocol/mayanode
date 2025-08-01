@@ -416,7 +416,7 @@ services:
 
   thorchain:
     container_name: thor
-    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-3.5.2
+    image: registry.gitlab.com/mayachain/devops/node-launcher:thornode-daemon-mocknet-3.9.0
     restart: unless-stopped
     hostname: thorchain # required for genesis.sh
     profiles:
