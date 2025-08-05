@@ -48,7 +48,7 @@ func (k *WithdrawTestKeeperV102) GetPool(ctx cosmos.Context, asset common.Asset)
 	return types.Pool{
 		BalanceCacao: cosmos.NewUint(100).MulUint64(common.One),
 		BalanceAsset: cosmos.NewUint(100).MulUint64(common.One),
-		LPUnits:      cosmos.NewUint(100).MulUint64(common.One),
+		LPUnits:      cosmos.NewUint(200).MulUint64(common.One), // Total pool units is 200
 		SynthUnits:   cosmos.ZeroUint(),
 		Status:       PoolAvailable,
 		Asset:        asset,
@@ -101,6 +101,22 @@ func (k *WithdrawTestKeeperV102) GetMimir(ctx cosmos.Context, key string) (int64
 
 func (k *WithdrawTestKeeperV102) SetMimir(ctx cosmos.Context, key string, value int64) {
 	k.keeper.SetMimir(ctx, key, value)
+}
+
+func (k *WithdrawTestKeeperV102) SendFromModuleToModule(ctx cosmos.Context, from, to string, coins common.Coins) error {
+	// Just return nil to allow the test to proceed
+	// This simulates successful module-to-module transfer
+	return nil
+}
+
+func (k *WithdrawTestKeeperV102) GetTotalSupply(ctx cosmos.Context, asset common.Asset) cosmos.Uint {
+	// Return zero for synthetic assets in tests
+	return cosmos.ZeroUint()
+}
+
+func (k *WithdrawTestKeeperV102) RagnarokInProgress(ctx cosmos.Context) bool {
+	// Return false for tests - no ragnarok in progress
+	return false
 }
 
 func (s *WithdrawSuiteV102) SetUpSuite(c *C) {
@@ -334,7 +350,7 @@ func (WithdrawSuiteV102) TestWithdraw(c *C) {
 	accountAddr := GetRandomValidatorNode(NodeWhiteListed).NodeAddress
 	runeAddress := GetRandomBaseAddress()
 	ps := NewWithdrawTestKeeperV102(mgr.Keeper())
-	ps2 := getWithdrawTestKeeperV102(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
+	ps2 := getWithdrawTestKeeper(c, ctx, mgr.Keeper(), runeAddress, 3, cosmos.ZeroUint())
 
 	remainGas := uint64(37500)
 	testCases := []struct {
@@ -737,39 +753,6 @@ func (s *WithdrawSuiteV102) TestWithdrawPendingLiquidityShouldRoundToPoolDecimal
 	c.Assert(unitsClaimed.IsZero(), Equals, true)
 }
 
-func getWithdrawTestKeeperV102(c *C, ctx cosmos.Context, k keeper.Keeper, runeAddress common.Address, tier int64, withdrawCounter cosmos.Uint) keeper.Keeper {
-	store := NewWithdrawTestKeeperV102(k)
-	pool := Pool{
-		BalanceCacao: cosmos.NewUint(100 * common.One),
-		BalanceAsset: cosmos.NewUint(100 * common.One),
-		Asset:        common.BNBAsset,
-		LPUnits:      cosmos.NewUint(100 * common.One),
-		SynthUnits:   cosmos.ZeroUint(),
-		Status:       PoolAvailable,
-	}
-	c.Assert(store.SetPool(ctx, pool), IsNil)
-	lp := LiquidityProvider{
-		Asset:              pool.Asset,
-		CacaoAddress:       runeAddress,
-		AssetAddress:       runeAddress,
-		LastAddHeight:      0,
-		LastWithdrawHeight: 0,
-		Units:              cosmos.NewUint(100 * common.One),
-		PendingCacao:       cosmos.ZeroUint(),
-		PendingAsset:       cosmos.ZeroUint(),
-		PendingTxID:        "",
-		CacaoDepositValue:  cosmos.NewUint(100 * common.One),
-		AssetDepositValue:  cosmos.NewUint(100 * common.One),
-		WithdrawCounter:    withdrawCounter,
-	}
-	store.SetLiquidityProvider(ctx, lp)
-	c.Assert(k.SetLiquidityAuctionTier(ctx, runeAddress, tier), IsNil)
-	getTier, err := k.GetLiquidityAuctionTier(ctx, runeAddress)
-	c.Assert(err, IsNil)
-	c.Assert(tier, Equals, getTier)
-	return store
-}
-
 func (WithdrawSuiteV102) TestCalcImpLossV102(c *C) {
 	testCases := []struct {
 		name                 string
@@ -1124,7 +1107,7 @@ func (WithdrawSuiteV102) TestcheckWithdrawLimit(c *C) {
 	}
 	for _, tc := range testCases {
 		c.Logf("name:%s", tc.name)
-		mgr.K = getWithdrawTestKeeperV102(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
+		mgr.K = getWithdrawTestKeeper(c, ctx, mgr.Keeper(), tc.msg.WithdrawAddress, tc.lpTier, tc.withdrawCounterIn)
 
 		if tc.heightAfterDay == 14400 {
 			ctx = ctx.WithBlockHeight(tc.heightAfterDay)

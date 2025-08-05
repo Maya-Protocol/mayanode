@@ -12,9 +12,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-// withdrawV108 all the asset
+// withdrawV124 handles withdrawal with reserve balance checks for ILP
 // it returns runeAmt,assetAmount,protectionRuneAmt,units, lastWithdraw,err
-func withdrawV108(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
+func withdrawV124(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, cosmos.Uint, error) {
 	if err := validateWithdrawV105(ctx, mgr.Keeper(), msg); err != nil {
 		ctx.Logger().Error("msg withdraw fail validation", "error", err)
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
@@ -104,16 +104,30 @@ func withdrawV108(ctx cosmos.Context, msg MsgWithdrawLiquidity, mgr Manager) (co
 		}
 		implProtectionCacaoAmount, depositValue, redeemValue := calcImpLossV102(ctx, mgr, lastAddHeight, lp, msg.BasisPoints, fullProtectionLine, pool)
 		ctx.Logger().Info("imp loss calculation", "deposit value", depositValue, "redeem value", redeemValue, "protection", implProtectionCacaoAmount)
+
+		// Check if Reserve has sufficient balance to cover ILP
 		if !implProtectionCacaoAmount.IsZero() {
-			protectionCacaoAmount = implProtectionCacaoAmount
-			_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolCacao, poolAsset, implProtectionCacaoAmount, cosmos.ZeroUint())
-			if err != nil {
-				return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
+			reserveBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName)
+			if reserveBalance.LT(implProtectionCacaoAmount) {
+				// Log the event but don't apply ILP if reserve is insufficient
+				ctx.Logger().Error("insufficient reserve balance for ILP, proceeding without protection",
+					"required", implProtectionCacaoAmount,
+					"available", reserveBalance,
+					"pool", pool.Asset,
+					"lp", lp.CacaoAddress)
+				// Continue withdrawal without ILP protection
+				// protectionCacaoAmount remains zero as initialized
+			} else {
+				protectionCacaoAmount = implProtectionCacaoAmount
+				_, extraUnits, err = calculatePoolUnitsV1(pool.GetPoolUnits(), poolCacao, poolAsset, implProtectionCacaoAmount, cosmos.ZeroUint())
+				if err != nil {
+					return cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), cosmos.ZeroUint(), err
+				}
+				ctx.Logger().Info("liquidity provider granted imp loss protection", "extra provider units", extraUnits, "extra rune", implProtectionCacaoAmount)
+				poolCacao = poolCacao.Add(implProtectionCacaoAmount)
+				fLiquidityProviderUnit = fLiquidityProviderUnit.Add(extraUnits)
+				pool.LPUnits = pool.LPUnits.Add(extraUnits)
 			}
-			ctx.Logger().Info("liquidity provider granted imp loss protection", "extra provider units", extraUnits, "extra rune", implProtectionCacaoAmount)
-			poolCacao = poolCacao.Add(implProtectionCacaoAmount)
-			fLiquidityProviderUnit = fLiquidityProviderUnit.Add(extraUnits)
-			pool.LPUnits = pool.LPUnits.Add(extraUnits)
 		}
 	}
 
