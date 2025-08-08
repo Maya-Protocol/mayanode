@@ -44,7 +44,7 @@ endif
 BUILD_FLAGS := -ldflags '$(ldflags)' -tags ${TAG}
 TEST_BUILD_FLAGS := -parallel=1 -tags=mocknet
 GOBIN?=${GOPATH}/bin
-BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate
+BINARIES=./cmd/mayanode ./cmd/bifrost ./tools/generate ./tools/recover-keyshare-backup
 BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
       ./bifrost/pkg/chainclients/dash/... \
 	  ./bifrost/pkg/chainclients/zcash/...

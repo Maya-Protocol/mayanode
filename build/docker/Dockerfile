@@ -33,7 +33,7 @@ FROM registry.gitlab.com/mayachain/mayanode:runner-base-v5@sha256:e0e470b2f361b8
 COPY build/scripts /scripts
 
 # Copy the compiled binaries over
-COPY --from=build /go/bin/generate /go/bin/mayanode /go/bin/bifrost /usr/bin/
+COPY --from=build /go/bin/generate /go/bin/recover-keyshare-backup /go/bin/mayanode /go/bin/bifrost /usr/bin/
 # Copy Radix Engine Toolkit (RET) native lib
 COPY ./lib/libradix_engine_toolkit_uniffi.so /lib
 
@@ -41,7 +41,7 @@ COPY ./lib/libradix_engine_toolkit_uniffi.so /lib
 COPY ./lib/libzec.so /lib
 
 # Ensure binaries are executable
-RUN chmod +x /usr/bin/generate /usr/bin/mayanode /usr/bin/bifrost
+RUN chmod +x /usr/bin/generate /usr/bin/recover-keyshare-backup /usr/bin/mayanode /usr/bin/bifrost
 
 # default to mainnet
 ARG TAG=mainnet

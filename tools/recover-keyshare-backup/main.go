@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -87,6 +88,36 @@ func selectMember(members []string) (string, error) {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func main() {
+	// define command-line flags
+	var (
+		endpoint = flag.String("endpoint", "", "mayanode endpoint (must contain vault block heights)")
+		vault    = flag.String("vault", "", "vault address")
+		node     = flag.String("node", "", "node address (member of the vault)")
+		mnemonic = flag.String("mnemonic", "", "mnemonic phrase for decryption")
+		help     = flag.Bool("help", false, "show help message")
+	)
+
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: %s [options]\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Recover keyshare backup from vault member.\n\n")
+		fmt.Fprintf(os.Stderr, "Options:\n")
+		flag.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "\nExamples:\n")
+		fmt.Fprintf(os.Stderr, "  # Interactive mode (default)\n")
+		fmt.Fprintf(os.Stderr, "  %s\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  # Non-interactive mode with all flags\n")
+		fmt.Fprintf(os.Stderr, "  %s -endpoint https://mayanode.mayachain.info -vault maya1abc... -node maya1xyz... -mnemonic \"word1 word2 ...\"\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  # Mix of flags and interactive (will prompt for missing values)\n")
+		fmt.Fprintf(os.Stderr, "  %s -vault maya1abc... -node maya1xyz...\n", os.Args[0])
+	}
+
+	flag.Parse()
+
+	if *help {
+		flag.Usage()
+		os.Exit(0)
+	}
+
 	// configure prefixes
 	cfg := types.GetConfig()
 	cfg.SetBech32PrefixForAccount(cmd.Bech32PrefixAccAddr, cmd.Bech32PrefixAccPub)
@@ -96,30 +127,37 @@ func main() {
 	cfg.SetPurpose(cmd.BASEChainCoinPurpose)
 	cfg.Seal()
 
-	// prompt for mayanode endpoint
-	reader := bufio.NewReader(os.Stdin)
-	defaultEndpoint := "https://mayanode.mayachain.info"
-	fmt.Printf("mayanode (must contain vault block heights) [%s]: ", defaultEndpoint)
-	mayanode, err := reader.ReadString('\n')
-	check(err, "Failed to read endpoint")
-	mayanode = strings.TrimSpace(mayanode)
-
+	// handle endpoint
+	mayanode := *endpoint
 	if mayanode == "" {
-		mayanode = defaultEndpoint
+		reader := bufio.NewReader(os.Stdin)
+		defaultEndpoint := "https://mayanode.mayachain.info"
+		fmt.Printf("mayanode (must contain vault block heights) [%s]: ", defaultEndpoint)
+		input, err := reader.ReadString('\n')
+		check(err, "Failed to read endpoint")
+		mayanode = strings.TrimSpace(input)
+
+		if mayanode == "" {
+			mayanode = defaultEndpoint
+		}
 	}
 
 	mayascan.APIEndpoint = mayanode
 
-	// prompt for vault
-	fmt.Print("Vault: ")
-	vault, err := reader.ReadString('\n')
-	check(err, "Failed to read vault")
-	vault = strings.TrimSpace(vault)
+	// handle vault
+	vaultAddr := *vault
+	if vaultAddr == "" {
+		reader := bufio.NewReader(os.Stdin)
+		fmt.Print("Vault: ")
+		input, err := reader.ReadString('\n')
+		check(err, "Failed to read vault")
+		vaultAddr = strings.TrimSpace(input)
+	}
 
 	// get vault response
 	vaultResponse := openapi.Vault{}
-	vaultUrl := fmt.Sprintf("%s/mayachain/vault/%s", mayanode, vault)
-	err = get(vaultUrl, &vaultResponse)
+	vaultUrl := fmt.Sprintf("%s/mayachain/vault/%s", mayanode, vaultAddr)
+	err := get(vaultUrl, &vaultResponse)
 	check(err, "Failed to get vault")
 
 	// get nodes at vault height
@@ -130,18 +168,38 @@ func main() {
 
 	// filter node addresses that are members
 	memberAddresses := []string{}
-	for _, node := range nodes {
-		for _, member := range node.SignerMembership {
-			if member == vault {
-				memberAddresses = append(memberAddresses, node.NodeAddress)
+	for _, n := range nodes {
+		for _, member := range n.SignerMembership {
+			if member == vaultAddr {
+				memberAddresses = append(memberAddresses, n.NodeAddress)
 				break
 			}
 		}
 	}
 
-	// select a node
-	selectedNode, err := selectMember(memberAddresses)
-	check(err, "Failed to select node")
+	// check if we found any members
+	if len(memberAddresses) == 0 {
+		log.Fatal().Msg("No members found for the specified vault. The vault might be inactive or the node addresses could not be retrieved.")
+	}
+
+	// create a map for O(1) membership checks
+	memberMap := make(map[string]struct{})
+	for _, member := range memberAddresses {
+		memberMap[member] = struct{}{}
+	}
+
+	// handle node selection
+	selectedNode := *node
+	if selectedNode == "" {
+		// interactive mode - let user select
+		selectedNode, err = selectMember(memberAddresses)
+		check(err, "Failed to select node")
+	} else {
+		// validate the provided node is a member using O(1) lookup
+		if _, found := memberMap[selectedNode]; !found {
+			log.Fatal().Msgf("Node %s is not a member of vault %s", selectedNode, vaultAddr)
+		}
+	}
 
 	// scan from 20 blocks before vault block height to find corresponding TssPool
 	var keyshare []byte
@@ -173,22 +231,27 @@ func main() {
 		}
 	}
 
-	// prompt for mnemonic
-	fmt.Print("Mnemonic: ")
-	mnemonic, err := reader.ReadString('\n')
-	check(err, "Failed to read mnemonic")
-	mnemonic = strings.TrimSpace(mnemonic)
+	// handle mnemonic
+	mnemonicPhrase := *mnemonic
+	if mnemonicPhrase == "" {
+		reader := bufio.NewReader(os.Stdin)
+		fmt.Print("Mnemonic: ")
+		var input string
+		input, err = reader.ReadString('\n')
+		check(err, "Failed to read mnemonic")
+		mnemonicPhrase = strings.TrimSpace(input)
+	}
 
 	// decrypt keyshare
-	decrypted, err := tss.DecryptKeyshares(keyshare, mnemonic)
+	decrypted, err := tss.DecryptKeyshares(keyshare, mnemonicPhrase)
 	check(err, "Failed to decrypt keyshare")
 
 	// decompress lzma
 	cmpDec := lzma.NewReader(bytes.NewReader(decrypted))
 
 	// write to file
-	filename := fmt.Sprintf("localstate-%s.json", vault)
-	f, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	filename := fmt.Sprintf("%s-localstate-%s.json", selectedNode, vaultAddr)
+	f, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	check(err, "Failed to open file")
 	defer f.Close()
 	_, err = io.Copy(f, cmpDec)
@@ -199,7 +262,7 @@ func main() {
 
 	if len(keyshareEddsa) > 0 {
 		// decrypt eddsa keyshare
-		decryptedEddsa, err := tss.DecryptKeyshares(keyshareEddsa, mnemonic)
+		decryptedEddsa, err := tss.DecryptKeyshares(keyshareEddsa, mnemonicPhrase)
 		check(err, "Failed to decrypt keyshare")
 
 		cmpDecEddsa := lzma.NewReader(bytes.NewReader(decryptedEddsa))
