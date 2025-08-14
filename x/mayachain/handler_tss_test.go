@@ -191,7 +191,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "Not signed by an active account should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				msg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), GetRandomValidatorNode(NodeActive).NodeAddress, keygenTime)
+				msg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), GetRandomValidatorNode(NodeActive).NodeAddress, keygenTime)
 				c.Assert(err, IsNil)
 				return msg
 			},
@@ -203,7 +203,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "empty signer should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				msg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), cosmos.AccAddress{}, keygenTime)
+				msg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), cosmos.AccAddress{}, keygenTime)
 				c.Assert(err, IsNil)
 				return msg
 			},
@@ -215,7 +215,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "empty id should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool(helper.members.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				tssMsg.ID = ""
 				return tssMsg
@@ -228,7 +228,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "empty member pubkeys should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool(nil, GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool(nil, GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				return tssMsg
 			},
@@ -240,7 +240,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "less than two member pubkeys should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool(common.PubKeys{GetRandomPubKey()}.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool(common.PubKeys{GetRandomPubKey()}.Strings(), GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				return tssMsg
 			},
@@ -252,7 +252,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "there are empty pubkeys in member pubkey should return an error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool([]string{GetRandomPubKey().String(), GetRandomPubKey().String(), ""}, GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool([]string{GetRandomPubKey().String(), GetRandomPubKey().String(), ""}, GetRandomPubKey(), nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				return tssMsg
 			},
@@ -264,7 +264,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "success while pool pub key is empty should return error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool(helper.members.Strings(), common.EmptyPubKey, nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool(helper.members.Strings(), common.EmptyPubKey, nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				return tssMsg
 			},
@@ -276,7 +276,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "invalid pool pub key should return error",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				tssMsg, err := NewMsgTssPool(helper.members.Strings(), "whatever", nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
+				tssMsg, err := NewMsgTssPool(helper.members.Strings(), "whatever", nil, AsgardKeygen, helper.ctx.BlockHeight(), Blame{}, common.Chains{common.BaseAsset().Chain}.Strings(), helper.signer, keygenTime)
 				c.Assert(err, IsNil)
 				return tssMsg
 			},

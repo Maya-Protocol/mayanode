@@ -22,9 +22,9 @@ const (
 // MatchMnemonic will match substrings that look like a 12+ word mnemonic.
 var MatchMnemonic = regexp.MustCompile(`([a-zA-Z]+ ){11}[a-zA-Z]+`)
 
-// NewMsgTssPool is a constructor function for MsgTssPool
-func NewMsgTssPool(pks []string, poolpk common.PubKey, keysharesBackup []byte, keygenType KeygenType, height int64, bl []Blame, chains []string, signer cosmos.AccAddress, keygenTime int64) (*MsgTssPool, error) {
-	id, err := getTssID(pks, poolpk, height, bl)
+// NewMsgTssPool is a constructor function for MsgTssPool (pre-v124)
+func NewMsgTssPool(pks []string, poolpk common.PubKey, keysharesBackup []byte, keygenType KeygenType, height int64, blame Blame, chains []string, signer cosmos.AccAddress, keygenTime int64) (*MsgTssPool, error) {
+	id, err := getTssID(pks, poolpk, height, blame)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get tss id: %w", err)
 	}
@@ -34,7 +34,7 @@ func NewMsgTssPool(pks []string, poolpk common.PubKey, keysharesBackup []byte, k
 		PoolPubKey:      poolpk,
 		Height:          height,
 		KeygenType:      keygenType,
-		Blame:           bl,
+		BlameLegacy:     blame,
 		Chains:          chains,
 		Signer:          signer,
 		KeygenTime:      keygenTime,
@@ -43,17 +43,15 @@ func NewMsgTssPool(pks []string, poolpk common.PubKey, keysharesBackup []byte, k
 }
 
 // getTssID
-func getTssID(members []string, poolPk common.PubKey, height int64, bl []Blame) (string, error) {
+func getTssID(members []string, poolPk common.PubKey, height int64, bl Blame) (string, error) {
 	// ensure input pubkeys list is deterministically sorted
 	sort.SliceStable(members, func(i, j int) bool {
 		return members[i] < members[j]
 	})
 
-	pubkeys := make([]string, 0)
-	for _, b := range bl {
-		for _, node := range b.BlameNodes {
-			pubkeys = append(pubkeys, node.Pubkey)
-		}
+	pubkeys := make([]string, len(bl.BlameNodes))
+	for i, node := range bl.BlameNodes {
+		pubkeys[i] = node.Pubkey
 	}
 	sort.SliceStable(pubkeys, func(i, j int) bool {
 		return pubkeys[i] < pubkeys[j]
@@ -160,7 +158,7 @@ func (m *MsgTssPool) ValidateBasic() error {
 
 // IsSuccess when blame is empty , then treat it as success
 func (m MsgTssPool) IsSuccess() bool {
-	return len(m.Blame) == 0
+	return m.BlameLegacy.IsEmpty()
 }
 
 func (m MsgTssPool) GetChains() common.Chains {

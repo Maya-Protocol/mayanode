@@ -290,6 +290,25 @@ func (b *mayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKe
 
 // GetKeygenStdTx get keygen tx from params
 func (b *mayachainBridge) GetKeygenStdTx(poolPubKey common.PubKey, keysharesBackup []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error) {
+	// Get the current version to determine which message constructor to use
+	version, err := b.GetMayachainVersion()
+	if err != nil {
+		// If we can't get version, default to V2 (current behavior)
+		b.logger.Warn().Err(err).Msg("failed to get mayachain version, defaulting to NewMsgTssPoolV2")
+		return stypes.NewMsgTssPoolV2(inputPks.Strings(), poolPubKey, keysharesBackup, keygenType, height, blame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime, poolPubKeyEddsa, keysharesBackupEddsa)
+	}
+
+	// Pre-v124: Use NewMsgTssPool which populates BlameLegacy field
+	if version.LT(semver.MustParse("1.124.0")) {
+		// Convert []Blame to single Blame for pre-v124
+		var singleBlame stypes.Blame
+		if len(blame) > 0 {
+			singleBlame = blame[0]
+		}
+		return stypes.NewMsgTssPool(inputPks.Strings(), poolPubKey, keysharesBackup, keygenType, height, singleBlame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime)
+	}
+
+	// v124+: Use NewMsgTssPoolV2 which populates Blame field
 	return stypes.NewMsgTssPoolV2(inputPks.Strings(), poolPubKey, keysharesBackup, keygenType, height, blame, chains.Strings(), b.keys.GetSignerInfo().GetAddress(), keygenTime, poolPubKeyEddsa, keysharesBackupEddsa)
 }
 

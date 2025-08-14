@@ -67,13 +67,27 @@ func (h TssHandler) validateV124(ctx cosmos.Context, msg MsgTssPool) error {
 		return err
 	}
 
+	// PoolPubKey can't be empty only when keygen success
+	if msg.IsSuccessV2() {
+		if msg.PoolPubKey.IsEmpty() {
+			return cosmos.ErrUnknownRequest("Pool pubkey cannot be empty")
+		}
+	}
+
 	if !msg.PoolPubKeyEddsa.IsEmpty() {
-		if _, err := common.NewPubKey(msg.PoolPubKey.String()); err != nil {
+		if _, err := common.NewPubKey(msg.PoolPubKeyEddsa.String()); err != nil {
 			return cosmos.ErrUnknownRequest(err.Error())
 		}
 	}
 
-	newMsg, err := NewMsgTssPoolV2(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, msg.Blame, msg.Chains, msg.Signer, msg.KeygenTime, msg.PoolPubKeyEddsa, msg.KeysharesBackupEddsa)
+	// Convert []*Blame to []Blame for validation
+	blameValues := make([]Blame, len(msg.Blame))
+	for i, b := range msg.Blame {
+		if b != nil {
+			blameValues[i] = *b
+		}
+	}
+	newMsg, err := NewMsgTssPoolV2(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, blameValues, msg.Chains, msg.Signer, msg.KeygenTime, msg.PoolPubKeyEddsa, msg.KeysharesBackupEddsa)
 	if err != nil {
 		return fmt.Errorf("fail to recreate MsgTssPool,err: %w", err)
 	}
@@ -195,7 +209,7 @@ func (h TssHandler) handleV124(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 		)
 	}
 	// only record TSS metric when keygen is success
-	if msg.IsSuccess() && !msg.PoolPubKey.IsEmpty() {
+	if msg.IsSuccessV2() && !msg.PoolPubKey.IsEmpty() {
 		metric, err := h.mgr.Keeper().GetTssKeygenMetric(ctx, msg.PoolPubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to get keygen metric", "error", err)
@@ -244,7 +258,7 @@ func (h TssHandler) handleV124(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 	}
 
 	// when keygen success
-	if msg.IsSuccess() {
+	if msg.IsSuccessV2() {
 		h.judgeLateSigner(ctx, msg, voter)
 		if !voter.HasCompleteConsensus() {
 			return &cosmos.Result{}, nil
@@ -255,7 +269,7 @@ func (h TssHandler) handleV124(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 		voter.BlockHeight = ctx.BlockHeight()
 		h.mgr.Keeper().SetTssVoter(ctx, voter)
 		h.mgr.Slasher().DecSlashPoints(slashCtx, observeSlashPoints, voter.GetSigners()...)
-		if msg.IsSuccess() {
+		if msg.IsSuccessV2() {
 			ctx.Logger().Info(
 				"tss keygen results success",
 				"height", msg.Height,
@@ -442,7 +456,7 @@ func (h TssHandler) handleV124(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 
 func (h TssHandler) judgeLateSigner(ctx cosmos.Context, msg MsgTssPool, voter TssVoter) {
 	// if the voter doesn't reach 2/3 majority consensus , this method should not take any actions
-	if !voter.HasConsensus() || !msg.IsSuccess() {
+	if !voter.HasConsensus() || !msg.IsSuccessV2() {
 		return
 	}
 	slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeygenSlashPoints)

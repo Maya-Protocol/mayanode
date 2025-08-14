@@ -15,7 +15,7 @@ message MsgTssPool {
   KeygenType keygen_type = 3 [(gogoproto.casttype) = "KeygenType"];
   repeated string pub_keys = 4;
   int64 height = 5;
-  repeated Blame blame = 6 [(gogoproto.nullable) = false];
+  Blame blame_legacy = 6 [(gogoproto.nullable) = false, deprecated = true];
   repeated string chains = 7;
   bytes signer = 8  [(gogoproto.casttype) = "github.com/cosmos/cosmos-sdk/types.AccAddress"];
   int64 keygen_time = 9;
@@ -28,4 +28,5 @@ message MsgTssPool {
   bytes keyshares_backup_eddsa = 13 [
     (gogoproto.nullable) = true
   ];
+  repeated Blame blame = 14 [(gogoproto.nullable) = true];
 }

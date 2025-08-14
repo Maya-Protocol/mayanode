@@ -18,7 +18,7 @@ endif
 NOW=$(shell date +'%Y-%m-%d_%T')
 COMMIT:=$(shell git log -1 --format='%H')
 VERSION:=$(shell cat version)
-TAG?=testnet
+TAG?=mocknet
 ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
 		  -X gitlab.com/mayachain/mayanode/constants.GitCommit=$(COMMIT) \
 		  -X gitlab.com/mayachain/mayanode/constants.BuildTime=${NOW} \

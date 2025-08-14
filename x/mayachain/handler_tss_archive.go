@@ -18,27 +18,19 @@ import (
 func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
 	blames := make([]string, 0)
-	if len(msg.Blame) > 0 {
-		var failReason string
-		for _, b := range msg.Blame {
-			for _, bn := range b.BlameNodes {
-				pk, err := common.NewPubKey(bn.Pubkey)
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				acc, err := pk.GetThorAddress()
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				blames = append(blames, acc.String())
+	if !msg.BlameLegacy.IsEmpty() {
+		for i := range msg.BlameLegacy.BlameNodes {
+			pk, err := common.NewPubKey(msg.BlameLegacy.BlameNodes[i].Pubkey)
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
-			if len(failReason) == 0 {
-				failReason = b.FailReason
-			} else {
-				failReason = fmt.Sprintf("%s: %s", failReason, b.FailReason)
+			acc, err := pk.GetThorAddress()
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
+			blames = append(blames, acc.String())
 		}
 		sort.Strings(blames)
 		ctx.Logger().Info(
@@ -46,8 +38,9 @@ func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 			"height", msg.Height,
 			"id", msg.ID,
 			"pubkey", msg.PoolPubKey,
+			"round", msg.BlameLegacy.Round,
 			"blames", strings.Join(blames, ", "),
-			"reason", failReason,
+			"reason", msg.BlameLegacy.FailReason,
 			"blamer", msg.Signer,
 		)
 	}
@@ -200,89 +193,88 @@ func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 			slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeygenSlashPoints)
 			totalSlash := cosmos.ZeroUint()
 			var nodePubKey common.PubKey
-			for _, b := range msg.Blame {
-				for _, node := range b.BlameNodes {
-					nodePubKey, err = common.NewPubKey(node.Pubkey)
-					if err != nil {
-						return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
+			for _, node := range msg.BlameLegacy.BlameNodes {
+				nodePubKey, err = common.NewPubKey(node.Pubkey)
+				if err != nil {
+					return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
+				}
+
+				var na NodeAccount
+				na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
+				if err != nil {
+					return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
+				}
+
+				var naBond cosmos.Uint
+				naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+				if err != nil {
+					return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+				}
+
+				if na.Status == NodeActive {
+					failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+						telemetry.NewLabel("reason", "failed_keygen"),
+					}))
+					if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
+						ctx.Logger().Error("fail to inc slash points", "error", err)
 					}
 
-					var na NodeAccount
-					na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
-					if err != nil {
-						return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
+					if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
+						ctx.Logger().Error("fail to emit slash point event")
+					}
+				} else {
+					// go to jail
+					jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
+					releaseHeight := ctx.BlockHeight() + jailTime
+					reason := "failed to perform keygen"
+					if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+						ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
 					}
 
-					var naBond cosmos.Uint
-					naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+					var network Network
+					network, err = h.mgr.Keeper().GetNetwork(ctx)
 					if err != nil {
-						return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+						return nil, fmt.Errorf("fail to get network: %w", err)
 					}
 
-					if na.Status == NodeActive {
-						failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+					slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
+					if slashBond.GT(naBond) {
+						slashBond = naBond
+					}
+					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
+					totalSlash = totalSlash.Add(slashBond)
+
+					var slashedAmount cosmos.Uint
+					slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
+					if err != nil {
+						return nil, fmt.Errorf("fail to slash node account: %w", err)
+					}
+
+					slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
+					telemetry.IncrCounterWithLabels(
+						[]string{"mayanode", "bond_slash"},
+						slashFloat,
+						[]metrics.Label{
+							telemetry.NewLabel("address", na.NodeAddress.String()),
 							telemetry.NewLabel("reason", "failed_keygen"),
-						}))
-						if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
-							ctx.Logger().Error("fail to inc slash points", "error", err)
-						}
-
-						if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
-							ctx.Logger().Error("fail to emit slash point event")
-						}
-					} else {
-						// go to jail
-						jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
-						releaseHeight := ctx.BlockHeight() + jailTime
-						reason := "failed to perform keygen"
-						if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
-							ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
-						}
-
-						var network Network
-						network, err = h.mgr.Keeper().GetNetwork(ctx)
-						if err != nil {
-							return nil, fmt.Errorf("fail to get network: %w", err)
-						}
-
-						slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
-						if slashBond.GT(naBond) {
-							slashBond = naBond
-						}
-						ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-						totalSlash = totalSlash.Add(slashBond)
-
-						var slashedAmount cosmos.Uint
-						slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
-						if err != nil {
-							return nil, fmt.Errorf("fail to slash node account: %w", err)
-						}
-
-						slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
-						telemetry.IncrCounterWithLabels(
-							[]string{"mayanode", "bond_slash"},
-							slashFloat,
-							[]metrics.Label{
-								telemetry.NewLabel("address", na.NodeAddress.String()),
-								telemetry.NewLabel("reason", "failed_keygen"),
-							},
-						)
-					}
-					if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-						return nil, fmt.Errorf("fail to save node account: %w", err)
-					}
-
-					tx := common.Tx{}
-					tx.ID = common.BlankTxID
-					tx.FromAddress = na.BondAddress
-					if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
-						return nil, fmt.Errorf("fail to emit bond event: %w", err)
-					}
-
+						},
+					)
 				}
-				if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenFailure(b.FailReason, b.Round, b.IsUnicast, msg.Height, blames)); err != nil {
-					ctx.Logger().Error("fail to emit keygen failure event")
+				if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+					return nil, fmt.Errorf("fail to save node account: %w", err)
 				}
+
+				tx := common.Tx{}
+				tx.ID = common.BlankTxID
+				tx.FromAddress = na.BondAddress
+				if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
+					return nil, fmt.Errorf("fail to emit bond event: %w", err)
+				}
+
+			}
+
+			if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenFailure(msg.BlameLegacy.FailReason, msg.BlameLegacy.Round, msg.BlameLegacy.IsUnicast, msg.Height, blames)); err != nil {
+				ctx.Logger().Error("fail to emit keygen failure event")
 			}
 
 		}
@@ -299,27 +291,19 @@ func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
 	blames := make([]string, 0)
-	if len(msg.Blame) > 0 {
-		var failReason string
-		for _, b := range msg.Blame {
-			for _, bn := range b.BlameNodes {
-				pk, err := common.NewPubKey(bn.Pubkey)
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				acc, err := pk.GetThorAddress()
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				blames = append(blames, acc.String())
+	if !msg.BlameLegacy.IsEmpty() {
+		for i := range msg.BlameLegacy.BlameNodes {
+			pk, err := common.NewPubKey(msg.BlameLegacy.BlameNodes[i].Pubkey)
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
-			if len(failReason) == 0 {
-				failReason = b.FailReason
-			} else {
-				failReason = fmt.Sprintf("%s: %s", failReason, b.FailReason)
+			acc, err := pk.GetThorAddress()
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
+			blames = append(blames, acc.String())
 		}
 		sort.Strings(blames)
 		ctx.Logger().Info(
@@ -327,8 +311,9 @@ func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 			"height", msg.Height,
 			"id", msg.ID,
 			"pubkey", msg.PoolPubKey,
+			"round", msg.BlameLegacy.Round,
 			"blames", strings.Join(blames, ", "),
-			"reason", failReason,
+			"reason", msg.BlameLegacy.FailReason,
 			"blamer", msg.Signer,
 		)
 	}
@@ -467,90 +452,90 @@ func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 			slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeygenSlashPoints)
 			totalSlash := cosmos.ZeroUint()
 			var nodePubKey common.PubKey
-			for _, b := range msg.Blame {
-				for _, node := range b.BlameNodes {
-					nodePubKey, err = common.NewPubKey(node.Pubkey)
-					if err != nil {
-						return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
+			for _, node := range msg.BlameLegacy.BlameNodes {
+				nodePubKey, err = common.NewPubKey(node.Pubkey)
+				if err != nil {
+					return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
+				}
+
+				var na NodeAccount
+				na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
+				if err != nil {
+					return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
+				}
+
+				var naBond cosmos.Uint
+				naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+				if err != nil {
+					return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+				}
+
+				if na.Status == NodeActive {
+					failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+						telemetry.NewLabel("reason", "failed_keygen"),
+					}))
+					if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
+						ctx.Logger().Error("fail to inc slash points", "error", err)
 					}
 
-					var na NodeAccount
-					na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
-					if err != nil {
-						return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
+					if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
+						ctx.Logger().Error("fail to emit slash point event")
+					}
+				} else {
+					// go to jail
+					jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
+					releaseHeight := ctx.BlockHeight() + jailTime
+					reason := "failed to perform keygen"
+					if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+						ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
 					}
 
-					var naBond cosmos.Uint
-					naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+					var network Network
+					network, err = h.mgr.Keeper().GetNetwork(ctx)
 					if err != nil {
-						return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+						return nil, fmt.Errorf("fail to get network: %w", err)
 					}
 
-					if na.Status == NodeActive {
-						failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+					slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
+					if slashBond.GT(naBond) {
+						slashBond = naBond
+					}
+					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
+					totalSlash = totalSlash.Add(slashBond)
+
+					var slashedAmount cosmos.Uint
+					slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
+					if err != nil {
+						return nil, fmt.Errorf("fail to slash node account: %w", err)
+					}
+
+					slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
+					telemetry.IncrCounterWithLabels(
+						[]string{"mayanode", "bond_slash"},
+						slashFloat,
+						[]metrics.Label{
+							telemetry.NewLabel("address", na.NodeAddress.String()),
 							telemetry.NewLabel("reason", "failed_keygen"),
-						}))
-						if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
-							ctx.Logger().Error("fail to inc slash points", "error", err)
-						}
-
-						if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
-							ctx.Logger().Error("fail to emit slash point event")
-						}
-					} else {
-						// go to jail
-						jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
-						releaseHeight := ctx.BlockHeight() + jailTime
-						reason := "failed to perform keygen"
-						if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
-							ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
-						}
-
-						var network Network
-						network, err = h.mgr.Keeper().GetNetwork(ctx)
-						if err != nil {
-							return nil, fmt.Errorf("fail to get network: %w", err)
-						}
-
-						slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
-						if slashBond.GT(naBond) {
-							slashBond = naBond
-						}
-						ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-						totalSlash = totalSlash.Add(slashBond)
-
-						var slashedAmount cosmos.Uint
-						slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
-						if err != nil {
-							return nil, fmt.Errorf("fail to slash node account: %w", err)
-						}
-
-						slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
-						telemetry.IncrCounterWithLabels(
-							[]string{"mayanode", "bond_slash"},
-							slashFloat,
-							[]metrics.Label{
-								telemetry.NewLabel("address", na.NodeAddress.String()),
-								telemetry.NewLabel("reason", "failed_keygen"),
-							},
-						)
-					}
-					if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-						return nil, fmt.Errorf("fail to save node account: %w", err)
-					}
-
-					tx := common.Tx{}
-					tx.ID = common.BlankTxID
-					tx.FromAddress = na.BondAddress
-					if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
-						return nil, fmt.Errorf("fail to emit bond event: %w", err)
-					}
-
+						},
+					)
 				}
-				if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenFailure(b.FailReason, b.Round, b.IsUnicast, msg.Height, blames)); err != nil {
-					ctx.Logger().Error("fail to emit keygen failure event")
+				if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+					return nil, fmt.Errorf("fail to save node account: %w", err)
 				}
+
+				tx := common.Tx{}
+				tx.ID = common.BlankTxID
+				tx.FromAddress = na.BondAddress
+				if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
+					return nil, fmt.Errorf("fail to emit bond event: %w", err)
+				}
+
 			}
+
+			if err := h.mgr.EventMgr().EmitEvent(ctx, NewEventTssKeygenFailure(msg.BlameLegacy.FailReason, msg.BlameLegacy.Round, msg.BlameLegacy.IsUnicast, msg.Height, blames)); err != nil {
+				ctx.Logger().Error("fail to emit keygen failure event")
+			}
+
 		}
 		return &cosmos.Result{}, nil
 	}
@@ -564,28 +549,20 @@ func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 
 func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Result, error) {
 	ctx.Logger().Info("handler tss", "current version", h.mgr.GetVersion())
-	if len(msg.Blame) > 0 {
-		blames := make([]string, len(msg.Blame))
-		var failReason string
-		for i, b := range msg.Blame {
-			for _, bn := range b.BlameNodes {
-				pk, err := common.NewPubKey(bn.Pubkey)
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				acc, err := pk.GetThorAddress()
-				if err != nil {
-					ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", bn.Pubkey, "error", err)
-					continue
-				}
-				blames[i] = acc.String()
+	if !msg.BlameLegacy.IsEmpty() {
+		blames := make([]string, len(msg.BlameLegacy.BlameNodes))
+		for i := range msg.BlameLegacy.BlameNodes {
+			pk, err := common.NewPubKey(msg.BlameLegacy.BlameNodes[i].Pubkey)
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
-			if len(failReason) == 0 {
-				failReason = b.FailReason
-			} else {
-				failReason = fmt.Sprintf("%s: %s", failReason, b.FailReason)
+			acc, err := pk.GetThorAddress()
+			if err != nil {
+				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
+				continue
 			}
+			blames[i] = acc.String()
 		}
 		sort.Strings(blames)
 		ctx.Logger().Info(
@@ -593,8 +570,9 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 			"height", msg.Height,
 			"id", msg.ID,
 			"pubkey", msg.PoolPubKey,
+			"round", msg.BlameLegacy.Round,
 			"blames", strings.Join(blames, ", "),
-			"reason", failReason,
+			"reason", msg.BlameLegacy.FailReason,
 			"blamer", msg.Signer,
 		)
 	}
@@ -718,86 +696,86 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 			slashPoints := h.mgr.GetConstants().GetInt64Value(constants.FailKeygenSlashPoints)
 			totalSlash := cosmos.ZeroUint()
 			var nodePubKey common.PubKey
-			for _, b := range msg.Blame {
-				for _, node := range b.BlameNodes {
-					nodePubKey, err = common.NewPubKey(node.Pubkey)
-					if err != nil {
-						return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
-					}
-
-					var na NodeAccount
-					na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
-					if err != nil {
-						return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
-					}
-
-					var naBond cosmos.Uint
-					naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
-					if err != nil {
-						return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
-					}
-
-					if na.Status == NodeActive {
-						failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
-							telemetry.NewLabel("reason", "failed_keygen"),
-						}))
-						if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
-							ctx.Logger().Error("fail to inc slash points", "error", err)
-						}
-
-						if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
-							ctx.Logger().Error("fail to emit slash point event")
-						}
-					} else {
-						// go to jail
-						jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
-						releaseHeight := ctx.BlockHeight() + jailTime
-						reason := "failed to perform keygen"
-						if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
-							ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
-						}
-
-						var network Network
-						network, err = h.mgr.Keeper().GetNetwork(ctx)
-						if err != nil {
-							return nil, fmt.Errorf("fail to get network: %w", err)
-						}
-
-						slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
-						if slashBond.GT(naBond) {
-							slashBond = naBond
-						}
-						ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
-						totalSlash = totalSlash.Add(slashBond)
-
-						var slashedAmount cosmos.Uint
-						slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
-						if err != nil {
-							return nil, fmt.Errorf("fail to slash node account: %w", err)
-						}
-
-						slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
-						telemetry.IncrCounterWithLabels(
-							[]string{"mayanode", "bond_slash"},
-							slashFloat,
-							[]metrics.Label{
-								telemetry.NewLabel("address", na.NodeAddress.String()),
-								telemetry.NewLabel("reason", "failed_keygen"),
-							},
-						)
-					}
-					if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
-						return nil, fmt.Errorf("fail to save node account: %w", err)
-					}
-
-					tx := common.Tx{}
-					tx.ID = common.BlankTxID
-					tx.FromAddress = na.BondAddress
-					if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
-						return nil, fmt.Errorf("fail to emit bond event: %w", err)
-					}
+			for _, node := range msg.BlameLegacy.BlameNodes {
+				nodePubKey, err = common.NewPubKey(node.Pubkey)
+				if err != nil {
+					return nil, ErrInternal(err, fmt.Sprintf("fail to parse pubkey(%s)", node.Pubkey))
 				}
+
+				var na NodeAccount
+				na, err = h.mgr.Keeper().GetNodeAccountByPubKey(ctx, nodePubKey)
+				if err != nil {
+					return nil, fmt.Errorf("fail to get node from it's pub key: %w", err)
+				}
+
+				var naBond cosmos.Uint
+				naBond, err = h.mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+				if err != nil {
+					return nil, fmt.Errorf("fail to calculate node liquidity bond: %w", err)
+				}
+
+				if na.Status == NodeActive {
+					failedKeygenSlashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
+						telemetry.NewLabel("reason", "failed_keygen"),
+					}))
+					if err = h.mgr.Keeper().IncNodeAccountSlashPoints(failedKeygenSlashCtx, na.NodeAddress, slashPoints); err != nil {
+						ctx.Logger().Error("fail to inc slash points", "error", err)
+					}
+
+					if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventSlashPoint(na.NodeAddress, slashPoints, "fail keygen")); err != nil {
+						ctx.Logger().Error("fail to emit slash point event")
+					}
+				} else {
+					// go to jail
+					jailTime := h.mgr.GetConstants().GetInt64Value(constants.JailTimeKeygen)
+					releaseHeight := ctx.BlockHeight() + jailTime
+					reason := "failed to perform keygen"
+					if err = h.mgr.Keeper().SetNodeAccountJail(ctx, na.NodeAddress, releaseHeight, reason); err != nil {
+						ctx.Logger().Error("fail to set node account jail", "node address", na.NodeAddress, "reason", reason, "error", err)
+					}
+
+					var network Network
+					network, err = h.mgr.Keeper().GetNetwork(ctx)
+					if err != nil {
+						return nil, fmt.Errorf("fail to get network: %w", err)
+					}
+
+					slashBond := network.CalcNodeRewards(cosmos.NewUint(uint64(slashPoints)))
+					if slashBond.GT(naBond) {
+						slashBond = naBond
+					}
+					ctx.Logger().Info("fail keygen , slash bond", "address", na.NodeAddress, "amount", slashBond.String())
+					totalSlash = totalSlash.Add(slashBond)
+
+					var slashedAmount cosmos.Uint
+					slashedAmount, _, err = h.mgr.Slasher().SlashNodeAccountLP(ctx, na, slashBond)
+					if err != nil {
+						return nil, fmt.Errorf("fail to slash node account: %w", err)
+					}
+
+					slashFloat, _ := new(big.Float).SetInt(slashedAmount.BigInt()).Float32()
+					telemetry.IncrCounterWithLabels(
+						[]string{"mayanode", "bond_slash"},
+						slashFloat,
+						[]metrics.Label{
+							telemetry.NewLabel("address", na.NodeAddress.String()),
+							telemetry.NewLabel("reason", "failed_keygen"),
+						},
+					)
+				}
+				if err = h.mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+					return nil, fmt.Errorf("fail to save node account: %w", err)
+				}
+
+				tx := common.Tx{}
+				tx.ID = common.BlankTxID
+				tx.FromAddress = na.BondAddress
+				if err = h.mgr.EventMgr().EmitBondEvent(ctx, h.mgr, common.BaseNative, totalSlash, BondCost, tx); err != nil {
+					return nil, fmt.Errorf("fail to emit bond event: %w", err)
+				}
+
 			}
+
 		}
 		return &cosmos.Result{}, nil
 	}
@@ -813,7 +791,7 @@ func (h TssHandler) validateV71(ctx cosmos.Context, msg MsgTssPool) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
-	newMsg, err := NewMsgTssPool(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, msg.Blame, msg.Chains, msg.Signer, msg.KeygenTime)
+	newMsg, err := NewMsgTssPool(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, msg.BlameLegacy, msg.Chains, msg.Signer, msg.KeygenTime)
 	if err != nil {
 		return fmt.Errorf("fail to recreate MsgTssPool,err: %w", err)
 	}
@@ -856,7 +834,15 @@ func (h TssHandler) validateV110(ctx cosmos.Context, msg MsgTssPool) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
-	newMsg, err := NewMsgTssPool(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, msg.Blame, msg.Chains, msg.Signer, msg.KeygenTime)
+
+	// PoolPubKey can't be empty only when keygen success
+	if msg.IsSuccess() {
+		if msg.PoolPubKey.IsEmpty() {
+			return cosmos.ErrUnknownRequest("Pool pubkey cannot be empty")
+		}
+	}
+
+	newMsg, err := NewMsgTssPool(msg.PubKeys, msg.PoolPubKey, nil, msg.KeygenType, msg.Height, msg.BlameLegacy, msg.Chains, msg.Signer, msg.KeygenTime)
 	if err != nil {
 		return fmt.Errorf("fail to recreate MsgTssPool,err: %w", err)
 	}

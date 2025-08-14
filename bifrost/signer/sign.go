@@ -10,13 +10,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/blang/semver"
 	"github.com/cenkalti/backoff"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"gitlab.com/mayachain/mayanode/app"
 	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
-	"gitlab.com/mayachain/mayanode/app"
 	"gitlab.com/mayachain/mayanode/bifrost/blockscanner"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
@@ -420,23 +421,35 @@ func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame
 		keysharesEddsa []byte
 		err            error
 	)
-	if s.cfg.BackupKeyshares {
-		if !poolPk.IsEmpty() {
+	version, err := s.mayachainBridge.GetMayachainVersion()
+	if s.cfg.BackupKeyshares && err == nil {
+		// TODO: Remove if/else condition after v1.124.0
+		if version.LT(semver.MustParse("1.124.0")) {
 			keyshares, err = tss.EncryptKeyshares(
 				filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPk)),
 				os.Getenv("SIGNER_SEED_PHRASE"),
 			)
 			if err != nil {
-				s.logger.Error().Err(err).Msg("fail to encrypt secp256k1 keyshares")
+				s.logger.Error().Err(err).Msg("fail to encrypt keyshares")
 			}
-		}
-		if !poolPubKeyEddsa.IsEmpty() {
-			keysharesEddsa, err = tss.EncryptKeyshares(
-				filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPubKeyEddsa)),
-				os.Getenv("SIGNER_SEED_PHRASE"),
-			)
-			if err != nil {
-				s.logger.Error().Err(err).Msg("fail to encrypt eddsa keyshares")
+		} else {
+			if !poolPk.IsEmpty() {
+				keyshares, err = tss.EncryptKeyshares(
+					filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPk)),
+					os.Getenv("SIGNER_SEED_PHRASE"),
+				)
+				if err != nil {
+					s.logger.Error().Err(err).Msg("fail to encrypt secp256k1 keyshares")
+				}
+			}
+			if !poolPubKeyEddsa.IsEmpty() {
+				keysharesEddsa, err = tss.EncryptKeyshares(
+					filepath.Join(app.DefaultNodeHome(), fmt.Sprintf("localstate-%s.json", poolPubKeyEddsa)),
+					os.Getenv("SIGNER_SEED_PHRASE"),
+				)
+				if err != nil {
+					s.logger.Error().Err(err).Msg("fail to encrypt eddsa keyshares")
+				}
 			}
 		}
 	}
