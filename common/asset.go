@@ -130,8 +130,58 @@ func NewAsset(input string) (Asset, error) {
 	return asset, nil
 }
 
+// NewAssetV122 replicates the exact v1.122.0 NewAsset logic
+// This was before trade assets (~) were introduced
+func NewAssetV122(input string) (Asset, error) {
+	var err error
+	var asset Asset
+	var sym string
+	var parts []string
+
+	// Handle empty string - in v1.122.0 this would return an empty asset
+	if input == "" {
+		return EmptyAsset, nil
+	}
+
+	// v1.122.0 only recognized / for synths and . as separator
+	if strings.Count(input, "/") > 0 {
+		parts = strings.SplitN(input, "/", 2)
+		asset.Synth = true
+	} else {
+		parts = strings.SplitN(input, ".", 2)
+		asset.Synth = false
+	}
+
+	if len(parts) == 1 {
+		asset.Chain = BASEChain
+		sym = parts[0]
+	} else {
+		asset.Chain, err = NewChain(parts[0])
+		if err != nil {
+			return EmptyAsset, err
+		}
+		sym = parts[1]
+	}
+
+	asset.Symbol, err = NewSymbol(sym)
+	if err != nil {
+		// Format error message to match expected format
+		return EmptyAsset, fmt.Errorf("cannot parse '%s' as an asset: %w", input, err)
+	}
+
+	parts = strings.SplitN(sym, "-", 2)
+	asset.Ticker, err = NewTicker(parts[0])
+	if err != nil {
+		return EmptyAsset, err
+	}
+
+	return asset, nil
+}
+
 func NewAssetWithShortCodes(version semver.Version, input string) (Asset, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.123.0")):
+		return NewAssetWithShortCodesV123(version, input)
 	case version.GTE(semver.MustParse("1.120.0")):
 		return NewAssetWithShortCodesV120(version, input)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -145,7 +195,7 @@ func NewAssetWithShortCodes(version semver.Version, input string) (Asset, error)
 	}
 }
 
-func NewAssetWithShortCodesV120(version semver.Version, input string) (Asset, error) {
+func NewAssetWithShortCodesV123(version semver.Version, input string) (Asset, error) {
 	if input == "" {
 		return NewAsset(input)
 	}
@@ -198,9 +248,62 @@ func NewAssetWithShortCodesV120(version semver.Version, input string) (Asset, er
 	return NewAsset(input)
 }
 
+func NewAssetWithShortCodesV120(version semver.Version, input string) (Asset, error) {
+	if input == "" {
+		return NewAssetV122(input)
+	}
+
+	shorts := make(map[string]string)
+
+	// One letter
+	shorts[AETHAsset.ShortCode()] = AETHAsset.String()
+	shorts[BaseAsset().ShortCode()] = BaseAsset().String()
+	shorts[BTCAsset.ShortCode()] = BTCAsset.String()
+	shorts[DASHAsset.ShortCode()] = DASHAsset.String()
+	shorts[ETHAsset.ShortCode()] = ETHAsset.String()
+	shorts[KUJIAsset.ShortCode()] = KUJIAsset.String()
+	shorts[RUNEAsset.ShortCode()] = RUNEAsset.String()
+	shorts[XRDAsset.ShortCode()] = XRDAsset.String()
+	shorts[ZECAsset.ShortCode()] = ZECAsset.String()
+
+	// Two letter
+	shorts[AETHAsset.TwoLetterShortCode(version)] = AETHAsset.String()
+	shorts[BaseAsset().TwoLetterShortCode(version)] = BaseAsset().String()
+	shorts[BTCAsset.TwoLetterShortCode(version)] = BTCAsset.String()
+	shorts[DASHAsset.TwoLetterShortCode(version)] = DASHAsset.String()
+	shorts[ETHAsset.TwoLetterShortCode(version)] = ETHAsset.String()
+	shorts[KUJIAsset.TwoLetterShortCode(version)] = KUJIAsset.String()
+	shorts[RUNEAsset.TwoLetterShortCode(version)] = RUNEAsset.String()
+	shorts[XRDAsset.TwoLetterShortCode(version)] = XRDAsset.String()
+	shorts[ZECAsset.TwoLetterShortCode(version)] = ZECAsset.String()
+
+	// Two letter non-gas assets
+	// ARB
+	shorts[AUSDTAsset.TwoLetterShortCode(version)] = AUSDTAsset.String()
+	shorts[AUSDCAsset.TwoLetterShortCode(version)] = AUSDCAsset.String()
+	shorts[ADAIAsset.TwoLetterShortCode(version)] = ADAIAsset.String()
+	shorts[APEPEAsset.TwoLetterShortCode(version)] = APEPEAsset.String()
+	shorts[AWSTETHAsset.TwoLetterShortCode(version)] = AWSTETHAsset.String()
+	shorts[AWBTCAsset.TwoLetterShortCode(version)] = AWBTCAsset.String()
+	// ETH
+	shorts[USDTAsset.TwoLetterShortCode(version)] = USDTAsset.String()
+	shorts[USDCAsset.TwoLetterShortCode(version)] = USDCAsset.String()
+	shorts[PEPEAsset.TwoLetterShortCode(version)] = PEPEAsset.String()
+	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
+	// KUJI
+	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+
+	long, ok := shorts[input]
+	if ok {
+		input = long
+	}
+
+	return NewAssetV122(input)
+}
+
 func NewAssetWithShortCodesV112(version semver.Version, input string) (Asset, error) {
 	if input == "" {
-		return NewAsset(input)
+		return NewAssetV122(input)
 	}
 
 	shorts := make(map[string]string)
@@ -246,7 +349,7 @@ func NewAssetWithShortCodesV112(version semver.Version, input string) (Asset, er
 		input = long
 	}
 
-	return NewAsset(input)
+	return NewAssetV122(input)
 }
 
 func NewAssetWithShortCodesV111(version semver.Version, input string) (Asset, error) {
@@ -293,7 +396,7 @@ func NewAssetWithShortCodesV111(version semver.Version, input string) (Asset, er
 		input = long
 	}
 
-	return NewAsset(input)
+	return NewAssetV122(input)
 }
 
 func NewAssetWithShortCodesV110(version semver.Version, input string) (Asset, error) {
@@ -338,7 +441,7 @@ func NewAssetWithShortCodesV110(version semver.Version, input string) (Asset, er
 		input = long
 	}
 
-	return NewAsset(input)
+	return NewAssetV122(input)
 }
 
 func (a Asset) Valid() error {

@@ -591,7 +591,7 @@ func migrateStoreV121DropSavers(ctx cosmos.Context, mgr *Mgrs) {
 	asgardCoins := mgr.Keeper().GetBalance(ctx, asgardAcc)
 	for _, coin := range asgardCoins {
 		var sAsset common.Asset
-		sAsset, err = common.NewAsset(coin.Denom)
+		sAsset, err = common.NewAssetV122(coin.Denom)
 		if err != nil {
 			ctx.Logger().Error("fail to parse asset", "asset", coin.Denom, "error", err)
 			continue

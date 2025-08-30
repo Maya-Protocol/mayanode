@@ -105,3 +105,44 @@ func (s AssetSuite) TestAsset(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(asset.String(), Equals, "BTC.BTC")
 }
+
+func (s AssetSuite) TestAssetWithVersion(c *C) {
+	// Test trade asset parsing with v1.122.0 (before trade assets)
+	// Trade asset should fail with v1.122.0
+	asset, err := NewAssetV122("ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+	c.Assert(err, NotNil)
+	c.Check(err.Error(), Equals, "cannot parse 'ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7' as an asset: invalid symbol")
+	c.Check(asset.IsEmpty(), Equals, true)
+
+	// Regular asset should work with v1.122.0
+	asset, err = NewAssetV122("ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+
+	// Synth asset should work with v1.122.0
+	asset, err = NewAssetV122("ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+	c.Check(asset.IsSyntheticAsset(), Equals, true)
+
+	// Test edge cases with v1.122.0
+	// Empty string should work
+	asset, err = NewAssetV122("")
+	c.Assert(err, IsNil)
+	c.Check(asset.IsEmpty(), Equals, true)
+
+	// Native asset should work
+	asset, err = NewAssetV122("MAYA.CACAO")
+	c.Assert(err, IsNil)
+	c.Check(asset.Equals(BaseNative), Equals, true)
+
+	// Test that regular parsing still works for other assets
+	asset, err = NewAssetV122("BTC.BTC")
+	c.Assert(err, IsNil)
+	c.Check(asset.String(), Equals, "BTC.BTC")
+
+	// Test versions at boundary
+	_, err = NewAssetV122("ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
+	c.Assert(err, NotNil)
+	c.Check(err.Error(), Equals, "cannot parse 'ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7' as an asset: invalid symbol")
+}

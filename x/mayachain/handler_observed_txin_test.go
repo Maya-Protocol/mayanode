@@ -18,6 +18,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	keeperv1 "gitlab.com/mayachain/mayanode/x/mayachain/keeper/v1"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -2779,4 +2780,139 @@ func (s *MultipleAffiliatesSuite) TestPreferredAssetPoolNotAvailable(c *C) {
 	swaps, err = s.queue.FetchQueue(s.ctx, s.mgr)
 	c.Assert(err, IsNil)
 	c.Assert(swaps, HasLen, 0) // preferred asset swap is not there
+}
+
+func (s MultipleAffiliatesSuite) TestAssetWithVersion(c *C) {
+	// Test trade asset parsing with v1.122.0 (before trade assets)
+	type tcItems struct {
+		name       string
+		asset      string
+		shouldPass bool
+		err        string
+	}
+	testCases := []struct {
+		ver   string
+		items []tcItems
+	}{
+		{
+			"1.122.0", []tcItems{{name: "Empty string", asset: "", shouldPass: true, err: ""}},
+		},
+		{
+			"1.123.0", []tcItems{{name: "Empty string", asset: "", shouldPass: false, err: "invalid symbol"}},
+		},
+		{
+			"1.121.0",
+			[]tcItems{
+				{"Trade asset", "ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", false, "cannot parse 'ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7' as an asset: invalid symbol"},
+				{"Regular asset", "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Synth asset", "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Empty string", "", true, ""},
+				{"Native asset", "MAYA.CACAO", true, ""},
+				{"Normal asset", "THOR.RUNE", true, ""},
+			},
+		},
+		{
+			"1.122.0",
+			[]tcItems{
+				{"Trade asset", "ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", false, "cannot parse 'ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7' as an asset: invalid symbol"},
+				{"Regular asset", "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Synth asset", "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Empty string", "", true, ""},
+				{"Native asset", "MAYA.CACAO", true, ""},
+				{"Normal asset", "THOR.RUNE", true, ""},
+			},
+		},
+		{
+			"1.123.0",
+			[]tcItems{
+				{"Trade asset", "ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Regular asset", "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Synth asset", "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Empty string", "", false, "invalid symbol"},
+				{"Native asset", "MAYA.CACAO", true, ""},
+				{"Normal asset", "THOR.RUNE", true, ""},
+			},
+		},
+		{
+			"1.124.0",
+			[]tcItems{
+				{"Trade asset", "ETH~USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Regular asset", "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Synth asset", "ETH/USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7", true, ""},
+				{"Empty string", "", false, "invalid symbol"},
+				{"Native asset", "MAYA.CACAO", true, ""},
+				{"Normal asset", "THOR.RUNE", true, ""},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		version := semver.MustParse(tc.ver)
+		for _, tcItem := range tc.items {
+			// returns EmptyAsset if asset is empty string, we can ignore the error in this case
+			asset, _ := common.NewAsset(tcItem.asset)
+			expResAsset := asset
+			shouldPass := tcItem.shouldPass
+			if !shouldPass {
+				expResAsset = common.EmptyAsset
+			}
+			shouldPassStr := "should work"
+			if shouldPass == false {
+				shouldPassStr = "should fail"
+			}
+			comment := fmt.Sprintf("%s (%s) %s with %s", tcItem.name, tcItem.asset, shouldPassStr, version)
+			fmt.Println("Running test:", comment)
+
+			// try swap
+			fromAsset := common.BTCAsset
+			swapAmt := cosmos.NewUint(10000000)
+			gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+			s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
+			s.tx.FromAddress = s.getRandomChainAddress(fromAsset.Chain)
+			s.tx.Coins = common.Coins{common.NewCoin(fromAsset, swapAmt)}
+			swapTo, err := GetRandomPubKey().GetAddress(asset.GetChain())
+			c.Assert(err, IsNil, Commentf(comment))
+			s.tx.Memo = fmt.Sprintf("SWAP:%s:%s", asset, swapTo)
+			s.mgr.currentVersion = version
+
+			kvt, ok := s.mgr.K.(*TestAffiliateKeeper)
+			c.Assert(ok, Equals, true, Commentf("failed to cast to TestAffiliateKeeper"))
+			kv, ok := kvt.Keeper.(keeperv1.KVStore)
+			c.Assert(ok, Equals, true, Commentf("failed to cast to KVStore"))
+			kv.SetVersion(version)
+			kvt.Keeper = kv
+
+			mgrs, ok := s.handler.mgr.(*Mgrs)
+			c.Assert(ok, Equals, true, Commentf("failed to cast to Mgrs"))
+			kvt, ok = mgrs.K.(*TestAffiliateKeeper)
+			c.Assert(ok, Equals, true, Commentf("failed to cast to TestAffiliateKeeper"))
+			kv, ok = kvt.Keeper.(keeperv1.KVStore)
+			c.Assert(ok, Equals, true, Commentf("failed to cast to KVStore"))
+			kv.SetVersion(version)
+			kvt.Keeper = kv
+
+			s.handler = NewObservedTxInHandler(s.mgr)
+			err2 := s.processTx()
+
+			var resAsset common.Asset
+			resAsset, err = common.NewAssetWithShortCodes(version, tcItem.asset)
+
+			if shouldPass {
+				c.Assert(err, IsNil, Commentf(comment))
+				c.Assert(resAsset, Equals, expResAsset, Commentf(comment))
+				if resAsset.IsEmpty() {
+					// swap to empty asset should fail in swap processing
+					c.Assert(strings.Contains(err2.Error(), "fail to parse memo"), Equals, true, Commentf(comment))
+				} else {
+					c.Assert(err2, IsNil, Commentf(comment))
+				}
+			} else {
+				c.Assert(err, NotNil, Commentf(comment))
+				c.Assert(err.Error(), Equals, tcItem.err, Commentf(comment))
+				c.Assert(resAsset, Equals, common.EmptyAsset, Commentf(comment))
+				c.Assert(err2, NotNil, Commentf(comment))
+				c.Assert(strings.Contains(err2.Error(), "fail to parse memo"), Equals, true, Commentf(comment))
+			}
+		}
+	}
 }
