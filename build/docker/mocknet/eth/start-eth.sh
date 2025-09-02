@@ -9,7 +9,6 @@ geth --ws \
   --dev \
   --dev.period "$ETH_BLOCK_TIME" \
   --verbosity 2 \
-  --networkid 15 \
   --datadir "data" \
   -mine \
   -http \
@@ -18,5 +17,4 @@ geth --ws \
   --http.api "eth,net,web3,miner,txpool,debug" \
   --http.corsdomain "*" \
   -nodiscover \
-  --http.vhosts="*" \
-  --allow-insecure-unlock
+  --http.vhosts="*"
