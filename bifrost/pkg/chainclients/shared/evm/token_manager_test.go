@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/ethereum/go-ethereum/ethclient"
@@ -43,6 +44,8 @@ var testWhiteList = []tokenlist.ERC20Token{
 		Symbol:  "UNI",
 	},
 }
+
+func TestPackage(t *testing.T) { TestingT(t) }
 
 var _ = Suite(&TokenManagerTestSuite{})
 
@@ -152,4 +155,31 @@ func (s *TokenManagerTestSuite) TestGetDecimals(c *C) {
 
 	decimals = manager.GetTokenDecimalsForTHORChain("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48")
 	c.Assert(decimals, Equals, int64(6))
+}
+
+func (s *TokenManagerTestSuite) TestSanitiseSymbol(c *C) {
+	// Test normal symbols remain unchanged
+	c.Assert(sanitiseSymbol("USDC", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"), Equals, "USDC")
+	c.Assert(sanitiseSymbol("ETH", "0x0000000000000000000000000000000000000000"), Equals, "ETH")
+
+	// Test special character replacements for regular tokens
+	c.Assert(sanitiseSymbol("TOKEN.TEST", "0x1234567890123456789012345678901234567890"), Equals, "TOKEN*TEST")
+	c.Assert(sanitiseSymbol("TOKEN-TEST", "0x1234567890123456789012345678901234567890"), Equals, "TOKEN#TEST")
+
+	// Test USDT on Arbitrum with special ₮ character
+	arbUsdtAddress := "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+	c.Assert(sanitiseSymbol("USD₮0", arbUsdtAddress), Equals, "USDT")
+	c.Assert(sanitiseSymbol("USD₮", arbUsdtAddress), Equals, "USDT")
+	c.Assert(sanitiseSymbol("usd₮0", arbUsdtAddress), Equals, "USDT") // case insensitive
+
+	// Test with Ŧ (different from ₮)
+	c.Assert(sanitiseSymbol("USDŦ", arbUsdtAddress), Equals, "USDŦ")
+	c.Assert(sanitiseSymbol("usdŦ0", arbUsdtAddress), Equals, "usdŦ0") // case insensitive
+
+	// Test that USD₮ on other addresses is not changed to USDT
+	otherAddress := "0x0000000000000000000000000000000000000001"
+	c.Assert(sanitiseSymbol("USD₮0", otherAddress), Equals, "USD₮0")
+
+	// Test that normal USDT on ARB address is not changed
+	c.Assert(sanitiseSymbol("USDT", arbUsdtAddress), Equals, "USDT")
 }

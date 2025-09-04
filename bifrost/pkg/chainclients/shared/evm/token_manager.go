@@ -22,9 +22,22 @@ import (
 )
 
 const (
-	decimalMethod = "decimals"
-	symbolMethod  = "symbol"
+	decimalMethod  = "decimals"
+	symbolMethod   = "symbol"
+	arbUSDTAddress = "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
 )
+
+var tokenSymbolOverrides = map[string]struct {
+	MatchPrefix string
+	Contains    string
+	Override    string
+}{
+	strings.ToLower(arbUSDTAddress): {
+		MatchPrefix: "USD",
+		Contains:    "₮",
+		Override:    "USDT",
+	},
+}
 
 // TokenManager manages a LevelDB of ERC20 token meta data and interfaces with token smart contracts
 type TokenManager struct {
@@ -91,6 +104,16 @@ func (h *TokenManager) GetTokenMeta(token string) (types.TokenMeta, error) {
 	if err != nil {
 		return types.TokenMeta{}, fmt.Errorf("fail to get token meta: %w", err)
 	}
+
+	// Check if this is a token that needs re-sanitization (for cached entries with bad symbols)
+	if !tokenMeta.IsEmpty() {
+		addressKey := strings.ToLower(token)
+		if _, hasOverride := tokenSymbolOverrides[addressKey]; hasOverride {
+			// Clear the cached entry to force re-processing
+			tokenMeta = types.TokenMeta{}
+		}
+	}
+
 	if tokenMeta.IsEmpty() {
 		isWhiteListToken := false
 		for _, item := range h.tokenWhitelist {
@@ -141,7 +164,11 @@ func (h *TokenManager) GetAssetFromTokenAddress(token string) (common.Asset, err
 	if tokenMeta.IsEmpty() {
 		return common.EmptyAsset, fmt.Errorf("token metadata is empty")
 	}
-	return common.NewAsset(fmt.Sprintf("%s.%s-%s", h.nativeAsset.Chain, tokenMeta.Symbol, strings.ToUpper(tokenMeta.Address)))
+
+	// Always sanitize the symbol before creating the asset
+	sanitizedSymbol := sanitiseSymbol(tokenMeta.Symbol, token)
+	assetString := fmt.Sprintf("%s.%s-%s", h.nativeAsset.Chain, sanitizedSymbol, strings.ToUpper(tokenMeta.Address))
+	return common.NewAsset(assetString)
 }
 
 // convertAmount will convert the amount to 1e8 , the decimals used by THORChain
@@ -252,7 +279,14 @@ func (h *TokenManager) getDecimals(token string) (uint64, error) {
 // because . and - had been reserved to use in THORChain symbol
 var symbolReplacer = strings.NewReplacer(".", "*", "-", "#", `\u0000`, "", "\u0000", "")
 
-func sanitiseSymbol(symbol string) string {
+func sanitiseSymbol(symbol string, tokenAddress string) string {
+	addressKey := strings.ToLower(tokenAddress)
+	if rule, ok := tokenSymbolOverrides[addressKey]; ok {
+		if strings.HasPrefix(strings.ToUpper(symbol), rule.MatchPrefix) &&
+			strings.Contains(symbol, rule.Contains) {
+			return rule.Override
+		}
+	}
 	return symbolReplacer.Replace(symbol)
 }
 
@@ -280,11 +314,11 @@ func (h *TokenManager) getSymbol(token string) (string, error) {
 	if err != nil {
 		symbol = string(res)
 		h.logger.Err(err).Str("token", token).Str("symbol", symbol).Msg("fail to unpack symbol method call, token address")
-		return sanitiseSymbol(symbol), nil
+		return sanitiseSymbol(symbol, token), nil
 	}
 	// nolint
 	symbol = *abi.ConvertType(output[0], new(string)).(*string)
-	return sanitiseSymbol(symbol), nil
+	return sanitiseSymbol(symbol, token), nil
 }
 
 // GetBalance call smart contract to find out the balance of the given address and token

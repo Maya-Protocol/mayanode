@@ -375,8 +375,9 @@ func (c *EVMClient) GetBalances(addr string, height *big.Int) (common.Coins, err
 		}
 		asset := c.cfg.ChainID.GetGasAsset()
 		if !strings.EqualFold(token.Address, evm.NativeTokenAddr) {
-			asset, err = common.NewAsset(fmt.Sprintf("%s.%s-%s", c.GetChain(), token.Symbol, token.Address))
+			asset, err = c.evmScanner.tokenManager.GetAssetFromTokenAddress(token.Address)
 			if err != nil {
+				c.logger.Err(err).Str("token", token.Address).Msg("fail to get asset from token address")
 				return nil, err
 			}
 		}
