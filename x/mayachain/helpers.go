@@ -1809,6 +1809,16 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 // native coin besides rune: burn
 // non-native coin: donate to its pool
 func unrefundableCoinCleanup(ctx cosmos.Context, mgr Manager, toi TxOutItem, burnReason string) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.123.0")):
+		unrefundableCoinCleanupV123(ctx, mgr, toi, burnReason)
+	default:
+		unrefundableCoinCleanupV122(ctx, mgr, toi, burnReason)
+	}
+}
+
+func unrefundableCoinCleanupV123(ctx cosmos.Context, mgr Manager, toi TxOutItem, burnReason string) {
 	coin := toi.Coin
 
 	if coin.Asset.IsTradeAsset() {

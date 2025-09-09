@@ -1169,3 +1169,52 @@ func refundTxV123(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 
 	return nil
 }
+
+func unrefundableCoinCleanupV122(ctx cosmos.Context, mgr Manager, toi TxOutItem, burnReason string) {
+	coin := toi.Coin
+
+	// if coin.Asset.IsTradeAsset() {
+	// 	return
+	// }
+
+	sourceModuleName := toi.GetModuleName() // Ensure that non-"".
+
+	// For context in emitted events, retrieve the original transaction that prompted the cleanup.
+	// If there is no retrievable transaction, leave those fields empty.
+	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, toi.InHash)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in", "error", err, "hash", toi.InHash.String())
+		return
+	}
+	tx := voter.Tx.Tx
+	// For emitted events' amounts (such as EventDonate), replace the Coins with the coin being cleaned up.
+	tx.Coins = common.NewCoins(toi.Coin)
+
+	// Select course of action according to coin type:
+	// External coin, native coin which isn't CACAO, or native CACAO (not from the Reserve).
+	switch {
+	case !coin.Asset.IsNative():
+		// If unable to refund external-chain coins, add them to their pools
+		// (so they aren't left in the vaults with no reflection in the pools).
+		// Failed-refund external coins have earlier been established to have existing pools with non-zero BalanceCacao.
+
+		ctx.Logger().Error("fail to refund non-native tx, leaving coins in vault", "toi.InHash", toi.InHash, "toi.Coin", toi.Coin)
+		return
+	case sourceModuleName != ReserveName:
+		// If unable to refund MAYA.CACAO, send it to the Reserve.
+		err := mgr.Keeper().SendFromModuleToModule(ctx, sourceModuleName, ReserveName, common.NewCoins(coin))
+		if err != nil {
+			ctx.Logger().Error("fail to send native coin to Reserve during cleanup", "error", err)
+			return
+		}
+
+		reserveContributor := NewReserveContributor(tx.FromAddress, coin.Amount)
+		reserveEvent := NewEventReserve(reserveContributor, tx)
+		if err := mgr.EventMgr().EmitEvent(ctx, reserveEvent); err != nil {
+			ctx.Logger().Error("fail to emit reserve event", "error", err)
+		}
+	default:
+		// If not satisfying the other conditions this coin should be a native coin in the Reserve,
+		// so leave it there.
+	}
+}

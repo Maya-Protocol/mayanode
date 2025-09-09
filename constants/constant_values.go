@@ -310,8 +310,10 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
-	case ver.GTE(semver.MustParse("1.118.0")):
+	case ver.GTE(semver.MustParse("1.123.0")):
 		return NewConstantValueVCUR()
+	case ver.GTE(semver.MustParse("1.118.0")):
+		return NewConstantValueV118()
 	case ver.GTE(semver.MustParse("1.113.0")):
 		return NewConstantValue113()
 	case ver.GTE(semver.MustParse("1.112.0")):
