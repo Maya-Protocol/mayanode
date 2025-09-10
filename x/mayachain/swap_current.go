@@ -383,6 +383,10 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 		}
 	}
 
+	// TODO: Remove if not used
+	// recalculate native asset gas if necessary
+	// checkRecalculateNativeAssetGasOnPoolChange(ctx, mgr, pool)
+
 	return emitAssets, swapEvt, nil
 }
 

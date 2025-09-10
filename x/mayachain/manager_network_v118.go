@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -1065,15 +1064,7 @@ func (vm *NetworkMgrV118) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 
 	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
-
-	// TODO: Remove version check and use only CACAOPoolRewardsEnabled after v1.123.0
-	// Older versions (< 1.123.0) use CACAOPoolEnabled (disabled by default)
-	// Newer versions (>= 1.123.0) use CACAOPoolRewardsEnabled (enabled by default)
 	cacaoPoolRewardsEnabled := constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
-	if vm.k.GetVersion().GTE(semver.MustParse("1.123.0")) {
-		// newer version uses CACAOPoolRewardsEnabled and enabled by default
-		cacaoPoolRewardsEnabled = vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
-	}
 	if cacaoPoolRewardsEnabled > 0 {
 		// Move Cacao from the Reserve to the CACAOPool module
 		fivePercentLiquidityFees := tenPercentLiquidityFees.QuoUint64(2)

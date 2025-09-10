@@ -157,16 +157,16 @@ func (PoolTestSuite) TestReimbursementAndDisbursement(c *C) {
 	c.Check(p.IsEmpty(), Equals, false)
 	p.BalanceCacao = cosmos.NewUint(100 * common.One)
 	p.BalanceAsset = cosmos.NewUint(50 * common.One)
-	c.Check(p.RuneDisbursementForAssetAdd(cosmos.NewUint(150*common.One)).Equal(cosmos.NewUint(75*common.One)), Equals, true)
+	c.Check(p.CacaoDisbursementForAssetAdd(cosmos.NewUint(150*common.One)).Equal(cosmos.NewUint(75*common.One)), Equals, true)
 	c.Check(p.AssetDisbursementForCacaoAdd(cosmos.NewUint(900*common.One)).Equal(cosmos.NewUint(45*common.One)), Equals, true)
 
 	p.BalanceCacao = cosmos.NewUint(0)
-	c.Check(p.RuneDisbursementForAssetAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
+	c.Check(p.CacaoDisbursementForAssetAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 	c.Check(p.AssetDisbursementForCacaoAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 
 	p.BalanceCacao = cosmos.NewUint(100 * common.One)
 	p.BalanceAsset = cosmos.NewUint(0)
-	c.Check(p.RuneDisbursementForAssetAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
+	c.Check(p.CacaoDisbursementForAssetAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 	c.Check(p.AssetDisbursementForCacaoAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	"github.com/hashicorp/go-multierror"
+	tmtypes "github.com/tendermint/tendermint/types"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -1577,10 +1578,8 @@ func IsPeriodLastBlock(ctx cosmos.Context, blocksPerPeriod uint64) bool {
 // Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
 func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, common.Coin) {
 	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
-	reservePerc := 100 - mayaFundPerc
-
 	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(cosmos.NewUint(100))
-	gas.Amount = gas.Amount.MulUint64(uint64(reservePerc)).Quo(cosmos.NewUint(100))
+	gas.Amount = gas.Amount.Sub(mayaGasAmt)
 	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
 
 	return gas, mayaGas
@@ -1980,6 +1979,167 @@ func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 	if err := mgr.Keeper().SetSwapQueueItem(ctx, msg, 0); err != nil {
 		ctx.Logger().Error("fail to add swap to queue", "error", err)
 	}
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Native Asset Gas
+////////////////////////////////////////////////////////////////////////////////////////
+
+func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
+	NativeAssetGasAddedBps := uint64(max(0, mgr.GetConfigInt64(ctx, constants.NativeAssetGasAddedBps)))
+	NativeAssetGasAddedBps = min(NativeAssetGasAddedBps, 90000) // sanity cap: max 10x of the normal gas fee
+	nativeFee := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
+	nativeFee = nativeFee.MulUint64(NativeAssetGasAddedBps + 10000).QuoUint64(10000)
+	// Disable native asset gas fee for invalid or unavailable pool asset
+	pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get pool: %w", err)
+	}
+	if pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() || !pool.IsAvailable() {
+		return cosmos.ZeroUint(), fmt.Errorf("pool %s cannot provide native gas (unavailable or empty)", pool.Asset)
+	}
+
+	// Get the gas fee value in asset
+	feeInAsset := pool.RuneValueInAssetV2(nativeFee)
+	ctx.Logger().Info("calculated native asset gas fee", "value", feeInAsset, "asset", pool.Asset)
+
+	// If we can't calculate the native asset gas fee it's zero
+	if feeInAsset.IsZero() {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to calculate native asset gas fee, BalanceCacao: %s, BalanceAsset: %s, asset: %s", pool.BalanceCacao, pool.BalanceAsset, pool.Asset)
+	}
+
+	{ // Sanity check the fee in asset is equal to native tx fee in cacao with required precision of 1 smallest unit of asset in cacao
+		// TODO: The case "calculated native asset gas fee is outside acceptable precision" should not occur.
+		// This code is here only as a sanity check. After verifying over time that this case truly does not occur,
+		// this code can be removed in the future.
+		swapper, err := GetSwapper(mgr.Keeper().GetVersion())
+		if err != nil {
+			return cosmos.ZeroUint(), errors.New("fail to get swapper")
+		}
+		emit := swapper.CalcAssetEmission(pool.BalanceAsset, feeInAsset, pool.BalanceCacao)
+
+		// The maximum acceptable discrepancy is the value of one single, smallest unit
+		// of the asset, calculated at the current pool ratio.
+		// This represents the maximum possible rounding (quantization) error.
+		maxDiff := pool.BalanceCacao.Quo(pool.BalanceAsset)
+
+		// Calculate the absolute difference between target fee and emitted fee
+		var diff cosmos.Uint
+		if nativeFee.GTE(emit) {
+			diff = nativeFee.Sub(emit)
+		} else {
+			diff = emit.Sub(nativeFee)
+		}
+
+		// If the discrepancy is larger than the value of one asset unit, the calculation is invalid
+		if diff.GT(maxDiff) {
+			ctx.Logger().Error("calculated native asset gas fee is outside acceptable precision",
+				"asset", pool.Asset,
+				"target_fee", nativeFee,
+				"emitted_fee", emit,
+				"fee_in_aset", feeInAsset,
+				"discrepancy", diff,
+				"max_allowed_discrepancy", maxDiff,
+			)
+			return cosmos.ZeroUint(), fmt.Errorf("calculated native asset gas fee is outside acceptable precision asset=%s", pool.Asset)
+		}
+	}
+
+	ctx.Logger().Info("calculated native asset gas fee", "fee", feeInAsset, "asset", pool.Asset)
+
+	return feeInAsset, nil
+}
+
+func fetchCosmosGasCoins(ctx cosmos.Context, mgr Manager, coins cosmos.Coins) (gas common.Coin, err error) {
+	nativeAssetGasEnabled := mgr.GetConfigInt64(ctx, constants.NativeAssetGasEnabled)
+	if nativeAssetGasEnabled <= 0 {
+		err = errors.New("native asset gas is disabled")
+		return
+	}
+	for _, cosmosCoin := range coins {
+		// convert to common.Coin
+		var asset common.Asset
+		asset, err = common.NewAsset(strings.ToUpper(cosmosCoin.Denom))
+		if err != nil {
+			return common.NoCoin, err
+		}
+		commonCoin := common.NewCoin(asset, cosmos.NewUintFromBigInt(cosmosCoin.Amount.BigInt()))
+		// skip cacao
+		if !commonCoin.IsNative() || commonCoin.Asset.IsNativeBase() {
+			continue
+		}
+		var nativeAssetGas cosmos.Uint
+		nativeAssetGas, err = calculateNativeAssetGas(ctx, mgr, commonCoin.Asset)
+		if err != nil || nativeAssetGas.IsZero() {
+			if err == nil {
+				err = errors.New("native asset gas fee can't be zero")
+			}
+			ctx.Logger().Error("fail to get native asset gas fee for", "asset", commonCoin.Asset, "error", err)
+			continue
+		}
+		// we found the coin to pay fee
+		gas = common.NewCoin(commonCoin.Asset, nativeAssetGas)
+		break
+	}
+	if gas.IsEmpty() {
+		err = errors.New("fail to find coins to pay fee")
+	}
+	return
+}
+
+func fetchGasCoins(ctx cosmos.Context, mgr Manager, coins common.Coins) (gas common.Coin, err error) {
+	nativeAssetGasEnabled := mgr.GetConfigInt64(ctx, constants.NativeAssetGasEnabled)
+	if nativeAssetGasEnabled <= 0 {
+		err = errors.New("native asset gas is disabled")
+		return
+	}
+	for _, commonCoin := range coins {
+		// skip cacao
+		if !commonCoin.IsNative() || commonCoin.Asset.IsNativeBase() {
+			continue
+		}
+		// fetch native asset gas fee, skip if not set
+		var nativeAssetGas cosmos.Uint
+		nativeAssetGas, err = calculateNativeAssetGas(ctx, mgr, commonCoin.Asset)
+		if err != nil || nativeAssetGas.IsZero() {
+			if err == nil {
+				err = errors.New("native asset gas fee can't be zero")
+			}
+			ctx.Logger().Error("fail to get native asset gas fee for", "asset", commonCoin.Asset, "error", err)
+			continue
+		}
+		// we found the coin to pay fee
+		gas = common.NewCoin(commonCoin.Asset, nativeAssetGas)
+		break
+	}
+	if gas.IsEmpty() {
+		err = errors.New("fail to find coins to pay fee")
+	}
+	return
+}
+
+func swapGas(ctx cosmos.Context, mgr Manager, from common.Address, gas common.Coin) (common.Coin, error) {
+	swapper, err := GetSwapper(mgr.GetVersion())
+	if err != nil {
+		return common.Coin{}, fmt.Errorf("fail to get swapper: %w", err)
+	}
+
+	hash := tmtypes.Tx(ctx.TxBytes()).Hash()
+	var txID common.TxID
+	txID, err = common.NewTxID(fmt.Sprintf("%X", hash))
+	if err != nil {
+		return common.Coin{}, fmt.Errorf("fail to get tx hash: %w", err)
+	}
+	// we swap native non-cacao to cacao in the same account so to == from
+	tx := common.NewTx(txID, from, from, common.Coins{gas}, common.Gas{}, "")
+	tx.Chain = common.BASEChain
+	var emit cosmos.Uint
+	emit, _, err = swapper.Swap(ctx, mgr.Keeper(), tx, common.BaseNative, common.NoopAddress, cosmos.ZeroUint(), "", "", nil, StreamingSwap{}, cosmos.ZeroUint(), 0, mgr)
+	if err != nil {
+		return common.Coin{}, err
+	}
+	swappedGas := common.NewCoin(common.BaseNative, emit)
+	return swappedGas, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////

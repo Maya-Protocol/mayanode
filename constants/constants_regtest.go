@@ -39,6 +39,7 @@ func init() {
 		TradeAccountsEnabled:                1,
 		TradeAccountsDepositEnabled:         1,
 		TradeAccountsWithdrawEnabled:        1,
+		NativeAssetGasEnabled:               1,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

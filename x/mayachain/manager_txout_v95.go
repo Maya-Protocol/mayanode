@@ -419,7 +419,7 @@ func (tos *TxOutStorageV95) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem) 
 						}
 					}
 					var poolDeduct cosmos.Uint
-					runeFee = pool.RuneDisbursementForAssetAdd(assetFee)
+					runeFee = pool.CacaoDisbursementForAssetAdd(assetFee)
 					if runeFee.GT(pool.BalanceCacao) {
 						poolDeduct = pool.BalanceCacao
 					} else {

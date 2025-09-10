@@ -2,6 +2,7 @@ package common
 
 import (
 	"fmt"
+	"math/big"
 
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -54,6 +55,40 @@ func GetUncappedShare(part, total, allocation cosmos.Uint) (share cosmos.Uint) {
 	result := aD.Quo(tD.Quo(pD))
 	share = cosmos.NewUintFromBigInt(result.RoundInt().BigInt())
 	return
+}
+
+// GetUncappedShareV2 calculates the share using only big.Int stack values
+// and a single round-half-up at the final division for positive values.
+// It avoids intermediate cosmos.Uint allocations for better performance.
+func GetUncappedShareV2(part, total, allocation cosmos.Uint) cosmos.Uint {
+	// Guard against division by zero and early zero results
+	if part.IsZero() || total.IsZero() || allocation.IsZero() {
+		return cosmos.ZeroUint()
+	}
+
+	// Fast equality: part == total => full allocation
+	if part.Equal(total) {
+		return allocation
+	}
+
+	// Copy inputs into stack big.Ints
+	var a, p, t big.Int
+	a.Set(allocation.BigInt())
+	p.Set(part.BigInt())
+	t.Set(total.BigInt())
+
+	// num = a*p + floor(t/2)  (round-half-up for positives)
+	var num big.Int
+	num.Mul(&a, &p)
+	var half big.Int
+	half.Rsh(&t, 1) // floor(t/2)
+	num.Add(&num, &half)
+
+	// res = num / t
+	var res big.Int
+	res.Quo(&num, &t)
+
+	return cosmos.NewUintFromBigInt(&res)
 }
 
 // SafeSub subtract input2 from input1, given cosmos.Uint can't be negative , otherwise it will panic

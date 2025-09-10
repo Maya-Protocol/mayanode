@@ -142,6 +142,8 @@ const (
 	CACAOPoolEnabled
 	CACAOPoolRewardsEnabled
 	CACAOPoolDepositMaturityBlocks
+	NativeAssetGasEnabled
+	NativeAssetGasAddedBps
 	ChurnMigrateRounds
 	TradeAccountsEnabled
 	TradeAccountsDepositEnabled
@@ -284,6 +286,8 @@ var nameToString = map[ConstantName]string{
 	CACAOPoolEnabled:                    "CACAOPoolEnabled",
 	CACAOPoolRewardsEnabled:             "CACAOPoolRewardsEnabled",
 	CACAOPoolDepositMaturityBlocks:      "CACAOPoolDepositMaturityBlocks",
+	NativeAssetGasEnabled:               "NativeAssetGasEnabled",
+	NativeAssetGasAddedBps:              "NativeAssetGasAddedBps",
 	ChurnMigrateRounds:                  "ChurnMigrateRounds",
 	TradeAccountsEnabled:                "TradeAccountsEnabled",
 	TradeAccountsDepositEnabled:         "TradeAccountsDepositEnabled",

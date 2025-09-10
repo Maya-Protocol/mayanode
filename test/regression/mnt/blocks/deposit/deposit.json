@@ -135,7 +135,7 @@
           "code": 1,
           "log": "failed to execute message; message index: 0: insufficient funds: 1 error occurred:\n\t* insufficient funds\n\n",
           "gas_wanted": "2000000",
-          "gas_used": "51863",
+          "gas_used": "52235",
           "events": [
             {
               "fee": "",

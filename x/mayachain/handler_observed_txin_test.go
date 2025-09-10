@@ -1298,10 +1298,11 @@ func (c *AddressChecker) SetLogger(logger log.Logger) {
 
 // Predefined Checkers for common tolerances.
 var (
-	EqualTo1Percent = &FixedToleranceChecker{ExpectedBps: 100} // 1%
-	EqualTo10Bps    = &FixedToleranceChecker{ExpectedBps: 10}  // 0.1%
-	EqualUint       = &FixedToleranceChecker{ExpectedBps: 0}   // no tolerance
-	EqualAddress    = &AddressChecker{}                        // compare common.Address-es
+	EqualTo10Percent = &FixedToleranceChecker{ExpectedBps: 1000} // 10%
+	EqualTo1Percent  = &FixedToleranceChecker{ExpectedBps: 100}  // 1%
+	EqualTo10Bps     = &FixedToleranceChecker{ExpectedBps: 10}   // 0.1%
+	EqualUint        = &FixedToleranceChecker{ExpectedBps: 0}    // no tolerance
+	EqualAddress     = &AddressChecker{}                         // compare common.Address-es
 )
 
 func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
@@ -1342,6 +1343,7 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 		common.NewCoin(common.BTCAsset, cosmos.NewUint(10000000*common.One)),
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000000*common.One)),
 		common.NewCoin(common.ETHAsset, cosmos.NewUint(10000000*common.One)),
+		common.NewCoin(common.MayaNative, cosmos.NewUint(10000000*common.One)),
 	}
 
 	s.keeper = &TestAffiliateKeeper{
@@ -1485,18 +1487,28 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 }
 
 func (s *MultipleAffiliatesSuite) handleDeposit(msg *MsgDeposit) error {
-	_, err := s._depositHandler.handle(s.ctx, *msg)
-	if err == nil {
-		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf("%s", str)
-		}
-	} else {
-		fmt.Print(err)
+	err, str := s.handleDepositGetLogs(msg)
+	if err == nil && str != "" {
+		err = fmt.Errorf("%s", str)
 	}
 	return err
 }
 
+func (s *MultipleAffiliatesSuite) handleDepositGetLogs(msg *MsgDeposit) (error, string) {
+	_, err := s._depositHandler.handle(s.ctx, *msg)
+	str, _ := s.errLogs.GetCollectedString(true)
+	return err, str
+}
+
 func (s *MultipleAffiliatesSuite) processTx() error {
+	err, str := s.processTxGetLogs()
+	if err == nil && str != "" {
+		err = fmt.Errorf("%s", str)
+	}
+	return err
+}
+
+func (s *MultipleAffiliatesSuite) processTxGetLogs() (error, string) {
 	s.keeper.voter.FinalisedHeight = 0
 	height := int64(12)
 	s.tx.ID = GetRandomTxHash()
@@ -1506,12 +1518,8 @@ func (s *MultipleAffiliatesSuite) processTx() error {
 	msg := NewMsgObservedTxIn(txs, s.node.NodeAddress)
 	s.ctx = s.ctx.WithBlockHeight(16)
 	_, err := s.handler.handle(s.ctx, *msg)
-	if err == nil {
-		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf("%s", str)
-		}
-	}
-	return err
+	str, _ := s.errLogs.GetCollectedString(true)
+	return err, str
 }
 
 func (s *MultipleAffiliatesSuite) fetchQueue() (swapItems, error) {

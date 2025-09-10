@@ -180,6 +180,13 @@ func (m Pool) RuneValueInAsset(amt cosmos.Uint) cosmos.Uint {
 	return cosmos.RoundToDecimal(assetAmt, m.Decimals)
 }
 
+// RuneValueInAssetV2 convert a specific amount of rune amt into its asset value
+// Uses the new GetUncappedShareV2
+func (m Pool) RuneValueInAssetV2(amt cosmos.Uint) cosmos.Uint {
+	assetAmt := common.GetUncappedShareV2(m.BalanceAsset, m.BalanceCacao, amt)
+	return cosmos.RoundToDecimal(assetAmt, m.Decimals)
+}
+
 func (m Pools) Get(asset common.Asset) (Pool, bool) {
 	for _, p := range m {
 		if p.Asset.Equals(asset) {
@@ -208,11 +215,11 @@ func (m Pools) Contains(asset common.Asset) bool {
 	return false
 }
 
-// RuneDisbursementForAssetAdd returns the equivalent amount of rune for a
+// CacaoDisbursementForAssetAdd(prev RuneDisbursementForAssetAdd) returns the equivalent amount of rune for a
 // given amount of asset added to the pool, taking slip into account. When this
 // amount is withdrawn from the pool, the constant product of depths rule is
 // preserved.
-func (m Pool) RuneDisbursementForAssetAdd(amt cosmos.Uint) cosmos.Uint {
+func (m Pool) CacaoDisbursementForAssetAdd(amt cosmos.Uint) cosmos.Uint {
 	if m.BalanceCacao.IsZero() || m.BalanceAsset.IsZero() {
 		return cosmos.ZeroUint()
 	}
@@ -220,7 +227,7 @@ func (m Pool) RuneDisbursementForAssetAdd(amt cosmos.Uint) cosmos.Uint {
 	return common.GetUncappedShare(m.BalanceCacao, denom, amt)
 }
 
-// AssetDisbursementForRuneAdd returns the equivalent amount of asset for a
+// AssetDisbursementForCacaoAdd (prev AssetDisbursementForRuneAdd) returns the equivalent amount of asset for a
 // given amount of rune added to the pool, taking slip into account. When this
 // amount is withdrawn from the pool, the constant product of depths rule is
 // preserved.

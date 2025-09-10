@@ -87,13 +87,17 @@ func (h SendHandler) validateV111(ctx cosmos.Context, msg MsgSend) error {
 func (h SendHandler) handle(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
 	ctx.Logger().Info("receive MsgSend", "from", msg.FromAddress, "to", msg.ToAddress, "coins", msg.Amount)
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.1.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx
+		return h.handleV124(ctx, msg)
+	case version.GTE(semver.MustParse("0.1.0")):
 		return h.handleV1(ctx, msg)
+	default:
+		return nil, errBadVersion
 	}
-	return nil, errBadVersion
 }
 
-func (h SendHandler) handleV1(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
+func (h SendHandler) handleV124(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
 	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltBASEChain")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
@@ -113,14 +117,65 @@ func (h SendHandler) handleV1(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, 
 		return nil, ErrInternal(err, "fail to get gas fee")
 	}
 
-	totalCoins := cosmos.NewCoins(gasFee).Add(msg.Amount...)
+	// --- native asset gas fee processing - fetch gas coin
+	if !h.mgr.Keeper().HasCoins(ctx, msg.FromAddress, cosmos.NewCoins(gasFee)) {
+		// If not enough cacao to pay fee try to find another native coin
+		if gas, err = fetchCosmosGasCoins(ctx, h.mgr, msg.Amount); err != nil {
+			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds to pay gas")
+		}
+		gasFee, err = gas.Native()
+		if err != nil {
+			return nil, fmt.Errorf("fail to get gas fee: %w", err)
+		}
+	}
 
+	// Verify sender has enough funds
+	totalCoins := cosmos.NewCoins(gasFee).Add(msg.Amount...)
 	if !h.mgr.Keeper().HasCoins(ctx, msg.FromAddress, totalCoins) {
+		if !gas.Asset.IsNativeBase() {
+			// Spam protection: If a wallet cannot pay the full gas fee, its entire remaining asset balance is confiscated and
+			// sent to the reserve as a spam deterrent. The transaction will still fail.
+			balance := h.mgr.Keeper().GetBalance(ctx, msg.FromAddress)
+			if !balance.IsZero() {
+				gas.Amount = cosmos.NewUintFromBigInt(balance.AmountOf(gasFee.Denom).BigInt())
+				if sendErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, ReserveName, common.NewCoins(gas)); sendErr != nil {
+					denom := "empty"
+					if len(msg.Amount) > 0 {
+						denom = msg.Amount[0].Denom
+					}
+					ctx.Logger().Error("spam-confiscation send from account to module failed", "err", sendErr, "denom", denom, "amount", balance)
+				}
+			}
+		}
 		return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
 	}
 
+	newGas := gas
+	// --- native asset gas fee processing - if gas is not cacao send it to asgard to be swapped for cacao
+	if !gas.Asset.IsNativeBase() {
+		// first move the asset to asgard
+		if err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, AsgardName, common.NewCoins(gas)); err != nil {
+			return nil, ErrInternal(err, "fail to send gas from account to Asgard")
+		}
+		// swap gas it to cacao
+		from, err := common.NewAddress(msg.FromAddress.String(), h.mgr.GetVersion())
+		if err != nil {
+			return nil, fmt.Errorf("fail to get from address: %w", err)
+		}
+		newGas, err = swapGas(ctx, h.mgr, from, gas)
+		if err != nil {
+			return nil, fmt.Errorf("unable to swap gas (%s): %w", gas, err)
+		}
+		// add swapped fee in cacao to account so it can be decucted as gas later
+		if err = h.mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, msg.FromAddress, common.NewCoins(newGas)); err != nil {
+			return nil, ErrInternal(err, "fail to send gas from account to Asgard")
+		}
+		ctx.Logger().Debug("swapped gas fee sent to asgard", "gas", gas, "newGas", newGas)
+	}
+
 	// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
-	newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
+	newGas, mayaGas := CalculateMayaFundPercentage(newGas, h.mgr)
+	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas)
 
 	// send newGas to reserve
 	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.FromAddress, ReserveName, common.NewCoins(newGas))

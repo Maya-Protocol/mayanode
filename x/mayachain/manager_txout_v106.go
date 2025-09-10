@@ -448,7 +448,7 @@ func (tos *TxOutStorageV106) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 					}
 					if !isLiquidityAuction(ctx, tos.keeper) {
 						var poolDeduct cosmos.Uint
-						runeFee = pool.RuneDisbursementForAssetAdd(assetFee)
+						runeFee = pool.CacaoDisbursementForAssetAdd(assetFee)
 						if runeFee.GT(pool.BalanceCacao) {
 							poolDeduct = pool.BalanceCacao
 						} else {

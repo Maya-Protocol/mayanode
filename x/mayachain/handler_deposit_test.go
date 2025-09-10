@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	se "github.com/cosmos/cosmos-sdk/types/errors"
 	tmtypes "github.com/tendermint/tendermint/types"
@@ -424,5 +425,221 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesNoMayaAliasOrOwner(c *C)
 	swaps, err = s.fetchQueue()
 	c.Assert(err, IsNil)
 	c.Assert(swaps, HasLen, 2) // two affiliate swaps
+	s.clear()
+}
+
+func (s *MultipleAffiliatesSuite) TestNativeAssetGasDeposit(c *C) {
+	signer := GetRandomBech32Addr()
+	funds := common.NewCoin(common.MayaNative, cosmos.NewUint(3000_000*10000))
+	FundAccountWith(c, s.ctx, s.mgr.Keeper(), signer, funds)
+
+	pool := NewPool()
+	pool.Asset = common.MayaNative
+	// maya:cacao = 1:200
+	pool.BalanceAsset = cosmos.NewUint(5000 * common.One)          //     5,000 maya
+	pool.BalanceCacao = cosmos.NewUint(1000000 * 100 * common.One) // 1,000,000 cacao - 8+2 decimals
+	pool.Decimals = 4                                              // maya has 4 decimals
+	pool.Status = PoolAvailable
+	err := s.mgr.Keeper().SetPool(s.ctx, pool)
+	c.Assert(err, IsNil)
+
+	var nativeFeeInRune cosmos.Uint
+	// THOR.RUNE pool is too shallow for using for native gas so there is an error log
+	nativeFeeInRune, err = calculateNativeAssetGas(s.ctx, s.mgr, common.RUNEAsset)
+	c.Assert(err, NotNil)
+	c.Assert(nativeFeeInRune, EqualUint, 0)
+	c.Assert(strings.Contains(err.Error(), "calculated native asset gas fee is outside acceptable precision asset=THOR.RUNE"), Equals, true)
+	s.errLogs.Clear()
+
+	// calculate the native asset gas fee for maya
+	var nativeFeeInMaya cosmos.Uint
+	nativeFeeInMaya, err = calculateNativeAssetGas(s.ctx, s.mgr, pool.Asset)
+	c.Assert(err, IsNil)
+
+	//
+	// Test native asset gas MsgDeposit (swap maya -> cacao)
+	//
+	coins := common.Coins{common.NewCoin(common.MayaNative, cosmos.NewUint(150000))} // 15 maya
+	msg := NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), signer)
+	c.Assert(s.handleDeposit(msg), IsNil)
+
+	//
+	// -- Change the pool ratio and verify, gas was recalculated
+	//
+	// change the maya:cacao pool ratio from 1:200 to 1:100
+	pool.BalanceAsset = cosmos.NewUint(10000 * common.One)         //    10,000 maya - 4 decimals
+	pool.BalanceCacao = cosmos.NewUint(1000000 * 100 * common.One) // 1,000,000 cacao - 8+2 decimals
+	err = s.mgr.Keeper().SetPool(s.ctx, pool)
+	c.Assert(err, IsNil)
+	// recalculate the native asset gas fee for maya
+	err = s.mgr.NetworkMgr().EndBlock(s.ctx, s.mgr)
+	c.Assert(err, IsNil)
+	var newNativeFeeInMaya cosmos.Uint
+	newNativeFeeInMaya, err = calculateNativeAssetGas(s.ctx, s.mgr, pool.Asset)
+	c.Assert(err, IsNil)
+	// gas should be now ~double of the previous gas due to the pool ratio change
+	c.Check(newNativeFeeInMaya, EqualTo10Percent, nativeFeeInMaya.MulUint64(2))
+
+	//
+	// -- If pool is not available, native asset gas swaps & sends should be disabled
+	//
+	pool.Status = PoolStaged
+	err = s.mgr.Keeper().SetPool(s.ctx, pool)
+	c.Assert(err, IsNil)
+	// recalculate the native asset gas fee for maya - should set zero==disabled for maya
+	newNativeFeeInMaya, err = calculateNativeAssetGas(s.ctx, s.mgr, pool.Asset)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "pool MAYA.MAYA cannot provide native gas (unavailable or empty)"), Equals, true)
+	c.Assert(newNativeFeeInMaya, EqualUint, 0)
+	// try MsgDeposit - should fail as pool is staged
+	err = s.handleDeposit(msg)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "insufficient funds to pay gas"), Equals, true)
+	// cleanup
+	s.mockTxOutStore.tois = nil
+	s.clear()
+
+	//
+	// -- Test spam protection
+	//
+	pool.Status = PoolAvailable
+	err = s.mgr.Keeper().SetPool(s.ctx, pool)
+	c.Assert(err, IsNil)
+	// fund account with 1.5 x of the gas fee in MAYA
+	nativeFeeInMaya, err = calculateNativeAssetGas(s.ctx, s.mgr, common.MayaNative)
+	c.Assert(err, IsNil)
+	signer = GetRandomBech32Addr()
+	funds = common.NewCoin(common.MayaNative, nativeFeeInMaya.MulUint64(3).QuoUint64(2)) // 1.5 x
+	FundAccountWith(c, s.ctx, s.mgr.Keeper(), signer, funds)
+	// try MsgSend the 1 smallest unit of MAYA - should work
+	coins = common.Coins{common.NewCoin(common.MayaNative, cosmos.NewUint(1))}
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), signer)
+	err = s.handleDeposit(msg)
+	c.Assert(err, IsNil)
+	fromMayaBalance := cosmos.NewUintFromBigInt(s.mgr.Keeper().GetBalance(s.ctx, signer).AmountOf(common.MayaNative.Native()).BigInt())
+	// 0 < fromMayaBalance < nativeFeeInMaya
+	c.Assert(!fromMayaBalance.IsZero() && fromMayaBalance.LT(nativeFeeInMaya), Equals, true)
+	// the transaction will revert due to insufficient Maya for gas
+	// the entire Maya balance will be deducted
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), signer)
+	err = s.handleDeposit(msg)
+	c.Assert(err, NotNil)
+	fromMayaBalance = cosmos.NewUintFromBigInt(s.mgr.Keeper().GetBalance(s.ctx, signer).AmountOf(common.MayaNative.Native()).BigInt())
+	c.Assert(strings.Contains(err.Error(), "insufficient funds"), Equals, true)
+	c.Assert(fromMayaBalance.IsZero(), Equals, true) // the entire Maya balance was deducted
+	// try once more - expect no change
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), signer)
+	err = s.handleDeposit(msg)
+	c.Assert(err, NotNil)
+	fromMayaBalance = cosmos.NewUintFromBigInt(s.mgr.Keeper().GetBalance(s.ctx, signer).AmountOf(common.MayaNative.Native()).BigInt())
+	c.Assert(strings.Contains(err.Error(), "insufficient funds"), Equals, true)
+	c.Assert(fromMayaBalance.IsZero(), Equals, true) // no change
+	// cleanup
+	s.mockTxOutStore.tois = nil
+	s.clear()
+}
+
+func (s *MultipleAffiliatesSuite) TestTradeAssetNativeGasDeposit(c *C) {
+	asset := common.BTCAsset
+	tasset := asset.GetTradeAsset()
+
+	// THOR.RUNE pool is too shallow for using for native gas so there is an error log
+	nativeFeeInRune, err := calculateNativeAssetGas(s.ctx, s.mgr, common.RUNEAsset)
+	c.Assert(err, NotNil)
+	c.Assert(nativeFeeInRune, EqualUint, 0)
+	c.Assert(strings.Contains(err.Error(), "calculated native asset gas fee is outside acceptable precision asset=THOR.RUNE"), Equals, true)
+	s.errLogs.Clear()
+
+	fox := GetRandomBaseAddress()
+	dogBtc := GetRandomBTCAddress()
+	foxBtc := GetRandomBTCAddress()
+	foxAcc, err := fox.AccAddress()
+	c.Assert(err, IsNil)
+
+	// Prepare Trade account
+	// deposit btc 0.1 BTC
+	amt := cosmos.NewUint(10000000)
+	gasFee := s.mgr.gasMgr.GetFee(s.ctx, asset.Chain, asset)
+	s.tx.Gas = common.Gas{common.NewCoin(asset, gasFee)}
+	s.tx.FromAddress = foxBtc
+	s.tx.ToAddress = dogBtc
+	s.tx.Coins = common.Coins{common.NewCoin(asset, amt)}
+	s.tx.Memo = fmt.Sprintf("trade+:%s", fox)
+	c.Assert(s.processTx(), IsNil)
+
+	// verify Trade account balance
+	tu := s.getTradeUnit(tasset, c)
+	c.Assert(tu.Asset, Equals, tasset.String())
+	c.Assert(tu.Units, EqualUint, amt)
+	c.Assert(tu.Depth, EqualUint, amt)
+	ta := s.getTradeAccount(fox, c)
+	c.Assert(ta, HasLen, 1)
+	c.Assert(ta[0].Asset, Equals, tasset.String())
+	c.Assert(ta[0].Units, EqualUint, amt)
+	c.Assert(ta[0].Owner, Equals, fox.String())
+
+	// Verify fox has 0 cacao
+	acct := s.mgr.Keeper().GetBalance(s.ctx, foxAcc)
+	c.Assert(acct.AmountOf("cacao").String(), Equals, "0")
+
+	// Test trade asset native gas MsgDeposit (swap BTC~BTC -> cacao)
+	nativeFeeInBtc, err := calculateNativeAssetGas(s.ctx, s.mgr, tasset.GetLayer1Asset())
+	c.Assert(err, IsNil)
+	swapAmt := cosmos.NewUint(1000000) // 0.01 BTC
+	coins := common.Coins{common.NewCoin(tasset, swapAmt)}
+	msg := NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), foxAcc)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	c.Assert(s.queueEndBlock(), IsNil)
+	// Verify the swap succeeded
+	c.Assert(s.mockTxOutStore.tois, HasLen, 1)
+	s.mockTxOutStore.tois = nil
+
+	// Verify trade unit and trade account unit amount
+	// Should be the equal to the initial amount less the swapped amount and gas
+	amt = amt.Sub(swapAmt).Sub(nativeFeeInBtc)
+	tu = s.getTradeUnit(tasset, c)
+	c.Assert(tu.Asset, Equals, tasset.String())
+	c.Assert(tu.Units, EqualUint, amt)
+	c.Assert(tu.Depth, EqualUint, amt)
+	ta = s.getTradeAccount(fox, c)
+	c.Assert(ta, HasLen, 1)
+	c.Assert(ta[0].Asset, Equals, tasset.String())
+	c.Assert(ta[0].Units, EqualUint, amt)
+	c.Assert(ta[0].Owner, Equals, fox.String())
+
+	// cleanup
+	s.mockTxOutStore.tois = nil
+	s.clear()
+
+	//
+	// -- Test spam protection - trade asset
+	//
+	// swap out all btc from trade account and leave only 1.5 x of the gas fee in btc
+	swapOutAmt := amt.Sub(nativeFeeInBtc.MulUint64(3).QuoUint64(2)) // amt - 1.5 x gas
+	coins = common.Coins{common.NewCoin(tasset, swapOutAmt)}
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), foxAcc)
+	c.Assert(s.handleDeposit(msg), IsNil)
+	c.Assert(s.queueEndBlock(), IsNil)
+	ta = s.getTradeAccount(fox, c)
+	c.Assert(ta, HasLen, 1)
+	leftAmt := cosmos.NewUintFromString(ta[0].Units)
+	// 0 < fromMayleftAmtBalance < nativeFeeInBtc
+	c.Assert(!leftAmt.IsZero() && leftAmt.LT(nativeFeeInBtc), Equals, true)
+	// the transaction will revert due to insufficient trade asset btc for gas
+	// the entire trade asset btc balance will be deducted
+	coins = common.Coins{common.NewCoin(tasset, cosmos.OneUint())}
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), foxAcc)
+	err = s.handleDeposit(msg)
+	c.Assert(strings.Contains(err.Error(), "insufficient funds"), Equals, true)
+	ta = s.getTradeAccount(fox, c)
+	c.Assert(ta, HasLen, 0) // the entire trade asset btc balance was deducted
+	// try once more - expect no change
+	msg = NewMsgDeposit(coins, fmt.Sprintf("=:c:%s", GetRandomBaseAddress()), foxAcc)
+	err = s.handleDeposit(msg)
+	c.Assert(strings.Contains(err.Error(), "insufficient funds"), Equals, true)
+	ta = s.getTradeAccount(fox, c)
+	c.Assert(ta, HasLen, 0) // no change
+	// cleanup
+	s.mockTxOutStore.tois = nil
 	s.clear()
 }

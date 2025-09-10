@@ -117,6 +117,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			CACAOPoolEnabled:                    0,                   // enable/disable CACAO Pool
 			CACAOPoolRewardsEnabled:             1,                   // enable/disable CACAO Pool rewards
 			CACAOPoolDepositMaturityBlocks:      14400,               // blocks from last deposit to allow withdraw - one day
+			NativeAssetGasEnabled:               0,                   // enable/disable gas fee payment in native assets
+			NativeAssetGasAddedBps:              0,                   // Additional premium basis points added to the base network fee when paying with a native asset instead of CACAO; eg. 0 = no premium (gas = 0.2 CACAO in asset), 5000 = 50% premium (0.3 CACAO)
 			ChurnMigrateRounds:                  5,                   // Number of rounds to migrate vaults during churn
 			TradeAccountsEnabled:                0,                   // enable/disable trade account
 			TradeAccountsDepositEnabled:         0,                   // enable/disable trade account deposits

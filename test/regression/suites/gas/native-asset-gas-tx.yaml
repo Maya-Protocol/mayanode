@@ -1,0 +1,175 @@
+{{ template "default-state.yaml" }}
+---
+{{ template "btc-eth-maya-pool-state.yaml" }}
+---
+type: create-blocks
+count: 1
+---
+# save cat cacao balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL=2500000000000000}
+  - '[.balances[]|select(.denom=="maya")]|length == 0' # no maya
+---
+# save fox cacao and maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL=400000}
+---
+# save reserve & maya_fund cacao balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_reserve }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL=3500000000000000}
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_fund }}
+asserts:
+  - .balances | length == 0
+---
+type: create-blocks
+count: 1
+---
+########################################################################################
+# send maya - pay fee in maya
+########################################################################################
+type: tx-send
+from_address: {{ addr_maya_fox }}
+to_address: {{ addr_maya_cat }}
+amount:
+  - amount: "${SEND_AMT=15000}"
+    denom: "maya"
+---
+type: create-blocks
+count: 1
+---
+# verify cat maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${SEND_AMT} # amount sent/received
+---
+# verify fox cacao and maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL} - ${SEND_AMT} - ${GAS_IN_MAYA=200} # previous balance - sent amount - gas in maya (pool ratio 10:1 & decimals 10 vs 4)
+  - ${FOX_MAYA_BAL=384800} == 384800
+---
+# verify reserve & maya_fund cacao balance
+# as the gas is swapped from maya to cacao in two swaps the slippage is a bit smaller than expected
+# so the swap result is slightly higher than the standard gas in cacao
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_reserve }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL} + ${GAS_90_PERC=1799992197} # approx the 90% of standard gas fee
+  - ${RES_BAL=3500001799992197} == 3500001799992197
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_fund }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${GAS_10_PERC=199999600} # approx the 10% of standard gas fee
+  - ${MFU_BAL=199999600} == 199999600
+---
+########################################################################################
+# swap maya to cacao - pay fee in maya
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "${SWAP_AMT=15000}"
+    asset: "maya"
+memo: "=:c:{{ addr_maya_cat }}"
+---
+type: create-blocks
+count: 1
+---
+# verify cat cacao balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 147653810671 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
+---
+# verify fox cacao and maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL} - ${SWAP_AMT} - ${GAS_IN_MAYA} # previous balance - swap amount - gas in maya
+---
+# verify reserve & maya_fund cacao balance
+type: check
+endpoint: http://localhost:1317/mayachain/block
+asserts:
+  - 10000000 == ${PRECISION=10000000} # 10 bps precision
+# Verify the fee-swap result is ~the expected 0.2 CACAO fee, and capture the actual amount
+  - '((.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION} == ${GAS=2000000000}'
+# Verify that a coin_received event exists for the 90% fee distribution to the Reserve, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and ((.amount | sub("cacao$";"") | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION}) == ((${GAS} * 0.9) | floor)) | length == 1'
+# Verify that a coin_received event exists for the 10% fee distribution to the Maya Fund, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and ((.amount | sub("cacao$";"") | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION}) == ((${GAS} * 0.1) | floor)) | length == 1'
+---
+########################################################################################
+# Add premium 100% fee for using native gas fee
+########################################################################################
+type: tx-mimir
+key: NativeAssetGasAddedBps
+value: ${PREMIUM=10000} #100%
+signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
+---
+# save cat cacao balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL=2500147653810671}
+---
+# save fox maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL=369600}
+---
+########################################################################################
+# swap maya to cacao - pay fee in maya
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "${SWAP_AMT=15000}"
+    asset: "maya"
+memo: "=:c:{{ addr_maya_cat }}"
+---
+type: create-blocks
+count: 1
+---
+# verify cat cacao balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 147607646047 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
+---
+# verify fox cacao and maya balance
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
+  - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL} - ${SWAP_AMT} - ${GAS_IN_MAYA} * (10000 + ${PREMIUM}) / 10000 # previous balance - swap amount - gas in maya with premium bps
+---
+# verify reserve & maya_fund cacao balance
+type: check
+endpoint: http://localhost:1317/mayachain/block
+asserts:
+  - 10000000 == ${PRECISION=10000000} # 10 bps precision
+# Verify the fee-swap result is ~the expected 0.2 CACAO fee, and capture the actual amount
+  - '((.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION} == ${GAS=2000000000} * (10000 + ${PREMIUM}) / 10000'
+# Verify that a coin_received event exists for the 90% fee distribution to the Reserve, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and ((.amount | sub("cacao$";"") | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION}) == ((${GAS} * 0.9 * (10000 + ${PREMIUM}) / 10000) | floor)) | length == 1'
+# Verify that a coin_received event exists for the 10% fee distribution to the Maya Fund, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and ((.amount | sub("cacao$";"") | tonumber) / ${PRECISION} | floor + 1) * ${PRECISION}) == ((${GAS} * 0.1 * (10000 + ${PREMIUM}) / 10000) | floor)) | length == 1'

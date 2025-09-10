@@ -187,6 +187,15 @@ func (s *HandlerSwapSuite) TestValidationWithStreamingSwap(c *C) {
 	swp.Count = 3
 	mgr.Keeper().SetStreamingSwap(ctx, swp)
 	c.Assert(handler.validate(ctx, *msg), IsNil)
+
+	// test staged pool swap should fail
+	pool.Status = types.PoolStatus_Staged
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	msg = NewMsgSwap(tx, common.BNBAsset, GetRandomBNBAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 10, 20, observerAddr)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+	_, err = handler.handle(ctx, *msg)
+	c.Assert(err, NotNil)
 }
 
 func (s *HandlerSwapSuite) TestHandle(c *C) {

@@ -334,11 +334,11 @@ func (s *SwapV109Suite) TestSynthSwap_RuneSynthRune(c *C) {
 		// BalanceAsset should stay the same.
 		// BalanceRune will be increased by the swap amount. For non-synth swaps, BalanceRune is also
 		// decreased by an amount commensurate with the asset fee that is added to the pool. The
-		// exact amount takes slip into account and is computed by Pool::RuneDisbursementForAssetAdd(..).
+		// exact amount takes slip into account and is computed by Pool::CacaoDisbursementForAssetAdd(..).
 		// For Synth swaps, the (rune) disbursement amount is also subtracted even though no asset fee
 		// is added to the pool balance.
 		// So, the expected BalanceRune is:
-		//    InitialBalanceRune + swapAmt - Pool::RuneDisbursementForAssetAdd(assetFee)
+		//    InitialBalanceRune + swapAmt - Pool::CacaoDisbursementForAssetAdd(assetFee)
 		// where assetFee is computed from the native rune fee using the spot price implied by the pool,
 		// namely (InitialBalanceRune+swapAmt)/BalanceAsset.
 		swapAmt := cosmos.NewUint(50 * 1e8)

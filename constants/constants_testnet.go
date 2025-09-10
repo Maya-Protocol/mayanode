@@ -19,6 +19,7 @@ func init() {
 		PreferredAssetOutboundFeeMultiplier: 100,
 		MAYANameGracePeriodBlocks:           5,
 		CACAOPoolDepositMaturityBlocks:      0,
+		NativeAssetGasEnabled:               1,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,

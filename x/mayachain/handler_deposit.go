@@ -75,7 +75,9 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx
+		return h.handleV124(ctx, msg)
+	case version.GTE(semver.MustParse("1.123.0")):
 		return h.handleV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.handleV110(ctx, msg)
@@ -86,7 +88,7 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	}
 }
 
-func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
+func (h DepositHandler) handleV124(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	var haltHeight int64
 	var err error
@@ -100,36 +102,93 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 		return nil, fmt.Errorf("mimir has halted MAYAChain transactions")
 	}
 
-	nativeTxFee, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-	if err != nil || nativeTxFee < 0 {
-		nativeTxFee = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-	}
-	gas := common.NewCoin(common.BaseNative, cosmos.NewUint(uint64(nativeTxFee)))
+	// Fetch native tx fee in CACAO
+	nativeTxFee := h.mgr.Keeper().GetConfigInt64(ctx, constants.NativeTransactionFee)
+	gasInCacao := common.NewCoin(common.BaseNative, cosmos.NewUint(uint64(nativeTxFee)))
+
+	// Set default gas in CACAO
+	gas := gasInCacao
 	gasFee, err := gas.Native()
 	if err != nil {
 		return nil, fmt.Errorf("fail to get gas fee: %w", err)
 	}
 
-	if msg.Coins[0].Asset.IsTradeAsset() {
-		balance := h.mgr.TradeAccountManager().BalanceOf(ctx, msg.Coins[0].Asset, msg.Signer)
-		if msg.Coins[0].Amount.GT(balance) {
-			ctx.Logger().Info("TradeAccountManager", "signer", msg.Signer, "have", balance, "needed", msg.Coins[0].Amount, "asset", msg.Coins[0].Asset)
+	signer := msg.GetSigners()[0]
+	asset := msg.Coins[0].Asset
+	// initialize with empty coins
+	coins := cosmos.Coins{}
+	from, err := common.NewAddress(signer.String(), version)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get from address: %w", err)
+	}
+
+	if asset.IsTradeAsset() {
+		amountRequired := msg.Coins[0].Amount
+		// --- If there is not enough CACAO in account to pay gas try to use trade asset as gas
+		if !h.mgr.Keeper().HasCoins(ctx, signer, cosmos.NewCoins(gasFee)) {
+			// Fetch Native asset gas fee for the sent trade asset
+			if gas, err = fetchGasCoins(ctx, h.mgr, msg.Coins); err != nil {
+				return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds to pay gas")
+			}
+			// Add gas fee amount in trade asset to the amount required
+			amountRequired = amountRequired.Add(gas.Amount)
+			// No gas is paid in native asset, it will be swapped from trade asset to cacao
+			gasFee.Amount = cosmos.NewInt(0)
+		}
+		// Verify sender has enough trade asset balance
+		balance := h.mgr.TradeAccountManager().BalanceOf(ctx, asset, msg.Signer)
+		if amountRequired.GT(balance) {
+			ctx.Logger().Debug("TradeAccountManager", "signer", msg.Signer, "have", balance, "needed", amountRequired, "asset", asset)
+			// Spam protection - if wallet has not enough asset to pay gas, deduct the whole amount (which is less than gas)
+			// swap it to reserve
+			if !balance.IsZero() {
+				gas.Amount = balance
+				_, _ = swapGas(ctx, h.mgr, from, gas)
+				if _, swapErr := swapGas(ctx, h.mgr, from, gas); swapErr != nil {
+					ctx.Logger().Error("spam-confiscation swap failed", "err", swapErr, "asset", asset, "amount", balance)
+				}
+			}
 			return nil, se.ErrInsufficientFunds
 		}
-		if !h.mgr.Keeper().HasCoins(ctx, msg.GetSigners()[0], cosmos.NewCoins(gasFee)) {
-			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
-		}
 	} else {
-		var coins cosmos.Coins
 		coins, err = msg.Coins.Native()
 		if err != nil {
-			return nil, ErrInternal(err, "coins are not native to MAYAChain")
+			return nil, ErrInternal(err, "coins are not native to BASEChain")
 		}
 
-		totalCoins := cosmos.NewCoins(gasFee).Add(coins...)
-		if !h.mgr.Keeper().HasCoins(ctx, msg.GetSigners()[0], totalCoins) {
-			return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds")
+		// --- If there is not enough CACAO in account to pay gas try to use other coins as gas
+		if !h.mgr.Keeper().HasCoins(ctx, signer, cosmos.NewCoins(gasFee)) {
+			// Fetch any of the native coins sent to use as gas (swap for CACAO)
+			if gas, err = fetchGasCoins(ctx, h.mgr, msg.Coins); err != nil {
+				return nil, cosmos.ErrInsufficientCoins(err, "insufficient funds to pay gas")
+			}
+			// Convert again as gas asset has been changed
+			gasFee, err = gas.Native()
+			if err != nil {
+				return nil, fmt.Errorf("fail to get gas fee: %w", err)
+			}
 		}
+	}
+
+	// Verify sender has enough funds.
+	// 1. When asset is trade asset 'coins' is empty.
+	// 2. When asset is trade asset and gas is paid in the trade asset, `gasFee` is also empty, making `totalCoins` empty.
+	//    In this scenario, `HasCoins(...)` returns `true` — which is the desired behavior,
+	//    as no coins are required from the wallet when gas is paid in the trade asset.
+	totalCoins := cosmos.NewCoins(gasFee).Add(coins...)
+	if !h.mgr.Keeper().HasCoins(ctx, signer, totalCoins) {
+		if !gas.Asset.IsNativeBase() && !asset.IsTradeAsset() {
+			// Spam protection: If a wallet cannot pay the full gas fee, its entire remaining asset balance is confiscated and
+			// sent to the reserve as a spam deterrent. The transaction will still fail.
+			balance := h.mgr.Keeper().GetBalance(ctx, signer)
+			if !balance.IsZero() {
+				gas.Amount = cosmos.NewUintFromBigInt(balance.AmountOf(gasFee.Denom).BigInt())
+				if sendErr := h.mgr.Keeper().SendFromAccountToModule(ctx, signer, ReserveName, common.NewCoins(gas)); sendErr != nil {
+					ctx.Logger().Error("spam-confiscation send from account to module failed", "err", sendErr, "asset", asset, "amount", balance)
+				}
+			}
+		}
+		return nil, cosmos.ErrInsufficientCoins(nil, "insufficient funds")
 	}
 
 	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Memo) // ignore err
@@ -137,40 +196,50 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 		return nil, fmt.Errorf("cannot send inbound an outbound or internal transaction")
 	}
 
+	newGas := gas
+
+	// gas is not cacao
+	if !gas.Asset.IsNativeBase() {
+		if !asset.IsTradeAsset() {
+			// if not a trade asset, send gas to asgard to be swapped for cacao
+			if err = h.mgr.Keeper().SendFromAccountToModule(ctx, signer, AsgardName, common.NewCoins(gas)); err != nil {
+				return nil, ErrInternal(err, "fail to send gas from account to Asgard")
+			}
+		}
+		// swap to cacao
+		newGas, err = swapGas(ctx, h.mgr, from, gas)
+		if err != nil {
+			return nil, fmt.Errorf("unable to swap gas (%s): %w", gas, err)
+		}
+		// add swapped fee in cacao to user account so it can be decucted as gas later
+		if err = h.mgr.Keeper().SendFromModuleToAccount(ctx, AsgardName, signer, common.NewCoins(newGas)); err != nil {
+			return nil, ErrInternal(err, "fail to send gas from account to Asgard")
+		}
+		ctx.Logger().Debug("swapped gas fee sent to asgard", "gas", gas, "newGas", newGas)
+	}
+
+	mayaGas := common.NoCoin
 	// Only calculate percentages if the msg is not bond, otherwise send 100% to Reserve
 	switch memo.GetType() {
 	case TxBond, TxUnBond, TxLeave:
-		// send gas to reserve
-		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(gas))
-		if sdkErr != nil {
-			return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
-		}
+		// 100% of newGas goes to Reserve
 	default:
 		// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
-		newGas, mayaGas := CalculateMayaFundPercentage(gas, h.mgr)
+		newGas, mayaGas = CalculateMayaFundPercentage(newGas, h.mgr)
+	}
+	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas)
 
-		// send gas to reserve
-		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], ReserveName, common.NewCoins(newGas))
-		if sdkErr != nil {
-			return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
-		}
-
-		// send corresponding fees to Maya Fund
-		sdkErr = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], MayaFund, common.NewCoins(mayaGas))
+	// send newGas to reserve
+	sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, signer, ReserveName, common.NewCoins(newGas))
+	if sdkErr != nil {
+		return nil, fmt.Errorf("unable to send gas to reserve: %w", sdkErr)
+	}
+	// send corresponding fees to Maya Fund
+	if !mayaGas.IsEmpty() {
+		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, signer, MayaFund, common.NewCoins(mayaGas))
 		if sdkErr != nil {
 			return nil, fmt.Errorf("unable to send gas to maya fund: %w", sdkErr)
 		}
-
-	}
-
-	hash := tmtypes.Tx(ctx.TxBytes()).Hash()
-	txID, err := common.NewTxID(fmt.Sprintf("%X", hash))
-	if err != nil {
-		return nil, fmt.Errorf("fail to get tx hash: %w", err)
-	}
-	from, err := common.NewAddress(msg.GetSigners()[0].String(), version)
-	if err != nil {
-		return nil, fmt.Errorf("fail to get from address: %w", err)
 	}
 
 	handler := NewInternalHandler(h.mgr)
@@ -187,7 +256,7 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 	coinsInMsg := msg.Coins
 	if !coinsInMsg.IsEmpty() && !coinsInMsg[0].Asset.IsTradeAsset() {
 		// send funds to target module
-		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, msg.GetSigners()[0], targetModule, msg.Coins)
+		sdkErr := h.mgr.Keeper().SendFromAccountToModule(ctx, signer, targetModule, msg.Coins)
 		if sdkErr != nil {
 			return nil, sdkErr
 		}
@@ -198,7 +267,12 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 		return nil, fmt.Errorf("fail to get to address: %w", err)
 	}
 
-	tx := common.NewTx(txID, from, to, coinsInMsg, common.Gas{gas}, msg.Memo)
+	hash := tmtypes.Tx(ctx.TxBytes()).Hash()
+	txID, err := common.NewTxID(fmt.Sprintf("%X", hash))
+	if err != nil {
+		return nil, fmt.Errorf("fail to get tx hash: %w", err)
+	}
+	tx := common.NewTx(txID, from, to, coinsInMsg, common.Gas{gasInCacao}, msg.Memo)
 	tx.Chain = common.BASEChain
 
 	// construct msg from memo

@@ -1071,7 +1071,6 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 
 	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
-
 	cacaoPoolRewardsEnabled := vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
 	if cacaoPoolRewardsEnabled > 0 {
 		// Move Cacao from the Reserve to the CACAOPool module

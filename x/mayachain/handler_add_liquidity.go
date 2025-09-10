@@ -759,6 +759,7 @@ func (h AddLiquidityHandler) addLiquidityV108(ctx cosmos.Context,
 			[]metrics.Label{telemetry.NewLabel("pool", pool.Asset.String())},
 		)
 	}
+
 	return nil
 }
 

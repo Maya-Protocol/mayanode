@@ -84,6 +84,7 @@ const (
 	prefixRollingPoolLiquidityFee kvTypes.DbPrefix = "rolling_pool_liquidity_fee/"
 	prefixLiquidityAuctionTier    kvTypes.DbPrefix = "la_tier/"
 	prefixVersion                 kvTypes.DbPrefix = "version/"
+	prefixNativeAssetGas          kvTypes.DbPrefix = "native_asset_gas_fee/"
 )
 
 func dbError(ctx cosmos.Context, wrapper string, err error) error {
