@@ -276,6 +276,11 @@
               "bond_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
               "bonded": true,
               "reward": "0"
+            },
+            {
+              "bond_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+              "bonded": true,
+              "reward": "0"
             }
           ]
         },
@@ -324,7 +329,7 @@
           "bonded_nodes": [
             {
               "node_address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
-              "units": "1000000000000000"
+              "units": "800000000000000"
             }
           ],
           "cacao_address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
@@ -332,7 +337,7 @@
           "last_add_height": "1",
           "pending_asset": "0",
           "pending_cacao": "0",
-          "units": "1000000000000000",
+          "units": "1500000000000000",
           "withdraw_counter": "0"
         },
         {
@@ -396,7 +401,7 @@
       "observed_tx_out_voters": null,
       "pools": [
         {
-          "LP_units": "3000000000000000",
+          "LP_units": "3500000000000000",
           "asset": "BTC.BTC",
           "balance_asset": "0",
           "balance_cacao": "3000000000000000",

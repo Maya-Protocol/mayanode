@@ -817,8 +817,23 @@ func populateBondAndBondedPools(ctx cosmos.Context, mgr *Mgrs, result *openapi.N
 
 			for _, lp := range lps {
 				assetStr := lp.Asset.String()
-				unitsStr := lp.Units.String()
-				providers[i].Pools[assetStr] = unitsStr
+
+				// Find the bonded units for this specific node
+				bondedUnits := cosmos.ZeroUint()
+				if !lp.NodeBondAddress.Empty() && lp.NodeBondAddress.Equals(nodeAddress) {
+					// Legacy bonding - all units are bonded to this node
+					bondedUnits = lp.Units
+				} else {
+					// New bonding system - find units bonded to this specific node
+					for _, bond := range lp.BondedNodes {
+						if bond.NodeAddress.Equals(nodeAddress) {
+							bondedUnits = bond.Units
+							break
+						}
+					}
+				}
+
+				providers[i].Pools[assetStr] = bondedUnits.String()
 			}
 		}
 	}
