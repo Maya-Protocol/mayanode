@@ -439,18 +439,10 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 }
 
 func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
-	// CHANGEME: if an EVM chain supports some way of fetching all transaction receipts
-	// within a block, register it here.
-	// switch e.cfg.ChainID {
-	// case common.BSCChain:
-	// return e.getTxInOptimized("eth_getTransactionReceiptsByBlockNumber", block)
-	// TODO: add ETH chain after giving BSC some time to bake on mainnet
-	// case common.ETHChain:
-	// 	return e.getTxInOptimized("eth_getBlockReceipts", block)
-	// TODO: add AVAX chain when supported
-	// case common.AVAXChain:
-	// 	return e.getTxIn("TBD", block)
-	// }
+	// Use optimized batch receipt fetching for supported chains
+	if e.cfg.ChainID == common.ARBChain {
+		return e.getTxInOptimized("eth_getBlockReceipts", block)
+	}
 
 	txInbound := stypes.TxIn{
 		Chain:    e.cfg.ChainID,
