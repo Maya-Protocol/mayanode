@@ -783,7 +783,7 @@ func (s *Signer) processTransaction(item TxOutStoreItem) {
 		s.observer.ObserveSigned(types.TxIn{
 			Count:                "1",
 			Chain:                item.TxOutItem.Chain,
-			TxArray:              []types.TxInItem{*obs},
+			TxArray:              []*types.TxInItem{obs},
 			MemPool:              true,
 			Filtered:             true,
 			SentUnFinalised:      false,

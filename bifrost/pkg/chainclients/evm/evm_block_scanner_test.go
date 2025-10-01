@@ -644,7 +644,7 @@ func (s *BlockScannerTestSuite) TestProcessReOrg(c *C) {
 	blockNew, err := CreateBlock(1)
 	c.Assert(err, IsNil)
 	c.Assert(blockNew, NotNil)
-	blockMeta := evmtypes.NewBlockMeta(block, stypes.TxIn{TxArray: []stypes.TxInItem{{Tx: "0x88df016429689c079f3b2f6ad39fa052532c56795b733da78a91ebe6a713944b"}}})
+	blockMeta := evmtypes.NewBlockMeta(block, stypes.TxIn{TxArray: []*stypes.TxInItem{{Tx: "0x88df016429689c079f3b2f6ad39fa052532c56795b733da78a91ebe6a713944b"}}})
 	blockMeta.Transactions = append(blockMeta.Transactions, evmtypes.TransactionMeta{
 		Hash:        "0x88df016429689c079f3b2f6ad39fa052532c56795b733da78a91ebe6a713944b",
 		BlockHeight: block.Number.Int64(),

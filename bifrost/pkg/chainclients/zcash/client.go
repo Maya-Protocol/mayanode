@@ -712,24 +712,21 @@ func (c *Client) getValidUTXOAddress(hexPubKey string) (bool, string) {
 }
 
 // getTxIn converts VaultTx to TxInItem
-func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (txInItem types.TxInItem, err error) {
+func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, error) {
 	if shouldIgnore, ignoreReason := c.ignoreTx(tx, height); shouldIgnore {
 		c.logger.Debug().Int64("height", height).Str("tx", tx.Txid).Msg("ignore tx not matching format, " + ignoreReason)
-		return
+		return nil, nil
 	}
 	sender, err := c.getSender(tx)
 	if err != nil {
-		err = fmt.Errorf("fail to get sender from tx '%s': %w", tx.Txid, err)
-		return
+		return nil, fmt.Errorf("fail to get sender from tx '%s': %w", tx.Txid, err)
 	}
 	memo, err := c.getMemo(tx)
 	if err != nil {
-		err = fmt.Errorf("fail to get memo from tx: %w", err)
-		return
+		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
 	if len([]byte(memo)) > constants.MaxMemoSize {
-		err = fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
-		return
+		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
 	if err != nil {
@@ -739,34 +736,33 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (txInItem types.TxInIt
 	if err != nil {
 		if errors.Is(err, btypes.ErrFailOutputMatchCriteria) {
 			c.logger.Debug().Int64("height", height).Str("tx", tx.Hash).Msg("ignore tx not matching format")
-			return types.TxInItem{}, nil
+			return nil, nil
 		}
-		return types.TxInItem{}, fmt.Errorf("fail to get output from tx: %w", err)
+		return nil, fmt.Errorf("fail to get output from tx: %w", err)
 	}
 	addresses := c.getAddressesFromScriptPubKey(output.ScriptPubKey)
 	if len(addresses) == 0 {
-		return types.TxInItem{}, fmt.Errorf("fail to get addresses from script pub key")
+		return nil, fmt.Errorf("fail to get addresses from script pub key")
 	}
 	toAddr := addresses[0]
 	// If a UTXO is outbound , there is no need to validate the UTXO against mutisig
 	if c.isAsgardAddress(toAddr) {
 		if !c.isValidUTXO(output.ScriptPubKey.Hex) {
-			return types.TxInItem{}, fmt.Errorf("invalid utxo")
+			return nil, fmt.Errorf("invalid utxo")
 		}
 	}
 
 	amount, err := zec.ZecToUint(output.Value)
 	if err != nil {
-		err = fmt.Errorf("fail to parse float64: %w", err)
-		return
+		return nil, fmt.Errorf("fail to parse float64: %w", err)
 	}
 
 	gas, err := c.getGas(tx)
 	if err != nil {
-		err = fmt.Errorf("fail to get gas for tx '%s': %w", tx.Txid, err)
-		return
+		return nil, fmt.Errorf("fail to get gas for tx '%s': %w", tx.Txid, err)
 	}
-	txInItem = types.TxInItem{
+
+	txInItem := &types.TxInItem{
 		BlockHeight: height,
 		Tx:          tx.Txid,
 		Sender:      sender,
@@ -777,7 +773,7 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (txInItem types.TxInIt
 		Memo: memo,
 		Gas:  gas,
 	}
-	return
+	return txInItem, nil
 }
 
 // extractTxs extracts txs from a block to type TxIn
@@ -786,14 +782,14 @@ func (c *Client) extractTxs(txBlock *rpc.BlockWithTx) (types.TxIn, error) {
 		Chain:   c.GetChain(),
 		MemPool: false,
 	}
-	var txItems []types.TxInItem
+	var txItems []*types.TxInItem
 	for i := range txBlock.Tx {
 		txInItem, err := c.getTxIn(&txBlock.Tx[i], txBlock.Height)
 		if err != nil {
 			c.logger.Err(err).Msg("fail to get TxInItem")
 			continue
 		}
-		if txInItem.IsEmpty() {
+		if txInItem == nil || txInItem.IsEmpty() {
 			continue
 		}
 		if txInItem.Coins.IsEmpty() {

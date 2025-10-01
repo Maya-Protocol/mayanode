@@ -254,7 +254,7 @@ func (c *CosmosBlockScanner) updateFee(height int64) error {
 	return nil
 }
 
-func (c *CosmosBlockScanner) processTxs(height int64, rawTxs []cmttypes.Tx) ([]types.TxInItem, error) {
+func (c *CosmosBlockScanner) processTxs(height int64, rawTxs []cmttypes.Tx) ([]*types.TxInItem, error) {
 	// Proto types for Cosmos chains that we are transacting with may not be included in this repo.
 	// Therefore, it is necessary to include them in the "proto" directory and register them in
 	// the cdc (codec) that is passed below. Registry occurs in the NewCosmosBlockScanner function.
@@ -265,10 +265,10 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs []cmttypes.Tx) ([]t
 	defer cancel()
 	blockResults, err := c.rpc.BlockResults(ctx, &height)
 	if err != nil {
-		return []types.TxInItem{}, fmt.Errorf("unable to get BlockResults: %w", err)
+		return []*types.TxInItem{}, fmt.Errorf("unable to get BlockResults: %w", err)
 	}
 
-	var txIn []types.TxInItem
+	var txIn []*types.TxInItem
 	for i, rawTx := range rawTxs {
 		hash := hex.EncodeToString(tmhash.Sum(rawTx))
 		tx, err := decoder(rawTx)
@@ -308,10 +308,10 @@ func (c *CosmosBlockScanner) processTxs(height int64, rawTxs []cmttypes.Tx) ([]t
 }
 
 // ProcessMessage processes a message with the appropriate processor
-func (c *CosmosBlockScanner) processMessage(msg ctypes.Msg, txData TxData) ([]types.TxInItem, error) {
+func (c *CosmosBlockScanner) processMessage(msg ctypes.Msg, txData TxData) ([]*types.TxInItem, error) {
 	// Type assert the message and processor
-	var txIns []types.TxInItem
-	var txIn types.TxInItem
+	var txIns []*types.TxInItem
+	var txIn *types.TxInItem
 	var err error
 	switch m := msg.(type) {
 	case *banktypes.MsgSend:

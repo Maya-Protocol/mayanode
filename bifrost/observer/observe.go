@@ -244,7 +244,10 @@ func (o *Observer) chunkifyAndSendToThorchain(deck types.TxIn, chainClient chain
 		})
 		if ok {
 			for _, item := range txIn.TxArray {
-				i.OnObservedTxIn(item, item.BlockHeight)
+				if item == nil {
+					continue
+				}
+				i.OnObservedTxIn(*item, item.BlockHeight)
 			}
 		}
 	}
@@ -327,7 +330,7 @@ func (o *Observer) chunkify(txIn types.TxIn) (result []types.TxIn) {
 	return result
 }
 
-func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem, memPool bool) (txs []types.TxInItem) {
+func (o *Observer) filterObservations(chain common.Chain, items []*types.TxInItem, memPool bool) (txs []*types.TxInItem) {
 	for _, txInItem := range items {
 		// NOTE: the following could result in the same tx being added
 		// twice, which is expected. We want to make sure we generate both
@@ -362,7 +365,7 @@ func (o *Observer) filterObservations(chain common.Chain, items []types.TxInItem
 // unfortunately BASEChain won't be able to deal with these accounts , as BASEChain will not know what kind of memo it required to send the tx through
 // given that Bifrost have to filter out those txes
 // the logic has to be here as BASEChain is chain agnostic , customer can swap from BTC/ETH to BNB
-func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []types.TxInItem) (txs []types.TxInItem) {
+func (o *Observer) filterBinanceMemoFlag(chain common.Chain, items []*types.TxInItem) (txs []*types.TxInItem) {
 	// finds the destination address, and supports THORNames
 	fetchAddr := func(memo string, bridge mayaclient.MayachainBridge) common.Address {
 		m, err := mem.ParseMemo(common.LatestVersion, memo)
@@ -554,7 +557,7 @@ func (o *Observer) signAndSendToThorchain(txIn types.TxIn) error {
 // Savers tx criteria:
 // - Inbound amount must be gas asset
 // - Inbound amount must be greater than the Dust Threshold of the tx chain (see chain.DustThreshold())
-func (o *Observer) getSaversMemo(chain common.Chain, tx types.TxInItem) string {
+func (o *Observer) getSaversMemo(chain common.Chain, tx *types.TxInItem) string {
 	// Savers txs should have one Coin input
 	if len(tx.Coins) > 1 || len(tx.Coins) == 0 {
 		return ""

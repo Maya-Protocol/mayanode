@@ -308,7 +308,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(err, IsNil)
 //
 // 	// swap destination
-// 	result := obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result := obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -325,7 +325,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 0)
 //
 // 	// sender has memo flag
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -342,7 +342,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 0)
 //
 // 	// swap from BTC chain to BNB chain
-// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -359,7 +359,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 0)
 //
 // 	// normal swap
-// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BTCChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -376,7 +376,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 1)
 //
 // 	// mayaname resolves to a good bnb address, should pass filter
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -393,7 +393,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 1)
 //
 // 	// mayaname is not known, should pass filter
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -410,7 +410,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 1)
 //
 // 	// mayaname resolves to a bnb addr that requires a memo, should be filtered
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -427,7 +427,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	c.Assert(result, HasLen, 0)
 //
 // 	// mayaname resolves to a bnb addr that requires a memo, should be filtered
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -447,7 +447,7 @@ func (s *ObserverSuite) TestErrataTx(c *C) {
 // 	obs, err = NewObserver(pubkeyMgr, nil, s.bridge, s.m, "", metrics.NewTssKeysignMetricMgr())
 // 	c.Assert(obs, NotNil)
 // 	c.Assert(err, IsNil)
-// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []types.TxInItem{
+// 	result = obs.filterBinanceMemoFlag(common.BNBChain, []*types.TxInItem{
 // 		{
 // 			BlockHeight: 1024,
 // 			Tx:          "tx1",
@@ -490,17 +490,17 @@ func (s *ObserverSuite) TestGetSaversMemo(c *C) {
 	}
 
 	// memo should be withdraw 1024 basis points
-	memo := obs.getSaversMemo(common.BNBChain, bnbSaversTx)
+	memo := obs.getSaversMemo(common.BNBChain, &bnbSaversTx)
 	c.Assert(memo, Equals, "-:BNB/BUSD-BD1:1024")
 
 	// memo should be withdraw 1000 basis points
 	bnbSaversTx.Coins = common.NewCoins(common.NewCoin(common.BNBAsset, cosmos.NewUint(1000)))
-	memo = obs.getSaversMemo(common.BNBChain, bnbSaversTx)
+	memo = obs.getSaversMemo(common.BNBChain, &bnbSaversTx)
 	c.Assert(memo, Equals, "-:BNB/BNB:1000")
 
 	// memo should be add
 	bnbSaversTx.Coins = common.NewCoins(common.NewCoin(common.BNBAsset, cosmos.NewUint(20_000)))
-	memo = obs.getSaversMemo(common.BNBChain, bnbSaversTx)
+	memo = obs.getSaversMemo(common.BNBChain, &bnbSaversTx)
 	c.Assert(memo, Equals, "+:BNB/BNB")
 
 	btcSaversTx := types.TxInItem{
@@ -517,26 +517,26 @@ func (s *ObserverSuite) TestGetSaversMemo(c *C) {
 	}
 
 	// memo should be empty, amount not above dust threshold
-	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
+	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "")
 
 	// memo should still be empty, amount is at the dust threshold, but you can't withdraw 0 basis points
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(10_000)))
-	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
+	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "")
 
 	// memo should be withdraw 500 basis points
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(10_500)))
-	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
+	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "-:BTC/BTC:500")
 
 	// memo should be withdraw 10_000 basis points
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(20_000)))
-	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
+	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "-:BTC/BTC:10000")
 
 	// memo should be add
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(40_000)))
-	memo = obs.getSaversMemo(common.BTCChain, btcSaversTx)
+	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "+:BTC/BTC")
 }

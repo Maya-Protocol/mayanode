@@ -103,10 +103,10 @@ func NewTxData(hash string, height int64, index int, memo string, fees cosmos.Co
 * /types.MsgSend
 ****************************************/
 
-func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.Asset, lastFee ctypes.Uint) (types.TxInItem, error) {
+func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.Asset, lastFee ctypes.Uint) (*types.TxInItem, error) {
 	// Transaction contains a relevant MsgSend, check if the transaction was successful...
 	if txData.TxResult.Code != 0 {
-		return types.TxInItem{}, fmt.Errorf("transaction failed with code: %d, log: %s", txData.TxResult.Code, txData.TxResult.Log)
+		return nil, fmt.Errorf("transaction failed with code: %d, log: %s", txData.TxResult.Code, txData.TxResult.Log)
 	}
 
 	// Convert cosmos coins to thorchain coins (taking into account asset decimal precision)
@@ -114,14 +114,14 @@ func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.As
 	for _, coin := range msg.Amount {
 		cCoin, err := fromThorchainToMayachain(coin)
 		if err != nil {
-			return types.TxInItem{}, fmt.Errorf("unable to convert coin: %w", err)
+			return nil, fmt.Errorf("unable to convert coin: %w", err)
 		}
 		coins = append(coins, cCoin)
 	}
 
 	// Ignore the tx when no coins exist
 	if coins.IsEmpty() {
-		return types.TxInItem{}, fmt.Errorf("no valid coins in transaction")
+		return nil, fmt.Errorf("no valid coins in transaction")
 	}
 
 	// Convert cosmos gas to thorchain coins (taking into account gas asset decimal precision)
@@ -129,7 +129,7 @@ func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.As
 	for _, fee := range txData.Tx.Fees {
 		cCoin, err := fromThorchainToMayachain(fee)
 		if err != nil {
-			return types.TxInItem{}, fmt.Errorf("unable to convert coin: %w", err)
+			return nil, fmt.Errorf("unable to convert coin: %w", err)
 		}
 		gasFees = append(gasFees, cCoin)
 	}
@@ -142,15 +142,15 @@ func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.As
 	// Can't use AccAddress.String() because uses cosmos config with Maya prefixes
 	fromAddr, err := accAddressToString(msg.FromAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("unable to convert from_address: %w", err)
+		return nil, fmt.Errorf("unable to convert from_address: %w", err)
 	}
 
 	toAddr, err := accAddressToString(msg.ToAddress, common.THORChain.AddressPrefix(common.CurrentChainNetwork))
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("unable to convert to_address: %w", err)
+		return nil, fmt.Errorf("unable to convert to_address: %w", err)
 	}
 
-	return types.TxInItem{
+	return &types.TxInItem{
 		Tx:          txData.Tx.Hash,
 		BlockHeight: txData.Tx.Height,
 		Memo:        txData.Tx.Memo,
@@ -165,10 +165,10 @@ func processThorchainMsgSend(msg *mtypes.MsgSend, txData TxData, asset common.As
 * /cosmos.bank.v1beta1.MsgSend
 ****************************************/
 
-func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asset, lastFee ctypes.Uint) (types.TxInItem, error) {
+func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asset, lastFee ctypes.Uint) (*types.TxInItem, error) {
 	// Check if transaction was successful
 	if txData.TxResult.Code != 0 {
-		return types.TxInItem{}, fmt.Errorf("transaction failed with code: %d, log: %s", txData.TxResult.Code, txData.TxResult.Log)
+		return nil, fmt.Errorf("transaction failed with code: %d, log: %s", txData.TxResult.Code, txData.TxResult.Log)
 	}
 
 	// Process coins
@@ -176,14 +176,14 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
 	for _, coin := range msg.Amount {
 		cCoin, err := fromThorchainToMayachain(coin)
 		if err != nil {
-			return types.TxInItem{}, fmt.Errorf("unable to convert coin: %w", err)
+			return nil, fmt.Errorf("unable to convert coin: %w", err)
 		}
 		coins = append(coins, cCoin)
 	}
 
 	// Return early if no valid coins
 	if coins.IsEmpty() {
-		return types.TxInItem{}, fmt.Errorf("no valid coins in transaction")
+		return nil, fmt.Errorf("no valid coins in transaction")
 	}
 
 	// Convert cosmos gas to thorchain coins (taking into account gas asset decimal precision)
@@ -191,7 +191,7 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
 	for _, fee := range txData.Tx.Fees {
 		cCoin, err := fromThorchainToMayachain(fee)
 		if err != nil {
-			return types.TxInItem{}, fmt.Errorf("unable to convert coin: %w", err)
+			return nil, fmt.Errorf("unable to convert coin: %w", err)
 		}
 		gasFees = append(gasFees, cCoin)
 	}
@@ -201,7 +201,7 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
 	}
 
 	// Create single TxInItem for the send
-	txIn := types.TxInItem{
+	txIn := &types.TxInItem{
 		Tx:          txData.Tx.Hash,
 		BlockHeight: txData.Block.Height,
 		Memo:        txData.Tx.Memo,
@@ -218,7 +218,7 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
  * MsgExecuteContractProcessor
 ****************************************/
 
-// func processWasmMsgExecuteContract(msg *wasmtypes.MsgWasmExec, txData *TxData) ([]types.TxInItem, error) {
+// func processWasmMsgExecuteContract(msg *wasmtypes.MsgWasmExec, txData *TxData) ([]*types.TxInItem, error) {
 // 	// Check if contract is whitelisted
 // 	if !whitelistedContracts[msg.Contract] {
 // 		return nil, fmt.Errorf("contract not whitelisted: %s", msg.Contract)
@@ -235,7 +235,7 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
 // 		return nil
 // 	}
 //
-// 	var txInItems []types.TxInItem
+// 	var txInItems []*types.TxInItem
 // 	// Process transfer events from the transaction
 // 	transferItems, err := processTransferEvents(msg, txData)
 // 	if err != nil {
@@ -247,8 +247,8 @@ func processBankMsgSend(msg *banktypes.MsgSend, txData TxData, asset common.Asse
 // 	return txInItems, nil
 // }
 //
-// func processTransferEvents(_ *wasmtypes.MsgWasmExec, txData *TxData) ([]types.TxInItem, error) {
-// 	var items []types.TxInItem
+// func processTransferEvents(_ *wasmtypes.MsgWasmExec, txData *TxData) ([]*types.TxInItem, error) {
+// 	var items []*types.TxInItem
 //
 // 	// Get events from transaction result
 // 	events := txData.TxResult.Events

@@ -788,25 +788,25 @@ func (c *Client) isRBFEnabled(tx *btcjson.TxRawResult) bool {
 	return false
 }
 
-func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64, isMemPool bool) (types.TxInItem, error) {
+func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64, isMemPool bool) (*types.TxInItem, error) {
 	if c.ignoreTx(tx, height) {
 		c.logger.Debug().Int64("height", height).Str("tx", tx.Hash).Msg("ignore tx not matching format")
-		return types.TxInItem{}, nil
+		return nil, nil
 	}
 	// RBF enabled transaction will not be observed until it get committed to block
 	if c.isRBFEnabled(tx) && isMemPool {
-		return types.TxInItem{}, nil
+		return nil, nil
 	}
 	sender, err := c.getSender(tx)
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("fail to get sender from tx: %w", err)
+		return nil, fmt.Errorf("fail to get sender from tx: %w", err)
 	}
 	memo, err := c.getMemo(tx)
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("fail to get memo from tx: %w", err)
+		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
 	if len([]byte(memo)) > constants.MaxMemoSize {
-		return types.TxInItem{}, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
 	if err != nil {
@@ -816,33 +816,33 @@ func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64, isMemPool bool) 
 	if err != nil {
 		if errors.Is(err, btypes.ErrFailOutputMatchCriteria) {
 			c.logger.Debug().Int64("height", height).Str("tx", tx.Hash).Msg("ignore tx not matching format")
-			return types.TxInItem{}, nil
+			return nil, nil
 		}
-		return types.TxInItem{}, fmt.Errorf("fail to get output from tx: %w", err)
+		return nil, fmt.Errorf("fail to get output from tx: %w", err)
 	}
 	addresses := c.getAddressesFromScriptPubKey(output.ScriptPubKey)
 	if len(addresses) == 0 {
-		return types.TxInItem{}, fmt.Errorf("fail to get addresses from script pub key")
+		return nil, fmt.Errorf("fail to get addresses from script pub key")
 	}
 	toAddr := addresses[0]
 	// If a UTXO is outbound , there is no need to validate the UTXO against mutisig
 	if c.isAsgardAddress(toAddr) {
 		if !c.isValidUTXO(output.ScriptPubKey.Hex) {
-			return types.TxInItem{}, fmt.Errorf("invalid utxo")
+			return nil, fmt.Errorf("invalid utxo")
 		}
 	}
 
 	amount, err := btcutil.NewAmount(output.Value)
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("fail to parse float64: %w", err)
+		return nil, fmt.Errorf("fail to parse float64: %w", err)
 	}
 	amt := uint64(amount.ToUnit(btcutil.AmountSatoshi))
 
 	gas, err := c.getGas(tx)
 	if err != nil {
-		return types.TxInItem{}, fmt.Errorf("fail to get gas from tx: %w", err)
+		return nil, fmt.Errorf("fail to get gas from tx: %w", err)
 	}
-	return types.TxInItem{
+	return &types.TxInItem{
 		BlockHeight: height,
 		Tx:          tx.Txid,
 		Sender:      sender,
@@ -861,7 +861,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 		Chain:   c.GetChain(),
 		MemPool: false,
 	}
-	var txItems []types.TxInItem
+	var txItems []*types.TxInItem
 	for idx, tx := range block.Tx {
 		// mempool transaction get committed to block , thus remove it from mempool cache
 		c.removeFromMemPoolCache(tx.Hash)

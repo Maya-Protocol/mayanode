@@ -271,7 +271,7 @@ func (s *BlockScannerTestSuite) TestGetTxHash(c *C) {
 }
 
 func (s *BlockScannerTestSuite) TestFromTxToTxIn(c *C) {
-	testFunc := func(input string, txInItemCheck, errCheck Checker) []stypes.TxInItem {
+	testFunc := func(input string, txInItemCheck, errCheck Checker) []*stypes.TxInItem {
 		var query btypes.RPCTxSearch
 		err := json.Unmarshal([]byte(input), &query)
 		c.Check(err, IsNil)

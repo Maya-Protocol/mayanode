@@ -584,7 +584,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 		Chain:   c.GetChain(),
 		MemPool: false,
 	}
-	var txItems []types.TxInItem
+	var txItems []*types.TxInItem
 	for _, tx := range block.Tx {
 		tx := tx
 		txInItem, err := c.getTxIn(&tx, block.Height)
@@ -612,7 +612,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 			}
 			continue
 		}
-		txItems = append(txItems, txInItem)
+		txItems = append(txItems, &txInItem)
 	}
 	txIn.TxArray = txItems
 	txIn.Count = strconv.Itoa(len(txItems))

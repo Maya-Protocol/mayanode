@@ -163,7 +163,7 @@ func (e *RadixScanner) convertResourceAddressToAsset(resourceAddress string) (co
 	return asset, nil
 }
 
-func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.CommittedTransactionable) ([]stypes.TxInItem, error) {
+func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.CommittedTransactionable) ([]*stypes.TxInItem, error) {
 	stateVersion := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()
 	receipt := committedTxn.GetReceipt()
 
@@ -178,7 +178,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 			GetHash()
 	default:
 		// Not a user transaction, ignore
-		return []stypes.TxInItem{}, nil
+		return []*stypes.TxInItem{}, nil
 	}
 
 	version, err := e.mayaBridge.GetMayachainVersion()
@@ -188,7 +188,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 
 	routersAddresses := e.pubKeyValidator.GetContracts(common.XRDChain)
 
-	var resultantTxInItems []stypes.TxInItem
+	var resultantTxInItems []*stypes.TxInItem
 
 	for _, event := range receipt.GetEvents() {
 		emitter := event.GetTypeEscaped().GetEmitter()
@@ -197,7 +197,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 			emitterEntity, err := common.NewAddress(*emitterIdentifierable.GetEntity().GetEntityAddress(), version)
 			if err != nil {
 				// Ignore `resultantTxInItems` collected so far and return an error
-				return []stypes.TxInItem{}, fmt.Errorf("invalid event emitter address: %w", err)
+				return []*stypes.TxInItem{}, fmt.Errorf("invalid event emitter address: %w", err)
 			}
 			eventName := *event.GetTypeEscaped().GetName()
 			if slices.Contains(routersAddresses, emitterEntity) {
@@ -206,9 +206,9 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					depositEvent, err := router.DecodeDepositEventFromApiEvent(event, e.network)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
-						return []stypes.TxInItem{}, fmt.Errorf("could not decode router deposit event: %w", err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not decode router deposit event: %w", err)
 					}
-					txInItem := stypes.TxInItem{}
+					txInItem := &stypes.TxInItem{}
 					txInItem.BlockHeight = stateVersion
 					txInItem.Tx = txnId
 					txInItem.Memo = depositEvent.Memo
@@ -217,7 +217,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 
 					asset, err := e.convertResourceAddressToAsset(depositEvent.ResourceAddress)
 					if err != nil {
-						return []stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
 					}
 					// We use this to indicate a non-fatal error, which results in the event being ignored
 					if asset == common.EmptyAsset {
@@ -231,7 +231,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
-						return []stypes.TxInItem{}, fmt.Errorf("could not calculate transaction fee: %w", err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not calculate transaction fee: %w", err)
 					}
 					txInItem.Gas = totalFee
 					e.logger.Info().Msgf("extracted deposit txIn item at height %d memo %s sender %s to %s coins %s gas %s xrd amount %s",
@@ -241,9 +241,9 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					withdrawEvent, err := router.DecodeWithdrawEventFromApiEvent(event, e.network)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
-						return []stypes.TxInItem{}, fmt.Errorf("could not decode router withdraw event: %w", err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not decode router withdraw event: %w", err)
 					}
-					txInItem := stypes.TxInItem{}
+					txInItem := &stypes.TxInItem{}
 					txInItem.BlockHeight = stateVersion
 					txInItem.Tx = txnId
 					txInItem.Memo = withdrawEvent.Memo
@@ -252,7 +252,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 
 					asset, err := e.convertResourceAddressToAsset(withdrawEvent.ResourceAddress)
 					if err != nil {
-						return []stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not convert resource address at state version %d: %w", stateVersion, err)
 					}
 					// We use this to indicate a non-fatal error, which results in the event being ignored
 					if asset == common.EmptyAsset {
@@ -266,7 +266,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 					totalFee, err := GetTotalTxnFee(receipt)
 					if err != nil {
 						// Ignore `resultantTxInItems` collected so far and return an error
-						return []stypes.TxInItem{}, fmt.Errorf("could not calculate transaction fee: %w", err)
+						return []*stypes.TxInItem{}, fmt.Errorf("could not calculate transaction fee: %w", err)
 					}
 					txInItem.Gas = totalFee
 					txInItem.Aggregator = withdrawEvent.AggregatorAddress

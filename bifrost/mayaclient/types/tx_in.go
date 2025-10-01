@@ -13,7 +13,7 @@ import (
 type TxIn struct {
 	Count                string       `json:"count"`
 	Chain                common.Chain `json:"chain"`
-	TxArray              []TxInItem   `json:"txArray"`
+	TxArray              []*TxInItem  `json:"txArray"`
 	Filtered             bool         `json:"filtered"`
 	MemPool              bool         `json:"mem_pool"`          // indicate whether this item is in the mempool or not
 	SentUnFinalised      bool         `json:"sent_un_finalised"` // indicate whether unfinalised tx had been sent to BASEChain
@@ -76,7 +76,10 @@ type TxInStatusItem struct {
 }
 
 // IsEmpty return true only when every field in TxInItem is empty
-func (t TxInItem) IsEmpty() bool {
+func (t *TxInItem) IsEmpty() bool {
+	if t == nil {
+		return true
+	}
 	if t.BlockHeight == 0 &&
 		t.Tx == "" &&
 		t.Memo == "" &&
@@ -90,13 +93,19 @@ func (t TxInItem) IsEmpty() bool {
 	return false
 }
 
-// CacheHash calculate the has used for signer cache
-func (t TxInItem) CacheHash(chain common.Chain, inboundHash string) string {
+// CacheHash calculate the hash used for signer cache
+func (t *TxInItem) CacheHash(chain common.Chain, inboundHash string) string {
+	if t == nil {
+		return ""
+	}
 	str := fmt.Sprintf("%s|%s|%s|%s|%s", chain, t.To, t.Coins, t.Memo, inboundHash)
 	return fmt.Sprintf("%X", sha256.Sum256([]byte(str)))
 }
 
-func (t TxInItem) CacheVault(chain common.Chain) string {
+func (t *TxInItem) CacheVault(chain common.Chain) string {
+	if t == nil {
+		return ""
+	}
 	return InboundCacheKey(t.ObservedVaultPubKey.String(), chain.String())
 }
 
@@ -107,6 +116,9 @@ func (t TxIn) GetTotalTransactionValue(asset common.Asset, excludeFrom []common.
 		return total
 	}
 	for _, item := range t.TxArray {
+		if item == nil {
+			continue
+		}
 		fromAsgard := false
 		for _, fromAddress := range excludeFrom {
 			if strings.EqualFold(fromAddress.String(), item.Sender) {
@@ -137,6 +149,9 @@ func (t TxIn) GetTotalGas() cosmos.Uint {
 		return total
 	}
 	for _, item := range t.TxArray {
+		if item == nil {
+			continue
+		}
 		if item.Gas == nil {
 			continue
 		}

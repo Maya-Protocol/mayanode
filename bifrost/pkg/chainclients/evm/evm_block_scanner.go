@@ -12,7 +12,6 @@ import (
 
 	_ "embed"
 
-	"github.com/blang/semver"
 	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	ecommon "github.com/ethereum/go-ethereum/common"
@@ -358,18 +357,27 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 			continue
 		}
 
-		// best effort remove the tx from the signed txs (ok if it does not exist)
-		if err := e.blockMetaAccessor.RemoveSignedTxItem(tx.Hash().String()); err != nil {
-			e.logger.Err(err).Str("tx hash", tx.Hash().String()).Msg("failed to remove signed tx item")
+		// Best effort remove the tx from the signed txs (ok if it does not exist).
+		// Skip the delete unless this hash was actually recorded as one of ours.
+		hash := tx.Hash().String()
+		has, err := e.blockMetaAccessor.HasSignedTxItem(hash)
+		if err == nil && has {
+			err = e.blockMetaAccessor.RemoveSignedTxItem(hash)
+		}
+		if err != nil {
+			e.logger.Err(err).Str("tx hash", hash).Msg("failed to remove signed tx item")
 		}
 
-		txByHash[tx.Hash().String()] = tx
+		txByHash[hash] = tx
 	}
 
 	var receipts []*etypes.Receipt
 	blockNumStr := hexutil.EncodeBig(block.Number())
+	ctx, cancel := context.WithTimeout(context.Background(), e.cfg.HTTPRequestTimeout)
+	defer cancel()
+
 	err := e.ethClient.Client().CallContext(
-		context.Background(),
+		ctx,
 		&receipts,
 		method,
 		blockNumStr,
@@ -379,11 +387,15 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		return stypes.TxIn{}, err
 	}
 
+	// Cache whitelist toggle once per block to avoid per-receipt RPCs.
+	disableWhitelist := e.getDisableWhitelist()
+
 	for _, receipt := range receipts {
-		txForReceipt, ok := txByHash[receipt.TxHash.String()]
+		hash := receipt.TxHash.String()
+		txForReceipt, ok := txByHash[hash]
 		if !ok {
 			e.logger.Warn().
-				Str("txHash", receipt.TxHash.String()).
+				Str("txHash", hash).
 				Uint64("blockNumber", block.NumberU64()).
 				Msg("receipt tx not in block.Transactions or nil, ignoring...")
 			continue
@@ -396,7 +408,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 
 		// extract the txInItem
 		var txInItem *stypes.TxInItem
-		txInItem, err = e.receiptToTxInItem(txForReceipt, receipt)
+		txInItem, err = e.receiptToTxInItem(txForReceipt, receipt, disableWhitelist)
 		if err != nil {
 			e.logger.Error().Err(err).Msg("failed to convert receipt to txInItem")
 			continue
@@ -415,7 +427,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 
 		// add the txInItem to the txInbound
 		txInItem.BlockHeight = block.Number().Int64()
-		txInbound.TxArray = append(txInbound.TxArray, *txInItem)
+		txInbound.TxArray = append(txInbound.TxArray, txInItem)
 	}
 
 	if len(txInbound.TxArray) == 0 {
@@ -459,9 +471,15 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 			continue
 		}
 
-		// best effort remove the tx from the signed txs (ok if it does not exist)
-		if err := e.blockMetaAccessor.RemoveSignedTxItem(tx.Hash().String()); err != nil {
-			e.logger.Err(err).Str("tx hash", tx.Hash().String()).Msg("failed to remove signed tx item")
+		// Best effort remove the tx from the signed txs (ok if it does not exist).
+		// Skip the delete unless this hash was actually recorded as one of ours.
+		hash := tx.Hash().String()
+		has, err := e.blockMetaAccessor.HasSignedTxItem(hash)
+		if err == nil && has {
+			err = e.blockMetaAccessor.RemoveSignedTxItem(hash)
+		}
+		if err != nil {
+			e.logger.Err(err).Str("tx hash", hash).Msg("failed to remove signed tx item")
 		}
 
 		batch = append(batch, tx)
@@ -473,6 +491,9 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 	if len(batch) > 0 {
 		batches = append(batches, batch)
 	}
+
+	// Cache whitelist toggle once per block to avoid per-transaction RPCs.
+	disableWhitelist := e.getDisableWhitelist()
 
 	// process all batches
 	for _, batch := range batches {
@@ -486,8 +507,11 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 			})
 		}
 
+		ctx, cancel := context.WithTimeout(context.Background(), e.cfg.HTTPRequestTimeout)
+		defer cancel()
+
 		// send the batch rpc request
-		err := e.ethClient.Client().BatchCallContext(context.Background(), rpcBatch)
+		err := e.ethClient.Client().BatchCallContext(ctx, rpcBatch)
 		if err != nil {
 			e.logger.Error().Int("size", len(batch)).Err(err).Msg("failed to batch fetch transaction receipts")
 			return stypes.TxIn{}, err
@@ -510,7 +534,7 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 			}
 
 			// extract the txInItem
-			txInItem, err := e.receiptToTxInItem(batch[i], receipt)
+			txInItem, err := e.receiptToTxInItem(batch[i], receipt, disableWhitelist)
 			if err != nil {
 				e.logger.Error().Err(err).Msg("failed to convert receipt to txInItem")
 				continue
@@ -529,7 +553,7 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 
 			// add the txInItem to the txInbound
 			txInItem.BlockHeight = block.Number().Int64()
-			txInbound.TxArray = append(txInbound.TxArray, *txInItem)
+			txInbound.TxArray = append(txInbound.TxArray, txInItem)
 		}
 	}
 
@@ -556,10 +580,13 @@ func (e *EVMScanner) getTxInItem(tx *etypes.Transaction) (*stypes.TxInItem, erro
 		return nil, fmt.Errorf("failed to get transaction receipt: %w", err)
 	}
 
-	return e.receiptToTxInItem(tx, receipt)
+	// Cache whitelist toggle before parsing receipt.
+	disableWhitelist := e.getDisableWhitelist()
+
+	return e.receiptToTxInItem(tx, receipt, disableWhitelist)
 }
 
-func (e *EVMScanner) receiptToTxInItem(tx *etypes.Transaction, receipt *etypes.Receipt) (*stypes.TxInItem, error) {
+func (e *EVMScanner) receiptToTxInItem(tx *etypes.Transaction, receipt *etypes.Receipt, disableWhitelist int64) (*stypes.TxInItem, error) {
 	if receipt.Status != 1 {
 		e.logger.Debug().Stringer("txid", tx.Hash()).Uint64("status", receipt.Status).Msg("tx failed")
 
@@ -569,12 +596,6 @@ func (e *EVMScanner) receiptToTxInItem(tx *etypes.Transaction, receipt *etypes.R
 		}
 
 		return e.getTxInFromFailedTransaction(tx, receipt), nil
-	}
-
-	disableWhitelist, err := e.bridge.GetMimir(constants.EVMDisableContractWhitelist.String())
-	if err != nil {
-		e.logger.Err(err).Msgf("fail to get %s", constants.EVMDisableContractWhitelist.String())
-		disableWhitelist = 0
 	}
 
 	if disableWhitelist == 1 {
@@ -603,6 +624,16 @@ func (e *EVMScanner) receiptToTxInItem(tx *etypes.Transaction, receipt *etypes.R
 		}
 		return e.getTxInFromTransaction(tx, receipt)
 	}
+}
+
+func (e *EVMScanner) getDisableWhitelist() int64 {
+	// Cache whitelist toggle before parsing receipt.
+	disableWhitelist, err := e.bridge.GetMimir(constants.EVMDisableContractWhitelist.String())
+	if err != nil {
+		e.logger.Err(err).Msgf("fail to get %s", constants.EVMDisableContractWhitelist.String())
+		disableWhitelist = 0
+	}
+	return disableWhitelist
 }
 
 // --------------------------------- reorg ---------------------------------
@@ -950,16 +981,7 @@ func (e *EVMScanner) getTxInFromSmartContract(tx *etypes.Transaction, receipt *e
 	} else if txGasPrice.Cmp(big.NewInt(centiGwei)) < 0 && e.cfg.ChainID.Equals(common.ARBChain) {
 		txGasPrice = big.NewInt(centiGwei)
 	}
-	// TODO: remove version check after v118
-	version, err := e.bridge.GetMayachainVersion()
-	if err != nil {
-		return nil, fmt.Errorf("fail to get mayachain version: %w", err)
-	}
-	if version.GTE(semver.MustParse("1.118.0")) {
-		txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed)
-	} else {
-		txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas())
-	}
+	txInItem.Gas = common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed)
 	if txInItem.Coins.IsEmpty() {
 		return nil, nil
 	}
@@ -991,29 +1013,12 @@ func (e *EVMScanner) getTxInFromFailedTransaction(tx *etypes.Transaction, receip
 	}
 	txHash := tx.Hash().Hex()[2:]
 
-	// TODO: remove version check after v118
-	version, err := e.bridge.GetMayachainVersion()
-	if err != nil {
-		e.logger.Err(err).Msg("fail to get mayachain version")
-		return nil
-	}
-	if version.GTE(semver.MustParse("1.118.0")) {
-		return &stypes.TxInItem{
-			Tx:     txHash,
-			Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
-			Sender: strings.ToLower(fromAddr.String()),
-			To:     strings.ToLower(tx.To().String()),
-			Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
-			Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed),
-		}
-	} else {
-		return &stypes.TxInItem{
-			Tx:     txHash,
-			Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
-			Sender: strings.ToLower(fromAddr.String()),
-			To:     strings.ToLower(tx.To().String()),
-			Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
-			Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, tx.Gas()),
-		}
+	return &stypes.TxInItem{
+		Tx:     txHash,
+		Memo:   memo.NewOutboundMemo(common.TxID(txHash)).String(),
+		Sender: strings.ToLower(fromAddr.String()),
+		To:     strings.ToLower(tx.To().String()),
+		Coins:  common.NewCoins(common.NewCoin(e.cfg.ChainID.GetGasAsset(), cosmos.NewUint(1))),
+		Gas:    common.MakeEVMGas(e.cfg.ChainID, txGasPrice, receipt.GasUsed),
 	}
 }

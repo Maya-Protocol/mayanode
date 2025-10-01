@@ -7,7 +7,6 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	. "gopkg.in/check.v1"
 
-	btypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	mtypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -129,7 +128,7 @@ func (MessageParserTestSuite) TestProcessThorchainMsgSend_Failed(c *C) {
 	// Process message
 	result, err := processThorchainMsgSend(msg, txData, common.RUNEAsset, cosmos.NewUint(200000))
 	c.Assert(err, NotNil)
-	c.Assert(result, DeepEquals, btypes.TxInItem{})
+	c.Assert(result, IsNil)
 	c.Assert(err.Error(), Equals, "transaction failed with code: 1, log: insufficient funds")
 }
 
@@ -186,6 +185,6 @@ func (MessageParserTestSuite) TestProcessBankMsgSend_Failed(c *C) {
 	// Process message
 	result, err := processBankMsgSend(msg, txData, common.RUNEAsset, cosmos.NewUint(200000))
 	c.Assert(err, NotNil)
-	c.Assert(result, DeepEquals, btypes.TxInItem{})
+	c.Assert(result, IsNil)
 	c.Assert(err.Error(), Equals, "transaction failed with code: 1, log: insufficient funds")
 }

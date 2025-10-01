@@ -412,7 +412,7 @@ func (b *BinanceBlockScanner) getCoinsForTxIn(outputs []bmsg.Output, receiver st
 	return cc, nil
 }
 
-func (b *BinanceBlockScanner) fromTxToTxIn(hash, encodedTx string, blockHeight int64) ([]stypes.TxInItem, error) {
+func (b *BinanceBlockScanner) fromTxToTxIn(hash, encodedTx string, blockHeight int64) ([]*stypes.TxInItem, error) {
 	if len(encodedTx) == 0 {
 		return nil, errors.New("tx is empty")
 	}
@@ -430,16 +430,17 @@ func (b *BinanceBlockScanner) fromTxToTxIn(hash, encodedTx string, blockHeight i
 }
 
 // fromStdTx - process a stdTx
-func (b *BinanceBlockScanner) fromStdTx(hash string, stdTx tx.StdTx, blockHeight int64) ([]stypes.TxInItem, error) {
+
+func (b *BinanceBlockScanner) fromStdTx(hash string, stdTx tx.StdTx, blockHeight int64) ([]*stypes.TxInItem, error) {
 	var err error
-	var txs []stypes.TxInItem
+	var txs []*stypes.TxInItem
 
 	// TODO: It is also possible to have multiple inputs/outputs within a
 	// single stdTx, which THORNode are not yet accounting for.
 	for _, msg := range stdTx.Msgs {
 		switch sendMsg := msg.(type) {
 		case bmsg.SendMsg:
-			txInItem := stypes.TxInItem{
+			txInItem := &stypes.TxInItem{
 				Tx:          hash,
 				BlockHeight: blockHeight,
 			}
