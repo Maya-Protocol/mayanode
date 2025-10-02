@@ -240,6 +240,33 @@ func (m Pool) AssetDisbursementForCacaoAdd(amt cosmos.Uint) cosmos.Uint {
 	return cosmos.RoundToDecimal(outAmt, m.Decimals)
 }
 
+// AssetRequiredForCacaoOut returns the minimum asset amount that must be added to the pool in order to
+// emit at least the requested cacao amount (after swap slip is considered).
+// This is the inverse operation to CacaoDisbursementForAssetAdd.
+func (m Pool) AssetRequiredForCacaoOut(target cosmos.Uint) (cosmos.Uint, error) {
+	if target.IsZero() {
+		return cosmos.ZeroUint(), nil
+	}
+	if m.BalanceCacao.IsZero() || m.BalanceAsset.IsZero() {
+		return cosmos.ZeroUint(), fmt.Errorf("pool %s has zero balance", m.Asset)
+	}
+	if !m.BalanceCacao.GT(target) {
+		return cosmos.ZeroUint(), fmt.Errorf("target cacao %s exceeds pool balance %s", target, m.BalanceCacao)
+	}
+	numerator := target.Mul(m.BalanceAsset)
+	denominator := m.BalanceCacao.Sub(target)
+	feeInAsset := numerator.Quo(denominator)
+	if !numerator.Mod(denominator).IsZero() {
+		feeInAsset = feeInAsset.Add(cosmos.OneUint())
+	}
+	emit := m.CacaoDisbursementForAssetAdd(feeInAsset)
+	for emit.LT(target) {
+		feeInAsset = feeInAsset.Add(cosmos.OneUint())
+		emit = m.CacaoDisbursementForAssetAdd(feeInAsset)
+	}
+	return feeInAsset, nil
+}
+
 func (m Pool) GetLUVI() cosmos.Uint {
 	bigInt := &big.Int{}
 	balRune := m.BalanceCacao.MulUint64(1e12).BigInt()

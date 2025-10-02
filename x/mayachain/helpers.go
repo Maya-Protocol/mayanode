@@ -2047,10 +2047,8 @@ func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
-	NativeAssetGasAddedBps := uint64(max(0, mgr.GetConfigInt64(ctx, constants.NativeAssetGasAddedBps)))
-	NativeAssetGasAddedBps = min(NativeAssetGasAddedBps, 90000) // sanity cap: max 10x of the normal gas fee
 	nativeFee := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
-	nativeFee = nativeFee.MulUint64(NativeAssetGasAddedBps + 10000).QuoUint64(10000)
+
 	// Disable native asset gas fee for invalid or unavailable pool asset
 	pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())
 	if err != nil {
@@ -2060,55 +2058,62 @@ func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset
 		return cosmos.ZeroUint(), fmt.Errorf("pool %s cannot provide native gas (unavailable or empty)", pool.Asset)
 	}
 
-	// Get the gas fee value in asset
-	feeInAsset := pool.RuneValueInAssetV2(nativeFee)
-	ctx.Logger().Info("calculated native asset gas fee", "value", feeInAsset, "asset", pool.Asset)
-
-	// If we can't calculate the native asset gas fee it's zero
+	feeInAsset, err := pool.AssetRequiredForCacaoOut(nativeFee)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to determine native asset gas fee: %w", err)
+	}
 	if feeInAsset.IsZero() {
 		return cosmos.ZeroUint(), fmt.Errorf("fail to calculate native asset gas fee, BalanceCacao: %s, BalanceAsset: %s, asset: %s", pool.BalanceCacao, pool.BalanceAsset, pool.Asset)
 	}
 
-	{ // Sanity check the fee in asset is equal to native tx fee in cacao with required precision of 1 smallest unit of asset in cacao
-		// TODO: The case "calculated native asset gas fee is outside acceptable precision" should not occur.
-		// This code is here only as a sanity check. After verifying over time that this case truly does not occur,
-		// this code can be removed in the future.
-		swapper, err := GetSwapper(mgr.Keeper().GetVersion())
-		if err != nil {
-			return cosmos.ZeroUint(), errors.New("fail to get swapper")
-		}
-		emit := swapper.CalcAssetEmission(pool.BalanceAsset, feeInAsset, pool.BalanceCacao)
+	emit := pool.CacaoDisbursementForAssetAdd(feeInAsset)
 
-		// The maximum acceptable discrepancy is the value of one single, smallest unit
-		// of the asset, calculated at the current pool ratio.
-		// This represents the maximum possible rounding (quantization) error.
-		maxDiff := pool.BalanceCacao.Quo(pool.BalanceAsset)
+	ctx.Logger().Info("calculated native asset gas fee", "value", feeInAsset, "asset", pool.Asset)
 
-		// Calculate the absolute difference between target fee and emitted fee
-		var diff cosmos.Uint
-		if nativeFee.GTE(emit) {
-			diff = nativeFee.Sub(emit)
-		} else {
-			diff = emit.Sub(nativeFee)
-		}
+	// The maximum acceptable discrepancy is the CACAO value of one smallest asset unit.
+	// Uses ceil(BalanceCacao / BalanceAsset) to avoid zero when BalanceAsset > BalanceCacao.
+	// This represents the maximum possible rounding (quantization) error.
+	maxDiff := pool.BalanceCacao.Add(pool.BalanceAsset.Sub(cosmos.OneUint())).Quo(pool.BalanceAsset)
 
-		// If the discrepancy is larger than the value of one asset unit, the calculation is invalid
-		if diff.GT(maxDiff) {
-			ctx.Logger().Error("calculated native asset gas fee is outside acceptable precision",
-				"asset", pool.Asset,
-				"target_fee", nativeFee,
-				"emitted_fee", emit,
-				"fee_in_aset", feeInAsset,
-				"discrepancy", diff,
-				"max_allowed_discrepancy", maxDiff,
-			)
-			return cosmos.ZeroUint(), fmt.Errorf("calculated native asset gas fee is outside acceptable precision asset=%s", pool.Asset)
-		}
+	// Calculate the absolute difference between target fee and emitted fee
+	var diff cosmos.Uint
+	if nativeFee.GTE(emit) {
+		diff = nativeFee.Sub(emit)
+	} else {
+		diff = emit.Sub(nativeFee)
 	}
 
-	ctx.Logger().Info("calculated native asset gas fee", "fee", feeInAsset, "asset", pool.Asset)
+	// If the discrepancy is larger than the value of one asset unit, the calculation is invalid
+	if diff.GT(maxDiff) {
+		ctx.Logger().Error("calculated native asset gas fee is outside acceptable precision",
+			"asset", pool.Asset,
+			"target_fee", nativeFee,
+			"emitted_fee", emit,
+			"fee_in_asset", feeInAsset,
+			"discrepancy", diff,
+			"max_allowed_discrepancy", maxDiff,
+		)
+		return cosmos.ZeroUint(), fmt.Errorf("calculated native asset gas fee is outside acceptable precision asset=%s", pool.Asset)
+	}
 
-	return feeInAsset, nil
+	nativeAssetGasAddedBps := uint64(max(0, mgr.GetConfigInt64(ctx, constants.NativeAssetGasAddedBps)))
+	nativeAssetGasAddedBps = min(nativeAssetGasAddedBps, 90000) // sanity cap: max 10x of the normal gas fee
+	feeInAssetWithPremium := feeInAsset.MulUint64(nativeAssetGasAddedBps + 10000).QuoUint64(10000)
+
+	const maxNativeGasAssetFractionDenominator = 1000 // cap gas swaps at 0.1% of pool asset depth
+	if feeInAssetWithPremium.MulUint64(maxNativeGasAssetFractionDenominator).GT(pool.BalanceAsset) {
+		ctx.Logger().Error("pool too shallow for native gas",
+			"asset", pool.Asset,
+			"base_fee", feeInAsset,
+			"fee_with_premium", feeInAssetWithPremium,
+			"asset_depth", pool.BalanceAsset,
+		)
+		return cosmos.ZeroUint(), fmt.Errorf("native gas request %s %s exceeds 0.1%% of pool asset depth %s", feeInAssetWithPremium, pool.Asset, pool.BalanceAsset)
+	}
+
+	ctx.Logger().Info("calculated native asset gas fee", "base_fee", feeInAsset, "fee_with_premium", feeInAssetWithPremium, "asset", pool.Asset)
+
+	return feeInAssetWithPremium, nil
 }
 
 func fetchCosmosGasCoins(ctx cosmos.Context, mgr Manager, coins cosmos.Coins) (gas common.Coin, err error) {

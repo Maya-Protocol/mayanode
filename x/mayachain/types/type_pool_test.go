@@ -170,6 +170,34 @@ func (PoolTestSuite) TestReimbursementAndDisbursement(c *C) {
 	c.Check(p.AssetDisbursementForCacaoAdd(cosmos.NewUint(1*common.One)).Equal(cosmos.NewUint(0*common.One)), Equals, true)
 }
 
+func (PoolTestSuite) TestAssetRequiredForCacaoOut(c *C) {
+	p := NewPool()
+	p.Asset = common.MayaNative
+	p.Decimals = 8
+	p.BalanceCacao = cosmos.NewUint(1_000_000_000_000_000)
+	p.BalanceAsset = cosmos.NewUint(100_000_000)
+
+	zero, err := p.AssetRequiredForCacaoOut(cosmos.ZeroUint())
+	c.Assert(err, IsNil)
+	c.Check(zero.IsZero(), Equals, true)
+
+	target := cosmos.NewUint(2_000_000_000)
+	amt, err := p.AssetRequiredForCacaoOut(target)
+	c.Assert(err, IsNil)
+	c.Assert(amt.Equal(cosmos.NewUint(201)), Equals, true)
+	c.Check(p.CacaoDisbursementForAssetAdd(amt).GTE(target), Equals, true)
+	c.Assert(amt.GT(cosmos.ZeroUint()), Equals, true)
+	prev := p.CacaoDisbursementForAssetAdd(amt.Sub(cosmos.OneUint()))
+	c.Check(prev.LT(target), Equals, true)
+
+	_, err = p.AssetRequiredForCacaoOut(p.BalanceCacao)
+	c.Assert(err, NotNil)
+
+	p.BalanceCacao = cosmos.ZeroUint()
+	_, err = p.AssetRequiredForCacaoOut(target)
+	c.Assert(err, NotNil)
+}
+
 func (PoolTestSuite) TestLUVI(c *C) {
 	p := NewPool()
 	p.BalanceCacao = cosmos.NewUint(100)

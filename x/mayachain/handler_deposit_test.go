@@ -443,12 +443,20 @@ func (s *MultipleAffiliatesSuite) TestNativeAssetGasDeposit(c *C) {
 	err := s.mgr.Keeper().SetPool(s.ctx, pool)
 	c.Assert(err, IsNil)
 
+	poolRune := NewPool()
+	poolRune.Asset = common.RUNEAsset
+	poolRune.BalanceCacao = cosmos.NewUint(10000 * common.One)
+	// keep asset depth tiny so the native gas request would consume >0.1% of the pool
+	poolRune.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	poolRune.LPUnits = cosmos.NewUint(10000 * common.One)
+	c.Assert(s.mgr.Keeper().SetPool(s.ctx, poolRune), IsNil)
+
 	var nativeFeeInRune cosmos.Uint
 	// THOR.RUNE pool is too shallow for using for native gas so there is an error log
 	nativeFeeInRune, err = calculateNativeAssetGas(s.ctx, s.mgr, common.RUNEAsset)
 	c.Assert(err, NotNil)
 	c.Assert(nativeFeeInRune, EqualUint, 0)
-	c.Assert(strings.Contains(err.Error(), "calculated native asset gas fee is outside acceptable precision asset=THOR.RUNE"), Equals, true)
+	c.Assert(strings.Contains(err.Error(), "native gas request 200400802 THOR.RUNE exceeds 0.1% of pool asset depth"), Equals, true)
 	s.errLogs.Clear()
 
 	// calculate the native asset gas fee for maya
@@ -542,13 +550,6 @@ func (s *MultipleAffiliatesSuite) TestNativeAssetGasDeposit(c *C) {
 func (s *MultipleAffiliatesSuite) TestTradeAssetNativeGasDeposit(c *C) {
 	asset := common.BTCAsset
 	tasset := asset.GetTradeAsset()
-
-	// THOR.RUNE pool is too shallow for using for native gas so there is an error log
-	nativeFeeInRune, err := calculateNativeAssetGas(s.ctx, s.mgr, common.RUNEAsset)
-	c.Assert(err, NotNil)
-	c.Assert(nativeFeeInRune, EqualUint, 0)
-	c.Assert(strings.Contains(err.Error(), "calculated native asset gas fee is outside acceptable precision asset=THOR.RUNE"), Equals, true)
-	s.errLogs.Clear()
 
 	fox := GetRandomBaseAddress()
 	dogBtc := GetRandomBTCAddress()

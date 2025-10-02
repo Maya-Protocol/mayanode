@@ -60,7 +60,7 @@ func GetUncappedShare(part, total, allocation cosmos.Uint) (share cosmos.Uint) {
 // GetUncappedShareV2 calculates the share using only big.Int stack values
 // and a single round-half-up at the final division for positive values.
 // It avoids intermediate cosmos.Uint allocations for better performance.
-func GetUncappedShareV2(part, total, allocation cosmos.Uint) cosmos.Uint {
+func GetUncappedShareV2(part, total, allocation cosmos.Uint) (share cosmos.Uint) {
 	// Guard against division by zero and early zero results
 	if part.IsZero() || total.IsZero() || allocation.IsZero() {
 		return cosmos.ZeroUint()
@@ -70,6 +70,13 @@ func GetUncappedShareV2(part, total, allocation cosmos.Uint) cosmos.Uint {
 	if part.Equal(total) {
 		return allocation
 	}
+
+	// recovery
+	defer func() {
+		if err := recover(); err != nil {
+			share = cosmos.ZeroUint()
+		}
+	}()
 
 	// Copy inputs into stack big.Ints
 	var a, p, t big.Int
@@ -88,7 +95,8 @@ func GetUncappedShareV2(part, total, allocation cosmos.Uint) cosmos.Uint {
 	var res big.Int
 	res.Quo(&num, &t)
 
-	return cosmos.NewUintFromBigInt(&res)
+	share = cosmos.NewUintFromBigInt(&res)
+	return
 }
 
 // SafeSub subtract input2 from input1, given cosmos.Uint can't be negative , otherwise it will panic

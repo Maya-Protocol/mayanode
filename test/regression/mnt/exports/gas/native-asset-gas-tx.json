@@ -166,11 +166,11 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "4092739830893",
+              "amount": "4092699855762",
               "denom": "cacao"
             },
             {
-              "amount": "30800",
+              "amount": "30804",
               "denom": "maya"
             }
           ]
@@ -197,7 +197,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500011192055226",
+              "amount": "3500011228048999",
               "denom": "cacao"
             }
           ]
@@ -206,7 +206,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "354200",
+              "amount": "354196",
               "denom": "maya"
             }
           ]
@@ -215,7 +215,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "804371195",
+              "amount": "808370528",
               "denom": "cacao"
             }
           ]
@@ -224,7 +224,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "2249978",
+              "amount": "2249990",
               "denom": "cacao"
             }
           ]
@@ -233,7 +233,7 @@
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "coins": [
             {
-              "amount": "2500295261456718",
+              "amount": "2500295261438731",
               "denom": "cacao"
             },
             {
@@ -505,8 +505,8 @@
         {
           "LP_units": "100000000000",
           "asset": "MAYA.MAYA",
-          "balance_asset": "100030800",
-          "balance_cacao": "999692139830893",
+          "balance_asset": "100030804",
+          "balance_cacao": "999692099855762",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
