@@ -45,6 +45,8 @@ func (h SwapHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return h.validateV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -62,7 +64,7 @@ func (h SwapHandler) validate(ctx cosmos.Context, msg MsgSwap) error {
 	}
 }
 
-func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
+func (h SwapHandler) validateV124(ctx cosmos.Context, msg MsgSwap) error {
 	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
 	}
@@ -77,7 +79,7 @@ func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
 		return fmt.Errorf("affiliate fee basis points must not exceed %d", maxAffiliateFeeBasisPoints)
 	}
 
-	// For external-origin (here valid) memos, do not allow a network module as the final destination.
+	// For external-origin (here valid) memos, do not allow a network module as the final destination or refund address.
 	// If unable to parse the memo, here assume it to be internal.
 	memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), msg.Tx.Memo)
 	mem, isSwapMemo := memo.(SwapMemo)
@@ -87,6 +89,13 @@ func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
 		// so if not resolvable it should not be a network module address.
 		if err == nil && IsModuleAccAddress(h.mgr.Keeper(), destAccAddr) {
 			return fmt.Errorf("a network module cannot be the final destination of a swap memo")
+		}
+
+		if !mem.RefundAddress.IsEmpty() {
+			refundAccAddr, err := mem.RefundAddress.AccAddress()
+			if err == nil && IsModuleAccAddress(h.mgr.Keeper(), refundAccAddr) {
+				return fmt.Errorf("a network module cannot be the refund address of a swap memo")
+			}
 		}
 
 		if target.IsSyntheticAsset() && h.mgr.Keeper().GetConfigInt64(ctx, constants.ManualSwapsToSynthDisabled) > 0 {

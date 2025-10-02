@@ -683,3 +683,61 @@ func (s *HandlerSwapSuite) TestProcessPreferredAssetSwap(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(affCol.CacaoAmount.IsZero(), Equals, true)
 }
+
+func (HandlerSwapSuite) TestValidateModuleAddresses(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	handler := NewSwapHandler(NewDummyMgrWithKeeper(mgr.Keeper()))
+
+	pool := NewPool()
+	pool.Asset = common.BNBAsset
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	signerAddr, _ := GetRandomBaseAddress().AccAddress()
+	tx := GetRandomTx()
+
+	// Test 1: Regular destiontion address should pass BNB -> CACAO
+	tx.Coins = common.NewCoins(common.NewCoin(common.BNBAsset, cosmos.NewUint(100)))
+	msg := NewMsgSwap(tx, common.BaseNative, GetRandomBaseAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, signerAddr)
+	err := handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// Test 2: Swap with module address as destination should fail
+	moduleAddr := mgr.Keeper().GetModuleAccAddress(ModuleName)
+	moduleDestination, err := common.NewAddress(moduleAddr.String(), mgr.Keeper().GetVersion())
+	c.Assert(err, IsNil)
+
+	// Create memo with module address as destination
+	memo := fmt.Sprintf("=:MAYA.CACAO:%s", moduleDestination.String())
+	tx.Memo = memo
+
+	msg = NewMsgSwap(tx, common.BaseNative, moduleDestination, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, signerAddr)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "a network module cannot be the final destination of a swap memo"), Equals, true)
+
+	// Test 3: Swap with module address as refund address should fail
+	refundModuleAddr := mgr.Keeper().GetModuleAccAddress(AsgardName)
+	refundModuleDestination, err := common.NewAddress(refundModuleAddr.String(), mgr.Keeper().GetVersion())
+	c.Assert(err, IsNil)
+
+	// Create memo with module address as refund address (format: =:MAYA.CACAO:destination/refund_address)
+	validDestination := GetRandomBaseAddress()
+	memo = fmt.Sprintf("=:MAYA.CACAO:%s/%s", GetRandomBaseAddress(), refundModuleDestination.String())
+	tx.Memo = memo
+
+	msg = NewMsgSwap(tx, common.BaseNative, validDestination, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, signerAddr)
+	_, err = handler.Run(ctx, msg)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "a network module cannot be the refund address of a swap memo"), Equals, true)
+
+	// Test 4: Valid swap with regular refund address should pass
+	validRefundAddress := GetRandomBaseAddress()
+	memo = fmt.Sprintf("=:MAYA.CACAO:%s/%s", validDestination.String(), validRefundAddress.String())
+	tx.Memo = memo
+
+	msg = NewMsgSwap(tx, common.BaseNative, validDestination, cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, signerAddr)
+	_, err = handler.Run(ctx, msg)
+	c.Assert(err, IsNil)
+}

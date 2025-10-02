@@ -85,7 +85,7 @@
             "@type": "/cosmos.crypto.secp256k1.PubKey",
             "key": "Aw/2MBvAhnLEifCInxlpTjCXxV0I/nE8pI5jNI+Zblx6"
           },
-          "sequence": "11"
+          "sequence": "12"
         },
         {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
@@ -193,7 +193,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500020548889828",
+              "amount": "3500024348889828",
               "denom": "cacao"
             }
           ]
@@ -206,7 +206,7 @@
               "denom": "btc/btc"
             },
             {
-              "amount": "2499972000000000",
+              "amount": "2499968000000000",
               "denom": "cacao"
             }
           ]
@@ -215,7 +215,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "1200489829",
+              "amount": "1400489829",
               "denom": "cacao"
             }
           ]
@@ -398,7 +398,7 @@
         "bond_reward_rune": "3918628",
         "outbound_gas_spent_cacao": "5247796121",
         "outbound_gas_withheld_cacao": "6996841266",
-        "total_bond_units": "22"
+        "total_bond_units": "23"
       },
       "network_fees": [
         {
@@ -526,5 +526,5 @@
     },
     "version": {}
   },
-  "initial_height": "23"
+  "initial_height": "24"
 }

@@ -562,3 +562,28 @@ asserts:
   - .|[.end_block_events[]|select(.type == "refund")]|length == 1
   - .end_block_events[]|select(.type == "refund")|.from == "{{ addr_maya_fox }}"
   - .end_block_events[]|select(.type == "refund")|.reason == "a network module cannot be the final destination of a swap memo"
+---
+########################################################################################
+# attempt to swap with module address as refund address
+########################################################################################
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "100_00000000"
+    asset: "cacao"
+memo: "=:BTC/BTC:{{ addr_maya_fox }}/{{ addr_module_mayachain }}"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/balance/module/mayachain
+asserts:
+  - .|[.coins[]|select(.denom == "btc/btc")]|length == 0
+---
+type: check
+endpoint: http://localhost:1317/mayachain/block
+asserts:
+  - .|[.end_block_events[]|select(.type == "refund")]|length == 1
+  - .end_block_events[]|select(.type == "refund")|.from == "{{ addr_maya_fox }}"
+  - .end_block_events[]|select(.type == "refund")|.reason == "a network module cannot be the refund address of a swap memo"
