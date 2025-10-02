@@ -49,6 +49,8 @@ func (h BondHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, erro
 func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // fix-OperatorFee-check
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.107.0")):
 		return h.validateV107(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -60,7 +62,7 @@ func (h BondHandler) validate(ctx cosmos.Context, msg MsgBond) error {
 	}
 }
 
-func (h BondHandler) validateV107(ctx cosmos.Context, msg MsgBond) error {
+func (h BondHandler) validateV124(ctx cosmos.Context, msg MsgBond) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -112,7 +114,7 @@ func (h BondHandler) validateV107(ctx cosmos.Context, msg MsgBond) error {
 	}
 
 	if !msg.Asset.IsEmpty() {
-		if !msg.BondProviderAddress.Empty() || msg.OperatorFee < -1 {
+		if !msg.BondProviderAddress.Empty() || msg.OperatorFee > -1 {
 			return cosmos.ErrUnknownRequest("cannot set provider address or operator fee when bonding with an asset")
 		}
 
