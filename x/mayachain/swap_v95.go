@@ -275,7 +275,7 @@ func (s *SwapperV95) swapOne(ctx cosmos.Context,
 
 	liquidityFee = s.CalcLiquidityFee(X, x, Y)
 
-	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints_deprecated(ctx, mgr)
 
 	swapSlip = s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
 

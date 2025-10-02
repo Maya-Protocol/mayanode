@@ -1618,3 +1618,31 @@ func (s *HelperSuite) TestIsModuleAccAddress(c *C) {
 		c.Assert(IsModuleAccAddress(k, moduleAccAdd), Equals, true)
 	}
 }
+
+func (s *HelperSuite) TestcalculateMinAddedSwapFeeBps(c *C) {
+	ctx, k := setupKeeperForTest(c)
+	mgr := NewDummyMgrWithKeeper(k)
+
+	k.SetMimir(ctx, constants.L1SlipMinBps.String(), 5)
+	k.SetMimir(ctx, constants.StreamingSwapMinBPFee.String(), 5)
+
+	//  Single swap (non-streaming, non-double)
+	fee := calculateMinAddedSwapFeeBps(ctx, mgr, false, false, false)
+	c.Assert(fee, Equals, uint64(5), Commentf("Single swap should have 5 bps fee"))
+
+	// Double swap (non-streaming)
+	fee = calculateMinAddedSwapFeeBps(ctx, mgr, false, true, false)
+	c.Assert(fee, Equals, uint64(10), Commentf("Double swap should have 10 bps fee"))
+
+	// Single streaming swap
+	fee = calculateMinAddedSwapFeeBps(ctx, mgr, true, false, false)
+	c.Assert(fee, Equals, uint64(10), Commentf("Single streaming swap should have 10 bps fee"))
+
+	// Double streaming swap
+	fee = calculateMinAddedSwapFeeBps(ctx, mgr, true, true, false)
+	c.Assert(fee, Equals, uint64(20), Commentf("Double streaming swap should have 20 bps fee"))
+
+	k.SetMimir(ctx, constants.TradeAccountsSlipMinBps.String(), 10)
+	fee = calculateMinAddedSwapFeeBps(ctx, mgr, false, false, true)
+	c.Assert(fee, Equals, uint64(10), Commentf("Single swap for trade accounts should have 10 bps fee"))
+}

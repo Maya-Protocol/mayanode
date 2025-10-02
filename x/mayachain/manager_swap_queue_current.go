@@ -395,7 +395,9 @@ func (vm *SwapQueueVCUR) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, s
 		fee = pool.AssetValueInRune(fee)
 	}
 
-	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+	isTradeAccountsSwap := isTradeAccountsSwap(sourceCoin.Asset, item.msg.TargetAsset)
+	isDoubleSwap := isDoubleSwap(sourceCoin.Asset, item.msg.TargetAsset)
+	slipFeeAddedBasisPoints := calculateMinAddedSwapFeeBps(ctx, mgr, item.msg.IsStreaming(), isDoubleSwap, isTradeAccountsSwap)
 
 	slip := swapper.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
 	item.fee = item.fee.Add(fee)

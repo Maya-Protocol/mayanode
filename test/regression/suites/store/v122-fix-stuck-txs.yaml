@@ -184,6 +184,9 @@ genesis:
               address: "0x2d4f72825c5908b6fca5a624f1b412b6e1d79bb4"
             - chain: "MAYA"
               address: "{{ addr_maya_cat }}"
+      mimirs:
+        - key: STREAMINGSWAPMINBPFEE
+          value: "100"
 ---
 type: create-blocks
 count: 1

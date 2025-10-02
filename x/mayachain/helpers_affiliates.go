@@ -352,7 +352,7 @@ func swapShareV118(ctx cosmos.Context, mgr Manager, share affiliateFeeShare, mai
 	if err := mgr.Keeper().SetSwapQueueItem(ctx, *affSwapMsg, *swapIndex); err != nil {
 		return fmt.Errorf("fail to add swap to queue, error: %w", err)
 	}
-	ctx.Logger().Debug("affiliate fee swap queued", "index", *swapIndex, "amount", share.amount, "mayaname", share.mayaname.Name, "address", affSwapMsg.Destination)
+	ctx.Logger().Debug("affiliate fee swap queued", "index", *swapIndex, "amount", share.amount, "asset_from", mainTx.Coins[0].Asset, "mayaname", share.mayaname.Name, "address", affSwapMsg.Destination)
 	*swapIndex++
 
 	return nil

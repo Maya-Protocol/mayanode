@@ -1,0 +1,271 @@
+{{ template "default-state.yaml" }}
+---
+{{ template "btc-eth-pool-state.yaml" }}
+---
+type: create-blocks
+count: 1
+---
+type: tx-mimir
+key: L1SLIPMINBPS
+value: 100
+signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: tx-mimir
+key: STREAMINGSWAPMINBPFEE
+value: 0
+signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: tx-mimir
+key: TRADEACCOUNTSSLIPMINBPS
+value: 100
+signer: {{ addr_maya_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/pools
+asserts:
+  - .|length == 2
+---
+########################################################################################
+# swap to cacao (Single swap)
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: BTC.BTC
+  to_asset: MAYA.CACAO
+  amount: 500000
+  destination: {{ addr_maya_fox }}
+asserts:
+  - .expected_amount_out|tonumber == 47006212717 #47503725155 when no fee floor
+  - .memo == "=:c:{{ addr_maya_fox }}"
+  - .recommended_min_amount_in == "80000"
+  - .fees.liquidity == "247518625"
+  - .fees.outbound == "2000000000"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
+  - .fees.slippage_bps == 150 #49 when no fee floor
+  - .fees.total_bps == 438 #434 when no fee floor
+  - has("recommended_gas_rate")
+  - has("gas_rate_units")
+---
+type: tx-observed-in
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 1 }}'
+    chain: BTC
+    from_address: {{ addr_btc_fox }}
+    to_address: {{ addr_btc_dog }}
+    coins:
+      - amount: "500000"
+        asset: "BTC.BTC"
+        decimals: 8
+    gas:
+      - amount: "10000"
+        asset: "BTC.BTC"
+    memo: "=:MAYA.CACAO:{{ addr_maya_fox }}"
+  block_height: 1
+  finalise_height: 1
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
+asserts:
+  - .balances|length == 1
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500047006212717 # initial balance + swap amount
+---
+########################################################################################
+# Cacao to BTC (Single swap)
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: BTC.BTC
+  amount: 100000000000
+  destination: {{ addr_btc_fox }}
+asserts:
+  - .expected_amount_out|tonumber == 965958 #976006 when no fee floor
+  - .memo == "=:BTC.BTC:{{ addr_btc_fox }}"
+  - .recommended_min_amount_in == "8000000000"
+  - .fees.liquidity == "9948" #9949 when no fee floor
+  - .fees.outbound == "14000"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
+  - .fees.slippage_bps == 200 #99 when no fee floor
+  - .fees.total_bps == 238 #236 when no fee floor
+  - has("recommended_gas_rate")|not # skipped for native
+  - has("gas_rate_units")|not
+---
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "100000000000"
+    asset: "cacao"
+memo: "=:BTC.BTC:{{ addr_btc_fox }}"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1
+  - .[0]|.in_hash == "{{ native_txid -1 }}"
+---
+type: tx-observed-out
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 1 }}'
+    chain: BTC
+    from_address: {{ addr_btc_dog }}
+    to_address: {{ addr_btc_fox }}
+    coins:
+      - amount: "965958"
+        asset: "BTC.BTC"
+        decimals: 8
+    gas:
+      - amount: "10500"
+        asset: "BTC.BTC"
+    memo: "OUT:{{ native_txid -1 }}"
+  block_height: 1
+  finalise_height: 1
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
+---
+########################################################################################
+# L1 -> L1 (Double swap)
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: ETH.ETH
+  to_asset: BTC.BTC
+  amount: 10000000
+  destination: {{ addr_btc_fox }}
+asserts:
+  - .expected_amount_out|tonumber == 900431 #938094 when no fee floor
+  - .memo == "=:b:{{ addr_btc_fox }}"
+  - .recommended_min_amount_in == "5119488"
+  - .fees.liquidity == "18627" #18995 when no fee floor
+  - .fees.outbound == "13999"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
+  - .fees.slippage_bps == 399 #195 when no fee floor
+  - .fees.total_bps == 344 #334 when no fee floor
+  - has("recommended_gas_rate")
+  - has("gas_rate_units")
+---
+type: tx-observed-in
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 3 }}'
+    chain: ETH
+    from_address: {{ addr_eth_fox }}
+    to_address: {{ addr_eth_dog }}
+    coins:
+      - amount: "10000000"
+        asset: "ETH.ETH"
+        decimals: 8
+    gas:
+      - amount: "10000"
+        asset: "ETH.ETH"
+    memo: "=:BTC.BTC:{{ addr_btc_fox }}"
+  block_height: 3
+  finalise_height: 3
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 1
+  - .[0]|.in_hash == "{{ observe_txid 3 }}"
+---
+type: tx-observed-out
+signer: {{ addr_maya_dog }}
+txs:
+- tx:
+    id: '{{ observe_txid 4 }}'
+    chain: BTC
+    from_address: {{ addr_btc_dog }}
+    to_address: {{ addr_btc_fox }}
+    coins:
+      - amount: "900431"
+        asset: "BTC.BTC"
+    gas:
+      - amount: "10500"
+        asset: "BTC.BTC"
+    memo: "OUT:{{ observe_txid 3 }}"
+  gas_rate: 10
+  block_height: 4
+  finalise_height: 4
+  observed_pub_key: {{ pubkey_dog }}
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/queue/outbound
+asserts:
+  - .|length == 0
+---
+########################################################################################
+# Cacao to BTC (Single trade accounts swap)
+########################################################################################
+type: check
+endpoint: http://localhost:1317/mayachain/quote/swap
+params:
+  from_asset: MAYA.CACAO
+  to_asset: BTC~BTC
+  amount: 100000000000
+  destination: {{ addr_maya_fox }}
+asserts:
+  - .expected_amount_out|tonumber == 924510 #934138 when no fee floor
+  - .memo == "=:BTC~BTC:{{ addr_maya_fox }}"
+  - .recommended_min_amount_in == "4000000000"
+  - .fees.liquidity == "9396"
+  - .fees.outbound == "19068"
+  - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
+  - .fees.slippage_bps == 198
+  - .fees.total_bps == 292
+  - has("recommended_gas_rate")|not
+  - has("gas_rate_units")|not
+---
+type: tx-deposit
+signer: {{ addr_maya_fox }}
+coins:
+  - amount: "100000000000"
+    asset: "cacao"
+memo: "=:BTC~BTC:{{ addr_maya_fox }}"
+---
+type: create-blocks
+count: 1
+---
+type: check
+endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
+asserts:
+  - .|length == 1
+  - .[0]|.asset == "BTC~BTC"
+  - .[0]|.units|tonumber == 924510
+  - .[0]|.owner == "{{ addr_maya_fox }}"

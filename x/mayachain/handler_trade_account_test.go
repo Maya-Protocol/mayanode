@@ -9,6 +9,7 @@ import (
 	abci "github.com/tendermint/tendermint/abci/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 	. "gopkg.in/check.v1"
@@ -114,6 +115,9 @@ func (s *MultipleAffiliatesSuite) getSwapQuote(from, to common.Asset, destinatio
 }
 
 func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
+	// Use zero slip/min-BP to match expected regression numbers
+	s.mgr.Keeper().SetMimir(s.ctx, constants.L1SlipMinBps.String(), 0)
+	s.mgr.Keeper().SetMimir(s.ctx, constants.StreamingSwapMinBPFee.String(), 0)
 	fox := GetRandomBaseAddress()
 	dogBtc := GetRandomBTCAddress()
 	foxBtc := GetRandomBTCAddress()
@@ -205,6 +209,9 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 }
 
 func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalAmountFee(c *C) {
+	// Use zero slip/min-BP to match expected regression numbers
+	s.mgr.Keeper().SetMimir(s.ctx, constants.L1SlipMinBps.String(), 0)
+	s.mgr.Keeper().SetMimir(s.ctx, constants.StreamingSwapMinBPFee.String(), 0)
 	fox := GetRandomBaseAddress()
 	dogBtc := GetRandomBTCAddress()
 	foxBtc := GetRandomBTCAddress()

@@ -582,7 +582,7 @@ asserts:
   - .fees.liquidity == "95456"
   - .fees.outbound == "13997"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
-  - .fees.slippage_bps == 100
+  - .fees.slippage_bps == 150
   - .fees.total_bps == 115
   - .streaming_swap_seconds == 1080
   - .total_swap_seconds == 1104
@@ -622,7 +622,7 @@ asserts:
   - .fees.liquidity == "178180"
   - .fees.outbound == "13997"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
-  - .fees.slippage_bps == 189
+  - .fees.slippage_bps == 239
   - .fees.total_bps == 203
   - .total_swap_seconds == 564
   - .expected_amount_out == "9220173"
@@ -654,7 +654,7 @@ asserts:
   - .fees.liquidity == "95456"
   - .fees.outbound == "13997"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
-  - .fees.slippage_bps == 100
+  - .fees.slippage_bps == 150
   - .fees.total_bps == 115
   - .total_swap_seconds == 1104
   - .expected_amount_out == "9386804"

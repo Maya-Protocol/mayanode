@@ -696,7 +696,7 @@ func (ob *OrderBookVCUR) getLiquidityFeeAndSlip(ctx cosmos.Context, pool Pool, s
 		fee = pool.AssetValueInRune(fee)
 	}
 
-	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints_deprecated(ctx, mgr)
 
 	slip := swapper.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
 

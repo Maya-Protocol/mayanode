@@ -1614,12 +1614,72 @@ func calcLiquidityInCacao(ctx cosmos.Context, mgr Manager, asset common.Asset, u
 	return liquidity, nil
 }
 
-func getSlipFeeAddedBasisPoints(ctx cosmos.Context, mgr Manager) uint64 {
+// TODO: remove on hardfork
+func getSlipFeeAddedBasisPoints_deprecated(ctx cosmos.Context, mgr Manager) uint64 {
 	slipFeeAddedBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.SlipFeeAddedBasisPoints)
-	if slipFeeAddedBasisPoints < 0 || slipFeeAddedBasisPoints > 50 {
+	if slipFeeAddedBasisPoints < 0 {
 		return 0
 	}
 	return uint64(slipFeeAddedBasisPoints)
+}
+
+func getL1SlipMinBps(ctx cosmos.Context, mgr Manager) uint64 {
+	l1SlipMinBps := mgr.Keeper().GetConfigInt64(ctx, constants.L1SlipMinBps)
+	if l1SlipMinBps < 0 {
+		return 0
+	}
+	return uint64(l1SlipMinBps)
+}
+
+func getStreamingSwapMinBPFee(ctx cosmos.Context, mgr Manager) uint64 {
+	streamingSwapMinBPFee := mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMinBPFee)
+	if streamingSwapMinBPFee < 0 {
+		return 0
+	}
+	return uint64(streamingSwapMinBPFee)
+}
+
+func getTradeAccountsSlipMinBps(ctx cosmos.Context, mgr Manager) uint64 {
+	tradeAccountsSlipMinBps := mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsSlipMinBps)
+	if tradeAccountsSlipMinBps < 0 {
+		return 0
+	}
+	return uint64(tradeAccountsSlipMinBps)
+}
+
+func calculateMinAddedSwapFeeBps(ctx cosmos.Context, mgr Manager, isStreaming bool, isDoubleSwap bool, isTradeAccountsSwap bool) uint64 {
+	totalFeeBps := getL1SlipMinBps(ctx, mgr)
+
+	// replace the slip fee basis points with the trade accounts slip min bps
+	if isTradeAccountsSwap {
+		totalFeeBps = getTradeAccountsSlipMinBps(ctx, mgr)
+	}
+
+	if isStreaming {
+		totalFeeBps += getStreamingSwapMinBPFee(ctx, mgr)
+	}
+
+	if isDoubleSwap {
+		totalFeeBps *= 2
+	}
+
+	return totalFeeBps
+}
+
+func isTradeAccountsSwap(source common.Asset, target common.Asset) bool {
+	if source.IsEmpty() || target.IsEmpty() {
+		return false
+	}
+
+	return source.IsTradeAsset() || target.IsTradeAsset()
+}
+
+func isDoubleSwap(source common.Asset, target common.Asset) bool {
+	if source.IsEmpty() || target.IsEmpty() {
+		return false
+	}
+
+	return !source.IsNativeBase() && !target.IsNativeBase()
 }
 
 func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
@@ -1705,6 +1765,8 @@ func willSwapOutputExceedLimitAndFees(ctx cosmos.Context, mgr Manager, msg MsgSw
 func getMaxSwapQuantity(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return getMaxSwapQuantityV124(ctx, mgr, sourceAsset, targetAsset, swp)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return getMaxSwapQuantityV110(ctx, mgr, sourceAsset, targetAsset, swp)
 	default:
@@ -1712,7 +1774,7 @@ func getMaxSwapQuantity(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsse
 	}
 }
 
-func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
+func getMaxSwapQuantityV124(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
 	if swp.Interval == 0 {
 		return 0, nil
 	}
@@ -1765,15 +1827,17 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 		// recalculated to be the asset side
 		virtualDepth = common.GetUncappedShare(virtualDepth, pools[0].BalanceCacao, pools[0].BalanceAsset)
 	}
-	// we multiply by 100 to ensure we can support decimal points (ie 5bps / 2 / 2 == 1.25)
-	minBP := mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMinBPFee) * constants.StreamingSwapMinBPFeeMulti
-	minBP /= int64(len(pools)) // since multiple swaps are executed, then minBP should be adjusted
+
+	// isStreaming is true. It is already calculated before
+	isTradeAccountsSwap := isTradeAccountsSwap(sourceAsset, targetAsset)
+	isDoubleSwap := isDoubleSwap(sourceAsset, targetAsset)
+	minBP := calculateMinAddedSwapFeeBps(ctx, mgr, true, isDoubleSwap, isTradeAccountsSwap) * uint64(constants.StreamingSwapMinBPFeeMulti)
 	if minBP == 0 {
 		return 0, fmt.Errorf("streaming swaps are not allowed with a min BP of zero")
 	}
 	// constants.StreamingSwapMinBPFee is in 10k basis point x 10, so we add an
 	// addition zero here (_0)
-	minSize := common.GetSafeShare(cosmos.SafeUintFromInt64(minBP), cosmos.SafeUintFromInt64(10_000*constants.StreamingSwapMinBPFeeMulti), virtualDepth)
+	minSize := common.GetSafeShare(cosmos.SafeUintFromInt64(int64(minBP)), cosmos.SafeUintFromInt64(10_000*constants.StreamingSwapMinBPFeeMulti), virtualDepth)
 	if minSize.IsZero() {
 		return 1, nil
 	}
@@ -1786,9 +1850,6 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 		maxLength = mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLengthNative)
 	} else {
 		maxLength = mgr.Keeper().GetConfigInt64(ctx, constants.StreamingSwapMaxLength)
-	}
-	if swp.Interval == 0 {
-		return 1, nil
 	}
 	maxSwapInMaxLength := uint64(maxLength) / swp.Interval
 	if maxSwapQuantity.GT(cosmos.NewUint(maxSwapInMaxLength)) {

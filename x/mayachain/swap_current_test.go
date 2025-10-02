@@ -150,7 +150,7 @@ func (k *TestSwapKeeper) MintToModule(ctx cosmos.Context, module string, coin co
 }
 
 func (k *TestSwapKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
-	if key == constants.SlipFeeAddedBasisPoints.String() {
+	if key == constants.L1SlipMinBps.String() {
 		return k.addedBps, nil
 	}
 	return 0, nil
@@ -379,8 +379,8 @@ func (s *SwapVCURSuite) TestSwap(c *C) {
 			amount:        cosmos.NewUint(5 * common.One),
 			requester:     GetRandomBaseAddress(),
 			destination:   GetRandomBNBAddress(),
-			returnAmount:  cosmos.NewUint(414186411),
-			tradeTarget:   cosmos.NewUint(414186411),
+			returnAmount:  cosmos.NewUint(413355809),
+			tradeTarget:   cosmos.NewUint(413355809),
 			expectedErr:   nil,
 			events:        2,
 			addedBps:      10,

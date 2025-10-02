@@ -488,7 +488,12 @@
           "subaffiliates": null
         }
       ],
-      "mimirs": [],
+      "mimirs": [
+        {
+          "key": "STREAMINGSWAPMINBPFEE",
+          "value": "100"
+        }
+      ],
       "msg_swaps": [],
       "network": {
         "LPIncomeSplit": "2637",

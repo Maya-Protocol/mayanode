@@ -347,11 +347,14 @@ func quoteSimulateSwap(ctx cosmos.Context, mgr *Mgrs, amount sdk.Uint, msg *MsgS
 	}
 	liquidityFee = liquidityFee.MulUint64(streamingQuantity)
 
-	slipFeeAddedBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.SlipFeeAddedBasisPoints)
+	isTradeAccountsSwap := isTradeAccountsSwap(msg.Tx.Coins[0].Asset, msg.TargetAsset)
+	isStreaming := streamingQuantity > 1 || msg.IsStreaming()
+	isDoubleSwap := isDoubleSwap(msg.Tx.Coins[0].Asset, msg.TargetAsset)
+	slipFeeAddedBasisPoints := calculateMinAddedSwapFeeBps(ctx, mgr, isStreaming, isDoubleSwap, isTradeAccountsSwap)
 
 	// compute slip based on emit amount instead of slip in event to handle double swap
 	slippageBps := liquidityFee.MulUint64(10000).Quo(emitAmount.Add(liquidityFee))
-	slippageBps = slippageBps.AddUint64(uint64(slipFeeAddedBasisPoints))
+	slippageBps = slippageBps.AddUint64(slipFeeAddedBasisPoints)
 
 	// build fees
 	totalFees := liquidityFee.Add(outboundFeeAmount)

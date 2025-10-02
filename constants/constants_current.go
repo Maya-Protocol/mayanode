@@ -100,6 +100,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			MaxOutboundFeeMultiplierBasisPoints: 30_000,              // Maximum multiplier applied to base outbound fee charged to user, in basis points
 			MinOutboundFeeMultiplierBasisPoints: 15_000,              // Minimum multiplier applied to base outbound fee charged to user, in basis points
 			SlipFeeAddedBasisPoints:             0,                   // Default slip fee for swap
+			L1SlipMinBps:                        0,                   // Minimum L1 asset swap fee in basis points
 			PayBPNodeRewards:                    1,                   // Enable/disable payment for the bond provider node rewards
 			MaxSynthsForSaversYield:             1500,                // Maximum perc of synths that can be used for savers yield
 			PendingLiquidityAgeLimit:            100800,              // age pending liquidity can be pending before its auto committed to the pool

@@ -78,14 +78,14 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 	if source.Equals(target) {
 		return cosmos.ZeroUint(), swapEvents, fmt.Errorf("cannot swap from %s --> %s, assets match", source, target)
 	}
-
-	isDoubleSwap := !source.IsBase() && !target.IsBase()
+	isStreaming := swp.Interval > 0
+	isDoubleSwap := isDoubleSwap(source, target)
 	if isDoubleSwap {
 		var swapErr error
 		var swapEvt *EventSwap
 		var amt cosmos.Uint
 		// Here we use a swapTarget of 0 because the target is for the next swap asset in a double swap
-		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), synthVirtualDepthMult, mgr)
+		amt, swapEvt, swapErr = s.swapOne(ctx, keeper, tx, common.BaseAsset(), destination, cosmos.ZeroUint(), synthVirtualDepthMult, isStreaming, isDoubleSwap, mgr)
 		if swapErr != nil {
 			return cosmos.ZeroUint(), swapEvents, swapErr
 		}
@@ -93,7 +93,7 @@ func (s *SwapperVCUR) Swap(ctx cosmos.Context,
 		tx.Gas = nil
 		swapEvents = append(swapEvents, swapEvt)
 	}
-	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, synthVirtualDepthMult, mgr)
+	assetAmount, swapEvt, swapErr := s.swapOne(ctx, keeper, tx, target, destination, swapTarget, synthVirtualDepthMult, isStreaming, isDoubleSwap, mgr)
 	if swapErr != nil {
 		return cosmos.ZeroUint(), swapEvents, swapErr
 	}
@@ -175,6 +175,8 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 	destination common.Address,
 	swapTarget cosmos.Uint,
 	synthVirtualDepthMult int64,
+	isStreaming bool,
+	isDoubleSwap bool,
 	mgr Manager,
 ) (amt cosmos.Uint, evt *EventSwap, swapErr error) {
 	tradeAccountsEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsEnabled)
@@ -282,7 +284,8 @@ func (s *SwapperVCUR) swapOne(ctx cosmos.Context,
 
 	liquidityFee := s.CalcLiquidityFee(X, x, Y)
 
-	slipFeeAddedBasisPoints := getSlipFeeAddedBasisPoints(ctx, mgr)
+	isTradeAccountsSwap := isTradeAccountsSwap(source, target)
+	slipFeeAddedBasisPoints := calculateMinAddedSwapFeeBps(ctx, mgr, isStreaming, isDoubleSwap, isTradeAccountsSwap)
 	swapSlip := s.CalcSwapSlip(X, x, cosmos.NewUint(slipFeeAddedBasisPoints))
 	emitAssets := s.CalcAssetEmission(X, x, Y)
 

@@ -67,7 +67,7 @@ asserts:
   - .tx_id == "0000000000000000000000000000000000000000000000000000000000000001"
   - .interval == ${INTERVAL}
   - .target_asset == "${OUTPUT_ASSET}"
-  - .out == "4901721"
+  - .out == "4852824"
   - .destination == "${DESTINATION}"
   - .last_height == 2
   - .trade_target == "0"
@@ -93,7 +93,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43762700}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331589}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -197,7 +197,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43058715}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42674540}"
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -248,7 +248,7 @@ txs:
       gas:
         - amount: "10000"
           asset: "BTC.BTC"
-      memo: "=:${OUTOUT_ASSET=ETH.ETH}:${DESTINATION={{ addr_eth_fox }}}:38666695/1/5"
+      memo: "=:ETH.ETH:${DESTINATION={{ addr_eth_fox }}}:38566695/1/5"
     block_height: 6
     finalise_height: 6
     observed_pub_key: {{ pubkey_dog }}
@@ -267,7 +267,7 @@ asserts:
   - .|length == 2
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6502601}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=6439010}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
   - .[1]|.in_hash == "${INBOUND_TXID}"
   - .[1]|.coin.asset == "${INPUT_ASSET}"
@@ -363,7 +363,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33881322}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=33611841}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks
@@ -434,7 +434,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=332358}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=320729}"
   - .[0]|.memo == "OUT:${INBOUND_TXID}"
 ---
 type: create-blocks

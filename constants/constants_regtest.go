@@ -33,7 +33,7 @@ func init() {
 		MinOutboundFeeMultiplierBasisPoints: 15_000,
 		MaxSynthPerAssetDepth:               3300,
 		MaxSynthPerPoolDepth:                3_500,
-		StreamingSwapMinBPFee:               100,
+		StreamingSwapMinBPFee:               25,
 		SigningTransactionPeriod:            3,
 		CACAOPoolDepositMaturityBlocks:      0,
 		TradeAccountsEnabled:                1,

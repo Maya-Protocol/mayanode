@@ -215,7 +215,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	c.Check(result, IsNil)
 	c.Check(errors.Is(err, errInvalidMessage), Equals, true)
 
-	mgr.Keeper().SetMimir(ctx, constants.SlipFeeAddedBasisPoints.String(), 10)
+	mgr.Keeper().SetMimir(ctx, constants.L1SlipMinBps.String(), 10)
 
 	txID := GetRandomTxHash()
 	signerBNBAddr := GetRandomBNBAddress()
@@ -365,7 +365,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "707800000")
-	c.Check(swp.Out.String(), Equals, "617319586")
+	c.Check(swp.Out.String(), Equals, "610709451")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -373,7 +373,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "1415600000")
-	c.Check(swp.Out.String(), Equals, "1163002364")
+	c.Check(swp.Out.String(), Equals, "1150955034")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -381,7 +381,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1648810932")
+	c.Check(swp.Out.String(), Equals, "1632259562")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -389,7 +389,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1648810932")
+	c.Check(swp.Out.String(), Equals, "1632259562")
 }
 
 func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {

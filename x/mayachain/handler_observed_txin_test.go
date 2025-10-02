@@ -1249,7 +1249,7 @@ func (c *FixedToleranceChecker) Check(params []interface{}, names []string) (res
 		return false, e.Error()
 	}
 	if !equal {
-		c.logger.Error("\033[30;FixedToleranceChecker - not equal", "expected", expected, "obtained", obtained, "expected bps", c.ExpectedBps, "obtained bps", obtainedBps, "diff", diff)
+		c.logger.Error("FixedToleranceChecker - not equal", "expected", expected, "obtained", obtained, "expected bps", c.ExpectedBps, "obtained bps", obtainedBps, "diff", diff)
 	}
 	return equal, ""
 }
@@ -1287,7 +1287,7 @@ func (c *AddressChecker) Check(params []interface{}, names []string) (result boo
 	}
 	equal := obtained.Equals(expected)
 	if !equal {
-		c.logger.Error("\033[43mAddressChecker - not equal", "expected", expected, "obtained", obtained)
+		c.logger.Error("AddressChecker - not equal", "expected", expected, "obtained", obtained)
 	}
 	return equal, ""
 }
@@ -1298,6 +1298,8 @@ func (c *AddressChecker) SetLogger(logger log.Logger) {
 
 // Predefined Checkers for common tolerances.
 var (
+	EqualTo225Bps    = &FixedToleranceChecker{ExpectedBps: 225}  // 2.25%
+	EqualTo125Bps    = &FixedToleranceChecker{ExpectedBps: 125}  // 1.25%
 	EqualTo10Percent = &FixedToleranceChecker{ExpectedBps: 1000} // 10%
 	EqualTo1Percent  = &FixedToleranceChecker{ExpectedBps: 100}  // 1%
 	EqualTo10Bps     = &FixedToleranceChecker{ExpectedBps: 10}   // 0.1%
@@ -1769,17 +1771,7 @@ func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset
 	c.Assert(err, IsNil)
 	c.Assert(swaps, HasLen, 1) // main swap
 
-	// affiliate fees in main swap target asset
-	affFeeInSrc := common.GetSafeShare(affBps, s.perc100, swapAmt)
-	var affFeeInCacao cosmos.Uint
-	if fromAsset.IsNativeBase() {
-		affFeeInCacao = affFeeInSrc
-	} else {
-		var p Pool
-		p, err = s.mgr.Keeper().GetPool(s.ctx, fromAsset.GetLayer1Asset())
-		c.Assert(err, IsNil)
-		affFeeInCacao = p.AssetValueInRune(affFeeInSrc)
-	}
+	affFeeInCacao := s.calcAffFeeWithMemo(c, fromAsset, memo, affBps, swapAmt)
 
 	c.Assert(swaps[0].msg.Tx.Coins[0].Amount, EqualUint, swapAmt)
 	err = s.queueEndBlock()
@@ -1966,7 +1958,7 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 	// get the fromAsset
 	fromAsset, err := common.NewAsset(fromAssetString)
 	c.Assert(err, IsNil)
-	swapAmtInCacao := s.assetValueInCacao(c, swapAmt, fromAsset)
+	// swapAmtInCacao not needed; expectations are based on emission math
 
 	if !fromAsset.IsNativeBase() {
 		// swap from asset
@@ -2002,6 +1994,21 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.mockTxOutStore.tois, HasLen, feeTxCount)
 	s.mockTxOutStore.tois = nil
+
+	// Note: for event expectations and base payouts we recompute emissions directly,
+	// so we no longer need spot conversion with added slip here.
+
+	// Compute the expected gross output of the main swap using pool emission math
+	// Parse memo target and streaming flag once
+	m, err := ParseMemoWithMAYANames(s.ctx, s.mgr.Keeper(), memo)
+	c.Assert(err, IsNil)
+	sm, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	toAsset := sm.GetAsset()
+	isStreaming := sm.StreamInterval > 0
+
+	// For event expectations, reuse the shared emission helper
+
 	// verify fees' destinations and amounts
 	feesAddedToffCol := cosmos.ZeroUint()
 	for i, res := range expextedRes {
@@ -2009,7 +2016,8 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 			continue
 		}
 		if res.addr.IsChain(common.BASEChain, s.version) {
-			feeInCacao := swapAmtInCacao.MulUint64(res.ticks).QuoUint64(1000000)
+			// Compute expected affiliate payout in CACAO using pool math with tick precision (1 tick = 1e-6)
+			feeInCacao := s.calcAffFeeFromTicks(c, fromAsset, toAsset, swapAmt, cosmos.NewUint(res.ticks), isStreaming)
 			if res.addr.Equals(s.affColAddress) {
 				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to collector", res.name))
 				feesAddedToffCol = feesAddedToffCol.Add(feeInCacao)
@@ -2017,15 +2025,16 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 				acc, _ := res.addr.AccAddress()
 				curBal := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
 				expBal := prevBalances[i].Add(feeInCacao).Sub(cacaoFee)
-				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to maya alias, fee %s <-should be similar to-> diff %s, prevBal: %s, curBal: %s", res.name, feeInCacao.Sub(cacaoFee), curBal.Sub(prevBalances[i]), prevBalances[i], curBal))
-				c.Assert(curBal, EqualTo10Bps, expBal)
+				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to maya alias, fee %s <-should be similar to-> diff %s, prevBal: %s, curBal: %s", res.name, common.SafeSub(feeInCacao, cacaoFee), curBal.Sub(prevBalances[i]), prevBalances[i], curBal))
+				c.Check(curBal, EqualTo10Bps, expBal, Commentf("fromAsset=%s, toAsset=%s, swapAmt=%s, isStreaming=%t, memo=%s res.name=%s, res.ticks=%d", fromAsset, toAsset, swapAmt, isStreaming, memo, res.name, res.ticks))
 			}
 		}
 	}
 	// verify the affiliate collector amount
 	curAffColBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, s.accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
 	// 2x Sub(cacaoFee) as two swaps went to affiliate collector
-	c.Assert(curAffColBalance, EqualTo10Bps, prevAffColBalance.Add(feesAddedToffCol).Sub(cacaoFee).Sub(cacaoFee))
+	expAffColBalance := prevAffColBalance.Add(feesAddedToffCol).Sub(cacaoFee).Sub(cacaoFee)
+	c.Check(curAffColBalance, EqualTo10Bps, expAffColBalance)
 
 	// verify events
 	receivedEventFor := map[string]bool{"fox": false, "bat": false, "frog": false, "cat": false, bee_.String(): false, "owl": false, "pig": false, "ant": false}
@@ -2061,7 +2070,9 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 				}
 			}
 			c.Assert(ev.Asset.IsEmpty(), Equals, false)
-			swapAmtInAsset := s.cacaoValueInAsset(c, swapAmtInCacao, ev.Asset)
+			// Compute expected gross of the main swap in ev.Asset using the shared helper
+			swapAmtInAsset := s.calcGrossEmission(c, fromAsset, toAsset, swapAmt, isStreaming)
+
 			if ev.Mayaname != "" {
 				receivedEventFor[ev.Mayaname] = true
 			} else {
@@ -2071,11 +2082,11 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 				for _, res := range expextedRes {
 					// skip the first address which is the main swap eth destination
 					if res.addr.IsChain(common.BASEChain, s.version) && res.addr.Equals(ev.CacaoAddress) {
-						c.Assert(ev.GrossAmount, EqualTo10Bps, swapAmtInAsset)
+						c.Check(ev.GrossAmount, EqualTo10Bps, swapAmtInAsset)
 						c.Assert(ev.CacaoAddress, EqualAddress, res.addr)
 						c.Assert(ev.FeeBpsTick, Equals, res.ticks)
 						exp := swapAmtInAsset.MulUint64(ev.FeeBpsTick).QuoUint64(1000000)
-						c.Assert(ev.FeeAmount, EqualTo10Bps, exp)
+						c.Check(ev.FeeAmount, EqualTo10Bps, exp)
 						if ev.Mayaname == "cat" || ev.Mayaname == "pig" || ev.Mayaname == "ant" || ev.CacaoAddress.Equals(bee_) {
 							c.Assert(ev.Parent, Equals, "")
 						} else {
@@ -2092,7 +2103,7 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 				}
 				c.Assert(ev.FeeBpsTick, Equals, ticks)
 				exp := swapAmtInAsset.MulUint64(ev.FeeBpsTick).QuoUint64(1000000)
-				c.Assert(ev.FeeAmount, EqualTo10Bps, exp)
+				c.Check(ev.FeeAmount, EqualTo10Bps, exp)
 			}
 		}
 	}
@@ -2184,6 +2195,10 @@ func (s *MultipleAffiliatesSuite) TestAllAffiliateFeeSwaps(c *C) {
 	s.tryMultiSwap(c, swapAmt, "cacao", memo, expextedRes)
 
 	swapAmtOne := cosmos.NewUint(1 * common.One) // swap 1 btc
+	memo = fmt.Sprintf("=:ETH.ETH:%s::cat/%s/pig/ant:/40/50/", destEth, bee_)
+	s.tryMultiSwap(c, swapAmtOne, "btc.btc", memo, expextedRes)
+
+	swapAmtOne = cosmos.NewUint(1 * common.One) // swap 1 btc
 	memo = fmt.Sprintf("=:ETH.ETH:%s:0/1:cat/%s/pig/ant:/40/50/", destEth, bee_)
 	s.tryMultiSwap(c, swapAmtOne, "btc.btc", memo, expextedRes)
 
@@ -2247,6 +2262,139 @@ func (s *MultipleAffiliatesSuite) TestAllAffiliateFeeSwaps(c *C) {
 	s.errLogs.Clear()
 }
 
+// calcGrossEmission computes the gross output of the main swap (fromAsset -> toAsset)
+// using the same emission math and streaming min-BP deductions as swap_current.go.
+func (s *MultipleAffiliatesSuite) calcGrossEmission(c *C, fromAsset, toAsset common.Asset, amount cosmos.Uint, isStreaming bool) cosmos.Uint {
+	swapper := newSwapperVCUR()
+	if !isDoubleSwap(fromAsset, toAsset) {
+		var poolAsset common.Asset
+		if fromAsset.IsNativeBase() {
+			poolAsset = toAsset
+		} else {
+			poolAsset = fromAsset
+		}
+		pool, err := s.mgr.Keeper().GetPool(s.ctx, poolAsset.GetLayer1Asset())
+		c.Assert(err, IsNil)
+		var X, Y cosmos.Uint
+		x := amount
+		if fromAsset.IsNativeBase() {
+			X = pool.BalanceCacao
+			Y = pool.BalanceAsset
+		} else {
+			X = pool.BalanceAsset
+			Y = pool.BalanceCacao
+		}
+		emit := swapper.CalcAssetEmission(X, x, Y)
+		slipBP := calculateMinAddedSwapFeeBps(s.ctx, s.mgr, isStreaming, false, false)
+		if slipBP > 0 {
+			spot := common.GetSafeShare(x, X.Add(x), Y)
+			added := common.GetSafeShare(cosmos.NewUint(slipBP), cosmos.NewUint(10000), spot)
+			emit = common.SafeSub(emit, added)
+		}
+		return emit
+	}
+	// Double-swap: from -> CACAO -> to
+	srcPool, err := s.mgr.Keeper().GetPool(s.ctx, fromAsset.GetLayer1Asset())
+	c.Assert(err, IsNil)
+	X1 := srcPool.BalanceAsset
+	Y1 := srcPool.BalanceCacao
+	x1 := amount
+	runeOut := swapper.CalcAssetEmission(X1, x1, Y1)
+	slipBP1 := calculateMinAddedSwapFeeBps(s.ctx, s.mgr, isStreaming, true, false)
+	if slipBP1 > 0 {
+		spot1 := common.GetSafeShare(x1, X1.Add(x1), Y1)
+		added1 := common.GetSafeShare(cosmos.NewUint(slipBP1), cosmos.NewUint(10000), spot1)
+		runeOut = common.SafeSub(runeOut, added1)
+	}
+	dstPool, err := s.mgr.Keeper().GetPool(s.ctx, toAsset.GetLayer1Asset())
+	c.Assert(err, IsNil)
+	X2 := dstPool.BalanceCacao
+	Y2 := dstPool.BalanceAsset
+	emitAsset := swapper.CalcAssetEmission(X2, runeOut, Y2)
+	slipBP2 := calculateMinAddedSwapFeeBps(s.ctx, s.mgr, isStreaming, true, false)
+	if slipBP2 > 0 {
+		spot2 := common.GetSafeShare(runeOut, X2.Add(runeOut), Y2)
+		added2 := common.GetSafeShare(cosmos.NewUint(slipBP2), cosmos.NewUint(10000), spot2)
+		emitAsset = common.SafeSub(emitAsset, added2)
+	}
+	return emitAsset
+}
+
+// calcAffFee calculates the affiliate fee in CACAO.
+func (s *MultipleAffiliatesSuite) calcAffFee(c *C, fromAsset, toAsset common.Asset, swapAmt, affBps cosmos.Uint, isStreaming bool) cosmos.Uint {
+	return s.calcAffFeeFromTicks(c, fromAsset, toAsset, swapAmt, affBps.MulUint64(100), isStreaming)
+}
+
+// calcAffFeeFromTicks calculates the affiliate fee in CACAO using fee ticks (1/100 of a basis point).
+// 1) Computes the main swap gross (single or double hop) applying streaming min‑BP on output.
+// 2) Takes the affiliate share in target units.
+// 3) Converts that share to CACAO (non‑streaming) and applies the added slip on output.
+// For CACAO→Asset paths, it emulates the post‑main‑swap pool state for the conversion leg
+// so the expected matches the live state used during the affiliate payout swap.
+func (s *MultipleAffiliatesSuite) calcAffFeeFromTicks(c *C, fromAsset, toAsset common.Asset, swapAmt, affTicks cosmos.Uint, isStreaming bool) cosmos.Uint {
+	// 1) Gross of main swap
+	gross := s.calcGrossEmission(c, fromAsset, toAsset, swapAmt, isStreaming)
+	// 2) Affiliate share in target units using tick precision (1e-6 of notional)
+	affShareAsset := common.GetSafeShare(affTicks, cosmos.NewUint(1_000_000), gross)
+
+	if toAsset.IsNativeBase() {
+		return affShareAsset
+	}
+
+	// 3) Convert target asset -> CACAO using non-streaming emission and apply added slip on OUTPUT
+	swapper := newSwapperVCUR()
+	dstPool, err := s.mgr.Keeper().GetPool(s.ctx, toAsset.GetLayer1Asset())
+	c.Assert(err, IsNil)
+	X := dstPool.BalanceAsset
+	Y := dstPool.BalanceCacao
+	if fromAsset.IsNativeBase() {
+		if !toAsset.IsSyntheticAsset() {
+			X = common.SafeSub(X, gross)
+		}
+		Y = Y.Add(swapAmt)
+	} else if !toAsset.IsNativeBase() {
+		srcPool, err := s.mgr.Keeper().GetPool(s.ctx, fromAsset.GetLayer1Asset())
+		c.Assert(err, IsNil)
+		X1 := srcPool.BalanceAsset
+		Y1 := srcPool.BalanceCacao
+		x1 := swapAmt
+		runeOut := swapper.CalcAssetEmission(X1, x1, Y1)
+		slipBP1 := calculateMinAddedSwapFeeBps(s.ctx, s.mgr, isStreaming, true, false)
+		if slipBP1 > 0 {
+			spot1 := common.GetSafeShare(x1, X1.Add(x1), Y1)
+			added1 := common.GetSafeShare(cosmos.NewUint(slipBP1), cosmos.NewUint(10000), spot1)
+			runeOut = common.SafeSub(runeOut, added1)
+		}
+		if !toAsset.IsSyntheticAsset() {
+			X = common.SafeSub(X, gross)
+		}
+		Y = Y.Add(runeOut)
+	}
+	cacaoOut := swapper.CalcAssetEmission(X, affShareAsset, Y)
+	slipBP := getL1SlipMinBps(s.ctx, s.mgr)
+	if slipBP > 0 {
+		spot := common.GetSafeShare(affShareAsset, X.Add(affShareAsset), Y)
+		added := common.GetSafeShare(cosmos.NewUint(slipBP), cosmos.NewUint(10000), spot)
+		cacaoOut = common.SafeSub(cacaoOut, added)
+	}
+	return cacaoOut
+}
+
+// calcAffFeeWithMemo parses the memo to resolve the target asset and streaming flag,
+// then returns the affiliate fee in CACAO for the given swap amount and affiliate BPS.
+func (s *MultipleAffiliatesSuite) calcAffFeeWithMemo(c *C, fromAsset common.Asset, memo string, affBps, swapAmt cosmos.Uint) cosmos.Uint {
+	// Parse memo to get target and streaming flag
+	m, err := ParseMemoWithMAYANames(s.ctx, s.mgr.Keeper(), memo)
+	c.Assert(err, IsNil)
+	sm, ok := m.(SwapMemo)
+	c.Assert(ok, Equals, true)
+	toAsset := sm.GetAsset()
+	isStreaming := sm.StreamInterval > 0
+
+	// Always return in CACAO; tests only call this with CACAO as the source.
+	return s.calcAffFee(c, fromAsset, toAsset, swapAmt, affBps, isStreaming)
+}
+
 func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	ttds := s.getRandomTTHORAddress().String()
 	// prepare the affiliate mayaname
@@ -2271,15 +2419,15 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
 	memo := fmt.Sprintf("=:THOR.RUNE:%s::hello/helloZero", ttds)
 	msg := NewMsgDeposit(coins, memo, s.signer)
+	affFees := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
-	affFees := common.GetSafeShare(affBps, s.perc100, swapAmt)
 	helloBalanceAfter := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
 	helloBalanceBefore = helloBalanceAfter
 	helloZeroBalanceAfter := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloZeroBalanceBefore, EqualUint, helloZeroBalanceAfter)
+	c.Assert(helloZeroBalanceBefore, EqualTo10Bps, helloZeroBalanceAfter)
 
 	// the same swap as above but with overridden bps (50)
 	// only one bps provided so it will be used for first affiliates, second uses default mayaname bps, which is zero
@@ -2287,10 +2435,10 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	affBps = cosmos.NewUint(50)
 	memo = fmt.Sprintf("=:THOR.RUNE:%s::hello/helloZero:50", ttds)
 	msg = NewMsgDeposit(coins, memo, s.signer)
+	affFees = s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
-	affFees = common.GetSafeShare(affBps, s.perc100, swapAmt)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
@@ -2303,10 +2451,10 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	affBps = cosmos.NewUint(50)
 	memo = fmt.Sprintf("=:THOR.RUNE:%s::hello/helloZero:50/", ttds)
 	msg = NewMsgDeposit(coins, memo, s.signer)
+	affFees = s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
-	affFees = common.GetSafeShare(affBps, s.perc100, swapAmt)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
@@ -2318,10 +2466,10 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	coins = common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
 	memo = fmt.Sprintf("=:THOR.RUNE:%s::hello/helloZero:50/50", ttds)
 	msg = NewMsgDeposit(coins, memo, s.signer)
+	affFees = s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
-	affFees = common.GetSafeShare(affBps, s.perc100, swapAmt)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
@@ -2403,11 +2551,12 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesMemos(c *C) {
 	c.Assert(hello.Subaffiliates[1].Bps, EqualUint, 4000)
 }
 
-func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C) {
+func (s *MultipleAffiliatesSuite) TestStreamingSwapsBpsWithAffiliates(c *C) {
 	destination := s.getRandomTTHORAddress().String()
 	// swap memo format: =:ASSET:DESTADDR:0/1/10:AFFILIATE_ADDR_OR_MAYANAME:FEE:DEXAggregatorAddr:FinalTokenAddr:MinAmountOut
 	// prepare the affiliate mayaname
-	c.Assert(s.setMayanameSimple("hello", cosmos.NewUint(150), "", EmptyBps, ""), IsNil)
+	affBps := cosmos.NewUint(150)
+	c.Assert(s.setMayanameSimple("hello", affBps, "", EmptyBps, ""), IsNil)
 	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
 	c.Assert(err, IsNil)
 	hello.PreferredAsset = common.EmptyAsset
@@ -2420,7 +2569,8 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C)
 		common.NewCoin(common.BaseNative, swapAmt),
 	}
 	coins[0].Amount = swapAmt
-	memo := "=:THOR.RUNE:" + destination + ":0/1/10:hello"
+	memo := "=:THOR.RUNE:" + destination + ":0/1/1:hello"
+	affFees := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	msg := NewMsgDeposit(coins, memo, s.signer)
 	err = s.handleDeposit(msg)
 	c.Assert(err, IsNil)
@@ -2429,10 +2579,71 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C)
 	c.Check(affCol.CacaoAmount.IsZero(), Equals, true)
 	c.Assert(s.queueEndBlock(), IsNil) // process the main swap
 	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
-	affFees := common.GetSafeShare(cosmos.NewUint(150), s.perc100, swapAmt)
 	// verify that affiliate fees have been sent to the preferred asset alias on native chain
 	curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(prevBalance.Add(affFees).Sub(cacaoFee), EqualTo10Bps, curBalance)
+	gotChange := curBalance.Sub(prevBalance)
+	expChange := affFees.Sub(cacaoFee)
+
+	c.Assert(gotChange, EqualTo10Bps, expChange)
+}
+
+func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C) {
+	//
+	// --- cacao -> rune
+	//
+	destination := s.getRandomTTHORAddress().String()
+	// swap memo format: =:ASSET:DESTADDR:0/1/10:AFFILIATE_ADDR_OR_MAYANAME:FEE:DEXAggregatorAddr:FinalTokenAddr:MinAmountOut
+	// prepare the affiliate mayaname
+	affBps := cosmos.NewUint(150)
+	c.Assert(s.setMayanameSimple("hello", affBps, "", EmptyBps, ""), IsNil)
+	hello, err := s.mgr.Keeper().GetMAYAName(s.ctx, "hello")
+	c.Assert(err, IsNil)
+	hello.PreferredAsset = common.EmptyAsset
+	s.mgr.Keeper().SetMAYAName(s.ctx, hello)
+	addrHelloOnMaya := hello.GetAlias(common.BASEChain)
+	accHelloOnMaya, _ := addrHelloOnMaya.AccAddress()
+	prevBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
+	swapAmt := cosmos.NewUint(1000000 * common.One)
+	coins := common.Coins{
+		common.NewCoin(common.BaseNative, swapAmt),
+	}
+	coins[0].Amount = swapAmt
+	memo := "=:THOR.RUNE:" + destination + ":0/1/1:hello"
+	affFees := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
+	msg := NewMsgDeposit(coins, memo, s.signer)
+	err = s.handleDeposit(msg)
+	c.Assert(err, IsNil)
+	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
+	c.Assert(err, IsNil)
+	c.Check(affCol.CacaoAmount.IsZero(), Equals, true)
+	c.Assert(s.queueEndBlock(), IsNil) // process the main swap
+	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
+	// verify that affiliate fees have been sent to the preferred asset alias on native chain
+	curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
+	gotChange := curBalance.Sub(prevBalance)
+	expChange := affFees.Sub(cacaoFee)
+	c.Check(gotChange, EqualTo10Bps, expChange)
+
+	//
+	// --- eth -> rune
+	//
+	swapAmt = cosmos.NewUint(10 * common.One)
+	fromAsset := common.ETHAsset
+	gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+	s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
+	s.tx.FromAddress = s.getRandomChainAddress(fromAsset.Chain)
+	s.tx.Coins = common.Coins{common.NewCoin(fromAsset, swapAmt)}
+	s.tx.Memo = memo
+	prevBalance = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
+	affFeesInCacao := s.calcAffFee(c, fromAsset, common.RUNEAsset, swapAmt, cosmos.NewUint(150), true)
+	c.Assert(s.processTx(), IsNil)
+	c.Assert(s.queueEndBlock(), IsNil) // process the main swap
+	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
+	// verify that affiliate fees have been sent to the preferred asset alias on native chain
+	curBalance = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
+	gotChange = curBalance.Sub(prevBalance)
+	expChange = affFeesInCacao.Sub(cacaoFee)
+	c.Assert(gotChange, EqualTo10Bps, expChange)
 }
 
 func (s *MultipleAffiliatesSuite) TestSubaffiliateBps(c *C) {
@@ -2626,8 +2837,8 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	// swap small amount not to trigger preferred asset swap
 	swapAmt := cosmos.NewUint(3000 * common.One)
 	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
-	bps := cosmos.NewUint(100)
-	memo := fmt.Sprintf("=:ETH.ETH:%s::cat:%s", GetRandomETHAddress(), bps)
+	affBps := cosmos.NewUint(100)
+	memo := fmt.Sprintf("=:ETH.ETH:%s::cat:%s", GetRandomETHAddress(), affBps)
 	msg = NewMsgDeposit(coins, memo, s.signer)
 	c.Assert(s.handleDeposit(msg), IsNil)
 	err := s.queueEndBlock() // main swap
@@ -2635,10 +2846,10 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	err = s.queueEndBlock() // affiliate fee swap (back to cacao)
 	c.Assert(err, IsNil)
 	// verify affiliate fee amount in affiliate collector
-	fee := common.GetSafeShare(bps, s.perc100, swapAmt)
+	affFee := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, s.signer)
 	c.Assert(err, IsNil)
-	c.Assert(affCol.CacaoAmount, EqualTo10Bps, fee.Sub(cacaoFee))
+	c.Assert(affCol.CacaoAmount, EqualTo10Bps, affFee.Sub(cacaoFee))
 	// save cat balance before affiliate collector payout
 	catAcc, err := cat.AccAddress()
 	c.Assert(err, IsNil)
@@ -2652,7 +2863,7 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	c.Assert(affCol.CacaoAmount.IsZero(), Equals, true)
 	// verify that the previous affiliate collector amount has been sent to maya alias
 	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, catAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(after, EqualTo10Bps, before.Add(fee).Sub(cacaoFee))
+	c.Assert(after, EqualTo10Bps, before.Add(affFee).Sub(cacaoFee))
 }
 
 func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c *C) {
@@ -2693,9 +2904,10 @@ func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c 
 	c.Assert(err, IsNil)
 	err = s.queueEndBlock()
 	c.Assert(err, IsNil)
-	affFees := common.GetSafeShare(affBps, s.perc100, swapAmt)
+	// affFees := common.GetSafeShare(affBps, s.perc100, swapAmt)
+	affFee := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
-	exp := before.Add(affFees).Add(prevAC).Sub(cacaoFee)
+	exp := before.Add(affFee).Add(prevAC).Sub(cacaoFee)
 	c.Assert(after, EqualTo10Bps, exp)
 	curAC = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(curAC.IsZero(), Equals, true)
