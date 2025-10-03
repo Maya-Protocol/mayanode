@@ -25,7 +25,7 @@ func (h TssHandler) handleV123(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
 			}
-			acc, err := pk.GetThorAddress()
+			acc, err := pk.GetMayaAddress()
 			if err != nil {
 				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
@@ -298,7 +298,7 @@ func (h TssHandler) handleV122(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
 			}
-			acc, err := pk.GetThorAddress()
+			acc, err := pk.GetMayaAddress()
 			if err != nil {
 				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
@@ -557,7 +557,7 @@ func (h TssHandler) handleV93(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resul
 				ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
 			}
-			acc, err := pk.GetThorAddress()
+			acc, err := pk.GetMayaAddress()
 			if err != nil {
 				ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", msg.BlameLegacy.BlameNodes[i].Pubkey, "error", err)
 				continue
@@ -820,7 +820,7 @@ func (h TssHandler) validateV71(ctx cosmos.Context, msg MsgTssPool) error {
 		}
 		var addr cosmos.AccAddress
 		for _, member := range keygen.GetMembers() {
-			addr, err = member.GetThorAddress()
+			addr, err = member.GetMayaAddress()
 			if err == nil && addr.Equals(msg.Signer) {
 				return h.validateSigner(ctx, msg.Signer)
 			}
@@ -871,7 +871,7 @@ func (h TssHandler) validateV110(ctx cosmos.Context, msg MsgTssPool) error {
 		}
 		var addr cosmos.AccAddress
 		for _, member := range keygen.GetMembers() {
-			addr, err = member.GetThorAddress()
+			addr, err = member.GetMayaAddress()
 			if err == nil && addr.Equals(msg.Signer) {
 				return h.validateSigner(ctx, msg.Signer)
 			}

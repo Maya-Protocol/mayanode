@@ -1140,3 +1140,118 @@ func (HandlerAddLiquiditySuite) TestAddSynth(c *C) {
 	c.Check(pool.BalanceAsset.Uint64(), Equals, uint64(200*common.One), Commentf("%d", pool.BalanceAsset.Uint64()))
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(200), Commentf("%d", pool.LPUnits.Uint64()))
 }
+
+func (s *HandlerAddLiquiditySuite) TestAddLiquidityZECShieldedAddressValidation(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	handler := NewAddLiquidityHandler(mgr)
+	keeper := &MockAddLiquidityKeeper{
+		activeNodeAccount: GetRandomValidatorNode(NodeActive),
+		currentPool: Pool{
+			Asset:        common.ZECAsset,
+			BalanceAsset: cosmos.NewUint(100 * common.One),
+			BalanceCacao: cosmos.NewUint(100 * common.One),
+			LPUnits:      cosmos.NewUint(100),
+			Status:       PoolAvailable,
+		},
+		lp: LiquidityProvider{
+			Asset:             common.ZECAsset,
+			CacaoAddress:      GetRandomBaseAddress(),
+			AssetAddress:      GetRandomZECAddress(),
+			Units:             cosmos.ZeroUint(),
+			PendingCacao:      cosmos.ZeroUint(),
+			PendingAsset:      cosmos.ZeroUint(),
+			AssetDepositValue: cosmos.ZeroUint(),
+			CacaoDepositValue: cosmos.ZeroUint(),
+		},
+		pol:        NewProtocolOwnedLiquidity(),
+		polAddress: GetRandomBaseAddress(),
+	}
+	mgr.K = keeper
+
+	// Test with transparent ZEC address - should succeed
+	transparentAddr := common.Address("tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua")
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		transparentAddr,
+		GetRandomZECAddress(),
+		common.Coins{common.NewCoin(common.ZECAsset, cosmos.NewUint(10*common.One))},
+		common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(100000))},
+		"add:ZEC.ZEC",
+	)
+	msg := NewMsgAddLiquidity(
+		tx,
+		common.ZECAsset,
+		cosmos.NewUint(10*common.One),
+		cosmos.NewUint(10*common.One),
+		common.NoAddress,
+		transparentAddr,
+		common.NoAddress,
+		cosmos.ZeroUint(),
+		GetRandomBech32Addr(),
+		1,
+	)
+	err := handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// Test with shielded Sapling address - should fail
+	saplingAddr := common.Address("zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232")
+	tx.FromAddress = saplingAddr
+	msg = NewMsgAddLiquidity(
+		tx,
+		common.ZECAsset,
+		cosmos.NewUint(10*common.One),
+		cosmos.NewUint(10*common.One),
+		common.NoAddress,
+		saplingAddr,
+		common.NoAddress,
+		cosmos.ZeroUint(),
+		GetRandomBech32Addr(),
+		1,
+	)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "liquidity provision from shielded ZEC addresses is not supported"), Equals, true)
+
+	// Test with unified address - should succeed (unified addresses with transparent component are supported)
+	unifiedAddr := common.Address("uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+	tx.FromAddress = unifiedAddr
+	msg = NewMsgAddLiquidity(
+		tx,
+		common.ZECAsset,
+		cosmos.NewUint(10*common.One),
+		cosmos.NewUint(10*common.One),
+		common.NoAddress,
+		unifiedAddr,
+		common.NoAddress,
+		cosmos.ZeroUint(),
+		GetRandomBech32Addr(),
+		1,
+	)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+
+	// Test with non-ZEC asset - shielded address should be ignored
+	btcTx := common.NewTx(
+		GetRandomTxHash(),
+		common.Address("bc1qpjult34k9spjfym8hss2jrwjgf0xjf40ze0pp8"),
+		GetRandomBTCAddress(),
+		common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(10*common.One))},
+		common.Gas{common.NewCoin(common.BTCAsset, cosmos.NewUint(100000))},
+		"add:BTC.BTC",
+	)
+	keeper.currentPool.Asset = common.BTCAsset
+	msg = NewMsgAddLiquidity(
+		btcTx,
+		common.BTCAsset,
+		cosmos.NewUint(10*common.One),
+		cosmos.NewUint(10*common.One),
+		common.NoAddress,
+		common.Address("bc1qpjult34k9spjfym8hss2jrwjgf0xjf40ze0pp8"),
+		common.NoAddress,
+		cosmos.ZeroUint(),
+		GetRandomBech32Addr(),
+		1,
+	)
+	err = handler.validate(ctx, *msg)
+	c.Assert(err, IsNil)
+}

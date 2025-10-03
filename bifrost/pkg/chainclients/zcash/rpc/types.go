@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"encoding/json"
 	"io"
 
 	"github.com/btcsuite/btcd/btcjson"
@@ -32,16 +33,36 @@ type Tx struct {
 }
 
 // BlockHeader represents Zcash block header info (Matches btcjson.GetBlockHeaderVerboseResult partially)
+//
+//	type BlockHeader struct {
+//		Hash          string  `json:"hash"`
+//		Height        int64   `json:"height"`
+//		Confirmations int64   `json:"confirmations"` // Often included
+//		Version       int32   `json:"version"`       // Often included
+//		MerkleRoot    string  `json:"merkleroot"`    // Often included
+//		Time          int64   `json:"time"`          // Often included
+//		Nonce         string  `json:"nonce"`         // Often included
+//		PreviousHash  string  `json:"previousblockhash"`
+//		NextHash      *string `json:"nextblockhash"`
+//	}
 type BlockHeader struct {
-	Hash          string  `json:"hash"`
-	Height        int64   `json:"height"`
-	Confirmations int64   `json:"confirmations"` // Often included
-	Version       int32   `json:"version"`       // Often included
-	MerkleRoot    string  `json:"merkleroot"`    // Often included
-	Time          int64   `json:"time"`          // Often included
-	Nonce         string  `json:"nonce"`         // Often included
-	PreviousHash  string  `json:"previousblockhash"`
-	NextHash      *string `json:"nextblockhash"`
+	Hash             string  `json:"hash"`
+	Height           int64   `json:"height"`
+	Confirmations    int64   `json:"confirmations"`
+	Version          int32   `json:"version"`
+	VersionHex       string  `json:"versionHex,omitempty"`
+	MerkleRoot       string  `json:"merkleroot"`
+	FinalSaplingRoot string  `json:"finalsaplingroot"`
+	FinalOrchardRoot string  `json:"finalorchardroot"`
+	Time             int64   `json:"time"`
+	Bits             string  `json:"bits,omitempty"`
+	Difficulty       float64 `json:"difficulty,omitempty"`
+	Nonce            string  `json:"nonce"`
+	Chainwork        string  `json:"chainwork,omitempty"`
+	PreviousHash     string  `json:"previousblockhash"`
+	NextHash         *string `json:"nextblockhash,omitempty"`
+	// Optional extras some nodes include:
+	Solution string `json:"solution,omitempty"`
 }
 
 // AddressDelta represents transaction delta for an address (Zcash specific indexer call)
@@ -154,6 +175,48 @@ type TxVerbose struct {
 	Overwintered    bool          `json:"overwintered,omitempty"`
 	VersionGroupID  string        `json:"versiongroupid,omitempty"`
 	ExpiryHeight    int64         `json:"expiryheight,omitempty"`
+
+	// Raw Orchard bundle
+	Orchard json.RawMessage `json:"orchard,omitempty"`
+}
+
+// HasSprout reports presence of Sprout components (vJoinSplit)
+func (t *TxVerbose) HasSprout() bool {
+	return len(t.Vjoinsplit) > 0
+}
+
+// HasSapling reports presence of Sapling components.
+func (t *TxVerbose) HasSapling() bool {
+	// Arrays are the strongest signal; value balance is a fallback
+	if len(t.VShieldedSpend) > 0 || len(t.VShieldedOutput) > 0 {
+		return true
+	}
+	if t.ValueBalanceZat != 0 || t.ValueBalance != 0 {
+		// Non-zero value balance indicates shielded funds moved (Sprout or Sapling).
+		// Treat as shielded so downstream logic handles it.
+		return true
+	}
+	return false
+}
+
+// HasOrchard reports presence of Orchard components by peeking into the raw bundle.
+func (t *TxVerbose) HasOrchard() bool {
+	if len(t.Orchard) == 0 || string(t.Orchard) == "null" {
+		return false
+	}
+	// Look for an "actions" array; we don't need full decoding
+	var lite struct {
+		Actions []json.RawMessage `json:"actions"`
+	}
+	if err := json.Unmarshal(t.Orchard, &lite); err != nil {
+		return false
+	}
+	return len(lite.Actions) > 0
+}
+
+// IsShielded reports if the transaction has any shielded components (Sprout, Sapling, or Orchard).
+func (t *TxVerbose) IsShielded() bool {
+	return t.HasSprout() || t.HasSapling() || t.HasOrchard()
 }
 
 type Vin struct {

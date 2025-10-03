@@ -19,13 +19,12 @@ import (
 func Consolidate() *Actor {
 	a := Actor{
 		Name: "Consolidate",
-		Ops:  []Op{},
 	}
 
-	a.Children = []*Actor{
+	a.Children = append(a.Children,
 		NewConsolidateActor(common.BTCAsset, 10),
 		NewConsolidateActor(common.ZECAsset, 10),
-	}
+	)
 
 	return &a
 }
@@ -79,6 +78,9 @@ func NewConsolidateActor(asset common.Asset, consolidateCount int64) *Actor {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
+	a.Log().Info().Msg("acquireUser start")
+	defer a.Log().Info().Msg("acquireUser end")
+
 	// determine the asset amount
 	pool, err := mayanode.GetPool(a.asset)
 	if err != nil {
@@ -113,7 +115,7 @@ func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
 		}
 
 		// get l1 address to store in state context
-		l1Address, err := user.PubKey(common.BASEChain).GetAddress(a.asset.Chain)
+		l1Address, err := user.GetAddress(a.asset.Chain)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get L1 address")
 			user.Release()
@@ -134,6 +136,9 @@ func (a *ConsolidateActor) acquireUser(config *OpConfig) OpResult {
 }
 
 func (a *ConsolidateActor) getHeight(config *OpConfig) OpResult {
+	a.Log().Info().Msg("getHeight start")
+	defer a.Log().Info().Msg("getHeight end")
+
 	// get the current block height
 	block, err := mayanode.GetBlock(0)
 	if err != nil {
@@ -152,7 +157,17 @@ func (a *ConsolidateActor) getHeight(config *OpConfig) OpResult {
 }
 
 func (a *ConsolidateActor) donate(config *OpConfig) OpResult {
-	a.Log().Info().Stringer("asset", a.asset).Stringer("donateAmount", a.donateAmount).Stringer("account-from", a.account.Address(common.ZECChain)).Msg("starting DONATE")
+	a.Log().Info().Msg("donate start")
+	defer a.Log().Info().Msg("donate end")
+
+	from, err := a.account.GetAddress(a.asset.Chain)
+	if err != nil {
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
+	}
+	a.Log().Info().Stringer("asset", a.asset).Stringer("donateAmount", a.donateAmount).Stringer("account-from", from).Msg("starting DONATE")
 	memo := fmt.Sprintf("DONATE:%s", a.asset)
 	client := a.account.ChainClients[a.asset.Chain]
 	if a.asset.Chain.Equals(common.ZECChain) {
@@ -179,6 +194,9 @@ func (a *ConsolidateActor) donate(config *OpConfig) OpResult {
 }
 
 func (a *ConsolidateActor) verifyConsolidate(config *OpConfig) OpResult {
+	a.Log().Info().Msg("verifyConsolidate start")
+	defer a.Log().Info().Msg("verifyConsolidate end")
+
 	type FilterBlockResponse struct {
 		Txs []struct {
 			Tx struct {

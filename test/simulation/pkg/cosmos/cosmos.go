@@ -21,7 +21,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 
@@ -45,7 +44,7 @@ type Client struct {
 	grpc     *grpc.ClientConn
 	txConfig client.TxConfig
 
-	keys    *mayaclient.Keys
+	keys    *ExKeys
 	privKey ctypes.PrivKey
 	pubKey  common.PubKey
 	address common.Address
@@ -54,12 +53,12 @@ type Client struct {
 var _ LiteChainClient = &Client{}
 
 func NewConstructor(host string) LiteChainClientConstructor {
-	return func(chain common.Chain, keys *mayaclient.Keys) (LiteChainClient, error) {
+	return func(chain common.Chain, keys *ExKeys) (LiteChainClient, error) {
 		return NewClient(chain, host, keys)
 	}
 }
 
-func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChainClient, error) {
+func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, error) {
 	// extract the private key
 	privKey, err := keys.GetPrivateKey()
 	if err != nil {

@@ -115,33 +115,33 @@ func (c *ZcashClient) GetBlockVerboseTxHash(blockHash *chainhash.Hash) (*BlockWi
 	return &block, nil
 }
 
-// GetRawTransactionVerboseHash returns a transaction in verbose format using a chainhash.Hash
-func (c *ZcashClient) GetRawTransactionVerboseHash(txHash *chainhash.Hash) (*TxVerbose, error) {
-	if txHash == nil || txHash.String() == "" {
-		return nil, errors.New("invalid tx hash: nil")
-	}
+// // GetRawTransactionVerboseHash returns a transaction in verbose format using a chainhash.Hash
+// func (c *ZcashClient) GetRawTransactionVerboseHash(txHash *chainhash.Hash) (*TxVerbose, error) {
+// 	if txHash == nil || txHash.String() == "" {
+// 		return nil, errors.New("invalid tx hash: nil")
+// 	}
 
-	var txVerbose TxVerbose
-	err := c.baseClient.Call(&txVerbose, "getrawtransaction", txHash.String(), 1) // Verbosity 1 for verbose JSON object
-	if err != nil {
-		// Check for specific error indicating transaction not found
-		if rpcErr, ok := err.(*btcjson.RPCError); ok && rpcErr.Code == btcjson.ErrRPCNoTxInfo {
-			return nil, errors.Wrapf(err, "transaction not found: %s", txHash.String())
-		}
-		return nil, errors.Wrapf(err, "rpcclient: RawRequest failed for getrawtransaction (hash: %s)", txHash.String())
-	}
-	return &txVerbose, nil
-}
+// 	var txVerbose TxVerbose
+// 	err := c.baseClient.Call(&txVerbose, "getrawtransaction", txHash.String(), 1) // Verbosity 1 for verbose JSON object
+// 	if err != nil {
+// 		// Check for specific error indicating transaction not found
+// 		if rpcErr, ok := err.(*btcjson.RPCError); ok && rpcErr.Code == btcjson.ErrRPCNoTxInfo {
+// 			return nil, errors.Wrapf(err, "transaction not found: %s", txHash.String())
+// 		}
+// 		return nil, errors.Wrapf(err, "rpcclient: RawRequest failed for getrawtransaction (hash: %s)", txHash.String())
+// 	}
+// 	return &txVerbose, nil
+// }
 
-// GetMempoolEntryZec returns details about a transaction in the Zcash mempool using Zcash-specific types
-func (c *ZcashClient) GetMempoolEntryZec(txHash string) (*MempoolEntry, error) {
-	var entry MempoolEntry
-	err := c.baseClient.Call(&entry, "getmempoolentry", txHash)
-	if err != nil {
-		return nil, errors.Wrapf(err, "rpcclient: RawRequest failed for getmempoolentry (hash: %s)", txHash)
-	}
-	return &entry, nil
-}
+// // GetMempoolEntryZec returns details about a transaction in the Zcash mempool using Zcash-specific types
+// func (c *ZcashClient) GetMempoolEntryZec(txHash string) (*MempoolEntry, error) {
+// 	var entry MempoolEntry
+// 	err := c.baseClient.Call(&entry, "getmempoolentry", txHash)
+// 	if err != nil {
+// 		return nil, errors.Wrapf(err, "rpcclient: RawRequest failed for getmempoolentry (hash: %s)", txHash)
+// 	}
+// 	return &entry, nil
+// }
 
 // BroadcastRawTx sends a raw transaction hex to the Zcash node
 func (c *ZcashClient) BroadcastRawTx(txb []byte) (string, error) {

@@ -19,12 +19,13 @@ import (
 type DualLPActor struct {
 	Actor
 
-	asset       common.Asset
-	account     *Account
-	mayaAddress common.Address
-	l1Address   common.Address
-	runeAmount  cosmos.Uint
-	l1Amount    cosmos.Uint
+	asset          common.Asset
+	account        *Account
+	mayaAddress    common.Address
+	mayaAccAddress cosmos.AccAddress
+	l1Address      common.Address
+	runeAmount     cosmos.Uint
+	l1Amount       cosmos.Uint
 }
 
 func NewDualLPActor(asset common.Asset) *Actor {
@@ -65,7 +66,7 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		}
 
 		// skip users that don't have CACAO balance
-		mayaAddress, err := user.PubKey(common.BASEChain).GetAddress(common.BASEChain)
+		mayaAddress, err := user.GetAddress(common.BASEChain)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get maya address")
 			user.Release()
@@ -99,11 +100,20 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		// TODO: skip users that already have a position in this pool
 
 		// get l1 address to store in state context
-		l1Address, err := user.PubKey(common.BASEChain).GetAddress(a.asset.Chain)
+		l1Address, err := user.GetAddress(a.asset.Chain)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get L1 address")
 			user.Release()
 			continue
+		}
+
+		// get maya account address
+		mayaAccAddress, err := mayaAddress.AccAddress()
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to get maya acc address")
+			return OpResult{
+				Continue: false,
+			}
 		}
 
 		// set acquired account and amounts in state context
@@ -112,6 +122,7 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 			Stringer("l1_address", l1Address).
 			Msg("acquired user")
 		a.mayaAddress = mayaAddress
+		a.mayaAccAddress = mayaAccAddress
 		a.l1Address = l1Address
 		a.runeAmount = mayaBalances.GetCoin(common.BaseAsset()).Amount.QuoUint64(5)
 		a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(5)
@@ -175,17 +186,10 @@ func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
 
 func (a *DualLPActor) depositCacao(config *OpConfig) OpResult {
 	memo := fmt.Sprintf("+:%s:%s", a.asset, a.l1Address)
-	accAddr, err := a.account.PubKey(common.BASEChain).GetThorAddress()
-	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to get maya address")
-		return OpResult{
-			Continue: false,
-		}
-	}
 	deposit := types.NewMsgDeposit(
 		common.NewCoins(common.NewCoin(common.BaseAsset(), a.runeAmount)),
 		memo,
-		accAddr,
+		a.mayaAccAddress,
 	)
 	txid, err := a.account.Mayachain.Broadcast(deposit)
 	if err != nil {
@@ -240,6 +244,8 @@ func (a *DualLPActor) verifyLP(config *OpConfig) OpResult {
 			}
 			if res.Error != nil {
 				a.Log().Error().Err(res.Error).Msg("invalid liquidity provider")
+			} else {
+				a.Log().Info().Str("user", a.account.Name()).Stringer("asset", a.asset).Str("ratio asset:cacao", fmt.Sprintf("%s:%s", a.l1Amount, a.runeAmount)).Msg("LP added")
 			}
 
 			a.account.Release() // release the user on success

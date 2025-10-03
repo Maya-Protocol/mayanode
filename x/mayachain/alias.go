@@ -203,6 +203,7 @@ var (
 	GetRandomETHAddress            = types.GetRandomETHAddress
 	GetRandomDASHAddress           = types.GetRandomDASHAddress
 	GetRandomXRDAddress            = types.GetRandomXRDAddress
+	GetRandomZECAddress            = types.GetRandomZECAddress
 	GetRandomTxHash                = types.GetRandomTxHash
 	GetRandomBech32Addr            = types.GetRandomBech32Addr
 	GetRandomBech32ConsensusPubKey = types.GetRandomBech32ConsensusPubKey

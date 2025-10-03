@@ -148,7 +148,16 @@ test-go:
 .PHONY: test-node
 test-node: node
 	@echo "Running Node.js tests..."
+	cd ts && npm test -- --testPathIgnorePatterns=regtest-e2e
+
+# Full E2E Tests
+.PHONY: test-node-full
+test-node-full: node
+	@echo "Running full Node.js tests with regtest container..."
+	cd ts && docker compose up -d
+	sleep 15
 	cd ts && npm test
+	cd ts && docker compose down
 
 # Development builds (without optimization)
 .PHONY: dev-go

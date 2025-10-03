@@ -83,7 +83,7 @@ func (kg *KeyGen) GenerateNewKey(keygenBlockHeight int64, pKeys common.PubKeys) 
 						continue
 					}
 					var acc cosmos.AccAddress
-					acc, err = pk.GetThorAddress()
+					acc, err = pk.GetMayaAddress()
 					if err != nil {
 						kg.logger.Error().Err(err).Int64("height", keygenBlockHeight).Str("pubkey", pk.String()).Msg("tss keygen results error")
 						continue

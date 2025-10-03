@@ -901,7 +901,7 @@ func (tos *TxOutStorageV113) collectYggdrasilPools(ctx cosmos.Context, tx Observ
 		}
 
 		// if THORNode are already sending assets from this ygg pool, deduct them.
-		addr, err := vault.PubKey.GetThorAddress()
+		addr, err := vault.PubKey.GetMayaAddress()
 		if err != nil {
 			return nil, fmt.Errorf("fail to get thor address from pub key(%s):%w", vault.PubKey, err)
 		}

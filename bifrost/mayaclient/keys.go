@@ -134,6 +134,23 @@ func (k *Keys) GetPrivateKeyEDDSA() (*cryptokeysed25519.PrivKey, error) {
 	return eddsaKey, nil
 }
 
+// GetNamedPrivateKey return the private key for the provided signer name
+func (k *Keys) GetNamedPrivateKey(signerName string) (*cryptokeyssecp256k1.PrivKey, error) {
+	privKeyArmor, err := k.kb.ExportPrivKeyArmor(signerName, k.password)
+	if err != nil {
+		return nil, err
+	}
+	priKey, _, err := crypto.UnarmorDecryptPrivKey(privKeyArmor, k.password)
+	if err != nil {
+		return nil, fmt.Errorf("fail to unarmor private key: %w", err)
+	}
+	secpKey, ok := priKey.(*cryptokeyssecp256k1.PrivKey)
+	if !ok {
+		return nil, fmt.Errorf("fail to cast private key to secp256k1 private key")
+	}
+	return secpKey, nil
+}
+
 // GetKeybase return the keybase
 func (k *Keys) GetKeybase() ckeys.Keyring {
 	return k.kb

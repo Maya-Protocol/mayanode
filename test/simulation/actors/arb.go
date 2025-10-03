@@ -26,8 +26,8 @@ const maxSwapCount = 3
 type ArbActor struct {
 	Actor
 
-	account     *Account
-	mayaAddress cosmos.AccAddress
+	account        *Account
+	mayaAccAddress cosmos.AccAddress
 
 	swapCount int
 }
@@ -82,17 +82,17 @@ func (a *ArbActor) acquireUser(config *OpConfig) OpResult {
 		cl := a.Log().With().Str("user", user.Name()).Logger()
 		a.SetLogger(cl)
 
-		// set acquired account and amounts in state context
-		a.account = user
-
-		// set mayachain address for later use
-		mayaAddress, err := user.PubKey(common.BASEChain).GetThorAddress()
+		// set mayachain acc address for later use
+		mayaAccAddress, err := user.GetMayaAddress()
 		if err != nil {
-			a.Log().Error().Err(err).Msg("failed to get thor address")
+			a.Log().Error().Err(err).Msg("failed to get maya acc address")
 			user.Release()
 			continue
 		}
-		a.mayaAddress = mayaAddress
+
+		// set acquired account and amounts in state context
+		a.account = user
+		a.mayaAccAddress = mayaAccAddress
 
 		break
 	}
@@ -123,7 +123,7 @@ func (a *ArbActor) enableTradeAssets(config *OpConfig) OpResult {
 	// Release all the node users at the end of the function.
 	defer node.Release()
 
-	accAddr, err := node.PubKey(common.BASEChain).GetThorAddress()
+	accAddr, err := node.GetMayaAddress()
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get thor address")
 		return OpResult{
@@ -183,7 +183,7 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 
 		// get deposit parameters for 90% of asset balance
 		client := a.account.ChainClients[asset.Chain]
-		memo := fmt.Sprintf("trade+:%s", a.mayaAddress)
+		memo := fmt.Sprintf("trade+:%s", a.mayaAccAddress)
 		var l1Acct *common.Account
 		l1Acct, err = a.account.ChainClients[asset.Chain].GetAccount(nil)
 		if err != nil {
@@ -244,7 +244,7 @@ func (a *ArbActor) verifyTradeAsset(config *OpConfig) OpResult {
 	}
 
 	// get user trade assets
-	mayaAddress, err := a.account.PubKey(common.BASEChain).GetAddress(common.BASEChain)
+	mayaAddress, err := a.account.GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{
@@ -293,7 +293,7 @@ func (a *ArbActor) arb(config *OpConfig) OpResult {
 	cacaoNativeFee := cosmos.NewUint(2000000000)
 
 	// if user doesn't have enough CACAO to pay tx fee then we are done
-	mayaAddress, err := a.account.PubKey(common.BASEChain).GetAddress(common.BASEChain)
+	mayaAddress, err := a.account.GetAddress(common.BASEChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get maya address")
 		return OpResult{
@@ -421,7 +421,7 @@ func (a *ArbActor) arb(config *OpConfig) OpResult {
 	coin := common.NewCoin(asset, assetAmount)
 
 	// build the swap
-	deposit := types.NewMsgDeposit(common.NewCoins(coin), memo, a.mayaAddress)
+	deposit := types.NewMsgDeposit(common.NewCoins(coin), memo, a.mayaAccAddress)
 	a.Log().Info().Interface("deposit", deposit).Str("send_pool_cacao", send.BalanceCacao).Str("receive_pool_cacao", receive.BalanceCacao).Stringer("cacaoValue", cacaoValue).Msg("sending arb deposit msg")
 
 	// broadcast the swap
@@ -437,6 +437,7 @@ func (a *ArbActor) arb(config *OpConfig) OpResult {
 
 	a.swapCount++
 	if a.swapCount >= maxSwapCount {
+		a.account.Release() // release the user
 		a.Log().Info().Msg("max swap count reached")
 		return OpResult{
 			Finish: true,

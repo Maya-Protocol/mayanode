@@ -39,10 +39,6 @@ const (
 	uncompressedKeyPrefix = 0x04
 )
 
-func IsTransactionShielded(tx *rpc.TxVerbose) bool {
-	return len(tx.VShieldedSpend) > 0 || len(tx.VShieldedOutput) > 0
-}
-
 // ExtractPkScriptAddrs returns addresses from Zcash scriptPubKey (transparent only)
 func ExtractPkScriptAddrs(pkScript []byte, networkParams *zec.NetworkParams) ([]string, error) {
 	switch {

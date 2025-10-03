@@ -11,7 +11,7 @@ import (
 
 func Arbs() *Actor {
 	a := &Actor{
-		Name: "Swaps",
+		Name: "Arbs",
 	}
 
 	// add one arber

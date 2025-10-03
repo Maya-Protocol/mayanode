@@ -84,7 +84,7 @@ func (s *HandlerSetNodeKeysSuite) TestValidate(c *C) {
 
 	consensPubKey := GetRandomBech32ConsensusPubKey()
 	pubKeys := GetRandomPubKeySet()
-	signer, err := pubKeys.Secp256k1.GetThorAddress()
+	signer, err := pubKeys.Secp256k1.GetMayaAddress()
 	c.Assert(err, IsNil)
 	c.Assert(signer.Empty(), Equals, false)
 

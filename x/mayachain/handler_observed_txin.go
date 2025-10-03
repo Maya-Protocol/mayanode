@@ -269,7 +269,7 @@ func (h ObservedTxInHandler) handleV112(ctx cosmos.Context, msg MsgObservedTxIn)
 		if txErr != nil {
 			ctx.Logger().Error("fail to process inbound tx", "error", txErr.Error(), "tx hash", tx.Tx.ID.String())
 			if newErr := refundTx(ctx, tx, h.mgr, CodeInvalidMemo, txErr.Error(), ""); nil != newErr {
-				ctx.Logger().Error("fail to refund", "error", err)
+				ctx.Logger().Error("fail to refund", "error", newErr)
 			}
 			continue
 		}

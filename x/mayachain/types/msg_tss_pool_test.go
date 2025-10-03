@@ -19,7 +19,7 @@ func (s *MsgTssPoolSuite) TestMsgTssPool(c *C) {
 	pks := []string{
 		GetRandomPubKey().String(), GetRandomPubKey().String(), GetRandomPubKey().String(),
 	}
-	addr, err := common.PubKey(pks[0]).GetThorAddress()
+	addr, err := common.PubKey(pks[0]).GetMayaAddress()
 	c.Assert(err, IsNil)
 	keygenTime := int64(1024)
 	msg, err := NewMsgTssPool(pks, pk, []byte{}, KeygenType_AsgardKeygen, 1, Blame{}, []string{common.BaseAsset().Chain.String()}, addr, keygenTime)

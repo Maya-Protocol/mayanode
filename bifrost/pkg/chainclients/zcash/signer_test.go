@@ -522,12 +522,7 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 		c.Assert(err, IsNil)
 		c.Assert(computedTxId, HasLen, 64)
 		var txId string
-		generate := s.zecdSnapshot != "" // set to true if generating payloads for mock server
-		if generate {
-			txId = computedTxId
-		} else {
-			txId, err = s.client.BroadcastTx(txOutItem, payload)
-		}
+		txId, err = s.client.BroadcastTx(txOutItem, payload)
 		if err != nil && (strings.Contains(err.Error(), "txn-mempool-conflict") ||
 			strings.Contains(err.Error(), "txn-already-in-mempool") ||
 			strings.Contains(err.Error(), "txn-already-known")) {
@@ -537,9 +532,7 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 			c.Assert(err, IsNil)
 			c.Assert(txId, HasLen, 64)
 			c.Assert(computedTxId, Equals, txId)
-			if !generate {
-				c.Assert(s.client.client.GenerateBlocks(5), IsNil)
-			}
+			c.Assert(s.client.client.GenerateBlocks(5), IsNil)
 			s.client.logger.Debug().Msgf("tx successfully broadcast %s", txId)
 
 			// remove from signer cache so we can broadcast again

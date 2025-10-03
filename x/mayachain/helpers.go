@@ -40,9 +40,9 @@ var WhitelistedArbsV107 = []string{ // treasury addresses
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return refundTxV124(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
-	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.123.0")):
 		return refundTxV123(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.112.0")):
 		return refundTxV112(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
@@ -89,6 +89,17 @@ func refundTxV124(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 				// default back to the sender address
 				if memo.GetRefundAddress().IsChain(coin.Asset.GetChain(), mgr.GetVersion()) {
 					toAddr = memo.GetRefundAddress()
+				}
+			}
+			if coin.Asset.GetChain().Equals(common.ZECChain) {
+				if toAddr.IsShieldedSourceMarkerAddress() {
+					ctx.Logger().Error("can't refund ZEC from shielded source without a transparent refund address")
+					return errors.New("can't refund ZEC from shielded source without a transparent refund address")
+				}
+				// sanity check - this shouldn't happen
+				if !toAddr.IsTransparentZcashAddress() {
+					ctx.Logger().Error("can't refund ZEC to shielded refund address")
+					return errors.New("can't refund ZEC to shielded refund address")
 				}
 			}
 

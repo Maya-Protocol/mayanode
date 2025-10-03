@@ -3,12 +3,24 @@ package zec_test
 import (
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/btcsuite/btcd/btcec"
+	"github.com/cosmos/cosmos-sdk/crypto/hd"
+
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+)
+
+const (
+	coinTypeMainNet    = 133
+	coinTypeRegtest    = 1
+	purposeShielded    = 32 // ZIP-32
+	purposeTransparent = 44 // BIP44
 )
 
 func Test(t *testing.T) { TestingT(t) }
@@ -109,16 +121,20 @@ func (s ZecSuite) TestValidateAddress(c *C) {
 		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true},
 		{"tmH5S6sCj6rEc1DFCc9jX3zn2VTtwwVE4dS", true},
 		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true},
-		// Unified Address
-		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false}, // unsupported
-		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false}, // unsupported
-		// Sapling Shielded Address
 
-		// Regtest Sapling Address
-		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false}, // unsupported
-		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false}, // unsupported
-		{"zregtestsapling1pd6lvfn68meaxda353na8vq30vsxppps7wgsualz6whwcjptgnt6ljftvp4w3q2rn9a9v6kk6zk", false}, // unsupported
-		{"zregtestsapling1weyf5psjm58zlxugp5gt6gn3c7g20x4h4aqvufcyt50fk3g60wj2w2cx29ukw8mmsf0p7glcpvk", false}, // unsupported
+		// Unified Address - should now be supported if they have transparent components
+		{"uregtest1x5f6a9gfqzfwv9d9eqks96kc3mwr2uddtpqm822hvl2e3t5ry0c0elycc7u4lj3au70d38yc6kd8mp0vmatakuc75ee8jg392u089dlr834a53nuue5668ncmtyn4sjfqqpmx25ves6", true},
+		{"uregtest1a5dwgmvaedw33rn62cq8jn3d0ueen33q0fswtjqxkl06me0km6yjtflt7hwaap45m522tp4zuy2kpamcfy6wcvgs7xef30z2twgy4w3wfxy5e3d4xxseud73mxhn9g0c4kz6gkcmspx", true},
+
+		// Unified Address without transparent - should now be valid for receiving
+		{"uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", true}, // sapling
+		{"uregtest1ghp4jrl7v53pxpcjgd3vqnujsefxcn4j5qh7g2zhws6ml2jd7dav635hn4fzspyg9ndg2tsy2yq033v3xzpz9y6z4pd28gh0qs0xfttt", true}, // orchard
+
+		// Sapling Shielded Address - should now be valid for receiving
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", true},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", true},
+		{"zregtestsapling1pd6lvfn68meaxda353na8vq30vsxppps7wgsualz6whwcjptgnt6ljftvp4w3q2rn9a9v6kk6zk", true},
+		{"zregtestsapling1weyf5psjm58zlxugp5gt6gn3c7g20x4h4aqvufcyt50fk3g60wj2w2cx29ukw8mmsf0p7glcpvk", true},
 
 		// Invalid Addresses:
 		// Transparent Address
@@ -143,5 +159,115 @@ func (s ZecSuite) TestValidateAddress(c *C) {
 		} else {
 			c.Assert(err, NotNil)
 		}
+	}
+}
+
+func (s ZecSuite) TestValidateShieldedSource(c *C) {
+	type addrTest struct {
+		addr    string
+		isValid bool
+	}
+
+	testCases := []addrTest{
+		// Transparent addresses - shouldn't be valid shielded sources
+		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", false},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", false},
+
+		// Sapling addresses - should be valid shielded sources
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", true},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", true},
+
+		// Unified addresses - should be valid if they have sapling or orchard components
+		{"uregtest1x5f6a9gfqzfwv9d9eqks96kc3mwr2uddtpqm822hvl2e3t5ry0c0elycc7u4lj3au70d38yc6kd8mp0vmatakuc75ee8jg392u089dlr834a53nuue5668ncmtyn4sjfqqpmx25ves6", true}, // transparent + sapling
+		{"uregtest1a5dwgmvaedw33rn62cq8jn3d0ueen33q0fswtjqxkl06me0km6yjtflt7hwaap45m522tp4zuy2kpamcfy6wcvgs7xef30z2twgy4w3wfxy5e3d4xxseud73mxhn9g0c4kz6gkcmspx", true}, // transparent + orchard
+
+		// Unified addresses without transparent component
+		{"uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", true}, // sapling
+		{"uregtest1ghp4jrl7v53pxpcjgd3vqnujsefxcn4j5qh7g2zhws6ml2jd7dav635hn4fzspyg9ndg2tsy2yq033v3xzpz9y6z4pd28gh0qs0xfttt", true}, // orchard
+
+		// Invalid addresses
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9123", false},
+	}
+
+	for _, tc := range testCases {
+		valid, err := zec.ValidateShieldedSource(tc.addr, zec.NetworkRegtest)
+		if tc.isValid {
+			c.Assert(err, IsNil, Commentf(tc.addr))
+			c.Assert(valid, Equals, true, Commentf(tc.addr))
+		} else {
+			// Either it returns an error or valid=false
+			if err == nil {
+				c.Assert(valid, Equals, false, Commentf(tc.addr))
+			}
+		}
+	}
+}
+
+func (s ZecSuite) TestIsTransparentAddress(c *C) {
+	type addrTest struct {
+		addr          string
+		isTransparent bool
+	}
+
+	testCases := []addrTest{
+		// Transparent addresses - should be transparent
+		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true},
+
+		// Sapling addresses - should not be transparent
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false},
+
+		// Unified addresses - should only be transparent if they have transparent components
+		{"uregtest1x5f6a9gfqzfwv9d9eqks96kc3mwr2uddtpqm822hvl2e3t5ry0c0elycc7u4lj3au70d38yc6kd8mp0vmatakuc75ee8jg392u089dlr834a53nuue5668ncmtyn4sjfqqpmx25ves6", true}, // transparent + sapling
+		{"uregtest1a5dwgmvaedw33rn62cq8jn3d0ueen33q0fswtjqxkl06me0km6yjtflt7hwaap45m522tp4zuy2kpamcfy6wcvgs7xef30z2twgy4w3wfxy5e3d4xxseud73mxhn9g0c4kz6gkcmspx", true}, // transparent + orchard
+
+		// Unified addresses without transparent component
+		{"uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", false}, // sapling
+		{"uregtest1ghp4jrl7v53pxpcjgd3vqnujsefxcn4j5qh7g2zhws6ml2jd7dav635hn4fzspyg9ndg2tsy2yq033v3xzpz9y6z4pd28gh0qs0xfttt", false}, // orchard
+
+		// Invalid addresses
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false},
+		{"invalid-address", false},
+	}
+
+	for _, tc := range testCases {
+		result := zec.IsTransparentAddress(tc.addr, zec.NetworkRegtest)
+		c.Assert(result, Equals, tc.isTransparent, Commentf("Address %s, expected %v, got %v", tc.addr, tc.isTransparent, result))
+	}
+}
+
+func (s ZecSuite) TestDeriveKeysAndAddress(c *C) {
+	mnemonic := strings.Repeat("master ", 23) + "notice"
+	zAcc, err := zec.DeriveAccountFromMnemonic(mnemonic, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+	zPrivKey := hex.EncodeToString(zAcc.PrivateKey)
+	zPubKey := hex.EncodeToString(zAcc.PublicKey)
+
+	expKeys := getExpectedKeys(mnemonic, zAcc.Index, c)
+	expPrivKey := hex.EncodeToString(expKeys.PrivateKey)
+	expPubKey := hex.EncodeToString(expKeys.PublicKey)
+
+	c.Assert(zPrivKey, Equals, expPrivKey)
+	c.Assert(zPubKey, Equals, expPubKey)
+	c.Assert(zAcc.Transparent, Equals, expKeys.Transparent)
+}
+
+func getExpectedKeys(mnemonic string, index uint32, c *C) zec.ZecAccount {
+	zecHDPath := fmt.Sprintf("m/%d'/%d'/0'/0/%d", purposeTransparent, coinTypeRegtest, index)
+	derivedPriv, err := hd.Secp256k1.Derive()(mnemonic, "", zecHDPath)
+	c.Assert(err, IsNil)
+	privKey := hd.Secp256k1.Generate()(derivedPriv)
+	pk := privKey.PubKey()
+	s, err := cosmos.Bech32ifyPubKey(cosmos.Bech32PubKeyTypeAccPub, pk)
+	c.Assert(err, IsNil)
+	pubKey := common.PubKey(s)
+	address, err := pubKey.GetAddress(common.ZECChain)
+	return zec.ZecAccount{
+		PrivateKey:  privKey.Bytes(),
+		PublicKey:   privKey.PubKey().Bytes(),
+		Transparent: address.String(),
+		Index:       index,
 	}
 }

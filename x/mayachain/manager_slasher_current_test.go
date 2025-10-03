@@ -974,9 +974,9 @@ func (s *SlashingVCURSuite) TestNeedsNewVault(c *C) {
 	pk1 := GetRandomPubKey()
 	pk2 := GetRandomPubKey()
 	pk3 := GetRandomPubKey()
-	sig1, _ := pk1.GetThorAddress()
-	sig2, _ := pk2.GetThorAddress()
-	sig3, _ := pk3.GetThorAddress()
+	sig1, _ := pk1.GetMayaAddress()
+	sig2, _ := pk2.GetMayaAddress()
+	sig3, _ := pk3.GetMayaAddress()
 	pk := GetRandomPubKey()
 	tx := GetRandomTx()
 	tx.ID = outhash

@@ -112,3 +112,58 @@ func (s *ActorSuite) TestWalkBreadthFirst(c *C) {
 	expected := []string{"root", "child1", "child2", "grandchild1", "grandchild2"}
 	c.Assert(visited, DeepEquals, expected)
 }
+
+func (s *ActorSuite) TestAppendAndWalkDeduplicateSharedLeaves(c *C) {
+	// Build a DAG where two parents share the same leaf.
+	leaf := &Actor{Name: "leaf"}
+	parent1 := &Actor{Name: "parent1", Children: []*Actor{leaf}}
+	parent2 := &Actor{Name: "parent2", Children: []*Actor{leaf}}
+	root := &Actor{Name: "root", Children: []*Actor{parent1, parent2}}
+
+	// Append a child to the root. This should append to the unique leaf exactly once.
+	child := &Actor{Name: "child"}
+	root.Append(child)
+
+	// The shared leaf should have exactly one child edge to 'child'.
+	c.Assert(len(leaf.Children), Equals, 1)
+	c.Assert(leaf.Children[0], Equals, child)
+
+	// The child's parents should include the leaf exactly once.
+	c.Assert(len(child.Parents()), Equals, 1)
+	c.Assert(child.Parents()[0], Equals, leaf)
+
+	// Walkers should visit each actor exactly once even with shared nodes.
+	visitedDF := map[*Actor]int{}
+	root.WalkDepthFirst(func(a *Actor) bool {
+		visitedDF[a]++
+		return true
+	})
+	for actor, n := range visitedDF {
+		c.Assert(n, Equals, 1, Commentf("depth-first visited %s %d times", actor.Name, n))
+	}
+
+	visitedBF := map[*Actor]int{}
+	root.WalkBreadthFirst(func(a *Actor) bool {
+		visitedBF[a]++
+		return true
+	})
+	for actor, n := range visitedBF {
+		c.Assert(n, Equals, 1, Commentf("breadth-first visited %s %d times", actor.Name, n))
+	}
+
+	// Appending the same child again should not duplicate edges.
+	root.Append(child)
+	c.Assert(len(leaf.Children), Equals, 1)
+	c.Assert(len(child.Parents()), Equals, 1)
+
+	// Appending a different child should attach to the new leaves (now 'child'),
+	// not to 'leaf' which is no longer a leaf after the first append.
+	child2 := &Actor{Name: "child2"}
+	root.Append(child2)
+	c.Assert(len(leaf.Children), Equals, 1)
+	c.Assert(leaf.Children[0], Equals, child)
+	c.Assert(len(child.Children), Equals, 1)
+	c.Assert(child.Children[0], Equals, child2)
+	c.Assert(len(child2.Parents()), Equals, 1)
+	c.Assert(child2.Parents()[0], Equals, child)
+}

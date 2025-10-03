@@ -6,7 +6,11 @@ ENV GOBIN=/go/bin
 ENV GOPATH=/go
 # Enable CGO and specify the Radix library path
 ENV CGO_ENABLED=1
-ENV CGO_LDFLAGS="-L/usr/lib -lradix_engine_toolkit_uniffi -lzec"
+# Force the linker and runtime loader to prefer the libs we copy in
+ENV CGO_LDFLAGS="-L/usr/lib -Wl,-rpath,/usr/lib -lradix_engine_toolkit_uniffi -lzec"
+ENV LD_LIBRARY_PATH="/usr/lib:${LD_LIBRARY_PATH}"
+ENV ZEC_DIR=/usr/lib
+ENV LIB_DIR=/usr/lib
 ENV GOOS=linux
 
 RUN mkdir /simtest
@@ -15,7 +19,8 @@ WORKDIR /app
 # Copy Radix Engine Toolkit (RET) native lib
 COPY ./lib/libradix_engine_toolkit_uniffi.so /usr/lib
 # Copy zec lib
-COPY ./lib/libzec.so /usr/lib
+# Copy simulation ZEC lib (Linux .so)
+COPY ./lib/sim/libzec.so /usr/lib
 # Note the use of musl-gcc here. See the comments above.
 COPY go.mod go.sum ./
 RUN go mod download

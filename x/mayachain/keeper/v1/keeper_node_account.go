@@ -205,7 +205,7 @@ func (k KVStore) GetNodeAccount(ctx cosmos.Context, addr cosmos.AccAddress) (Nod
 
 // GetNodeAccountByPubKey try to get node account with the given pubkey from db
 func (k KVStore) GetNodeAccountByPubKey(ctx cosmos.Context, pk common.PubKey) (NodeAccount, error) {
-	addr, err := pk.GetThorAddress()
+	addr, err := pk.GetMayaAddress()
 	if err != nil {
 		return NodeAccount{}, err
 	}

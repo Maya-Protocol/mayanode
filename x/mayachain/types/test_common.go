@@ -35,7 +35,7 @@ func GetRandomValidatorNode(status NodeStatus) NodeAccount {
 		Secp256k1: GetRandomPubKey(),
 		Ed25519:   GetRandomPubKey(),
 	}
-	addr, _ := pubKeys.Secp256k1.GetThorAddress()
+	addr, _ := pubKeys.Secp256k1.GetMayaAddress()
 	bondAddr := common.Address(addr.String())
 	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()
@@ -60,7 +60,7 @@ func GetRandomVaultNode(status NodeStatus) NodeAccount {
 		Secp256k1: GetRandomPubKey(),
 		Ed25519:   GetRandomPubKey(),
 	}
-	addr, _ := pubKeys.Secp256k1.GetThorAddress()
+	addr, _ := pubKeys.Secp256k1.GetMayaAddress()
 	bondAddr := common.Address(addr.String())
 	na := NewNodeAccount(addr, status, pubKeys, k, "", cosmos.NewUint(100*common.One), bondAddr, 1)
 	na.Version = constants.SWVersion.String()

@@ -2,7 +2,9 @@ package zcash
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -157,6 +159,11 @@ func NewClient(
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
+	}
+
+	err = zec.InitZec()
+	if err != nil {
+		return nil, fmt.Errorf("fail to initialize zec library: %w", err)
 	}
 
 	var path string // if not set later, will in memory storage
@@ -721,6 +728,9 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if err != nil {
 		return nil, fmt.Errorf("fail to get sender from tx '%s': %w", tx.Txid, err)
 	}
+	if sender == "" {
+		sender = c.getChainCfg().ShieldedSourceMarkerAddress
+	}
 	memo, err := c.getMemo(tx)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
@@ -819,9 +829,11 @@ func (c *Client) extractTxs(txBlock *rpc.BlockWithTx) (types.TxIn, error) {
 
 // ignoreTx checks if we should ignore a Zcash transaction
 func (zc *Client) ignoreTx(tx *rpc.TxVerbose, height int64) (bool, string) {
-	if txscript.IsTransactionShielded(tx) {
-		return false, "transaction contains shielded outputs"
+	if tx.IsShielded() {
+		return zc.ignoreShieldedTx(tx, height)
 	}
+
+	// Transparent-only checks
 	// Basic validation
 	if len(tx.Vin) == 0 {
 		return true, "0 vins"
@@ -871,6 +883,38 @@ func (zc *Client) ignoreTx(tx *rpc.TxVerbose, height int64) (bool, string) {
 	return false, ""
 }
 
+// ignoreTx checks if we should ignore a Zcash transaction
+func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, string) {
+	if tx.HasSprout() {
+		return true, "ignore sprout tx"
+	}
+	// Allow shielded transactions when they match the "shielded -> transparent inbound" pattern
+	hasInbound := false
+	for _, vout := range tx.Vout {
+		if vout.Value <= 0 {
+			continue
+		}
+		addrs := zc.getAddressesFromScriptPubKey(vout.ScriptPubKey)
+		if len(addrs) == 1 && zc.isAsgardAddress(addrs[0]) {
+			hasInbound = true
+		}
+	}
+	if hasInbound {
+		zc.logger.Debug().Msgf(
+			"shielded tx accepted as inbound, memo: %s",
+			func() string {
+				memo, err := zc.getMemo(tx)
+				if err != nil {
+					return fmt.Sprintf("memo error: %s", err.Error())
+				}
+				return memo
+			}(),
+		)
+		return false, ""
+	}
+	return true, "shielded tx without asgard vout"
+}
+
 func (c *Client) getAddressesFromScriptPubKey(scriptPubKey rpc.ScriptPubKey) []string {
 	addresses := scriptPubKey.Addresses
 	if len(addresses) > 0 {
@@ -899,11 +943,8 @@ func (c *Client) getAddressesFromScriptPubKey(scriptPubKey rpc.ScriptPubKey) []s
 // logic is if sender is a vault then prefer the first Vout with value,
 // else prefer the first Vout with value that's to a vault
 func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (rpc.Vout, error) {
-	if txscript.IsTransactionShielded(tx) {
-		return rpc.Vout{}, ErrTxHassShieldedOuts
-	}
-
-	isSenderAsgard := c.isAsgardAddress(sender)
+	// for Shielded spends sender is empty / unknown
+	isSenderAsgard := len(sender) > 0 && c.isAsgardAddress(sender)
 	for _, vout := range tx.Vout {
 		if strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
 			continue
@@ -938,8 +979,9 @@ func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (
 
 // getSender returns sender address for a tx, using vin:0
 func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
-	if txscript.IsTransactionShielded(tx) {
-		return "", ErrTxHassShieldedOuts
+	if tx.IsShielded() {
+		// Shielded spends have no transparent vin we can trace; leave sender unknown
+		return "", nil
 	}
 	if len(tx.Vin) == 0 {
 		return "", fmt.Errorf("no vin available in tx")
@@ -988,10 +1030,28 @@ func (c *Client) getMemo(tx *rpc.TxVerbose) (string, error) {
 	return string(decoded), nil
 }
 
-// getGas calculates the transaction fee for a Zcash transaction based on the number of inputs, outputs, and memo size.
+// getGas calculates the transaction fee for a Zcash transaction.
+//
+// Transparent-only:
+//
+//	fee = sum(transparent_inputs) - sum(transparent_outputs)
+//
+// Shielded components present (Sapling/Orchard):
+//
+//	fee = sum(transparent_inputs)
+//	      - sum(transparent_outputs)
+//	      - valueBalanceSaplingZat
+//	      - valueBalanceOrchardZat
+//
+// where positive valueBalance means value moved to shielded, negative means moved to transparent.
 func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
+	// Sum transparent inputs by looking up referenced prevouts
 	sumVin := cosmos.ZeroUint()
 	for _, vin := range tx.Vin {
+		// skip coinbase vins or malformed entries
+		if vin.IsCoinBase() || len(strings.TrimSpace(vin.Txid)) == 0 {
+			continue
+		}
 		txHash, err := chainhash.NewHashFromStr(vin.Txid)
 		if err != nil {
 			return common.Gas{}, fmt.Errorf("fail to get tx hash from tx id string")
@@ -1000,13 +1060,14 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		if err != nil {
 			return common.Gas{}, fmt.Errorf("fail to query raw tx from zcash node")
 		}
-
 		amount, err := zec.ZecToUint(vinTx.Vout[vin.Vout].Value)
 		if err != nil {
 			return nil, err
 		}
 		sumVin = sumVin.Add(amount)
 	}
+
+	// Sum transparent outputs
 	sumVout := cosmos.ZeroUint()
 	for _, vout := range tx.Vout {
 		amount, err := zec.ZecToUint(vout.Value)
@@ -1015,10 +1076,42 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		}
 		sumVout = sumVout.Add(amount)
 	}
-	totalGas := common.SafeSub(sumVin, sumVout)
-	return common.Gas{
-		common.NewCoin(common.ZECAsset, totalGas),
-	}, nil
+
+	// Combine Sapling and Orchard value balances (signed)
+	shieldedDelta := int64(0)
+	// Sapling balance
+	shieldedDelta += tx.ValueBalanceZat
+	// Orchard balance
+	if len(tx.Orchard) > 0 && string(tx.Orchard) != "null" {
+		var orchard struct {
+			ValueBalanceZat int64 `json:"valueBalanceZat"`
+		}
+		_ = json.Unmarshal(tx.Orchard, &orchard) // ignore error -> zero balance
+		shieldedDelta += orchard.ValueBalanceZat
+	}
+
+	// Compute fee
+	// feeZat = T_in - T_out - (Sap + Orchard)
+	vinU := sumVin.Uint64()
+	voutU := sumVout.Uint64()
+	// sanity checks - gas should never exceed MaxInt64
+	if vinU > uint64(math.MaxInt64) {
+		vinU = uint64(math.MaxInt64)
+	}
+	if voutU > uint64(math.MaxInt64) {
+		voutU = uint64(math.MaxInt64)
+	}
+	feeZat := int64(vinU) - int64(voutU) - shieldedDelta
+	if feeZat < 0 {
+		feeZat = 0
+	}
+
+	// If shielded and computed fee is zero, fall back to ZIP-317 usual gas
+	if feeZat == 0 && tx.IsShielded() {
+		return common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(getUsualGas()))}, nil
+	}
+
+	return common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(uint64(feeZat)))}, nil
 }
 
 // registerAddressInWalletAsWatch make a RPC call to import the address relevant to the given pubkey

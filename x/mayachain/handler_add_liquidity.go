@@ -53,6 +53,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return h.validateV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -70,7 +72,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV123(ctx cosmos.Context, msg MsgAddLiquidity) error {
+func (h AddLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	// check if it is an addition to Savers & if saver deposits are enabled
 	saverDepositDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverDepositDisabled.String())
 	if saverDepositDisabled < 0 || err != nil {
@@ -85,6 +87,13 @@ func (h AddLiquidityHandler) validateV123(ctx cosmos.Context, msg MsgAddLiquidit
 		if err = msg.ValidateBasicV112(); err != nil {
 			ctx.Logger().Error(err.Error())
 			return errAddLiquidityFailValidation
+		}
+	}
+
+	// Validate ZEC addresses - liquidity provision must use transparent addresses only
+	if msg.Tx.Chain.Equals(common.ZECChain) && !msg.Tx.FromAddress.IsEmpty() {
+		if msg.Tx.FromAddress.IsShieldedSourceMarkerAddress() || !msg.Tx.FromAddress.IsTransparentZcashAddress() {
+			return fmt.Errorf("liquidity provision from shielded ZEC addresses is not supported")
 		}
 	}
 

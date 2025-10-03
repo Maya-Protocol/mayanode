@@ -67,28 +67,48 @@ func (a *Actor) Parents() []*Actor {
 // WalkDepthFirst will walk the actor tree depth first and execute the provided function
 // on each actor. If the function returns false, the walk will stop.
 func (a *Actor) WalkDepthFirst(f func(*Actor) bool) (cont bool) {
-	if !f(a) {
-		return false
-	}
-	for _, child := range a.Children {
-		if !child.WalkDepthFirst(f) {
+	// Use a visited set so DAG nodes shared by multiple parents
+	// are only visited once, avoiding exponential blow-up.
+	visited := map[*Actor]bool{}
+	var walk func(*Actor) bool
+	walk = func(n *Actor) bool {
+		if visited[n] {
+			return true
+		}
+		visited[n] = true
+		if !f(n) {
 			return false
 		}
+		for _, child := range n.Children {
+			if !walk(child) {
+				return false
+			}
+		}
+		return true
 	}
-	return true
+	return walk(a)
 }
 
 // WalkBreadthFirst will walk the actor tree breadth first and execute the provided
 // function on each actor. If the function returns false, the walk will stop.
 func (a *Actor) WalkBreadthFirst(f func(*Actor) bool) (cont bool) {
+	visited := map[*Actor]bool{}
 	queue := []*Actor{a}
 	for len(queue) > 0 {
-		a := queue[0]
+		n := queue[0]
 		queue = queue[1:]
-		if !f(a) {
+		if visited[n] {
+			continue
+		}
+		visited[n] = true
+		if !f(n) {
 			return false
 		}
-		queue = append(queue, a.Children...)
+		for _, child := range n.Children {
+			if !visited[child] {
+				queue = append(queue, child)
+			}
+		}
 	}
 	return true
 }
@@ -120,22 +140,61 @@ func (a *Actor) InitRoot() {
 // of the provided actor (the provided actor and descendants will not be executed until
 // all parents have completed).
 func (a *Actor) Append(b *Actor) {
-	// gather all final descendants of a
-	var descendants []*Actor
+	// If b is already reachable from a, avoid re-appending to prevent
+	// duplicate edges or self-cycles when called repeatedly.
+	already := false
+	a.WalkDepthFirst(func(n *Actor) bool {
+		if n == b {
+			already = true
+			return false
+		}
+		return true
+	})
+	if already {
+		return
+	}
+
+	// Gather all unique final descendants (leaves) of a.
+	leavesSet := map[*Actor]bool{}
 	a.WalkDepthFirst(func(actor *Actor) bool {
 		if len(actor.Children) == 0 {
-			descendants = append(descendants, actor)
+			leavesSet[actor] = true
 		}
 		return true
 	})
 
-	// set b as a child of all descendants
-	for _, descendant := range descendants {
-		descendant.Children = append(descendant.Children, b)
+	// Convert set to slice
+	var leaves []*Actor
+	for leaf := range leavesSet {
+		leaves = append(leaves, leaf)
 	}
 
-	// set all descendants as parents of b
-	b.parents = descendants
+	// Append b as a child to each unique leaf, avoiding duplicate edges.
+	for _, leaf := range leaves {
+		exists := false
+		for _, child := range leaf.Children {
+			if child == b {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			leaf.Children = append(leaf.Children, b)
+		}
+	}
+
+	// Update b.parents to the union of existing parents and new leaves.
+	parentSet := map[*Actor]bool{}
+	for _, p := range b.parents {
+		parentSet[p] = true
+	}
+	for _, leaf := range leaves {
+		parentSet[leaf] = true
+	}
+	b.parents = b.parents[:0]
+	for p := range parentSet {
+		b.parents = append(b.parents, p)
+	}
 }
 
 // SetLogger will set the logger for the actor.

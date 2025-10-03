@@ -181,7 +181,8 @@ services:
       - "../scripts:/docker/scripts"
       - bifrost:/var/data/bifrost
       - mayanode:/root/.mayanode
-    command: ["bifrost", "-p", "--log-level=info"]
+    # command: ["bifrost", "-p", "--log-level=info"]
+    command: ["bifrost", "-p", "--log-level=debug"]
 
   # ------------------------------ midgard ------------------------------
 

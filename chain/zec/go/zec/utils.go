@@ -16,20 +16,46 @@ import (
 	"golang.org/x/crypto/ripemd160"
 )
 
+// Markers for txs that have shielded source:
+const (
+	shieldedSourceMarkerAddressMainnet = "t1RDCnMNpvVMfngtFkEYq38LxD9c7cQHGch"
+	// const shieldedSourceMarkerAddressMainnet = "t3JxPhx1vV634vCnfMyaS3SvhCtRn7wjADS" // unspendable alternative
+	shieldedSourceMarkerAddressTestnet = "tmF1xjfhsSzhy55dmhorzTnKjtHhZmPKzts" // abandon
+	// ShieldedSourceMarkerAddress: "t26wakd84MYeSTuNQHiaUb57LKNewwg1Rxw" // unspendable alternative
+)
+
 // --- Basic Zcash Address Types ---
 
 const ZatoshisPerZEC int64 = 100000000
 
-type addressKind int
+type AddressKind int
+
+func (ak AddressKind) String() string {
+	switch ak {
+	case Transparent:
+		return "Transparent"
+	case Unified:
+		return "Unified"
+	case Sapling:
+		return "Sapling"
+	case Orchard:
+		return "Orchard"
+	case Sprout:
+		return "Sprout"
+	default:
+		return "Unknown"
+	}
+}
 
 const (
-	UnknownAddress addressKind = iota
-	// Sprout           // Typically Base58Check zc/zt - often unsupported now
-	Sapling // Bech32m zs/ztestsapling
-	Unified // Bech32m u/utest
-	P2PKH   // Base58Check t1/tm
-	P2SH    // Base58Check t3/tn
-	Tex     // Base58Check tx/? - Explicitly disallowed by requirement
+	Transparent AddressKind = iota
+	Unified
+	Sapling
+	Orchard
+	Sprout
+	// P2PKH   // Base58Check t1/tm - Fully supported
+	// P2SH    // Base58Check t3/tn - Fully supported
+	// 	Tex // Base58Check tx/? - Explicitly disallowed by requirement
 
 	PkhOutputSize  = 34    // Size of a PKH output
 	BaseRelayFee   = 10000 // Minimum relay fee (10k zsats)
@@ -39,55 +65,62 @@ const (
 // --- Network Parameters ---
 
 type NetworkParams struct {
-	Name           string  // human-readable identifier for the network
-	Net            Network // value used to identify the network
-	Bech32mHRPs    map[string]addressKind
-	Base58Prefixes map[string]addressKind
-	P2PKHPrefix    []byte // prefixes for P2PKH transparent addresses ([2]byte)
-	P2SHPrefix     []byte // prefixes for P2SH transparent addresses ([2]byte)
+	Name string  // human-readable identifier for the network
+	Net  Network // value used to identify the network
+	// Bech32mHRPs                 map[string]addressKind
+	// Base58Prefixes              map[string]addressKind
+	P2PKHPrefix                 []byte // prefixes for P2PKH transparent addresses ([2]byte)
+	P2SHPrefix                  []byte // prefixes for P2SH transparent addresses ([2]byte)
+	ShieldedSourceMarkerAddress string // used as a marker for txs that have shielded source
 }
 
 var MainNetParams = NetworkParams{
 	Name: "MainNet",
 	Net:  NetworkMain,
 	// Bech32m HRP -> Kind Lookup
-	Bech32mHRPs: map[string]addressKind{
-		"zs": Sapling,
-		"u":  Unified,
-	},
-	// Base58 Hex Prefix -> Kind Lookup
-	Base58Prefixes: map[string]addressKind{
-		"1cb8": P2PKH, // Mainnet t1
-		"1cbd": P2SH,  // Mainnet t3
-		"1c9a": Tex,   // Mainnet TEX
-	},
+	// Bech32mHRPs: map[string]addressKind{
+	// 	"zs": Sapling,
+	// 	"u":  Unified,
+	// },
+	// // Base58 Hex Prefix -> Kind Lookup
+	// Base58Prefixes: map[string]addressKind{
+	// 	"1cb8": P2PKH, // Mainnet t1
+	// 	"1cbd": P2SH,  // Mainnet t3
+	// 	"1c9a": Tex,   // Mainnet TEX
+	// },
 	// "t1" - 0x1C, 0xB8 for Mainnet P2PKH prefix
 	P2PKHPrefix: []byte{0x1C, 0xB8},
 	P2SHPrefix:  []byte{0x1C, 0xBD},
+
+	// used as a marker for txs that have shielded source
+	ShieldedSourceMarkerAddress: shieldedSourceMarkerAddressMainnet,
 }
 
 var RegtestNetParams = NetworkParams{
 	Name: "RegtestNet",
 	Net:  NetworkRegtest,
 	// Bech32m HRP -> Kind Lookup (Include Regtest HRPs here)
-	Bech32mHRPs: map[string]addressKind{
-		"ztestsapling":    Sapling, // Testnet Sapling
-		"zregtestsapling": Sapling, // Regtest Sapling
-		"utest":           Unified, // Testnet Unified
-		"uregtest":        Unified, // Regtest Unified
-		// Regtest HRPs
-		"regtestu": Unified,
-		"regtesto": Unified, // Orchard HRP for UAs often mapped to Unified kind
-	},
-	// Base58 Hex Prefix -> Kind Lookup
-	Base58Prefixes: map[string]addressKind{
-		"1d25": P2PKH, // Testnet tm
-		"1cba": P2SH,  // Testnet tn
-		"1dac": Tex,   // Testnet TEX
-	},
+	// Bech32mHRPs: map[string]addressKind{
+	// 	"ztestsapling":    Sapling, // Testnet Sapling
+	// 	"zregtestsapling": Sapling, // Regtest Sapling
+	// 	"utest":           Unified, // Testnet Unified
+	// 	"uregtest":        Unified, // Regtest Unified
+	// 	// Regtest HRPs
+	// 	"regtestu": Unified,
+	// 	"regtesto": Unified, // Orchard HRP for UAs often mapped to Unified kind
+	// },
+	// // Base58 Hex Prefix -> Kind Lookup
+	// Base58Prefixes: map[string]addressKind{
+	// 	"1d25": P2PKH, // Testnet tm
+	// 	"1cba": P2SH,  // Testnet tn
+	// 	"1dac": Tex,   // Testnet TEX
+	// },
 	// "tm" - 0x1D, 0x25 for Testnet/Regtest P2PKH prefix
 	P2PKHPrefix: []byte{0x1D, 0x25},
 	P2SHPrefix:  []byte{0x1C, 0xBA},
+
+	// used as a marker for txs that have shielded source
+	ShieldedSourceMarkerAddress: shieldedSourceMarkerAddressTestnet,
 }
 
 // Generate Zcash transparent address from Cosmos Bech32 secp256k1 public key
@@ -223,4 +256,8 @@ func CalculateFeeWithMemo(inCount, outCount uint64, memo string) uint64 {
 	fee = max(fee, BaseRelayFee)
 
 	return fee
+}
+
+func ValidateAddress(address string, network Network) error {
+	return ValidateAddressV124(address, network)
 }

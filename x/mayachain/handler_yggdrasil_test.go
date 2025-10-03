@@ -42,7 +42,7 @@ func (k yggdrasilTestKeeper) GetTxOut(ctx cosmos.Context, height int64) (*TxOut,
 }
 
 func (k yggdrasilTestKeeper) GetNodeAccountByPubKey(ctx cosmos.Context, pk common.PubKey) (NodeAccount, error) {
-	addr, _ := pk.GetThorAddress()
+	addr, _ := pk.GetMayaAddress()
 	if k.errGetNodeAccount.Equals(addr) {
 		return NodeAccount{}, errKaboom
 	}
@@ -285,7 +285,7 @@ func (s *HandlerYggdrasilSuite) TestYggdrasilHandler(c *C) {
 			runner: func(handler YggdrasilHandler, msg cosmos.Msg, helper yggdrasilHandlerTestHelper) (*cosmos.Result, error) {
 				ygg, ok := msg.(*MsgYggdrasil)
 				c.Assert(ok, Equals, true)
-				addr, _ := ygg.PubKey.GetThorAddress()
+				addr, _ := ygg.PubKey.GetMayaAddress()
 				helper.keeper.errGetNodeAccount = addr
 				return handler.Run(helper.ctx, msg)
 			},

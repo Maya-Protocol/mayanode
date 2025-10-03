@@ -176,7 +176,7 @@ func (m Vault) GetCoin(asset common.Asset) common.Coin {
 func (m Vault) GetMembers(activeObservers []cosmos.AccAddress) (common.PubKeys, error) {
 	signers := common.PubKeys{}
 	for _, k := range m.GetMembership() {
-		addr, err := k.GetThorAddress()
+		addr, err := k.GetMayaAddress()
 		if err != nil {
 			return common.PubKeys{}, fmt.Errorf("fail to get thor address: %w", err)
 		}

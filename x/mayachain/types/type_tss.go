@@ -69,7 +69,7 @@ func (m *TssVoter) Sign(signer cosmos.AccAddress, chains []string) bool {
 		return false
 	}
 	for _, pk := range m.GetPubKeys() {
-		addr, err := pk.GetThorAddress()
+		addr, err := pk.GetMayaAddress()
 		if addr.Equals(signer) && err == nil {
 			m.Signers = append(m.Signers, signer.String())
 			m.Chains = append(m.Chains, chains...)

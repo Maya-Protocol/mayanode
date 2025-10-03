@@ -278,6 +278,46 @@ func (p *parser) getUintArrayBySeparatorV121(idx int, required bool, separator s
 }
 
 func (p *parser) getAddressAndRefundAddressWithKeeper(idx int, required bool, def common.Address, chain common.Chain) (common.Address, common.Address) {
+	switch {
+	case p.version.GTE(semver.MustParse("1.124.0")): // zec-shielded
+		return p.getAddressAndRefundAddressWithKeeperV124(idx, required, def, chain)
+	default:
+		return p.getAddressAndRefundAddressWithKeeperV1(idx, required, def, chain)
+	}
+}
+
+func (p *parser) getAddressAndRefundAddressWithKeeperV124(idx int, required bool, def common.Address, chain common.Chain) (common.Address, common.Address) {
+	p.incRequired(required)
+
+	//nolint:ineffassign
+	destination := common.NoAddress
+	refundAddress := common.NoAddress
+	addresses := p.get(idx)
+
+	if strings.Contains(addresses, "/") {
+		parts := strings.SplitN(addresses, "/", 2)
+		if p.keeper == nil {
+			dest, err := common.NewAddress(parts[0], p.version)
+			if err != nil {
+				if required || parts[0] != "" {
+					p.addErr(fmt.Errorf("cannot parse '%s' as an Address: %w", parts[0], err))
+				}
+			}
+			destination = dest
+		} else {
+			destination = p.getAddressFromString(parts[0], chain, required)
+		}
+		if len(parts) > 1 {
+			refundAddress, _ = common.NewAddress(parts[1], p.version) // process the swap even if refund is invalid
+		}
+	} else {
+		destination = p.getAddressWithKeeper(idx, false, common.NoAddress, chain, p.version)
+	}
+
+	return destination, refundAddress
+}
+
+func (p *parser) getAddressAndRefundAddressWithKeeperV1(idx int, required bool, def common.Address, chain common.Chain) (common.Address, common.Address) {
 	p.incRequired(required)
 
 	//nolint:ineffassign

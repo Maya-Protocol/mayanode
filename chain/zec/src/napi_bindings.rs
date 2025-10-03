@@ -4,7 +4,7 @@ use napi_derive::napi;
 use crate::error::ZecError;
 use crate::network::Network;
 use crate::tx::{UTXO, Output, PartialTx, Sighashes};
-use crate::{init_zec, build_ptx, apply_signatures, compute_txid, get_ovk, validate_address};
+use crate::{init_zec, build_ptx, apply_signatures, compute_txid, get_ovk, validate_address_v1};
 
 // Convert internal types to NAPI-compatible types
 
@@ -209,6 +209,6 @@ pub fn compute_transaction_id(
 pub fn validate_zec_address(address: String, network: NapiNetwork) -> napi::Result<()> {
     let internal_network: Network = network.into();
     
-    validate_address(address, internal_network)
+    validate_address_v1(address, internal_network)
         .map_err(zec_error_to_napi)
 }

@@ -2,8 +2,8 @@ package types
 
 import (
 	"github.com/ethereum/go-ethereum/accounts/abi"
+	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"
 )
 
@@ -38,4 +38,11 @@ type LiteChainClient interface {
 }
 
 // LiteChainClientConstructor is a function that creates a new LiteChainClient.
-type LiteChainClientConstructor func(_ common.Chain, _ *mayaclient.Keys) (LiteChainClient, error)
+type LiteChainClientConstructor func(_ common.Chain, _ *ExKeys) (LiteChainClient, error)
+
+// ZEC specific client interface
+type ZECClient interface {
+	GetZECClient() *zecrpc.ZcashClient
+	GetZECFinalSaplingRootAtHeight(height uint32) ([]byte, error)
+	GetZECFinalOrchardRootAtHeight(height uint32) ([]byte, error)
+}

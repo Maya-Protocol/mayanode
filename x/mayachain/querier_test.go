@@ -1337,3 +1337,82 @@ func (s *QuerierSuite) TestQueryNodesShowsRequestedToLeave(c *C) {
 	}
 	c.Assert(foundNoBond, Equals, false, Commentf("Node that requested to leave with little bond should not be in results"))
 }
+
+// type: check
+// endpoint: http://localhost:1317/mayachain/quote/swap
+// params:
+//   from_asset: MAYA.CACAO
+//   to_asset: ZEC.ZEC
+//   amount: 10000000000
+//   destination: "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04"
+// asserts:
+//   - .error | contains("bad destination address")
+//   - .error | contains("unable to parse address")
+
+func (s *MultipleAffiliatesSuite) TestQueryQuoteZECSwapToUA(c *C) {
+	kb := ckeys.NewInMemory()
+	username := "mayachain"
+	password := "password"
+
+	_, _, err := kb.NewMnemonic(username, ckeys.English, cmd.BASEChainHDPath, password, hd.Secp256k1)
+	c.Assert(err, IsNil)
+	kbs := cosmos.KeybaseStore{
+		SignerName:   username,
+		SignerPasswd: password,
+		Keybase:      kb,
+	}
+	querier := NewQuerier(s.mgr, kbs)
+
+	pool := NewPool()
+	pool.Asset = common.ZECAsset
+	pool.BalanceCacao = cosmos.NewUint(10000000000 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(10000000 * common.One)
+	pool.LPUnits = cosmos.NewUint(10000000000 * common.One)
+	pool.Status = PoolAvailable
+	c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
+
+	networkFee := NewNetworkFee(common.ZECChain, 1, 85000)
+	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ZECChain, networkFee), IsNil)
+
+	c.Assert(err, IsNil)
+	nodeAccount := GetRandomValidatorNode(NodeActive)
+	c.Assert(s.mgr.Keeper().SetNodeAccount(s.ctx, nodeAccount), IsNil)
+
+	q := url.Values{}
+	q.Add(fromAssetParam, "MAYA.CACAO")
+	q.Add(toAssetParam, "ZEC.ZEC")
+	q.Add(amountParam, "100000000000")
+	q.Add(destinationParam, "uregtest177xxxng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	c.Assert(err, IsNil)
+
+	// try unmarshal error first
+	errorResp := struct {
+		Error string `json:"error"`
+	}{}
+	err = json.Unmarshal(res, &errorResp)
+	c.Assert(err, IsNil)
+	c.Assert(strings.Contains(errorResp.Error, "ZecError: GenericError: something went wrong: Invalid address format or checksum for Regtest"), Equals, true)
+
+	q = url.Values{}
+	q.Add(fromAssetParam, "MAYA.CACAO")
+	q.Add(toAssetParam, "ZEC.ZEC")
+	q.Add(amountParam, "100000000000")
+	q.Add(destinationParam, "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+
+	swapReq = abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err = querier(s.ctx, []string{query.QueryQuoteSwap.Key}, swapReq)
+	c.Assert(err, IsNil)
+
+	// try unmarshal error first
+	errorResp.Error = ""
+	err = json.Unmarshal(res, &errorResp)
+	c.Assert(err, IsNil)
+	c.Assert(errorResp.Error, Equals, "")
+
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	c.Assert(*qsr.Memo, Equals, "=:ZEC.ZEC:uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+}

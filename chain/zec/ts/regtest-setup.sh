@@ -1,11 +1,11 @@
 #!/bin/sh
-set -x
+set -eu
 
 zcashd \
   -regtest=1 \
   -txindex \
   -nuparams=c8e71055:1 \
-  -minetolocalwallet=0 \
+  -minetolocalwallet=1 \
   -experimentalfeatures=1 \
   -lightwalletd=1 \
   -rpcallowip=0.0.0.0/0 \
@@ -20,45 +20,22 @@ while true; do
   sleep 5
 done
 
-# Create a new account
-echo "Creating new Zcash account..."
-zcash-cli -regtest -rpcport=18232 z_getnewaccount
+# With -minetolocalwallet=1, the initial generated blocks credit the local wallet.
+# No need for getnewaddress/generatetoaddress; proceed to send funds from the wallet.
 
-# Get a unified address
-echo "Getting unified address..."
-UA=$(zcash-cli -regtest -rpcport=18232 listaddresses | jq -r '.[0].unified[0].addresses[0].address')
-echo "Unified Address: $UA"
-
-# Shield coinbase to unified address
-echo "Shielding coinbase to unified address..."
-zcash-cli -regtest -rpcport=18232 z_shieldcoinbase '*' "$UA"
-sleep 5
-
-# Check operation result
-zcash-cli -regtest -rpcport=18232 z_getoperationresult
-
-# Generate more blocks
-zcash-cli -regtest -rpcport=18232 generate 10
-sleep 1
-
-# Send funds to test addresses
+# Send funds directly from the mining address to test addresses
 echo "Sending funds to test addresses..."
 
 # Send to first test address (tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6)
-zcash-cli -regtest -rpcport=18232 z_sendmany "$UA" '[{"address": "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6", "amount": 5.40}]' 1 null 'AllowRevealedRecipients'
-sleep 5
-zcash-cli -regtest -rpcport=18232 z_getoperationresult
-
-# Generate blocks to confirm
-zcash-cli -regtest -rpcport=18232 generate 10
-sleep 1
+echo "Sending 5.40 ZEC to tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6..."
+zcash-cli -regtest -rpcport=18232 sendtoaddress "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6" 5.40
 
 # Send to second test address (tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU)
-zcash-cli -regtest -rpcport=18232 z_sendmany "$UA" '[{"address": "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU", "amount": 1.20}]' 1 null 'AllowRevealedRecipients'
-sleep 5
-zcash-cli -regtest -rpcport=18232 z_getoperationresult
+echo "Sending 1.20 ZEC to tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU..."
+zcash-cli -regtest -rpcport=18232 sendtoaddress "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU" 1.20
 
-# Generate final blocks
+# Generate final blocks to confirm transactions
+echo "Generating blocks to confirm transactions..."
 zcash-cli -regtest -rpcport=18232 generate 10
 
 echo "Regtest setup complete!"

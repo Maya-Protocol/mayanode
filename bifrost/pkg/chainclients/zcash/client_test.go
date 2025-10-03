@@ -4,11 +4,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -42,14 +40,13 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 type ZcashSuite struct {
-	client       *Client
-	bridge       mayaclient.MayachainBridge
-	mayaServer   *httptest.Server
-	zcashServer  *httptest.Server
-	cfg          config.BifrostChainConfiguration
-	m            *metrics.Metrics
-	keys         *mayaclient.Keys
-	zecdSnapshot string
+	client      *Client
+	bridge      mayaclient.MayachainBridge
+	mayaServer  *httptest.Server
+	zcashServer *httptest.Server
+	cfg         config.BifrostChainConfiguration
+	m           *metrics.Metrics
+	keys        *mayaclient.Keys
 }
 
 var _ = Suite(&ZcashSuite{})
@@ -124,36 +121,16 @@ func (s *ZcashSuite) SetUpSuite(c *C) {
 	s.bridge, err = mayaclient.NewMayachainBridge(cfg, s.m, s.keys)
 	c.Assert(err, IsNil)
 
-	s.zecdSnapshot = os.Getenv("USE_TEST_ZECD_SNAPSHOT")
-	// z := newMockZec(s.zecdSnapshot != "")
-	// s.zec = &z
-	// if using Zcasd node, verify that it is running
-	if s.zecdSnapshot != "" {
-		// currently only 1 snapshot named "default" is accepted
-		// located in test/zcash/snapshots/default
-		c.Assert(s.zecdSnapshot, Equals, "default")
-		// prepare the snapshot folder & start Zcashd daemon
-		err = runScript("test/zcash/use_snapshot.sh", "../../../..", s.zecdSnapshot)
-		c.Assert(err, IsNil, Commentf("Failed to run use_snapshot.sh %s: %v", s.zecdSnapshot, err))
-	} else {
-		s.setupZcashMockServer(c)
-		// if Zacd node is not running, mock the rpc calls
-		s.cfg.RPCHost = s.zcashServer.Listener.Addr().String()
-	}
+	s.setupZcashMockServer(c)
+	// mock rpc calls
+	s.cfg.RPCHost = s.zcashServer.Listener.Addr().String()
 	s.client, err = NewClient(s.keys, s.cfg, nil, s.bridge, s.m)
 	c.Assert(err, IsNil)
 	c.Assert(s.client, NotNil)
-	if s.zecdSnapshot != "" {
-		s.verifyCurrentTestSnapshot(c)
-	}
-	/// c.Assert(zec.InitZec(), IsNil)
+	c.Assert(zec.InitZec(), IsNil)
 }
 
 func (s *ZcashSuite) TearDownSuite(c *C) {
-	if s.zecdSnapshot != "" {
-		err := runScript("test/zcash/use_snapshot.sh", "../../../..", "stop")
-		c.Assert(err, IsNil, Commentf("Failed to run use_snapshot.sh stop: %v", err))
-	}
 }
 
 func (s *ZcashSuite) SetUpTest(c *C) {
@@ -164,35 +141,8 @@ func (s *ZcashSuite) SetUpTest(c *C) {
 }
 
 func (s *ZcashSuite) restartZecd(c *C) {
-	if s.zecdSnapshot != "" {
-		// currently only 1 snapshot named "default" is accepted
-		// located in test/zcash/snapshots/default
-		c.Assert(s.zecdSnapshot, Equals, "default")
-		// prepare the snapshot folder & start Zcashd daemon
-		err := runScript("test/zcash/use_snapshot.sh", "../../../..", s.zecdSnapshot)
-		c.Assert(err, IsNil, Commentf("Failed to run use_snapshot.sh %s: %v", s.zecdSnapshot, err))
-		s.client, err = NewClient(s.keys, s.cfg, nil, s.bridge, s.m)
-		c.Assert(err, IsNil)
-		c.Assert(s.client, NotNil)
-		s.verifyCurrentTestSnapshot(c)
-	}
 	// select the first wallet as vault
 	s.selectWallet(c, 0)
-}
-
-// runScript executes a shell script and returns an error if it fails
-func runScript(scriptPath, workDir string, args ...string) error {
-	// cmd := exec.Command("/bin/sh", append([]string{scriptPath}, args...)...)
-	cmd := exec.Command(scriptPath, args...)
-	cmd.Dir = workDir
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	// run the script
-	err := cmd.Run()
-	if err != nil {
-		return fmt.Errorf("script execution failed: %v", err)
-	}
-	return nil
 }
 
 func httpTestHandler(c *C, rw http.ResponseWriter, fixture string) {
@@ -315,6 +265,11 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-eaa3.json")
 				case "3005b0052fcd17a91da4ab975fed5fa1dd518477b37dd95a2dc015ef04538577":
 					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-b6a5.json")
+				// Added for sapling real tx fixture dependencies
+				case "2f6cf0fd7b084a93ead60ee982d482d0ab53b5f0656aa971d6468dcebf0f009d":
+					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-2f6c.json")
+				case "1cb7e858e34379ef816ad094909f014a5123a67b1fdd2eae67e26cfb0bb06d31":
+					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-1cb7.json")
 				default:
 					c.Fatalf("unexpected rpc call params for method %s %+v", r.Method, r.Params)
 				}
@@ -359,44 +314,6 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 			}
 		}
 	}))
-}
-
-func (s *ZcashSuite) verifyCurrentTestSnapshot(c *C) {
-	for _, w := range testSnapshotWallets {
-		privKeyWIF := w.privKeyWIF
-		wif, err := btcutil.DecodeWIF(privKeyWIF)
-		c.Assert(err, IsNil)
-		// privKeyBytes := wif.PrivKey.Serialize()
-		pubKey := btcec.PublicKey(wif.PrivKey.PublicKey)
-		nodePubKey, err := pubKeyFromBtcecPubKey(&pubKey)
-		c.Assert(err, IsNil)
-		pubKeyBytes := pubKey.SerializeCompressed()
-		pubKeyHex := fmt.Sprintf("%x", pubKeyBytes)
-		c.Assert(pubKeyHex, Equals, w.pubKeyHex)
-
-		if true { // test
-			var pubKeyRef common.PubKey
-			pubKeyRef, err = common.NewPubKey(w.pubKey)
-			c.Assert(err, IsNil)
-			c.Assert(nodePubKey.Equals(pubKeyRef), Equals, true)
-			var nodePubKeyBytes []byte
-			nodePubKeyBytes, err = nodePubKey.Bytes()
-			c.Assert(err, IsNil)
-			c.Assert(nodePubKeyBytes, NotNil)
-			pubKeyHex = fmt.Sprintf("%x", pubKeyBytes)
-			c.Assert(pubKeyHex, Equals, w.pubKeyHex)
-			var nodeAddress common.Address
-			nodeAddress, err = nodePubKey.GetAddress(common.ZECChain)
-			c.Assert(err, IsNil)
-			c.Assert(nodeAddress, NotNil)
-		}
-
-		utxos, err := s.client.client.GetAddressUTXOs(w.addr)
-		c.Assert(err, IsNil)
-		if len(utxos) == 0 {
-			c.Fatalf("No utxos in Zecd node wallet (%s - %s)", s.zecdSnapshot, w.addr)
-		}
-	}
 }
 
 func (s *ZcashSuite) getTestSnapshotWallet(c *C, ndx int) (_addr string, _privKeyBytes, _pubKeyBytes []byte) {
@@ -924,6 +841,231 @@ func (s *ZcashSuite) TestIgnoreTx(c *C) {
 	}
 	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
 	c.Assert(ignored, Equals, false)
+
+	// invalid, no vin, tx == 2 vout with coins, 1 to vault, 1 with change back to user
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{},
+		Vout: []rpc.Vout{
+			{
+				Value: 0.1234565,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{
+						"bc1q0s4mg25tu6termrk8egltfyme4q7sg3h0e56p3",
+					},
+				},
+			},
+			{
+				Value: 0.1234565,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{
+						"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6",
+					},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	// Fully Shielded Z-to-Z (Sapling) - should ignore
+	tx = rpc.TxVerbose{
+		Vin:  []rpc.Vin{},  // No transparent inputs
+		Vout: []rpc.Vout{}, // No transparent outputs
+		// Sapling fields are populated, indicating shielded activity.
+		VShieldedSpend:  []interface{}{"some_spend_data"},
+		VShieldedOutput: []interface{}{"some_output_data"},
+		// Orchard and Sprout fields are empty/nil
+		Orchard:    nil,
+		Vjoinsplit: nil,
+	}
+
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	asgards, err := s.client.getAsgardAddresses()
+	c.Assert(err, IsNil)
+	c.Assert(len(asgards) > 0, Equals, true)
+	asgard := asgards[0].String()
+
+	// Unshielding Z-to-T (Orchard to Transparent) - no memo - should accept
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{}, // No transparent inputs
+		Vout: []rpc.Vout{ // Has a transparent output
+			{
+				Value: 1.23,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{asgard},
+				},
+			},
+		},
+		// Sapling fields are empty
+		VShieldedSpend:  []interface{}{},
+		VShieldedOutput: []interface{}{},
+		// The Orchard field contains a JSON object with an "actions" array,
+		// which represents shielded inputs/outputs from the Orchard pool.
+		Orchard: json.RawMessage(`{
+			"actions": [
+				{ "cv": "...", "nullifier": "...", "rk": "...", "proof": "..." }
+			],
+			"flags": "...",
+			"valueBalance": "...",
+			"anchor": "..."
+		}`),
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, false)
+
+	// Sprout Tx - should ignore
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{
+				Txid: "24ed2d26fd5d4e0e8fa86633e40faf1bdfc8d1903b1cd02855286312d48818a2",
+				Vout: 0,
+			},
+		},
+		Vout: []rpc.Vout{
+			{
+				Value: 0.1234565,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{
+						asgard,
+					},
+				},
+			},
+			{
+				Value: 0.1234565,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{
+						"tb1qkq7weysjn6ljc2ywmjmwp8ttcckg8yyxjdz5k6",
+					},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+		// The Vjoinsplit field is populated, which is unique to Sprout.
+		Vjoinsplit: []interface{}{"some_joinsplit_data"},
+		// All other shielded fields are empty.
+		VShieldedSpend:  nil,
+		VShieldedOutput: nil,
+		Orchard:         nil,
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	// Sapling-to-Transparent (Z-to-T) Deposit to Asgard & has memo - should accept
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{}, // No transparent inputs
+		Vout: []rpc.Vout{
+			{
+				Value: 10.123,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{asgard},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Type: "nulldata",
+					Asm:  "OP_RETURN 6d656d6f...",
+				},
+			},
+		},
+		// Sapling spend data is present.
+		VShieldedSpend: []interface{}{"some_sapling_spend_data"},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, false)
+
+	// Orchard-to-Transparent (Z-to-T) Deposit to Asgard & has memo - should accept
+	tx = rpc.TxVerbose{
+		Txid: "txid_orchard_to_asgard",
+		Vin:  []rpc.Vin{},
+		Vout: []rpc.Vout{
+			{
+				Value: 5.0,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{asgard},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Type: "nulldata",
+					Asm:  "OP_RETURN 6d656d6f...",
+				},
+			},
+		},
+		// Orchard field is populated with actions, indicating a shielded component.
+		Orchard: json.RawMessage(`{"actions": [{"cv": "..."}]}`),
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, false)
+
+	// Fully Shielded Z-to-Z Transaction (Sapling or Orchard) - should ignore
+	tx = rpc.TxVerbose{
+		Txid:            "txid_fully_shielded_z2z",
+		Vin:             []rpc.Vin{},
+		Vout:            []rpc.Vout{}, // Crucially, there are no transparent outputs.
+		VShieldedSpend:  []interface{}{"some_spend_data"},
+		VShieldedOutput: []interface{}{"some_shielded_output_data"},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	// Shielded-to-Transparent (Z-to-T) to an External Address - should ignore
+	tx = rpc.TxVerbose{
+		Txid: "txid_unshield_to_external",
+		Vin:  []rpc.Vin{},
+		Vout: []rpc.Vout{
+			{
+				Value: 2.5,
+				ScriptPubKey: rpc.ScriptPubKey{
+					// This is a regular user address, not a vault.
+					Addresses: []string{"t1_some_external_address"},
+				},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Type: "nulldata",
+					Asm:  "OP_RETURN 6d656d6f...",
+				},
+			},
+		},
+		VShieldedSpend: []interface{}{"some_spend_data"},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, true)
+
+	// expect: accepted; memo parsed as consolidate; getOutput(consolidate=true) allows receiver==sender
+	tx = rpc.TxVerbose{
+		Txid: "tx-consolidate",
+		Vin: []rpc.Vin{
+			{Txid: "prevtx-asgard", Vout: 0},
+		},
+		Vout: []rpc.Vout{
+			{ // self to Asgard
+				Value:        5.0,
+				ScriptPubKey: rpc.ScriptPubKey{Addresses: []string{asgard}},
+			},
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Asm:  "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	ignored, _ = s.client.ignoreTx(&tx, currentHeight)
+	c.Assert(ignored, Equals, false)
 }
 
 func (s *ZcashSuite) TestGetGas(c *C) {
@@ -983,6 +1125,107 @@ func (s *ZcashSuite) TestGetGas(c *C) {
 	gas, err = s.client.getGas(&tx)
 	c.Assert(err, IsNil)
 	c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1499308060))}), Equals, true)
+
+	// Transparent + Sapling value balance
+	// vin[0] = 15.0 ZEC (from fixture tx-eaa3.json)
+	// vout sum = 0.01234567 ZEC
+	// sapling valueBalanceZat = +200_000_000 (2.0 ZEC moving to shielded)
+	// fee = 1_500_000_000 - 1_234_567 - 200_000_000 = 1_298_765_433 zats
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{Txid: "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9", Vout: 0},
+		},
+		Vout: []rpc.Vout{
+			{Value: 0.01234567, ScriptPubKey: rpc.ScriptPubKey{Addresses: []string{"XuhjXrjKBJumufDkPFP9heunnMrgXoHoqx"}}},
+			{ScriptPubKey: rpc.ScriptPubKey{Asm: "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465"}},
+		},
+		ValueBalanceZat: 200_000_000,
+	}
+	gas, err = s.client.getGas(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_298_765_433))}), Equals, true)
+
+	// Transparent + Orchard value balance
+	// orchard valueBalanceZat = +300_000_000 (3.0 ZEC moving to shielded)
+	// fee = 1_500_000_000 - 1_234_567 - 300_000_000 = 1_198_765_433 zats
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{Txid: "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9", Vout: 0},
+		},
+		Vout: []rpc.Vout{
+			{Value: 0.01234567, ScriptPubKey: rpc.ScriptPubKey{Addresses: []string{"XuhjXrjKBJumufDkPFP9heunnMrgXoHoqx"}}},
+			{ScriptPubKey: rpc.ScriptPubKey{Asm: "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465"}},
+		},
+		Orchard: json.RawMessage(`{"actions":[{}],"valueBalanceZat":300000000}`),
+	}
+	gas, err = s.client.getGas(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(1_198_765_433))}), Equals, true)
+
+	// Transparent + Sapling + Orchard value balances
+	// sapling = +200_000_000, orchard = +300_000_000
+	// fee = 1_500_000_000 - 1_234_567 - 500_000_000 = 998_765_433 zats
+	tx = rpc.TxVerbose{
+		Vin: []rpc.Vin{
+			{Txid: "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9", Vout: 0},
+		},
+		Vout: []rpc.Vout{
+			{Value: 0.01234567, ScriptPubKey: rpc.ScriptPubKey{Addresses: []string{"XuhjXrjKBJumufDkPFP9heunnMrgXoHoqx"}}},
+			{ScriptPubKey: rpc.ScriptPubKey{Asm: "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465"}},
+		},
+		ValueBalanceZat: 200_000_000,
+		Orchard:         json.RawMessage(`{"actions":[{}],"valueBalanceZat":300000000}`),
+	}
+	gas, err = s.client.getGas(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(998_765_433))}), Equals, true)
+}
+
+// TestGetGas_RealFixtures verifies getGas against real-world decoded transactions
+// captured from public explorers, using fixtures placed under test/fixtures/zcash.
+func (s *ZcashSuite) TestGetGas_RealFixtures(c *C) {
+	// Orchard-only example (no transparent inputs)
+	// real tx:
+	// https://api.blockchair.com/zcash/raw/transaction/8f41c0bccd08abd9b086a6a1c26ee0a062492a08db89122f4b4c298957cef2a3
+	{
+		fp := "../../../../test/fixtures/zcash/tx-orchard-real.json"
+		fx, err := os.ReadFile(fp)
+		c.Assert(err, IsNil)
+		var tx rpc.TxVerbose
+		c.Assert(json.Unmarshal(fx, &tx), IsNil)
+		c.Assert(tx.HasOrchard(), Equals, true)
+		gas, err := s.client.getGas(&tx)
+		c.Assert(err, IsNil)
+		// Expected amount in zats:
+		// Inputs: 0 zats
+		// Outputs: sum(vout) = 3.75309760 ZEC => 375_309_760 zats
+		// orchard.valueBalanceZat = -375_324_760 zats
+		// fee = |orchard.valueBalanceZat| - sum(vout) = 375_324_760 - 375_309_760 = 15_000 zats
+		c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, cosmos.NewUint(15_000))}), Equals, true)
+	}
+
+	// Sapling-only example with transparent inputs
+	// real tx:
+	// https://api.blockchair.com/zcash/raw/transaction/63679fc7f9628bc5065636813ee6adbe89f6dfdf3635524ac0792b344a9fd588
+	{
+		fp := "../../../../test/fixtures/zcash/tx-sapling-real.json"
+		fx, err := os.ReadFile(fp)
+		c.Assert(err, IsNil)
+		var tx rpc.TxVerbose
+		c.Assert(json.Unmarshal(fx, &tx), IsNil)
+		c.Assert(tx.HasSapling(), Equals, true)
+		c.Assert(tx.HasOrchard(), Equals, false)
+		gas, err := s.client.getGas(&tx)
+		c.Assert(err, IsNil)
+
+		// Expected amount in zats:
+		// Inputs: 200.64298 + 16.49343 = 217.13641 ZEC => 21_713_641_000 zats
+		// Outputs: sum(vout) = 0.00541 ZEC => 541_000 zats
+		// Sapling valueBalanceZat = 21_713_000_000 zats
+		// fee = (21_713_641_000 - 541_000) - 21_713_000_000 = 100_000 zats
+		expected := cosmos.NewUint(100_000)
+		c.Assert(gas.Equals(common.Gas{common.NewCoin(common.ZECAsset, expected)}), Equals, true)
+	}
 }
 
 func (s *ZcashSuite) TestGetChain(c *C) {

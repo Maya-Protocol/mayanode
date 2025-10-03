@@ -1,6 +1,7 @@
 package types
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -8,6 +9,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -31,6 +33,7 @@ type Account struct {
 	pubkey      common.PubKey
 	eddsaPubkey common.PubKey
 	mnemonic    string
+	keys        *ExKeys
 }
 
 // NewAccount returns a new client using the private key from the given mnemonic.
@@ -59,10 +62,12 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	}
 	edPubkey := common.PubKey(edS)
 
-	// add key to keyring
+	// Get keyring
 	kr := keyring.NewInMemory(func(options *keyring.Options) {
 		options.SupportedAlgos = keyring.SigningAlgoList{hd.Secp256k1, ed25519.Ed25519}
 	})
+
+	// Add Maya key to keyring
 	name := strings.Split(mnemonic, " ")[0]
 	_, err = kr.NewAccount(name, mnemonic, "", cmd.BASEChainHDPath, hd.Secp256k1)
 	if err != nil {
@@ -76,7 +81,17 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	}
 
 	// create mayaclient.Keys for chain client construction
-	keys := mayaclient.NewKeysWithKeybase(kr, name, "")
+	// keys := mayaclient.NewKeysWithKeybase(kr, name, "")
+	mayaKeys := mayaclient.NewKeysWithKeybase(kr, name, "")
+	keys := NewExKeys(mayaKeys)
+	// for master use the old (maya HDPath) keys / address for ZEC
+	if name != "master" {
+		// Set ZEC account keys
+		err = keys.DeriveZecAccountFromMnemonic(mnemonic)
+		if err != nil {
+			log.Fatal().Err(err).Msg("failed to derive zec account from mnemonic")
+		}
+	}
 
 	// bifrost config for chain client construction
 	cfg := config.GetBifrost()
@@ -94,7 +109,7 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	// create mayachain bridge
 	mayachainCfg := cfg.MayaChain
 	mayachainCfg.SignerName = name
-	mayachain, err := mayaclient.NewMayachainBridge(mayachainCfg, nil, keys)
+	mayachain, err := mayaclient.NewMayachainBridge(mayachainCfg, nil, keys.Keys)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to create mayachain client")
 	}
@@ -106,6 +121,7 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 		pubkey:       pubkey,
 		eddsaPubkey:  edPubkey,
 		mnemonic:     mnemonic,
+		keys:         keys,
 	}
 }
 
@@ -130,26 +146,44 @@ func (a *Account) Release() {
 	<-a.lock
 }
 
-// PubKey returns the public key of the client.
-func (a *Account) PubKey(chain common.Chain) common.PubKey {
+// Address returns the address of the client for the given chain.
+func (a *Account) GetAddress(chain common.Chain) (common.Address, error) {
 	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
-		return a.eddsaPubkey
+		return a.eddsaPubkey.GetAddress(chain)
+	} else if chain.Equals(common.ZECChain) && a.keys.ZecAccount != nil {
+		return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
+	} else {
+		return a.pubkey.GetAddress(chain)
 	}
-	return a.pubkey
 }
 
-// Address returns the address of the client for the given chain.
-func (a *Account) Address(chain common.Chain) common.Address {
-	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
-		address, err := a.eddsaPubkey.GetAddress(chain)
-		if err != nil {
-			log.Fatal().Err(err).Stringer("chain", chain).Msg("failed to get address")
-		}
-		return address
-	}
-	address, err := a.pubkey.GetAddress(chain)
+func (a *Account) GetMayaAddress() (cosmos.AccAddress, error) {
+	addr, err := a.GetAddress(common.BASEChain)
 	if err != nil {
-		log.Fatal().Err(err).Stringer("chain", chain).Msg("failed to get address")
+		return nil, err
 	}
-	return address
+	return addr.AccAddress()
+}
+
+func (a *Account) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address, error) {
+	if a.keys.ZecAccount == nil {
+		return common.NoAddress, errors.New("ZEC account not initialized")
+	} else {
+		switch zecAddressKind {
+		case zec.Transparent:
+			return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
+		case zec.Unified:
+			return common.Address(a.keys.ZecAccount.Unified), nil // forced cast as common.Address.NewAddres() supports only transparent addresses
+		case zec.Sapling:
+			return common.Address(a.keys.ZecAccount.Sapling), nil
+		case zec.Orchard:
+			return common.Address(a.keys.ZecAccount.Orchard), nil
+		}
+	}
+	return common.NoAddress, errors.New("invalid ZEC address type")
+}
+
+// Name returns the name of the account.
+func (a *Account) GetZECMnemonic() string {
+	return a.mnemonic
 }

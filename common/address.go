@@ -1,6 +1,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -31,6 +32,8 @@ var addressRegexV111 = regexp.MustCompile("^[:_A-Za-z0-9]*$")
 
 func NewAddress(address string, version semver.Version) (Address, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
+		return NewAddressV124(address)
 	case version.GTE(semver.MustParse("1.120.0")): // zcash
 		return NewAddressV120(address)
 	case version.GTE(semver.MustParse("1.111.0")):
@@ -41,7 +44,7 @@ func NewAddress(address string, version semver.Version) (Address, error) {
 }
 
 // NewAddress create a new Address. Supports Binance, Bitcoin, and Ethereum
-func NewAddressV120(address string) (Address, error) {
+func NewAddressV124(address string) (Address, error) {
 	if len(address) == 0 {
 		return NoAddress, nil
 	}
@@ -99,12 +102,15 @@ func NewAddressV120(address string) (Address, error) {
 	}
 
 	err = zec.ValidateAddress(address, zec.MainNetParams.Net)
-	if err == nil {
+	if err == nil && zec.IsTransparentAddress(address, zec.MainNetParams.Net) {
 		return Address(address), nil
 	}
 	err = zec.ValidateAddress(address, zec.RegtestNetParams.Net)
-	if err == nil {
+	if err == nil && zec.IsTransparentAddress(address, zec.RegtestNetParams.Net) {
 		return Address(address), nil
+	}
+	if err == nil {
+		err = errors.New("only ZEC addresses with transparent component are supported")
 	}
 	return NoAddress, fmt.Errorf("address format not supported: %s, err: %w", address, err)
 }
@@ -131,6 +137,8 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
+		return addr.IsChainV124(chain)
 	case version.GTE(semver.MustParse("1.120.0")): // zcash
 		return addr.IsChainV120(chain)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -144,7 +152,7 @@ func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	}
 }
 
-func (addr Address) IsChainV120(chain Chain) bool {
+func (addr Address) IsChainV124(chain Chain) bool {
 	if addr.String() == "" {
 		return false
 	}
@@ -875,4 +883,41 @@ func (addr Address) AbbreviatedString(version semver.Version) string {
 	}
 
 	return addr.String()
+}
+
+// IsTransparentZcashAddress checks if the Zcash address has transparent component
+func (addr Address) IsTransparentZcashAddress() bool {
+	// Check mainnet
+	if zec.IsTransparentAddress(addr.String(), zec.NetworkMain) {
+		return true
+	}
+	// Check regtest
+	if zec.IsTransparentAddress(addr.String(), zec.NetworkRegtest) {
+		return true
+	}
+	return false
+}
+
+// IsShieldedZcashAddress checks if the address is a shielded Zcash address (Sapling or Orchard)
+func (addr Address) IsShieldedZcashAddress() bool {
+	// Check mainnet
+	if valid, err := zec.ValidateShieldedSource(addr.String(), zec.NetworkMain); err == nil && valid {
+		return true
+	}
+	// Check regtest
+	if valid, err := zec.ValidateShieldedSource(addr.String(), zec.NetworkRegtest); err == nil && valid {
+		return true
+	}
+	return false
+}
+
+func (addr Address) IsShieldedSourceMarkerAddress() bool {
+	var shieldedSourceMarkerAddress string
+	switch CurrentChainNetwork {
+	case MockNet, TestNet:
+		shieldedSourceMarkerAddress = zec.RegtestNetParams.ShieldedSourceMarkerAddress
+	default: // common.MainNet, common.StageNet
+		shieldedSourceMarkerAddress = zec.MainNetParams.ShieldedSourceMarkerAddress
+	}
+	return addr.String() == shieldedSourceMarkerAddress
 }

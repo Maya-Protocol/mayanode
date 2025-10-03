@@ -12,16 +12,15 @@ This is a hybrid Rust/Go implementation:
 
 ## Features
 
-- Support for transparent Zcash addresses
-- Transaction building and signing with proper Zcash consensus rules
+- Transparent and shielded (Sapling/Orchard) support via Rust core
+- Transaction building and signing with Zcash consensus rules
 - ZIP-317 fee calculation
-- Output Viewing Key (OVK) generation for transaction verification
+- Output Viewing Key (OVK) generation for verification/auditing
 - Compatible with Maya Protocol's Threshold Signature Scheme (TSS)
 
-## Current Limitations
+Notes
 
-- Only transparent Zcash addresses are currently supported
-- Shielded transactions (Sapling/Orchard) are not yet supported, though some code infrastructure exists
+- Shielded flows (send/decrypt/witness) are compiled when the `shielded` feature is enabled (default via the helper script). End-to-end tests require Docker.
 
 ## Requirements
 
@@ -87,6 +86,29 @@ make help
 
 # Build all and delete target directory
 ./build.sh --target all --delete-target
+```
+
+Build features
+
+- The helper honors `ZEC_FEATURES` to select Cargo features (default: `"uniffi shielded e2e"`).
+- Accepted tokens: `uniffi`, `shielded`, `e2e`.
+  - `e2e` implies `shielded` and enables integration test helpers; it also runs Docker-based E2E where applicable.
+  - `regtest` is not accepted as a build feature.
+
+Examples
+
+```bash
+# Go, shielded enabled (no E2E)
+ZEC_FEATURES="uniffi shielded" ./build.sh -t go
+
+# Go, run E2E (Docker required)
+ZEC_FEATURES="e2e" ./build.sh -t go
+
+# Node.js bindings (unit tests only)
+ZEC_FEATURES="uniffi shielded" ./build.sh -t node
+
+# Node.js with E2E (Docker required)
+ZEC_FEATURES="e2e" ./build.sh -t node
 ```
 
 Both methods will:

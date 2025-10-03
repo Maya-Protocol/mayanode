@@ -87,15 +87,15 @@ func quoteParseAddress(ctx cosmos.Context, mgr *Mgrs, addrString string, chain c
 	}
 
 	// attempt to parse a raw address
-	addr, err := common.NewAddress(addrString, mgr.GetVersion())
-	if err == nil {
+	addr, err1 := common.NewAddress(addrString, mgr.GetVersion())
+	if err1 == nil {
 		return addr, nil
 	}
 
 	// attempt to lookup a mayaname address
 	name, err := mgr.Keeper().GetMAYAName(ctx, addrString)
 	if err != nil {
-		return common.NoAddress, fmt.Errorf("unable to parse address: %w", err)
+		return common.NoAddress, fmt.Errorf("unable to parse address: %s / %s", err.Error(), err1.Error())
 	}
 
 	// find the address for the correct chain
@@ -743,7 +743,7 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	// if from asset is a trade asset, create fake balance
 	if fromAsset.IsTradeAsset() {
 		var mayaAddr cosmos.AccAddress
-		mayaAddr, err = fromPubkey.GetThorAddress()
+		mayaAddr, err = fromPubkey.GetMayaAddress()
 		if err != nil {
 			return quoteErrorResponse(fmt.Errorf("failed to get maya address: %w", err))
 		}

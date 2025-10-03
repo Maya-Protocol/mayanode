@@ -168,14 +168,23 @@ func (c *Client) GetRawMempool() ([]string, error) {
 // GetRawTransactionVerbose returns a raw transaction for the transaction id.
 func (c *Client) GetRawTransactionVerbose(txid string) (*btcjson.TxRawResult, error) {
 	var tx btcjson.TxRawResult
-	err := c.Call(&tx, "getrawtransaction", txid, true)
+	err := c.Call(&tx, "getrawtransaction", txid, 1)
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "bool") {
+		// Old API (verbose bool)
+		err = c.Call(&tx, "getrawtransaction", txid, true)
+	}
 	return &tx, extractBTCError(err)
 }
 
 // GetRawTransaction returns a raw transaction string for the transaction id.
 func (c *Client) GetRawTransaction(txid string) (string, error) {
 	var tx string
-	err := c.Call(&tx, "getrawtransaction", txid, false)
+	// New API (verbosity int)
+	err := c.Call(&tx, "getrawtransaction", txid, 0)
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "bool") {
+		// Old API (verbose bool)
+		err = c.Call(&tx, "getrawtransaction", txid, false)
+	}
 	return tx, extractBTCError(err)
 }
 

@@ -163,7 +163,7 @@ func newRefundTxHandlerTestHelper(c *C) refundTxHandlerTestHelper {
 	c.Assert(keeperTestHelper.SetPool(ctx, pool), IsNil)
 
 	nodeAccount := GetRandomValidatorNode(NodeActive)
-	nodeAccount.NodeAddress, err = yggVault.PubKey.GetThorAddress()
+	nodeAccount.NodeAddress, err = yggVault.PubKey.GetMayaAddress()
 	c.Assert(err, IsNil)
 	SetupLiquidityBondForTest(c, ctx, k, common.BTCAsset, nodeAccount.BondAddress, nodeAccount, cosmos.NewUint(100*common.One))
 	bp := NewBondProviders(nodeAccount.NodeAddress)

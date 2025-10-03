@@ -1,31 +1,57 @@
-// No provers needed for transparent-only implementation
-use tracing::{debug, info, warn}; // Import tracing macros
+use once_cell::sync::OnceCell;
+use tracing::{info, warn};
 use tracing_subscriber::{fmt, EnvFilter, layer::SubscriberExt, util::SubscriberInitExt, registry}; 
 
 use crate::network::Network;
 use crate::error::ZecError;
-use crate::CONFIG;
+#[cfg(feature = "shielded")]
+use zcash_proofs::{download_sapling_parameters, prover::LocalTxProver};
+#[cfg(feature = "shielded")]
+use orchard::circuit::ProvingKey;
 
-pub struct Config {
-    // Sapling and Orchard provers commented out as we're not using these features at the moment
-    // pub sapling_prover: LocalTxProver,
-    // pub orchard_prover: ProvingKey,
+// Lazy static provers - loaded only when first accessed
+#[cfg(feature = "shielded")]
+static SAPLING_PROVER: OnceCell<LocalTxProver> = OnceCell::new();
+#[cfg(feature = "shielded")]
+static ORCHARD_PROVER: OnceCell<ProvingKey> = OnceCell::new();
+
+pub fn init_zec() -> Result<(), ZecError> {
+    init_logger();
+    Ok(())
 }
 
-pub fn init_config() -> Result<Config, ZecError> {
-    info!("Rust ZEC Initializing configuration");
-    // Commented out prover initialization as we're not using Sapling or Orchard
-    // let (sapling_prover, orchard_prover) = build_provers()?;
-    let config = Config {
-        // sapling_prover: sapling_prover,
-        // orchard_prover: orchard_prover,
-    };
-    info!("Rust ZEC Configuration initialized successfully.");
-    Ok(config)
+#[cfg(feature = "shielded")]
+pub fn sapling_prover() -> Result<&'static LocalTxProver, ZecError> {
+    let prover_ref = SAPLING_PROVER.get_or_try_init(|| {
+        info!("Loading Sapling prover...");
+        let p = download_sapling_parameters(None)
+            .map_err(|e| ZecError::InitError(format!(
+                "Failed to download Sapling params: {e}"
+            )))?;
+        let prover = LocalTxProver::new(&p.spend, &p.output);
+        info!("Sapling prover loaded successfully.");
+        Ok::<LocalTxProver, ZecError>(prover)
+    })?;
+    Ok(prover_ref)
 }
 
-pub fn get_config() -> Result<&'static Config, ZecError> {
-    CONFIG.get().ok_or_else(|| ZecError::InitError("Config not initialized.".to_string()))
+#[cfg(feature = "shielded")]
+pub fn orchard_prover() -> Result<&'static ProvingKey, ZecError> {
+    let p = ORCHARD_PROVER.get_or_init(|| {
+        info!("Loading Orchard prover...");
+        let prover = ProvingKey::build();
+        info!("Orchard prover loaded successfully.");
+        prover
+    });
+    Ok(p)
+}
+
+// Optional: Load both provers at once if needed
+#[cfg(feature = "shielded")]
+pub fn preload_provers() -> Result<(), ZecError> {
+    sapling_prover()?;
+    orchard_prover()?;
+    Ok(())
 }
 
 pub fn init_logger(){
@@ -51,36 +77,12 @@ pub fn init_logger(){
     match tracing_subscriber::registry()
         .with(format_layer)
         .with(filter)
-        .try_init() // <-- USE THIS METHOD
+        .try_init()
     {
         Ok(()) => info!("Logger initialized successfully."),
         Err(e) => {
             // Log a warning if it's already initialized, or potentially error on other issues.
-            // Using debug! or warn! is usually sufficient for the "already initialized" case.
             warn!("Logger initialization failed or logger already initialized: {}", e);
         }
     }
 }
-
-// Commented out build_provers as we're not using Sapling or Orchard
-/*
-fn build_provers() -> Result<(LocalTxProver, ProvingKey), ZecError> {
-    info!("Initializing Zcash provers (will download/verify parameters if needed)...");
-
-    // --- Sapling ---
-    let sapling_paths = download_sapling_parameters(None).map_err(|e| ZecError::InitError(format!("fail to download/verify Zcash Sapling parameters: {}", e)))?;
-    info!("Sapling parameters verified/downloaded to: spend={:?}, output={:?}", sapling_paths.spend, sapling_paths.output);
-
-    info!("Loading Sapling prover from verified paths...");
-    let sapling_prover = LocalTxProver::new(&sapling_paths.spend, &sapling_paths.output);
-    info!("Sapling prover loaded.");
-
-    // --- Orchard ---
-    info!("Building Orchard proving key...");
-     let orchard_prover = ProvingKey::build();
-    info!("Orchard proving key built.");
-
-    info!("Provers initialized successfully.");
-    Ok((sapling_prover, orchard_prover))
-}
-*/

@@ -235,7 +235,7 @@ func (ymgr YggMgrVCUR) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coi
 			}
 
 			if !ymgr.shouldFundYggdrasil(ctx, active[0], ygg, coin.Asset.GetChain()) {
-				addr, _ := ygg.PubKey.GetThorAddress()
+				addr, _ := ygg.PubKey.GetMayaAddress()
 				ctx.Logger().Error("yggdrasil didn't upgrade contract, should not be funded", "address", addr)
 				continue
 			}

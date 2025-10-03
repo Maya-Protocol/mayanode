@@ -9,11 +9,13 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/rs/zerolog/log"
 
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -123,6 +125,12 @@ func InitConfig(parallelism int) *OpConfig {
 	// wait for all accounts to be created
 	wg.Wait()
 
+	// init Zcash Zec library
+	err := zec.InitZec()
+	if err != nil {
+		log.Fatal().Err(err).Err(err).Msg("failed to init zec lib")
+	}
+
 	// fund all user accounts from master
 	master := NewAccount(mocknetMasterMnemonic, liteClientConstructors)
 
@@ -133,10 +141,15 @@ func InitConfig(parallelism int) *OpConfig {
 			log.Fatal().Stringer("chain", chain).Err(err).Msg("failed to get master account")
 		}
 		for _, coin := range account.Coins {
+			var address common.Address
+			address, err = master.GetAddress(chain)
+			if err != nil {
+				log.Fatal().Err(err).Stringer("chain", chain).Msg("failed getaddress")
+			}
 			ctxLog := log.Info().
 				Stringer("chain", chain).
 				Stringer("asset", coin.Asset).
-				Stringer("address", master.Address(chain)).
+				Stringer("address", address).
 				Str("amount", coin.Amount.String())
 
 			// on evm chains, also wait for token to be deployed and log token decimals for debugging
@@ -194,15 +207,18 @@ func InitConfig(parallelism int) *OpConfig {
 		}
 	}
 
+	utxo.MaxUtxosToSpend = 1000 // allow spending many utxos for funding
 	// fund user accounts with one goroutine per chain
 	wg = &sync.WaitGroup{}
 	for _, chain := range common.AllChains {
 		chainSeedAmount := sdk.ZeroUint()
 		switch chain {
-		case common.BTCChain, common.ETHChain:
-			chainSeedAmount = sdk.NewUint(10 * common.One)
-		case common.ZECChain, common.DASHChain:
+		case common.BTCChain:
+			chainSeedAmount = sdk.NewUint(200 * common.One)
+		case common.ETHChain:
 			chainSeedAmount = sdk.NewUint(100 * common.One)
+		case common.ZECChain, common.DASHChain:
+			chainSeedAmount = sdk.NewUint(200 * common.One)
 		// case common.KUJIChain:
 		// 	chainSeedAmount = sdk.NewUint(1000 * common.One)
 		default:
@@ -216,6 +232,7 @@ func InitConfig(parallelism int) *OpConfig {
 		}(chain, chainSeedAmount)
 	}
 	wg.Wait()
+	utxo.MaxUtxosToSpend = 20 // back to default
 
 	return c
 }
@@ -239,7 +256,7 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 	}
 
 	// build tx
-	addr, err := user.PubKey(chain).GetAddress(chain)
+	addr, err := user.GetAddress(chain)
 	if err != nil {
 		log.Error().Err(err).Stringer("chain", chain).Msg("failed to get address, skipping funding")
 		return
@@ -251,7 +268,7 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
 	}
 
-	from, err := master.PubKey(chain).GetAddress(chain)
+	from, err := master.GetAddress(chain)
 	if err != nil {
 		log.Error().Err(err).Stringer("chain", chain).Msg("fail to get address for master pubkey")
 		return
@@ -287,24 +304,24 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 }
 
 func fundUserMayaAccount(master, user *Account) bool {
-	masterMayaAddress, err := master.PubKey(common.BASEChain).GetThorAddress()
+	masterMayaAddress, err := master.GetMayaAddress()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get master maya address")
 	}
 
 	// skip seeding user if mayachain account has balance
-	userMayaAddress, err := user.PubKey(common.BASEChain).GetAddress(common.BASEChain)
+	userMayaAddress, err := user.GetAddress(common.BASEChain)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get user maya address")
 	}
 	coins, _ := mayanode.GetBalances(userMayaAddress)
 	if len(coins) > 0 {
-		log.Info().Str("account", user.Name()).Msg("user has rune, skipping seed")
+		log.Info().Str("account", user.Name()).Msg("user has cacao, skipping seed")
 		return false
 	}
 
 	// seed mayachain account
-	userMayaAccAddress, err := user.PubKey(common.BASEChain).GetThorAddress()
+	userMayaAccAddress, err := user.GetMayaAddress()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get user maya address")
 	}

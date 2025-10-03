@@ -116,7 +116,7 @@ func (h TssHandler) validateV124(ctx cosmos.Context, msg MsgTssPool) error {
 		}
 		var addr cosmos.AccAddress
 		for _, member := range keygen.GetMembers() {
-			addr, err = member.GetThorAddress()
+			addr, err = member.GetMayaAddress()
 			if err == nil && addr.Equals(msg.Signer) {
 				return h.validateSigner(ctx, msg.Signer)
 			}
@@ -182,7 +182,7 @@ func (h TssHandler) handleV124(ctx cosmos.Context, msg MsgTssPool) (*cosmos.Resu
 					ctx.Logger().Error("fail to get tss keygen pubkey", "pubkey", bn.Pubkey, "error", err)
 					continue
 				}
-				acc, err := pk.GetThorAddress()
+				acc, err := pk.GetMayaAddress()
 				if err != nil {
 					ctx.Logger().Error("fail to get tss keygen thor address", "pubkey", bn.Pubkey, "error", err)
 					continue
@@ -481,7 +481,7 @@ func (h TssHandler) judgeLateSigner(ctx cosmos.Context, msg MsgTssPool, voter Ts
 			ctx.Logger().Error("fail to get pub key", "error", err)
 			continue
 		}
-		thorAddr, err := pkey.GetThorAddress()
+		thorAddr, err := pkey.GetMayaAddress()
 		if err != nil {
 			ctx.Logger().Error("fail to get thor address", "error", err)
 			continue

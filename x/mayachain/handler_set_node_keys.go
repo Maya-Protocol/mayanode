@@ -89,7 +89,7 @@ func (h SetNodeKeysHandler) validateV115(ctx cosmos.Context, msg MsgSetNodeKeys)
 		return err
 	}
 
-	addr, err := msg.PubKeySetSet.Secp256k1.GetThorAddress()
+	addr, err := msg.PubKeySetSet.Secp256k1.GetMayaAddress()
 	if err != nil {
 		return err
 	}

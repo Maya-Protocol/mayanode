@@ -28,5 +28,8 @@ func Swaps() *Actor {
 		}
 	}
 
+	// Add ZEC shielded address test
+	a.Children = append(a.Children, actors.NewZECShieldedLPActor())
+
 	return a
 }

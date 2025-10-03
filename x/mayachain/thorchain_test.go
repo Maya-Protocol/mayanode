@@ -288,7 +288,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 
 	// generate a tss keygen handler event
 	newVaultPk := GetRandomPubKey()
-	signer, err := common.PubKey(keygen.Members[0]).GetThorAddress()
+	signer, err := common.PubKey(keygen.Members[0]).GetMayaAddress()
 	c.Assert(err, IsNil)
 	keygenTime := int64(1024)
 	msg, err := NewMsgTssPoolV2(keygen.Members, newVaultPk, makeFakeSignature(c), AsgardKeygen, ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), signer, keygenTime, GetRandomPubKey(), []byte("backup"))
@@ -302,7 +302,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 			continue
 		}
 		var sig cosmos.AccAddress
-		sig, err = common.PubKey(pk).GetThorAddress()
+		sig, err = common.PubKey(pk).GetMayaAddress()
 		c.Assert(err, IsNil)
 		signers[i-1] = sig.String()
 	}

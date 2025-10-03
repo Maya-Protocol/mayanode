@@ -2,11 +2,13 @@ package utxo
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
 	"sync"
+	"time"
 
 	"github.com/hashicorp/go-multierror"
 	"github.com/rs/zerolog"
@@ -27,7 +29,6 @@ import (
 	dashtxscript "gitlab.com/mayachain/dashd-go/txscript"
 	dashwire "gitlab.com/mayachain/dashd-go/wire"
 
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/utxo/rpc"
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
@@ -36,7 +37,6 @@ import (
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
 
@@ -52,13 +52,14 @@ type Client struct {
 	rpc   rpc.UTXOClient
 
 	// ZEC-specific client
-	zecClient *zecrpc.ZcashClient
+	zecClient  *zecrpc.ZcashClient
+	zecAccount *zec.ZecAccount
 
-	keys    *mayaclient.Keys
-	privKey *btcec.PrivateKey
-	pubKey  common.PubKey
-	address common.Address
-	log     zerolog.Logger
+	keys     *ExKeys
+	_privKey *btcec.PrivateKey
+	_pubKey  common.PubKey
+	_address common.Address
+	log      zerolog.Logger
 
 	muSpentUtxos sync.Mutex
 	spentUtxos   map[string]struct{}
@@ -66,15 +67,22 @@ type Client struct {
 
 var _ LiteChainClient = &Client{}
 
-const MaxUtxosToSpend = 20
+var MaxUtxosToSpend int64 = 20
+
+const (
+	zecUtxoRetryLimit = 30 // give ZEC change up to ~30s to confirm
+	zecUtxoRetryDelay = time.Second
+)
+
+var errPendingZecUTXOs = errors.New("zcash utxos pending confirmation")
 
 func NewConstructor(host string) LiteChainClientConstructor {
-	return func(chain common.Chain, keys *mayaclient.Keys) (LiteChainClient, error) {
+	return func(chain common.Chain, keys *ExKeys) (LiteChainClient, error) {
 		return NewClient(chain, host, keys)
 	}
 }
 
-func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChainClient, error) {
+func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, error) {
 	// create rpc client
 	retries := 5
 	logger := zerolog.Nop()
@@ -103,16 +111,18 @@ func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChai
 	// Create appropriate RPC client based on chain
 	var rpcClient rpc.UTXOClient
 	var zecClient *zecrpc.ZcashClient
-
 	if chain.Equals(common.ZECChain) {
 		// For Zcash, use the specialized client
 		zecClient, err = zecrpc.NewZcashClient(host, "mayachain", "password", retries, logger)
 		if err != nil {
 			return nil, fmt.Errorf("fail to create zcash rpc client: %w", err)
 		}
-
 		// Use ZcashClient directly as it implements the UTXOClient interface
 		rpcClient = zecClient
+
+		if keys.GetZecAccount() == nil && keys.GetSignerInfo().GetName() != "master" {
+			return nil, errors.New("zcash extended account keys not initialized")
+		}
 	} else {
 		// For other UTXO chains, use the standard client
 		rpcClient, err = rpc.NewClient(host, "mayachain", "password", retries, logger)
@@ -138,10 +148,11 @@ func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChai
 		chain:      chain,
 		rpc:        rpcClient,
 		zecClient:  zecClient,
+		zecAccount: keys.GetZecAccount(),
 		keys:       keys,
-		privKey:    privKey,
-		pubKey:     pubkey,
-		address:    address,
+		_privKey:   privKey,
+		_pubKey:    pubkey,
+		_address:   address,
 		spentUtxos: spentUtxos,
 		log:        logger,
 	}, nil
@@ -154,7 +165,7 @@ func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChai
 func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
 	// default to the client key address
 	var err error
-	addr := c.address
+	addr := c.getAddress()
 	if pk != nil {
 		addr, err = pk.GetAddress(c.chain)
 		if err != nil {
@@ -348,24 +359,105 @@ func (c *Client) BroadcastTx(payload []byte) (string, error) {
 	}
 }
 
+// //////////////////////////////////////////////////////////////////////////////////////
+// ZEC specific
+// //////////////////////////////////////////////////////////////////////////////////////
+func (c *Client) GetZECClient() *zecrpc.ZcashClient {
+	return c.zecClient
+}
+
+func (c *Client) GetZECFinalSaplingRootAtHeight(height uint32) ([]byte, error) {
+	hashStr, err := c.zecClient.GetBlockHash(int64(height))
+	if err != nil {
+		return nil, fmt.Errorf("GetBlockHash(%d): %w", height, err)
+	}
+	hdr, err := c.zecClient.GetBlockHeader(hashStr)
+	if err != nil {
+		return nil, fmt.Errorf("GetBlockHeader(%s): %w", hashStr, err)
+	}
+	if hdr.FinalSaplingRoot == "" {
+		return nil, fmt.Errorf("header has empty finalsaplingroot")
+	}
+	b, err := hex.DecodeString(hdr.FinalSaplingRoot)
+	if err != nil {
+		return nil, fmt.Errorf("decode finalsaplingroot: %w", err)
+	}
+	if len(b) != 32 {
+		return nil, fmt.Errorf("finalsaplingroot length %d", len(b))
+	}
+	return b, nil
+}
+
+func (c *Client) GetZECFinalOrchardRootAtHeight(height uint32) ([]byte, error) {
+	hashStr, err := c.zecClient.GetBlockHash(int64(height))
+	if err != nil {
+		return nil, fmt.Errorf("GetBlockHash(%d): %w", height, err)
+	}
+	hdr, err := c.zecClient.GetBlockHeader(hashStr)
+	if err != nil {
+		return nil, fmt.Errorf("GetBlockHeader(%s): %w", hashStr, err)
+	}
+	if hdr.FinalOrchardRoot == "" {
+		return nil, nil
+	}
+	b, err := hex.DecodeString(hdr.FinalOrchardRoot)
+	if err != nil {
+		log.Warn().Err(err).Msg("decode finalorchardroot failed; falling back to recompute")
+		return nil, nil
+	}
+	if len(b) != 32 {
+		log.Warn().Int("length", len(b)).Msg("finalorchardroot wrong length; falling back to recompute")
+		return nil, nil
+	}
+	return b, nil
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Internal
 ////////////////////////////////////////////////////////////////////////////////////////
+
+func (c *Client) getAddress() common.Address {
+	if c.chain.Equals(common.ZECChain) && c.zecAccount != nil {
+		addr, err := common.NewAddress(c.zecAccount.Transparent, common.LatestVersion)
+		if err != nil {
+			log.Error().Err(err).Str("transparent", c.zecAccount.Transparent).Msg("fail to get zec address from transparent addtress")
+		}
+		return addr
+	}
+	return c._address
+}
+
+func (c *Client) getPubKeyBytes() []byte {
+	if c.chain.Equals(common.ZECChain) && c.zecAccount != nil {
+		return c.zecAccount.PublicKey
+	} else {
+		return c._privKey.PubKey().SerializeCompressed()
+	}
+}
+
+func (c *Client) getPrivKey() *btcec.PrivateKey {
+	if c.chain.Equals(common.ZECChain) && c.zecAccount != nil {
+		privKey, _ := btcec.PrivKeyFromBytes(btcec.S256(), c.zecAccount.PrivateKey)
+		return privKey
+	} else {
+		return c._privKey
+	}
+}
 
 func (c *Client) getSourceScript(tx SimTx) ([]byte, error) {
 	switch c.chain {
 	case common.DASHChain:
 		var addr dashutil.Address
-		addr, err := dashutil.DecodeAddress(c.address.String(), c.getChainCfgDASH())
+		addr, err := dashutil.DecodeAddress(c.getAddress().String(), c.getChainCfgDASH())
 		if err != nil {
-			return nil, fmt.Errorf("fail to decode source address(%s): %w", c.address, err)
+			return nil, fmt.Errorf("fail to decode source address(%s): %w", c.getAddress(), err)
 		}
 		return dashtxscript.PayToAddrScript(addr)
 	case common.BTCChain:
 		var addr btcutil.Address
-		addr, err := btcutil.DecodeAddress(c.address.String(), c.getChainCfgBTC())
+		addr, err := btcutil.DecodeAddress(c.getAddress().String(), c.getChainCfgBTC())
 		if err != nil {
-			return nil, fmt.Errorf("fail to decode source address(%s): %w", c.address, err)
+			return nil, fmt.Errorf("fail to decode source address(%s): %w", c.getAddress(), err)
 		}
 		return btctxscript.PayToAddrScript(addr)
 	default:
@@ -374,7 +466,7 @@ func (c *Client) getSourceScript(tx SimTx) ([]byte, error) {
 }
 
 func (c *Client) getUtxoToSpend(total float64) ([]btcjson.ListUnspentResult, error) {
-	utxos, err := c.rpc.ListUnspent(c.address.String())
+	utxos, err := c.rpc.ListUnspent(c.getAddress().String())
 	if err != nil {
 		return nil, fmt.Errorf("fail to get UTXOs: %w", err)
 	}
@@ -410,11 +502,11 @@ func (c *Client) getUtxoToSpend(total float64) ([]btcjson.ListUnspentResult, err
 
 func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 	// Call ZEC-specific UTXO listing method
-	utxos, err := c.zecClient.GetAddressUTXOs(c.address.String())
+	utxos, err := c.zecClient.GetAddressUTXOs(c.getAddress().String())
 	if err != nil {
 		return nil, fmt.Errorf("fail to convert btc UTXOs to Zcash UTXOs: %w", err)
 	}
-	log.Debug().Stringer("address", c.address).Int("utxos", len(utxos)).Msg("GetAddressUTXOs result")
+	log.Debug().Stringer("address", c.getAddress()).Int("utxos", len(utxos)).Msg("GetAddressUTXOs result")
 
 	// Get current height
 	lastHeight, err := c.zecClient.GetLatestHeight()
@@ -441,10 +533,12 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 	inputAmount := cosmos.ZeroUint()
 
 	// For simplicity, just select all UTXOs up to the needed amount or maxUtxosToSpend
+	skippedSpent := false
 	for _, utxo := range utxos {
 		utxoKey := fmt.Sprintf("%s:%d", utxo.Txid, utxo.Vout)
 		if _, alreadySpent := c.spentUtxos[utxoKey]; alreadySpent {
-			// log.Debug().Str("utxoKey", utxoKey).Int64("value", utxo.Value).Msg("UTXO already spent")
+			// seen but already consumed by a pending tx we created
+			skippedSpent = true
 			continue
 		}
 
@@ -463,6 +557,12 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 		}
 	}
 	if inputAmount.LT(amount) {
+		if len(utxos) > 0 && len(selectedUtxos) == 0 {
+			return nil, errPendingZecUTXOs
+		}
+		if skippedSpent {
+			return nil, errPendingZecUTXOs
+		}
 		return nil, fmt.Errorf("there is not enough fund in vault's all %d utxos. Amount needed: %s, got %s", len(selectedUtxos), amount, inputAmount)
 	}
 
@@ -609,9 +709,15 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 	totalInputAmount := cosmos.ZeroUint()
 	var utxos []zecrpc.Utxo
 
-	// Retry (max 3x) when sum(utxos) < amount + dynamic fee (based on used utxo count)
-	for range 3 {
+	var pendingErr error
+	for attempt := 0; attempt < zecUtxoRetryLimit; attempt++ {
 		utxos, err = c.getZecUtxosToSpend(targetAmount)
+		if errors.Is(err, errPendingZecUTXOs) {
+			pendingErr = err
+			log.Debug().Int("attempt", attempt+1).Msg("waiting for ZEC UTXO to confirm")
+			time.Sleep(zecUtxoRetryDelay)
+			continue
+		}
 		if err != nil {
 			return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: %w", err)
 		}
@@ -630,6 +736,7 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 		fee = zec.CalculateFeeWithMemo(uint64(len(utxos)), 2, tx.Memo)
 		targetAmount = amount.AddUint64(fee)
 		if totalInputAmount.GTE(targetAmount) {
+			pendingErr = nil
 			break
 		}
 		log.Debug().
@@ -638,6 +745,16 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 			Stringer("input", totalInputAmount).
 			Stringer("need", targetAmount).
 			Msg("amount + fee > inputs - need more")
+		pendingErr = fmt.Errorf("insufficient zec inputs %s < %s", totalInputAmount, targetAmount)
+		time.Sleep(zecUtxoRetryDelay)
+	}
+
+	if pendingErr != nil {
+		return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: %w", pendingErr)
+	}
+
+	if totalInputAmount.LT(targetAmount) {
+		return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: insufficient inputs %s < %s", totalInputAmount, targetAmount)
 	}
 
 	// Calculate change amount (inputs - outputs - fee)
@@ -664,7 +781,7 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 	// Add change output if needed
 	if !change.IsZero() {
 		ptx.Outputs = append(ptx.Outputs, zec.Output{
-			Address: c.address.String(),
+			Address: c.getAddress().String(),
 			Amount:  change.BigInt().Uint64(),
 			Memo:    "",
 		})
@@ -677,7 +794,7 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 	}
 
 	// Get our pubkey bytes
-	pubKeyBytes := c.privKey.PubKey().SerializeCompressed()
+	pubKeyBytes := c.getPubKeyBytes()
 
 	// Call the Rust function to build the partial transaction
 	// Build the transaction using the Rust FFI layer to populate sighashes
@@ -755,7 +872,7 @@ func (c *Client) getChainCfgZEC() *zec.NetworkParams {
 // ------------------------------ signing ------------------------------
 
 func (c *Client) signUTXODASH(redeemTx *dashwire.MsgTx, amount int64, sourceScript []byte, idx int) error {
-	v1PrivateKey, _ := btcec.PrivKeyFromBytes(btcec.S256(), c.privKey.Serialize())
+	v1PrivateKey, _ := btcec.PrivKeyFromBytes(btcec.S256(), c.getPrivKey().Serialize())
 	signable := btctxscript.NewPrivateKeySignable(v1PrivateKey)
 	sig, err := dash.RawTxInSignatureUsingSignable(redeemTx, idx, sourceScript, dashtxscript.SigHashAll, signable)
 	if err != nil {
@@ -781,7 +898,7 @@ func (c *Client) signUTXODASH(redeemTx *dashwire.MsgTx, amount int64, sourceScri
 
 func (c *Client) signUTXOBTC(redeemTx *btcwire.MsgTx, amount int64, sourceScript []byte, idx int) error {
 	sigHashes := btctxscript.NewTxSigHashes(redeemTx)
-	signable := btctxscript.NewPrivateKeySignable(c.privKey)
+	signable := btctxscript.NewPrivateKeySignable(c.getPrivKey())
 	witness, err := btctxscript.WitnessSignature(redeemTx, sigHashes, idx, amount, sourceScript, btctxscript.SigHashAll, signable, true)
 	if err != nil {
 		return fmt.Errorf("fail to get witness: %w", err)
@@ -802,7 +919,7 @@ func (c *Client) signUTXOBTC(redeemTx *btcwire.MsgTx, amount int64, sourceScript
 // signUTXOZEC handles the signing of Zcash transactions using the Rust FFI library
 func (c *Client) signUTXOZEC(ptx zec.PartialTx, checkpoint []byte) ([]byte, error) {
 	// Convert our private key to the format expected by the Zcash signing library
-	privKeyBytes := c.privKey.Serialize()
+	privKeyBytes := c.getPrivKey().Serialize()
 
 	// Sign the transaction using parallel signing method
 	signedTx, err := c.signPtx(ptx, privKeyBytes)

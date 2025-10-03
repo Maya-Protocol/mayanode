@@ -3,6 +3,7 @@ use zcash_protocol::{
     local_consensus::LocalNetwork,
 };
 use zcash_primitives::consensus::NetworkType;
+use std::fmt;
 
 // Defines a custom Network enum encompassing Main, Test, and Regtest variants,
 // primarily designed to implement the `Parameters` trait needed by some Zcash functions,
@@ -13,7 +14,6 @@ pub enum Network {
     Main,
     Test,
     Regtest,
-
 }
 
 impl Parameters for Network {
@@ -37,6 +37,17 @@ impl Parameters for Network {
     }
 }
 
+impl fmt::Display for Network {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            Network::Main => "Mainnet",
+            Network::Test => "Testnet",
+            Network::Regtest => "Regtest",
+        };
+        write!(f, "{s}")
+    }
+}
+
 pub const REGTEST: LocalNetwork = LocalNetwork {
     // network_type_override: Some(NetworkType::Regtest), // Explicitly set the type
     overwinter: Some(BlockHeight::from_u32(1)),
@@ -46,4 +57,5 @@ pub const REGTEST: LocalNetwork = LocalNetwork {
     canopy: Some(BlockHeight::from_u32(1)),
     nu5: Some(BlockHeight::from_u32(1)),
     nu6: Some(BlockHeight::from_u32(1)),
+    nu6_1: None,
 };

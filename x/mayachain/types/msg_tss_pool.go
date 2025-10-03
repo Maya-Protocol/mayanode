@@ -103,7 +103,7 @@ func (m *MsgTssPool) ValidateBasic() error {
 		if pk.IsEmpty() {
 			return cosmos.ErrUnknownRequest("Pubkey cannot be empty")
 		}
-		signerAddress, err := pk.GetThorAddress()
+		signerAddress, err := pk.GetMayaAddress()
 		if err != nil {
 			return cosmos.ErrUnknownRequest("invalid pub key")
 		}

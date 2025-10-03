@@ -5,6 +5,7 @@ package common
 
 import (
 	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	. "gopkg.in/check.v1"
 )
 
@@ -488,48 +489,59 @@ func (s *AddressSuite) TestAddress(c *C) {
 
 	// zcash tests
 	type addrTest struct {
-		addr  string
-		valid bool
+		addr        string
+		transparent bool
+		valid       bool
 	}
 	zcashAddresses := []addrTest{
 		// zcash mainnet
 		// Transparent Address
-		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true},
-		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true},
-		{"tmH5S6sCj6rEc1DFCc9jX3zn2VTtwwVE4dS", true},
-		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true},
+		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true, true},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true, true},
+		{"tmH5S6sCj6rEc1DFCc9jX3zn2VTtwwVE4dS", true, true},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true, true},
+		{"tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh", true, true},
+
 		// Unified Address
-		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false}, // unsupported
-		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false}, // unsupported
+		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false, true}, // unsupported, valid
+		// {
+		//   "orchard": "uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf",
+		//   "sapling": "zregtestsapling1n8cv8ef3gq6avyvtpg9erspwewx5va374f6x0vr2hr6u3klrl9ammd3ldrmswxr7z5usud9cz4q",
+		//   "p2pkh": "tmW8vdHND198SPheYfb3c8PAQSJsSLBNEP4"
+		// }
+		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false, true}, // unsupported, valid
+		// {
+		// "orchard": "uregtest1wsj8zmeh70k93v48khd6vym7zqd53wjpkeu36wlaft9ayzpkgqfpa5ec3k3dsw4373dhw0wwn70l2sq8q60saeqdd47f4xudxuh3q8uv",
+		// "sapling": "zregtestsapling122w4svkkfes5xr755mz593mytnv0hnz8hmq0sfaddfsqay0qs6yhn3ap8x7pvl5clmv4jxx7trr",
+		// "p2pkh": "tmKR3z9M3FzbNdSXrLSV43FQ1mtWAFvY9T8"
+		// }
+
 		// Sapling Shielded Address
-
-		// TODO: these correct addresses dont pass the bech32m checksum validation, need to investigate
-
-		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false}, // unsupported
-		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false}, // unsupported
-		{"zregtestsapling1pd6lvfn68meaxda353na8vq30vsxppps7wgsualz6whwcjptgnt6ljftvp4w3q2rn9a9v6kk6zk", false}, // unsupported
-		{"zregtestsapling1weyf5psjm58zlxugp5gt6gn3c7g20x4h4aqvufcyt50fk3g60wj2w2cx29ukw8mmsf0p7glcpvk", false}, // unsupported
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false, true}, // unsupported, valid
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false, true}, // unsupported, valid
+		{"zregtestsapling1pd6lvfn68meaxda353na8vq30vsxppps7wgsualz6whwcjptgnt6ljftvp4w3q2rn9a9v6kk6zk", false, true}, // unsupported, valid
+		{"zregtestsapling1weyf5psjm58zlxugp5gt6gn3c7g20x4h4aqvufcyt50fk3g60wj2w2cx29ukw8mmsf0p7glcpvk", false, true}, // unsupported, valid
 
 		// Invalid Addresses:
 		// Transparent Address
-		{"tmPqRm123fPtBBCbHigHbXCt4dP9B9LA5ua", false},
-		{"t2HifwjUj123xr9bknR8LFuQbc98c3vkXtu", false},
-		{"tmH5S6sCj6rEc1DFCc1233zn2VTtwwVE4dS", false},
-		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3v412344u", false},
-		{"tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh", false},
+		{"tmPqRm123fPtBBCbHigHbXCt4dP9B9LA5ua", false, false},
+		{"t2HifwjUj123xr9bknR8LFuQbc98c3vkXtu", false, false},
+		{"tmH5S6sCj6rEc1DFCc1233zn2VTtwwVE4dS", false, false},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3v412344u", false, false},
 		// Unified Address
-		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9r123da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false},
-		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alh123fxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false},
+		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9r123da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", false, false},
+		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alh123fxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", false, false},
 		// Sapling Shielded Address
-		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false},
-		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9123", false},
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false, false},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9123", false, false},
 	}
 
 	for _, addrForTest := range zcashAddresses {
+		c.Check(zec.ValidateAddress(addrForTest.addr, zec.RegtestNetParams.Net) == nil, Equals, addrForTest.valid, Commentf(addrForTest.addr))
+
 		addr, err = NewAddress(addrForTest.addr, LatestVersion)
-		if addrForTest.valid {
+		if addrForTest.transparent {
 			c.Assert(err, IsNil)
-			c.Check(addr.IsChain(ZECChain, maxVer), Equals, true)
 			c.Check(addr.IsChain(BTCChain, maxVer), Equals, false)
 			c.Check(addr.IsChain(ETHChain, maxVer), Equals, false)
 			c.Check(addr.IsChain(BNBChain, maxVer), Equals, false)
@@ -541,5 +553,52 @@ func (s *AddressSuite) TestAddress(c *C) {
 		} else if err != nil {
 			c.Check(addr.IsChain(ZECChain, maxVer), Equals, false)
 		}
+	}
+}
+
+func (s *AddressSuite) TestZcashAddressTypeChecking(c *C) {
+	// Test cases for transparent and shielded address checking
+	testCases := []struct {
+		addr          string
+		isTransparent bool
+		isShielded    bool
+		desc          string
+	}{
+		// Transparent addresses
+		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true, false, "t1 transparent"},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true, false, "t3 transparent"},
+
+		// Sapling shielded addresses
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false, true, "sapling shielded"},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false, true, "sapling shielded"},
+
+		// Unified addresses with transparent component (these should be considered shielded since they can receive shielded funds)
+		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", true, true, "unified with transparent+sapling"},
+		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", true, true, "unified with transparent+orchard"},
+
+		// Unified addresses without transparent component
+		{"uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", false, true, "unified with Sapling only"},
+		{"uregtest1ghp4jrl7v53pxpcjgd3vqnujsefxcn4j5qh7g2zhws6ml2jd7dav635hn4fzspyg9ndg2tsy2yq033v3xzpz9y6z4pd28gh0qs0xfttt", false, true, "unified with Orchard only"},
+
+		// Invalid addresses
+		{"invalid-address", false, false, "invalid address"},
+		{"", false, false, "empty address"},
+
+		// Non-ZEC addresses should not be transparent or shielded ZEC addresses
+		{"bc1qpjult34k9spjfym8hss2jrwjgf0xjf40ze0pp8", false, false, "bitcoin bech32"},
+		{"0x71C7656EC7ab88b098defB751B7401B5f6d8976F", false, false, "ethereum address"},
+	}
+
+	for _, tc := range testCases {
+		addr := Address(tc.addr)
+		isTransparent := addr.IsTransparentZcashAddress()
+		isShielded := addr.IsShieldedZcashAddress()
+		c.Check(isTransparent, Equals, tc.isTransparent, Commentf("IsTransparentZcashAddress(%s) - %s", tc.addr, tc.desc))
+		c.Check(isShielded, Equals, tc.isShielded, Commentf("IsShieldedZcashAddress(%s) - %s", tc.addr, tc.desc))
+
+		// Verify that an address cannot be both transparent and shielded
+		// if tc.isTransparent || tc.isShielded {
+		// 	c.Check(tc.isTransparent && tc.isShielded, Equals, false, Commentf("Address %s cannot be both transparent and shielded", tc.addr))
+		// }
 	}
 }

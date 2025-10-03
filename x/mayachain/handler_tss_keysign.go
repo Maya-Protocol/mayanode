@@ -174,7 +174,7 @@ func (h TssKeysignHandler) handleV124(ctx cosmos.Context, msg MsgTssKeysignFail)
 	var vaultMemberNodes NodeAccounts
 	for _, item := range vault.GetMembership() {
 		var addr cosmos.AccAddress
-		addr, err = item.GetThorAddress()
+		addr, err = item.GetMayaAddress()
 		if err != nil {
 			return nil, wrapError(ctx, err, "fail to get thor address for "+item.String())
 		}

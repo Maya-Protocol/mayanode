@@ -19,7 +19,6 @@ import (
 	"github.com/ethereum/go-ethereum/ethclient"
 	"github.com/rs/zerolog/log"
 
-	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -115,7 +114,7 @@ type Client struct {
 	chain common.Chain
 	rpc   *ethclient.Client
 
-	keys    *mayaclient.Keys
+	keys    *ExKeys
 	privKey *ecdsa.PrivateKey
 	signer  etypes.EIP155Signer
 	pubKey  common.PubKey
@@ -125,12 +124,12 @@ type Client struct {
 var _ LiteChainClient = &Client{}
 
 func NewConstructor(host string) LiteChainClientConstructor {
-	return func(chain common.Chain, keys *mayaclient.Keys) (LiteChainClient, error) {
+	return func(chain common.Chain, keys *ExKeys) (LiteChainClient, error) {
 		return NewClient(chain, host, keys)
 	}
 }
 
-func NewClient(chain common.Chain, host string, keys *mayaclient.Keys) (LiteChainClient, error) {
+func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, error) {
 	// extract the private key
 	privateKey, err := keys.GetPrivateKey()
 	if err != nil {

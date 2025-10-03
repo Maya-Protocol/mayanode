@@ -353,6 +353,15 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_build_orchard_witness_from_blocks(uniffiStatus)
+		})
+		if checksum != 16891 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_build_orchard_witness_from_blocks: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_build_ptx(uniffiStatus)
 		})
 		if checksum != 317 {
@@ -362,11 +371,47 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_build_witness_from_blocks(uniffiStatus)
+		})
+		if checksum != 25321 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_build_witness_from_blocks: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_compute_txid(uniffiStatus)
 		})
 		if checksum != 4560 {
 			// If this happens try cleaning and rebuilding your project
 			panic("zec: uniffi_zec_checksum_func_compute_txid: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_decrypt_notes_in_tx(uniffiStatus)
+		})
+		if checksum != 49416 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_decrypt_notes_in_tx: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_decrypt_orchard_notes_in_tx(uniffiStatus)
+		})
+		if checksum != 40570 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_decrypt_orchard_notes_in_tx: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_derive_account_from_mnemonic(uniffiStatus)
+		})
+		if checksum != 34490 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_derive_account_from_mnemonic: UniFFI API checksum mismatch")
 		}
 	}
 	{
@@ -389,11 +434,56 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
-			return C.uniffi_zec_checksum_func_validate_address(uniffiStatus)
+			return C.uniffi_zec_checksum_func_is_transparent_address(uniffiStatus)
 		})
-		if checksum != 57951 {
+		if checksum != 33395 {
 			// If this happens try cleaning and rebuilding your project
-			panic("zec: uniffi_zec_checksum_func_validate_address: UniFFI API checksum mismatch")
+			panic("zec: uniffi_zec_checksum_func_is_transparent_address: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_send_from_orchard_to_transparent(uniffiStatus)
+		})
+		if checksum != 14380 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_send_from_orchard_to_transparent: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_send_from_sapling_to_transparent(uniffiStatus)
+		})
+		if checksum != 26088 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_send_from_sapling_to_transparent: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_validate_address_v1(uniffiStatus)
+		})
+		if checksum != 40566 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_validate_address_v1: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_validate_address_v124(uniffiStatus)
+		})
+		if checksum != 61649 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_validate_address_v124: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_validate_shielded_source(uniffiStatus)
+		})
+		if checksum != 3572 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_validate_shielded_source: UniFFI API checksum mismatch")
 		}
 	}
 }
@@ -445,6 +535,37 @@ func (FfiConverterUint64) Read(reader io.Reader) uint64 {
 type FfiDestroyerUint64 struct{}
 
 func (FfiDestroyerUint64) Destroy(_ uint64) {}
+
+type FfiConverterBool struct{}
+
+var FfiConverterBoolINSTANCE = FfiConverterBool{}
+
+func (FfiConverterBool) Lower(value bool) C.int8_t {
+	if value {
+		return C.int8_t(1)
+	}
+	return C.int8_t(0)
+}
+
+func (FfiConverterBool) Write(writer io.Writer, value bool) {
+	if value {
+		writeInt8(writer, 1)
+	} else {
+		writeInt8(writer, 0)
+	}
+}
+
+func (FfiConverterBool) Lift(value C.int8_t) bool {
+	return value != 0
+}
+
+func (FfiConverterBool) Read(reader io.Reader) bool {
+	return readInt8(reader) != 0
+}
+
+type FfiDestroyerBool struct{}
+
+func (FfiDestroyerBool) Destroy(_ bool) {}
 
 type FfiConverterString struct{}
 
@@ -539,6 +660,210 @@ func (c FfiConverterBytes) Read(reader io.Reader) []byte {
 type FfiDestroyerBytes struct{}
 
 func (FfiDestroyerBytes) Destroy(_ []byte) {}
+
+type DecryptedNote struct {
+	Diversifier []byte
+	Value       uint64
+	Rseed       []byte
+	Zip212      bool
+}
+
+func (r *DecryptedNote) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.Diversifier)
+	FfiDestroyerUint64{}.Destroy(r.Value)
+	FfiDestroyerBytes{}.Destroy(r.Rseed)
+	FfiDestroyerBool{}.Destroy(r.Zip212)
+}
+
+type FfiConverterTypeDecryptedNote struct{}
+
+var FfiConverterTypeDecryptedNoteINSTANCE = FfiConverterTypeDecryptedNote{}
+
+func (c FfiConverterTypeDecryptedNote) Lift(rb RustBufferI) DecryptedNote {
+	return LiftFromRustBuffer[DecryptedNote](c, rb)
+}
+
+func (c FfiConverterTypeDecryptedNote) Read(reader io.Reader) DecryptedNote {
+	return DecryptedNote{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterUint64INSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBoolINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeDecryptedNote) Lower(value DecryptedNote) RustBuffer {
+	return LowerIntoRustBuffer[DecryptedNote](c, value)
+}
+
+func (c FfiConverterTypeDecryptedNote) Write(writer io.Writer, value DecryptedNote) {
+	FfiConverterBytesINSTANCE.Write(writer, value.Diversifier)
+	FfiConverterUint64INSTANCE.Write(writer, value.Value)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rseed)
+	FfiConverterBoolINSTANCE.Write(writer, value.Zip212)
+}
+
+type FfiDestroyerTypeDecryptedNote struct{}
+
+func (_ FfiDestroyerTypeDecryptedNote) Destroy(value DecryptedNote) {
+	value.Destroy()
+}
+
+type OrchardDecryptedNote struct {
+	Diversifier []byte
+	Value       uint64
+	Rseed       []byte
+	Rho         []byte
+	Cmx         []byte
+	AddrBytes   []byte
+}
+
+func (r *OrchardDecryptedNote) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.Diversifier)
+	FfiDestroyerUint64{}.Destroy(r.Value)
+	FfiDestroyerBytes{}.Destroy(r.Rseed)
+	FfiDestroyerBytes{}.Destroy(r.Rho)
+	FfiDestroyerBytes{}.Destroy(r.Cmx)
+	FfiDestroyerBytes{}.Destroy(r.AddrBytes)
+}
+
+type FfiConverterTypeOrchardDecryptedNote struct{}
+
+var FfiConverterTypeOrchardDecryptedNoteINSTANCE = FfiConverterTypeOrchardDecryptedNote{}
+
+func (c FfiConverterTypeOrchardDecryptedNote) Lift(rb RustBufferI) OrchardDecryptedNote {
+	return LiftFromRustBuffer[OrchardDecryptedNote](c, rb)
+}
+
+func (c FfiConverterTypeOrchardDecryptedNote) Read(reader io.Reader) OrchardDecryptedNote {
+	return OrchardDecryptedNote{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterUint64INSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeOrchardDecryptedNote) Lower(value OrchardDecryptedNote) RustBuffer {
+	return LowerIntoRustBuffer[OrchardDecryptedNote](c, value)
+}
+
+func (c FfiConverterTypeOrchardDecryptedNote) Write(writer io.Writer, value OrchardDecryptedNote) {
+	FfiConverterBytesINSTANCE.Write(writer, value.Diversifier)
+	FfiConverterUint64INSTANCE.Write(writer, value.Value)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rseed)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rho)
+	FfiConverterBytesINSTANCE.Write(writer, value.Cmx)
+	FfiConverterBytesINSTANCE.Write(writer, value.AddrBytes)
+}
+
+type FfiDestroyerTypeOrchardDecryptedNote struct{}
+
+func (_ FfiDestroyerTypeOrchardDecryptedNote) Destroy(value OrchardDecryptedNote) {
+	value.Destroy()
+}
+
+type OrchardSpendableNote struct {
+	Diversifier []byte
+	Value       uint64
+	Rseed       []byte
+	Rho         []byte
+	Witness     []byte
+	Cmx         []byte
+	AddrBytes   []byte
+}
+
+func (r *OrchardSpendableNote) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.Diversifier)
+	FfiDestroyerUint64{}.Destroy(r.Value)
+	FfiDestroyerBytes{}.Destroy(r.Rseed)
+	FfiDestroyerBytes{}.Destroy(r.Rho)
+	FfiDestroyerBytes{}.Destroy(r.Witness)
+	FfiDestroyerBytes{}.Destroy(r.Cmx)
+	FfiDestroyerBytes{}.Destroy(r.AddrBytes)
+}
+
+type FfiConverterTypeOrchardSpendableNote struct{}
+
+var FfiConverterTypeOrchardSpendableNoteINSTANCE = FfiConverterTypeOrchardSpendableNote{}
+
+func (c FfiConverterTypeOrchardSpendableNote) Lift(rb RustBufferI) OrchardSpendableNote {
+	return LiftFromRustBuffer[OrchardSpendableNote](c, rb)
+}
+
+func (c FfiConverterTypeOrchardSpendableNote) Read(reader io.Reader) OrchardSpendableNote {
+	return OrchardSpendableNote{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterUint64INSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeOrchardSpendableNote) Lower(value OrchardSpendableNote) RustBuffer {
+	return LowerIntoRustBuffer[OrchardSpendableNote](c, value)
+}
+
+func (c FfiConverterTypeOrchardSpendableNote) Write(writer io.Writer, value OrchardSpendableNote) {
+	FfiConverterBytesINSTANCE.Write(writer, value.Diversifier)
+	FfiConverterUint64INSTANCE.Write(writer, value.Value)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rseed)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rho)
+	FfiConverterBytesINSTANCE.Write(writer, value.Witness)
+	FfiConverterBytesINSTANCE.Write(writer, value.Cmx)
+	FfiConverterBytesINSTANCE.Write(writer, value.AddrBytes)
+}
+
+type FfiDestroyerTypeOrchardSpendableNote struct{}
+
+func (_ FfiDestroyerTypeOrchardSpendableNote) Destroy(value OrchardSpendableNote) {
+	value.Destroy()
+}
+
+type OrchardWitnessParts struct {
+	WitnessBytes []byte
+	AnchorBytes  []byte
+}
+
+func (r *OrchardWitnessParts) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.WitnessBytes)
+	FfiDestroyerBytes{}.Destroy(r.AnchorBytes)
+}
+
+type FfiConverterTypeOrchardWitnessParts struct{}
+
+var FfiConverterTypeOrchardWitnessPartsINSTANCE = FfiConverterTypeOrchardWitnessParts{}
+
+func (c FfiConverterTypeOrchardWitnessParts) Lift(rb RustBufferI) OrchardWitnessParts {
+	return LiftFromRustBuffer[OrchardWitnessParts](c, rb)
+}
+
+func (c FfiConverterTypeOrchardWitnessParts) Read(reader io.Reader) OrchardWitnessParts {
+	return OrchardWitnessParts{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeOrchardWitnessParts) Lower(value OrchardWitnessParts) RustBuffer {
+	return LowerIntoRustBuffer[OrchardWitnessParts](c, value)
+}
+
+func (c FfiConverterTypeOrchardWitnessParts) Write(writer io.Writer, value OrchardWitnessParts) {
+	FfiConverterBytesINSTANCE.Write(writer, value.WitnessBytes)
+	FfiConverterBytesINSTANCE.Write(writer, value.AnchorBytes)
+}
+
+type FfiDestroyerTypeOrchardWitnessParts struct{}
+
+func (_ FfiDestroyerTypeOrchardWitnessParts) Destroy(value OrchardWitnessParts) {
+	value.Destroy()
+}
 
 type Output struct {
 	Address string
@@ -648,6 +973,58 @@ func (_ FfiDestroyerTypePartialTx) Destroy(value PartialTx) {
 	value.Destroy()
 }
 
+type SpendableNote struct {
+	Diversifier []byte
+	Value       uint64
+	Rseed       []byte
+	Zip212      bool
+	Witness     []byte
+}
+
+func (r *SpendableNote) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.Diversifier)
+	FfiDestroyerUint64{}.Destroy(r.Value)
+	FfiDestroyerBytes{}.Destroy(r.Rseed)
+	FfiDestroyerBool{}.Destroy(r.Zip212)
+	FfiDestroyerBytes{}.Destroy(r.Witness)
+}
+
+type FfiConverterTypeSpendableNote struct{}
+
+var FfiConverterTypeSpendableNoteINSTANCE = FfiConverterTypeSpendableNote{}
+
+func (c FfiConverterTypeSpendableNote) Lift(rb RustBufferI) SpendableNote {
+	return LiftFromRustBuffer[SpendableNote](c, rb)
+}
+
+func (c FfiConverterTypeSpendableNote) Read(reader io.Reader) SpendableNote {
+	return SpendableNote{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterUint64INSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBoolINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeSpendableNote) Lower(value SpendableNote) RustBuffer {
+	return LowerIntoRustBuffer[SpendableNote](c, value)
+}
+
+func (c FfiConverterTypeSpendableNote) Write(writer io.Writer, value SpendableNote) {
+	FfiConverterBytesINSTANCE.Write(writer, value.Diversifier)
+	FfiConverterUint64INSTANCE.Write(writer, value.Value)
+	FfiConverterBytesINSTANCE.Write(writer, value.Rseed)
+	FfiConverterBoolINSTANCE.Write(writer, value.Zip212)
+	FfiConverterBytesINSTANCE.Write(writer, value.Witness)
+}
+
+type FfiDestroyerTypeSpendableNote struct{}
+
+func (_ FfiDestroyerTypeSpendableNote) Destroy(value SpendableNote) {
+	value.Destroy()
+}
+
 type Utxo struct {
 	Txid   string
 	Height uint32
@@ -698,6 +1075,142 @@ type FfiDestroyerTypeUtxo struct{}
 
 func (_ FfiDestroyerTypeUtxo) Destroy(value Utxo) {
 	value.Destroy()
+}
+
+type WitnessParts struct {
+	WitnessBytes []byte
+	AnchorBytes  []byte
+}
+
+func (r *WitnessParts) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.WitnessBytes)
+	FfiDestroyerBytes{}.Destroy(r.AnchorBytes)
+}
+
+type FfiConverterTypeWitnessParts struct{}
+
+var FfiConverterTypeWitnessPartsINSTANCE = FfiConverterTypeWitnessParts{}
+
+func (c FfiConverterTypeWitnessParts) Lift(rb RustBufferI) WitnessParts {
+	return LiftFromRustBuffer[WitnessParts](c, rb)
+}
+
+func (c FfiConverterTypeWitnessParts) Read(reader io.Reader) WitnessParts {
+	return WitnessParts{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeWitnessParts) Lower(value WitnessParts) RustBuffer {
+	return LowerIntoRustBuffer[WitnessParts](c, value)
+}
+
+func (c FfiConverterTypeWitnessParts) Write(writer io.Writer, value WitnessParts) {
+	FfiConverterBytesINSTANCE.Write(writer, value.WitnessBytes)
+	FfiConverterBytesINSTANCE.Write(writer, value.AnchorBytes)
+}
+
+type FfiDestroyerTypeWitnessParts struct{}
+
+func (_ FfiDestroyerTypeWitnessParts) Destroy(value WitnessParts) {
+	value.Destroy()
+}
+
+type ZecAccount struct {
+	PrivateKey  []byte
+	PublicKey   []byte
+	Index       uint32
+	Transparent string
+	Sapling     string
+	Orchard     string
+	Unified     string
+}
+
+func (r *ZecAccount) Destroy() {
+	FfiDestroyerBytes{}.Destroy(r.PrivateKey)
+	FfiDestroyerBytes{}.Destroy(r.PublicKey)
+	FfiDestroyerUint32{}.Destroy(r.Index)
+	FfiDestroyerString{}.Destroy(r.Transparent)
+	FfiDestroyerString{}.Destroy(r.Sapling)
+	FfiDestroyerString{}.Destroy(r.Orchard)
+	FfiDestroyerString{}.Destroy(r.Unified)
+}
+
+type FfiConverterTypeZecAccount struct{}
+
+var FfiConverterTypeZecAccountINSTANCE = FfiConverterTypeZecAccount{}
+
+func (c FfiConverterTypeZecAccount) Lift(rb RustBufferI) ZecAccount {
+	return LiftFromRustBuffer[ZecAccount](c, rb)
+}
+
+func (c FfiConverterTypeZecAccount) Read(reader io.Reader) ZecAccount {
+	return ZecAccount{
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterBytesINSTANCE.Read(reader),
+		FfiConverterUint32INSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeZecAccount) Lower(value ZecAccount) RustBuffer {
+	return LowerIntoRustBuffer[ZecAccount](c, value)
+}
+
+func (c FfiConverterTypeZecAccount) Write(writer io.Writer, value ZecAccount) {
+	FfiConverterBytesINSTANCE.Write(writer, value.PrivateKey)
+	FfiConverterBytesINSTANCE.Write(writer, value.PublicKey)
+	FfiConverterUint32INSTANCE.Write(writer, value.Index)
+	FfiConverterStringINSTANCE.Write(writer, value.Transparent)
+	FfiConverterStringINSTANCE.Write(writer, value.Sapling)
+	FfiConverterStringINSTANCE.Write(writer, value.Orchard)
+	FfiConverterStringINSTANCE.Write(writer, value.Unified)
+}
+
+type FfiDestroyerTypeZecAccount struct{}
+
+func (_ FfiDestroyerTypeZecAccount) Destroy(value ZecAccount) {
+	value.Destroy()
+}
+
+type BranchId uint
+
+const (
+	BranchIdOverwinter BranchId = 1
+	BranchIdSapling    BranchId = 2
+	BranchIdBlossom    BranchId = 3
+	BranchIdHeartwood  BranchId = 4
+	BranchIdCanopy     BranchId = 5
+	BranchIdNu5        BranchId = 6
+)
+
+type FfiConverterTypeBranchId struct{}
+
+var FfiConverterTypeBranchIdINSTANCE = FfiConverterTypeBranchId{}
+
+func (c FfiConverterTypeBranchId) Lift(rb RustBufferI) BranchId {
+	return LiftFromRustBuffer[BranchId](c, rb)
+}
+
+func (c FfiConverterTypeBranchId) Lower(value BranchId) RustBuffer {
+	return LowerIntoRustBuffer[BranchId](c, value)
+}
+func (FfiConverterTypeBranchId) Read(reader io.Reader) BranchId {
+	id := readInt32(reader)
+	return BranchId(id)
+}
+
+func (FfiConverterTypeBranchId) Write(writer io.Writer, value BranchId) {
+	writeInt32(writer, int32(value))
+}
+
+type FfiDestroyerTypeBranchId struct{}
+
+func (_ FfiDestroyerTypeBranchId) Destroy(value BranchId) {
 }
 
 type Network uint
@@ -752,6 +1265,9 @@ var ErrZecErrorInvalidAddress = fmt.Errorf("ZecErrorInvalidAddress")
 var ErrZecErrorInitError = fmt.Errorf("ZecErrorInitError")
 var ErrZecErrorInvalidMemo = fmt.Errorf("ZecErrorInvalidMemo")
 var ErrZecErrorInvalidAmount = fmt.Errorf("ZecErrorInvalidAmount")
+var ErrZecErrorInvalidOvk = fmt.Errorf("ZecErrorInvalidOvk")
+var ErrZecErrorScanError = fmt.Errorf("ZecErrorScanError")
+var ErrZecErrorNonTransparentRefundAddress = fmt.Errorf("ZecErrorNonTransparentRefundAddress")
 
 // Variant structs
 type ZecErrorGenericError struct {
@@ -862,19 +1378,73 @@ func (self ZecErrorInvalidAmount) Is(target error) bool {
 	return target == ErrZecErrorInvalidAmount
 }
 
+type ZecErrorInvalidOvk struct {
+	message string
+}
+
+func NewZecErrorInvalidOvk() *ZecError {
+	return &ZecError{
+		err: &ZecErrorInvalidOvk{},
+	}
+}
+
+func (err ZecErrorInvalidOvk) Error() string {
+	return fmt.Sprintf("InvalidOvk: %s", err.message)
+}
+
+func (self ZecErrorInvalidOvk) Is(target error) bool {
+	return target == ErrZecErrorInvalidOvk
+}
+
+type ZecErrorScanError struct {
+	message string
+}
+
+func NewZecErrorScanError() *ZecError {
+	return &ZecError{
+		err: &ZecErrorScanError{},
+	}
+}
+
+func (err ZecErrorScanError) Error() string {
+	return fmt.Sprintf("ScanError: %s", err.message)
+}
+
+func (self ZecErrorScanError) Is(target error) bool {
+	return target == ErrZecErrorScanError
+}
+
+type ZecErrorNonTransparentRefundAddress struct {
+	message string
+}
+
+func NewZecErrorNonTransparentRefundAddress() *ZecError {
+	return &ZecError{
+		err: &ZecErrorNonTransparentRefundAddress{},
+	}
+}
+
+func (err ZecErrorNonTransparentRefundAddress) Error() string {
+	return fmt.Sprintf("NonTransparentRefundAddress: %s", err.message)
+}
+
+func (self ZecErrorNonTransparentRefundAddress) Is(target error) bool {
+	return target == ErrZecErrorNonTransparentRefundAddress
+}
+
 type FfiConverterTypeZecError struct{}
 
 var FfiConverterTypeZecErrorINSTANCE = FfiConverterTypeZecError{}
 
 func (c FfiConverterTypeZecError) Lift(eb RustBufferI) error {
-	return LiftFromRustBuffer[*ZecError](c, eb)
+	return LiftFromRustBuffer[error](c, eb)
 }
 
 func (c FfiConverterTypeZecError) Lower(value *ZecError) RustBuffer {
 	return LowerIntoRustBuffer[*ZecError](c, value)
 }
 
-func (c FfiConverterTypeZecError) Read(reader io.Reader) *ZecError {
+func (c FfiConverterTypeZecError) Read(reader io.Reader) error {
 	errorID := readUint32(reader)
 
 	message := FfiConverterStringINSTANCE.Read(reader)
@@ -891,6 +1461,12 @@ func (c FfiConverterTypeZecError) Read(reader io.Reader) *ZecError {
 		return &ZecError{&ZecErrorInvalidMemo{message}}
 	case 6:
 		return &ZecError{&ZecErrorInvalidAmount{message}}
+	case 7:
+		return &ZecError{&ZecErrorInvalidOvk{message}}
+	case 8:
+		return &ZecError{&ZecErrorScanError{message}}
+	case 9:
+		return &ZecError{&ZecErrorNonTransparentRefundAddress{message}}
 	default:
 		panic(fmt.Sprintf("Unknown error code %d in FfiConverterTypeZecError.Read()", errorID))
 	}
@@ -911,9 +1487,89 @@ func (c FfiConverterTypeZecError) Write(writer io.Writer, value *ZecError) {
 		writeInt32(writer, 5)
 	case *ZecErrorInvalidAmount:
 		writeInt32(writer, 6)
+	case *ZecErrorInvalidOvk:
+		writeInt32(writer, 7)
+	case *ZecErrorScanError:
+		writeInt32(writer, 8)
+	case *ZecErrorNonTransparentRefundAddress:
+		writeInt32(writer, 9)
 	default:
 		_ = variantValue
 		panic(fmt.Sprintf("invalid error value `%v` in FfiConverterTypeZecError.Write", value))
+	}
+}
+
+type FfiConverterOptionalString struct{}
+
+var FfiConverterOptionalStringINSTANCE = FfiConverterOptionalString{}
+
+func (c FfiConverterOptionalString) Lift(rb RustBufferI) *string {
+	return LiftFromRustBuffer[*string](c, rb)
+}
+
+func (_ FfiConverterOptionalString) Read(reader io.Reader) *string {
+	if readInt8(reader) == 0 {
+		return nil
+	}
+	temp := FfiConverterStringINSTANCE.Read(reader)
+	return &temp
+}
+
+func (c FfiConverterOptionalString) Lower(value *string) RustBuffer {
+	return LowerIntoRustBuffer[*string](c, value)
+}
+
+func (_ FfiConverterOptionalString) Write(writer io.Writer, value *string) {
+	if value == nil {
+		writeInt8(writer, 0)
+	} else {
+		writeInt8(writer, 1)
+		FfiConverterStringINSTANCE.Write(writer, *value)
+	}
+}
+
+type FfiDestroyerOptionalString struct{}
+
+func (_ FfiDestroyerOptionalString) Destroy(value *string) {
+	if value != nil {
+		FfiDestroyerString{}.Destroy(*value)
+	}
+}
+
+type FfiConverterOptionalBytes struct{}
+
+var FfiConverterOptionalBytesINSTANCE = FfiConverterOptionalBytes{}
+
+func (c FfiConverterOptionalBytes) Lift(rb RustBufferI) *[]byte {
+	return LiftFromRustBuffer[*[]byte](c, rb)
+}
+
+func (_ FfiConverterOptionalBytes) Read(reader io.Reader) *[]byte {
+	if readInt8(reader) == 0 {
+		return nil
+	}
+	temp := FfiConverterBytesINSTANCE.Read(reader)
+	return &temp
+}
+
+func (c FfiConverterOptionalBytes) Lower(value *[]byte) RustBuffer {
+	return LowerIntoRustBuffer[*[]byte](c, value)
+}
+
+func (_ FfiConverterOptionalBytes) Write(writer io.Writer, value *[]byte) {
+	if value == nil {
+		writeInt8(writer, 0)
+	} else {
+		writeInt8(writer, 1)
+		FfiConverterBytesINSTANCE.Write(writer, *value)
+	}
+}
+
+type FfiDestroyerOptionalBytes struct{}
+
+func (_ FfiDestroyerOptionalBytes) Destroy(value *[]byte) {
+	if value != nil {
+		FfiDestroyerBytes{}.Destroy(*value)
 	}
 }
 
@@ -960,6 +1616,135 @@ func (FfiDestroyerSequenceBytes) Destroy(sequence [][]byte) {
 	}
 }
 
+type FfiConverterSequenceTypeDecryptedNote struct{}
+
+var FfiConverterSequenceTypeDecryptedNoteINSTANCE = FfiConverterSequenceTypeDecryptedNote{}
+
+func (c FfiConverterSequenceTypeDecryptedNote) Lift(rb RustBufferI) []DecryptedNote {
+	return LiftFromRustBuffer[[]DecryptedNote](c, rb)
+}
+
+func (c FfiConverterSequenceTypeDecryptedNote) Read(reader io.Reader) []DecryptedNote {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([]DecryptedNote, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterTypeDecryptedNoteINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceTypeDecryptedNote) Lower(value []DecryptedNote) RustBuffer {
+	return LowerIntoRustBuffer[[]DecryptedNote](c, value)
+}
+
+func (c FfiConverterSequenceTypeDecryptedNote) Write(writer io.Writer, value []DecryptedNote) {
+	if len(value) > math.MaxInt32 {
+		panic("[]DecryptedNote is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterTypeDecryptedNoteINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceTypeDecryptedNote struct{}
+
+func (FfiDestroyerSequenceTypeDecryptedNote) Destroy(sequence []DecryptedNote) {
+	for _, value := range sequence {
+		FfiDestroyerTypeDecryptedNote{}.Destroy(value)
+	}
+}
+
+type FfiConverterSequenceTypeOrchardDecryptedNote struct{}
+
+var FfiConverterSequenceTypeOrchardDecryptedNoteINSTANCE = FfiConverterSequenceTypeOrchardDecryptedNote{}
+
+func (c FfiConverterSequenceTypeOrchardDecryptedNote) Lift(rb RustBufferI) []OrchardDecryptedNote {
+	return LiftFromRustBuffer[[]OrchardDecryptedNote](c, rb)
+}
+
+func (c FfiConverterSequenceTypeOrchardDecryptedNote) Read(reader io.Reader) []OrchardDecryptedNote {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([]OrchardDecryptedNote, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterTypeOrchardDecryptedNoteINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceTypeOrchardDecryptedNote) Lower(value []OrchardDecryptedNote) RustBuffer {
+	return LowerIntoRustBuffer[[]OrchardDecryptedNote](c, value)
+}
+
+func (c FfiConverterSequenceTypeOrchardDecryptedNote) Write(writer io.Writer, value []OrchardDecryptedNote) {
+	if len(value) > math.MaxInt32 {
+		panic("[]OrchardDecryptedNote is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterTypeOrchardDecryptedNoteINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceTypeOrchardDecryptedNote struct{}
+
+func (FfiDestroyerSequenceTypeOrchardDecryptedNote) Destroy(sequence []OrchardDecryptedNote) {
+	for _, value := range sequence {
+		FfiDestroyerTypeOrchardDecryptedNote{}.Destroy(value)
+	}
+}
+
+type FfiConverterSequenceTypeOrchardSpendableNote struct{}
+
+var FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE = FfiConverterSequenceTypeOrchardSpendableNote{}
+
+func (c FfiConverterSequenceTypeOrchardSpendableNote) Lift(rb RustBufferI) []OrchardSpendableNote {
+	return LiftFromRustBuffer[[]OrchardSpendableNote](c, rb)
+}
+
+func (c FfiConverterSequenceTypeOrchardSpendableNote) Read(reader io.Reader) []OrchardSpendableNote {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([]OrchardSpendableNote, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterTypeOrchardSpendableNoteINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceTypeOrchardSpendableNote) Lower(value []OrchardSpendableNote) RustBuffer {
+	return LowerIntoRustBuffer[[]OrchardSpendableNote](c, value)
+}
+
+func (c FfiConverterSequenceTypeOrchardSpendableNote) Write(writer io.Writer, value []OrchardSpendableNote) {
+	if len(value) > math.MaxInt32 {
+		panic("[]OrchardSpendableNote is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterTypeOrchardSpendableNoteINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceTypeOrchardSpendableNote struct{}
+
+func (FfiDestroyerSequenceTypeOrchardSpendableNote) Destroy(sequence []OrchardSpendableNote) {
+	for _, value := range sequence {
+		FfiDestroyerTypeOrchardSpendableNote{}.Destroy(value)
+	}
+}
+
 type FfiConverterSequenceTypeOutput struct{}
 
 var FfiConverterSequenceTypeOutputINSTANCE = FfiConverterSequenceTypeOutput{}
@@ -1000,6 +1785,49 @@ type FfiDestroyerSequenceTypeOutput struct{}
 func (FfiDestroyerSequenceTypeOutput) Destroy(sequence []Output) {
 	for _, value := range sequence {
 		FfiDestroyerTypeOutput{}.Destroy(value)
+	}
+}
+
+type FfiConverterSequenceTypeSpendableNote struct{}
+
+var FfiConverterSequenceTypeSpendableNoteINSTANCE = FfiConverterSequenceTypeSpendableNote{}
+
+func (c FfiConverterSequenceTypeSpendableNote) Lift(rb RustBufferI) []SpendableNote {
+	return LiftFromRustBuffer[[]SpendableNote](c, rb)
+}
+
+func (c FfiConverterSequenceTypeSpendableNote) Read(reader io.Reader) []SpendableNote {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([]SpendableNote, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterTypeSpendableNoteINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceTypeSpendableNote) Lower(value []SpendableNote) RustBuffer {
+	return LowerIntoRustBuffer[[]SpendableNote](c, value)
+}
+
+func (c FfiConverterSequenceTypeSpendableNote) Write(writer io.Writer, value []SpendableNote) {
+	if len(value) > math.MaxInt32 {
+		panic("[]SpendableNote is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterTypeSpendableNoteINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceTypeSpendableNote struct{}
+
+func (FfiDestroyerSequenceTypeSpendableNote) Destroy(sequence []SpendableNote) {
+	for _, value := range sequence {
+		FfiDestroyerTypeSpendableNote{}.Destroy(value)
 	}
 }
 
@@ -1046,6 +1874,49 @@ func (FfiDestroyerSequenceTypeUtxo) Destroy(sequence []Utxo) {
 	}
 }
 
+type FfiConverterSequenceSequenceBytes struct{}
+
+var FfiConverterSequenceSequenceBytesINSTANCE = FfiConverterSequenceSequenceBytes{}
+
+func (c FfiConverterSequenceSequenceBytes) Lift(rb RustBufferI) [][][]byte {
+	return LiftFromRustBuffer[[][][]byte](c, rb)
+}
+
+func (c FfiConverterSequenceSequenceBytes) Read(reader io.Reader) [][][]byte {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([][][]byte, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterSequenceBytesINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceSequenceBytes) Lower(value [][][]byte) RustBuffer {
+	return LowerIntoRustBuffer[[][][]byte](c, value)
+}
+
+func (c FfiConverterSequenceSequenceBytes) Write(writer io.Writer, value [][][]byte) {
+	if len(value) > math.MaxInt32 {
+		panic("[][][]byte is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterSequenceBytesINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceSequenceBytes struct{}
+
+func (FfiDestroyerSequenceSequenceBytes) Destroy(sequence [][][]byte) {
+	for _, value := range sequence {
+		FfiDestroyerSequenceBytes{}.Destroy(value)
+	}
+}
+
 func ApplySignatures(vault []byte, ptx PartialTx, signatures [][]byte, network Network) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
 		return C.uniffi_zec_fn_func_apply_signatures(FfiConverterBytesINSTANCE.Lower(vault), FfiConverterTypePartialTxINSTANCE.Lower(ptx), FfiConverterSequenceBytesINSTANCE.Lower(signatures), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
@@ -1055,6 +1926,18 @@ func ApplySignatures(vault []byte, ptx PartialTx, signatures [][]byte, network N
 		return _uniffiDefaultValue, _uniffiErr
 	} else {
 		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func BuildOrchardWitnessFromBlocks(mnemonic string, network Network, diversifier []byte, value uint64, rseed []byte, rho []byte, cmx []byte, blocksTxs [][][]byte, branchIdAtAnchor BranchId, expectedRoot *[]byte) (OrchardWitnessParts, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_build_orchard_witness_from_blocks(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(diversifier), FfiConverterUint64INSTANCE.Lower(value), FfiConverterBytesINSTANCE.Lower(rseed), FfiConverterBytesINSTANCE.Lower(rho), FfiConverterBytesINSTANCE.Lower(cmx), FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs), FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor), FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue OrchardWitnessParts
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterTypeOrchardWitnessPartsINSTANCE.Lift(_uniffiRV), _uniffiErr
 	}
 }
 
@@ -1070,6 +1953,18 @@ func BuildPtx(vault []byte, ptx PartialTx, network Network) (PartialTx, error) {
 	}
 }
 
+func BuildWitnessFromBlocks(mnemonic string, network Network, diversifier []byte, value uint64, rseed []byte, zip212 bool, blocksTxs [][][]byte, branchIdAtAnchor BranchId, expectedRoot *[]byte) (WitnessParts, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_build_witness_from_blocks(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(diversifier), FfiConverterUint64INSTANCE.Lower(value), FfiConverterBytesINSTANCE.Lower(rseed), FfiConverterBoolINSTANCE.Lower(zip212), FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs), FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor), FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue WitnessParts
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterTypeWitnessPartsINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
 func ComputeTxid(vault []byte, ptx PartialTx, network Network) (string, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
 		return C.uniffi_zec_fn_func_compute_txid(FfiConverterBytesINSTANCE.Lower(vault), FfiConverterTypePartialTxINSTANCE.Lower(ptx), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
@@ -1079,6 +1974,42 @@ func ComputeTxid(vault []byte, ptx PartialTx, network Network) (string, error) {
 		return _uniffiDefaultValue, _uniffiErr
 	} else {
 		return FfiConverterStringINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DecryptNotesInTx(mnemonic string, network Network, txBytes []byte, minedHeight uint32) ([]DecryptedNote, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_decrypt_notes_in_tx(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []DecryptedNote
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterSequenceTypeDecryptedNoteINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DecryptOrchardNotesInTx(mnemonic string, network Network, txBytes []byte, minedHeight uint32) ([]OrchardDecryptedNote, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_decrypt_orchard_notes_in_tx(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []OrchardDecryptedNote
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterSequenceTypeOrchardDecryptedNoteINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DeriveAccountFromMnemonic(mnemonic string, network Network) (ZecAccount, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_derive_account_from_mnemonic(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue ZecAccount
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterTypeZecAccountINSTANCE.Lift(_uniffiRV), _uniffiErr
 	}
 }
 
@@ -1102,10 +2033,60 @@ func InitZec() error {
 	return _uniffiErr
 }
 
-func ValidateAddress(address string, network Network) error {
+func IsTransparentAddress(address string, network Network) bool {
+	return FfiConverterBoolINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) C.int8_t {
+		return C.uniffi_zec_fn_func_is_transparent_address(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	}))
+}
+
+func SendFromOrchardToTransparent(mnemonic string, network Network, notesToSpend []OrchardSpendableNote, toTransparentAddress string, anchorBytes []byte, targetHeight uint32, memo *string) ([]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_send_from_orchard_to_transparent(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterOptionalStringINSTANCE.Lower(memo), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func SendFromSaplingToTransparent(mnemonic string, network Network, notesToSpend []SpendableNote, toTransparentAddress string, anchorBytes []byte, targetHeight uint32, memo *string) ([]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_send_from_sapling_to_transparent(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterOptionalStringINSTANCE.Lower(memo), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func ValidateAddressV1(address string, network Network) error {
 	_, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) bool {
-		C.uniffi_zec_fn_func_validate_address(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		C.uniffi_zec_fn_func_validate_address_v1(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
 		return false
 	})
 	return _uniffiErr
+}
+
+func ValidateAddressV124(address string, network Network) error {
+	_, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) bool {
+		C.uniffi_zec_fn_func_validate_address_v124(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+		return false
+	})
+	return _uniffiErr
+}
+
+func ValidateShieldedSource(address string, network Network) (bool, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
+		return C.uniffi_zec_fn_func_validate_shielded_source(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue bool
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBoolINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
 }

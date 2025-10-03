@@ -6,12 +6,6 @@ ZCASH_MASTER_ADDR="${ZCASH_MASTER_ADDR:=tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh}"
 BLOCK_TIME=${BLOCK_TIME:=1}
 alias zcash='zcash-cli -regtest -rpcuser="$SIGNER_NAME" -rpcpassword="$SIGNER_PASSWD"'
 
-# TODO: Review usage
-# -insightexplorer=1 \
-
-#  For details see
-#  https://zcash.github.io/zcash/dev/regtest.html
-#  https://github.com/zcash/zcash/blob/master/src/consensus/upgrades.cpp
 zcashd \
   -regtest=1 \
   -txindex \
@@ -27,7 +21,7 @@ zcashd \
   -rpcbind="$(hostname)" &
 
 # give time to zcashd to start
-INIT_BLOCKS=500
+INIT_BLOCKS=1000
 while true; do
   zcash generate "$INIT_BLOCKS" && break
   sleep 5

@@ -240,7 +240,7 @@ func (pubKey PubKey) GetAddress(chain Chain) (Address, error) {
 	return address, nil
 }
 
-func (pubKey PubKey) GetThorAddress() (cosmos.AccAddress, error) {
+func (pubKey PubKey) GetMayaAddress() (cosmos.AccAddress, error) {
 	addr, err := pubKey.GetAddress(BASEChain)
 	if err != nil {
 		return nil, err
@@ -333,7 +333,7 @@ func (pks PubKeys) Addresses() ([]cosmos.AccAddress, error) {
 	var err error
 	addrs := make([]cosmos.AccAddress, len(pks))
 	for i, pk := range pks {
-		addrs[i], err = pk.GetThorAddress()
+		addrs[i], err = pk.GetMayaAddress()
 		if err != nil {
 			return nil, err
 		}

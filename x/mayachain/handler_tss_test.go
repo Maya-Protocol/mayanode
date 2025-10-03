@@ -121,7 +121,7 @@ func newTssHandlerTestHelper(c *C) tssHandlerTestHelper {
 	sort.SliceStable(members, func(i, j int) bool {
 		return members[i].String() < members[j].String()
 	})
-	signer, err := members[0].GetThorAddress()
+	signer, err := members[0].GetMayaAddress()
 	c.Assert(err, IsNil)
 	nodeReady := GetRandomValidatorNode(NodeReady)
 	nodeReady.NodeAddress = signer
@@ -306,7 +306,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -400,7 +400,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -418,7 +418,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 		{
 			name: "fail to keygen retry should be slashed",
 			messageCreator: func(helper tssHandlerTestHelper) cosmos.Msg {
-				thorAddr, _ := helper.members[3].GetThorAddress()
+				thorAddr, _ := helper.members[3].GetMayaAddress()
 				na, _ := helper.keeper.GetNodeAccount(helper.ctx, thorAddr)
 				na.UpdateStatus(NodeActive, helper.ctx.BlockHeight())
 				_ = helper.keeper.SetNodeAccount(helper.ctx, na)
@@ -437,7 +437,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				constAccessor := constants.GetConstantValues(helper.version)
 				observeSlashPoints := constAccessor.GetInt64Value(constants.ObserveSlashPoints)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -456,7 +456,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 					voter.PoolPubKeyEddsa = m.PoolPubKeyEddsa
 					voter.PubKeys = m.PubKeys
 				}
-				addr, _ := helper.members[3].GetThorAddress()
+				addr, _ := helper.members[3].GetMayaAddress()
 				voter.Sign(addr, common.Chains{common.BNBChain}.Strings())
 				helper.keeper.SetTssVoter(helper.ctx, voter)
 				return handler.Run(helper.ctx, msg)
@@ -486,7 +486,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -516,7 +516,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -562,7 +562,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -597,7 +597,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -627,7 +627,7 @@ func (s *HandlerTssSuite) TestTssHandler(c *C) {
 				voter, err := helper.keeper.GetTssVoter(helper.ctx, tssMsg.ID)
 				c.Assert(err, IsNil)
 				for _, pk := range helper.members {
-					addr, err := pk.GetThorAddress()
+					addr, err := pk.GetMayaAddress()
 					c.Assert(err, IsNil)
 					if addr.Equals(helper.signer) {
 						continue
@@ -691,7 +691,7 @@ func (s *HandlerTssSuite) TestKeygenSuccessHandler(c *C) {
 	poolEddsaPubKey := GetRandomPubKey()
 	failKeyGenSlashPoints := helper.constAccessor.GetInt64Value(constants.FailKeygenSlashPoints)
 	for idx, item := range helper.members {
-		thorAddr, err := item.GetThorAddress()
+		thorAddr, err := item.GetMayaAddress()
 		c.Assert(err, IsNil)
 		tssMsg, err := NewMsgTssPoolV2(helper.members.Strings(), poolPubKey, nil, AsgardKeygen, helper.ctx.BlockHeight(), nil, common.Chains{common.BaseAsset().Chain}.Strings(), thorAddr, keygenTime, poolEddsaPubKey, []byte("backup"))
 		c.Assert(err, IsNil)
@@ -701,7 +701,7 @@ func (s *HandlerTssSuite) TestKeygenSuccessHandler(c *C) {
 		if HasSuperMajority(idx+1, len(helper.members)) {
 			// ensure the late vote members get slashed
 			for _, m := range helper.members[idx+1:] {
-				slashThorAddr, err := m.GetThorAddress()
+				slashThorAddr, err := m.GetMayaAddress()
 				c.Assert(err, IsNil)
 				points, ok := dummySlasher.pts[slashThorAddr.String()]
 				c.Assert(ok, Equals, true)
@@ -714,7 +714,7 @@ func (s *HandlerTssSuite) TestKeygenSuccessHandler(c *C) {
 	}
 	// no one should be slashed
 	for _, item := range helper.members {
-		thorAddr, err := item.GetThorAddress()
+		thorAddr, err := item.GetMayaAddress()
 		c.Assert(err, IsNil)
 		points, ok := dummySlasher.pts[thorAddr.String()]
 		c.Assert(ok, Equals, true)

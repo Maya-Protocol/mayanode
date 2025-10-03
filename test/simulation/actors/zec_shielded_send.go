@@ -1,0 +1,564 @@
+package actors
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"time"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/btcsuite/btcd/btcjson"
+	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
+	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
+)
+
+////////////////////////////////////////////////////////////////////////////////////////
+// ZECShieldedSendActor
+////////////////////////////////////////////////////////////////////////////////////////
+
+type ZECShieldedSendActor struct {
+	Actor
+
+	account       *Account
+	zecLiteClient LiteChainClient
+	zecClient     ZECClient
+	zecRpcClient  *zecrpc.ZcashClient
+
+	maxFee         uint64
+	zecAddressKind zec.AddressKind
+	tDestAddr      common.Address
+	memo           *string
+
+	fromBalance sdk.Uint
+	sendAmount  sdk.Uint
+	txID        string
+	vtx         *btcjson.TxRawResult
+}
+
+func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
+	a := &ZECShieldedSendActor{
+		Actor: Actor{
+			Name: fmt.Sprintf("ZEC Shielded Send T->Z->T (Z type: %d)", zecAddressKind),
+			Ops:  []Op{},
+		},
+		zecAddressKind: zecAddressKind,
+	}
+
+	// verify parameters
+	a.Ops = append(a.Ops, a.checkParams)
+
+	// lock an account with from balance
+	a.Ops = append(a.Ops, a.acquireUser)
+
+	// send from transparent to shielded
+	a.Ops = append(a.Ops, a.sendToShielded)
+
+	// send swap inbound
+	a.Ops = append(a.Ops, a.sendFromShieldedToTransparent)
+
+	// verify the swap within expected range
+	a.Ops = append(a.Ops, a.verifyResult)
+
+	return &a.Actor
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Ops
+////////////////////////////////////////////////////////////////////////////////////////
+
+func (a *ZECShieldedSendActor) checkParams(config *OpConfig) OpResult {
+	// Exactly one of source or target must be ZEC
+	if a.zecAddressKind != zec.Sapling && a.zecAddressKind != zec.Orchard { // must be Sapling or Orchard
+		return OpResult{
+			Error:  errors.New("zecAddressKind must be Sapling or Orchard"),
+			Finish: true,
+		}
+	}
+
+	a.maxFee = zec.CalculateFee(20, 5)
+
+	return OpResult{
+		Continue: true,
+	}
+}
+
+func (a *ZECShieldedSendActor) acquireUser(config *OpConfig) OpResult {
+	for _, user := range config.UserAccounts {
+		// skip users already being used
+		if !user.Acquire() {
+			continue
+		}
+
+		cl := a.Log().With().
+			Str("user", user.Name()).
+			Stringer("kind", a.zecAddressKind).
+			Logger()
+		a.SetLogger(cl)
+
+		if !a.getZecRpcClient(user) {
+			a.Log().Warn().Msg("fail to get ZEC RPC Client")
+			user.Release()
+			continue
+		}
+
+		// set acquired account and amounts in state context
+		a.account = user
+
+		a.fromBalance = a.getZecBalance() // transparent balance
+
+		// skip users that don't have enough asset balance
+		if a.fromBalance.LT(sdk.NewUint(10 * a.maxFee)) {
+			a.Log().Error().Msg("user has insufficient from balance")
+			user.Release()
+			continue
+		}
+
+		// send half the balance
+		a.sendAmount = a.fromBalance.QuoUint64(2)
+		a.Log().Debug().Msgf("ZEC amount for T->Sapling->T test set to half the balance: %s", a.sendAmount)
+
+		var err error
+		a.tDestAddr, err = user.GetZECAddress(0)
+		if err != nil {
+			a.Log().Error().Err(err).Msg("fail to get ZEC transparent address")
+			user.Release()
+			continue
+		}
+
+		break
+	}
+
+	// continue if we acquired a user
+	if a.account != nil {
+		a.Log().Info().Msg("acquired user")
+		return OpResult{
+			Continue: true,
+		}
+	}
+
+	// remain pending if no user is available
+	a.Log().Info().Msg("waiting for user with sufficient balance")
+	return OpResult{
+		Continue: false,
+	}
+}
+
+func (a *ZECShieldedSendActor) sendToShielded(config *OpConfig) OpResult {
+	// send from the user's zec transparent address to the shielded address
+	amountToShielded := a.sendAmount.AddUint64(a.maxFee * 3)
+	shieldedAddr, err := a.account.GetZECAddress(a.zecAddressKind)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("fail to get ZEC shielded address")
+	}
+
+	// create tx out
+	tx := SimTx{
+		Chain:     common.ZECChain,
+		ToAddress: shieldedAddr,
+		Coin:      common.NewCoin(common.ZECAsset, amountToShielded),
+		Memo:      "",
+	}
+
+	a.txID = a.sendTx(tx)
+	if a.txID == "" {
+		return OpResult{
+			Continue: false,
+		}
+	}
+
+	a.Log().Info().Str("txid", a.txID).Msg("broadcasted T->Z shield tx")
+
+	// Ensure the shielding tx is MINED (so we have a stable anchor)
+	a.vtx, err = a.ensureMined()
+	if err != nil {
+		a.Log().Error().Err(err).Msg("T->Z ensureMined failed")
+		return OpResult{Continue: false}
+	}
+
+	a.Log().Debug().Msgf("T balance after sending to Shielded: %s, Expected: [%s]", a.getZecBalance(), a.fromBalance.Sub(amountToShielded))
+
+	return OpResult{
+		Continue: true,
+	}
+}
+
+func (a *ZECShieldedSendActor) sendFromShieldedToTransparent(config *OpConfig) OpResult {
+	if a.zecAddressKind == zec.Sapling {
+		return a.sendFromSaplingToTransparent(config)
+	} else if a.zecAddressKind == zec.Orchard {
+		return a.sendFromOrchardToTransparent(config)
+	}
+	return OpResult{
+		Finish: true,
+		Error:  errors.New("Unknown ZEC address kind"),
+	}
+}
+
+// uses a.tDestAddr as destination transparent address
+func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) OpResult {
+	// Shielding tx should be already MINED (so we have a stable anchor)
+	hdr, err := a.zecRpcClient.GetBlockHeader(a.vtx.BlockHash)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("T→Z tx GetBlockHeader failed")
+		return OpResult{Continue: false}
+	}
+	anchorHeight := uint32(hdr.Height)
+
+	// raw bytes
+	rawHex, err := a.zecRpcClient.GetRawTransaction(a.txID)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("T→Z tx GetRawTransaction failed")
+		return OpResult{Continue: false}
+	}
+	rawBytes, _ := hex.DecodeString(rawHex)
+
+	// 4) Decrypt notes to recover (diversifier, value, rseed, zip212)
+	notes, err := zec.DecryptNotesInTx(a.account.GetZECMnemonic(), zec.RegtestNetParams.Net, rawBytes, anchorHeight)
+	if err != nil || len(notes) == 0 {
+		a.Log().Error().Err(err).Msg("no spendable Sapling note found in shielding tx")
+		return OpResult{Continue: false}
+	}
+	// If multiple outputs, pick the one you sent to yourself (usually len==1 in tests)
+	dn := notes[0]
+
+	// 5) Build a REAL witness & anchor for that exact note from the chain
+	blocks, err := a.fetchBlockTxsUpTo(anchorHeight)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("fetchBlocksUpTo failed")
+		return OpResult{Continue: false}
+	}
+	root, err := a.zecClient.GetZECFinalSaplingRootAtHeight(anchorHeight)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("GetZECFinalSaplingRootAtHeight failed")
+		return OpResult{
+			Error:  fmt.Errorf("GetZECFinalSaplingRootAtHeight(%d): %w", anchorHeight, err),
+			Finish: true,
+		}
+	}
+	witnessParts, err := zec.BuildWitnessFromBlocks(
+		a.account.GetZECMnemonic(),
+		zec.RegtestNetParams.Net,
+		dn.Diversifier,
+		dn.Value,
+		dn.Rseed,
+		dn.Zip212,
+		blocks,
+		zec.BranchIdNu5,
+		&root,
+	)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("BuildWitnessFromBlocks failed")
+		return OpResult{Continue: false}
+	}
+	spend := zec.SpendableNote{
+		Diversifier: dn.Diversifier,
+		Value:       dn.Value,
+		Rseed:       dn.Rseed,
+		Zip212:      dn.Zip212,
+		Witness:     witnessParts.WitnessBytes,
+	}
+
+	// 6) Build & sign the Z→T transaction using your Rust function
+	targetHeight := anchorHeight + 50
+	txb, err := zec.SendFromSaplingToTransparent(
+		a.account.GetZECMnemonic(),
+		zec.RegtestNetParams.Net,
+		[]zec.SpendableNote{spend},
+		a.tDestAddr.String(),
+		witnessParts.AnchorBytes,
+		targetHeight,
+		a.memo,
+	)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("zec.SendFromSaplingToTransparent failed")
+		return OpResult{Continue: false}
+	}
+
+	// 7) Broadcast
+	txid, err := a.zecRpcClient.BroadcastRawTx(txb)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("Z→T BroadcastRawTx failed")
+		return OpResult{Continue: false}
+	}
+	a.txID = txid
+	a.Log().Info().Str("txid", txid).Msg("broadcasted unshield (Z→T) tx")
+
+	// 8) Mine a block to confirm the unshield
+	_, err = a.ensureMined()
+	if err != nil {
+		a.Log().Error().Err(err).Msg("Z->T back tx ensureMined failed")
+		return OpResult{Continue: false}
+	}
+
+	return OpResult{Continue: true}
+}
+
+// uses a.tDestAddr as destination transparent address
+func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) OpResult {
+	// Shielding tx should be already MINED (so we have a stable anchor)
+	hdr, err := a.zecRpcClient.GetBlockHeader(a.vtx.BlockHash)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("T→O tx GetBlockHeader failed")
+		return OpResult{Continue: false}
+	}
+	anchorHeight := uint32(hdr.Height)
+
+	// raw bytes
+	rawHex, err := a.zecRpcClient.GetRawTransaction(a.txID)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("T→O tx GetRawTransaction failed")
+		return OpResult{Continue: false}
+	}
+	rawBytes, _ := hex.DecodeString(rawHex)
+
+	// Decrypt Orchard notes to recover (diversifier, value, rseed, rho, cmx, addr_bytes)
+	orchardNotes, err := zec.DecryptOrchardNotesInTx(a.account.GetZECMnemonic(), zec.RegtestNetParams.Net, rawBytes, anchorHeight)
+	if err != nil || len(orchardNotes) == 0 {
+		a.Log().Error().Err(err).Msg("no spendable Orchard note found in shielding tx")
+		return OpResult{Continue: false}
+	}
+	// If multiple outputs, pick the first one (usually len==1 in tests)
+	orchardNote := orchardNotes[0]
+
+	// Build a REAL witness & anchor for that exact note from the chain
+	blocks, err := a.fetchBlockTxsUpTo(anchorHeight)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("fetchBlocksUpTo failed")
+		return OpResult{Continue: false}
+	}
+
+	root, err := a.zecClient.GetZECFinalOrchardRootAtHeight(anchorHeight)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("GetZECFinalOrchardRootAtHeight failed")
+		return OpResult{
+			Error:  fmt.Errorf("GetZECFinalOrchardRootAtHeight(%d): %w", anchorHeight, err),
+			Finish: true,
+		}
+	}
+
+	var orchardRootPtr *[]byte
+	if len(root) == 32 {
+		orchardRoot := root
+		orchardRootPtr = &orchardRoot
+	}
+
+	witnessParts, err := zec.BuildOrchardWitnessFromBlocks(
+		a.account.GetZECMnemonic(),
+		zec.RegtestNetParams.Net,
+		orchardNote.Diversifier,
+		orchardNote.Value,
+		orchardNote.Rseed,
+		orchardNote.Rho,
+		orchardNote.Cmx,
+		blocks,
+		zec.BranchIdNu5,
+		orchardRootPtr,
+	)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("BuildOrchardWitnessFromBlocks failed")
+		return OpResult{Continue: false}
+	}
+
+	// Create OrchardSpendableNote from the decrypted note and witness
+	spend := zec.OrchardSpendableNote{
+		Diversifier: orchardNote.Diversifier,
+		Value:       orchardNote.Value,
+		Rseed:       orchardNote.Rseed,
+		Rho:         orchardNote.Rho,
+		Witness:     witnessParts.WitnessBytes,
+		Cmx:         orchardNote.Cmx,
+		AddrBytes:   orchardNote.AddrBytes,
+	}
+
+	// Build & sign the O→T transaction using the Orchard Rust function
+	targetHeight := anchorHeight + 50
+	txb, err := zec.SendFromOrchardToTransparent(
+		a.account.GetZECMnemonic(),
+		zec.RegtestNetParams.Net,
+		[]zec.OrchardSpendableNote{spend},
+		a.tDestAddr.String(),
+		witnessParts.AnchorBytes,
+		targetHeight,
+		a.memo,
+	)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("zec.SendFromOrchardToTransparent failed")
+		return OpResult{Continue: false}
+	}
+
+	// Broadcast
+	txid, err := a.zecRpcClient.BroadcastRawTx(txb)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("O→T BroadcastRawTx failed")
+		return OpResult{Continue: false}
+	}
+	a.txID = txid
+	a.Log().Info().Str("txid", txid).Msg("broadcasted unshield (O→T) tx")
+
+	// Mine a block to confirm the unshield
+	_, err = a.ensureMined()
+	if err != nil {
+		a.Log().Error().Err(err).Msg("O->T back tx ensureMined failed")
+		return OpResult{Continue: false}
+	}
+
+	return OpResult{Continue: true}
+}
+
+func (a *ZECShieldedSendActor) verifyResult(config *OpConfig) OpResult {
+	balance := a.getZecBalance()
+	ok := balance.GTE(a.fromBalance.SubUint64(a.maxFee*3)) && balance.LTE(a.fromBalance)
+	a.Log().Debug().Msgf("Final amount: %s, Expected: [%s - %s], in tolerance: %t", balance, a.fromBalance.SubUint64(a.maxFee*3), a.fromBalance, ok)
+
+	var err error
+	// fail if received amount is outside expected range
+	if !ok {
+		err = fmt.Errorf("received amount outside of tolerance")
+	}
+
+	// release user
+	a.account.Release()
+
+	return OpResult{
+		Finish: true,
+		Error:  err,
+	}
+}
+
+////////////////////////////////
+// helper functions
+////////////////////////////////
+
+func (a *ZECShieldedSendActor) getZecRpcClient(user *Account) bool {
+	client, ok := user.ChainClients[common.ZECChain]
+	if !ok {
+		a.Log().Warn().Msg("account doesn't have ZEC chain client")
+		return false
+	}
+	a.zecLiteClient = client
+
+	// get ZEC specific clients
+	a.zecClient, ok = a.zecLiteClient.(ZECClient)
+	if !ok {
+		a.Log().Warn().Msg("utxo client must be ZECClient")
+		return false
+	}
+	a.zecRpcClient = a.zecClient.GetZECClient()
+	return true
+}
+
+func (a *ZECShieldedSendActor) getBalance(asset common.Asset) sdk.Uint {
+	if asset.IsBase() {
+		userMayaAddress, err := a.account.GetAddress(common.BASEChain)
+		if err != nil {
+			a.Log().Fatal().Err(err).Msg("failed to get user maya address")
+		}
+		coins, _ := mayanode.GetBalances(userMayaAddress)
+		return coins.GetCoin(asset).Amount
+	}
+	acct, err := a.account.ChainClients[asset.Chain].GetAccount(nil)
+	if err != nil {
+		a.Log().Warn().Err(err).Msg("failed to get to account")
+		return sdk.ZeroUint()
+	}
+
+	return acct.Coins.GetCoin(asset).Amount
+}
+
+func (a *ZECShieldedSendActor) getZecBalance() sdk.Uint {
+	return a.getBalance(common.ZECAsset)
+}
+
+func (a *ZECShieldedSendActor) sendTx(tx SimTx) string {
+	client := a.zecLiteClient
+
+	// sign transaction
+	signed, err := client.SignTx(tx)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("failed to sign tx")
+		return ""
+	}
+
+	// broadcast transaction
+	txid, err := client.BroadcastTx(signed)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("failed to broadcast tx")
+		return ""
+	}
+
+	return txid
+}
+
+func (a *ZECShieldedSendActor) ensureMined() (*btcjson.TxRawResult, error) {
+	var err error
+	var vtx *btcjson.TxRawResult
+	// try 3 x - 3 seconds
+	for range 3 {
+		// verbose tx to get its block height (or blockhash -> header.height)
+		vtx, err = a.zecRpcClient.GetRawTransactionVerbose(a.txID)
+		if err != nil {
+			return nil, fmt.Errorf("tx GetRawTransactionVerbose failed: %w", err)
+		}
+		// If BlockHash is empty, it’s still in mempool -> mine a block and refetch
+		if vtx.BlockHash != "" {
+			break
+		}
+		time.Sleep(1 * time.Second)
+	}
+	if vtx.BlockHash == "" {
+		return nil, fmt.Errorf("tx not found by GetRawTransactionVerbose")
+	}
+	return vtx, nil
+}
+
+// fetchBlockTxsUpTo returns tx bytes grouped by block for heights [1..height].
+func (a *ZECShieldedSendActor) fetchBlockTxsUpTo(height uint32) ([][][]byte, error) {
+	blocksTxs := make([][][]byte, 0, height)
+
+	for h := uint32(1); h <= height; h++ {
+		// 1) hash at height
+		hashStr, err := a.zecRpcClient.GetBlockHash(int64(h))
+		if err != nil {
+			return nil, fmt.Errorf("GetBlockHash(%d): %w", h, err)
+		}
+
+		// 2) verbose block with verbose txs (should include tx hex)
+		blk, err := a.zecRpcClient.GetBlockVerboseTx(hashStr)
+		if err != nil {
+			return nil, fmt.Errorf("GetBlockVerboseTx(%s): %w", hashStr, err)
+		}
+		if blk == nil {
+			return nil, fmt.Errorf("nil block at height %d", h)
+		}
+
+		// 3) extract tx hex per tx; fall back to getrawtransaction if hex is missing
+		txBytesInBlock := make([][]byte, 0, len(blk.Tx))
+		for _, vtx := range blk.Tx { // vtx.Hex, vtx.Txid expected
+			var hexStr string
+			if vtx.Hex != "" {
+				hexStr = vtx.Hex
+			} else {
+				// rare on zcashd with verbosity=2, but safe fallback
+				rawHex, err := a.zecRpcClient.GetRawTransaction(vtx.Txid)
+				if err != nil {
+					return nil, fmt.Errorf("getrawtransaction(%s): %w", vtx.Txid, err)
+				}
+				hexStr = rawHex
+			}
+
+			b, err := hex.DecodeString(hexStr)
+			if err != nil {
+				return nil, fmt.Errorf("decode tx hex @height %d: %w", h, err)
+			}
+			txBytesInBlock = append(txBytesInBlock, b)
+		}
+
+		blocksTxs = append(blocksTxs, txBytesInBlock)
+	}
+
+	return blocksTxs, nil
+}

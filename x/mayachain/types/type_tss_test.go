@@ -28,7 +28,7 @@ func (s *TypeTssSuite) TestVoter(c *C) {
 
 	chains := []string{common.BNBChain.String(), common.BTCChain.String()}
 
-	addr, err := common.PubKey(pks[0]).GetThorAddress()
+	addr, err := common.PubKey(pks[0]).GetMayaAddress()
 	c.Assert(err, IsNil)
 	c.Check(tss.HasSigned(addr), Equals, false)
 	tss.Sign(addr, chains)
@@ -39,7 +39,7 @@ func (s *TypeTssSuite) TestVoter(c *C) {
 	c.Check(tss.Chains, HasLen, 2)
 
 	c.Check(tss.HasConsensus(), Equals, false)
-	addr, err = common.PubKey(pks[1]).GetThorAddress()
+	addr, err = common.PubKey(pks[1]).GetMayaAddress()
 	c.Assert(err, IsNil)
 	tss.Sign(addr, chains)
 	c.Check(tss.HasConsensus(), Equals, true)

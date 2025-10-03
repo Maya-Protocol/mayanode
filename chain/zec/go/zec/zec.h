@@ -76,6 +76,20 @@ RustBuffer uniffi_zec_fn_func_apply_signatures(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_build_orchard_witness_from_blocks(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer diversifier,
+	uint64_t value,
+	RustBuffer rseed,
+	RustBuffer rho,
+	RustBuffer cmx,
+	RustBuffer blocks_txs,
+	RustBuffer branch_id_at_anchor,
+	RustBuffer expected_root,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_build_ptx(
 	RustBuffer vault,
 	RustBuffer ptx,
@@ -83,9 +97,44 @@ RustBuffer uniffi_zec_fn_func_build_ptx(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_build_witness_from_blocks(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer diversifier,
+	uint64_t value,
+	RustBuffer rseed,
+	int8_t zip212,
+	RustBuffer blocks_txs,
+	RustBuffer branch_id_at_anchor,
+	RustBuffer expected_root,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_compute_txid(
 	RustBuffer vault,
 	RustBuffer ptx,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_decrypt_notes_in_tx(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer tx_bytes,
+	uint32_t mined_height,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_decrypt_orchard_notes_in_tx(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer tx_bytes,
+	uint32_t mined_height,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_derive_account_from_mnemonic(
+	RustBuffer mnemonic,
 	RustBuffer network,
 	RustCallStatus* out_status
 );
@@ -99,7 +148,47 @@ void uniffi_zec_fn_func_init_zec(
 	RustCallStatus* out_status
 );
 
-void uniffi_zec_fn_func_validate_address(
+int8_t uniffi_zec_fn_func_is_transparent_address(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_send_from_orchard_to_transparent(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer notes_to_spend,
+	RustBuffer to_transparent_address,
+	RustBuffer anchor_bytes,
+	uint32_t target_height,
+	RustBuffer memo,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_send_from_sapling_to_transparent(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer notes_to_spend,
+	RustBuffer to_transparent_address,
+	RustBuffer anchor_bytes,
+	uint32_t target_height,
+	RustBuffer memo,
+	RustCallStatus* out_status
+);
+
+void uniffi_zec_fn_func_validate_address_v1(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+void uniffi_zec_fn_func_validate_address_v124(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+int8_t uniffi_zec_fn_func_validate_shielded_source(
 	RustBuffer address,
 	RustBuffer network,
 	RustCallStatus* out_status
@@ -408,11 +497,31 @@ uint16_t uniffi_zec_checksum_func_apply_signatures(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_build_orchard_witness_from_blocks(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_build_ptx(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_build_witness_from_blocks(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_compute_txid(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_decrypt_notes_in_tx(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_decrypt_orchard_notes_in_tx(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_derive_account_from_mnemonic(
 	RustCallStatus* out_status
 );
 
@@ -424,7 +533,27 @@ uint16_t uniffi_zec_checksum_func_init_zec(
 	RustCallStatus* out_status
 );
 
-uint16_t uniffi_zec_checksum_func_validate_address(
+uint16_t uniffi_zec_checksum_func_is_transparent_address(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_send_from_orchard_to_transparent(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_send_from_sapling_to_transparent(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_validate_address_v1(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_validate_address_v124(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_validate_shielded_source(
 	RustCallStatus* out_status
 );
 
