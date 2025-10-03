@@ -55,6 +55,8 @@ func (h CacaoPoolWithdrawHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h CacaoPoolWithdrawHandler) validate(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")): // cacaopool-fix-test
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.validateV118(ctx, msg)
 	default:
@@ -62,13 +64,17 @@ func (h CacaoPoolWithdrawHandler) validate(ctx cosmos.Context, msg MsgCacaoPoolW
 	}
 }
 
-func (h CacaoPoolWithdrawHandler) validateV118(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
+func (h CacaoPoolWithdrawHandler) validateV124(ctx cosmos.Context, msg MsgCacaoPoolWithdraw) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
 	cacaoPoolEnabled := h.mgr.GetConfigInt64(ctx, constants.CACAOPoolEnabled)
 	if cacaoPoolEnabled <= 0 {
 		return fmt.Errorf("CACAOPool disabled")
+	}
+	maxBps := cosmos.NewUint(constants.MaxBasisPts)
+	if !msg.AffiliateBasisPoints.IsZero() && msg.AffiliateBasisPoints.GT(maxBps) {
+		return fmt.Errorf("invalid affiliate basis points, max: %s, request: %s", maxBps, msg.AffiliateBasisPoints)
 	}
 	return nil
 }
