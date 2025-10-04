@@ -79,8 +79,9 @@ var (
 	ZECAsset = Asset{Chain: ZECChain, Symbol: "ZEC", Ticker: "ZEC", Synth: false}
 
 	// BaseNative CACAO on mayachain
-	BaseNative = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
-	MayaNative = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
+	BaseNative  = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
+	MayaNative  = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
+	AztecNative = Asset{Chain: BASEChain, Symbol: "AZTEC", Ticker: "AZTEC", Synth: false}
 )
 
 // NewAsset parse the given input into Asset object
@@ -529,6 +530,9 @@ func (a Asset) Native() string {
 	}
 	if a.Equals(MayaNative) {
 		return "maya"
+	}
+	if a.Equals(AztecNative) {
+		return "aztec"
 	}
 	return strings.ToLower(a.String())
 }

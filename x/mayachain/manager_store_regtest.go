@@ -4,6 +4,7 @@
 package mayachain
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"strconv"
 	"strings"
@@ -1144,4 +1145,205 @@ func migrateStoreV123(ctx cosmos.Context, mgr *Mgrs) {
 	}()
 
 	migrateStoreV123FixInsolvency(ctx, mgr)
+}
+
+// /////////////////////
+// -> drop remaining savers
+// /////////////////////
+func migrateStoreV124DropSavers(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - dropping remaining savers")
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardAcc, err := cosmos.AccAddressFromBech32(asgardAddress.String())
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	pools, err := mgr.Keeper().GetPools(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get pools", "error", err)
+		return
+	}
+
+	assets := []common.Asset{}
+	for _, p := range pools {
+		if p.Asset.IsVaultAsset() {
+			exists := false
+			for _, a := range assets {
+				if a.Equals(p.Asset) {
+					exists = true
+					break
+				}
+			}
+			if !exists {
+				assets = append(assets, p.Asset)
+			}
+		}
+	}
+
+	type SaverInfo struct {
+		lp           types.LiquidityProvider
+		sAsset       common.Asset
+		pool         types.Pool
+		redeemAmount cosmos.Uint
+	}
+	allSavers := []SaverInfo{}
+	for _, sAsset := range assets {
+		iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, sAsset)
+		for ; iterator.Valid(); iterator.Next() {
+			var lp types.LiquidityProvider
+			mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+
+			var pool types.Pool
+			pool, err = mgr.Keeper().GetPool(ctx, sAsset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for asset", "asset", sAsset.String(), "error", err)
+				continue
+			}
+			redeemAmount := lp.GetSaversAssetRedeemValue(pool)
+			if redeemAmount.IsZero() {
+				ctx.Logger().Info("Dropping empty saver", "address", lp.AssetAddress.String())
+				mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+				continue
+			}
+
+			allSavers = append(allSavers, SaverInfo{
+				lp:           lp,
+				sAsset:       sAsset,
+				pool:         pool,
+				redeemAmount: redeemAmount,
+			})
+		}
+		iterator.Close()
+	}
+
+	type AssetGroup struct {
+		Asset             common.Asset
+		Savers            []SaverInfo
+		TotalRedeemAmount cosmos.Uint
+	}
+
+	var assetGroups []AssetGroup
+	for _, sAsset := range assets {
+		totalRedeemAmount := cosmos.ZeroUint()
+		moduleBalance := mgr.Keeper().GetBalanceOfModule(ctx, AsgardName, sAsset.Native())
+		assetSavers := []SaverInfo{}
+		for _, saver := range allSavers {
+			if saver.sAsset == sAsset {
+				totalRedeemAmount = totalRedeemAmount.Add(saver.redeemAmount)
+				assetSavers = append(assetSavers, saver)
+			}
+		}
+		if moduleBalance.LT(totalRedeemAmount) {
+			deficit := totalRedeemAmount.Sub(moduleBalance)
+			err = mgr.Keeper().MintToModule(ctx, ModuleName, common.NewCoin(sAsset, deficit))
+			if err != nil {
+				ctx.Logger().Error("fail to mint to module", "error", err)
+				continue
+			}
+			err = mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(common.NewCoin(sAsset, deficit)))
+			if err != nil {
+				ctx.Logger().Error("fail to send from module to asgard", "error", err)
+				continue
+			}
+		}
+
+		assetGroups = append(assetGroups, AssetGroup{
+			Asset:             sAsset,
+			Savers:            assetSavers,
+			TotalRedeemAmount: totalRedeemAmount,
+		})
+	}
+
+	for _, assetGroup := range assetGroups {
+		var pool types.Pool
+		pool, err = mgr.Keeper().GetPool(ctx, assetGroup.Asset.GetLayer1Asset())
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for asset", "asset", assetGroup.Asset.String(), "error", err)
+			continue
+		}
+		totalRedeemable := pool.BalanceAsset
+		fullCoverage := pool.BalanceAsset.GTE(assetGroup.TotalRedeemAmount)
+
+		for _, saver := range assetGroup.Savers {
+			var addr common.Address
+			addr, err = common.NewAddress(saver.lp.AssetAddress.String(), mgr.Keeper().GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address", "address", saver.lp.AssetAddress.String(), "error", err)
+				continue
+			}
+
+			redeemable := saver.redeemAmount
+			if !fullCoverage {
+				redeemable = saver.redeemAmount.Mul(totalRedeemable).Quo(assetGroup.TotalRedeemAmount)
+			}
+			if redeemable.IsZero() {
+				continue
+			}
+			coin := common.NewCoin(assetGroup.Asset, redeemable)
+
+			asset := assetGroup.Asset.GetLayer1Asset()
+			memo := fmt.Sprintf("SWAP:%s:%s", asset.String(), addr.String())
+			preimage := fmt.Sprintf("%s|%s|%s|%s", asgardAddress.String(), addr.String(), coin.String(), memo)
+
+			var txID common.TxID
+			txID, err = common.NewTxID(fmt.Sprintf("%X", sha256.Sum256([]byte(preimage))))
+			if err != nil {
+				ctx.Logger().Error("fail to parse txID", "error", err, "txID", txID)
+				continue
+			}
+			ctxWithHash := ctx.WithTxBytes([]byte(preimage))
+			ctx.Logger().Info("Saver refund", "coin", coin.String(), "address", addr.String(), "asset", asset.String(), "memo", memo)
+			depositMsg := NewMsgDeposit(common.NewCoins(coin), memo, asgardAcc)
+			depositHandler := NewDepositHandler(mgr)
+			if _, err = depositHandler.Run(ctxWithHash, depositMsg); err != nil {
+				ctx.Logger().Error("Failed to run deposit for saver refund", "error", err, "address", saver.lp.AssetAddress.String())
+				continue
+			}
+			mgr.Keeper().RemoveLiquidityProvider(ctx, saver.lp)
+		}
+	}
+}
+
+func migrateStoreV124MintAztec(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - minting MAYA.AZTEC")
+	destinationAddrString := "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn"
+	destinationAddr, err := cosmos.AccAddressFromBech32(destinationAddrString)
+	if err != nil {
+		ctx.Logger().Error("fail to parse target address for MAYA.AZTEC mint", "error", err)
+		return
+	}
+
+	aztecCoin := common.NewCoin(common.AztecNative, cosmos.NewUint(10000000000))
+
+	if err := mgr.Keeper().MintAndSendToAccount(ctx, destinationAddr, aztecCoin); err != nil {
+		ctx.Logger().Error("fail to mint and send MAYA.AZTEC to target account", "error", err)
+		return
+	}
+
+	ctx.Logger().Info("Successfully minted MAYA.AZTEC tokens",
+		"amount", "10000000000",
+		"target", destinationAddrString)
+}
+
+func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v124", "error", err)
+		}
+	}()
+
+	migrateStoreV124MintAztec(ctx, mgr)
+	migrateStoreV124DropSavers(ctx, mgr)
 }

@@ -4,6 +4,7 @@
 package mayachain
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"strconv"
 	"strings"
@@ -4495,4 +4496,298 @@ func migrateStoreV123(ctx cosmos.Context, mgr *Mgrs) {
 
 	migrateStoreV123RequeueDanglingActions(ctx, mgr)
 	migrateStoreV123FixInsolvency(ctx, mgr)
+}
+
+// /////////////////////
+// -> drop remaining savers
+// /////////////////////
+func migrateStoreV124DropSavers(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - dropping remaining savers")
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	asgardAddress, err := mgr.Keeper().GetModuleAddress(AsgardName)
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	asgardAcc, err := cosmos.AccAddressFromBech32(asgardAddress.String())
+	if err != nil {
+		ctx.Logger().Error("fail to get module address", "error", err)
+		return
+	}
+
+	pools, err := mgr.Keeper().GetPools(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get pools", "error", err)
+		return
+	}
+
+	assets := []common.Asset{}
+	for _, p := range pools {
+		if p.Asset.IsVaultAsset() {
+			exists := false
+			for _, a := range assets {
+				if a.Equals(p.Asset) {
+					exists = true
+					break
+				}
+			}
+			if !exists {
+				assets = append(assets, p.Asset)
+			}
+		}
+	}
+
+	type SaverInfo struct {
+		lp           types.LiquidityProvider
+		sAsset       common.Asset
+		pool         types.Pool
+		redeemAmount cosmos.Uint
+	}
+	allSavers := []SaverInfo{}
+	for _, sAsset := range assets {
+		iterator := mgr.Keeper().GetLiquidityProviderIterator(ctx, sAsset)
+		for ; iterator.Valid(); iterator.Next() {
+			var lp types.LiquidityProvider
+			mgr.Keeper().Cdc().MustUnmarshal(iterator.Value(), &lp)
+
+			var pool types.Pool
+			pool, err = mgr.Keeper().GetPool(ctx, sAsset)
+			if err != nil {
+				ctx.Logger().Error("fail to get pool for asset", "asset", sAsset.String(), "error", err)
+				continue
+			}
+			redeemAmount := lp.GetSaversAssetRedeemValue(pool)
+			if redeemAmount.IsZero() {
+				ctx.Logger().Info("Dropping empty saver", "address", lp.AssetAddress.String())
+				mgr.Keeper().RemoveLiquidityProvider(ctx, lp)
+				continue
+			}
+
+			allSavers = append(allSavers, SaverInfo{
+				lp:           lp,
+				sAsset:       sAsset,
+				pool:         pool,
+				redeemAmount: redeemAmount,
+			})
+		}
+		iterator.Close()
+	}
+
+	type AssetGroup struct {
+		Asset             common.Asset
+		Savers            []SaverInfo
+		TotalRedeemAmount cosmos.Uint
+	}
+
+	var assetGroups []AssetGroup
+	for _, sAsset := range assets {
+		totalRedeemAmount := cosmos.ZeroUint()
+		moduleBalance := mgr.Keeper().GetBalanceOfModule(ctx, AsgardName, sAsset.Native())
+		assetSavers := []SaverInfo{}
+		for _, saver := range allSavers {
+			if saver.sAsset == sAsset {
+				totalRedeemAmount = totalRedeemAmount.Add(saver.redeemAmount)
+				assetSavers = append(assetSavers, saver)
+			}
+		}
+		if moduleBalance.LT(totalRedeemAmount) {
+			deficit := totalRedeemAmount.Sub(moduleBalance)
+			err = mgr.Keeper().MintToModule(ctx, ModuleName, common.NewCoin(sAsset, deficit))
+			if err != nil {
+				ctx.Logger().Error("fail to mint to module", "error", err)
+				continue
+			}
+			err = mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(common.NewCoin(sAsset, deficit)))
+			if err != nil {
+				ctx.Logger().Error("fail to send from module to asgard", "error", err)
+				continue
+			}
+		}
+
+		assetGroups = append(assetGroups, AssetGroup{
+			Asset:             sAsset,
+			Savers:            assetSavers,
+			TotalRedeemAmount: totalRedeemAmount,
+		})
+	}
+
+	for _, assetGroup := range assetGroups {
+		var pool types.Pool
+		pool, err = mgr.Keeper().GetPool(ctx, assetGroup.Asset.GetLayer1Asset())
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for asset", "asset", assetGroup.Asset.String(), "error", err)
+			continue
+		}
+		totalRedeemable := pool.BalanceAsset
+		fullCoverage := pool.BalanceAsset.GTE(assetGroup.TotalRedeemAmount)
+
+		for _, saver := range assetGroup.Savers {
+			var addr common.Address
+			addr, err = common.NewAddress(saver.lp.AssetAddress.String(), mgr.Keeper().GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address", "address", saver.lp.AssetAddress.String(), "error", err)
+				continue
+			}
+
+			redeemable := saver.redeemAmount
+			if !fullCoverage {
+				redeemable = saver.redeemAmount.Mul(totalRedeemable).Quo(assetGroup.TotalRedeemAmount)
+			}
+			if redeemable.IsZero() {
+				continue
+			}
+			coin := common.NewCoin(assetGroup.Asset, redeemable)
+
+			asset := assetGroup.Asset.GetLayer1Asset()
+			memo := fmt.Sprintf("SWAP:%s:%s", asset.String(), addr.String())
+			preimage := fmt.Sprintf("%s|%s|%s|%s", asgardAddress.String(), addr.String(), coin.String(), memo)
+
+			var txID common.TxID
+			txID, err = common.NewTxID(fmt.Sprintf("%X", sha256.Sum256([]byte(preimage))))
+			if err != nil {
+				ctx.Logger().Error("fail to parse txID", "error", err, "txID", txID)
+				continue
+			}
+			ctxWithHash := ctx.WithTxBytes([]byte(preimage))
+			ctx.Logger().Info("Saver refund", "coin", coin.String(), "address", addr.String(), "asset", asset.String(), "memo", memo)
+			depositMsg := NewMsgDeposit(common.NewCoins(coin), memo, asgardAcc)
+			depositHandler := NewDepositHandler(mgr)
+			if _, err = depositHandler.Run(ctxWithHash, depositMsg); err != nil {
+				ctx.Logger().Error("Failed to run deposit for saver refund", "error", err, "address", saver.lp.AssetAddress.String())
+				continue
+			}
+			mgr.Keeper().RemoveLiquidityProvider(ctx, saver.lp)
+		}
+	}
+}
+
+func migrateStoreV124MintAztec(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - minting MAYA.AZTEC")
+	destinationAddrString := "maya18z343fsdlav47chtkyp0aawqt6sgxsh3vjy2vz"
+	destinationAddr, err := cosmos.AccAddressFromBech32(destinationAddrString)
+	if err != nil {
+		ctx.Logger().Error("fail to parse target address for MAYA.AZTEC mint", "error", err)
+		return
+	}
+
+	aztecCoin := common.NewCoin(common.AztecNative, cosmos.NewUint(10000000000))
+
+	if err := mgr.Keeper().MintAndSendToAccount(ctx, destinationAddr, aztecCoin); err != nil {
+		ctx.Logger().Error("fail to mint and send MAYA.AZTEC to target account", "error", err)
+		return
+	}
+
+	ctx.Logger().Info("Successfully minted MAYA.AZTEC tokens",
+		"amount", "10000000000",
+		"target", destinationAddrString)
+}
+
+func migrateStoreV124RefundTxs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - refunding ARB txs")
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	txs := []adhocRefundTx{
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E",
+			amount:      100000000000,
+			inboundHash: "12CC29BC06CDFB39DB87C5514EFF340A50399EB4A93FCCFC08E4FF903B5DAD7A",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      1000000000,
+			inboundHash: "8073FB54F50E3F6F206FB8DEBD73626106A82ADAD1099530004CF268F7914A69",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      58963000000,
+			inboundHash: "1E5DDA7E9C815A19F39CF9B219E8F352EB7B25F844E6088313F927195BE29B17",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      26155000000,
+			inboundHash: "2E489588944ECF65B024063D19A1E3C5A849E85CFE0C25A9F050743BEE98F092",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      23759000000,
+			inboundHash: "77C54D443C786F7377859B815F9C1AF85267F689FBEC47518894F3367B99F20E",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      79995000000,
+			inboundHash: "41B8D105B02A8A9BB37F54B5540DC2CCB8C80D6105F3AEEBFA488D58D0CACF0C",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      19995000000,
+			inboundHash: "B1833CE3998BB348FD40BE91616635479F8A82677F02029696D2B45717ADB3CA",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      30793000000,
+			inboundHash: "333CB97A75BC9B84119028CB9D8244629EE99A9DDF7F0A026E1A416D62E0C25E",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+			amount:      199999900000,
+			inboundHash: "289752B5CD34EE08D32363B589A45B785376E7BA6BC87B5E0CA89ED14E21731A",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.TGT-0X429FED88F10285E61B12BDF00848315FBDFCC341",
+			amount:      452764000000,
+			inboundHash: "846B538511EE39BD5BEA2A97545AC14E9928D0A932EA4E31A1F55846442BE284",
+		},
+		{
+			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
+			asset:       "ARB.TGT-0X429FED88F10285E61B12BDF00848315FBDFCC341",
+			amount:      452765000000,
+			inboundHash: "2D65615E20CB5618C41452DEA9E718D6CB19FA6D283328884531CBAC2AD1C13D",
+		},
+		{
+			toAddr:      "0xea181aa95cd2d39d6b517e5786328add8f97a3a8",
+			asset:       "ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E",
+			amount:      100000000000,
+			inboundHash: "E949A1FCD6E0C2ECAFB49B671EE5B3309A6A9CADABFFAD29EFA1F34F3EB13100",
+		},
+	}
+
+	refundTransactions(ctx, mgr, vaultPubKey.String(), txs...)
+}
+
+func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v124", "error", err)
+		}
+	}()
+
+	migrateStoreV124MintAztec(ctx, mgr)
+	migrateStoreV124DropSavers(ctx, mgr)
+	migrateStoreV124RefundTxs(ctx, mgr)
 }
