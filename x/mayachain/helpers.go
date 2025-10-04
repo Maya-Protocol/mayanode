@@ -2227,3 +2227,24 @@ func swapGas(ctx cosmos.Context, mgr Manager, from common.Address, gas common.Co
 func cacaoPoolValue(ctx cosmos.Context, mgr Manager) (cosmos.Uint, error) {
 	return mgr.Keeper().GetRuneBalanceOfModule(ctx, CACAOPoolName), nil
 }
+
+// nativeOutboundTxID produces a deterministic-but-unique BlankTxID-style txid for native outbounds.
+// The resulting TxID is unique only within the context of the given toi.InHash, not globally unique.
+// The hash is all zeroes except for the trailing hex nibble which is set to the current
+// length of voter.OutTxs for the specific InHash.
+func nativeOutboundTxID(ctx cosmos.Context, k keeper.Keeper, toi TxOutItem) (common.TxID, error) {
+	count := 0
+	if !toi.InHash.IsEmpty() && !toi.InHash.Equals(common.BlankTxID) {
+		if voter, err := k.GetObservedTxInVoter(ctx, toi.InHash); err == nil {
+			count = len(voter.OutTxs)
+		}
+	}
+
+	idStr := fmt.Sprintf("%064X", count)
+	id, err := common.NewTxID(idStr)
+	if err != nil {
+		return common.BlankTxID, fmt.Errorf("invalid native outbound tx id: %w", err)
+	}
+	ctx.Logger().Info("native outbound tx id", "in_hash", toi.InHash, "outbound_count", count, "tx_id", id)
+	return id, nil
+}

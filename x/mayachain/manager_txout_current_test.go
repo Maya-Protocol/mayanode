@@ -1034,3 +1034,58 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem_SecurityVersusOutboundNumber(c *C)
 	// There are no scheduled outbounds.
 	c.Assert(scheduledOutbounds, HasLen, 0)
 }
+
+func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	ctx = ctx.WithBlockHeight(11322790)
+
+	inHash := GetRandomTxHash()
+	memo := NewOutboundMemo(inHash).String()
+	gasCoin := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2000000000))
+	toAddress := GetRandomBaseAddress()
+	fromAddress := GetRandomBaseAddress()
+
+	toi1 := TxOutItem{
+		Chain:      common.BASEChain,
+		ToAddress:  toAddress,
+		InHash:     inHash,
+		Coin:       common.NewCoin(common.BaseAsset(), cosmos.NewUint(27529306776591)),
+		Memo:       memo,
+		MaxGas:     common.Gas{gasCoin},
+		ModuleName: AsgardName,
+	}
+	toi2 := TxOutItem{
+		Chain:      common.BASEChain,
+		ToAddress:  toAddress,
+		InHash:     inHash,
+		Coin:       common.NewCoin(common.BaseAsset(), cosmos.NewUint(2745876601605)),
+		Memo:       memo,
+		MaxGas:     common.Gas{gasCoin},
+		ModuleName: AsgardName,
+	}
+
+	voter := NewObservedTxVoter(inHash, ObservedTxs{})
+	voter.Actions = append(voter.Actions, toi1, toi2)
+	mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+	txID1, err := nativeOutboundTxID(ctx, mgr.Keeper(), toi1)
+	c.Assert(err, IsNil)
+	c.Assert(txID1.Equals(common.BlankTxID), Equals, true)
+
+	tx1 := common.NewTx(txID1, fromAddress, toi1.ToAddress, common.Coins{toi1.Coin}, common.Gas{gasCoin}, memo)
+	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
+	c.Assert(err, IsNil)
+	c.Assert(voter.AddOutTx(tx1), Equals, true)
+	mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+	var txID2 common.TxID
+	txID2, err = nativeOutboundTxID(ctx, mgr.Keeper(), toi2)
+	c.Assert(err, IsNil)
+	c.Assert(txID2.String(), Equals, "0000000000000000000000000000000000000000000000000000000000000001")
+
+	tx2 := common.NewTx(txID2, fromAddress, toi2.ToAddress, common.Coins{toi2.Coin}, common.Gas{gasCoin}, memo)
+	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
+	c.Assert(err, IsNil)
+	c.Assert(voter.AddOutTx(tx2), Equals, true)
+	c.Assert(len(voter.OutTxs), Equals, 2)
+}

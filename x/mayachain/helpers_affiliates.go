@@ -153,7 +153,6 @@ func skimAffiliateFeesV118(ctx cosmos.Context, mgr Manager, mainTx common.Tx, si
 			}
 			// if mayaname preferred asset is empty or cacao, release the affiliate collector
 			if share.mayaname.Name != "" && (share.mayaname.PreferredAsset.IsEmpty() || share.mayaname.PreferredAsset.IsNativeBase()) {
-				ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on swap for %s", share.mayaname.Name))
 				if err = releaseAffiliateCollector(ctx, mgr, share.mayaname); err != nil {
 					ctx.Logger().Error(fmt.Sprintf("failed to release affiliate collector funds for %s. Error: %s", share.mayaname.Name, err))
 				}
@@ -528,6 +527,7 @@ func releaseAffiliateCollector(ctx cosmos.Context, mgr Manager, mayaname MAYANam
 	if affCol.CacaoAmount.IsZero() {
 		return nil
 	}
+	ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector for %s, amount %s", mayaname.Name, affCol.CacaoAmount))
 	coins := common.NewCoins(common.NewCoin(common.BaseNative, affCol.CacaoAmount))
 	destAddr := mayaname.GetAlias(common.BASEChain)
 	if destAddr.IsEmpty() {

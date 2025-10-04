@@ -243,7 +243,6 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 			// if preferred asset is cacao then clear the preferred asset (fees will be sent directly to native alias)
 			mn.PreferredAsset = common.EmptyAsset
 			// send any remaining funds from affiliate collector to the cacao alias (or to the owner)
-			ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on preferred asset delete for %s", mn.Name))
 			if err = releaseAffiliateCollector(ctx, h.mgr, mn); err != nil {
 				return nil, err
 			}
@@ -253,7 +252,6 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 			// as aff fees could have been accumulated in V112
 			// if cacao was set as preferred asset pre V112
 			if mn.PreferredAsset.IsNativeBase() || mn.PreferredAsset.IsEmpty() {
-				ctx.Logger().Info(fmt.Sprintf("Releasing affiliate collector on preferred asset change (from MAYA.CACAO to %s)  for %s", msg.PreferredAsset, mn.Name))
 				if err = releaseAffiliateCollector(ctx, h.mgr, mn); err != nil {
 					return nil, err
 				}

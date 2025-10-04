@@ -307,6 +307,7 @@ func (tos *TxOutStorageVCUR) cachedTryAddTxOutItem(ctx cosmos.Context, mgr Manag
 
 	// add tx to block out
 	for _, output := range outputs {
+		ctx.Logger().Info("scheduling outbound", "in_hash", output.InHash, "to", output.ToAddress, "amount", output.Coin.Amount.String())
 		if err := tos.addToBlockOut(ctx, mgr, output, outboundHeight); err != nil {
 			return false, err
 		}
@@ -922,8 +923,14 @@ func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 		outboundTxFee = tos.constAccessor.GetInt64Value(constants.OutboundTransactionFee)
 	}
 
+	var txID common.TxID
+	txID, err = nativeOutboundTxID(ctx, tos.keeper, toi)
+	if err != nil {
+		ctx.Logger().Error("fail to get native outbound tx id", "err", err)
+		return err
+	}
 	tx := common.NewTx(
-		common.BlankTxID,
+		txID,
 		from,
 		toi.ToAddress,
 		common.Coins{toi.Coin},

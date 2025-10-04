@@ -104,6 +104,7 @@ def get_out_hash(maya_hash):
     """
     tx_url = "http://localhost:1317/mayachain/tx/"
     empty_hash = "0000000000000000000000000000000000000000000000000000000000000000"
+    maya_native_tx_prefix = "000000000000000000000000000000000000000000000000000000000000"  # reserved prefix for MAYAChain-native outbounds
     tx_out_url = tx_url + maya_hash
     max_attempts = 15
     wait_time = 2
@@ -117,8 +118,15 @@ def get_out_hash(maya_hash):
             data = response.json()
             if "observed_tx" in data and "out_hashes" in data["observed_tx"]:
                 for out_hash in data["observed_tx"]["out_hashes"]:
-                    if out_hash != empty_hash:
-                        return out_hash
+                    if not out_hash:
+                        continue
+
+                    normalized_hash = out_hash.upper()
+                    if normalized_hash.startswith(maya_native_tx_prefix):
+                        continue
+
+                    if normalized_hash != empty_hash:
+                        return normalized_hash
         else:
             print(f"Failed to fetch data. Status code: {response.status_code}")
 

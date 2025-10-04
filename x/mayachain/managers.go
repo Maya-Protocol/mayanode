@@ -401,8 +401,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.123.0")):
+		return newTxOutStorageV123(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.120.0")):
 		return newTxOutStorageV120(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.118.0")):
