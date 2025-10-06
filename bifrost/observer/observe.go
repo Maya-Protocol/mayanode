@@ -337,6 +337,7 @@ func (o *Observer) filterObservations(chain common.Chain, items []*types.TxInIte
 		// a inbound and outbound txn, if we both apply.
 
 		isInternal := false
+		outboundAdded := false
 		// check if the from address is a valid pool
 		if ok, cpi := o.pubkeyMgr.IsValidPoolAddress(txInItem.Sender, chain); ok {
 			txInItem.ObservedVaultPubKey = cpi.PubKey
@@ -346,15 +347,25 @@ func (o *Observer) filterObservations(chain common.Chain, items []*types.TxInIte
 			// skip the outbound observation if we signed and manually observed
 			if !o.signedTxOutCache.Contains(txInItem.Tx) {
 				txs = append(txs, txInItem)
+				outboundAdded = true
 			}
 		}
 		// check if the to address is a valid pool address
 		// for inbound message , if it is still in mempool , it will be ignored unless it is internal transaction
 		// internal tx means both from & to addresses belongs to the network. for example migrate/yggdrasil+
 		if ok, cpi := o.pubkeyMgr.IsValidPoolAddress(txInItem.To, chain); ok && (!memPool || isInternal) {
-			txInItem.ObservedVaultPubKey = cpi.PubKey
-			o.logger.Debug().Msgf("appending tx for chain %s", chain.String())
-			txs = append(txs, txInItem)
+			// If we already added this tx as outbound, we need to create a copy for the inbound
+			// to avoid pointer aliasing where both observations would share the same ObservedVaultPubKey
+			if outboundAdded {
+				txCopy := *txInItem
+				txCopy.ObservedVaultPubKey = cpi.PubKey
+				o.logger.Debug().Msgf("appending tx for chain %s", chain.String())
+				txs = append(txs, &txCopy)
+			} else {
+				txInItem.ObservedVaultPubKey = cpi.PubKey
+				o.logger.Debug().Msgf("appending tx for chain %s", chain.String())
+				txs = append(txs, txInItem)
+			}
 		}
 	}
 	return

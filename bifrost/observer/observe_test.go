@@ -17,7 +17,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
+	lru "github.com/hashicorp/golang-lru"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/rs/zerolog/log"
 	ctypes "gitlab.com/thorchain/binance-sdk/common/types"
 	txType "gitlab.com/thorchain/binance-sdk/types/tx"
 	. "gopkg.in/check.v1"
@@ -33,6 +35,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/x/mayachain"
+	mayachainTypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -539,4 +542,76 @@ func (s *ObserverSuite) TestGetSaversMemo(c *C) {
 	btcSaversTx.Coins = common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(40_000)))
 	memo = obs.getSaversMemo(common.BTCChain, &btcSaversTx)
 	c.Assert(memo, Equals, "+:BTC/BTC")
+}
+
+// TestFilterObservationsPointerAliasing tests that when a transaction
+// is added twice (as both outbound and inbound, like MIGRATE txs),
+// the two observations have independent ObservedVaultPubKey values
+// and don't suffer from pointer aliasing.
+func (s *ObserverSuite) TestFilterObservationsPointerAliasing(c *C) {
+	// Create two random vault pubkeys - one for retiring vault, one for active
+	retiringVaultPubKey := mayachainTypes.GetRandomPubKey()
+	activeVaultPubKey := mayachainTypes.GetRandomPubKey()
+
+	// Derive the actual BTC addresses from the pubkeys
+	retiringCPI, err := common.NewChainPoolInfo(common.BTCChain, retiringVaultPubKey)
+	c.Assert(err, IsNil)
+	activeCPI, err := common.NewChainPoolInfo(common.BTCChain, activeVaultPubKey)
+	c.Assert(err, IsNil)
+
+	retiringVaultAddr := retiringCPI.PoolAddress.String()
+	activeVaultAddr := activeCPI.PoolAddress.String()
+
+	// Create a mock pubkey manager
+	mockPkMgr, err := pubkeymanager.NewPubKeyManager(s.bridge, s.m)
+	c.Assert(err, IsNil)
+
+	// Add our test vaults to the pubkey manager
+	mockPkMgr.AddPubKey(retiringVaultPubKey, true, common.SigningAlgoSecp256k1)
+	mockPkMgr.AddPubKey(activeVaultPubKey, true, common.SigningAlgoSecp256k1)
+
+	// Create a cache for signed tx outs
+	cache, cacheErr := lru.New(100)
+	c.Assert(cacheErr, IsNil)
+
+	obs := &Observer{
+		pubkeyMgr:        mockPkMgr,
+		logger:           log.With().Str("module", "observer-test").Logger(),
+		signedTxOutCache: cache,
+	}
+
+	// Create a MIGRATE transaction: FROM retiring vault TO active vault
+	migrateTx := &types.TxInItem{
+		BlockHeight: 100,
+		Tx:          "migratetxhash",
+		Memo:        "MIGRATE:100",
+		Sender:      retiringVaultAddr, // FROM retiring vault (outbound)
+		To:          activeVaultAddr,   // TO active vault (inbound)
+		Coins: common.Coins{
+			common.NewCoin(common.BTCAsset, cosmos.NewUint(100000000)),
+		},
+	}
+
+	// Call filterObservations - this should add the tx twice:
+	// once as outbound (retiring vault) and once as inbound (active vault)
+	items := []*types.TxInItem{migrateTx}
+	result := obs.filterObservations(common.BTCChain, items, false)
+
+	// We should get 2 observations
+	c.Assert(len(result), Equals, 2, Commentf("Expected 2 observations for MIGRATE tx"))
+
+	// Extract the ObservedVaultPubKey from both observations
+	firstPubKey := result[0].ObservedVaultPubKey
+	secondPubKey := result[1].ObservedVaultPubKey
+
+	// CRITICAL: The two observations should have DIFFERENT vault pubkeys
+	// First should be retiring vault (outbound), second should be active vault (inbound)
+	c.Assert(firstPubKey.Equals(secondPubKey), Equals, false,
+		Commentf("MIGRATE tx observations should have different vault pubkeys (pointer aliasing bug)"))
+
+	// Verify the pubkeys are the expected ones
+	c.Assert(firstPubKey.Equals(retiringVaultPubKey), Equals, true,
+		Commentf("First observation should have retiring vault pubkey"))
+	c.Assert(secondPubKey.Equals(activeVaultPubKey), Equals, true,
+		Commentf("Second observation should have active vault pubkey"))
 }
