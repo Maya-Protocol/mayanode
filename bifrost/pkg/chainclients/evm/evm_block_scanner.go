@@ -334,7 +334,6 @@ func (e *EVMScanner) processBlock(block *etypes.Block) (stypes.TxIn, error) {
 	return txIn, nil
 }
 
-// trunk-ignore(golangci-lint/unused)
 func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stypes.TxIn, error) {
 	// Use custom method name as it varies between implementation
 	// It should be akin to: "fetch all transaction receipts within a block", e.g. getBlockReceipts
@@ -345,6 +344,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		MemPool:  false,
 	}
 
+	var err error
 	// tx lookup for compatibility with shared evm functions
 	txByHash := make(map[string]*etypes.Transaction)
 	for _, tx := range block.Transactions() {
@@ -358,13 +358,8 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		}
 
 		// Best effort remove the tx from the signed txs (ok if it does not exist).
-		// Skip the delete unless this hash was actually recorded as one of ours.
 		hash := tx.Hash().String()
-		has, err := e.blockMetaAccessor.HasSignedTxItem(hash)
-		if err == nil && has {
-			err = e.blockMetaAccessor.RemoveSignedTxItem(hash)
-		}
-		if err != nil {
+		if err = e.blockMetaAccessor.RemoveSignedTxItem(hash); err != nil {
 			e.logger.Err(err).Str("tx hash", hash).Msg("failed to remove signed tx item")
 		}
 
@@ -376,7 +371,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 	ctx, cancel := context.WithTimeout(context.Background(), e.cfg.HTTPRequestTimeout)
 	defer cancel()
 
-	err := e.ethClient.Client().CallContext(
+	err = e.ethClient.Client().CallContext(
 		ctx,
 		&receipts,
 		method,
@@ -464,13 +459,8 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 		}
 
 		// Best effort remove the tx from the signed txs (ok if it does not exist).
-		// Skip the delete unless this hash was actually recorded as one of ours.
 		hash := tx.Hash().String()
-		has, err := e.blockMetaAccessor.HasSignedTxItem(hash)
-		if err == nil && has {
-			err = e.blockMetaAccessor.RemoveSignedTxItem(hash)
-		}
-		if err != nil {
+		if err := e.blockMetaAccessor.RemoveSignedTxItem(hash); err != nil {
 			e.logger.Err(err).Str("tx hash", hash).Msg("failed to remove signed tx item")
 		}
 
