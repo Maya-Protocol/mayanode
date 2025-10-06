@@ -94,6 +94,7 @@ var (
 	NewBanVoter                    = types.NewBanVoter
 	NewErrataTxVoter               = types.NewErrataTxVoter
 	NewObservedTxVoter             = types.NewObservedTxVoter
+	NewStreamingRefundMetadata     = types.NewStreamingRefundMetadata
 	NewMsgCacaoPoolDeposit         = types.NewMsgCacaoPoolDeposit
 	NewMsgCacaoPoolWithdraw        = types.NewMsgCacaoPoolWithdraw
 	NewMsgTradeAccountDeposit      = types.NewMsgTradeAccountDeposit

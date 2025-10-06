@@ -240,7 +240,7 @@ func (vm *SwapQueueV112) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					}
 				}
 
-				evt := NewEventStreamingSwap(pick.msg.Tx.Coins[0].Asset, pick.msg.TargetAsset, swp)
+				evt := NewEventStreamingSwap(pick.msg.Tx.Coins[0].Asset, pick.msg.TargetAsset, swp, nil)
 				if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 					ctx.Logger().Error("fail to emit streaming swap event", "error", err)
 				}

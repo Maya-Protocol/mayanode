@@ -2562,6 +2562,21 @@ components:
           format: int64
           example: 1234
           description: the mayachain height for which the outbound was scheduled
+        refund_height:
+          type: integer
+          format: int64
+          example: 7581334
+          description: the mayachain height at which a refund was scheduled/emitted
+        refunded_amount:
+          type: string
+          example: "123456789"
+          description: the amount refunded to the inbound source
+        partial_refund:
+          type: boolean
+          example: false
+        refund_reason:
+          type: string
+          description: the reason for the failure of the most recent streaming swap attempt, which resulted in a refund
 
     TxSignersResponse: *tx-details-response
 

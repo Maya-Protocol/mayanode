@@ -29,6 +29,13 @@ type TxDetailsResponse struct {
 	Reverted *bool `json:"reverted,omitempty"`
 	// the mayachain height for which the outbound was scheduled
 	OutboundHeight *int64 `json:"outbound_height,omitempty"`
+	// the mayachain height at which a refund was scheduled/emitted
+	RefundHeight *int64 `json:"refund_height,omitempty"`
+	// the amount refunded to the inbound source
+	RefundedAmount *string `json:"refunded_amount,omitempty"`
+	PartialRefund *bool `json:"partial_refund,omitempty"`
+	// the reason for the failure of the most recent streaming swap attempt, which resulted in a refund
+	RefundReason *string `json:"refund_reason,omitempty"`
 }
 
 // NewTxDetailsResponse instantiates a new TxDetailsResponse object
@@ -340,6 +347,134 @@ func (o *TxDetailsResponse) SetOutboundHeight(v int64) {
 	o.OutboundHeight = &v
 }
 
+// GetRefundHeight returns the RefundHeight field value if set, zero value otherwise.
+func (o *TxDetailsResponse) GetRefundHeight() int64 {
+	if o == nil || o.RefundHeight == nil {
+		var ret int64
+		return ret
+	}
+	return *o.RefundHeight
+}
+
+// GetRefundHeightOk returns a tuple with the RefundHeight field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxDetailsResponse) GetRefundHeightOk() (*int64, bool) {
+	if o == nil || o.RefundHeight == nil {
+		return nil, false
+	}
+	return o.RefundHeight, true
+}
+
+// HasRefundHeight returns a boolean if a field has been set.
+func (o *TxDetailsResponse) HasRefundHeight() bool {
+	if o != nil && o.RefundHeight != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetRefundHeight gets a reference to the given int64 and assigns it to the RefundHeight field.
+func (o *TxDetailsResponse) SetRefundHeight(v int64) {
+	o.RefundHeight = &v
+}
+
+// GetRefundedAmount returns the RefundedAmount field value if set, zero value otherwise.
+func (o *TxDetailsResponse) GetRefundedAmount() string {
+	if o == nil || o.RefundedAmount == nil {
+		var ret string
+		return ret
+	}
+	return *o.RefundedAmount
+}
+
+// GetRefundedAmountOk returns a tuple with the RefundedAmount field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxDetailsResponse) GetRefundedAmountOk() (*string, bool) {
+	if o == nil || o.RefundedAmount == nil {
+		return nil, false
+	}
+	return o.RefundedAmount, true
+}
+
+// HasRefundedAmount returns a boolean if a field has been set.
+func (o *TxDetailsResponse) HasRefundedAmount() bool {
+	if o != nil && o.RefundedAmount != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetRefundedAmount gets a reference to the given string and assigns it to the RefundedAmount field.
+func (o *TxDetailsResponse) SetRefundedAmount(v string) {
+	o.RefundedAmount = &v
+}
+
+// GetPartialRefund returns the PartialRefund field value if set, zero value otherwise.
+func (o *TxDetailsResponse) GetPartialRefund() bool {
+	if o == nil || o.PartialRefund == nil {
+		var ret bool
+		return ret
+	}
+	return *o.PartialRefund
+}
+
+// GetPartialRefundOk returns a tuple with the PartialRefund field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxDetailsResponse) GetPartialRefundOk() (*bool, bool) {
+	if o == nil || o.PartialRefund == nil {
+		return nil, false
+	}
+	return o.PartialRefund, true
+}
+
+// HasPartialRefund returns a boolean if a field has been set.
+func (o *TxDetailsResponse) HasPartialRefund() bool {
+	if o != nil && o.PartialRefund != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetPartialRefund gets a reference to the given bool and assigns it to the PartialRefund field.
+func (o *TxDetailsResponse) SetPartialRefund(v bool) {
+	o.PartialRefund = &v
+}
+
+// GetRefundReason returns the RefundReason field value if set, zero value otherwise.
+func (o *TxDetailsResponse) GetRefundReason() string {
+	if o == nil || o.RefundReason == nil {
+		var ret string
+		return ret
+	}
+	return *o.RefundReason
+}
+
+// GetRefundReasonOk returns a tuple with the RefundReason field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *TxDetailsResponse) GetRefundReasonOk() (*string, bool) {
+	if o == nil || o.RefundReason == nil {
+		return nil, false
+	}
+	return o.RefundReason, true
+}
+
+// HasRefundReason returns a boolean if a field has been set.
+func (o *TxDetailsResponse) HasRefundReason() bool {
+	if o != nil && o.RefundReason != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetRefundReason gets a reference to the given string and assigns it to the RefundReason field.
+func (o *TxDetailsResponse) SetRefundReason(v string) {
+	o.RefundReason = &v
+}
+
 func (o TxDetailsResponse) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.TxId != nil {
@@ -371,6 +506,18 @@ func (o TxDetailsResponse) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if o.OutboundHeight != nil {
 		toSerialize["outbound_height"] = o.OutboundHeight
+	}
+	if o.RefundHeight != nil {
+		toSerialize["refund_height"] = o.RefundHeight
+	}
+	if o.RefundedAmount != nil {
+		toSerialize["refunded_amount"] = o.RefundedAmount
+	}
+	if o.PartialRefund != nil {
+		toSerialize["partial_refund"] = o.PartialRefund
+	}
+	if o.RefundReason != nil {
+		toSerialize["refund_reason"] = o.RefundReason
 	}
 	return json.Marshal(toSerialize)
 }

@@ -1,11 +1,15 @@
 package mayachain
 
 import (
+	"fmt"
+	"strings"
+
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	types "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 type SwapQueueVCURSuite struct{}
@@ -331,4 +335,141 @@ func (s SwapQueueVCURSuite) TestStreamingSwapSelection(c *C) {
 	items, err = queue.FetchQueue(ctx, mgr)
 	c.Assert(err, IsNil)
 	c.Check(items, HasLen, 1)
+}
+
+// Case B: streaming completes with remainder (Deposit > In), triggers partial-refund event
+func (s SwapQueueVCURSuite) TestStreamingRefundCases(c *C) {
+	tcs := []struct {
+		name    string
+		prep    func(cosmos.Context, keeper.Keeper, *MsgSwap) StreamingSwap
+		partial bool
+	}{
+		{
+			name: "Case A: first sub-swap fails (no In/Out), triggers immediate refund event - expect a refund to be emitted immediately (first attempt fails, no In/Out)",
+			prep: func(ctx cosmos.Context, k keeper.Keeper, msg *MsgSwap) StreamingSwap {
+				return msg.GetStreamingSwap()
+			},
+			partial: false,
+		},
+		{
+			name: "Case B: streaming completes with remainder (Deposit > In), triggers partial-refund event",
+			prep: func(ctx cosmos.Context, k keeper.Keeper, msg *MsgSwap) StreamingSwap {
+				// Prepare streaming state so that next EndBlock completes the stream with a remainder
+				swp := msg.GetStreamingSwap()
+				swp.Quantity = 2
+				swp.Count = 1 // next increment -> done
+				swp.Interval = 1
+				swp.LastHeight = ctx.BlockHeight() - 1
+				swp.Deposit = cosmos.NewUint(100 * common.One)
+				swp.In = cosmos.NewUint(60 * common.One)  // only part swapped
+				swp.Out = cosmos.NewUint(10 * common.One) // arbitrary non-zero
+				k.SetStreamingSwap(ctx, swp)
+				return swp
+			},
+			partial: true,
+		},
+	}
+	for _, tc := range tcs {
+		c.Logf("name:%s", tc.name)
+		ctx, mgr := setupManagerForTest(c)
+		k := mgr.Keeper()
+		queue := newSwapQueueVCUR(k)
+
+		src := common.BTCAsset.GetTradeAsset()
+		dst := common.ETHAsset.GetTradeAsset()
+		from := GetRandomBaseAddress()
+		txid := GetRandomTxHash()
+		tx := common.NewTx(
+			txid,
+			from,
+			from,
+			common.NewCoins(common.NewCoin(src, cosmos.NewUint(100*common.One))),
+			common.Gas{},
+			fmt.Sprintf("=:%s:%s", dst, from),
+		)
+		// Ensure source/target L1 pools exist so price-limit validation can be hit during swap
+		p := NewPool()
+		p.Asset = common.BTCAsset
+		p.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+		p.BalanceAsset = cosmos.NewUint(1_000 * common.One)
+		c.Assert(k.SetPool(ctx, p), IsNil)
+		p = NewPool()
+		p.Asset = common.ETHAsset
+		p.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+		p.BalanceAsset = cosmos.NewUint(1_000 * common.One)
+		c.Assert(k.SetPool(ctx, p), IsNil)
+
+		// Deposit trade asset
+		dummyTx := common.Tx{ID: "test"}
+		asset := src.GetLayer1Asset()
+		acc, err := from.AccAddress()
+		c.Assert(err, IsNil)
+		msgTADeposit := NewMsgTradeAccountDeposit(asset, cosmos.NewUint(500), acc, acc, dummyTx)
+		h := NewTradeAccountDepositHandler(mgr)
+		_, err = h.Run(ctx, msgTADeposit)
+		c.Assert(err, IsNil)
+
+		// Streaming swap with quantity=2 interval=1 will attempt first sub-swap now;
+		// set an out-of-reach TradeTarget so the emit is < price limit
+		tradeTarget := cosmos.NewUint(1_000_000_000_000)
+		msg := NewMsgSwap(tx, dst, GetRandomBaseAddress(), tradeTarget, common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 2, 1, GetRandomBech32Addr())
+		c.Assert(k.SetSwapQueueItem(ctx, *msg, 0), IsNil)
+
+		// Prepare streaming swap params for the specific test case
+		swp := tc.prep(ctx, k, msg)
+
+		// voter := GetRandomObservedTxVoter()
+		// height := int64(1024)
+		// txOut := NewTxOut(height)
+		// txHash := GetRandomTxHash()
+		// observedTx := GetRandomObservedTx()
+
+		// txVoter := NewObservedTxVoter(txHash, []ObservedTx{
+		// 	observedTx,
+		// })
+		// txVoter.FinalisedHeight = 1024
+		// txVoter.Add(observedTx, nas[0].NodeAddress)
+		// txVoter.Tx = txVoter.Txs[0]
+		// k.SetObservedTxInVoter(ctx, txVoter)
+
+		voter := GetRandomObservedTxVoter()
+		voter.TxID = swp.TxID
+		k.SetObservedTxInVoter(ctx, voter)
+
+		// Run queue to completion
+		err = queue.EndBlock(ctx, mgr)
+		c.Assert(err, IsNil)
+
+		// Assert a refund event for this tx id exists
+		events := ctx.EventManager().Events()
+		found := false
+		for _, e := range events {
+			if e.Type == types.RefundEventType {
+				for _, attr := range e.Attributes {
+					if string(attr.Key) == "id" && string(attr.Value) == txid.String() {
+						found = true
+						break
+					}
+				}
+			}
+		}
+		c.Assert(found, Equals, true, Commentf("partial refund event not found for %s", txid.String()))
+
+		// Assert voter refund metadata matches the remainder and last error
+		voter, err = k.GetObservedTxInVoter(ctx, txid)
+		c.Assert(err, IsNil)
+		c.Assert(voter.StreamingRefund, NotNil)
+		c.Assert(voter.StreamingRefund.Height > 0, Equals, true)
+		c.Assert(voter.StreamingRefund.Amount, NotNil)
+		c.Assert(voter.StreamingRefund.Amount.IsZero(), Equals, false)
+		c.Assert(voter.StreamingRefund.Partial, Equals, tc.partial)
+		if tc.partial {
+			// partial refund
+			c.Assert(voter.StreamingRefund.Amount.LT(tx.Coins[0].Amount), Equals, true)
+		} else {
+			// full refund
+			c.Assert(voter.StreamingRefund.Amount.Equal(tx.Coins[0].Amount), Equals, true)
+		}
+		c.Assert(strings.Contains(voter.StreamingRefund.Reason, "less than price limit"), Equals, true)
+	}
 }

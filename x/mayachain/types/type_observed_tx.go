@@ -384,3 +384,13 @@ func (txs ObservedTxs) Contains(tx ObservedTx) bool {
 	}
 	return false
 }
+
+// NewStreamingRefundMetadata create a new instance of StreamingRefundMetadata
+func NewStreamingRefundMetadata(height int64, amount cosmos.Uint, partial bool, reason string) *StreamingRefundMetadata {
+	return &StreamingRefundMetadata{
+		Height:  height,
+		Amount:  amount,
+		Partial: partial,
+		Reason:  reason,
+	}
+}

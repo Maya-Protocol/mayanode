@@ -102,7 +102,7 @@ func (m *EventSwap) Events() (cosmos.Events, error) {
 }
 
 // NewEventStreamingSwap create a new streaming swap event
-func NewEventStreamingSwap(inAsset, outAsset common.Asset, swp StreamingSwap) *EventStreamingSwap {
+func NewEventStreamingSwap(inAsset, outAsset common.Asset, swp StreamingSwap, streamingRefundMetadata *StreamingRefundMetadata) *EventStreamingSwap {
 	return &EventStreamingSwap{
 		TxID:              swp.TxID,
 		Interval:          swp.Interval,
@@ -114,6 +114,7 @@ func NewEventStreamingSwap(inAsset, outAsset common.Asset, swp StreamingSwap) *E
 		Out:               common.NewCoin(outAsset, swp.Out),
 		FailedSwaps:       swp.FailedSwaps,
 		FailedSwapReasons: swp.FailedSwapReasons,
+		StreamingRefund:   streamingRefundMetadata,
 	}
 }
 

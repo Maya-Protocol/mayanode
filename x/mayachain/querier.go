@@ -1800,6 +1800,7 @@ func queryTxVoters(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr
 		Reverted:        wrapBool(voter.Reverted),
 		OutboundHeight:  wrapInt64(voter.OutboundHeight),
 	}
+	applyStreamingRefundMetadata(voter.StreamingRefund, &result)
 
 	return jsonify(ctx, result)
 }
@@ -1894,6 +1895,7 @@ func queryTxInVoter(ctx cosmos.Context, path []string, req abci.RequestQuery, mg
 		Reverted:        wrapBool(voter.Reverted),
 		OutboundHeight:  wrapInt64(voter.OutboundHeight),
 	}
+	applyStreamingRefundMetadata(voter.StreamingRefund, &result)
 
 	return jsonify(ctx, result)
 }
@@ -2990,6 +2992,16 @@ func queryBlock(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 // -------------------------------------------------------------------------------------
 // Generic Helpers
 // -------------------------------------------------------------------------------------
+
+func applyStreamingRefundMetadata(meta *types.StreamingRefundMetadata, dest *openapi.TxDetailsResponse) {
+	if meta == nil {
+		return
+	}
+	dest.RefundHeight = wrapInt64(meta.Height)
+	dest.RefundedAmount = wrapString(meta.Amount.String())
+	dest.RefundReason = wrapString(meta.Reason)
+	dest.PartialRefund = wrapBool(meta.Partial)
+}
 
 func wrapBool(b bool) *bool {
 	if !b {

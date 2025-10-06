@@ -14,6 +14,10 @@ Name | Type | Description | Notes
 **UpdatedVault** | Pointer to **bool** |  | [optional] 
 **Reverted** | Pointer to **bool** |  | [optional] 
 **OutboundHeight** | Pointer to **int64** | the mayachain height for which the outbound was scheduled | [optional] 
+**RefundHeight** | Pointer to **int64** | the mayachain height at which a refund was scheduled/emitted | [optional] 
+**RefundedAmount** | Pointer to **string** | the amount refunded to the inbound source | [optional] 
+**PartialRefund** | Pointer to **bool** |  | [optional] 
+**RefundReason** | Pointer to **string** | the reason for the failure of the most recent streaming swap attempt, which resulted in a refund | [optional] 
 
 ## Methods
 
@@ -263,6 +267,106 @@ SetOutboundHeight sets OutboundHeight field to given value.
 `func (o *TxDetailsResponse) HasOutboundHeight() bool`
 
 HasOutboundHeight returns a boolean if a field has been set.
+
+### GetRefundHeight
+
+`func (o *TxDetailsResponse) GetRefundHeight() int64`
+
+GetRefundHeight returns the RefundHeight field if non-nil, zero value otherwise.
+
+### GetRefundHeightOk
+
+`func (o *TxDetailsResponse) GetRefundHeightOk() (*int64, bool)`
+
+GetRefundHeightOk returns a tuple with the RefundHeight field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRefundHeight
+
+`func (o *TxDetailsResponse) SetRefundHeight(v int64)`
+
+SetRefundHeight sets RefundHeight field to given value.
+
+### HasRefundHeight
+
+`func (o *TxDetailsResponse) HasRefundHeight() bool`
+
+HasRefundHeight returns a boolean if a field has been set.
+
+### GetRefundedAmount
+
+`func (o *TxDetailsResponse) GetRefundedAmount() string`
+
+GetRefundedAmount returns the RefundedAmount field if non-nil, zero value otherwise.
+
+### GetRefundedAmountOk
+
+`func (o *TxDetailsResponse) GetRefundedAmountOk() (*string, bool)`
+
+GetRefundedAmountOk returns a tuple with the RefundedAmount field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRefundedAmount
+
+`func (o *TxDetailsResponse) SetRefundedAmount(v string)`
+
+SetRefundedAmount sets RefundedAmount field to given value.
+
+### HasRefundedAmount
+
+`func (o *TxDetailsResponse) HasRefundedAmount() bool`
+
+HasRefundedAmount returns a boolean if a field has been set.
+
+### GetPartialRefund
+
+`func (o *TxDetailsResponse) GetPartialRefund() bool`
+
+GetPartialRefund returns the PartialRefund field if non-nil, zero value otherwise.
+
+### GetPartialRefundOk
+
+`func (o *TxDetailsResponse) GetPartialRefundOk() (*bool, bool)`
+
+GetPartialRefundOk returns a tuple with the PartialRefund field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPartialRefund
+
+`func (o *TxDetailsResponse) SetPartialRefund(v bool)`
+
+SetPartialRefund sets PartialRefund field to given value.
+
+### HasPartialRefund
+
+`func (o *TxDetailsResponse) HasPartialRefund() bool`
+
+HasPartialRefund returns a boolean if a field has been set.
+
+### GetRefundReason
+
+`func (o *TxDetailsResponse) GetRefundReason() string`
+
+GetRefundReason returns the RefundReason field if non-nil, zero value otherwise.
+
+### GetRefundReasonOk
+
+`func (o *TxDetailsResponse) GetRefundReasonOk() (*string, bool)`
+
+GetRefundReasonOk returns a tuple with the RefundReason field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRefundReason
+
+`func (o *TxDetailsResponse) SetRefundReason(v string)`
+
+SetRefundReason sets RefundReason field to given value.
+
+### HasRefundReason
+
+`func (o *TxDetailsResponse) HasRefundReason() bool`
+
+HasRefundReason returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

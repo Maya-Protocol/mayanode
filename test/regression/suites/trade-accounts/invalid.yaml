@@ -412,7 +412,7 @@ asserts:
   - .|length == 0
 ---
 ########################################################################################
-# TradeAccountsEnabled is disabled - swap trade_asset -> cacao - should fail
+# TradeAccountsEnabled is disabled - swap trade_asset -> cacao - should fail & refund
 ########################################################################################
 type: tx-deposit
 signer: {{ addr_maya_pig }}

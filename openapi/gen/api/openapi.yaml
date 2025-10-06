@@ -3498,96 +3498,9 @@ components:
           external_observed_height: 7581334
           finalise_height: 7581334
           status: done
-        out_txs:
-        - chain: BTC
-          coins:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
-          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
-          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
-          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
-        - chain: BTC
-          coins:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
-          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
-          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
-          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
-        outbound_height: 1234
-        updated_vault: false
+        refund_height: 7581334
         tx_id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
         consensus_height: 7581321
-        actions:
-        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          chain: ETH
-          gas_rate: 0
-          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
-          aggregator: aggregator
-          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
-          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          aggregator_target_asset: aggregator_target_asset
-          max_gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          aggregator_target_limit: aggregator_target_limit
-          coin:
-            amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          height: 1234
-        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          chain: ETH
-          gas_rate: 0
-          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
-          aggregator: aggregator
-          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
-          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          aggregator_target_asset: aggregator_target_asset
-          max_gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          aggregator_target_limit: aggregator_target_limit
-          coin:
-            amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          height: 1234
         txs:
         - tx:
             chain: BTC
@@ -3664,6 +3577,97 @@ components:
           finalise_height: 7581334
           status: done
         finalised_height: 7581334
+        refunded_amount: "123456789"
+        out_txs:
+        - chain: BTC
+          coins:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
+          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
+        - chain: BTC
+          coins:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
+          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
+        outbound_height: 1234
+        partial_refund: false
+        refund_reason: refund_reason
+        updated_vault: false
+        actions:
+        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          chain: ETH
+          gas_rate: 0
+          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
+          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
+          max_gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
+          coin:
+            amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          height: 1234
+        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          chain: ETH
+          gas_rate: 0
+          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
+          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
+          max_gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
+          coin:
+            amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          height: 1234
         reverted: false
       properties:
         tx_id:
@@ -3704,6 +3708,22 @@ components:
           example: 1234
           format: int64
           type: integer
+        refund_height:
+          description: the mayachain height at which a refund was scheduled/emitted
+          example: 7581334
+          format: int64
+          type: integer
+        refunded_amount:
+          description: the amount refunded to the inbound source
+          example: "123456789"
+          type: string
+        partial_refund:
+          example: false
+          type: boolean
+        refund_reason:
+          description: "the reason for the failure of the most recent streaming swap\
+            \ attempt, which resulted in a refund"
+          type: string
       required:
       - actions
       - out_txs
@@ -3750,96 +3770,9 @@ components:
           external_observed_height: 7581334
           finalise_height: 7581334
           status: done
-        out_txs:
-        - chain: BTC
-          coins:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
-          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
-          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
-          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
-        - chain: BTC
-          coins:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
-          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
-          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
-          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
-        outbound_height: 1234
-        updated_vault: false
+        refund_height: 7581334
         tx_id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
         consensus_height: 7581321
-        actions:
-        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          chain: ETH
-          gas_rate: 0
-          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
-          aggregator: aggregator
-          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
-          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          aggregator_target_asset: aggregator_target_asset
-          max_gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          aggregator_target_limit: aggregator_target_limit
-          coin:
-            amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          height: 1234
-        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          chain: ETH
-          gas_rate: 0
-          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
-          aggregator: aggregator
-          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
-          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
-          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
-          aggregator_target_asset: aggregator_target_asset
-          max_gas:
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          - amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          aggregator_target_limit: aggregator_target_limit
-          coin:
-            amount: "100000"
-            decimals: 6
-            asset: BTC.BTC
-          height: 1234
         txs:
         - tx:
             chain: BTC
@@ -3916,6 +3849,97 @@ components:
           finalise_height: 7581334
           status: done
         finalised_height: 7581334
+        refunded_amount: "123456789"
+        out_txs:
+        - chain: BTC
+          coins:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
+          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
+        - chain: BTC
+          coins:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          memo: ADD:BTC.BTC:maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          to_address: bcrt1qf3s7q037eancht7sg0aj995dht25rwrnqsf45e
+          id: CF524818D42B63D25BBA0CCC4909F127CAA645C0F9CD07324F2824CC151A64C7
+          from_address: bcrt1q0s4mg25tu6termrk8egltfyme4q7sg3h8kkydt
+        outbound_height: 1234
+        partial_refund: false
+        refund_reason: refund_reason
+        updated_vault: false
+        actions:
+        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          chain: ETH
+          gas_rate: 0
+          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
+          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
+          max_gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
+          coin:
+            amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          height: 1234
+        - vault_pub_key_eddsa: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          chain: ETH
+          gas_rate: 0
+          in_hash: 208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          out_hash: 0D0B2FDB6DAD6E5FD3C5E46D39128F9DA15E96F0B2CC054CE059EA3532B150FB
+          aggregator: aggregator
+          memo: OUT:208BF0ACD78C89A0534B0457BA0867B101961A2319C1E49DD28676526904BBEA
+          to_address: 0x66fb1cd65b97fa40457b90b7d1ca6b92cb64b32b
+          vault_pub_key: mayapub1addwnpepqt45wmsxj29xpgdrdsvg2h3dx68qeapgykw3hlyj6vuds2r0pnkwx5gt9m4
+          aggregator_target_asset: aggregator_target_asset
+          max_gas:
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          - amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          aggregator_target_limit: aggregator_target_limit
+          coin:
+            amount: "100000"
+            decimals: 6
+            asset: BTC.BTC
+          height: 1234
         reverted: false
       properties:
         tx_id:
@@ -3956,6 +3980,22 @@ components:
           example: 1234
           format: int64
           type: integer
+        refund_height:
+          description: the mayachain height at which a refund was scheduled/emitted
+          example: 7581334
+          format: int64
+          type: integer
+        refunded_amount:
+          description: the amount refunded to the inbound source
+          example: "123456789"
+          type: string
+        partial_refund:
+          example: false
+          type: boolean
+        refund_reason:
+          description: "the reason for the failure of the most recent streaming swap\
+            \ attempt, which resulted in a refund"
+          type: string
       required:
       - actions
       - out_txs

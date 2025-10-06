@@ -9,6 +9,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 const PreferredAssetSwapMemoPrefix = "MAYA-PREFERRED-ASSET"
@@ -168,6 +169,20 @@ func (vm *SwapQueueVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 				// Get the full ObservedTx from the TxID, for the vault ObservedPubKey to first try to refund from.
 				voter, voterErr := mgr.Keeper().GetObservedTxInVoter(ctx, pick.msg.Tx.ID)
 				if voterErr == nil && !voter.Tx.IsEmpty() {
+					// if this was a streaming swap and triggerRefund is true,
+					// then this is s first-attempt streaming refund (no partials yet)
+					// and we are refunding the entire deposit
+					if pick.msg.IsStreaming() {
+						// save refund metadata on the inbound voter
+						if voterErr == nil {
+							// for first-attempt streaming refund, pick.msg.Tx.Coins[0].Amount has been reset to the original deposit
+							amt := pick.msg.Tx.Coins[0].Amount
+							voter.StreamingRefund = NewStreamingRefundMetadata(ctx.BlockHeight(), amt, false, handleErr.Error())
+							ctx.Logger().Info("streaming swap first attempt refund metadata created", "metadata", voter.StreamingRefund)
+							mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+						}
+					}
+
 					refundErr = refundTx(ctx, ObservedTx{Tx: pick.msg.Tx, ObservedPubKey: voter.Tx.ObservedPubKey}, mgr, CodeSwapFail, handleErr.Error(), "")
 				} else {
 					// If the full ObservedTx could not be retrieved, proceed with just the MsgSwap's Tx (no ObservedPubKey).
@@ -237,19 +252,35 @@ func (vm *SwapQueueVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 					}
 				}
 
+				var streamingRefundMetadata *types.StreamingRefundMetadata
+
 				if swp.Deposit.GT(swp.In) {
 					remainder := common.SafeSub(swp.Deposit, swp.In)
 					source := pick.msg.Tx.Coins[0].Asset
 					refundCoin := common.NewCoin(source, remainder)
 					refundCoinTx := pick.msg.Tx
 					refundCoinTx.Coins = common.NewCoins(refundCoin)
+					// Save refund metadata on the inbound voter (partial refund on stream completion)
+					reason := "streaming partial refund (remainder/price target)"
+					if handleErr != nil {
+						reason = handleErr.Error()
+					}
+					voter, voterErr := mgr.Keeper().GetObservedTxInVoter(ctx, pick.msg.Tx.ID)
+					if voterErr == nil && !voter.Tx.IsEmpty() {
+						streamingRefundMetadata = NewStreamingRefundMetadata(ctx.BlockHeight(), remainder, true, reason)
+						voter.StreamingRefund = streamingRefundMetadata
+						mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+						ctx.Logger().Info("streaming swap partial refund metadata created", "metadata", voter.StreamingRefund)
+					} else {
+						ctx.Logger().Error("fail to get non-empty observed tx", "error", voterErr)
+					}
 					// As this is a streaming swap's partial refund, the vault context may have changed, so do vault selection.
-					if refundErr := refundTx(ctx, ObservedTx{Tx: refundCoinTx}, mgr, CodeSwapFail, handleErr.Error(), ""); refundErr != nil {
+					if refundErr := refundTx(ctx, ObservedTx{Tx: refundCoinTx}, mgr, CodeSwapFail, reason, ""); refundErr != nil {
 						ctx.Logger().Error("fail to partial-refund swap", "error", refundErr)
 					}
 				}
 
-				evt := NewEventStreamingSwap(pick.msg.Tx.Coins[0].Asset, pick.msg.TargetAsset, swp)
+				evt := NewEventStreamingSwap(pick.msg.Tx.Coins[0].Asset, pick.msg.TargetAsset, swp, streamingRefundMetadata)
 				if err := mgr.EventMgr().EmitEvent(ctx, evt); err != nil {
 					ctx.Logger().Error("fail to emit streaming swap event", "error", err)
 				}
