@@ -5,6 +5,8 @@ workflow:
     - if: $CI_MERGE_REQUEST_IID
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_REF_PROTECTED == "true"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never # Skip redundant branch pipeline when MR exists
     - if: $CI_PIPELINE_SOURCE == "api"
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "webide"
@@ -86,8 +88,6 @@ unit-tests:
       #      - coverage*
 
 lint:
-  tags:
-    - mayachain
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
@@ -107,6 +107,8 @@ build-mayanode:
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      when: never # Skip for merge train pipelines
     - if: $CI_COMMIT_BRANCH == "develop"
       when: always
     - if: $CI_COMMIT_BRANCH == "stagenet"
@@ -166,6 +168,8 @@ build-smoke:
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      when: never # Skip for merge train pipelines
     - if: $CI_COMMIT_BRANCH == "develop"
       when: always
   before_script:
@@ -186,7 +190,13 @@ build-smoke:
     - make smoke-push-image
 
 smoke-test:
-  rules: *rules
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      when: never # Skip for merge train pipelines
+    - if: $CI == "true"
+      when: on_success
   tags:
     - mayachain
   stage: long-test
@@ -222,10 +232,14 @@ smoke-test:
     - ./scripts/docker_logs.sh
 
 test-regression:
-  rules: *rules
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      when: never # Skip for merge train pipelines
+    - if: $CI == "true"
+      when: on_success
   stage: long-test
-  tags:
-    - mayachain
   <<: *use_dind
   environment:
     name: integration
@@ -245,11 +259,11 @@ include:
 
 test-simulation:
   stage: long-test
-  tags:
-    - mayachain
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
+      when: never # Skip for merge train pipelines
     - if: $CI == "true"
       when: on_success
   allow_failure: true
