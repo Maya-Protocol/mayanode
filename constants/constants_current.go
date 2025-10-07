@@ -59,7 +59,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			FullImpLossProtectionBlocksTimes4:   6_480_000,           // number of blocks before a liquidity provider gets 100% impermanent loss protection times four (450 days)
 			ZeroImpLossProtectionBlocks:         720_000,             // number of blocks before a liquidity provider gets 0% impermanent loss protection              (50 days)
 			MinTxOutVolumeThreshold:             100_000_00000000,    // total txout volume (in cacao) a block needs to have to slow outbound transactions
-			TxOutDelayRate:                      2500_00000000,       // outbound cacao per block rate for scheduled transactions (excluding native assets)
+			TxOutDelayRate:                      2500_0000000000,     // outbound cacao per block rate for scheduled transactions (excluding native assets)
 			TxOutDelayMax:                       17280,               // max number of blocks a transaction can be delayed
 			MaxTxOutOffset:                      720,                 // max blocks to offset a txout into a future block
 			TNSRegisterFee:                      1000_00000000,       // registration fee for new MAYAName
@@ -124,6 +124,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			TradeAccountsEnabled:                0,                   // enable/disable trade account
 			TradeAccountsDepositEnabled:         0,                   // enable/disable trade account deposits
 			TradeAccountsWithdrawEnabled:        0,                   // enable/disable trade account withdrawals
+			CloutReset:                          720,                 // number of blocks before clout spent gets reset
+			CloutLimit:                          0,                   // max clout allowed to spend
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

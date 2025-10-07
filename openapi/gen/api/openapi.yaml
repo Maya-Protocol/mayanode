@@ -976,6 +976,134 @@ paths:
           description: OK
       tags:
       - StreamingSwap
+  /mayachain/clout/swap/{address}:
+    get:
+      description: Returns the clout score of an address
+      operationId: swapper_clout
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      - explode: false
+        in: path
+        name: address
+        required: true
+        schema:
+          example: maya1zupk5lmc84r2dh738a9g3zscavannjy3nzplwt
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwapperCloutResponse'
+          description: OK
+      tags:
+      - Clout
+  /mayachain/queue:
+    get:
+      description: Returns queue statistics.
+      operationId: queue
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueResponse'
+          description: OK
+      tags:
+      - Queue
+  /mayachain/queue/swap:
+    get:
+      description: Returns the swap queue.
+      operationId: queueSwap
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwapQueueResponse'
+          description: OK
+      tags:
+      - Queue
+  /mayachain/queue/scheduled:
+    get:
+      description: Returns the scheduled queue.
+      operationId: queueScheduled
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledResponse'
+          description: OK
+      tags:
+      - Queue
+  /mayachain/queue/outbound:
+    get:
+      description: Returns the outbound queue including estimated CACAO values.
+      operationId: queueOutbound
+      parameters:
+      - description: "optional block height, defaults to current tip"
+        explode: true
+        in: query
+        name: height
+        required: false
+        schema:
+          format: int64
+          minimum: 0
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundResponse'
+          description: OK
+      tags:
+      - Queue
   /mayachain/trade/unit/{asset}:
     get:
       description: Returns the total units and depth of a trade asset
@@ -1097,102 +1225,6 @@ paths:
           description: OK
       tags:
       - TradeAccounts
-  /mayachain/queue:
-    get:
-      description: Returns queue statistics.
-      operationId: queue
-      parameters:
-      - description: "optional block height, defaults to current tip"
-        explode: true
-        in: query
-        name: height
-        required: false
-        schema:
-          format: int64
-          minimum: 0
-          type: integer
-        style: form
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/QueueResponse'
-          description: OK
-      tags:
-      - Queue
-  /mayachain/queue/swap:
-    get:
-      description: Returns the swap queue.
-      operationId: queueSwap
-      parameters:
-      - description: "optional block height, defaults to current tip"
-        explode: true
-        in: query
-        name: height
-        required: false
-        schema:
-          format: int64
-          minimum: 0
-          type: integer
-        style: form
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SwapQueueResponse'
-          description: OK
-      tags:
-      - Queue
-  /mayachain/queue/scheduled:
-    get:
-      description: Returns the scheduled queue.
-      operationId: queueScheduled
-      parameters:
-      - description: "optional block height, defaults to current tip"
-        explode: true
-        in: query
-        name: height
-        required: false
-        schema:
-          format: int64
-          minimum: 0
-          type: integer
-        style: form
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScheduledResponse'
-          description: OK
-      tags:
-      - Queue
-  /mayachain/queue/outbound:
-    get:
-      description: Returns the outbound queue including estimated CACAO values.
-      operationId: queueOutbound
-      parameters:
-      - description: "optional block height, defaults to current tip"
-        explode: true
-        in: query
-        name: height
-        required: false
-        schema:
-          format: int64
-          minimum: 0
-          type: integer
-        style: form
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OutboundResponse'
-          description: OK
-      tags:
-      - Queue
   /mayachain/keysign/{height}:
     get:
       description: Returns keysign information for the provided height - the height
@@ -2892,6 +2924,7 @@ components:
           decimals: 6
           asset: BTC.BTC
         aggregator_target_limit: aggregator_target_limit
+        clout_spent: "1234"
         coin:
           amount: "100000"
           decimals: 6
@@ -2943,6 +2976,10 @@ components:
           example: 1234
           format: int64
           type: integer
+        clout_spent:
+          description: clout spent in CACAO for the outbound
+          example: "1234"
+          type: string
       required:
       - chain
       - coin
@@ -3640,6 +3677,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6
@@ -3663,6 +3701,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6
@@ -3912,6 +3951,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6
@@ -3935,6 +3975,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6
@@ -4425,6 +4466,7 @@ components:
         internal: 0
         swap: 0
         outbound: 10
+        scheduled_outbound_clout: scheduled_outbound_clout
         scheduled_outbound_value: scheduled_outbound_value
       properties:
         swap:
@@ -4443,9 +4485,13 @@ components:
         scheduled_outbound_value:
           description: scheduled outbound value in CACAO
           type: string
+        scheduled_outbound_clout:
+          description: scheduled outbound clout in CACAO
+          type: string
       required:
       - internal
       - outbound
+      - scheduled_outbound_clout
       - scheduled_outbound_value
       - swap
       type: object
@@ -4484,6 +4530,7 @@ components:
               decimals: 6
               asset: BTC.BTC
             aggregator_target_limit: aggregator_target_limit
+            clout_spent: "1234"
             coin:
               amount: "100000"
               decimals: 6
@@ -4507,6 +4554,7 @@ components:
               decimals: 6
               asset: BTC.BTC
             aggregator_target_limit: aggregator_target_limit
+            clout_spent: "1234"
             coin:
               amount: "100000"
               decimals: 6
@@ -4580,6 +4628,40 @@ components:
           type: array
         keysign:
           $ref: '#/components/schemas/KeysignMetrics'
+      type: object
+    SwapperCloutResponse:
+      example:
+        score: score
+        address: bc1....
+        reclaimed: reclaimed
+        spent: spent
+        last_spent_height: 0
+        last_reclaim_height: 6
+      properties:
+        address:
+          description: address associated with this clout account
+          example: bc1....
+          type: string
+        score:
+          description: "clout score, which is the amount of cacao spent on swap fees"
+          type: string
+        reclaimed:
+          description: amount of clout that has been reclaimed in total over time
+            (observed clout spent)
+          type: string
+        spent:
+          description: amount of clout that has been spent in total over time
+          type: string
+        last_spent_height:
+          description: last block height that clout was spent
+          format: int64
+          type: integer
+        last_reclaim_height:
+          description: last block height that clout was reclaimed
+          format: int64
+          type: integer
+      required:
+      - address
       type: object
     MayanameResponse:
       items:
@@ -5802,6 +5884,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6
@@ -5825,6 +5908,7 @@ components:
             decimals: 6
             asset: BTC.BTC
           aggregator_target_limit: aggregator_target_limit
+          clout_spent: "1234"
           coin:
             amount: "100000"
             decimals: 6

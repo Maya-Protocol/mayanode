@@ -583,6 +583,20 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
+          "reclaimed": "0",
+          "score": "231442345545",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+          "reclaimed": "0",
+          "score": "231442345544",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": null,

@@ -73,6 +73,7 @@ type (
 	SolvencyVoter            = types.SolvencyVoter
 	MAYAName                 = types.MAYAName
 	AffiliateFeeCollector    = types.AffiliateFeeCollector
+	SwapperClout             = types.SwapperClout
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 	CACAOProvider            = types.CACAOProvider
 	CACAOPool                = types.CACAOPool

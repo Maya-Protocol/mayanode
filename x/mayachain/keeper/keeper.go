@@ -78,6 +78,7 @@ type Keeper interface {
 	KeeperMAYAName
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
+	KeeperSwapperClout
 	KeeperCACAOPool
 	KeeperTradeAccount
 }
@@ -103,6 +104,12 @@ type KeeperStreamingSwap interface {
 	GetStreamingSwap(ctx cosmos.Context, _ common.TxID) (StreamingSwap, error)
 	StreamingSwapExists(ctx cosmos.Context, _ common.TxID) bool
 	RemoveStreamingSwap(ctx cosmos.Context, _ common.TxID)
+}
+
+type KeeperSwapperClout interface {
+	GetSwapperClout(ctx cosmos.Context, addr common.Address) (SwapperClout, error)
+	SetSwapperClout(ctx cosmos.Context, record SwapperClout) error
+	GetSwapperCloutIterator(ctx cosmos.Context) cosmos.Iterator
 }
 
 type KeeperLastHeight interface {
@@ -183,7 +190,7 @@ type KeeperTxOut interface {
 	ClearTxOut(ctx cosmos.Context, height int64) error
 	GetTxOutIterator(ctx cosmos.Context) cosmos.Iterator
 	GetTxOut(ctx cosmos.Context, height int64) (*TxOut, error)
-	GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, error)
+	GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, cosmos.Uint, error)
 }
 
 type KeeperLiquidityFees interface {

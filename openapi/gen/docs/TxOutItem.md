@@ -18,6 +18,7 @@ Name | Type | Description | Notes
 **AggregatorTargetAsset** | Pointer to **string** | the desired output asset of the aggregator SwapOut | [optional] 
 **AggregatorTargetLimit** | Pointer to **string** | the minimum amount of SwapOut asset to receive (else cancelling the SwapOut and receiving mayachain&#39;s output) | [optional] 
 **Height** | Pointer to **int64** |  | [optional] 
+**CloutSpent** | Pointer to **string** | clout spent in CACAO for the outbound | [optional] 
 
 ## Methods
 
@@ -367,6 +368,31 @@ SetHeight sets Height field to given value.
 `func (o *TxOutItem) HasHeight() bool`
 
 HasHeight returns a boolean if a field has been set.
+
+### GetCloutSpent
+
+`func (o *TxOutItem) GetCloutSpent() string`
+
+GetCloutSpent returns the CloutSpent field if non-nil, zero value otherwise.
+
+### GetCloutSpentOk
+
+`func (o *TxOutItem) GetCloutSpentOk() (*string, bool)`
+
+GetCloutSpentOk returns a tuple with the CloutSpent field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetCloutSpent
+
+`func (o *TxOutItem) SetCloutSpent(v string)`
+
+SetCloutSpent sets CloutSpent field to given value.
+
+### HasCloutSpent
+
+`func (o *TxOutItem) HasCloutSpent() bool`
+
+HasCloutSpent returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

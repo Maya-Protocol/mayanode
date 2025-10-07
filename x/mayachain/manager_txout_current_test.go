@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"gopkg.in/check.v1"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -545,33 +546,7 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
 	c.Assert(msgs[1].VaultPubKey.Equals(acc1.PubKeySet.Secp256k1), Equals, true)
 }
 
-type TestCalcKeeper struct {
-	keeper.KVStoreDummy
-	value map[int64]cosmos.Uint
-	mimir map[string]int64
-}
-
-func (k *TestCalcKeeper) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
-	pool := NewPool()
-	pool.Asset = asset
-	pool.BalanceCacao = cosmos.NewUint(90527581399649)
-	pool.BalanceAsset = cosmos.NewUint(1402011488988)
-	return pool, nil
-}
-
-func (k *TestCalcKeeper) GetMimir(ctx cosmos.Context, key string) (int64, error) {
-	return k.mimir[key], nil
-}
-
-func (k *TestCalcKeeper) GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, error) {
-	val, ok := k.value[height]
-	if !ok {
-		return cosmos.ZeroUint(), nil
-	}
-	return val, nil
-}
-
-func (s TxOutStoreVCURSuite) TestcalcTxOutHeight(c *C) {
+func (s TxOutStoreVCURSuite) TestCalcTxOutHeight(c *C) {
 	keeper := &TestCalcKeeper{
 		value: make(map[int64]cosmos.Uint),
 		mimir: make(map[string]int64),
@@ -581,6 +556,7 @@ func (s TxOutStoreVCURSuite) TestcalcTxOutHeight(c *C) {
 	keeper.mimir["TxOutDelayRate"] = 25_00000000
 	keeper.mimir["MaxTxOutOffset"] = 720
 	keeper.mimir["TxOutDelayMax"] = 17280
+	// With the above values, a RUNE value of 18,000 would be delayed for the full MaxTxOutOffset.
 
 	addValue := func(h int64, v cosmos.Uint) {
 		if _, ok := keeper.value[h]; !ok {
@@ -594,27 +570,54 @@ func (s TxOutStoreVCURSuite) TestcalcTxOutHeight(c *C) {
 	txout := TxOutStorageVCUR{keeper: keeper}
 
 	toi := TxOutItem{
-		Coin: common.NewCoin(common.BNBAsset, cosmos.NewUint(50*common.One)),
+		Coin: common.NewCoin(common.BNBAsset, cosmos.NewUint(2*common.One)),
 		Memo: "OUT:nomnomnom",
 	}
 	pool, _ := keeper.GetPool(ctx, common.BNBAsset)
 	value := pool.AssetValueInRune(toi.Coin.Amount)
+	c.Check(value.Uint64(), Equals, uint64(129_13957141), Commentf("%d", value.Uint64()))
 
-	targetBlock, err := txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
+	c.Check(ctx.BlockHeight(), Equals, int64(18), Commentf("%d", ctx.BlockHeight()))
+	// Confirming that the current height is 18.
+
+	targetBlock, _, err := txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
 	c.Assert(err, IsNil)
-	c.Check(targetBlock, Equals, int64(147))
+	c.Check(targetBlock, Equals, int64(24))
 	addValue(targetBlock, value)
+	// (sumValue / minTxOutVolumeThreshold) * common.One = (129_13957141 / 25_00000000) * 1_00000000 = 5_00000000,
+	// which reduces the 25_00000000 TxOutDelayRate to 20_00000000.
+	// value / TxOutDelayRate is then 129 / 20 ~= 6, added to the starting height of 18 to get 24.
 
-	targetBlock, err = txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
+	targetBlock, _, err = txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
 	c.Assert(err, IsNil)
-	c.Check(targetBlock, Equals, int64(148))
+	c.Check(targetBlock, Equals, int64(26))
 	addValue(targetBlock, value)
+	// (sumValue / minTxOutVolumeThreshold) * common.One = (258_27914282 / 25_00000000) * 1_00000000 = 10_00000000,
+	// which reduces the 25_00000000 TxOutDelayRate to 15_00000000.
+	// value / TxOutDelayRate is then 129 / 15 ~= 8, added to the starting height of 18 to get 26.
 
-	toi.Coin.Amount = cosmos.NewUint(50000 * common.One)
-	targetBlock, err = txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
+	thousandSizeTOI := toi
+	thousandSizeTOI.Coin.Amount = toi.Coin.Amount.MulUint64(1000)
+	thousandSizeTOIValue := pool.AssetValueInRune(thousandSizeTOI.Coin.Amount)
+	c.Check(thousandSizeTOIValue.Uint64(), Equals, uint64(129_139_57140964), Commentf("%d", thousandSizeTOIValue.Uint64()))
+
+	targetBlock, _, err = txout.CalcTxOutHeight(ctx, keeper.GetVersion(), thousandSizeTOI)
 	c.Assert(err, IsNil)
 	c.Check(targetBlock, Equals, int64(738))
-	addValue(targetBlock, value)
+	addValue(targetBlock, thousandSizeTOIValue)
+	// (sumValue / minTxOutVolumeThreshold) * common.One = (129_397_85055246 / 25_00000000) * 1_00000000 = 5_175_00000000,
+	// which reduces the 25_00000000 TxOutDelayRate to 1.
+	// value / TxOutDelayRate is then 129_139_57140964 / 1, which is capped at MaxTxOutOffset (720).
+	// 18 + 720 = 738
+
+	// Now check the effect on TxOutDelayRate from the already-scheduled value.
+	targetBlock, _, err = txout.CalcTxOutHeight(ctx, keeper.GetVersion(), toi)
+	c.Assert(err, IsNil)
+	c.Check(targetBlock, Equals, int64(739))
+	// As above, sumValue reduces TxOutDelayRate to 1.
+	// value / TxOutDelayRate is then 129_13957141 / 1, which is capped at MaxTxOutOffset (720).
+	// 18 + 720 = 738, but since that block isn't empty (and the value sum would be greater than MinTxOutVolumeThreshold)
+	// the outbound is scheduled for one block later, 739.
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTheSameBlockHeight(c *C) {
@@ -1088,4 +1091,133 @@ func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(voter.AddOutTx(tx2), Equals, true)
 	c.Assert(len(voter.OutTxs), Equals, 2)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutEqualDistribution(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+
+	// Define test cases
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(30)
+	clout2 := cosmos.NewUint(30)
+	runeValue := cosmos.NewUint(60)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that the clouts were split equally and no rune value remains
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(30)), check.Equals, true)
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(30)), check.Equals, true)
+	c.Check(remainingRune.IsZero(), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutOneSideExceeds(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+
+	// Define test cases
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(70)
+	clout2 := cosmos.NewUint(20)
+	runeValue := cosmos.NewUint(60)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that clout2 took all it could, and clout1 took the remainder up to the limit
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(46)), check.Equals, true, Commentf("%d", amountFromClout1.Uint64()))
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(14)), check.Equals, true, Commentf("%d", amountFromClout2.Uint64()))
+	c.Check(remainingRune.Equal(cosmos.NewUint(0)), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutUnevenDistribution(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+
+	// Define test cases
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(60)
+	clout2 := cosmos.NewUint(25)
+	runeValue := cosmos.NewUint(50)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that the clouts were split according to their capacity
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(35)), check.Equals, true, Commentf("%d", amountFromClout1.Uint64()))
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(15)), check.Equals, true, Commentf("%d", amountFromClout2.Uint64()))
+	c.Check(remainingRune.Equal(cosmos.NewUint(0)), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutOverLimit(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+
+	// Define test cases
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(80)
+	clout2 := cosmos.NewUint(80)
+	runeValue := cosmos.NewUint(100)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that the clouts were split up to the limit
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(50)), check.Equals, true)
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(50)), check.Equals, true)
+	c.Check(remainingRune.Equal(cosmos.NewUint(0)), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutWithZeroRuneValue(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+
+	// Define test cases
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(40)
+	clout2 := cosmos.NewUint(40)
+	runeValue := cosmos.NewUint(0)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that no clout was taken from either and rune value remains zero
+	c.Check(amountFromClout1.IsZero(), check.Equals, true)
+	c.Check(amountFromClout2.IsZero(), check.Equals, true)
+	c.Check(remainingRune.IsZero(), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutCloutsAtLimit(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(50)
+	clout2 := cosmos.NewUint(50)
+	runeValue := cosmos.NewUint(30)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that the clouts were split equally and no rune value remains
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(15)), check.Equals, true)
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(15)), check.Equals, true)
+	c.Check(remainingRune.Equal(cosmos.NewUint(0)), check.Equals, true)
+}
+
+func (s *TxOutStoreVCURSuite) TestSplitCloutRuneValueExceedingClouts(c *check.C) {
+	ctx, _ := setupManagerForTest(c)
+	tos := TxOutStorageVCUR{}
+	swapperCloutLimit := cosmos.NewUint(100)
+	clout1 := cosmos.NewUint(40)
+	clout2 := cosmos.NewUint(40)
+	runeValue := cosmos.NewUint(120)
+
+	// Call function under test
+	amountFromClout1, amountFromClout2, remainingRune := tos.splitClout(ctx, swapperCloutLimit, clout1, clout2, runeValue)
+
+	// Assert that the clouts took the maximum they could, and the remaining rune is correct
+	c.Check(amountFromClout1.Equal(cosmos.NewUint(40)), check.Equals, true)
+	c.Check(amountFromClout2.Equal(cosmos.NewUint(40)), check.Equals, true)
+	c.Check(remainingRune.Equal(cosmos.NewUint(40)), check.Equals, true)
 }

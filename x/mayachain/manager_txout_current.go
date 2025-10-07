@@ -274,6 +274,7 @@ func (tos *TxOutStorageVCUR) cachedTryAddTxOutItem(ctx cosmos.Context, mgr Manag
 	// calculate the single block height to send all of these txout items,
 	// using the summed amount
 	outboundHeight := ctx.BlockHeight()
+	cloutApplied := cosmos.ZeroUint()
 	if !toi.Chain.IsBASEChain() && !toi.InHash.IsEmpty() && !toi.InHash.Equals(common.BlankTxID) {
 		toi.Memo = outputs[0].Memo
 		voter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
@@ -282,7 +283,8 @@ func (tos *TxOutStorageVCUR) cachedTryAddTxOutItem(ctx cosmos.Context, mgr Manag
 			return false, fmt.Errorf("fail to get observe tx in voter,err:%w", err)
 		}
 
-		targetHeight, err := tos.CalcTxOutHeight(ctx, mgr.GetVersion(), toi)
+		var targetHeight int64
+		targetHeight, cloutApplied, err = tos.CalcTxOutHeight(ctx, mgr.GetVersion(), toi)
 		if err != nil {
 			ctx.Logger().Error("failed to calc target block height for txout item", "error", err)
 		}
@@ -306,8 +308,23 @@ func (tos *TxOutStorageVCUR) cachedTryAddTxOutItem(ctx cosmos.Context, mgr Manag
 	}
 
 	// add tx to block out
+	// sum total output asset
+	sumOutput := cosmos.ZeroUint()
 	for _, output := range outputs {
-		ctx.Logger().Info("scheduling outbound", "in_hash", output.InHash, "to", output.ToAddress, "amount", output.Coin.Amount.String())
+		sumOutput = sumOutput.Add(output.Coin.Amount)
+	}
+
+	// add tx to block out
+	totalCloutShare := cosmos.ZeroUint()
+	for i, output := range outputs {
+		cloutShare := cosmos.ZeroUint()
+		if i < len(outputs)-1 {
+			cloutShare = common.GetSafeShare(output.Coin.Amount, sumOutput, cloutApplied)
+			totalCloutShare = totalCloutShare.Add(cloutShare)
+		} else {
+			cloutShare = common.SafeSub(cloutApplied, totalCloutShare) // remainder
+		}
+		output.CloutSpent = &cloutShare
 		if err := tos.addToBlockOut(ctx, mgr, output, outboundHeight); err != nil {
 			return false, err
 		}
@@ -745,6 +762,16 @@ func (tos *TxOutStorageVCUR) addToBlockOut(ctx cosmos.Context, mgr Manager, item
 		return tos.nativeTxOut(ctx, mgr, item)
 	}
 
+	// The outbound queue should never receive an item with a nil pointer field.
+	if item.AggregatorTargetLimit == nil {
+		aggregatorTargetLimit := cosmos.ZeroUint()
+		item.AggregatorTargetLimit = &aggregatorTargetLimit
+	}
+	if item.CloutSpent == nil {
+		cloutSpent := cosmos.ZeroUint()
+		item.CloutSpent = &cloutSpent
+	}
+
 	vault, err := tos.keeper.GetVault(ctx, item.VaultPubKey)
 	if err != nil {
 		ctx.Logger().Error("fail to get vault", "error", err)
@@ -764,52 +791,150 @@ func (tos *TxOutStorageVCUR) addToBlockOut(ctx cosmos.Context, mgr Manager, item
 	return tos.keeper.AppendTxOut(ctx, outboundHeight, item)
 }
 
-func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.Version, toi TxOutItem) (int64, error) {
+func (tos *TxOutStorageVCUR) calcClout(ctx cosmos.Context, runeValue cosmos.Uint, toi TxOutItem) (cosmos.Uint, cosmos.Uint) {
+	// disable swapper clout for dex agg txs
+	if toi.Aggregator != "" || toi.AggregatorTargetAsset != "" || toi.AggregatorTargetLimit != nil {
+		return runeValue, cosmos.ZeroUint()
+	}
+
+	cloutOut, err := tos.keeper.GetSwapperClout(ctx, toi.ToAddress)
+	if err != nil {
+		ctx.Logger().Error("fail to get swapper clout destination address", "error", err)
+	}
+	voter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
+	if err != nil {
+		ctx.Logger().Error("fail to get txin for clout calculation", "error", err)
+	}
+	cloutIn, err := tos.keeper.GetSwapperClout(ctx, voter.Tx.Tx.FromAddress)
+	if err != nil {
+		ctx.Logger().Error("fail to get swapper clout from address", "error", err)
+	}
+
+	swapperCloutReset := tos.keeper.GetConfigInt64(ctx, constants.CloutReset)
+	swapperCloutLimit := tos.keeper.GetConfigInt64(ctx, constants.CloutLimit)
+
+	// if last clout spend was over an hour ago, restore clout available to
+	// 100%
+	cloutOut.Restore(ctx.BlockHeight(), swapperCloutReset)
+	cloutIn.Restore(ctx.BlockHeight(), swapperCloutReset)
+
+	clout1, clout2, newValue := tos.splitClout(
+		ctx,
+		cosmos.SafeUintFromInt64(swapperCloutLimit),
+		cloutIn.Available(),
+		cloutOut.Available(),
+		runeValue,
+	)
+
+	// sanity check, newValue + clout1 + clout2 should equal runeValue
+	if !newValue.Add(clout1).Add(clout2).Equal(runeValue) {
+		ctx.Logger().Error("clout split sanity check failed", "runeValue", runeValue, "newValue", newValue, "clout1", clout1, "clout2", clout2, "sum", newValue.Add(clout1).Add(clout2))
+		return runeValue, cosmos.ZeroUint()
+	}
+
+	if !clout1.IsZero() {
+		cloutIn.Spent = cloutIn.Spent.Add(clout1)
+		cloutIn.LastSpentHeight = ctx.BlockHeight()
+		if err := tos.keeper.SetSwapperClout(ctx, cloutIn); err != nil {
+			ctx.Logger().Error("fail to save swapper clout", "error", err)
+		}
+	}
+
+	if !clout2.IsZero() {
+		if cloutIn.Address.Equals(cloutOut.Address) {
+			// cloutOut is about to overwrite cloutIn, so reincrement with clout1.
+			cloutOut.Spent = cloutOut.Spent.Add(clout1)
+		}
+		cloutOut.Spent = cloutOut.Spent.Add(clout2)
+		cloutOut.LastSpentHeight = ctx.BlockHeight()
+		if err := tos.keeper.SetSwapperClout(ctx, cloutOut); err != nil {
+			ctx.Logger().Error("fail to save swapper clout", "error", err)
+		}
+	}
+
+	return newValue, clout1.Add(clout2)
+}
+
+// splitClout tries to split cacaoValue into two Uints, ensuring that it doesn't exceed the given clout1 and clout2.
+func (tos *TxOutStorageVCUR) splitClout(ctx cosmos.Context, swapperCloutLimit, clout1, clout2, cacaoValue cosmos.Uint) (cosmos.Uint, cosmos.Uint, cosmos.Uint) {
+	if clout1.Add(clout2).GT(swapperCloutLimit) {
+		halfLimit := swapperCloutLimit.QuoUint64(2)
+		switch {
+		case clout1.GT(halfLimit) && clout2.GT(halfLimit):
+			clout1 = halfLimit
+			clout2 = halfLimit
+		case clout1.GT(clout2):
+			clout1 = common.SafeSub(swapperCloutLimit, clout2)
+		case clout2.GT(clout1):
+			clout2 = common.SafeSub(swapperCloutLimit, clout1)
+		}
+	}
+
+	// sanity check - ensure total available clout does not exceed our limit
+	if clout1.Add(clout2).GT(swapperCloutLimit) {
+		ctx.Logger().Error("dev error: clout1 + clout2 cannot exceed clout limit", "clout1", clout1, "clout2", clout2, "clout limit", swapperCloutLimit)
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cacaoValue
+	}
+
+	totalClout := clout1.Add(clout2)
+	if totalClout.IsZero() {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), cacaoValue
+	}
+
+	appliedClout := cosmos.MinUint(totalClout, cacaoValue)
+	amountFromClout1 := appliedClout.Mul(clout1).Quo(totalClout)
+	amountFromClout2 := appliedClout.Sub(amountFromClout1)
+
+	return amountFromClout1, amountFromClout2, common.SafeSub(cacaoValue, amountFromClout1.Add(amountFromClout2))
+}
+
+func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.Version, toi TxOutItem) (int64, cosmos.Uint, error) {
 	// non-outbound transactions are skipped. This is so this code does not
 	// affect internal transactions (ie consolidation and migrate txs)
 	memo, _ := ParseMemo(version, toi.Memo) // ignore err
 	if !memo.IsType(TxRefund) && !memo.IsType(TxOutbound) {
-		return ctx.BlockHeight(), nil
+		return ctx.BlockHeight(), cosmos.ZeroUint(), nil
 	}
 
-	minTxOutVolumeThreshold, err := tos.keeper.GetMimir(ctx, constants.MinTxOutVolumeThreshold.String())
-	if minTxOutVolumeThreshold <= 0 || err != nil {
-		minTxOutVolumeThreshold = tos.constAccessor.GetInt64Value(constants.MinTxOutVolumeThreshold)
+	minTxOutVolumeThreshold := tos.keeper.GetConfigInt64(ctx, constants.MinTxOutVolumeThreshold)
+	txOutDelayRate := tos.keeper.GetConfigInt64(ctx, constants.TxOutDelayRate)
+	txOutDelayMax := tos.keeper.GetConfigInt64(ctx, constants.TxOutDelayMax)
+	maxTxOutOffset := tos.keeper.GetConfigInt64(ctx, constants.MaxTxOutOffset)
+
+	// only delay if volume threshold and delay rate are positive
+	if minTxOutVolumeThreshold <= 0 || txOutDelayRate <= 0 || maxTxOutOffset <= 0 {
+		return ctx.BlockHeight(), cosmos.ZeroUint(), nil
 	}
+
+	// convert to big ints for safer math
 	minVolumeThreshold := cosmos.NewUint(uint64(minTxOutVolumeThreshold))
-	txOutDelayRate, err := tos.keeper.GetMimir(ctx, constants.TxOutDelayRate.String())
-	if txOutDelayRate <= 0 || err != nil {
-		txOutDelayRate = tos.constAccessor.GetInt64Value(constants.TxOutDelayRate)
-	}
-	txOutDelayMax, err := tos.keeper.GetMimir(ctx, constants.TxOutDelayMax.String())
-	if txOutDelayMax <= 0 || err != nil {
-		txOutDelayMax = tos.constAccessor.GetInt64Value(constants.TxOutDelayMax)
-	}
-	maxTxOutOffset, err := tos.keeper.GetMimir(ctx, constants.MaxTxOutOffset.String())
-	if maxTxOutOffset <= 0 || err != nil {
-		maxTxOutOffset = tos.constAccessor.GetInt64Value(constants.MaxTxOutOffset)
-	}
-
-	// if volume threshold is zero
-	if minVolumeThreshold.IsZero() || txOutDelayRate == 0 {
-		return ctx.BlockHeight(), nil
-	}
+	delayRate := cosmos.NewUint(uint64(txOutDelayRate))
+	maxOffset := cosmos.NewUint(uint64(maxTxOutOffset))
 
 	// get txout item value in rune
-	runeValue := toi.Coin.Amount
+	var cloutApplied cosmos.Uint
+	cacaoValue := toi.Coin.Amount
 	if !toi.Coin.Asset.IsBase() {
 		pool, err := tos.keeper.GetPool(ctx, toi.Coin.Asset.GetLayer1Asset())
 		if err != nil {
 			ctx.Logger().Error("fail to get pool for appending txout item", "error", err)
-			return ctx.BlockHeight() + maxTxOutOffset, err
+			return ctx.BlockHeight() + maxTxOutOffset, cosmos.ZeroUint(), err
 		}
-		runeValue = pool.AssetValueInRune(toi.Coin.Amount)
+		cacaoValue = pool.AssetValueInRune(toi.Coin.Amount)
+	}
+
+	// reduce rune value based on clout
+	cacaoValue, cloutApplied = tos.calcClout(ctx, cacaoValue, toi)
+	// if clout was large enough to cover the outbound value, no delay applied
+	if cacaoValue.IsZero() {
+		return ctx.BlockHeight(), cloutApplied, nil
 	}
 
 	// sum value of scheduled txns (including this one)
-	sumValue := runeValue
+	sumValue := cacaoValue
+	cloutValue := cosmos.ZeroUint()
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		value, err := tos.keeper.GetTxOutValue(ctx, height)
+		value, clout, err := tos.keeper.GetTxOutValue(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -820,6 +945,7 @@ func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.
 			break
 		}
 		sumValue = sumValue.Add(value)
+		cloutValue = cloutValue.Add(clout)
 	}
 	// reduce delay rate relative to the total scheduled value. In high volume
 	// scenarios, this causes the network to send outbound transactions slower,
@@ -827,23 +953,27 @@ func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.
 	// scenario, the attacker is likely going to move as much value as possible
 	// (as we've seen in the past). The act of doing this will slow down their
 	// own transaction(s), reducing the attack's effectiveness.
-	txOutDelayRate -= int64(sumValue.Uint64()) / minTxOutVolumeThreshold
-	if txOutDelayRate < 1 {
-		txOutDelayRate = 1
+	// The common.One is because delayRate, sumValue, and minVolumeThreshold
+	// all have the same number of decimals (which cancel otherwise).
+	rateReduction := cosmos.NewUint(common.One).Mul(common.SafeSub(sumValue, cloutValue)).Quo(minVolumeThreshold)
+	if rateReduction.GTE(delayRate) {
+		delayRate = cosmos.NewUint(1)
+	} else {
+		delayRate = delayRate.Sub(rateReduction)
 	}
 
-	// calculate the minimum number of blocks in the future the txn has to be
-	minBlocks := int64(runeValue.Uint64()) / txOutDelayRate
+	// calculate the minimum number of blocks in the future the txn has to be.
 	// min shouldn't be anything longer than the max txout offset
-	if minBlocks > maxTxOutOffset {
-		minBlocks = maxTxOutOffset
+	minBlocks := cacaoValue.Quo(delayRate)
+	if minBlocks.GT(maxOffset) {
+		minBlocks = maxOffset
 	}
-	targetBlock := ctx.BlockHeight() + minBlocks
+	targetBlock := ctx.BlockHeight() + int64(minBlocks.Uint64())
 
 	// find targetBlock that has space for new txout item.
 	count := int64(0)
 	for count < txOutDelayMax { // max set 1 day into the future
-		txOutValue, err := tos.keeper.GetTxOutValue(ctx, targetBlock)
+		txOutValue, _, err := tos.keeper.GetTxOutValue(ctx, targetBlock)
 		if err != nil {
 			ctx.Logger().Error("fail to get txOutValue for block height", "error", err)
 			break
@@ -852,7 +982,7 @@ func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.
 			// the txout has no outbound txns, let's use this one
 			break
 		}
-		if txOutValue.Add(runeValue).LTE(minVolumeThreshold) {
+		if txOutValue.Add(cacaoValue).LTE(minVolumeThreshold) {
 			// the txout + this txout item has enough space to fit, lets use this one
 			break
 		}
@@ -860,7 +990,7 @@ func (tos *TxOutStorageVCUR) CalcTxOutHeight(ctx cosmos.Context, version semver.
 		count++
 	}
 
-	return targetBlock, nil
+	return targetBlock, cloutApplied, nil
 }
 
 func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi TxOutItem) error {

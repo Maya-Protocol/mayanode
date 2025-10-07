@@ -690,6 +690,74 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "4132231400000",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
+          "reclaimed": "0",
+          "score": "99416",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya12yvzh8lnzz2ns2v2vv6cm4l8z64hw47fvzpg7d",
+          "reclaimed": "0",
+          "score": "99420",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+          "reclaimed": "0",
+          "score": "4074623",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya143gxxhrxn9p7zec7240m7ry6sct8ad82jq83ph",
+          "reclaimed": "0",
+          "score": "397760",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya17xpyg3033swl7y6wvplpapqhwrm9g2scu33ymp",
+          "reclaimed": "0",
+          "score": "254528",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1csl8dvpyrcpr2r0qrz5pzx85r9akr2yfjxl2yh",
+          "reclaimed": "0",
+          "score": "17691238",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1pnmhtlt8umryv9h4uz60ylc07x5d6lkxzufvfm",
+          "reclaimed": "0",
+          "score": "110659865",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
+          "reclaimed": "0",
+          "score": "3580321",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+          "reclaimed": "0",
+          "score": "397728",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+          "reclaimed": "0",
+          "score": "4132368654892",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": null,

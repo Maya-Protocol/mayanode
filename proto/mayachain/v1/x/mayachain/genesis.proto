@@ -21,6 +21,7 @@ import "mayachain/v1/x/mayachain/types/type_mayaname.proto";
 import "mayachain/v1/x/mayachain/types/type_cacao_provider.proto";
 import "mayachain/v1/x/mayachain/types/type_cacao_pool.proto";
 import "mayachain/v1/x/mayachain/types/type_trade_account.proto";
+import "mayachain/v1/x/mayachain/types/type_clout.proto";
 import "gogoproto/gogo.proto";
 
 message lastChainHeight {
@@ -66,4 +67,5 @@ message GenesisState {
   types.CACAOPool cacao_pool = 35 [(gogoproto.nullable) = false];
   repeated types.TradeAccount trade_accounts = 36 [(gogoproto.nullable) = false];
   repeated types.TradeUnit trade_units = 37 [(gogoproto.nullable) = false];
+  repeated types.SwapperClout swapper_clout = 38 [(gogoproto.nullable) = false];
 }

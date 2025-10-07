@@ -4,6 +4,7 @@ README.md
 api/openapi.yaml
 api_block.go
 api_cacao_pool.go
+api_clout.go
 api_health.go
 api_invariants.go
 api_liquidity_providers.go
@@ -42,6 +43,7 @@ docs/CACAOPoolResponseProviders.md
 docs/CACAOPoolResponseReserve.md
 docs/CACAOProvider.md
 docs/ChainHeight.md
+docs/CloutApi.md
 docs/Coin.md
 docs/ConstantsResponse.md
 docs/HealthApi.md
@@ -108,6 +110,7 @@ docs/StreamingSwap.md
 docs/StreamingSwapApi.md
 docs/SwapFinalisedStage.md
 docs/SwapStatus.md
+docs/SwapperCloutResponse.md
 docs/TSSApi.md
 docs/TradeAccountApi.md
 docs/TradeAccountResponse.md
@@ -203,6 +206,7 @@ model_streaming_status.go
 model_streaming_swap.go
 model_swap_finalised_stage.go
 model_swap_status.go
+model_swapper_clout_response.go
 model_trade_account_response.go
 model_trade_unit_response.go
 model_tss_keysign_metric.go

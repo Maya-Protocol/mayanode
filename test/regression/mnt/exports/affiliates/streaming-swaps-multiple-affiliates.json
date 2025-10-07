@@ -522,6 +522,26 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
+          "reclaimed": "0",
+          "score": "1976196488657",
+          "spent": "0"
+        },
+        {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "1976258505127",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
+          "reclaimed": "0",
+          "score": "62016478",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": null,

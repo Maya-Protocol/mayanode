@@ -4780,6 +4780,27 @@ func migrateStoreV124RefundTxs(ctx cosmos.Context, mgr *Mgrs) {
 	refundTransactions(ctx, mgr, vaultPubKey.String(), txs...)
 }
 
+func migrateStoreV124InitSwapperClout(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to init swapper clout", "error", err)
+		}
+	}()
+
+	for _, item := range getInitClout() {
+		addr, err := common.NewAddress(item.address, mgr.GetVersion())
+		if err != nil {
+			ctx.Logger().Error("failed to parse address during init clout", "address", item.address, "error", err)
+			continue
+		}
+		c := types.NewSwapperClout(addr)
+		c.Score = item.amount
+		if err := mgr.Keeper().SetSwapperClout(ctx, c); err != nil {
+			ctx.Logger().Error("failed to set swapper clout", "address", item.address, "score", item.amount, "error", err)
+		}
+	}
+}
+
 func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -4790,4 +4811,5 @@ func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	migrateStoreV124MintAztec(ctx, mgr)
 	migrateStoreV124DropSavers(ctx, mgr)
 	migrateStoreV124RefundTxs(ctx, mgr)
+	migrateStoreV124InitSwapperClout(ctx, mgr)
 }

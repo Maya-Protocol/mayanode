@@ -87,6 +87,7 @@ var (
 	NewTssKeysignFailVoter     = types.NewTssKeysignFailVoter
 	SetupConfigForTest         = types.SetupConfigForTest
 	NewChainContract           = types.NewChainContract
+	NewSwapperClout            = types.NewSwapperClout
 	GetLiquidityPools          = types.GetLiquidityPools
 	NewTradeAccount            = types.NewTradeAccount
 	NewTradeUnit               = types.NewTradeUnit
@@ -136,6 +137,7 @@ type (
 	NodeMimirs               = types.NodeMimirs
 	LiquidityAuctionTier     = types.LiquidityAuctionTier
 	ProtocolOwnedLiquidity   = types.ProtocolOwnedLiquidity
+	SwapperClout             = types.SwapperClout
 	CACAOProvider            = types.CACAOProvider
 	CACAOPool                = types.CACAOPool
 	TradeAccount             = types.TradeAccount

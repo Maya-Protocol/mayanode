@@ -44,6 +44,7 @@ const (
 	prefixVault                   kvTypes.DbPrefix = "vault/"
 	prefixVaultAsgardIndex        kvTypes.DbPrefix = "vault_asgard_index/"
 	prefixNetwork                 kvTypes.DbPrefix = "network/"
+	prefixSwapperClout            types.DbPrefix   = "sclout/"
 	prefixPOL                     kvTypes.DbPrefix = "pol/"
 	prefixCACAOProvider           kvTypes.DbPrefix = "cacao_provider/"
 	prefixCACAOPool               kvTypes.DbPrefix = "cacao_pool/"

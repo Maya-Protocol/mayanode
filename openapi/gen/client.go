@@ -52,6 +52,8 @@ type APIClient struct {
 
 	CACAOPoolApi *CACAOPoolApiService
 
+	CloutApi *CloutApiService
+
 	HealthApi *HealthApiService
 
 	InvariantsApi *InvariantsApiService
@@ -111,6 +113,7 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	// API Services
 	c.BlockApi = (*BlockApiService)(&c.common)
 	c.CACAOPoolApi = (*CACAOPoolApiService)(&c.common)
+	c.CloutApi = (*CloutApiService)(&c.common)
 	c.HealthApi = (*HealthApiService)(&c.common)
 	c.InvariantsApi = (*InvariantsApiService)(&c.common)
 	c.LiquidityProvidersApi = (*LiquidityProvidersApiService)(&c.common)

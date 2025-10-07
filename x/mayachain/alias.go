@@ -344,6 +344,7 @@ type (
 	CACAOPool                 = types.CACAOPool
 	TradeAccount              = types.TradeAccount
 	TradeUnit                 = types.TradeUnit
+	SwapperClout              = types.SwapperClout
 
 	// Memo
 	SwapMemo                   = mem.SwapMemo

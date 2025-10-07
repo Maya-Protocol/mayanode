@@ -568,6 +568,20 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "9755880953",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+          "reclaimed": "0",
+          "score": "9755880953",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": [
@@ -575,7 +589,9 @@
           "height": "5",
           "tx_array": [
             {
+              "aggregator_target_limit": "0",
               "chain": "BTC",
+              "clout_spent": "0",
               "coin": {
                 "amount": "947674",
                 "asset": "BTC.BTC"

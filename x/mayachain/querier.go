@@ -162,6 +162,8 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryScheduledOutbound(ctx, mgr)
 		case q.QuerySwapQueue.Key:
 			return querySwapQueue(ctx, mgr)
+		case q.QuerySwapperClout.Key:
+			return querySwapperClout(ctx, path[1:], mgr)
 		case q.QueryStreamingSwap.Key:
 			return queryStreamingSwap(ctx, path[1:], mgr)
 		case q.QueryStreamingSwaps.Key:
@@ -1400,6 +1402,25 @@ func queryStreamingSwaps(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 	return jsonify(ctx, streams)
 }
 
+func querySwapperClout(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
+	if len(path) == 0 {
+		return nil, errors.New("address not provided")
+	}
+	addr, err := common.NewAddress(path[0], mgr.GetVersion())
+	if err != nil {
+		ctx.Logger().Error("fail to parse address", "error", err)
+		return nil, fmt.Errorf("could not parse address: %w", err)
+	}
+
+	clout, err := mgr.Keeper().GetSwapperClout(ctx, addr)
+	if err != nil {
+		ctx.Logger().Error("fail to get swapper clout", "error", err)
+		return nil, fmt.Errorf("could not get swapper clout: %w", err)
+	}
+
+	return jsonify(ctx, clout)
+}
+
 func queryStreamingSwap(ctx cosmos.Context, path []string, mgr *Mgrs) ([]byte, error) {
 	if len(path) == 0 {
 		return nil, errors.New("tx id not provided")
@@ -2332,6 +2353,10 @@ func queryKeysign(ctx cosmos.Context, kbs cosmos.KeybaseStore, path []string, re
 		}
 		for _, tx := range txs.TxArray {
 			if pk.Equals(tx.VaultPubKey) {
+				zero := cosmos.ZeroUint()
+				if tx.CloutSpent == nil {
+					tx.CloutSpent = &zero
+				}
 				newTxs.TxArray = append(newTxs.TxArray, tx)
 			}
 		}
@@ -2370,6 +2395,7 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	startHeight := ctx.BlockHeight() - signingTransactionPeriod
 	var query openapi.QueueResponse
 	scheduledOutboundValue := cosmos.ZeroUint()
+	scheduledOutboundClout := cosmos.ZeroUint()
 
 	iterator := mgr.Keeper().GetSwapQueueIterator(ctx)
 	defer iterator.Close()
@@ -2421,7 +2447,7 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 	}
 
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		value, err := mgr.Keeper().GetTxOutValue(ctx, height)
+		value, clout, err := mgr.Keeper().GetTxOutValue(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -2432,9 +2458,11 @@ func queryQueue(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *M
 			break
 		}
 		scheduledOutboundValue = scheduledOutboundValue.Add(value)
+		scheduledOutboundClout = scheduledOutboundClout.Add(clout)
 	}
 
 	query.ScheduledOutboundValue = scheduledOutboundValue.String()
+	query.ScheduledOutboundClout = scheduledOutboundClout.String()
 
 	return jsonify(ctx, query)
 }
@@ -3053,6 +3081,10 @@ func castCoins(sourceCoins ...common.Coin) []openapi.Coin {
 }
 
 func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
+	if toi.CloutSpent == nil {
+		toi.CloutSpent = &cosmos.Uint{}
+	}
+
 	return openapi.TxOutItem{
 		Chain:                 toi.Chain.String(),
 		ToAddress:             toi.ToAddress.String(),
@@ -3067,6 +3099,7 @@ func castTxOutItem(toi TxOutItem, height int64) openapi.TxOutItem {
 		AggregatorTargetAsset: wrapString(toi.AggregatorTargetAsset),
 		AggregatorTargetLimit: wrapUintPtr(toi.AggregatorTargetLimit),
 		Height:                wrapInt64(height), // Omitted if 0, for use in openapi.TxDetailsResponse
+		CloutSpent:            wrapString(toi.CloutSpent.String()),
 	}
 }
 

@@ -132,6 +132,8 @@ const (
 	StreamingSwapMaxLength
 	StreamingSwapMaxLengthNative
 	SaversStreamingSwapsInterval
+	CloutReset
+	CloutLimit
 	KeygenRetryInterval
 	RescheduleCoalesceBlocks
 	PreferredAssetOutboundFeeMultiplier
@@ -278,6 +280,8 @@ var nameToString = map[ConstantName]string{
 	StreamingSwapMaxLength:              "StreamingSwapMaxLength",
 	StreamingSwapMaxLengthNative:        "StreamingSwapMaxLengthNative",
 	SaversStreamingSwapsInterval:        "SaversStreamingSwapsInterval",
+	CloutReset:                          "CloutReset",
+	CloutLimit:                          "CloutLimit",
 	KeygenRetryInterval:                 "KeygenRetryInterval",
 	RescheduleCoalesceBlocks:            "RescheduleCoalesceBlocks",
 	PreferredAssetOutboundFeeMultiplier: "PreferredAssetOutboundFeeMultiplier",

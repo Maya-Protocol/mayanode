@@ -435,6 +435,7 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": [
@@ -444,6 +445,7 @@
             {
               "aggregator_target_limit": "0",
               "chain": "BTC",
+              "clout_spent": "0",
               "coin": {
                 "amount": "4999986000",
                 "asset": "BTC.BTC",

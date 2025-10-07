@@ -1337,6 +1337,43 @@ func migrateStoreV124MintAztec(ctx cosmos.Context, mgr *Mgrs) {
 		"target", destinationAddrString)
 }
 
+func migrateStoreV124InitSwapperClout(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to init swapper clout", "error", err)
+		}
+	}()
+
+	ctx.Logger().Info("Migrating store to v124 - initializing swapper clout")
+
+	// Test data for regression tests
+	testCloutData := []struct {
+		address string
+		amount  cosmos.Uint
+	}{
+		{address: "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6", amount: cosmos.NewUint(1000000000)},
+		{address: "bc1qjc9l0lq26223072n6p3f6wusj0snp0m9w9xtyz", amount: cosmos.NewUint(500000000)},
+		{address: "0x429955635c4e0cf6c65d453f8c1d5e5ad0e1a0ee", amount: cosmos.NewUint(250000000)},
+	}
+
+	for _, item := range testCloutData {
+		addr, err := common.NewAddress(item.address, mgr.GetVersion())
+		if err != nil {
+			ctx.Logger().Error("failed to parse address during init clout", "address", item.address, "error", err)
+			continue
+		}
+		c := types.NewSwapperClout(addr)
+		c.Score = item.amount
+		if err := mgr.Keeper().SetSwapperClout(ctx, c); err != nil {
+			ctx.Logger().Error("failed to set swapper clout", "address", item.address, "score", item.amount, "error", err)
+		} else {
+			ctx.Logger().Info("Initialized swapper clout", "address", item.address, "score", item.amount)
+		}
+	}
+
+	ctx.Logger().Info("Successfully initialized swapper clout")
+}
+
 func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -1346,4 +1383,5 @@ func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 
 	migrateStoreV124MintAztec(ctx, mgr)
 	migrateStoreV124DropSavers(ctx, mgr)
+	migrateStoreV124InitSwapperClout(ctx, mgr)
 }

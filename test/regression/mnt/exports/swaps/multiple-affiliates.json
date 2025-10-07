@@ -598,6 +598,50 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
+          "reclaimed": "0",
+          "score": "14084000",
+          "spent": "0"
+        },
+        {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "62500593410",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
+          "reclaimed": "0",
+          "score": "62502250011",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1anq4fk6l89w3sfuxehwyprxqjdj3kuzpfep0tu",
+          "reclaimed": "0",
+          "score": "255564",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
+          "reclaimed": "0",
+          "score": "14091883",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
+          "reclaimed": "0",
+          "score": "1293783",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
+          "reclaimed": "0",
+          "score": "99379",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": [
@@ -605,7 +649,9 @@
           "height": "18",
           "tx_array": [
             {
+              "aggregator_target_limit": "0",
               "chain": "ETH",
+              "clout_spent": "0",
               "coin": {
                 "amount": "40246879",
                 "asset": "ETH.ETH"

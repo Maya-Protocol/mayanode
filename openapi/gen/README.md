@@ -81,6 +81,7 @@ Class | Method | HTTP request | Description
 *CACAOPoolApi* | [**CacaoPool**](docs/CACAOPoolApi.md#cacaopool) | **Get** /mayachain/cacaopool | 
 *CACAOPoolApi* | [**CacaoProvider**](docs/CACAOPoolApi.md#cacaoprovider) | **Get** /mayachain/cacao_provider/{address} | 
 *CACAOPoolApi* | [**CacaoProviders**](docs/CACAOPoolApi.md#cacaoproviders) | **Get** /mayachain/cacao_providers | 
+*CloutApi* | [**SwapperClout**](docs/CloutApi.md#swapperclout) | **Get** /mayachain/clout/swap/{address} | 
 *HealthApi* | [**Ping**](docs/HealthApi.md#ping) | **Get** /mayachain/ping | 
 *InvariantsApi* | [**Invariant**](docs/InvariantsApi.md#invariant) | **Get** /mayachain/invariant/{invariant} | 
 *InvariantsApi* | [**Invariants**](docs/InvariantsApi.md#invariants) | **Get** /mayachain/invariants | 
@@ -207,6 +208,7 @@ Class | Method | HTTP request | Description
  - [StreamingSwap](docs/StreamingSwap.md)
  - [SwapFinalisedStage](docs/SwapFinalisedStage.md)
  - [SwapStatus](docs/SwapStatus.md)
+ - [SwapperCloutResponse](docs/SwapperCloutResponse.md)
  - [TradeAccountResponse](docs/TradeAccountResponse.md)
  - [TradeUnitResponse](docs/TradeUnitResponse.md)
  - [TssKeysignMetric](docs/TssKeysignMetric.md)

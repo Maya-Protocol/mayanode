@@ -61,6 +61,7 @@ var (
 	QueryInboundAddresses     = Query{Key: "inboundaddresses", EndpointTemplate: "/%s/inbound_addresses"}
 	QueryNetwork              = Query{Key: "network", EndpointTemplate: "/%s/network"}
 	QueryPOL                  = Query{Key: "pol", EndpointTemplate: "/%s/pol"}
+	QuerySwapperClout         = Query{Key: "swapperclout", EndpointTemplate: "/%s/clout/swap/{%s}"}
 	QueryStreamingSwap        = Query{Key: "streamingswap", EndpointTemplate: "/%s/swap/streaming/{%s}"}
 	QueryStreamingSwaps       = Query{Key: "streamingswaps", EndpointTemplate: "/%s/swaps/streaming"}
 	QueryBalanceModule        = Query{Key: "balancemodule", EndpointTemplate: "/%s/balance/module/{%s}"}
@@ -128,6 +129,7 @@ var Queries = []Query{
 	QueryInboundAddresses,
 	QueryNetwork,
 	QueryPOL,
+	QuerySwapperClout,
 	QueryStreamingSwap,
 	QueryStreamingSwaps,
 	QueryBalanceModule,

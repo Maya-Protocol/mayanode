@@ -27,6 +27,12 @@ func ValidateGenesis(data GenesisState) error {
 		}
 	}
 
+	for _, record := range data.SwapperClout {
+		if err := record.Valid(); err != nil {
+			return err
+		}
+	}
+
 	for _, voter := range data.ObservedTxInVoters {
 		if err := voter.Valid(); err != nil {
 			return err
@@ -150,6 +156,7 @@ func DefaultGenesisState() GenesisState {
 		SwapQueueItems:      make([]MsgSwap, 0),
 		CacaoProviders:      make([]CACAOProvider, 0),
 		CacaoPool:           NewCACAOPool(),
+		SwapperClout:        make([]SwapperClout, 0),
 	}
 }
 
@@ -191,6 +198,12 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 
 	for _, bp := range data.BondProviders {
 		if err := keeper.SetBondProviders(ctx, bp); err != nil {
+			panic(err)
+		}
+	}
+
+	for _, clout := range data.SwapperClout {
+		if err := keeper.SetSwapperClout(ctx, clout); err != nil {
 			panic(err)
 		}
 	}
@@ -575,6 +588,24 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		panic(err)
 	}
 
+	clouts := make([]SwapperClout, 0)
+	iterClouts := k.GetSwapperCloutIterator(ctx)
+	defer iterClouts.Close()
+	for ; iterClouts.Valid(); iterClouts.Next() {
+		var addr common.Address
+		parts := strings.Split(string(iterClouts.Key()), "/")
+		addr, err = common.NewAddress(parts[len(parts)-1], GetCurrentVersion())
+		if err != nil {
+			continue
+		}
+		var clout SwapperClout
+		clout, err = k.GetSwapperClout(ctx, addr)
+		if err != nil {
+			continue
+		}
+		clouts = append(clouts, clout)
+	}
+
 	return GenesisState{
 		Pools:               pools,
 		LiquidityProviders:  liquidityProviders,
@@ -596,5 +627,6 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		StoreVersion:        storeVersion,
 		AffiliateCollectors: affiliateCollectors,
 		SwapQueueItems:      swapQ,
+		SwapperClout:        clouts,
 	}
 }

@@ -88,7 +88,7 @@ type TxOutStore interface {
 	TryAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, minOut cosmos.Uint) (bool, error)
 	UnSafeAddTxOutItem(ctx cosmos.Context, mgr Manager, toi TxOutItem, height int64) error
 	GetOutboundItemByToAddress(cosmos.Context, common.Address) []TxOutItem
-	CalcTxOutHeight(cosmos.Context, semver.Version, TxOutItem) (int64, error)
+	CalcTxOutHeight(cosmos.Context, semver.Version, TxOutItem) (int64, cosmos.Uint, error)
 }
 
 // ObserverManager define the method to manage observes
@@ -403,7 +403,7 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 	switch {
 	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
-	case version.GTE(semver.MustParse("1.123.0")):
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newTxOutStorageV123(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.120.0")):
 		return newTxOutStorageV120(keeper, constAccessor, eventMgr, gasManager), nil
@@ -568,7 +568,7 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newSwapperVCUR(), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newSwapperV123(), nil

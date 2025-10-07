@@ -1419,8 +1419,9 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			}
 		}
 	}
+	cloutSpent := cosmos.ZeroUint()
 	for height := ctx.BlockHeight() + 1; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
-		value, err := mgr.Keeper().GetTxOutValue(ctx, height)
+		value, clout, err := mgr.Keeper().GetTxOutValue(ctx, height)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out array from key value store", "error", err)
 			continue
@@ -1431,10 +1432,13 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 			break
 		}
 		queueScheduledOutboundValue = queueScheduledOutboundValue.Add(value)
+		cloutSpent = cloutSpent.Add(clout)
 	}
 	telemetry.SetGauge(float32(queueInternal), "mayanode", "queue", "internal")
 	telemetry.SetGauge(float32(queueOutbound), "mayanode", "queue", "outbound")
 	telemetry.SetGauge(float32(queueSwap), "mayanode", "queue", "swap")
+	telemetry.SetGauge(telem(cloutSpent), "mayanode", "queue", "scheduled", "clout", "rune")
+	telemetry.SetGauge(telem(cloutSpent)*runeUSDPrice, "mayanode", "queue", "scheduled", "clout", "usd")
 	telemetry.SetGauge(telem(queueScheduledOutboundValue), "mayanode", "queue", "scheduled", "value", "rune")
 	telemetry.SetGauge(telem(queueScheduledOutboundValue)*runeUSDPrice, "mayanode", "queue", "scheduled", "value", "usd")
 

@@ -818,6 +818,50 @@
       "reserve_contributors": null,
       "streaming_swaps": [],
       "swap_queue_items": [],
+      "swapper_clout": [
+        {
+          "address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
+          "reclaimed": "0",
+          "score": "488960500",
+          "spent": "0"
+        },
+        {
+          "address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
+          "reclaimed": "0",
+          "score": "75296745",
+          "spent": "0"
+        },
+        {
+          "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
+          "reclaimed": "0",
+          "score": "60474848",
+          "spent": "0"
+        },
+        {
+          "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
+          "reclaimed": "0",
+          "score": "748651372521",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
+          "reclaimed": "0",
+          "score": "2475456",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
+          "reclaimed": "0",
+          "score": "680206128",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+          "reclaimed": "0",
+          "score": "748709322009",
+          "spent": "0"
+        }
+      ],
       "trade_accounts": null,
       "trade_units": null,
       "tx_outs": [
@@ -825,7 +869,9 @@
           "height": "18",
           "tx_array": [
             {
+              "aggregator_target_limit": "0",
               "chain": "ETH",
+              "clout_spent": "0",
               "coin": {
                 "amount": "298939447",
                 "asset": "ETH.ETH"
@@ -844,7 +890,9 @@
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             },
             {
+              "aggregator_target_limit": "0",
               "chain": "ETH",
+              "clout_spent": "0",
               "coin": {
                 "amount": "109227339",
                 "asset": "ETH.ETH"
@@ -863,7 +911,9 @@
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             },
             {
+              "aggregator_target_limit": "0",
               "chain": "ETH",
+              "clout_spent": "0",
               "coin": {
                 "amount": "96436765",
                 "asset": "ETH.ETH"
