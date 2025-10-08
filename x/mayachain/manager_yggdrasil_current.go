@@ -239,7 +239,7 @@ func (ymgr YggMgrVCUR) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coi
 				ctx.Logger().Error("yggdrasil didn't upgrade contract, should not be funded", "address", addr)
 				continue
 			}
-			if isChainHalted(ctx, mgr, coin.Asset.GetChain()) {
+			if mgr.Keeper().IsChainHalted(ctx, coin.Asset.GetChain()) {
 				ctx.Logger().Info("chain is halt , stop funding yggdrasil", "chain", coin.Asset.GetChain().String())
 				continue
 			}

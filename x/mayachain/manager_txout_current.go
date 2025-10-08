@@ -1048,10 +1048,7 @@ func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 		ctx.Logger().Error("fail to get from address", "err", err)
 		return err
 	}
-	outboundTxFee, err := tos.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
-	if outboundTxFee < 0 || err != nil {
-		outboundTxFee = tos.constAccessor.GetInt64Value(constants.OutboundTransactionFee)
-	}
+	outboundTxFee := tos.keeper.GetOutboundTxFee(ctx)
 
 	var txID common.TxID
 	txID, err = nativeOutboundTxID(ctx, tos.keeper, toi)
@@ -1064,7 +1061,7 @@ func (tos *TxOutStorageVCUR) nativeTxOut(ctx cosmos.Context, mgr Manager, toi Tx
 		from,
 		toi.ToAddress,
 		common.Coins{toi.Coin},
-		common.Gas{common.NewCoin(common.BaseAsset(), cosmos.NewUint(uint64(outboundTxFee)))},
+		common.Gas{common.NewCoin(common.BaseAsset(), outboundTxFee)},
 		toi.Memo,
 	)
 

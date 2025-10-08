@@ -51,6 +51,8 @@ func (h MimirHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, err
 func (h MimirHandler) validate(ctx cosmos.Context, msg MsgMimir) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.109.0")):
 		return h.validateV109(ctx, msg)
 	case version.GTE(semver.MustParse("1.95.0")):
@@ -70,7 +72,7 @@ func (h MimirHandler) isAdmin(acc cosmos.AccAddress) bool {
 	return false
 }
 
-func (h MimirHandler) validateV109(ctx cosmos.Context, msg MsgMimir) error {
+func (h MimirHandler) validateV124(ctx cosmos.Context, msg MsgMimir) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -79,7 +81,7 @@ func (h MimirHandler) validateV109(ctx cosmos.Context, msg MsgMimir) error {
 	}
 	if !h.isAdmin(msg.Signer) {
 		if !isSignedByActiveNodeAccounts(ctx, h.mgr.Keeper(), msg.GetSigners()) {
-			return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorizaed", msg.Signer))
+			return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorized", msg.Signer))
 		}
 
 		// Check if mimir key starts with SymbolicNodeMimirValue
@@ -94,6 +96,8 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	ctx.Logger().Info("handleMsgMimir request", "node", msg.Signer, "key", msg.Key, "value", msg.Value)
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.92.0")):
 		return h.handleV92(ctx, msg)
 	default:
@@ -102,7 +106,7 @@ func (h MimirHandler) handle(ctx cosmos.Context, msg MsgMimir) error {
 	}
 }
 
-func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
+func (h MimirHandler) handleV124(ctx cosmos.Context, msg MsgMimir) error {
 	// Get the current Mimir key value if it exists.
 	currentMimirValue, _ := h.mgr.Keeper().GetMimir(ctx, msg.Key)
 	// Here, an error is assumed to mean the Mimir key is currently unset.
@@ -153,14 +157,7 @@ func (h MimirHandler) handleV92(ctx cosmos.Context, msg MsgMimir) error {
 			return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorized", msg.Signer))
 		}
 
-		c, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-		if err != nil {
-			ctx.Logger().Error("fail to get mimir", "error", err)
-		}
-		if c < 0 {
-			c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-		}
-		cost := cosmos.NewUint(uint64(c))
+		cost := h.mgr.Keeper().GetNativeTxFee(ctx)
 		coin := common.NewCoin(common.BaseNative, cost)
 		if !cost.IsZero() {
 			if err = h.mgr.Keeper().SendFromAccountToModule(ctx, nodeAccount.NodeAddress, ReserveName, common.NewCoins(coin)); err != nil {

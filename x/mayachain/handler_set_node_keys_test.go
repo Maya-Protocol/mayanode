@@ -69,6 +69,10 @@ func (k *TestSetNodeKeysKeeper) GetPool(ctx sdk.Context, asset common.Asset) (ty
 	return k.pool, nil
 }
 
+func (k *TestSetNodeKeysKeeper) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint {
+	return cosmos.NewUint(2000000000)
+}
+
 var _ = Suite(&HandlerSetNodeKeysSuite{})
 
 func (s *HandlerSetNodeKeysSuite) TestValidate(c *C) {

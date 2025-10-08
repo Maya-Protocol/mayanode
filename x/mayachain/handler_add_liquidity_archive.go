@@ -72,7 +72,7 @@ func (h AddLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgAddLiquidit
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
@@ -236,7 +236,7 @@ func (h AddLiquidityHandler) validateV112(ctx cosmos.Context, msg MsgAddLiquidit
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
@@ -512,7 +512,7 @@ func (h AddLiquidityHandler) validateV96(ctx cosmos.Context, msg MsgAddLiquidity
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
@@ -1553,7 +1553,7 @@ func (h AddLiquidityHandler) validateV108(ctx cosmos.Context, msg MsgAddLiquidit
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
@@ -1715,7 +1715,7 @@ func (h AddLiquidityHandler) validateV110(ctx cosmos.Context, msg MsgAddLiquidit
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 
@@ -1893,7 +1893,7 @@ func (h AddLiquidityHandler) validateV123(ctx cosmos.Context, msg MsgAddLiquidit
 		return errInvalidPoolStatus
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if isChainHalted_deprecated(ctx, h.mgr, msg.Asset.Chain) || isLPPaused_deprecated(ctx, msg.Asset.Chain, h.mgr) {
 		return fmt.Errorf("unable to add liquidity while chain has paused LP actions")
 	}
 

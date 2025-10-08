@@ -64,7 +64,7 @@ func (vm *SwapQueueV118) FetchQueue(ctx cosmos.Context, mgr Manager) (swapItems,
 				if (ctx.BlockHeight()-swp.LastHeight)%int64(swp.Interval) != 0 {
 					continue // skip
 				}
-				if isTradingHalt(ctx, &msg, mgr) {
+				if isTradingHalt_deprecated(ctx, &msg, mgr) {
 					// if trading/chain is halted, skip
 					continue // skip
 				}

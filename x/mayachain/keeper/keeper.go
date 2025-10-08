@@ -49,6 +49,11 @@ type Keeper interface {
 	GetConstants() constants.ConstantValues
 	GetConfigInt64(ctx cosmos.Context, key constants.ConstantName) int64
 
+	GetNativeTxFee(ctx cosmos.Context) cosmos.Uint
+	GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint
+	GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint
+	GetMAYANamePerBlockFee(ctx cosmos.Context) cosmos.Uint
+
 	// Keeper Interfaces
 	KeeperConfig
 	KeeperPool
@@ -76,6 +81,7 @@ type Keeper interface {
 	KeeperChainContract
 	KeeperSolvencyVoter
 	KeeperMAYAName
+	KeeperHalt
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
 	KeeperSwapperClout
@@ -365,6 +371,16 @@ type KeeperMAYAName interface {
 	GetAffiliateCollector(ctx cosmos.Context, accAddress cosmos.AccAddress) (AffiliateFeeCollector, error)
 	GetAffiliateCollectorIterator(ctx cosmos.Context) cosmos.Iterator
 	GetAffiliateCollectors(ctx cosmos.Context) ([]AffiliateFeeCollector, error)
+}
+
+type KeeperHalt interface {
+	IsTradingHalt(ctx cosmos.Context, msg cosmos.Msg) bool
+	IsGlobalTradingHalted(ctx cosmos.Context) bool
+	IsChainTradingHalted(ctx cosmos.Context, chain common.Chain) bool
+	IsChainHalted(ctx cosmos.Context, chain common.Chain) bool
+	IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset) bool
+	IsLPPaused(ctx cosmos.Context, chain common.Chain) bool
+	IsChurningHalted(ctx cosmos.Context) bool
 }
 
 type KeeperTradeAccount interface {

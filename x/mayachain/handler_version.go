@@ -43,13 +43,17 @@ func (h VersionHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, e
 
 func (h VersionHandler) validate(ctx cosmos.Context, msg MsgSetVersion) error {
 	version := h.mgr.GetVersion()
-	if version.GTE(semver.MustParse("0.80.0")) {
+	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
+	case version.GTE(semver.MustParse("0.80.0")):
 		return h.validateV80(ctx, msg)
+	default:
+		return errBadVersion
 	}
-	return errBadVersion
 }
 
-func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error {
+func (h VersionHandler) validateV124(ctx cosmos.Context, msg MsgSetVersion) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -64,11 +68,11 @@ func (h VersionHandler) validateV80(ctx cosmos.Context, msg MsgSetVersion) error
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
-		return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorizaed", msg.Signer))
+		return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorized", msg.Signer))
 	}
 	if nodeAccount.IsEmpty() {
 		ctx.Logger().Error("unauthorized account", "address", msg.Signer.String())
-		return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorizaed", msg.Signer))
+		return cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorized", msg.Signer))
 	}
 	if nodeAccount.Type != NodeTypeValidator {
 		ctx.Logger().Error("unauthorized account, node account must be a validator", "address", msg.Signer.String(), "type", nodeAccount.Type)

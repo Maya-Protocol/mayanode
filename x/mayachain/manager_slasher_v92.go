@@ -225,7 +225,7 @@ func (s *SlasherV92) LackSigning(ctx cosmos.Context, mgr Manager) error {
 				ctx.Logger().Error("Unable to get vault", "error", err, "vault pub key", tx.VaultPubKey.String())
 			}
 			// slash if its a yggdrasil vault, and the chain isn't halted
-			if vault.IsYggdrasil() && !isChainHalted(ctx, mgr, tx.Chain) {
+			if vault.IsYggdrasil() && !isChainHalted_deprecated(ctx, mgr, tx.Chain) {
 				var na NodeAccount
 				na, err = s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
 				if err != nil {

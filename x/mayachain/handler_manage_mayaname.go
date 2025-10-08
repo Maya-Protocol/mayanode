@@ -46,6 +46,8 @@ func (h ManageMAYANameHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Re
 func (h ManageMAYANameHandler) validate(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.validateV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -67,7 +69,7 @@ func (h ManageMAYANameHandler) validateNameV1(n string) error {
 	return nil
 }
 
-func (h ManageMAYANameHandler) validateV118(ctx cosmos.Context, msg MsgManageMAYAName) error {
+func (h ManageMAYANameHandler) validateV124(ctx cosmos.Context, msg MsgManageMAYAName) error {
 	if err := msg.ValidateBasicV112(h.mgr.GetVersion()); err != nil {
 		return err
 	}
@@ -79,9 +81,10 @@ func (h ManageMAYANameHandler) validateV118(ctx cosmos.Context, msg MsgManageMAY
 		if err = h.validateNameV1(msg.Name); err != nil {
 			return err
 		}
-		registrationFee := h.mgr.GetConstants().GetInt64Value(constants.TNSRegisterFee)
-		if msg.Coin.Amount.LTE(cosmos.SafeUintFromInt64(registrationFee)) {
-			return fmt.Errorf("not enough funds, needed registration fee %d, got %d", registrationFee, msg.Coin.Amount.Uint64())
+
+		registrationFee := h.mgr.Keeper().GetMAYANameRegisterFee(ctx)
+		if msg.Coin.Amount.LT(registrationFee) {
+			return fmt.Errorf("not enough funds, needed registration fee %s, got %s", registrationFee, msg.Coin.Amount)
 		}
 	} else {
 		mn, err = h.mgr.Keeper().GetMAYAName(ctx, msg.Name)
@@ -175,6 +178,8 @@ func (h ManageMAYANameHandler) validateV118(ctx cosmos.Context, msg MsgManageMAY
 func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -186,7 +191,7 @@ func (h ManageMAYANameHandler) handle(ctx cosmos.Context, msg MsgManageMAYAName)
 }
 
 // handle process MsgManageMAYAName
-func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
+func (h ManageMAYANameHandler) handleV124(ctx cosmos.Context, msg MsgManageMAYAName) (*cosmos.Result, error) {
 	var err error
 
 	enable, _ := h.mgr.Keeper().GetMimir(ctx, "MAYANames")
@@ -216,14 +221,16 @@ func (h ManageMAYANameHandler) handleV118(ctx cosmos.Context, msg MsgManageMAYAN
 		// registration fee is for BASEChain addresses only
 		if !exists {
 			// minus registration fee
-			registrationFee := h.mgr.Keeper().GetConfigInt64(ctx, constants.TNSRegisterFee)
-			msg.Coin.Amount = common.SafeSub(msg.Coin.Amount, cosmos.NewUint(uint64(registrationFee)))
-			registrationFeePaid = cosmos.NewUint(uint64(registrationFee))
+			registrationFee := h.mgr.Keeper().GetMAYANameRegisterFee(ctx)
+			msg.Coin.Amount = common.SafeSub(msg.Coin.Amount, registrationFee)
+			registrationFeePaid = registrationFee
 			addBlocks = h.mgr.GetConstants().GetInt64Value(constants.BlocksPerYear) // registration comes with 1 free year
 		}
-		feePerBlock := h.mgr.Keeper().GetConfigInt64(ctx, constants.TNSFeePerBlock)
 		fundPaid = msg.Coin.Amount
-		addBlocks += (int64(msg.Coin.Amount.Uint64()) / feePerBlock)
+		feePerBlock := h.mgr.Keeper().GetMAYANamePerBlockFee(ctx)
+		if feePerBlock.GT(cosmos.ZeroUint()) {
+			addBlocks += (int64(msg.Coin.Amount.Uint64()) / int64(feePerBlock.Uint64()))
+		}
 		if mn.ExpireBlockHeight < ctx.BlockHeight() {
 			mn.ExpireBlockHeight = ctx.BlockHeight() + addBlocks
 		} else {

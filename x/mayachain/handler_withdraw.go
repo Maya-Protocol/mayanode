@@ -49,6 +49,8 @@ func (h WithdrawLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos
 func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.validateV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
@@ -60,7 +62,7 @@ func (h WithdrawLiquidityHandler) validate(ctx cosmos.Context, msg MsgWithdrawLi
 	}
 }
 
-func (h WithdrawLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
+func (h WithdrawLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgWithdrawLiquidity) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return errWithdrawFailValidation
 	}
@@ -90,7 +92,7 @@ func (h WithdrawLiquidityHandler) validateV118(ctx cosmos.Context, msg MsgWithdr
 		return fmt.Errorf("cannot specify a withdrawal asset while the pool is not available")
 	}
 
-	if isChainHalted(ctx, h.mgr, msg.Asset.Chain) || isLPPaused(ctx, msg.Asset.Chain, h.mgr) {
+	if h.mgr.Keeper().IsChainHalted(ctx, msg.Asset.Chain) || h.mgr.Keeper().IsLPPaused(ctx, msg.Asset.Chain) {
 		return fmt.Errorf("unable to withdraw liquidity while chain is halted or paused LP actions")
 	}
 

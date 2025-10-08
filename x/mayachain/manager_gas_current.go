@@ -63,11 +63,7 @@ func (gm *GasMgrVCUR) GetGas() common.Gas {
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
 // the return value is the amount of fee in RUNE
 func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
-	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
-	if outboundTxFee < 0 || err != nil {
-		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
-	}
-	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
+	transactionFee := gm.keeper.GetOutboundTxFee(ctx)
 	// if the asset is Native CACAO, then we could just return the transaction Fee
 	// because transaction fee is always in native CACAO. This is called from both
 	// ends when a tx is sent out to BASEChain so we need to check the MAYA.CACAO case
@@ -219,11 +215,7 @@ func (gm *GasMgrVCUR) getRuneInAssetValue(ctx cosmos.Context, transactionFee cos
 
 // GetGasRate return the gas rate
 func (gm *GasMgrVCUR) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint {
-	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
-	if outboundTxFee < 0 || err != nil {
-		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
-	}
-	transactionFee := cosmos.NewUint(uint64(outboundTxFee))
+	transactionFee := gm.keeper.GetOutboundTxFee(ctx)
 	if chain.Equals(common.BASEChain) {
 		return transactionFee
 	}
@@ -248,10 +240,10 @@ func (gm *GasMgrVCUR) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 }
 
 func (gm *GasMgrVCUR) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
-	outboundTxFee := gm.keeper.GetConfigInt64(ctx, constants.OutboundTransactionFee)
+	outboundTxFee := gm.keeper.GetOutboundTxFee(ctx)
 
 	if chain.Equals(common.BASEChain) {
-		return types.NewNetworkFee(chain, 1, uint64(outboundTxFee)), nil
+		return types.NewNetworkFee(chain, 1, outboundTxFee.Uint64()), nil
 	}
 
 	return gm.keeper.GetNetworkFee(ctx, chain)

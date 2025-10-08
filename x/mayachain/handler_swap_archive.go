@@ -16,7 +16,7 @@ func (h SwapHandler) validateV123(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))
@@ -224,7 +224,7 @@ func (h SwapHandler) validateV108(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 
@@ -322,7 +322,7 @@ func (h SwapHandler) validateV95(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 
@@ -420,7 +420,7 @@ func (h SwapHandler) validateV101(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 
@@ -824,7 +824,7 @@ func (h SwapHandler) validateV110(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 
@@ -1231,7 +1231,7 @@ func (h SwapHandler) validateV112(ctx cosmos.Context, msg MsgSwap) error {
 	}
 
 	target := msg.TargetAsset
-	if isTradingHalt(ctx, &msg, h.mgr) {
+	if isTradingHalt_deprecated(ctx, &msg, h.mgr) {
 		return errors.New("trading is halted, can't process swap")
 	}
 	maxAffiliateFeeBasisPoints := uint64(h.mgr.Keeper().GetConfigInt64(ctx, constants.MaxAffiliateFeeBasisPoints))

@@ -96,6 +96,10 @@ func setCalcNodeLiquidityBond(c *C, ctx cosmos.Context, k keeper.Keeper, standBy
 	c.Assert(liquidityBond.Uint64(), Equals, amt*2*common.One, Commentf("%d\n", liquidityBond.Uint64()))
 }
 
+func (k *TestIPAddresslKeeper) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint {
+	return cosmos.NewUint(2000000000)
+}
+
 var _ = Suite(&HandlerIPAddressSuite{})
 
 func (s *HandlerIPAddressSuite) TestValidate(c *C) {

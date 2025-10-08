@@ -59,8 +59,7 @@ func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, mgr Manager, existing
 		return nil
 	}
 
-	halt, err := vm.k.GetMimir(ctx, "HaltChurning")
-	if halt > 0 && halt <= ctx.BlockHeight() && err == nil {
+	if vm.k.IsChurningHalted(ctx) {
 		ctx.Logger().Info("churn event skipped due to mimir has halted churning")
 		return nil
 	}
@@ -101,7 +100,7 @@ func (vm *ValidatorMgrVCUR) BeginBlock(ctx cosmos.Context, mgr Manager, existing
 	activeChains = activeChains.Distinct()
 
 	for _, chain := range activeChains {
-		if isChainHalted(ctx, mgr, chain) {
+		if mgr.Keeper().IsChainHalted(ctx, chain) {
 			ctx.Logger().Info("Skipping node account rotation for halted chain", "chain", chain)
 			return nil
 		}

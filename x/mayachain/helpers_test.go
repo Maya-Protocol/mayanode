@@ -329,14 +329,14 @@ func (s *HelperSuite) TestSubsidizePoolWithSlashBond(c *C) {
 func (s *HelperSuite) TestPausedLP(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 
-	c.Check(isLPPaused(ctx, common.BNBChain, mgr), Equals, false)
-	c.Check(isLPPaused(ctx, common.BTCChain, mgr), Equals, false)
+	c.Check(isLPPaused_deprecated(ctx, common.BNBChain, mgr), Equals, false)
+	c.Check(isLPPaused_deprecated(ctx, common.BTCChain, mgr), Equals, false)
 
 	mgr.Keeper().SetMimir(ctx, "PauseLPBTC", 1)
-	c.Check(isLPPaused(ctx, common.BTCChain, mgr), Equals, true)
+	c.Check(isLPPaused_deprecated(ctx, common.BTCChain, mgr), Equals, true)
 
 	mgr.Keeper().SetMimir(ctx, "PauseLP", 1)
-	c.Check(isLPPaused(ctx, common.BNBChain, mgr), Equals, true)
+	c.Check(isLPPaused_deprecated(ctx, common.BNBChain, mgr), Equals, true)
 }
 
 func (s *HelperSuite) TestRefundBondError(c *C) {
@@ -840,7 +840,7 @@ func (s *HelperSuite) TestIsSynthMintPause(c *C) {
 	c.Assert(isSynthMintPaused(ctx, mgr, common.BTCAsset, cosmos.ZeroUint()), NotNil)
 }
 
-func (s *HelperSuite) TestIsTradingHalt(c *C) {
+func (s *HelperSuite) TestIsTradingHalt_deprecated(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	txID := GetRandomTxHash()
 	tx := common.NewTx(txID, GetRandomBTCAddress(), GetRandomBTCAddress(), common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(100))), common.Gas{
@@ -902,51 +902,51 @@ func (s *HelperSuite) TestIsTradingHalt(c *C) {
 	mRedeemSynth, err := getMsgSwapFromMemo(memoRedeemSynth.(SwapMemo), NewObservedTx(txSynth, ctx.BlockHeight(), GetRandomPubKey(), ctx.BlockHeight()), GetRandomBech32Addr())
 	c.Assert(err, IsNil)
 
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, false)
 
 	mgr.Keeper().SetMimir(ctx, "HaltTrading", 1)
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, true)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "HaltTrading"), IsNil)
 
 	mgr.Keeper().SetMimir(ctx, "HaltBNBTrading", 1)
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, false)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, true)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "HaltBNBTrading"), IsNil)
 
 	mgr.Keeper().SetMimir(ctx, "HaltBTCTrading", 1)
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, false)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "HaltBTCTrading"), IsNil)
 
 	mgr.Keeper().SetMimir(ctx, "SolvencyHaltBTCChain", 1)
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, false)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "SolvencyHaltBTCChain"), IsNil)
 
 	// Test per-pool halt trading
 	mgr.Keeper().SetMimir(ctx, "HaltTrading-BTC-BTC", 1)
-	c.Assert(isTradingHalt(ctx, m, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddExternal, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mAddRUNE, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mWithThorname, mgr), Equals, true)
-	c.Assert(isTradingHalt(ctx, mRedeemSynth, mgr), Equals, false)
+	c.Assert(isTradingHalt_deprecated(ctx, m, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddExternal, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mAddRUNE, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mWithThorname, mgr), Equals, true)
+	c.Assert(isTradingHalt_deprecated(ctx, mRedeemSynth, mgr), Equals, false)
 	c.Assert(mgr.Keeper().DeleteMimir(ctx, "HaltTrading-BTC-BTC"), IsNil)
 }
 

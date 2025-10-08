@@ -536,7 +536,7 @@ func (mv *NetworkMgrV109) fetchPOLPools(ctx cosmos.Context, mgr Manager) Pools {
 			continue
 		}
 
-		if isChainTradingHalted(ctx, mgr, pool.Asset.GetChain()) || isGlobalTradingHalted(ctx, mgr) {
+		if isChainTradingHalted_deprecated(ctx, mgr, pool.Asset.GetChain()) || isGlobalTradingHalted_deprecated(ctx, mgr) {
 			continue
 		}
 

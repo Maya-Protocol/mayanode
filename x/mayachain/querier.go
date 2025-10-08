@@ -723,7 +723,7 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		chains = common.Chains{common.BaseAsset().Chain}
 	}
 
-	isGlobalTradingHalt := isGlobalTradingHalted(ctx, mgr)
+	isGlobalTradingHalt := mgr.Keeper().IsGlobalTradingHalted(ctx)
 
 	for _, chain := range chains {
 		// tx send to mayachain doesn't need an address , thus here skip it
@@ -731,8 +731,8 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 			continue
 		}
 
-		isChainTradingPaused := isChainTradingHalted(ctx, mgr, chain)
-		isChainLpPaused := isLPPaused(ctx, chain, mgr)
+		isChainTradingPaused := mgr.Keeper().IsChainTradingHalted(ctx, chain)
+		isChainLpPaused := mgr.Keeper().IsLPPaused(ctx, chain)
 
 		var vaultAddress common.Address
 		vaultAddress, err = vault.GetAddress(chain)
@@ -765,9 +765,9 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 			Address:              wrapString(vaultAddress.String()),
 			Router:               wrapString(cc.Router.String()),
 			Halted:               isGlobalTradingHalt || isChainTradingPaused,
-			GlobalTradingPaused:  &isGlobalTradingHalt,
-			ChainTradingPaused:   &isChainTradingPaused,
-			ChainLpActionsPaused: &isChainLpPaused,
+			GlobalTradingPaused:  wrapBool(isGlobalTradingHalt),
+			ChainTradingPaused:   wrapBool(isChainTradingPaused),
+			ChainLpActionsPaused: wrapBool(isChainLpPaused),
 			GasRate:              wrapString(gasRate.String()),
 			GasRateUnits:         wrapString(chain.GetGasUnits()),
 			OutboundTxSize:       wrapString(cosmos.NewUint(networkFeeInfo.TransactionSize).String()),

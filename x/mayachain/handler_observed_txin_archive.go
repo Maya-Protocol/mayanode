@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/armon/go-metrics"
 	"github.com/cosmos/cosmos-sdk/telemetry"
@@ -11,6 +12,180 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
+
+func (h ObservedTxInHandler) handleV112(ctx cosmos.Context, msg MsgObservedTxIn) (*cosmos.Result, error) {
+	activeNodeAccounts, err := h.mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		return nil, wrapError(ctx, err, "fail to get list of active node accounts")
+	}
+	handler := NewInternalHandler(h.mgr)
+	for _, tx := range msg.Txs {
+		// check we are sending to a valid vault
+		if !h.mgr.Keeper().VaultExists(ctx, tx.ObservedPubKey) {
+			ctx.Logger().Info("Not valid Observed Pubkey", "observed pub key", tx.ObservedPubKey)
+			continue
+		}
+
+		voter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, tx.Tx.ID)
+		if err != nil {
+			ctx.Logger().Error("fail to get tx in voter", "error", err)
+			continue
+		}
+
+		voter, isConsensus := h.preflight(ctx, voter, activeNodeAccounts, tx, msg.Signer)
+		if !isConsensus {
+			if voter.Height == ctx.BlockHeight() || voter.FinalisedHeight == ctx.BlockHeight() {
+				// we've already process the transaction, but we should still
+				// update the observing addresses
+				h.mgr.ObMgr().AppendObserver(tx.Tx.Chain, msg.GetSigners())
+			}
+			continue
+		}
+
+		// all logic after this is upon consensus
+
+		ctx.Logger().Info("handleMsgObservedTxIn request", "Tx:", tx.String())
+		if voter.Reverted {
+			ctx.Logger().Info("tx had been reverted", "Tx", tx.String())
+			continue
+		}
+
+		vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+		if err != nil {
+			ctx.Logger().Error("fail to get vault", "error", err)
+			continue
+		}
+
+		voter.Tx.Tx.Memo = tx.Tx.Memo
+
+		hasFinalised := voter.HasFinalised(activeNodeAccounts)
+		// memo errors are ignored here and will be caught later in processing,
+		// after vault update, voter setup, etc and the coin will be refunded
+		memo, _ := ParseMemoWithMAYANames(ctx, h.mgr.Keeper(), tx.Tx.Memo)
+
+		// Update vault balances from inbounds with Migrate memos immediately,
+		// to minimise any gap between outbound and inbound observations.
+		// TODO: In future somehow update both balances in a single action,
+		// so the ActiveVault balance increase is guaranteed to never be early nor late?
+		if hasFinalised || memo.IsType(TxMigrate) {
+			if vault.IsAsgard() && !voter.UpdatedVault {
+				if !tx.Tx.FromAddress.Equals(tx.Tx.ToAddress) {
+					// Don't add to or subtract from vault balances when the sender and recipient are the same
+					// (particularly avoid Consolidate SafeSub zeroing of vault balances).
+					vault.AddFunds(tx.Tx.Coins)
+					vault.InboundTxCount++
+				}
+				voter.UpdatedVault = true
+			}
+
+			if vault.IsYggdrasil() && memo.IsType(TxYggdrasilFund) {
+				// only add the fund to yggdrasil vault when the memo is yggdrasil+
+				// no one should send fund to yggdrasil vault , if somehow scammer / airdrop send fund to yggdrasil vault
+				// those will be ignored
+				// also only asgard will send fund to yggdrasil , thus doesn't need to have confirmation counting
+				var fromAsgard bool
+				fromAsgard, err = h.isFromAsgard(ctx, tx)
+				if err != nil {
+					ctx.Logger().Error("fail to determinate whether fund is from asgard or not, let's assume it is not", "error", err)
+				}
+				// make sure only funds replenished from asgard will be added to vault
+				if !voter.UpdatedVault && fromAsgard {
+					vault.AddFunds(tx.Tx.Coins)
+					voter.UpdatedVault = true
+				}
+				vault.RemovePendingTxBlockHeights(memo.GetBlockHeight())
+			}
+		}
+
+		if err = h.mgr.Keeper().SetLastChainHeight(ctx, tx.Tx.Chain, tx.BlockHeight); err != nil {
+			ctx.Logger().Error("fail to set last chain height", "error", err)
+		}
+
+		// save the changes in Tx Voter to key value store
+		h.mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+		if err = h.mgr.Keeper().SetVault(ctx, vault); err != nil {
+			ctx.Logger().Error("fail to set vault", "error", err)
+			continue
+		}
+
+		if !vault.IsAsgard() {
+			ctx.Logger().Info("Vault is not an Asgard vault, transaction ignored.")
+			continue
+		}
+
+		if memo.IsOutbound() || memo.IsInternal() {
+			// do not process outbound handlers here, or internal handlers
+			continue
+		}
+
+		// add addresses to observing addresses. This is used to detect
+		// active/inactive observing node accounts
+
+		h.mgr.ObMgr().AppendObserver(tx.Tx.Chain, voter.Tx.GetSigners())
+
+		if !hasFinalised {
+			ctx.Logger().Info("transaction pending confirmation counting", "hash", voter.TxID)
+			continue
+		}
+
+		if vault.Status == InactiveVault {
+			ctx.Logger().Error("observed tx on inactive vault", "tx", tx.String())
+			if newErr := refundTx(ctx, tx, h.mgr, CodeInvalidVault, "observed inbound tx to an inactive vault", ""); newErr != nil {
+				ctx.Logger().Error("fail to refund", "error", newErr)
+			}
+			continue
+		}
+
+		// construct msg from memo
+		m, txErr := processOneTxIn(ctx, h.mgr.GetVersion(), h.mgr.Keeper(), voter.Tx, msg.Signer)
+		if txErr != nil {
+			ctx.Logger().Error("fail to process inbound tx", "error", txErr.Error(), "tx hash", tx.Tx.ID.String())
+			if newErr := refundTx(ctx, tx, h.mgr, CodeInvalidMemo, txErr.Error(), ""); nil != newErr {
+				ctx.Logger().Error("fail to refund", "error", err)
+			}
+			continue
+		}
+
+		// check if we've halted trading
+		swapMsg, isSwap := m.(*MsgSwap)
+		_, isAddLiquidity := m.(*MsgAddLiquidity)
+
+		if isSwap || isAddLiquidity {
+			if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+				if newErr := refundTx(ctx, tx, h.mgr, se.ErrUnauthorized.ABCICode(), "trading halted", ""); nil != newErr {
+					ctx.Logger().Error("fail to refund for halted trading", "error", err)
+				}
+				continue
+			}
+		}
+
+		// if its a swap, send it to our queue for processing later
+		if isSwap {
+			h.addSwap(ctx, *swapMsg)
+			continue
+		}
+
+		_, err = handler(ctx, m)
+		if err != nil {
+			if err = refundTx(ctx, tx, h.mgr, CodeTxFail, err.Error(), ""); err != nil {
+				ctx.Logger().Error("fail to refund", "error", err)
+			}
+			continue
+		}
+
+		// if an outbound is not expected, mark the voter as done
+		if !memo.GetType().HasOutbound() {
+			// retrieve the voter from store in case the handler caused a change
+			voter, err = h.mgr.Keeper().GetObservedTxInVoter(ctx, tx.Tx.ID)
+			if err != nil {
+				return nil, fmt.Errorf("fail to get voter")
+			}
+			voter.SetDone()
+			h.mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+		}
+	}
+	return &cosmos.Result{}, nil
+}
 
 func (h ObservedTxInHandler) addSwapV63(ctx cosmos.Context, msg MsgSwap) {
 	amt := cosmos.ZeroUint()
@@ -175,7 +350,7 @@ func (h ObservedTxInHandler) handleV89(ctx cosmos.Context, msg MsgObservedTxIn) 
 		_, isAddLiquidity := m.(*MsgAddLiquidity)
 
 		if isSwap || isAddLiquidity {
-			if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+			if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 				if newErr := refundTx(ctx, tx, h.mgr, se.ErrUnauthorized.ABCICode(), "trading halted", ""); nil != newErr {
 					ctx.Logger().Error("fail to refund for halted trading", "error", err)
 				}
@@ -325,7 +500,7 @@ func (h ObservedTxInHandler) handleV78(ctx cosmos.Context, msg MsgObservedTxIn) 
 		_, isAddLiquidity := m.(*MsgAddLiquidity)
 
 		if isSwap || isAddLiquidity {
-			if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+			if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 				if newErr := refundTx(ctx, tx, h.mgr, se.ErrUnauthorized.ABCICode(), "trading halted", ""); nil != newErr {
 					ctx.Logger().Error("fail to refund for halted trading", "error", err)
 				}

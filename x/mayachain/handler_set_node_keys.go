@@ -8,7 +8,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // SetNodeKeysHandler process MsgSetNodeKeys
@@ -44,6 +43,8 @@ func (h SetNodeKeysHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resul
 func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.115.0")):
 		return h.validateV115(ctx, msg)
 	case version.GTE(semver.MustParse("0.64.0")):
@@ -53,7 +54,7 @@ func (h SetNodeKeysHandler) validate(ctx cosmos.Context, msg MsgSetNodeKeys) err
 	}
 }
 
-func (h SetNodeKeysHandler) validateV115(ctx cosmos.Context, msg MsgSetNodeKeys) error {
+func (h SetNodeKeysHandler) validateV124(ctx cosmos.Context, msg MsgSetNodeKeys) error {
 	if err := msg.ValidateBasic(); err != nil {
 		return err
 	}
@@ -66,12 +67,9 @@ func (h SetNodeKeysHandler) validateV115(ctx cosmos.Context, msg MsgSetNodeKeys)
 		return cosmos.ErrUnauthorized(fmt.Sprintf("unauthorized account(%s)", msg.Signer))
 	}
 
-	cost, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-	if err != nil || cost < 0 {
-		cost = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-	}
+	cost := h.mgr.Keeper().GetNativeTxFee(ctx)
 
-	coins := types.NewCoins(types.NewCoin(common.BaseNative.Native(), types.NewInt(cost)))
+	coins := types.NewCoins(types.NewCoin(common.BaseNative.Native(), cosmos.NewIntFromBigInt(cost.BigInt())))
 	if !h.mgr.Keeper().HasCoins(ctx, msg.Signer, coins) {
 		return cosmos.ErrUnauthorized("not enough balance")
 	}
@@ -108,6 +106,8 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	ctx.Logger().Info("handleMsgSetNodeKeys request")
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.124.0")):
+		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.105.0")):
 		return h.handleV105(ctx, msg)
 	case version.GTE(semver.MustParse("0.57.0")):
@@ -117,19 +117,14 @@ func (h SetNodeKeysHandler) handle(ctx cosmos.Context, msg MsgSetNodeKeys) (*cos
 	}
 }
 
-func (h SetNodeKeysHandler) handleV105(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
+func (h SetNodeKeysHandler) handleV124(ctx cosmos.Context, msg MsgSetNodeKeys) (*cosmos.Result, error) {
 	nodeAccount, err := h.mgr.Keeper().GetNodeAccount(ctx, msg.Signer)
 	if err != nil {
 		ctx.Logger().Error("fail to get node account", "error", err, "address", msg.Signer.String())
 		return nil, cosmos.ErrUnauthorized(fmt.Sprintf("%s is not authorized", msg.Signer))
 	}
 
-	c, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-	if err != nil || c < 0 {
-		c = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-	}
-
-	cost := cosmos.NewUint(uint64(c))
+	cost := h.mgr.Keeper().GetNativeTxFee(ctx)
 	if !cost.IsZero() {
 		err = h.mgr.Keeper().SendFromAccountToModule(ctx, msg.Signer, ReserveName, common.NewCoins(common.NewCoin(common.BaseAsset(), cost)))
 		if err != nil {

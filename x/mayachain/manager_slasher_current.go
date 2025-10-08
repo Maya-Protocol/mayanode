@@ -320,7 +320,7 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			}
 
 			// slash if its a yggdrasil vault, and the chain isn't halted
-			if vault.IsYggdrasil() && !isChainHalted(ctx, mgr, tx.Chain) {
+			if vault.IsYggdrasil() && !mgr.Keeper().IsChainHalted(ctx, tx.Chain) {
 				var na NodeAccount
 				na, err = s.keeper.GetNodeAccountByPubKey(ctx, tx.VaultPubKey)
 				if err != nil {

@@ -10,7 +10,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // DepositHandler is to process native messages on BASEChain
@@ -75,9 +74,9 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx
+	case version.GTE(semver.MustParse("1.124.0")):
 		return h.handleV124(ctx, msg)
-	case version.GTE(semver.MustParse("1.123.0")):
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return h.handleV123(ctx, msg)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return h.handleV110(ctx, msg)
@@ -90,24 +89,14 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 
 func (h DepositHandler) handleV124(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
-	var haltHeight int64
-	var err error
 
-	haltHeight, err = h.mgr.Keeper().GetMimir(ctx, "HaltMAYAChain")
-	if err != nil {
-		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
+	if h.mgr.Keeper().IsChainHalted(ctx, common.BASEChain) {
+		return nil, fmt.Errorf("unable to use MsgDeposit while chain is halted")
 	}
 
-	if haltHeight > 0 && ctx.BlockHeight() > haltHeight {
-		return nil, fmt.Errorf("mimir has halted MAYAChain transactions")
-	}
-
-	// Fetch native tx fee in CACAO
-	nativeTxFee := h.mgr.Keeper().GetConfigInt64(ctx, constants.NativeTransactionFee)
-	gasInCacao := common.NewCoin(common.BaseNative, cosmos.NewUint(uint64(nativeTxFee)))
-
-	// Set default gas in CACAO
-	gas := gasInCacao
+	nativeTxFee := h.mgr.Keeper().GetNativeTxFee(ctx)
+	gas := common.NewCoin(common.BaseNative, nativeTxFee)
+	gasInCacao := gas
 	gasFee, err := gas.Native()
 	if err != nil {
 		return nil, fmt.Errorf("fail to get gas fee: %w", err)
@@ -306,7 +295,7 @@ func (h DepositHandler) handleV124(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 			return &cosmos.Result{}, nil
 		}
 
-		if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+		if h.mgr.Keeper().IsTradingHalt(ctx, m) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 			if txIn.Tx.Coins.IsEmpty() {
 				return &cosmos.Result{}, nil
 			}

@@ -5,11 +5,30 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
+
+var WhitelistedArbs_deprecated = []string{ // treasury addresses
+	"maya1a7gg93dgwlulsrqf6qtage985ujhpu068zllw7",
+	"thor1a7gg93dgwlulsrqf6qtage985ujhpu0684pncw",
+	"bc1qztdn5395243l3zwskwdxaghgrgs8swy5fjrhls",
+	"0xef1c6f153afaf86424fd984728d32535902f1c3d",
+	"bnb13sjakc98xrjz4we6d8a546xvlvrzver3pdfhap",
+}
+
+var WhitelistedArbsV107_deprecated = []string{ // treasury addresses
+	"maya1a7gg93dgwlulsrqf6qtage985ujhpu068zllw7",
+	"thor1a7gg93dgwlulsrqf6qtage985ujhpu0684pncw",
+	"bc1qztdn5395243l3zwskwdxaghgrgs8swy5fjrhls",
+	"0xef1c6f153afaf86424fd984728d32535902f1c3d",
+	"bnb13sjakc98xrjz4we6d8a546xvlvrzver3pdfhap",
+	"XmjZcjdymUo79tJikPJxKQWQuRVbcqkFp5",
+	"kujira1a7gg93dgwlulsrqf6qtage985ujhpu06s66sqm",
+}
 
 func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, targetAsset common.Asset, swp StreamingSwap) (uint64, error) {
 	if swp.Interval == 0 {
@@ -102,6 +121,197 @@ func getMaxSwapQuantityV110(ctx cosmos.Context, mgr Manager, sourceAsset, target
 	return maxSwapQuantity.Uint64(), nil
 }
 
+// isTradingHalt is to check the given msg against the key value store to decide it can be processed
+// if trade is halt across all chain , then the message should be refund
+// if trade for the target chain is halt , then the message should be refund as well
+// isTradingHalt has been used in two handlers , thus put it here
+func isTradingHalt_deprecated(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.123.0")):
+		return isTradingHaltV123(ctx, msg, mgr)
+	case version.GTE(semver.MustParse("0.65.0")):
+		return isTradingHaltV65(ctx, msg, mgr)
+	default:
+		return false
+	}
+}
+
+func getWhitelistedArbs_deprecated(ctx cosmos.Context, mgr Manager) []string {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("1.107.0")) {
+		return WhitelistedArbsV107_deprecated
+	}
+
+	return WhitelistedArbs_deprecated
+}
+
+func isTradingHaltV123(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
+	switch m := msg.(type) {
+	case *MsgSwap:
+		whitelistedArbs := getWhitelistedArbs_deprecated(ctx, mgr)
+		for _, raw := range whitelistedArbs {
+			address, err := common.NewAddress(strings.TrimSpace(raw), mgr.GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address for trading halt check", "address", raw, "error", err)
+				continue
+			}
+			if address.Equals(m.Tx.FromAddress) {
+				return false
+			}
+		}
+		source := common.EmptyChain
+		sourceAsset := common.EmptyAsset
+		if len(m.Tx.Coins) > 0 {
+			sourceAsset = m.Tx.Coins[0].Asset
+			source = sourceAsset.GetLayer1Asset().Chain
+		}
+		target := m.TargetAsset.GetLayer1Asset().Chain
+		targetAsset := m.TargetAsset
+		if !sourceAsset.IsEmpty() && isPoolTradingHalted_deprecated(ctx, mgr, sourceAsset) {
+			ctx.Logger().Info("trading is halted for source asset", "asset", sourceAsset.String())
+			return true
+		}
+		if !targetAsset.IsEmpty() && isPoolTradingHalted_deprecated(ctx, mgr, targetAsset) {
+			ctx.Logger().Info("trading is halted for target asset", "asset", targetAsset.String())
+			return true
+		}
+
+		return isChainTradingHalted_deprecated(ctx, mgr, source) || isChainTradingHalted_deprecated(ctx, mgr, target) || isGlobalTradingHalted_deprecated(ctx, mgr)
+	case *MsgAddLiquidity:
+		if isPoolTradingHalted_deprecated(ctx, mgr, m.Asset) {
+			ctx.Logger().Info("trading is halted for asset", "asset", m.Asset.String())
+			return true
+		}
+		return isChainTradingHalted_deprecated(ctx, mgr, m.Asset.Chain) || isGlobalTradingHalted_deprecated(ctx, mgr)
+	default:
+		return isGlobalTradingHalted_deprecated(ctx, mgr)
+	}
+}
+
+// isGlobalTradingHalted check whether trading has been halt at global level
+func isGlobalTradingHalted_deprecated(ctx cosmos.Context, mgr Manager) bool {
+	haltTrading, err := mgr.Keeper().GetMimir(ctx, "HaltTrading")
+	if err == nil && ((haltTrading > 0 && haltTrading < ctx.BlockHeight()) || mgr.Keeper().RagnarokInProgress(ctx)) {
+		return true
+	}
+	return false
+}
+
+// isChainTradingHalted check whether trading on the given chain is halted
+func isChainTradingHalted_deprecated(ctx cosmos.Context, mgr Manager, chain common.Chain) bool {
+	mimirKey := fmt.Sprintf("Halt%sTrading", chain)
+	haltChainTrading, err := mgr.Keeper().GetMimir(ctx, mimirKey)
+	if err == nil && (haltChainTrading > 0 && haltChainTrading < ctx.BlockHeight()) {
+		ctx.Logger().Info("trading is halt", "chain", chain)
+		return true
+	}
+	// further to check whether the chain is halted
+	return isChainHalted_deprecated(ctx, mgr, chain)
+}
+
+func isPoolTradingHalted_deprecated(ctx cosmos.Context, mgr Manager, asset common.Asset) bool {
+	mimirKey := fmt.Sprintf("HaltTrading-%s", asset.MimirString())
+	haltPoolTrading, err := mgr.Keeper().GetMimir(ctx, mimirKey)
+	if err == nil && (haltPoolTrading > 0 && haltPoolTrading < ctx.BlockHeight()) {
+		ctx.Logger().Info("pool trading is halt", "asset", asset.String())
+		return true
+	}
+	return false
+}
+
+func isChainHalted_deprecated(ctx cosmos.Context, mgr Manager, chain common.Chain) bool {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.87.0")):
+		return isChainHaltedV87(ctx, mgr, chain)
+	case version.GTE(semver.MustParse("0.65.0")):
+		return isChainHaltedV65(ctx, mgr, chain)
+	}
+	return false
+}
+
+// isChainHalted check whether the given chain is halt
+// chain halt is different as halt trading , when a chain is halt , there is no observation on the given chain
+// outbound will not be signed and broadcast
+func isChainHaltedV87(ctx cosmos.Context, mgr Manager, chain common.Chain) bool {
+	haltChain, err := mgr.Keeper().GetMimir(ctx, "HaltChainGlobal")
+	if err == nil && (haltChain > 0 && haltChain < ctx.BlockHeight()) {
+		ctx.Logger().Info("global is halt")
+		return true
+	}
+
+	haltChain, err = mgr.Keeper().GetMimir(ctx, "NodePauseChainGlobal")
+	if err == nil && haltChain > ctx.BlockHeight() {
+		ctx.Logger().Info("node global is halt")
+		return true
+	}
+
+	haltMimirKey := fmt.Sprintf("Halt%sChain", chain)
+	haltChain, err = mgr.Keeper().GetMimir(ctx, haltMimirKey)
+	if err == nil && (haltChain > 0 && haltChain < ctx.BlockHeight()) {
+		ctx.Logger().Info("chain is halt via admin or double-spend check", "chain", chain)
+		return true
+	}
+
+	solvencyHaltMimirKey := fmt.Sprintf("SolvencyHalt%sChain", chain)
+	haltChain, err = mgr.Keeper().GetMimir(ctx, solvencyHaltMimirKey)
+	if err == nil && (haltChain > 0 && haltChain < ctx.BlockHeight()) {
+		ctx.Logger().Info("chain is halt via solvency check", "chain", chain)
+		return true
+	}
+	return false
+}
+
+// isChainHalted check whether the given chain is halt
+// chain halt is different as halt trading , when a chain is halt , there is no observation on the given chain
+// outbound will not be signed and broadcast
+func isChainHaltedV65(ctx cosmos.Context, mgr Manager, chain common.Chain) bool {
+	haltChain, err := mgr.Keeper().GetMimir(ctx, "HaltChainGlobal")
+	if err == nil && (haltChain > 0 && haltChain < ctx.BlockHeight()) {
+		ctx.Logger().Info("global is halt")
+		return true
+	}
+
+	haltChain, err = mgr.Keeper().GetMimir(ctx, "NodePauseChainGlobal")
+	if err == nil && haltChain > ctx.BlockHeight() {
+		ctx.Logger().Info("node global is halt")
+		return true
+	}
+
+	mimirKey := fmt.Sprintf("Halt%sChain", chain)
+	haltChain, err = mgr.Keeper().GetMimir(ctx, mimirKey)
+	if err == nil && (haltChain > 0 && haltChain < ctx.BlockHeight()) {
+		ctx.Logger().Info("chain is halt", "chain", chain)
+		return true
+	}
+	return false
+}
+
+func isLPPaused_deprecated(ctx cosmos.Context, chain common.Chain, mgr Manager) bool {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("0.1.0")) {
+		return isLPPausedV1(ctx, chain, mgr)
+	}
+	return false
+}
+
+func isLPPausedV1(ctx cosmos.Context, chain common.Chain, mgr Manager) bool {
+	// check if global LP is paused
+	pauseLPGlobal, err := mgr.Keeper().GetMimir(ctx, "PauseLP")
+	if err == nil && pauseLPGlobal > 0 && pauseLPGlobal < ctx.BlockHeight() {
+		return true
+	}
+
+	var pauseLP int64
+	pauseLP, err = mgr.Keeper().GetMimir(ctx, fmt.Sprintf("PauseLP%s", chain))
+	if err == nil && pauseLP > 0 && pauseLP < ctx.BlockHeight() {
+		ctx.Logger().Info("chain has paused LP actions", "chain", chain)
+		return true
+	}
+	return false
+}
+
 func isModuleAccAddressV112(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
@@ -122,7 +332,7 @@ func isModuleAccAddressV110(keeper keeper.Keeper, accAddr cosmos.AccAddress) boo
 func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 	switch m := msg.(type) {
 	case *MsgSwap:
-		whitelistedArbs := getWhitelistedArbs(ctx, mgr)
+		whitelistedArbs := getWhitelistedArbs_deprecated(ctx, mgr)
 		for _, raw := range whitelistedArbs {
 			address, err := common.NewAddress(strings.TrimSpace(raw), mgr.GetVersion())
 			if err != nil {
@@ -138,11 +348,11 @@ func isTradingHaltV65(ctx cosmos.Context, msg cosmos.Msg, mgr Manager) bool {
 			source = m.Tx.Coins[0].Asset.GetLayer1Asset().Chain
 		}
 		target := m.TargetAsset.GetLayer1Asset().Chain
-		return isChainTradingHalted(ctx, mgr, source) || isChainTradingHalted(ctx, mgr, target) || isGlobalTradingHalted(ctx, mgr)
+		return isChainTradingHalted_deprecated(ctx, mgr, source) || isChainTradingHalted_deprecated(ctx, mgr, target) || isGlobalTradingHalted_deprecated(ctx, mgr)
 	case *MsgAddLiquidity:
-		return isChainTradingHalted(ctx, mgr, m.Asset.Chain) || isGlobalTradingHalted(ctx, mgr)
+		return isChainTradingHalted_deprecated(ctx, mgr, m.Asset.Chain) || isGlobalTradingHalted_deprecated(ctx, mgr)
 	default:
-		return isGlobalTradingHalted(ctx, mgr)
+		return isGlobalTradingHalted_deprecated(ctx, mgr)
 	}
 }
 

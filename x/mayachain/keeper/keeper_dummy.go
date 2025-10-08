@@ -665,6 +665,23 @@ func (k KVStoreDummy) SetSwapperClout(ctx cosmos.Context, record SwapperClout) e
 func (k KVStoreDummy) GetSwapperClout(ctx cosmos.Context, addr common.Address) (SwapperClout, error) {
 	return SwapperClout{}, kaboom
 }
+func (k KVStoreDummy) IsTradingHalt(ctx cosmos.Context, msg cosmos.Msg) bool            { return false }
+func (k KVStoreDummy) IsGlobalTradingHalted(ctx cosmos.Context) bool                    { return false }
+func (k KVStoreDummy) IsChainTradingHalted(ctx cosmos.Context, chain common.Chain) bool { return false }
+func (k KVStoreDummy) IsChainHalted(ctx cosmos.Context, chain common.Chain) bool        { return false }
+func (k KVStoreDummy) IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset) bool  { return false }
+func (k KVStoreDummy) IsLPPaused(ctx cosmos.Context, chain common.Chain) bool           { return false }
+func (k KVStoreDummy) IsChurningHalted(ctx cosmos.Context) bool                         { return false }
+
+func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint   { return cosmos.ZeroUint() }
+func (k KVStoreDummy) GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+func (k KVStoreDummy) GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
+
+func (k KVStoreDummy) GetMAYANamePerBlockFee(ctx cosmos.Context) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
 
 // a mock cosmos.Iterator implementation for testing purposes
 type DummyIterator struct {

@@ -245,7 +245,7 @@
         },
         "result": {
           "code": 4,
-          "log": "failed to execute message; message index: 0: tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn is not authorizaed: unauthorized",
+          "log": "failed to execute message; message index: 0: tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn is not authorized: unauthorized",
           "gas_wanted": "2000000",
           "gas_used": "47611",
           "events": [

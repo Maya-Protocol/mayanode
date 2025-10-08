@@ -301,7 +301,7 @@ func (pm *PoolMgrVCUR) cleanupPendingLiquidity(ctx cosmos.Context, mgr Manager) 
 		if pool.PendingInboundCacao.IsZero() && pool.PendingInboundAsset.IsZero() {
 			continue
 		}
-		if isChainHalted(ctx, mgr, pool.Asset.GetChain()) || isLPPaused(ctx, pool.Asset.GetChain(), mgr) {
+		if mgr.Keeper().IsChainHalted(ctx, pool.Asset.GetChain()) || mgr.Keeper().IsLPPaused(ctx, pool.Asset.GetChain()) {
 			continue
 		}
 		pools = append(pools, pool)

@@ -362,8 +362,10 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newGasMgrVCUR(constAcessor, keeper), nil
+	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
+		return newGasMgrV123(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.112.0")):
 		return newGasMgrV112(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.109.0")):
@@ -457,8 +459,10 @@ func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore 
 // GetValidatorManager create a new instance of Validator Manager
 func GetValidatorManager(version semver.Version, keeper keeper.Keeper, networkMgr NetworkManager, txOutStore TxOutStore, eventMgr EventManager) (ValidatorManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.123.0")):
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newValidatorMgrVCUR(keeper, networkMgr, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.123.0")):
+		return newValidatorMgrV123(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.114.0")):
 		return newValidatorMgrV114(keeper, networkMgr, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.110.0")):
@@ -532,8 +536,10 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.115.0")):
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newSlasherVCUR(keeper, eventMgr), nil
+	case version.GTE(semver.MustParse("1.115.0")):
+		return newSlasherV115(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.113.0")):
 		return newSlasherV113(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -558,8 +564,10 @@ func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventMana
 // GetYggManager return an implementation of YggManager
 func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("0.79.0")):
+	case version.GTE(semver.MustParse("1.124.0")):
 		return newYggMgrVCUR(keeper), nil
+	case version.GTE(semver.MustParse("0.79.0")):
+		return newYggMgrV79(keeper), nil
 	default:
 		return nil, errInvalidVersion
 	}

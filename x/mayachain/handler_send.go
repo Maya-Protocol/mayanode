@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
-	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // SendHandler handle MsgSend
@@ -98,20 +97,11 @@ func (h SendHandler) handle(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, er
 }
 
 func (h SendHandler) handleV124(ctx cosmos.Context, msg MsgSend) (*cosmos.Result, error) {
-	haltHeight, err := h.mgr.Keeper().GetMimir(ctx, "HaltBASEChain")
-	if err != nil {
-		return nil, fmt.Errorf("failed to get mimir setting: %w", err)
+	if h.mgr.Keeper().IsChainHalted(ctx, common.BASEChain) {
+		return nil, fmt.Errorf("unable to use MsgSend while chain is halted")
 	}
-	if haltHeight > 0 && ctx.BlockHeight() > haltHeight {
-		return nil, fmt.Errorf("mimir has halted MAYAChain transactions")
-	}
-
-	nativeTxFee, err := h.mgr.Keeper().GetMimir(ctx, constants.NativeTransactionFee.String())
-	if err != nil || nativeTxFee < 0 {
-		nativeTxFee = h.mgr.GetConstants().GetInt64Value(constants.NativeTransactionFee)
-	}
-
-	gas := common.NewCoin(common.BaseNative, cosmos.NewUint(uint64(nativeTxFee)))
+	nativeTxFee := h.mgr.Keeper().GetNativeTxFee(ctx)
+	gas := common.NewCoin(common.BaseNative, nativeTxFee)
 	gasFee, err := gas.Native()
 	if err != nil {
 		return nil, ErrInternal(err, "fail to get gas fee")

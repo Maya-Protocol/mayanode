@@ -155,7 +155,7 @@ func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 			return &cosmos.Result{}, nil
 		}
 
-		if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+		if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 			if txIn.Tx.Coins.IsEmpty() {
 				return &cosmos.Result{}, nil
 			}
@@ -347,7 +347,7 @@ func (h DepositHandler) handleV90(ctx cosmos.Context, msg MsgDeposit) (*cosmos.R
 			return &cosmos.Result{}, nil
 		}
 
-		if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+		if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 			if txIn.Tx.Coins.IsEmpty() {
 				return &cosmos.Result{}, nil
 			}
@@ -571,7 +571,7 @@ func (h DepositHandler) handleV123(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 			return &cosmos.Result{}, nil
 		}
 
-		if isTradingHalt(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
+		if isTradingHalt_deprecated(ctx, m, h.mgr) || h.mgr.Keeper().RagnarokInProgress(ctx) {
 			if txIn.Tx.Coins.IsEmpty() {
 				return &cosmos.Result{}, nil
 			}
