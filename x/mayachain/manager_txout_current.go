@@ -175,8 +175,14 @@ func (tos *TxOutStorageVCUR) TryAddTxOutItem(ctx cosmos.Context, mgr Manager, to
 // takeAffiliateFee - take affiliate fee from outbound amount using the inbound memo.
 // should not skim fees for refunds. returns the outbound amount less the affiliate fee(s)
 func (tos *TxOutStorageVCUR) takeAffiliateFee(ctx cosmos.Context, mgr Manager, toi TxOutItem) (cosmos.Uint, error) {
-	// no affiliate fee for refunds or migrate txs
-	if strings.Split(toi.Memo, ":")[0] == constants.MemoPrefixRefund || strings.Split(toi.Memo, ":")[0] == constants.MemoPrefixMigrate {
+	prefix := strings.SplitN(toi.Memo, ":", 2)[0]
+
+	isRagnarok := toi.InHash.Equals(common.BlankTxID)
+	isRefund := prefix == constants.MemoPrefixRefund
+	isMigrate := prefix == constants.MemoPrefixMigrate
+
+	// no affiliate fee for refunds, migrate or ragnarok txs
+	if isRefund || isMigrate || isRagnarok {
 		return toi.Coin.Amount, nil
 	}
 
@@ -421,8 +427,10 @@ func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFe
 		if err != nil || fromAddr.IsEmpty() || toi.ToAddress.Equals(fromAddr) {
 			continue
 		}
+
+		vaultCoinAmount := vault.GetCoin(toi.Coin.Asset).Amount
 		// if the asset in the vault is not enough to pay for the fee , then skip it
-		if vault.GetCoin(toi.Coin.Asset).Amount.LTE(transactionFeeAsset) {
+		if vaultCoinAmount.LTE(transactionFeeAsset) {
 			continue
 		}
 		// if the vault doesn't have gas asset in it , or it doesn't have enough to pay for gas
@@ -431,13 +439,22 @@ func (tos *TxOutStorageVCUR) discoverOutbounds(ctx cosmos.Context, transactionFe
 			continue
 		}
 
+		// If the outbound Asset is the gas Asset, assigning to the limit would go over the limit,
+		// so reduce the available vaultCoinAmount by that MaxGas Amount.
+		if toi.Coin.Asset.Equals(maxGasAsset.Asset) {
+			vaultCoinAmount = common.SafeSub(vaultCoinAmount, maxGasAsset.Amount)
+			if vaultCoinAmount.IsZero() {
+				continue
+			}
+		}
+
 		toi.VaultPubKey = vault.PubKey
-		if toi.Coin.Amount.LTE(vault.GetCoin(toi.Coin.Asset).Amount) {
+		if toi.Coin.Amount.LTE(vaultCoinAmount) {
 			outputs = append(outputs, toi)
 			toi.Coin.Amount = cosmos.ZeroUint()
 			break
 		} else {
-			remainingAmount := common.SafeSub(toi.Coin.Amount, vault.GetCoin(toi.Coin.Asset).Amount)
+			remainingAmount := common.SafeSub(toi.Coin.Amount, vaultCoinAmount)
 			toi.Coin.Amount = common.SafeSub(toi.Coin.Amount, remainingAmount)
 			outputs = append(outputs, toi)
 			toi.Coin.Amount = remainingAmount

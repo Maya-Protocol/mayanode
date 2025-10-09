@@ -990,14 +990,14 @@ func (tos *TxOutStorageV123) collectYggdrasilPools(ctx cosmos.Context, tx Observ
 			continue
 		}
 
-		// if THORNode are already sending assets from this ygg pool, deduct them.
+		// if MAYANode are already sending assets from this ygg pool, deduct them.
 		addr, err := vault.PubKey.GetMayaAddress()
 		if err != nil {
 			return nil, fmt.Errorf("fail to get thor address from pub key(%s):%w", vault.PubKey, err)
 		}
 
 		// if the ygg pool didn't observe the TxIn, and didn't sign the TxIn,
-		// THORNode is not going to choose them to send out fund , because they
+		// MAYANode is not going to choose them to send out fund , because they
 		// might offline
 		if !tx.HasSigned(addr) {
 			continue

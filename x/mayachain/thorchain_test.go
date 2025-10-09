@@ -2,11 +2,13 @@ package mayachain
 
 import (
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/cosmos/cosmos-sdk/types"
 	. "gopkg.in/check.v1"
 
+	"github.com/tendermint/tendermint/libs/log"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -366,6 +368,13 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	SetupConfigForTest()
 	var err error
 	ctx, mgr := setupManagerForTest(c)
+
+	// zlyzol's error log collector
+	errLogs := NewErrorLogCollector("", "E", []string{"\033[43m", "\033[0m", "ignore me", "ignore this error"})
+	// Create a logger that uses the custom message collector
+	logger := log.NewTMLogger(errLogs)
+	ctx = ctx.WithLogger(logger)
+
 	ctx = ctx.WithBlockHeight(10)
 	ver := GetCurrentVersion()
 	consts := constants.GetConstantValues(ver)
@@ -523,8 +532,8 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	// we'll assume the signer does it's job and sends the yggdrasil funds back
 	// to asgard, and do it ourselves here manually
 	for _, na := range active {
-		ygg, err := mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
-		c.Assert(err, IsNil)
+		ygg, err2 := mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
+		c.Assert(err2, IsNil)
 		asgard.AddFunds(ygg.Coins)
 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
 		ygg.SubFunds(ygg.Coins)
@@ -532,22 +541,41 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 	}
 	mgr.TxOutStore().ClearOutboundItems(ctx) // clear out txs
 
+	errLogs.ignore = append(errLogs.ignore, "vault with pubkey() doesn't exist")
+	eleventhItems := 0
 	for i := 1; i <= 11; i++ { // simulate each round of ragnarok (max of ten)
-		c.Assert(mgr.ValidatorMgr().processRagnarok(ctx, mgr), IsNil)
-		_, err := mgr.TxOutStore().GetOutboundItems(ctx)
+		err = mgr.ValidatorMgr().processRagnarok(ctx, mgr)
+		err = checkErrorLogs(err, errLogs) // create/add error if error logs occurred
+		if i == 11 {
+			// TODO: resolve these two errors
+			c.Assert(
+				strings.Contains(err.Error(), "fail to process withdraw request: 2 errors occurred") &&
+					// these errors relate to the fact that we don't perform unbonding during ragnarok
+					strings.Contains(err.Error(), "msg withdraw fail validation") &&
+					strings.Contains(err.Error(), "some units are bonded, withdrawing 10000 basis points exceeds remaining 0 units") &&
+					// these errors relate to the fact that network fees are not set
+					strings.Contains(err.Error(), "fail to prepare outbound tx: insufficient funds for outbound request") &&
+					strings.Contains(err.Error(), "prepare outbound tx not successful") &&
+					strings.Contains(err.Error(), "fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]"),
+				Equals, true)
+			c.Assert(err, NotNil)
+		} else {
+			c.Assert(err, IsNil)
+		}
+		_, err = mgr.TxOutStore().GetOutboundItems(ctx)
 		c.Assert(err, IsNil)
 		// validate liquidity providers get their returns
 		for j, lp := range lpsAssets {
 			items = mgr.TxOutStore().GetOutboundItemByToAddress(ctx, lp)
 			if i == 1 { // nolint
-				if j >= len(lps)-1 {
+				if j == len(lps)-1 { // the last provider has only one asset in pools and it's a gas/liq asset, so there is no txout in the first round
 					c.Assert(items, HasLen, 0, Commentf("%d", len(items)))
-				} else {
+				} else { // first and second providers have two assets in pools, one non-gas (bolt) and one gas asset. The non-gas/non-liq asset is withrdawn in the first round
 					c.Assert(items, HasLen, 1, Commentf("%d", len(items)))
 				}
-			} else if i > 10 {
-				c.Assert(items, HasLen, 1, Commentf("%d", len(items)))
-			} else {
+			} else if i == 11 { // in the 10th round, the gas/liq assets are withdrawn for the first and the second provider
+				eleventhItems += len(items)
+			} else if i < 11 { // all non-gas/non-liq assets have been withdrawn in the first round, gas/liq assets will be withdrawn in the 10th round
 				c.Assert(items, HasLen, 0)
 			}
 		}
@@ -557,6 +585,8 @@ func (s *ThorchainSuite) TestRagnarok(c *C) {
 		c.Assert(items, HasLen, 0)
 		c.Assert(err, IsNil)
 	}
+	// verify that in the 10th round, the gas/liq assets for the first and the second provider were withdrawn
+	c.Assert(eleventhItems, Equals, 2)
 }
 
 func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {

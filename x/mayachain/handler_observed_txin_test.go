@@ -1502,6 +1502,18 @@ func (s *MultipleAffiliatesSuite) handleDepositGetLogs(msg *MsgDeposit) (error, 
 	return err, str
 }
 
+func checkErrorLogs(err error, errorLogsCollector *ErrorLogCollector) error {
+	defer errorLogsCollector.Clear()
+	if str, cnt := errorLogsCollector.GetCollectedString(true); cnt > 0 {
+		if err == nil {
+			return errors.New(str)
+		} else {
+			return fmt.Errorf("%w | Error Logs: %s", err, str)
+		}
+	}
+	return err
+}
+
 func (s *MultipleAffiliatesSuite) processTx() error {
 	err, str := s.processTxGetLogs()
 	if err == nil && str != "" {
@@ -1529,7 +1541,7 @@ func (s *MultipleAffiliatesSuite) fetchQueue() (swapItems, error) {
 	swaps, err := s.queue.FetchQueue(s.ctx, s.mgr)
 	if err == nil {
 		if str, cnt := s.errLogs.GetCollectedString(true); cnt > 0 {
-			err = fmt.Errorf("%s", str)
+			err = errors.New(str)
 		}
 	}
 	sort.SliceStable(swaps, func(i, j int) bool {
