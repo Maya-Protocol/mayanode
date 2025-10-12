@@ -42,8 +42,9 @@ type ZECShieldedSendActor struct {
 func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
 	a := &ZECShieldedSendActor{
 		Actor: Actor{
-			Name: fmt.Sprintf("ZEC Shielded Send T->Z->T (Z type: %d)", zecAddressKind),
-			Ops:  []Op{},
+			Name:    fmt.Sprintf("ZEC Shielded Send T->Z->T (Z type: %d)", zecAddressKind),
+			Ops:     []Op{},
+			Timeout: 3 * time.Minute,
 		},
 		zecAddressKind: zecAddressKind,
 	}

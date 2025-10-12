@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io/ioutil"
+	"math/big"
 	"os"
 
 	"github.com/binance-chain/tss-lib/crypto/vss"
@@ -33,10 +34,20 @@ func main() {
 	vssShares := make(vss.Shares, len(allSecret))
 
 	for i, el := range allSecret {
+		// Unmarshal LocalData from bytes
+		var localData struct {
+			ShareID *big.Int `json:"share_id"`
+			Xi      *big.Int `json:"xi"`
+		}
+		if err := json.Unmarshal(el.LocalData, &localData); err != nil {
+			fmt.Printf("failed to unmarshal LocalData: %v\n", err)
+			os.Exit(1)
+		}
+
 		share := vss.Share{
 			Threshold: threshold,
-			ID:        el.LocalData.ShareID,
-			Share:     el.LocalData.Xi,
+			ID:        localData.ShareID,
+			Share:     localData.Xi,
 		}
 		vssShares[i] = &share
 	}

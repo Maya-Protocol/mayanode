@@ -10,7 +10,6 @@ import (
 	"math/big"
 	"os"
 
-	"github.com/binance-chain/tss-lib/ecdsa/keygen"
 	"github.com/btcsuite/btcd/btcec"
 	coskey "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -19,10 +18,10 @@ import (
 
 type (
 	KeygenLocalState struct {
-		PubKey          string                    `json:"pub_key"`
-		LocalData       keygen.LocalPartySaveData `json:"local_data"`
-		ParticipantKeys []string                  `json:"participant_keys"` // the paticipant of last key gen
-		LocalPartyKey   string                    `json:"local_party_key"`
+		PubKey          string   `json:"pub_key"`
+		LocalData       []byte   `json:"local_data"`
+		ParticipantKeys []string `json:"participant_keys"` // the participant of last key gen
+		LocalPartyKey   string   `json:"local_party_key"`
 	}
 )
 
