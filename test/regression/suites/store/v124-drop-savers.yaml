@@ -83,19 +83,19 @@ genesis:
               denom: cacao
         - address: {{ addr_module_asgard }}
           coins:
-            - amount: "100000000000000"
+            - amount: "500000000000000"
               denom: arb/eth
-            - amount: "${SYNTH_BAL=1000000000000000}"
+            - amount: "500000000"
               denom: arb/usdt-0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9
-            - amount: "${BTC_SYNTH_BAL=100000000000}"
+            - amount: "500000000"
               denom: btc/btc
             - amount: "1000000000000000"
               denom: cacao
-            - amount: "${SYNTH_BAL}"
+            - amount: "1000000000000000"
               denom: dash/dash
-            - amount: "${SYNTH_BAL}"
+            - amount: "500000000"
               denom: eth/eth
-            - amount: "${SYNTH_BAL}"
+            - amount: "500000000000"
               denom: thor/rune
       params:
         default_send_enabled: false
@@ -476,19 +476,19 @@ asserts:
   - .name == "asgard"
   - .address == "{{ addr_module_asgard }}"
   - .coins|length == 7
-  - .coins[0].amount|tonumber == 100000000000000
+  - .coins[0].amount|tonumber == 500000000000000
   - .coins[0].denom == "arb/eth"
-  - .coins[1].amount|tonumber == ${SYNTH_BAL}
+  - .coins[1].amount|tonumber == 500000000
   - .coins[1].denom == "arb/usdt-0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
-  - .coins[2].amount|tonumber == ${BTC_SYNTH_BAL}
+  - .coins[2].amount|tonumber == 500000000
   - .coins[2].denom == "btc/btc"
-  - .coins[3].amount|tonumber == ${SYNTH_BAL}
+  - .coins[3].amount|tonumber == 1000000000000000
   - .coins[3].denom == "cacao"
-  - .coins[4].amount|tonumber == ${SYNTH_BAL}
+  - .coins[4].amount|tonumber == 1000000000000000
   - .coins[4].denom == "dash/dash"
-  - .coins[5].amount|tonumber == ${SYNTH_BAL}
+  - .coins[5].amount|tonumber == 500000000
   - .coins[5].denom == "eth/eth"
-  - .coins[6].amount|tonumber == ${SYNTH_BAL}
+  - .coins[6].amount|tonumber == 500000000000
   - .coins[6].denom == "thor/rune"
 ---
 type: check

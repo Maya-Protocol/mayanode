@@ -668,3 +668,40 @@ func fixInsolvency(ctx cosmos.Context, mgr *Mgrs, vault *Vault, asset common.Ass
 		return
 	}
 }
+
+func populateCoinDecimals(ctx cosmos.Context, mgr *Mgrs, coins common.Coins) {
+	for i := range coins {
+		if coins[i].Decimals != 0 {
+			continue
+		}
+
+		// Try to get decimals from pool
+		pool, err := mgr.Keeper().GetPool(ctx, coins[i].Asset.GetLayer1Asset())
+		if err != nil {
+			// Pool doesn't exist, use chain's gas asset decimal as default
+			coins[i].Decimals = coins[i].Asset.GetChain().GetGasAssetDecimal()
+		} else {
+			coins[i].Decimals = pool.Decimals
+		}
+	}
+}
+
+func updateVoterDecimals(ctx cosmos.Context, mgr *Mgrs, voter *ObservedTxVoter) {
+	// Update main consensus tx
+	if len(voter.Tx.Tx.Coins) > 0 {
+		populateCoinDecimals(ctx, mgr, voter.Tx.Tx.Coins)
+	}
+	if len(voter.Tx.Tx.Gas) > 0 {
+		populateCoinDecimals(ctx, mgr, common.Coins(voter.Tx.Tx.Gas))
+	}
+
+	// Update all observed txs
+	for j := range voter.Txs {
+		if len(voter.Txs[j].Tx.Coins) > 0 {
+			populateCoinDecimals(ctx, mgr, voter.Txs[j].Tx.Coins)
+		}
+		if len(voter.Txs[j].Tx.Gas) > 0 {
+			populateCoinDecimals(ctx, mgr, common.Coins(voter.Txs[j].Tx.Gas))
+		}
+	}
+}

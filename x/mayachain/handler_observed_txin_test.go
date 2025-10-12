@@ -1721,24 +1721,6 @@ func (s *MultipleAffiliatesSuite) clearAllAffiliateCollectors() {
 	s.clearAffiliateCollector("simple")
 }
 
-func (s *MultipleAffiliatesSuite) assetValueInCacao(c *C, amount cosmos.Uint, asset common.Asset) cosmos.Uint {
-	if asset.IsNativeBase() {
-		return amount
-	}
-	p, err := s.mgr.Keeper().GetPool(s.ctx, asset.GetLayer1Asset())
-	c.Assert(err, IsNil)
-	return p.AssetValueInRune(amount)
-}
-
-func (s *MultipleAffiliatesSuite) cacaoValueInAsset(c *C, amount cosmos.Uint, asset common.Asset) cosmos.Uint {
-	if asset.IsNativeBase() {
-		return amount
-	}
-	p, err := s.mgr.Keeper().GetPool(s.ctx, asset.GetLayer1Asset())
-	c.Assert(err, IsNil)
-	return p.RuneValueInAsset(amount)
-}
-
 func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset common.Asset, fromAddress common.Address, toAsset common.Asset, toAddress common.Address, affBps cosmos.Uint) {
 	swapAmt := cosmos.NewUint(swapAmtUint64 * common.One)
 	// save the previous native balance for the case when preferred asset is not set

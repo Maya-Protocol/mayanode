@@ -148,11 +148,12 @@ func (a *Account) Release() {
 
 // Address returns the address of the client for the given chain.
 func (a *Account) GetAddress(chain common.Chain) (common.Address, error) {
-	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+	switch {
+	case chain.GetSigningAlgo() == common.SigningAlgoEd25519:
 		return a.eddsaPubkey.GetAddress(chain)
-	} else if chain.Equals(common.ZECChain) && a.keys.ZecAccount != nil {
+	case chain.Equals(common.ZECChain) && a.keys.ZecAccount != nil:
 		return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
-	} else {
+	default:
 		return a.pubkey.GetAddress(chain)
 	}
 }

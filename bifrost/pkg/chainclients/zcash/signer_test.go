@@ -29,8 +29,6 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
-	"github.com/cosmos/cosmos-sdk/crypto/codec"
-
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -89,23 +87,6 @@ func getPrivKeyHexFromSecret(secret []byte) string {
 	privKey := secp256k1.GenPrivKeyFromSecret(secret)
 	privKeyHex := hex.EncodeToString(privKey.Bytes())
 	return privKeyHex
-}
-
-func pubKeyFromBytes(pubKeyBytes []byte) (common.PubKey, error) {
-	cosmosPubKey := &secp256k1.PubKey{Key: pubKeyBytes}
-	pubKeyTm, err := codec.ToTmPubKeyInterface(cosmosPubKey)
-	if err != nil {
-		return "", err
-	}
-	pubKey, err := common.NewPubKeyFromCrypto(pubKeyTm)
-	if err != nil {
-		return "", err
-	}
-	return pubKey, nil
-}
-
-func pubKeyFromBtcecPubKey(btcecPubKey *btcec.PublicKey) (common.PubKey, error) {
-	return pubKeyFromBytes(btcecPubKey.SerializeCompressed())
 }
 
 func (s *ZcashSuite) signTestCommon(c *C, expectedVaultPrivKey, expectedVaultPubKey, expectedScript string) ([]byte, error) {

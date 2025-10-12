@@ -240,13 +240,13 @@ func (b *BlockScanner) scanBlocks() {
 
 			// determine how often we print a info log line for scanner
 			// progress. General goal is about once per minute
+			// commented out to reduce log spam caused by extremely short XRD block time in regtest
 			ms := b.cfg.ChainID.ApproximateBlockMilliseconds()
-			mod := (60_000 + ms - 1) / ms
+			// mod := (60_000 + ms - 1) / ms
 			// enable this one , so we could see how far it is behind
-			if currentBlock%mod == 0 || !b.healthy.Load() {
-				// commented out to reduce log spam coused by extremely short XRD block time in regtest
-				// b.logger.Info().Int64("block height", currentBlock).Int("txs", len(txIn.TxArray)).Msg("scan block")
-			}
+			// if currentBlock%mod == 0 || !b.healthy.Load() {
+			// 	b.logger.Info().Int64("block height", currentBlock).Int("txs", len(txIn.TxArray)).Msg("scan block")
+			// }
 			atomic.AddInt64(&b.previousBlock, 1)
 
 			// consider 3 blocks or the configured lag time behind tip as healthy
@@ -256,7 +256,7 @@ func (b *BlockScanner) scanBlocks() {
 			} else {
 				b.healthy.Store(false)
 			}
-			// commented out to reduce log spam coused by extremely short XRD block time in regtest
+			// commented out to reduce log spam caused by extremely short XRD block time in regtest
 			// b.logger.Debug().Msgf("the gap is %d , healthy: %+v", chainHeight-currentBlock, b.healthy)
 
 			b.metrics.GetCounter(metrics.TotalBlockScanned).Inc()

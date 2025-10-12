@@ -4705,66 +4705,6 @@ func migrateStoreV124RefundTxs(ctx cosmos.Context, mgr *Mgrs) {
 	txs := []adhocRefundTx{
 		{
 			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.LEO-0X93864D81175095DD93360FFA2A529B8642F76A6E",
-			amount:      100000000000,
-			inboundHash: "12CC29BC06CDFB39DB87C5514EFF340A50399EB4A93FCCFC08E4FF903B5DAD7A",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      1000000000,
-			inboundHash: "8073FB54F50E3F6F206FB8DEBD73626106A82ADAD1099530004CF268F7914A69",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      58963000000,
-			inboundHash: "1E5DDA7E9C815A19F39CF9B219E8F352EB7B25F844E6088313F927195BE29B17",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      26155000000,
-			inboundHash: "2E489588944ECF65B024063D19A1E3C5A849E85CFE0C25A9F050743BEE98F092",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      23759000000,
-			inboundHash: "77C54D443C786F7377859B815F9C1AF85267F689FBEC47518894F3367B99F20E",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      79995000000,
-			inboundHash: "41B8D105B02A8A9BB37F54B5540DC2CCB8C80D6105F3AEEBFA488D58D0CACF0C",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      19995000000,
-			inboundHash: "B1833CE3998BB348FD40BE91616635479F8A82677F02029696D2B45717ADB3CA",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      30793000000,
-			inboundHash: "333CB97A75BC9B84119028CB9D8244629EE99A9DDF7F0A026E1A416D62E0C25E",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
-			amount:      199999900000,
-			inboundHash: "289752B5CD34EE08D32363B589A45B785376E7BA6BC87B5E0CA89ED14E21731A",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
-			asset:       "ARB.TGT-0X429FED88F10285E61B12BDF00848315FBDFCC341",
-			amount:      452764000000,
-			inboundHash: "846B538511EE39BD5BEA2A97545AC14E9928D0A932EA4E31A1F55846442BE284",
-		},
-		{
-			toAddr:      "0xad249d9c23a3c59fe91367559ed5449cc4ebc983",
 			asset:       "ARB.TGT-0X429FED88F10285E61B12BDF00848315FBDFCC341",
 			amount:      452765000000,
 			inboundHash: "2D65615E20CB5618C41452DEA9E718D6CB19FA6D283328884531CBAC2AD1C13D",
@@ -4801,6 +4741,156 @@ func migrateStoreV124InitSwapperClout(ctx cosmos.Context, mgr *Mgrs) {
 	}
 }
 
+func migrateStoreV124FixSolvency(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - fixing solvency amounts in asgard vault")
+
+	// Get retiring asgard vaults
+	retiringAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+	if err != nil || len(retiringAsgards) == 0 {
+		ctx.Logger().Error("fail to get retiring asgard vaults", "error", err)
+		return
+	}
+
+	if len(retiringAsgards) > 1 {
+		stp := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		retiringAsgards = mgr.Keeper().SortBySecurity(ctx, retiringAsgards, stp)
+	}
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	if len(activeAsgards) > 1 {
+		stp := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, stp)
+	}
+
+	// KUJI.KUJI 34,855.806799
+	// total of txs:
+	// D62829C3E63D82A7A761BFD8BC156B92ADBDE95859F32A052DFE44A08C248900 11,618.600266, actual observation was 0.11618600, left to migrate 11,618.48408266 (11,618.600266 - 0.11618600)
+	// F217ECFE63D68FF2A0279A804EF70886D3FF522D333B6CFF58968AA227121EE8 23,237.206533, actual observation was 0.23237207, left to migrate 23,236.97416093 (23,237.206533 - 0.23237207)
+	// 11,618.48408266 + 23,236.97416093 = 34,855.45824359
+	// Issue: It was observed but only reflected by fractions due to decimal precision
+	assetKuji := common.NewCoin(common.KUJIAsset, cosmos.NewUint(3485545824359))
+	retiringAsgards[0].SubFunds(common.NewCoins(assetKuji))
+	activeAsgards[0].AddFunds(common.NewCoins(assetKuji))
+
+	// KUJI.USK 550.784154
+	// total of txs:
+	// 1E9CFFB59B808DD8C250856EAEC60D41F6765B0BA1DED1A1C73C06A20AC449BA 183.594718, actual observation was 0.00183595, left to migrate 183.59288205 (183.594718 - 0.00183595)
+	// B664289CE8BC6FEFA69687666D90914E8091FD9E13A7D2561C76ADF3AE1EEC42 367.189436, actual observation was 0.00367189, left to migrate 367.18576411 (367.189436 - 0.00367189)
+	// 183.59288205 + 367.18576411 = 550.77864616
+	// Issue: It was observed but only reflected by fractions due to decimal precision
+	// check at height 13330680 vs 13330695
+	// using new usk asset as current usk ticker in common/asset.go is incorrect
+	newUSKAsset, err := common.NewAsset("KUJI.USK")
+	if err != nil {
+		ctx.Logger().Error("fail to parse USK asset", "error", err)
+		return
+	}
+
+	assetUSK := common.NewCoin(newUSKAsset, cosmos.NewUint(55077864616))
+	retiringAsgards[0].SubFunds(common.NewCoins(assetUSK))
+	activeAsgards[0].AddFunds(common.NewCoins(assetUSK))
+
+	// ETH.ETH
+	// total of tx:
+	// 0xdda71421b93a00b1fb17dfd5f6b1300c61652a3db35788903cc8edd8fab87b46
+	// Issue: 14 signers only, while it claims that there are 28 signers already
+	// only with outbound for active vault, not a migration tx
+	// 543498660
+	assetEth := common.NewCoin(common.ETHAsset, cosmos.NewUint(543498660))
+	activeAsgards[0].SubFunds(common.NewCoins(assetEth))
+
+	// DASH.DASH
+	// Total of missed tx value update:
+	// 36.26406606
+	// Issue: Outbound txs before observing migrate
+	// It lead to loss because asgard balance was less than the outbound tx value
+	// The diff is not significant because of deposits within same block range until migrate tx was observed
+	// Block range: 13280355-13299851 migration finalized at 13315252
+	assetDash := common.NewCoin(common.DASHAsset, cosmos.NewUint(3626401359))
+	activeAsgards[0].SubFunds(common.NewCoins(assetDash))
+
+	if err := mgr.Keeper().SetVault(ctx, retiringAsgards[0]); err != nil {
+		msg := fmt.Sprintf("fail to save updates for the asgard vault with pubkey %s", retiringAsgards[0].PubKey.String())
+		ctx.Logger().Error(msg, "error", err)
+	}
+	if err := mgr.Keeper().SetVault(ctx, activeAsgards[0]); err != nil {
+		msg := fmt.Sprintf("fail to save updates for the asgard vault with pubkey %s", activeAsgards[0].PubKey.String())
+		ctx.Logger().Error(msg, "error", err)
+	}
+
+	ctx.Logger().Info("Migrate store v124- fixing solvency amounts completed")
+}
+
+func migrateStoreV124PopulateDecimals(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - correcting observed migrate transaction amounts")
+
+	// List of TxID to correct amount in 1e8 format (deterministic order)
+	type txCorrection struct {
+		txIDStr       string
+		correctAmount cosmos.Uint
+	}
+
+	txAmountCorrections := []txCorrection{
+		{"D62829C3E63D82A7A761BFD8BC156B92ADBDE95859F32A052DFE44A08C248900", cosmos.NewUint(1161860026600)}, // 11,618.600266 in 1e8
+		{"F217ECFE63D68FF2A0279A804EF70886D3FF522D333B6CFF58968AA227121EE8", cosmos.NewUint(2323720653300)}, // 23,237.206533 in 1e8
+		{"1E9CFFB59B808DD8C250856EAEC60D41F6765B0BA1DED1A1C73C06A20AC449BA", cosmos.NewUint(18359471800)},   // 183.594718 in 1e8
+		{"B664289CE8BC6FEFA69687666D90914E8091FD9E13A7D2561C76ADF3AE1EEC42", cosmos.NewUint(36718943600)},   // 367.189436 in 1e8
+	}
+
+	for _, correction := range txAmountCorrections {
+		txIDStr := correction.txIDStr
+		correctAmount := correction.correctAmount
+		txID, err := common.NewTxID(txIDStr)
+		if err != nil {
+			ctx.Logger().Error("fail to parse txID", "error", err, "txID", txIDStr)
+			continue
+		}
+
+		// Process ObservedTxIn voter
+		voterIn, err := mgr.Keeper().GetObservedTxInVoter(ctx, txID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx in voter", "error", err, "txID", txID)
+		} else if len(voterIn.Txs) > 0 || !voterIn.Tx.Tx.ID.IsEmpty() {
+			updateVoterAmount(ctx, &voterIn, correctAmount)
+			mgr.Keeper().SetObservedTxInVoter(ctx, voterIn)
+			ctx.Logger().Info("Updated observed tx in voter amount", "txID", txID, "amount", correctAmount)
+		}
+
+		// Process ObservedTxOut voter
+		voterOut, err := mgr.Keeper().GetObservedTxOutVoter(ctx, txID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx out voter", "error", err, "txID", txID)
+		} else if len(voterOut.Txs) > 0 || !voterOut.Tx.Tx.ID.IsEmpty() {
+			updateVoterAmount(ctx, &voterOut, correctAmount)
+			mgr.Keeper().SetObservedTxOutVoter(ctx, voterOut)
+			ctx.Logger().Info("Updated observed tx out voter amount", "txID", txID, "amount", correctAmount)
+		}
+	}
+}
+
+func updateVoterAmount(ctx cosmos.Context, voter *ObservedTxVoter, correctAmount cosmos.Uint) {
+	// Update main consensus tx coins
+	if len(voter.Tx.Tx.Coins) > 0 {
+		for i := range voter.Tx.Tx.Coins {
+			voter.Tx.Tx.Coins[i].Amount = correctAmount
+		}
+	}
+
+	// Update all observed txs coins
+	for j := range voter.Txs {
+		if len(voter.Txs[j].Tx.Coins) > 0 {
+			for i := range voter.Txs[j].Tx.Coins {
+				voter.Txs[j].Tx.Coins[i].Amount = correctAmount
+			}
+		}
+	}
+}
+
 func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -4812,4 +4902,99 @@ func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	migrateStoreV124DropSavers(ctx, mgr)
 	migrateStoreV124RefundTxs(ctx, mgr)
 	migrateStoreV124InitSwapperClout(ctx, mgr)
+	migrateStoreV124RetryFailedOutbounds(ctx, mgr)
+	migrateStoreV124FixSolvency(ctx, mgr)
+	migrateStoreV124PopulateDecimals(ctx, mgr)
+}
+
+func migrateStoreV124RetryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - retrying failed outbounds")
+
+	// Get the least secure ActiveVault Asgard for all outbounds
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	// Transaction details from error logs
+	type failedOutbound struct {
+		txID      common.TxID
+		chain     common.Chain
+		toAddress common.Address
+		asset     common.Asset
+		amount    cosmos.Uint
+	}
+
+	failedOutbounds := []failedOutbound{
+		{
+			// {"asset":"THOR.RUNE","amount":"393924032506"},"toi.InHash":"D51F478BF7E79A2959A376394D91F9877EF21ECA8E629C0DFAFB01B6EFD504E8",
+			// "time":"2025-10-06T01:34:13Z","caller":"/app/x/mayachain/helpers.go:1822","message":"fail to refund non-native tx, leaving coins in vault"}
+			txID:      common.TxID("D51F478BF7E79A2959A376394D91F9877EF21ECA8E629C0DFAFB01B6EFD504E8"),
+			chain:     common.THORChain,
+			toAddress: common.Address("thor10aufneyl6g4xevwv703g48xa4swgjya96pt53y"),
+			asset:     common.RUNEAsset,
+			amount:    cosmos.NewUint(393924032506),
+		},
+		{
+			// {"level":"error","toi.Coin":{"asset":"THOR.RUNE","amount":"496253367608"},"toi.InHash":"D05C2E3C83C51C934FD6DE792957C1B034DE722F4B723F1A371E5C79C3EE976D",
+			// "time":"2025-10-05T20:06:09Z","caller":"/app/x/mayachain/helpers.go:1822","message":"fail to refund non-native tx, leaving coins in vault"}
+			txID:      common.TxID("D05C2E3C83C51C934FD6DE792957C1B034DE722F4B723F1A371E5C79C3EE976D"),
+			chain:     common.THORChain,
+			toAddress: common.Address("thor10aufneyl6g4xevwv703g48xa4swgjya96pt53y"),
+			asset:     common.RUNEAsset,
+			amount:    cosmos.NewUint(496253367608),
+		},
+		{
+			// {"level":"error","toi.Coin":{"asset":"KUJI.KUJI","amount":"26468751600"},"toi.InHash":"3D39E4C248DC4E102273B8DA5D3A7B30445B0BA9B7AF14205F6BF97978CD2EA9",
+			// "time":"2025-10-05T20:49:57Z","caller":"/app/x/mayachain/helpers.go:1822","message":"fail to refund non-native tx, leaving coins in vault"}
+			txID:      common.TxID("3D39E4C248DC4E102273B8DA5D3A7B30445B0BA9B7AF14205F6BF97978CD2EA9"),
+			chain:     common.KUJIChain,
+			toAddress: common.Address("kujira16rfszj7qnaxfzfu7gjv9pfkapxkdhc9zayz59e"),
+			asset:     common.KUJIAsset,
+			amount:    cosmos.NewUint(26468751600),
+		},
+		{
+			// Streaming swap ETH/USDC -> KUJI.KUJI stuck due to HALTKUJITRADING=1 and SOLVENCYHALTKUJICHAIN=1
+			// Completed at height 13291748 (2025-10-05T15:16:39Z) but outbound never created
+			// No error log - silently skipped due to chain halts. Amount from Midgard streamingSwapMeta.outCoin
+			txID:      common.TxID("3BB19E4CEEE8D777CAC95D62E79B99ECB9B0FD997FFC9FDB3938F61063EA0B9C"),
+			chain:     common.KUJIChain,
+			toAddress: common.Address("kujira16rfszj7qnaxfzfu7gjv9pfkapxkdhc9zayz59e"),
+			asset:     common.KUJIAsset,
+			amount:    cosmos.NewUint(25039091800),
+		},
+	}
+
+	for _, outbound := range failedOutbounds {
+		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, outbound.chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get max gas", "chain", outbound.chain, "error", err)
+			continue
+		}
+
+		toi := TxOutItem{
+			Chain:       outbound.chain,
+			InHash:      outbound.txID,
+			ToAddress:   outbound.toAddress,
+			Coin:        common.NewCoin(outbound.asset, outbound.amount),
+			MaxGas:      common.Gas{maxGas},
+			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, outbound.chain).Uint64()),
+			VaultPubKey: vaultPubKey,
+		}
+
+		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
+			ctx.Logger().Error("fail to retry failed outbound", "txID", outbound.txID, "error", err)
+			continue
+		}
+
+		ctx.Logger().Info("Successfully retried failed outbound", "txID", outbound.txID, "chain", outbound.chain, "amount", outbound.amount)
+	}
+
+	ctx.Logger().Info("Completed v124 migration - retried failed outbounds")
 }

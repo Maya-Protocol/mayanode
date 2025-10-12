@@ -1374,6 +1374,145 @@ func migrateStoreV124InitSwapperClout(ctx cosmos.Context, mgr *Mgrs) {
 	ctx.Logger().Info("Successfully initialized swapper clout")
 }
 
+func migrateStoreV124FixSolvency(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - fixing solvency amounts in asgard vault")
+
+	// Get retiring asgard vaults
+	retiringAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+	if err != nil || len(retiringAsgards) == 0 {
+		ctx.Logger().Error("fail to get retiring asgard vaults", "error", err)
+		return
+	}
+
+	if len(retiringAsgards) > 1 {
+		stp := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		retiringAsgards = mgr.Keeper().SortBySecurity(ctx, retiringAsgards, stp)
+	}
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+
+	if len(activeAsgards) > 1 {
+		stp := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, stp)
+	}
+
+	// KUJI.KUJI 34,855
+	// total of txs:
+	// D62829C3E63D82A7A761BFD8BC156B92ADBDE95859F32A052DFE44A08C248900
+	// F217ECFE63D68FF2A0279A804EF70886D3FF522D333B6CFF58968AA227121EE8
+	// Issue: It was observed but only reflected by fractions due to decimal precision
+	assetKuji := common.NewCoin(common.KUJIAsset, cosmos.NewUint(34855807))
+	retiringAsgards[0].SubFunds(common.NewCoins(assetKuji))
+	activeAsgards[0].AddFunds(common.NewCoins(assetKuji))
+
+	// KUJI.USK 550,784
+	// total of txs:
+	// 1E9CFFB59B808DD8C250856EAEC60D41F6765B0BA1DED1A1C73C06A20AC449BA
+	// B664289CE8BC6FEFA69687666D90914E8091FD9E13A7D2561C76ADF3AE1EEC42
+	// Issue: It was observed but only reflected by fractions due to decimal precision
+	// check at height 13330680 vs 13330695
+	// using new usk asset as current usk ticker is incorrect
+	newUSKAsset, err := common.NewAsset("KUJI.USK")
+	if err != nil {
+		ctx.Logger().Error("fail to parse USK asset", "error", err)
+		return
+	}
+
+	assetUSK := common.NewCoin(newUSKAsset, cosmos.NewUint(550784))
+	retiringAsgards[0].SubFunds(common.NewCoins(assetUSK))
+	activeAsgards[0].AddFunds(common.NewCoins(assetUSK))
+
+	// ETH.ETH
+	// total of tx:
+	// 0xdda71421b93a00b1fb17dfd5f6b1300c61652a3db35788903cc8edd8fab87b46
+	// Issue: 14 signers only, while it claims that there are 28 signers already
+	// only with outbound for active vault, not a migration tx
+	// 543498660
+	assetEth := common.NewCoin(common.ETHAsset, cosmos.NewUint(543498660))
+	activeAsgards[0].SubFunds(common.NewCoins(assetEth))
+
+	// DASH.DASH
+	// Total of missed tx value update:
+	// 36.26406606
+	// Issue: Outbound txs before observing migrate
+	// It lead to loss because asgard balance was less than the outbound tx value
+	// The diff is not significant because of deposits within same block range until migrate tx was observed
+	// Block range: 13280355-13299851 migration finalized at 13315252
+	assetDash := common.NewCoin(common.DASHAsset, cosmos.NewUint(3626406606))
+	activeAsgards[0].SubFunds(common.NewCoins(assetDash))
+
+	if err := mgr.Keeper().SetVault(ctx, retiringAsgards[0]); err != nil {
+		msg := fmt.Sprintf("fail to save updates for the asgard vault with pubkey %s", retiringAsgards[0].PubKey.String())
+		ctx.Logger().Error(msg, "error", err)
+	}
+	if err := mgr.Keeper().SetVault(ctx, activeAsgards[0]); err != nil {
+		msg := fmt.Sprintf("fail to save updates for the asgard vault with pubkey %s", activeAsgards[0].PubKey.String())
+		ctx.Logger().Error(msg, "error", err)
+	}
+
+	ctx.Logger().Info("Migrate store v124- fixing solvency amounts completed")
+}
+
+func migrateStoreV124PopulateDecimals(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v124 - correcting observed transaction amounts")
+
+	// Map of TxID to correct amount in 1e8 format (test data for regtest)
+	txAmountCorrections := map[string]cosmos.Uint{
+		"0000000000000000000000000000000000000000000000000000000000000001": cosmos.NewUint(1161860000), // 11.618600 in 1e8 (test value)
+		"0000000000000000000000000000000000000000000000000000000000000002": cosmos.NewUint(500000000),  // 5.0 in 1e8 (test value)
+	}
+
+	for txIDStr, correctAmount := range txAmountCorrections {
+		txID, err := common.NewTxID(txIDStr)
+		if err != nil {
+			ctx.Logger().Error("fail to parse txID", "error", err, "txID", txIDStr)
+			continue
+		}
+
+		// Process ObservedTxIn voter
+		voterIn, err := mgr.Keeper().GetObservedTxInVoter(ctx, txID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx in voter", "error", err, "txID", txID)
+		} else if len(voterIn.Txs) > 0 || !voterIn.Tx.Tx.ID.IsEmpty() {
+			updateVoterAmount(ctx, &voterIn, correctAmount)
+			mgr.Keeper().SetObservedTxInVoter(ctx, voterIn)
+			ctx.Logger().Info("Updated observed tx in voter amount", "txID", txID, "amount", correctAmount)
+		}
+
+		// Process ObservedTxOut voter
+		voterOut, err := mgr.Keeper().GetObservedTxOutVoter(ctx, txID)
+		if err != nil {
+			ctx.Logger().Error("fail to get observed tx out voter", "error", err, "txID", txID)
+		} else if len(voterOut.Txs) > 0 || !voterOut.Tx.Tx.ID.IsEmpty() {
+			updateVoterAmount(ctx, &voterOut, correctAmount)
+			mgr.Keeper().SetObservedTxOutVoter(ctx, voterOut)
+			ctx.Logger().Info("Updated observed tx out voter amount", "txID", txID, "amount", correctAmount)
+		}
+	}
+}
+
+func updateVoterAmount(ctx cosmos.Context, voter *ObservedTxVoter, correctAmount cosmos.Uint) {
+	// Update main consensus tx coins
+	if len(voter.Tx.Tx.Coins) > 0 {
+		for i := range voter.Tx.Tx.Coins {
+			voter.Tx.Tx.Coins[i].Amount = correctAmount
+		}
+	}
+
+	// Update all observed txs coins
+	for j := range voter.Txs {
+		if len(voter.Txs[j].Tx.Coins) > 0 {
+			for i := range voter.Txs[j].Tx.Coins {
+				voter.Txs[j].Tx.Coins[i].Amount = correctAmount
+			}
+		}
+	}
+}
+
 func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -1384,4 +1523,6 @@ func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {
 	migrateStoreV124MintAztec(ctx, mgr)
 	migrateStoreV124DropSavers(ctx, mgr)
 	migrateStoreV124InitSwapperClout(ctx, mgr)
+	migrateStoreV124FixSolvency(ctx, mgr)
+	migrateStoreV124PopulateDecimals(ctx, mgr)
 }
