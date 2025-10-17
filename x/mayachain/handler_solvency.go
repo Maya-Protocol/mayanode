@@ -159,7 +159,10 @@ func (h SolvencyHandler) handleV121(ctx cosmos.Context, msg MsgSolvency) (*cosmo
 		ctx.Logger().Error("fail to get mimir", "error", err)
 	}
 
-	if !h.insolvencyCheckV79(ctx, vault, voter.Coins, voter.Chain) {
+	isInsolvent := h.insolvencyCheckV79(ctx, vault, voter.Coins, voter.Chain)
+	ctx.Logger().Info("insolvency check", "chain", voter.Chain, "is_insolvent", isInsolvent)
+
+	if !isInsolvent {
 		// here doesn't override HaltChain when the vault is solvent
 		// in some case even the vault is solvent , the network might need to halt by admin mimir
 		// admin mimir halt chain usually set the value to 1
@@ -234,7 +237,11 @@ func (h SolvencyHandler) insolvencyCheckV79(ctx cosmos.Context, vault Vault, coi
 			if gap.GT(permittedGap) {
 				ctx.Logger().Info("vault has more asset than wallet, insolvent", "asset", c.Asset.String(), "vault amount", c.Amount.String(), "wallet amount", walletCoin.Amount.String(), "gap", gap.String())
 				return true
+			} else {
+				ctx.Logger().Debug("vault has more asset than wallet, but in permitted tolerance", "asset", c.Asset, "vault amount", c.Amount, "wallet amount", walletCoin.Amount, "gap", gap, "permittedGap", permittedGap)
 			}
+		} else {
+			ctx.Logger().Debug("vault has enough asset", "asset", c.Asset, "adjusted vault amount", c.Amount, "vault amount", vault.Coins[0].Amount, "wallet amount", walletCoin.Amount)
 		}
 	}
 	return false
