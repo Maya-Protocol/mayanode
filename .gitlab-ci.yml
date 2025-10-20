@@ -88,6 +88,8 @@ unit-tests:
       #      - coverage*
 
 lint:
+  tags:
+    - mayachain
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
