@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -1065,6 +1066,14 @@ func (vm *NetworkMgrV118) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 	// If CACAOPool rewards enabled move %5 liquidity rewards from Reserve to CACAOPool
 	cacaoPoolRewards := cosmos.ZeroUint()
 	cacaoPoolRewardsEnabled := constAccessor.GetInt64Value(constants.CACAOPoolEnabled)
+
+	// 13_416_040 is v124 adopted height
+	if ctx.BlockHeight() >= 13_416_040 {
+		cacaoPoolRewardsEnabled = 0
+	} else if vm.k.GetVersion().GTE(semver.MustParse("1.123.0")) {
+		// newer version uses CACAOPoolRewardsEnabled and enabled by default
+		cacaoPoolRewardsEnabled = vm.k.GetConfigInt64(ctx, constants.CACAOPoolRewardsEnabled)
+	}
 	if cacaoPoolRewardsEnabled > 0 {
 		// Move Cacao from the Reserve to the CACAOPool module
 		fivePercentLiquidityFees := tenPercentLiquidityFees.QuoUint64(2)

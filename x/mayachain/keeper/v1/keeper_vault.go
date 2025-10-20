@@ -188,8 +188,19 @@ func (k KVStore) GetPendingOutbounds(ctx cosmos.Context, asset common.Asset) []T
 	if startHeight < 1 {
 		startHeight = 1
 	}
-	txOutDelayMax := k.GetConfigInt64(ctx, constants.TxOutDelayMax)
-	maxTxOutOffset := k.GetConfigInt64(ctx, constants.MaxTxOutOffset)
+
+	var txOutDelayMax int64
+	var maxTxOutOffset int64
+
+	// 13_416_040 is v124 adopted height
+	if ctx.BlockHeight() < 13_416_040 {
+		txOutDelayMax = 17280
+		maxTxOutOffset = 720
+	} else {
+		txOutDelayMax = k.GetConfigInt64(ctx, constants.TxOutDelayMax)
+		maxTxOutOffset = k.GetConfigInt64(ctx, constants.MaxTxOutOffset)
+	}
+
 	var outbounds []TxOutItem
 	for height := startHeight; height <= ctx.BlockHeight()+txOutDelayMax; height++ {
 		blockOut, err := k.GetTxOut(ctx, height)
