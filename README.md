@@ -243,6 +243,18 @@ Run tests
 make test
 ```
 
+By default, computationally-expensive tests like those for `go-tss` are excluded from this target. To fully test the _entire_ codebase, leverage:
+
+```bash
+make test-all
+```
+
+To tests _only_ `go-tss` run:
+
+```bash
+make test-go-tss
+```
+
 To run test live when you change a file, use...
 
 ```bash

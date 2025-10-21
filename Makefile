@@ -29,7 +29,8 @@ ldflags = -X gitlab.com/mayachain/mayanode/constants.Version=$(VERSION) \
 		  -X github.com/cosmos/cosmos-sdk/version.BuildTags=$(TAG)
 
 # golang settings
-TEST_DIR?="./..."
+TEST_PATHS=$(shell go list ./... | grep -v bifrost/tss/go-tss) # Skip compute-intensive tests by default
+TEST_DIR?=${TEST_PATHS}
 
 # check kernel to set CGO_VARS
 KERNEL_NAME = $(shell uname)
@@ -176,6 +177,12 @@ coverage-report: test-coverage
 
 test: test-network-specific
 	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} ${TEST_DIR}
+
+test-all: test-network-specific
+	@CGO_ENABLED=0 go test ${TEST_BUILD_FLAGS} "./..."
+
+test-go-tss:
+	@go test ${TEST_BUILD_FLAGS} --race "./bifrost/tss/go-tss/..."
 
 test-network-specific:
 	@${CGO_VARS} go test -tags stagenet ./common

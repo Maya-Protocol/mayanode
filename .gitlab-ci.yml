@@ -164,6 +164,17 @@ build-mayanode:
 #     - yarn install --non-interactive
 #     - yarn hardhat test
 
+go-tss:
+  rules:
+    - changes:
+        paths:
+          - bifrost/tss/go-tss/**/*
+  stage: test
+  before_script:
+    - apk -U add make git bash go
+  script:
+    - make test-go-tss
+
 build-smoke:
   stage: build
   <<: *use_dind
