@@ -13,8 +13,10 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/test/simulation/actors/features"
+	pkgcosmos "gitlab.com/mayachain/mayanode/test/simulation/pkg/cosmos"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/dag"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/radix"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
 	"gitlab.com/mayachain/mayanode/test/simulation/suites/static"
@@ -30,10 +32,14 @@ const (
 )
 
 var liteClientConstructors = map[common.Chain]LiteChainClientConstructor{
-	common.BTCChain: utxo.NewConstructor(chainRPCs[common.BTCChain]),
-	common.ZECChain: utxo.NewConstructor(chainRPCs[common.ZECChain]),
-	common.ETHChain: evm.NewConstructor(chainRPCs[common.ETHChain]),
-	// common.KUJIChain: pkgcosmos.NewConstructor(chainRPCs[common.KUJIChain]),
+	common.ARBChain:  evm.NewConstructor(chainRPCs[common.ARBChain]),
+	common.BTCChain:  utxo.NewConstructor(chainRPCs[common.BTCChain]),
+	common.DASHChain: utxo.NewConstructor(chainRPCs[common.DASHChain]),
+	common.ETHChain:  evm.NewConstructor(chainRPCs[common.ETHChain]),
+	// common.KUJIChain: pkgcosmos.NewConstructor(chainRPCs[common.KUJIChain]), // Removed from simulation tests
+	common.THORChain: pkgcosmos.NewConstructor(chainRPCs[common.THORChain]),
+	common.XRDChain:  radix.NewConstructor(chainRPCs[common.XRDChain]),
+	common.ZECChain:  utxo.NewConstructor(chainRPCs[common.ZECChain]),
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -41,7 +47,10 @@ var liteClientConstructors = map[common.Chain]LiteChainClientConstructor{
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func main() {
-	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stdout}).With().Caller().Logger()
+	log.Logger = log.Output(zerolog.ConsoleWriter{
+		Out:        os.Stdout,
+		TimeFormat: "3:04:05PM", // Include seconds in time format
+	}).With().Caller().Logger()
 
 	// init prefixes
 	ccfg := cosmos.GetConfig()

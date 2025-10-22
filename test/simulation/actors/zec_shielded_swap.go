@@ -206,9 +206,9 @@ func (a *ZECShieldedSwapActor) getQuote(config *OpConfig) OpResult {
 		}
 	}
 
-	// store expected range to fail if received amount is outside 20% tolerance
+	// store expected range to fail if received amount is outside ±10% tolerance
 	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
-	tolerance := quoteOut.QuoUint64(20)
+	tolerance := quoteOut.QuoUint64(10)
 	a.minExpected = quoteOut.Sub(tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 

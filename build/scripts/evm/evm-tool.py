@@ -63,6 +63,10 @@ class EVMSetupTool:
             if self.web3.eth.get_balance(self.addr) == 0:
                 self.fund_account(coinbase_addr, self.addr, int(1000e18))  # 1k ETH
         else:
+            # ARB: fund simulation master from admin account
+            if self.web3.eth.get_balance(self.simulation_master) == 0:
+                # Send 950 ETH (12 users x 100 ETH + gas buffer, admin has 1000 ETH total)
+                self.fund_account(self.addr, self.simulation_master, int(950e18))
             balance = self.web3.eth.get_balance(self.addr)
             print(f"{self.addr} balance: {balance}")
         # setup default account signing
@@ -86,15 +90,32 @@ class EVMSetupTool:
 
     def fund_account(self, from_address, to_address, amount):
         print(f"funding account: {from_address} -> {to_address} {amount}")
-        tx: TxParams = {
-            "from": Web3.to_checksum_address(from_address),
-            "to": Web3.to_checksum_address(to_address),
-            "value": amount,
-            "gas": self.calculate_gas(""),
-        }
+
+        # For ARB, we need to sign and send raw transaction since accounts aren't unlocked
+        if self.chain == "ARB":
+            tx: TxParams = {
+                "nonce": self.web3.eth.get_transaction_count(
+                    Web3.to_checksum_address(from_address)
+                ),
+                "to": Web3.to_checksum_address(to_address),
+                "value": amount,
+                "gas": 2000000,  # ARB requires higher gas limit
+                "gasPrice": 100000000,  # 0.1 gwei, matching smoke tests
+                "chainId": 412346,
+            }
+            signed_tx = self.web3.eth.account.sign_transaction(tx, self.arb_admin_key)
+            tx_hash = self.web3.eth.send_raw_transaction(signed_tx.raw_transaction)
+        else:
+            # ETH can use send_transaction since geth auto-unlocks accounts
+            tx: TxParams = {
+                "from": Web3.to_checksum_address(from_address),
+                "to": Web3.to_checksum_address(to_address),
+                "value": amount,
+                "gas": self.calculate_gas(""),
+            }
+            tx_hash = self.web3.eth.send_transaction(tx)
 
         # wait for the transaction to be mined
-        tx_hash = self.web3.eth.send_transaction(tx)
         receipt = self.web3.eth.wait_for_transaction_receipt(tx_hash)
         print(f"fund account tx receipt: {receipt}")
 

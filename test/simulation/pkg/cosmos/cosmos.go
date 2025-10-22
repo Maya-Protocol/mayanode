@@ -48,6 +48,8 @@ type Client struct {
 	privKey ctypes.PrivKey
 	pubKey  common.PubKey
 	address common.Address
+	denom   string
+	chainId string
 }
 
 var _ LiteChainClient = &Client{}
@@ -94,6 +96,19 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 	signTypes := []txsigning.SignMode{txsigning.SignMode_SIGN_MODE_DIRECT}
 	txConfig := tx.NewTxConfig(marshaler, signTypes)
 
+	// configure chain-specific parameters
+	var denom, chainId string
+	switch chain {
+	case common.KUJIChain:
+		denom = "ukuji"
+		chainId = "harpoon-2"
+	case common.THORChain:
+		denom = "rune"
+		chainId = "thorchain"
+	default:
+		return nil, fmt.Errorf("unsupported cosmos chain: %s", chain)
+	}
+
 	return &Client{
 		chain:    chain,
 		grpc:     grpc,
@@ -102,6 +117,8 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 		privKey:  privKey,
 		pubKey:   pubKey,
 		address:  address,
+		denom:    denom,
+		chainId:  chainId,
 	}, nil
 }
 
@@ -113,13 +130,27 @@ func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
 		return nil, fmt.Errorf("fail to get account balance: %w", err)
 	}
 
-	// only ukuji is supported
+	// process balances for the configured denom
 	nativeCoins := make([]common.Coin, 0)
 	for _, coin := range balances.Balances {
-		if coin.Denom == "ukuji" {
-			amount := coin.Amount.Mul(sdk.NewInt(100)) // 1e6 -> 1e8
+		if coin.Denom == c.denom {
+			var amount sdk.Int
+			var asset common.Asset
+
+			// handle chain-specific conversions
+			switch c.chain {
+			case common.KUJIChain:
+				amount = coin.Amount.Mul(sdk.NewInt(100)) // 1e6 -> 1e8
+				asset = common.KUJIAsset
+			case common.THORChain:
+				amount = coin.Amount // rune is already 1e8
+				asset = common.RUNEAsset
+			default:
+				continue
+			}
+
 			amountUint := sdk.NewUintFromBigInt(amount.BigInt())
-			nativeCoins = append(nativeCoins, common.NewCoin(common.KUJIAsset, amountUint))
+			nativeCoins = append(nativeCoins, common.NewCoin(asset, amountUint))
 		}
 	}
 
@@ -151,9 +182,18 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 		return nil, fmt.Errorf("fail to get account: %w", err)
 	}
 
-	// create message
-	amount := tx.Coin.Amount.Quo(sdk.NewUint(100)) // 1e8 -> 1e6
-	coins := []sdk.Coin{sdk.NewCoin("ukuji", sdk.NewIntFromBigInt(amount.BigInt()))}
+	// create message with chain-specific amount conversion
+	var amount sdk.Int
+	switch c.chain {
+	case common.KUJIChain:
+		amount = sdk.NewIntFromBigInt(tx.Coin.Amount.Quo(sdk.NewUint(100)).BigInt()) // 1e8 -> 1e6
+	case common.THORChain:
+		amount = sdk.NewIntFromBigInt(tx.Coin.Amount.BigInt()) // rune is already 1e8
+	default:
+		return nil, fmt.Errorf("unsupported cosmos chain: %s", c.chain)
+	}
+
+	coins := []sdk.Coin{sdk.NewCoin(c.denom, amount)}
 	msg := &btypes.MsgSend{
 		FromAddress: c.address.String(),
 		ToAddress:   tx.ToAddress.String(),
@@ -167,7 +207,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 		return nil, fmt.Errorf("fail to set messages: %w", err)
 	}
 	txBuilder.SetMemo(tx.Memo)
-	txBuilder.SetFeeAmount(sdk.NewCoins(sdk.NewCoin("ukuji", sdk.NewInt(2000))))
+	txBuilder.SetFeeAmount(sdk.NewCoins(sdk.NewCoin(c.denom, sdk.NewInt(2000))))
 	txBuilder.SetGasLimit(100_000)
 
 	// configure signing
@@ -194,7 +234,7 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 	// sign transaction
 	modeHandler := c.txConfig.SignModeHandler()
 	signingData := signing.SignerData{
-		ChainID:       "harpoon-2",
+		ChainID:       c.chainId,
 		AccountNumber: uint64(account.AccountNumber),
 		Sequence:      uint64(account.Sequence),
 	}

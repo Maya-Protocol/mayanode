@@ -1,6 +1,7 @@
 #!/bin/bash
 
-BLOCK_TIME=${BLOCK_TIME:=5}
+BLOCK_TIME=${BLOCK_TIME:=1}
+MASTER_ADDR="${DASH_MASTER_ADDR:=yTPDMMXarsNWKC9NDTfHREkTGNqSWE555Y}"
 
 . /scripts/core.sh
 
@@ -47,16 +48,22 @@ genesis() {
   echo "Creating default wallet"
   dash-cli createwallet ""
 
-  echo "Creating genesis address"
+  # Import master address for monitoring
+  echo "Importing master address: $MASTER_ADDR"
+  dash-cli importaddress "$MASTER_ADDR" "" false
+
+  echo "Creating genesis address for quorum setup"
   genesisAddress=$(dash-cli getnewaddress "")
   echo "--> $genesisAddress"
 
+  # Mine initial blocks to genesis address (so we can spend from it for masternode setup)
   # trunk-ignore(shellcheck/SC2154)
-  echo "Generating $initialBlocks initial blocks..."
+  echo "Generating $initialBlocks initial blocks to genesis address..."
   dash-cli generatetoaddress "$initialBlocks" "$genesisAddress"
 
   waitforblock "$(hostname)" "$initialBlocks"
 
+  # Mine continuous blocks to genesis address
   while true; do
     dash-cli generatetoaddress 1 "$genesisAddress"
     sleep "$BLOCK_TIME"
@@ -103,6 +110,16 @@ genesis() {
 
   verifyinstantsendandchainlocks
   sleep 8
+
+  # Fund master address for simulation tests
+  echo "Funding master address for simulation tests: $MASTER_ADDR"
+  dash-cli sendtoaddress "$MASTER_ADDR" 10000
+  dash-cli generatetoaddress 1 "$genesisAddress"
+
+  # Check master address balance
+  sleep 2
+  masterBalance=$(dash-cli getreceivedbyaddress "$MASTER_ADDR" 0 2>/dev/null || echo "0")
+  echo "Master address balance: $masterBalance DASH"
 
   echo "Following dashd log from start:"
 

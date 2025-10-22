@@ -168,8 +168,8 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 }
 
 func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
-	// get inbound address
-	inboundAddr, _, err := mayanode.GetInboundAddress(a.from.Chain)
+	// get inbound address and router address
+	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.from.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
@@ -177,11 +177,17 @@ func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 		}
 	}
 
+	// For XRD, we need to use the router address instead of the inbound address
+	swapDestAddr := inboundAddr
+	if a.from.Chain.Equals(common.XRDChain) && routerAddr != nil {
+		swapDestAddr = *routerAddr
+	}
+
 	// create tx out
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	tx := SimTx{
 		Chain:     a.from.Chain,
-		ToAddress: inboundAddr,
+		ToAddress: swapDestAddr,
 		Coin:      common.NewCoin(a.from, a.swapAmount),
 		Memo:      memo,
 	}

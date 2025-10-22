@@ -90,6 +90,26 @@ func GetInboundAddress(chain common.Chain) (address common.Address, router *comm
 	return "", nil, fmt.Errorf("no inbound address found for chain %s", chain)
 }
 
+func GetVaultPubKey() (string, error) {
+	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
+	var inboundAddresses []openapi.InboundAddress
+	err := Get(url, &inboundAddresses)
+	if err != nil {
+		return "", err
+	}
+
+	if len(inboundAddresses) == 0 {
+		return "", fmt.Errorf("no inbound addresses found")
+	}
+
+	if inboundAddresses[0].PubKey == nil {
+		return "", fmt.Errorf("pubkey is nil for first inbound address")
+	}
+
+	// Return the pubkey from the first inbound address (vault pubkey)
+	return *inboundAddresses[0].PubKey, nil
+}
+
 func GetLiquidityProviders(asset common.Asset) ([]openapi.LiquidityProvider, error) {
 	url := fmt.Sprintf("%s/mayachain/pool/%s/liquidity_providers", mayanodeURL, asset.String())
 	var liquidityProviders []openapi.LiquidityProvider

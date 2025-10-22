@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/rs/zerolog/log"
@@ -14,6 +15,7 @@ import (
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/evm"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/radix"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -24,12 +26,14 @@ import (
 ////////////////////////////////////////////////////////////////////////////////////////
 
 var chainRPCs = map[common.Chain]string{
+	common.ARBChain:  "http://localhost:8547",
 	common.BTCChain:  "http://localhost:18443",
-	common.ZECChain:  "http://localhost:18232",
 	common.DASHChain: "http://localhost:19898",
 	common.ETHChain:  "http://localhost:8545",
-	common.ARBChain:  "http://localhost:8547",
-	common.KUJIChain: "localhost:9091",
+	// common.KUJIChain: "localhost:9092", // Removed from simulation tests
+	common.THORChain: "localhost:9090",
+	common.XRDChain:  "http://localhost:3333/core",
+	common.ZECChain:  "http://localhost:18232",
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -92,16 +96,9 @@ func InitConfig(parallelism int) *OpConfig {
 			c.NodeAccounts = append(c.NodeAccounts, a)
 			mu.Unlock()
 
-			// send gaia network fee observation
-			// log.Info().Msg("posting gaia network fee")
-			// for {
-			// 	_, err := a.Mayachain.PostNetworkFee(1, common.KUJIChain, 1, 1_000_000)
-			// 	if err == nil {
-			// 		break
-			// 	}
-			// 	log.Error().Err(err).Msg("failed to post network fee")
-			// 	time.Sleep(5 * time.Second)
-			// }
+			// NOTE: We don't post THOR network fees here - bifrost handles this automatically
+			// as it scans blocks (every 10 blocks). Posting here causes sequence number races
+			// with bifrost's regular network fee submissions.
 
 			<-sem
 			wg.Done()
@@ -133,6 +130,73 @@ func InitConfig(parallelism int) *OpConfig {
 
 	// fund all user accounts from master
 	master := NewAccount(mocknetMasterMnemonic, liteClientConstructors)
+
+	// wait for EVM chains to be funded by genesis script
+	for chain := range liteClientConstructors {
+		if chain.IsEVM() {
+			log.Info().Stringer("chain", chain).Msg("waiting for master account to be funded")
+			deadline := time.Now().Add(2 * time.Minute)
+			for {
+				account, err := master.ChainClients[chain].GetAccount(nil)
+				if err != nil {
+					log.Fatal().Stringer("chain", chain).Err(err).Msg("failed to get master account")
+				}
+				// check if master has gas asset balance
+				for _, coin := range account.Coins {
+					if coin.Asset.IsGasAsset() && coin.Amount.GT(sdk.ZeroUint()) {
+						log.Info().Stringer("chain", chain).Msg("master account funded")
+						goto funded
+					}
+				}
+				if time.Now().After(deadline) {
+					log.Fatal().Stringer("chain", chain).Msg("timed out waiting for genesis funding")
+				}
+
+				time.Sleep(5 * time.Second)
+			}
+		funded:
+		}
+	}
+
+	// Fund XRD master account from faucet if needed
+	if radixClient, ok := master.ChainClients[common.XRDChain]; ok {
+		log.Info().Msg("checking XRD master account balance")
+		account, err := radixClient.GetAccount(nil)
+		if err != nil {
+			log.Error().Err(err).Msg("failed to get XRD master account")
+		} else {
+			xrdBalance := account.Coins.GetCoin(common.XRDAsset).Amount
+			if xrdBalance.IsZero() {
+				log.Info().Msg("XRD master account has zero balance, funding from faucet...")
+
+				// Type assert to get the radix client
+				if radixClientTyped, ok := radixClient.(*radix.Client); ok {
+					err := radixClientTyped.FundFromFaucetWithRetry(3)
+					if err != nil {
+						log.Fatal().Err(err).Msg("failed to fund XRD master account from faucet - cannot proceed with user funding")
+					} else {
+						log.Info().Msg("successfully funded XRD master account from faucet")
+
+						// Verify the funding worked
+						time.Sleep(2 * time.Second) // Give it a moment to process
+						account, err = radixClient.GetAccount(nil)
+						if err == nil {
+							xrdBalance = account.Coins.GetCoin(common.XRDAsset).Amount
+							log.Info().
+								Str("balance", xrdBalance.String()).
+								Msg("XRD master account balance after faucet funding")
+						}
+					}
+				} else {
+					log.Error().Msg("failed to type assert radix client")
+				}
+			} else {
+				log.Info().
+					Str("balance", xrdBalance.String()).
+					Msg("XRD master account already has balance")
+			}
+		}
+	}
 
 	// log all configured tokens, their decimals, and master balance
 	for chain := range liteClientConstructors {
@@ -199,12 +263,9 @@ func InitConfig(parallelism int) *OpConfig {
 	// master account is also mimir admin
 	c.AdminAccount = master
 
-	// fund all user accounts
-	funded := []*Account{}
+	// fund all user accounts with MAYA (cacao)
 	for _, user := range c.UserAccounts {
-		if fundUserMayaAccount(master, user) {
-			funded = append(funded, user)
-		}
+		fundUserMayaAccount(master, user)
 	}
 
 	utxo.MaxUtxosToSpend = 1000 // allow spending many utxos for funding
@@ -215,12 +276,16 @@ func InitConfig(parallelism int) *OpConfig {
 		switch chain {
 		case common.BTCChain:
 			chainSeedAmount = sdk.NewUint(200 * common.One)
+		case common.ARBChain:
+			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 950 ETH master balance)
 		case common.ETHChain:
-			chainSeedAmount = sdk.NewUint(100 * common.One)
-		case common.ZECChain, common.DASHChain:
+			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 1000 ETH master balance)
+		case common.DASHChain, common.ZECChain:
 			chainSeedAmount = sdk.NewUint(200 * common.One)
-		// case common.KUJIChain:
-		// 	chainSeedAmount = sdk.NewUint(1000 * common.One)
+		case common.THORChain:
+			chainSeedAmount = sdk.NewUint(1000 * common.One)
+		case common.XRDChain:
+			chainSeedAmount = sdk.NewUint(1000 * common.One)
 		default:
 			continue // all other chains currently unsupported
 		}
@@ -228,7 +293,7 @@ func InitConfig(parallelism int) *OpConfig {
 		wg.Add(1)
 		go func(chain common.Chain, amount sdk.Uint) {
 			defer wg.Done()
-			fundUserChainAccounts(master, funded, chain, chainSeedAmount)
+			fundUserChainAccounts(master, c.UserAccounts, chain, chainSeedAmount)
 		}(chain, chainSeedAmount)
 	}
 	wg.Wait()
@@ -248,6 +313,54 @@ func fundUserChainAccounts(master *Account, users []*Account, chain common.Chain
 }
 
 func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.Uint) {
+	// Special handling for XRD - fund from faucet instead of master transfer
+	if chain == common.XRDChain {
+		userClient, ok := user.ChainClients[chain]
+		if !ok {
+			log.Warn().Stringer("chain", chain).Msg("no chain client found for user, skipping funding")
+			return
+		}
+
+		// Type assert to get the radix client
+		if radixClient, ok := userClient.(*radix.Client); ok {
+			log.Info().
+				Str("account", user.Name()).
+				Stringer("chain", chain).
+				Msg("funding user from XRD faucet")
+
+			err := radixClient.FundFromFaucetWithRetry(3)
+			if err != nil {
+				log.Error().
+					Err(err).
+					Str("account", user.Name()).
+					Stringer("chain", chain).
+					Msg("failed to fund user from faucet")
+				return
+			}
+
+			// Verify the funding worked
+			time.Sleep(1 * time.Second)
+			account, err := userClient.GetAccount(nil)
+			if err == nil {
+				xrdBalance := account.Coins.GetCoin(common.XRDAsset).Amount
+				amountFloat := float64(xrdBalance.Uint64()) / float64(common.One)
+				log.Info().
+					Str("account", user.Name()).
+					Stringer("chain", chain).
+					Str("balance", xrdBalance.String()).
+					Str("amount", fmt.Sprintf("%08f", amountFloat)).
+					Msg("user account funded from faucet successfully")
+			}
+		} else {
+			log.Error().
+				Str("account", user.Name()).
+				Stringer("chain", chain).
+				Msg("failed to type assert radix client for user")
+		}
+		return
+	}
+
+	// Regular funding logic for non-XRD chains
 	// Check if the chain client exists in the map
 	client, ok := master.ChainClients[chain]
 	if !ok {
@@ -261,12 +374,6 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		log.Error().Err(err).Stringer("chain", chain).Msg("failed to get address, skipping funding")
 		return
 	}
-	tx := SimTx{
-		Chain:     chain,
-		ToAddress: addr,
-		Coin:      common.NewCoin(chain.GetGasAsset(), amount),
-		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
-	}
 
 	from, err := master.GetAddress(chain)
 	if err != nil {
@@ -274,7 +381,21 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		return
 	}
 
+	tx := SimTx{
+		Chain:     chain,
+		ToAddress: addr,
+		Coin:      common.NewCoin(chain.GetGasAsset(), amount),
+		Memo:      fmt.Sprintf("SIMULATION:%s", user.Name()),
+	}
+
 	// sign tx
+	log.Debug().
+		Stringer("chain", chain).
+		Stringer("from", from).
+		Stringer("to", tx.ToAddress).
+		Str("amount", amount.String()).
+		Msg("signing funding transaction")
+
 	signed, err := client.SignTx(tx)
 	if err != nil {
 		log.Error().Err(err).Stringer("chain", chain).Msgf("failed to sign master tx, skipping funding: %s → %s (%d)", from, tx.ToAddress, tx.Coin.Amount.Uint64())
@@ -282,6 +403,10 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 	}
 
 	// broadcast tx
+	log.Debug().
+		Stringer("chain", chain).
+		Msg("broadcasting funding transaction")
+
 	txid, err := client.BroadcastTx(signed)
 	if err != nil {
 		log.Error().Err(err).
@@ -289,6 +414,7 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 			Stringer("chain", chain).
 			Stringer("address", addr).
 			Stringer("from", from).
+			Str("amount", amount.String()).
 			Msg("failed to broadcast funding tx, skipping funding")
 		return
 	}
@@ -298,12 +424,13 @@ func fundUserChainAccount(master, user *Account, chain common.Chain, amount sdk.
 		Str("txid", txid).
 		Str("account", user.Name()).
 		Stringer("chain", chain).
-		Stringer("address", addr).
+		Stringer("from", from).
+		Stringer("to", addr).
 		Str("amount", fmt.Sprintf("%08f", amountFloat)).
-		Msg("account funded")
+		Msg("account funded successfully")
 }
 
-func fundUserMayaAccount(master, user *Account) bool {
+func fundUserMayaAccount(master, user *Account) {
 	masterMayaAddress, err := master.GetMayaAddress()
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get master maya address")
@@ -317,7 +444,7 @@ func fundUserMayaAccount(master, user *Account) bool {
 	coins, _ := mayanode.GetBalances(userMayaAddress)
 	if len(coins) > 0 {
 		log.Info().Str("account", user.Name()).Msg("user has cacao, skipping seed")
-		return false
+		return
 	}
 
 	// seed mayachain account
@@ -343,6 +470,4 @@ func fundUserMayaAccount(master, user *Account) bool {
 		Stringer("address", userMayaAccAddress).
 		Str("amount", fmt.Sprintf("%08f", seedAmountFloat)).
 		Msg("account funded")
-
-	return true
 }

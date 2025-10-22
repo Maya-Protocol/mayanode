@@ -181,7 +181,7 @@ func (scp *SmartContractLogParser) parseTransferOutAndCall(log etypes.Log) (*THO
 
 func (scp *SmartContractLogParser) GetTxInItem(logs []*etypes.Log, txInItem *types.TxInItem) (bool, error) {
 	if len(logs) == 0 {
-		scp.logger.Info().Msg("tx logs are empty return nil")
+		scp.logger.Warn().Msg("tx logs are empty - router contract may not be deployed")
 		return false, nil
 	} else if int(scp.maxLogs) > 0 && len(logs) > int(scp.maxLogs) {
 		scp.logger.Info().Msgf("tx logs are too many, ignore")

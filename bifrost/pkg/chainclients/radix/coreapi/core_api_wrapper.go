@@ -9,7 +9,22 @@ import (
 
 	apiclient "github.com/radixdlt/maya/radix_core_api_client"
 	"github.com/radixdlt/maya/radix_core_api_client/models"
+	ret "github.com/radixdlt/radix-engine-toolkit-go/v2/radix_engine_toolkit_uniffi"
+
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/types"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
+)
+
+const (
+	// Transaction status keywords for aggregation
+	txStatusFailure  = "Failure"
+	txStatusRejected = "Rejected"
+	txStatusFailed   = "Failed"
+	txStatusSuccess  = "Success"
+	txStatusCommit   = "Committed"
+	txStatusPending  = "Pending"
+	txStatusUnknown  = "Unknown"
 )
 
 type CoreApiWrapper struct {
@@ -173,6 +188,139 @@ func (w *CoreApiWrapper) setRequestParameters(req *models.TransactionPreviewRequ
 	req.SetFlags(flags)
 
 	req.SetNetwork(&w.network.LogicalName)
+}
+
+func (w *CoreApiWrapper) GetAccountBalance(address string, resourceAddress string) (cosmos.Uint, error) {
+	ctx, cancel := w.getContextForApiCalls()
+	defer cancel()
+
+	// Create request for account state
+	req := models.NewStateAccountRequest()
+	req.SetNetwork(&w.network.LogicalName)
+	req.SetAccountAddress(&address)
+
+	// Query account state
+	resp, err := w.coreApiClient.State().Account().Post(ctx, req, nil)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("failed to get account state: %w", err)
+	}
+
+	// Sum the resource across all vaults
+	total := cosmos.ZeroUint()
+	vaults := resp.GetVaults()
+	for _, vault := range vaults {
+		resourceAmount := vault.GetResourceAmount()
+		if resourceAmount == nil {
+			continue
+		}
+
+		ra := resourceAmount.GetResourceAddress()
+		if ra == nil || *ra != resourceAddress {
+			continue
+		}
+
+		// Cast to FungibleResourceAmountable to access amount
+		fungibleAmount, ok := resourceAmount.(models.FungibleResourceAmountable)
+		if !ok {
+			// Skip non-fungible resources (e.g., NFTs) in this vault
+			continue
+		}
+
+		// Parse the amount decimal string
+		amountPtr := fungibleAmount.GetAmount()
+		if amountPtr == nil {
+			continue
+		}
+		amountStr := *amountPtr
+		amountDecimal, err := ret.NewDecimal(amountStr)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("failed to parse amount decimal: %w", err)
+		}
+
+		// Convert to subunits
+		amountSubunits, err := decimal.NonNegativeDecimalToUintSubunits(amountDecimal)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("failed to convert decimal to subunits: %w", err)
+		}
+
+		// Convert from Radix subunits (1e18) to Maya subunits (1e8)
+		mayaSubunits := decimal.DecimalSubunitsToMayaRoundingDown(amountSubunits)
+		total = total.Add(mayaSubunits)
+	}
+
+	// Return total balance (zero if resource not found)
+	return total, nil
+}
+
+func (w *CoreApiWrapper) GetTransactionStatus(intentHash string) (string, error) {
+	ctx, cancel := w.getContextForApiCalls()
+	defer cancel()
+
+	// Create request for transaction status
+	req := models.NewTransactionStatusRequest()
+	req.SetNetwork(&w.network.LogicalName)
+	req.SetIntentHash(&intentHash)
+
+	// Query transaction status
+	resp, err := w.coreApiClient.Transaction().Status().Post(ctx, req, nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to get transaction status: %w", err)
+	}
+
+	// Get the status from known payloads
+	// Handle multiple payloads by aggregating their statuses
+	knownPayloads := resp.GetKnownPayloads()
+	if len(knownPayloads) == 0 {
+		return txStatusUnknown, nil
+	}
+
+	// Collect all statuses and aggregate them with priority:
+	// 1. Any failure/rejection -> return failure immediately
+	// 2. Any pending -> return pending immediately
+	// 3. All success -> return success
+	// 4. Otherwise -> return first non-nil status or "Unknown"
+	var (
+		hasPending  bool
+		hasSuccess  bool
+		firstStatus string
+	)
+
+	for _, payload := range knownPayloads {
+		status := payload.GetStatus()
+		if status == nil {
+			continue
+		}
+
+		statusStr := status.String()
+		if firstStatus == "" {
+			firstStatus = statusStr
+		}
+
+		// Check for failures or rejections - return immediately (highest priority)
+		if strings.Contains(statusStr, txStatusFailure) || strings.Contains(statusStr, txStatusRejected) || strings.Contains(statusStr, txStatusFailed) {
+			return statusStr, nil
+		}
+		if strings.Contains(statusStr, txStatusSuccess) || strings.Contains(statusStr, txStatusCommit) {
+			hasSuccess = true
+			continue
+		}
+
+		// Treat other statuses as pending
+		hasPending = true
+	}
+
+	// Return aggregated status with priority
+	if hasPending {
+		return txStatusPending, nil
+	}
+	if hasSuccess {
+		return firstStatus, nil
+	}
+	if firstStatus != "" {
+		return firstStatus, nil
+	}
+
+	return txStatusUnknown, nil
 }
 
 func (w *CoreApiWrapper) getContextForApiCalls() (context.Context, context.CancelFunc) {

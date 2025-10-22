@@ -81,6 +81,11 @@ func ERC20ABI() abi.ABI {
 func Tokens(chain common.Chain) map[common.Asset]tokenlist.ERC20Token {
 	tokenMap := make(map[common.Asset]tokenlist.ERC20Token)
 
+	// ARB mocknet doesn't deploy ERC20 tokens, only router contract
+	if chain == common.ARBChain {
+		return tokenMap
+	}
+
 	// gather the available tokens
 	tokens := []tokenlist.ERC20Token{
 		{
@@ -254,12 +259,18 @@ func (c *Client) SignTx(tx SimTx) ([]byte, error) {
 	// to address to evm address
 	toAddress := ecommon.HexToAddress(tx.ToAddress.String())
 
+	// ARB requires higher base gas than ETH
+	baseGas := uint64(21000)
+	if c.chain == common.ARBChain {
+		baseGas = 2000000 // ARB needs higher gas limit
+	}
+
 	// create a standard transfer tx
 	gasPerByte := uint64(40) // https://eips.ethereum.org/EIPS/eip-7623
 	txData := &etypes.LegacyTx{
 		To:    &toAddress,
 		Data:  []byte(tx.Memo),
-		Gas:   21000 + uint64(len(tx.Memo))*gasPerByte,           // transfer + memo
+		Gas:   baseGas + uint64(len(tx.Memo))*gasPerByte,         // transfer + memo
 		Value: tx.Coin.Amount.Mul(cosmos.NewUint(1e10)).BigInt(), // 1e8 -> 1e18,
 	}
 

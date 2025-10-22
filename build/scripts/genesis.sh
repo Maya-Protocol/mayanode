@@ -87,7 +87,7 @@ if [ "$SEED" = "$(hostname)" ]; then
       add_mayaname aaluxx 5256000 tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr tmaya1thtn0cdcu2sujtklknlc9wl2dg09a07v0lgnkr MAYA
       add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy 0x259fe33B59ae7C24B34C0cb957271Ae0f7786878 ETH
       add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tmaya1a427q3v96psuj4fnughdw8glt5r7j38lk7v2wj MAYA
-      add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy tthor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
+      add_mayaname wr 5256000 tmaya14lkndecaw0zkzu0yq4a0qq869hrs8hh7cqajxy thor1a427q3v96psuj4fnughdw8glt5r7j38lkfjxcz THOR
 
       echo "Setting up accounts"
       # smoke test accounts
@@ -101,9 +101,16 @@ if [ "$SEED" = "$(hostname)" ]; then
 
       # deploy evm contracts
       deploy_evm_contracts
-      set_eth_contract "0x17aB05351fC94a1a67Bf3f56DdbB941aE6c63E25"
-      set_arb_contract "0xda52b25ddB0e3B9CC393b0690Ac62245Ac772527"
-      # deploy_arb_router
+      ETH_ROUTER=$(grep "Router Contract Address:" /tmp/evm-tool-ETH.log | awk '{print $NF}')
+      ARB_ROUTER=$(grep "Router Contract Address:" /tmp/evm-tool-ARB.log | awk '{print $NF}')
+      if [ -z "$ETH_ROUTER" ] || [ -z "$ARB_ROUTER" ]; then
+        echo "Error: Failed to extract router addresses from deployment logs"
+        exit 1
+      fi
+      echo "ETH Router deployed at: $ETH_ROUTER"
+      echo "ARB Router deployed at: $ARB_ROUTER"
+      set_eth_contract "$ETH_ROUTER"
+      set_arb_contract "$ARB_ROUTER"
       deploy_radix_router
     else
       echo "ETH Contract Address: $ETH_CONTRACT"

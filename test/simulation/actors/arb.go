@@ -195,7 +195,38 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 		var txid string
 		if asset.Chain.IsEVM() && !asset.IsGasAsset() {
 			txid, err = DepositL1Token(a.Log(), client, asset, memo, depositAmount)
+		} else if asset.Chain.Equals(common.XRDChain) {
+			// Special handling for XRD - need to use router address
+			inboundAddr, routerAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
+			if newerr != nil {
+				a.Log().Fatal().Err(newerr).Msg("failed to get inbound address")
+			}
+
+			// For XRD, we need to use the router address instead of the inbound address
+			toAddress := inboundAddr
+			if routerAddr != nil {
+				toAddress = *routerAddr
+			}
+
+			// create tx out
+			tx := SimTx{
+				Chain:     asset.Chain,
+				ToAddress: toAddress,
+				Coin:      common.NewCoin(asset, depositAmount),
+				Memo:      memo,
+			}
+
+			// sign transaction
+			var signed []byte
+			signed, err = client.SignTx(tx)
+			if err != nil {
+				a.Log().Fatal().Err(err).Msg("failed to sign tx")
+			}
+
+			// broadcast transaction
+			txid, err = client.BroadcastTx(signed) // trunk-ignore(golangci-lint/ineffassign)
 		} else {
+			// All other chains use the standard DepositL1
 			txid, err = DepositL1(a.Log(), client, asset, memo, depositAmount)
 		}
 		if err != nil {

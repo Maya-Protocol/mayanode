@@ -242,9 +242,9 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 		return nil, nil, nil, fmt.Errorf("unknown token: %s", coin.Asset.Symbol.String())
 	}
 
-	amountInDecimalSubunits := MayaSubunitsToRadixDecimalSubunits(coin.Amount)
+	amountInDecimalSubunits := decimal.MayaSubunitsToRadixDecimalSubunits(coin.Amount)
 	// round down to match token decimals/divisibility
-	decimalsDiff := cosmos.NewUint(uint64(RadixDecimals - token.Decimals))
+	decimalsDiff := cosmos.NewUint(uint64(decimal.RadixDecimals - token.Decimals))
 	if !decimalsDiff.IsZero() {
 		roundingFactor := new(big.Int).Exp(big.NewInt(10), decimalsDiff.BigInt(), nil).Uint64()
 		amountInDecimalSubunits = amountInDecimalSubunits.QuoUint64(roundingFactor).MulUint64(roundingFactor)
@@ -261,7 +261,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	if len(tx.MaxGas) != 1 || tx.MaxGas[0].Asset != common.XRDAsset {
 		return nil, nil, nil, fmt.Errorf("maxGas must contain exactly one XRD asset amount")
 	}
-	maxGasAmountInXrdSubunits := MayaSubunitsToRadixDecimalSubunits(tx.MaxGas[0].Amount)
+	maxGasAmountInXrdSubunits := decimal.MayaSubunitsToRadixDecimalSubunits(tx.MaxGas[0].Amount)
 	maxFeeDecimal, err := decimal.UintSubunitsToDecimal(maxGasAmountInXrdSubunits)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to convert max gas amount to decimal: %w", err)
@@ -460,7 +460,7 @@ func (c *Client) getOnChainBalances(pkey common.PubKey, assets []common.Asset) (
 			c.logger.Error().Str("asset", asset.Symbol.String()).Err(err).Msg("failed to convert token balance to uint")
 			continue
 		}
-		xrdBalanceMayaSubunits := DecimalSubunitsToMayaRoundingDown(tokenBalanceUintSubunits)
+		xrdBalanceMayaSubunits := decimal.DecimalSubunitsToMayaRoundingDown(tokenBalanceUintSubunits)
 
 		coins = append(coins, common.NewCoin(asset, xrdBalanceMayaSubunits))
 	}

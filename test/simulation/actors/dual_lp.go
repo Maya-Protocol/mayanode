@@ -2,6 +2,7 @@ package actors
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/hashicorp/go-multierror"
 
@@ -35,6 +36,15 @@ func NewDualLPActor(asset common.Asset) *Actor {
 			Ops:  []Op{},
 		},
 		asset: asset,
+	}
+
+	// Set chain-specific timeout based on consensus requirements
+	// DASH requires additional time for InstantSend + ChainLock confirmations
+	switch asset.Chain {
+	case common.DASHChain:
+		a.Actor.Timeout = 3 * time.Minute // DASH needs extra time for InstantSend/ChainLock
+	default:
+		a.Actor.Timeout = time.Minute // Keep default timeout (1 minute) for other chains
 	}
 
 	// lock a user that has L1 and CACAO balance
@@ -125,7 +135,11 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		a.mayaAccAddress = mayaAccAddress
 		a.l1Address = l1Address
 		a.runeAmount = mayaBalances.GetCoin(common.BaseAsset()).Amount.QuoUint64(5)
-		a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(5)
+		if a.asset.Chain.Equals(common.XRDChain) {
+			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(2)
+		} else {
+			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(5)
+		}
 		a.account = user
 
 		// TODO: above amounts could check for existing pool and use same exchange rate
@@ -140,8 +154,8 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 }
 
 func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
-	// get inbound address
-	inboundAddr, _, err := mayanode.GetInboundAddress(a.asset.Chain)
+	// get inbound address and router address
+	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.asset.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
@@ -149,11 +163,17 @@ func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
 		}
 	}
 
+	// For XRD, we need to use the router address instead of the inbound address
+	toAddress := inboundAddr
+	if a.asset.Chain.Equals(common.XRDChain) && routerAddr != nil {
+		toAddress = *routerAddr
+	}
+
 	// create tx out
 	memo := fmt.Sprintf("+:%s:%s", a.asset, a.mayaAddress)
 	tx := SimTx{
 		Chain:     a.asset.Chain,
-		ToAddress: inboundAddr,
+		ToAddress: toAddress,
 		Coin:      common.NewCoin(a.asset, a.l1Amount),
 		Memo:      memo,
 	}

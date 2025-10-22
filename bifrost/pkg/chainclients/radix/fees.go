@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	XrdFeeEstimateInRadixSubunits = cosmos.NewUint(5000000000000000000) // 5 XRD
-	XrdFeeEstimateInMayaSubunits  = DecimalSubunitsToMayaRoundingDown(XrdFeeEstimateInRadixSubunits)
+	XrdFeeEstimateInRadixSubunits = cosmos.NewUint(500000000000000000) // 0.5 XRD
+	XrdFeeEstimateInMayaSubunits  = decimal.DecimalSubunitsToMayaRoundingDown(XrdFeeEstimateInRadixSubunits)
 )
 
 func GetTotalTxnFee(receipt models.TransactionReceiptable) (common.Gas, error) {
@@ -83,7 +83,7 @@ func GetTotalTxnFee(receipt models.TransactionReceiptable) (common.Gas, error) {
 	return common.Gas{
 		{
 			Asset:  common.XRDAsset,
-			Amount: DecimalSubunitsToMayaRoundingUp(totalUintSubunits),
+			Amount: decimal.DecimalSubunitsToMayaRoundingUp(totalUintSubunits),
 		},
 	}, nil
 }

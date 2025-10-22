@@ -50,12 +50,13 @@ deploy_evm_contracts() {
     (
       rpc="$(eval echo "\$${CHAIN}_HOST")"
       echo "Deploying $CHAIN contracts on $rpc"
-      if ! python3 /docker/scripts/evm/evm-tool.py --chain "$CHAIN" --rpc "$rpc" --action deploy >/tmp/evm-tool.log 2>&1; then
-        cat /tmp/evm-tool.log && exit 1
+      if ! python3 /docker/scripts/evm/evm-tool.py --chain "$CHAIN" --rpc "$rpc" --action deploy >/tmp/evm-tool-${CHAIN}.log 2>&1; then
+        cat /tmp/evm-tool-${CHAIN}.log && exit 1
       fi
     ) &
-    cat /tmp/evm-tool.log
   done
+  wait                    # Wait for all deployments to finish
+  cat /tmp/evm-tool-*.log # Show all logs
 }
 
 deploy_radix_router() {

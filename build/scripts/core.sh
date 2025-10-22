@@ -248,7 +248,7 @@ add_mayaname() {
   mv /tmp/genesis.json ~/.mayanode/config/genesis.json
 }
 
-# inits a thorchain with a command separate list of usernames
+# inits a mayachain with a command separate list of usernames
 init_chain() {
   OLD_IFS=IFS
   IFS=","
@@ -298,7 +298,7 @@ set_node_keys() {
   SIGNER_NAME="$1"
   SIGNER_PASSWD="$2"
   PEER="$3"
-  NODE_PUB_KEY="$(echo "$SIGNER_PASSWD" | mayanode keys show thorchain --pubkey --keyring-backend file | mayanode pubkey)"
+  NODE_PUB_KEY="$(echo "$SIGNER_PASSWD" | mayanode keys show mayachain --pubkey --keyring-backend file | mayanode pubkey)"
   NODE_PUB_KEY_ED25519="$(mayanode ed25519)"
   VALIDATOR="$(mayanode tendermint show-validator | mayanode pubkey --bech cons)"
   echo "Setting MAYANode keys"

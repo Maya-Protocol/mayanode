@@ -175,75 +175,6 @@ go-tss:
   script:
     - make test-go-tss
 
-build-smoke:
-  stage: build
-  <<: *use_dind
-  rules:
-    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
-      when: never
-    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
-      when: never # Skip for merge train pipelines
-    - if: $CI_COMMIT_BRANCH == "develop"
-      when: always
-  before_script:
-    # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_497228752
-    - |
-      for i in $(seq 1 30)
-      do
-          docker info && break
-          echo "Waiting for docker to start"
-          sleep 1s
-      done
-    - apk -U add make git jq curl protoc
-    - apk add docker docker-cli-compose
-    - apk add docker docker-cli-buildx
-    - make docker-gitlab-login
-  script:
-    - make smoke-build-image
-    - make smoke-push-image
-
-smoke-test:
-  rules:
-    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
-      when: never
-    - if: $CI_MERGE_REQUEST_EVENT_TYPE == "merge_train"
-      when: never # Skip for merge train pipelines
-    - if: $CI == "true"
-      when: on_success
-  tags:
-    - mayachain
-  stage: long-test
-  cache: {}
-  <<: *use_dind
-  artifacts:
-    when: on_failure
-    name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
-    paths:
-      - ./logs/
-  environment:
-    name: integration
-  variables:
-    MIDGARD_REPO: https://gitlab.com/mayachain/midgard.git
-    MIDGARD_IMAGE: registry.gitlab.com/mayachain/midgard:develop
-    THOR_BLOCK_TIME: 0.8s
-    BLOCK_TIME: 0.8s
-    TERRA_BLOCK_TIME: 0.8s
-    GAIA_BLOCK_TIME: 0.8s
-    BLOCK_SCANNER_BACKOFF: 0.8s
-    ETH_BLOCK_TIME: "1"
-    DASH_BLOCK_TIME: 1
-  before_script:
-    # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/27384#note_520701742
-    - until docker info; do sleep 1; done
-    - apk -U add git make protoc
-    - (git clone --single-branch -b $CI_COMMIT_REF_NAME $MIDGARD_REPO && cd ./midgard && IMAGE_NAME=$MIDGARD_IMAGE make build && cd ..) || (git clone --single-branch -b develop $MIDGARD_REPO && docker pull $MIDGARD_IMAGE)
-    - apk add docker docker-cli-compose
-    - apk add docker docker-cli-buildx
-  script:
-    - make smoke
-  after_script:
-    - ./scripts/docker_logs.sh
-
 test-regression:
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
@@ -271,7 +202,14 @@ include:
   - template: Security/Secret-Detection.gitlab-ci.yml
 
 test-simulation:
+  tags:
+    - mayachain
   stage: long-test
+  variables:
+    KUBERNETES_CPU_REQUEST: "4" # 4 CPU cores for typical usage
+    KUBERNETES_CPU_LIMIT: "10" # 10 CPU cores for peak load
+    KUBERNETES_MEMORY_REQUEST: "7Gi" # 7 GiB for typical usage with buffer
+    KUBERNETES_MEMORY_LIMIT: "12Gi" # 12 GiB for peak usage with headroom
   rules:
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
       when: never
@@ -279,7 +217,6 @@ test-simulation:
       when: never # Skip for merge train pipelines
     - if: $CI == "true"
       when: on_success
-  allow_failure: true
   <<: *use_dind
   artifacts:
     when: on_failure

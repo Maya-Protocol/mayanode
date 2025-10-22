@@ -507,7 +507,7 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-genesis.sh"
     ports:
       - "19898:19898"
@@ -524,7 +524,7 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash3:
@@ -538,7 +538,7 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash4:
@@ -552,7 +552,7 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-5}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------
@@ -588,7 +588,8 @@ services:
       - "8547:8547"
     volumes:
       - "./mocknet/arb:/mocknet"
-    entrypoint: /mocknet/start-arb.sh
+    entrypoint:
+      - "/mocknet/start-arb.sh"
 
   # -------------------------- radix -------------------------------------
   radix:

@@ -266,7 +266,10 @@ func initLog(level string, pretty bool) {
 	}
 	var out io.Writer = os.Stdout
 	if pretty {
-		out = zerolog.ConsoleWriter{Out: os.Stdout}
+		out = zerolog.ConsoleWriter{
+			Out:        os.Stdout,
+			TimeFormat: "3:04:05PM", // Include seconds in time format
+		}
 	}
 	zerolog.SetGlobalLevel(l)
 	log.Logger = log.Output(out).With().Caller().Str("service", serverIdentity).Logger()

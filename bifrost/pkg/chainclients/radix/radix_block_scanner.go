@@ -10,6 +10,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/tokenlist"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/coreapi"
+	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/decimal"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/router"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/radix/types"
@@ -225,7 +226,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 						continue
 					}
 
-					amountInMayaSubunits := DecimalSubunitsToMayaRoundingDown(depositEvent.AmountInDecimalSubunits)
+					amountInMayaSubunits := decimal.DecimalSubunitsToMayaRoundingDown(depositEvent.AmountInDecimalSubunits)
 					txInItem.Coins = []common.Coin{common.NewCoin(asset, amountInMayaSubunits)}
 
 					totalFee, err := GetTotalTxnFee(receipt)
@@ -260,7 +261,7 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 						continue
 					}
 
-					amountInMayaSubunits := DecimalSubunitsToMayaRoundingUp(withdrawEvent.AmountInDecimalSubunits)
+					amountInMayaSubunits := decimal.DecimalSubunitsToMayaRoundingUp(withdrawEvent.AmountInDecimalSubunits)
 					txInItem.Coins = []common.Coin{common.NewCoin(asset, amountInMayaSubunits)}
 
 					totalFee, err := GetTotalTxnFee(receipt)
