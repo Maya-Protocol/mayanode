@@ -84,26 +84,36 @@ func SolvencyCheckRunner(chain common.Chain,
 	}
 }
 
-// IsVaultSolvent check whether the given vault is solvent or not , if it is not solvent , then it will need to report solvency to thornode
+// IsVaultSolvent check whether the given vault is solvent or not , if it is not solvent , then it will need to report solvency to mayanode
 func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
 	logger := log.Logger
-	for _, c := range account.Coins {
-		asgardCoin := vault.GetCoin(c.Asset)
 
-		// when wallet has more coins or equal exactly as asgard , then the vault is solvent
-		if c.Amount.GTE(asgardCoin.Amount) {
+	// mayanode allow 10x of MaxGas as the gap
+	currentGasFee10x := currentGasFee.MulUint64(10)
+
+	// Index wallet balances by asset
+	wallet := make(map[string]cosmos.Uint, len(account.Coins))
+	for _, c := range account.Coins {
+		wallet[c.Asset.String()] = c.Amount
+	}
+
+	// Compare against vault expectations (treat absent wallet asset as zero)
+	for _, asgardCoin := range vault.Coins {
+		walletAmt, ok := wallet[asgardCoin.Asset.String()]
+		if !ok {
+			walletAmt = cosmos.ZeroUint()
+		}
+		if walletAmt.GTE(asgardCoin.Amount) {
 			continue
 		}
-
-		gap := asgardCoin.Amount.Sub(c.Amount)
-		// thornode allow 10x of MaxGas as the gap
-		if c.Asset.IsGasAsset() && gap.LT(currentGasFee.MulUint64(10)) {
+		gap := asgardCoin.Amount.Sub(walletAmt)
+		if asgardCoin.Asset.IsGasAsset() && gap.LT(currentGasFee10x) {
 			continue
 		}
 		logger.Info().
-			Str("asset", c.Asset.String()).
-			Str("asgard amount", asgardCoin.Amount.String()).
-			Str("wallet amount", c.Amount.String()).
+			Str("asset", asgardCoin.Asset.String()).
+			Str("asgard_amount", asgardCoin.Amount.String()).
+			Str("wallet_amount", walletAmt.String()).
 			Str("gap", gap.String()).
 			Msg("insolvency detected")
 		return false

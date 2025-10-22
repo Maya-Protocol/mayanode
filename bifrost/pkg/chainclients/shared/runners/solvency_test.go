@@ -167,31 +167,93 @@ func (d *DummySolvencyCheckProvider) ReportSolvency(height int64) error {
 }
 
 func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
-	vault := types.Vault{
-		BlockHeight: 1,
-		PubKey:      types.GetRandomPubKey(),
-		Coins: common.NewCoins(
-			common.NewCoin(common.ETHAsset, cosmos.NewUint(102400000000)),
-		),
-		Type:   types.VaultType_AsgardVault,
-		Status: types.VaultStatus_ActiveVault,
+	mkVault := func(coins ...common.Coin) types.Vault {
+		return types.Vault{
+			BlockHeight: 1,
+			PubKey:      types.GetRandomPubKey(),
+			Coins:       common.NewCoins(coins...),
+			Type:        types.VaultType_AsgardVault,
+			Status:      types.VaultStatus_ActiveVault,
+		}
 	}
-	acct := common.Account{
-		Sequence:      0,
-		AccountNumber: 0,
-		Coins:         common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(102400000000))),
+
+	ethVaultAmount := cosmos.NewUint(102400000000)
+	ethSlightlyShort := cosmos.NewUint(102305000000)
+	ethTooShort := cosmos.NewUint(102205000000)
+	gasAllowanceFee := cosmos.NewUint(80000 * 120)
+
+	testCases := []struct {
+		name          string
+		accountCoins  common.Coins
+		vaultCoins    []common.Coin
+		currentGasFee cosmos.Uint
+		expected      bool
+	}{
+		{
+			name:          "wallet matches vault expectations",
+			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethVaultAmount)),
+			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
+			currentGasFee: cosmos.ZeroUint(),
+			expected:      true,
+		},
+		{
+			name:          "gas asset gap below allowance remains solvent",
+			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethSlightlyShort)),
+			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
+			currentGasFee: gasAllowanceFee,
+			expected:      true,
+		},
+		{
+			name:          "gas asset gap above allowance flags insolvency",
+			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethTooShort)),
+			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
+			currentGasFee: gasAllowanceFee,
+			expected:      false,
+		},
+		{
+			name:          "missing non gas asset flags insolvency",
+			accountCoins:  common.NewCoins(),
+			vaultCoins:    []common.Coin{common.NewCoin(common.AUSDTAsset, cosmos.NewUint(250))},
+			currentGasFee: cosmos.ZeroUint(),
+			expected:      false,
+		},
+		{
+			name:         "missing gas asset within allowance remains solvent",
+			accountCoins: common.NewCoins(),
+			vaultCoins: []common.Coin{
+				common.NewCoin(common.BTCAsset, cosmos.NewUint(90)),
+			},
+			currentGasFee: cosmos.NewUint(10),
+			expected:      true,
+		},
+		{
+			name:         "missing gas asset at allowance threshold flags insolvency",
+			accountCoins: common.NewCoins(),
+			vaultCoins: []common.Coin{
+				common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
+			},
+			currentGasFee: cosmos.NewUint(10),
+			expected:      false,
+		},
+		{
+			name: "extra wallet asset ignored when vault assets satisfied",
+			accountCoins: common.NewCoins(
+				common.NewCoin(common.ETHAsset, ethVaultAmount),
+				common.NewCoin(common.BTCAsset, cosmos.NewUint(42)),
+			),
+			vaultCoins: []common.Coin{
+				common.NewCoin(common.ETHAsset, ethVaultAmount),
+			},
+			currentGasFee: cosmos.ZeroUint(),
+			expected:      true,
+		},
 	}
-	c.Assert(IsVaultSolvent(acct, vault, cosmos.NewUint(0)), Equals, true)
-	acct = common.Account{
-		Sequence:      0,
-		AccountNumber: 0,
-		Coins:         common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(102305000000))),
+
+	for _, tc := range testCases {
+		vault := mkVault(tc.vaultCoins...)
+		account := common.Account{
+			Coins: tc.accountCoins,
+		}
+		c.Assert(IsVaultSolvent(account, vault, tc.currentGasFee), Equals, tc.expected, Commentf(tc.name))
 	}
-	c.Assert(IsVaultSolvent(acct, vault, cosmos.NewUint(80000*120)), Equals, true)
-	acct = common.Account{
-		Sequence:      0,
-		AccountNumber: 0,
-		Coins:         common.NewCoins(common.NewCoin(common.ETHAsset, cosmos.NewUint(102205000000))),
-	}
-	c.Assert(IsVaultSolvent(acct, vault, cosmos.NewUint(80000*120)), Equals, false)
 }
