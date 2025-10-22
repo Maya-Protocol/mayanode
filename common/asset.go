@@ -67,7 +67,8 @@ var (
 	// KUJIAsset KUJI
 	KUJIAsset = Asset{Chain: KUJIChain, Symbol: "KUJI", Ticker: "KUJI", Synth: false}
 	// USKAsset KUJI
-	USKAsset = Asset{Chain: KUJIChain, Symbol: "USK", Ticker: "KUJI", Synth: false}
+	USKAssetV1 = Asset{Chain: KUJIChain, Symbol: "USK", Ticker: "KUJI", Synth: false}
+	USKAsset   = Asset{Chain: KUJIChain, Symbol: "USK", Ticker: "USK", Synth: false}
 
 	// AVAXAsset AVAX
 	AVAXAsset = Asset{Chain: AVAXChain, Symbol: "AVAX", Ticker: "AVAX", Synth: false}
@@ -181,6 +182,8 @@ func NewAssetV122(input string) (Asset, error) {
 
 func NewAssetWithShortCodes(version semver.Version, input string) (Asset, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.125.0")):
+		return NewAssetWithShortCodesV125(version, input)
 	case version.GTE(semver.MustParse("1.123.0")):
 		return NewAssetWithShortCodesV123(version, input)
 	case version.GTE(semver.MustParse("1.120.0")):
@@ -196,7 +199,7 @@ func NewAssetWithShortCodes(version semver.Version, input string) (Asset, error)
 	}
 }
 
-func NewAssetWithShortCodesV123(version semver.Version, input string) (Asset, error) {
+func NewAssetWithShortCodesV125(version semver.Version, input string) (Asset, error) {
 	if input == "" {
 		return NewAsset(input)
 	}
@@ -249,6 +252,59 @@ func NewAssetWithShortCodesV123(version semver.Version, input string) (Asset, er
 	return NewAsset(input)
 }
 
+func NewAssetWithShortCodesV123(version semver.Version, input string) (Asset, error) {
+	if input == "" {
+		return NewAsset(input)
+	}
+
+	shorts := make(map[string]string)
+
+	// One letter
+	shorts[AETHAsset.ShortCode()] = AETHAsset.String()
+	shorts[BaseAsset().ShortCode()] = BaseAsset().String()
+	shorts[BTCAsset.ShortCode()] = BTCAsset.String()
+	shorts[DASHAsset.ShortCode()] = DASHAsset.String()
+	shorts[ETHAsset.ShortCode()] = ETHAsset.String()
+	shorts[KUJIAsset.ShortCode()] = KUJIAsset.String()
+	shorts[RUNEAsset.ShortCode()] = RUNEAsset.String()
+	shorts[XRDAsset.ShortCode()] = XRDAsset.String()
+	shorts[ZECAsset.ShortCode()] = ZECAsset.String()
+
+	// Two letter
+	shorts[AETHAsset.TwoLetterShortCode(version)] = AETHAsset.String()
+	shorts[BaseAsset().TwoLetterShortCode(version)] = BaseAsset().String()
+	shorts[BTCAsset.TwoLetterShortCode(version)] = BTCAsset.String()
+	shorts[DASHAsset.TwoLetterShortCode(version)] = DASHAsset.String()
+	shorts[ETHAsset.TwoLetterShortCode(version)] = ETHAsset.String()
+	shorts[KUJIAsset.TwoLetterShortCode(version)] = KUJIAsset.String()
+	shorts[RUNEAsset.TwoLetterShortCode(version)] = RUNEAsset.String()
+	shorts[XRDAsset.TwoLetterShortCode(version)] = XRDAsset.String()
+	shorts[ZECAsset.TwoLetterShortCode(version)] = ZECAsset.String()
+
+	// Two letter non-gas assets
+	// ARB
+	shorts[AUSDTAsset.TwoLetterShortCode(version)] = AUSDTAsset.String()
+	shorts[AUSDCAsset.TwoLetterShortCode(version)] = AUSDCAsset.String()
+	shorts[ADAIAsset.TwoLetterShortCode(version)] = ADAIAsset.String()
+	shorts[APEPEAsset.TwoLetterShortCode(version)] = APEPEAsset.String()
+	shorts[AWSTETHAsset.TwoLetterShortCode(version)] = AWSTETHAsset.String()
+	shorts[AWBTCAsset.TwoLetterShortCode(version)] = AWBTCAsset.String()
+	// ETH
+	shorts[USDTAsset.TwoLetterShortCode(version)] = USDTAsset.String()
+	shorts[USDCAsset.TwoLetterShortCode(version)] = USDCAsset.String()
+	shorts[PEPEAsset.TwoLetterShortCode(version)] = PEPEAsset.String()
+	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
+	// KUJI
+	shorts[USKAssetV1.TwoLetterShortCode(version)] = USKAssetV1.String()
+
+	long, ok := shorts[input]
+	if ok {
+		input = long
+	}
+
+	return NewAsset(input)
+}
+
 func NewAssetWithShortCodesV120(version semver.Version, input string) (Asset, error) {
 	if input == "" {
 		return NewAssetV122(input)
@@ -292,7 +348,7 @@ func NewAssetWithShortCodesV120(version semver.Version, input string) (Asset, er
 	shorts[PEPEAsset.TwoLetterShortCode(version)] = PEPEAsset.String()
 	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
 	// KUJI
-	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+	shorts[USKAssetV1.TwoLetterShortCode(version)] = USKAssetV1.String()
 
 	long, ok := shorts[input]
 	if ok {
@@ -343,7 +399,7 @@ func NewAssetWithShortCodesV112(version semver.Version, input string) (Asset, er
 	shorts[PEPEAsset.TwoLetterShortCode(version)] = PEPEAsset.String()
 	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
 	// KUJI
-	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+	shorts[USKAssetV1.TwoLetterShortCode(version)] = USKAssetV1.String()
 
 	long, ok := shorts[input]
 	if ok {
@@ -390,7 +446,7 @@ func NewAssetWithShortCodesV111(version semver.Version, input string) (Asset, er
 	shorts[PEPEAssetV1.TwoLetterShortCode(version)] = PEPEAssetV1.String()
 	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
 	// KUJI
-	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+	shorts[USKAssetV1.TwoLetterShortCode(version)] = USKAssetV1.String()
 
 	long, ok := shorts[input]
 	if ok {
@@ -435,7 +491,7 @@ func NewAssetWithShortCodesV110(version semver.Version, input string) (Asset, er
 	shorts[PEPEAssetV1.TwoLetterShortCode(version)] = PEPEAssetV1.String()
 	shorts[WSTETHAsset.TwoLetterShortCode(version)] = WSTETHAsset.String()
 	// KUJI
-	shorts[USKAsset.TwoLetterShortCode(version)] = USKAsset.String()
+	shorts[USKAssetV1.TwoLetterShortCode(version)] = USKAssetV1.String()
 
 	long, ok := shorts[input]
 	if ok {

@@ -15,6 +15,6 @@ var LiquidityPoolsV111 = common.Assets{
 	common.KUJIAsset,
 	common.USDTAsset,
 	common.USDCAsset,
-	common.USKAsset,
+	common.USKAssetV1,
 	common.WSTETHAsset,
 }
