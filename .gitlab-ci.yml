@@ -165,13 +165,16 @@ build-mayanode:
 #     - yarn hardhat test
 
 go-tss:
-  rules:
-    - changes:
-        paths:
-          - bifrost/tss/go-tss/**/*
   stage: test
+  rules:
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH != $CI_MERGE_REQUEST_PROJECT_PATH
+      when: never
+    - if: $CI == "true"
+      changes:
+        - bifrost/tss/go-tss/**/*
+      when: on_success
   before_script:
-    - apk -U add make git bash go
+    - make protob
   script:
     - make test-go-tss
 

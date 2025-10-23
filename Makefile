@@ -179,10 +179,10 @@ test: test-network-specific
 	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} ${TEST_DIR}
 
 test-all: test-network-specific
-	@CGO_ENABLED=0 go test ${TEST_BUILD_FLAGS} "./..."
+	@${CGO_VARS} CGO_ENABLED=0 go test ${TEST_BUILD_FLAGS} "./..."
 
 test-go-tss:
-	@go test ${TEST_BUILD_FLAGS} --race "./bifrost/tss/go-tss/..."
+	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} --race "./bifrost/tss/go-tss/..."
 
 test-network-specific:
 	@${CGO_VARS} go test -tags stagenet ./common
