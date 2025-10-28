@@ -930,6 +930,15 @@ func isSynthMintPaused108(ctx cosmos.Context, mgr Manager, targetAsset common.As
 
 // DollarInRune gets the amount of rune that is equal to 1 USD
 func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
+	// v124 adopted height
+	if ctx.BlockHeight() < 13_416_040 {
+		return DollarInRuneV98(ctx, mgr)
+	}
+	return DollarInRuneV124(ctx, mgr)
+}
+
+// DollarInRune gets the amount of rune that is equal to 1 USD
+func DollarInRuneV124(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 	// check for mimir override
 	dollarInRune, err := mgr.Keeper().GetMimir(ctx, "DollarInRune")
 	if err == nil && dollarInRune > 0 {
