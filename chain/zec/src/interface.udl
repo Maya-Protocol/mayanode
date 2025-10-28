@@ -123,8 +123,11 @@ namespace zec {
     
     [Throws=ZecError]
     boolean validate_shielded_source(string address, Network network);
-    
+
     boolean is_transparent_address(string address, Network network);
+
+    [Throws=ZecError]
+    boolean is_or_has_transparent(string address, Network network);
 
     [Throws=ZecError]
     ZecAccount derive_account_from_mnemonic(string mnemonic, Network network);    

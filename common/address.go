@@ -26,12 +26,27 @@ const (
 	NoAddress      = Address("")
 	NoopAddress    = Address("noop")
 	EVMNullAddress = Address("0x0000000000000000000000000000000000000000")
+
+	// ZEC shielded address prefixes (include bech32 separator '1' for precision)
+	// Sprout (deprecated legacy shielded pool) - uses base58, no separator
+	zecSproutMainnetPrefix = "zc"
+	zecSproutRegtestPrefix = "zt" // Also used for testnet
+
+	// Sapling (current shielded pool) - bech32 format with '1' separator
+	zecShieldedMainnetPrefix = "zs1"
+	zecShieldedTestnetPrefix = "ztestsapling1"
+	zecShieldedRegtestPrefix = "zregtestsapling1"
+
+	// Note: Orchard (newest shielded pool) does not have standalone address prefixes.
+	// Orchard only exists as a component within unified addresses (u1, utest, uregtest).
 )
 
 var addressRegexV111 = regexp.MustCompile("^[:_A-Za-z0-9]*$")
 
 func NewAddress(address string, version semver.Version) (Address, error) {
 	switch {
+	case version.GTE(semver.MustParse("1.125.0")): // fix-zec-shielded-validation
+		return NewAddressV125(address)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return NewAddressV124(address)
 	case version.GTE(semver.MustParse("1.120.0")): // zcash
@@ -43,7 +58,139 @@ func NewAddress(address string, version semver.Version) (Address, error) {
 	}
 }
 
-// NewAddress create a new Address. Supports Binance, Bitcoin, and Ethereum
+// NewAddressV125 create a new Address with fix for ZEC shielded address validation
+func NewAddressV125(address string) (Address, error) {
+	if len(address) == 0 {
+		return NoAddress, nil
+	}
+
+	if !addressRegexV111.MatchString(address) {
+		return NoAddress, fmt.Errorf("address format not supported: %s", address)
+	}
+
+	// Reject pure shielded ZEC addresses early (v1.125.0+):
+	// - Sprout (base58): 'zc' (mainnet), 'zt' (testnet/regtest)
+	// - Sapling (bech32): 'zs1' (mainnet), 'ztestsapling1' (testnet), 'zregtestsapling1' (regtest)
+	//
+	// ZEC Transparent and Unified addresses are NOT rejected here:
+	// - Transparent (base58: t1, t3, tm) → skip bech32 section → ZEC Rust validation
+	// - Unified (bech32m: u1, utest1, uregtest1) → fail bech32.Decode → skip bech32 section → ZEC Rust validation
+	lowerAddr := strings.ToLower(address)
+	if strings.HasPrefix(lowerAddr, zecSproutMainnetPrefix) ||
+		strings.HasPrefix(lowerAddr, zecSproutRegtestPrefix) ||
+		strings.HasPrefix(lowerAddr, zecShieldedMainnetPrefix) ||
+		strings.HasPrefix(lowerAddr, zecShieldedTestnetPrefix) ||
+		strings.HasPrefix(lowerAddr, zecShieldedRegtestPrefix) {
+		return NoAddress, errors.New("only ZEC addresses with transparent component are supported")
+	}
+
+	// Check is eth address
+	if eth.IsHexAddress(address) {
+		return Address(address), nil
+	}
+
+	// Check bech32 addresses for other chains (e.g. MAYA, THOR, BNB, ATOM, BTC segwit)
+	//
+	// IMPORTANT: Valid ZEC unified addresses NEVER enter this block!
+	// They use bech32m encoding, so bech32.Decode always fails on them (checksum mismatch).
+	// They skip this entire section and go directly to ZEC Rust validation below.
+	//
+	// This section only handles:
+	// 1. Non-ZEC bech32 addresses (MAYA, THOR, BNB, ATOM, BTC segwit) - accepted
+	// 2. Malformed addresses with unified HRPs but wrong encoding - rejected by Rust validation
+	hrp, _, err := bech32.Decode(address)
+	if err == nil {
+		// Successfully decoded as bech32 (not bech32m)
+		// Check if it's a malformed address with unified HRP but wrong encoding
+		// (HRP is already normalized to lowercase by bech32.Decode per BIP-173)
+		isZECUnified := hrp == "u" || hrp == "utest" || hrp == "uregtest"
+		if !isZECUnified {
+			// Non-ZEC bech32 address (MAYA, THOR, BNB, ATOM, etc.) - accept it
+			return Address(address), nil
+		}
+		// Malformed address: has unified HRP but uses bech32 instead of bech32m
+		// Continue to ZEC Rust validation which will reject it
+	}
+
+	// Check other BTC address formats with mainnet
+	_, err = btcutil.DecodeAddress(address, &chaincfg.MainNetParams)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check BTC address formats with testnet
+	_, err = btcutil.DecodeAddress(address, &chaincfg.TestNet3Params)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with mainnet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.MainNetParams)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with testnet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.TestNet3Params)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check DASH address formats with mocknet
+	_, err = dashutil.DecodeAddress(address, &dashchaincfg.RegressionNetParams)
+	if err == nil {
+		return Address(address), nil
+	}
+
+	// Check XRD address formats including abbreviated one
+	processedAddr := tryUnabbreviateAddress(address, XRDChain)
+	_, err = ret.NewAddress(processedAddr)
+	if err == nil {
+		return Address(processedAddr), nil
+	}
+
+	// ZEC address validation using Rust library (handles bech32m for unified addresses)
+	// This section validates:
+	// - Transparent addresses (t1, t3, tm) - base58
+	// - Unified addresses (u1, utest1, uregtest1) - bech32m encoding
+	// IsOrHasTransparent checks if the address is a transparent address or a unified address
+	// with a transparent component.
+
+	// Try ZEC Mainnet - IsOrHasTransparent validates and checks for transparent component
+	hasTransparent, err := zec.IsOrHasTransparent(address, zec.MainNetParams.Net)
+	if err == nil && hasTransparent {
+		return Address(address), nil
+	} else if err == nil {
+		// Valid ZEC address but lacks transparent component
+		return NoAddress, errors.New("only ZEC addresses with transparent component are supported")
+	}
+
+	// Try ZEC Regtest
+	hasTransparent, err = zec.IsOrHasTransparent(address, zec.RegtestNetParams.Net)
+	if err == nil && hasTransparent {
+		return Address(address), nil
+	} else if err == nil {
+		// Valid ZEC address but lacks transparent component
+		return NoAddress, errors.New("only ZEC addresses with transparent component are supported")
+	}
+
+	// If it looks like a ZEC address but is invalid, return the validation error from Rust
+	lowerAddr = strings.ToLower(address)
+	if strings.HasPrefix(lowerAddr, "u1") ||
+		strings.HasPrefix(lowerAddr, "utest1") ||
+		strings.HasPrefix(lowerAddr, "uregtest1") ||
+		strings.HasPrefix(lowerAddr, "t1") ||
+		strings.HasPrefix(lowerAddr, "t3") ||
+		strings.HasPrefix(lowerAddr, "tm") {
+		// Return the validation error from Rust
+		return NoAddress, fmt.Errorf("address format not supported: %s, err: %w", address, err)
+	}
+
+	// Not a valid address for any of the chains
+	return NoAddress, errors.New("address format not supported")
+}
+
+// NewAddressV124 create a new Address
 func NewAddressV124(address string) (Address, error) {
 	if len(address) == 0 {
 		return NoAddress, nil
@@ -137,6 +284,8 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	switch {
+	case version.GTE(semver.MustParse("1.125.0")): // fix-zec-shielded-validation
+		return addr.IsChainV125(chain)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return addr.IsChainV124(chain)
 	case version.GTE(semver.MustParse("1.120.0")): // zcash
@@ -149,6 +298,91 @@ func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 		return addr.IsChainV108(chain)
 	default:
 		return addr.IsChainV107(chain)
+	}
+}
+
+func (addr Address) IsChainV125(chain Chain) bool {
+	if addr.String() == "" {
+		return false
+	}
+
+	if chain.IsEVM() {
+		return strings.HasPrefix(addr.String(), "0x")
+	}
+	switch chain {
+	case BNBChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "bnb" || prefix == "tbnb"
+	case AZTECChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
+	case BASEChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "thor" || prefix == "tthor"
+	case KUJIChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "kujira"
+	case BTCChain:
+		prefix, _, err := bech32.Decode(addr.String())
+		if err == nil && (prefix == "bc" || prefix == "tb") {
+			return true
+		}
+		// Check mainnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		return false
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case XRDChain:
+		_, err := ret.NewAddress(addr.String())
+		return err == nil
+	case ZECChain:
+		// Accept transparent addresses and unified addresses with transparent component
+		// IsTransparentAddress returns true for:
+		// - Pure transparent addresses (t1, t3, tm)
+		// - Unified addresses that have a transparent receiver
+		// It returns false for:
+		// - Pure shielded addresses (zs1, zregtestsapling)
+		// - Unified addresses without a transparent receiver
+		// Try ZEC Mainnet
+		hasTransparent, err := zec.IsOrHasTransparent(addr.String(), zec.MainNetParams.Net)
+		if err == nil && hasTransparent {
+			return true
+		}
+
+		// Try ZEC Regtest
+		hasTransparent, err = zec.IsOrHasTransparent(addr.String(), zec.RegtestNetParams.Net)
+		if err == nil && hasTransparent {
+			return true
+		}
+		return false
+	default:
+		return true // if THORNode don't specifically check a chain yet, assume its ok.
 	}
 }
 

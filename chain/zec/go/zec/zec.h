@@ -148,6 +148,12 @@ void uniffi_zec_fn_func_init_zec(
 	RustCallStatus* out_status
 );
 
+int8_t uniffi_zec_fn_func_is_or_has_transparent(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 int8_t uniffi_zec_fn_func_is_transparent_address(
 	RustBuffer address,
 	RustBuffer network,
@@ -530,6 +536,10 @@ uint16_t uniffi_zec_checksum_func_get_ovk(
 );
 
 uint16_t uniffi_zec_checksum_func_init_zec(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_is_or_has_transparent(
 	RustCallStatus* out_status
 );
 

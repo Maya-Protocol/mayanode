@@ -118,6 +118,32 @@ pub fn is_transparent_address(address: &str, network: &Network) -> bool {
     }
 }
 
+// Helper function to check if an address is transparent or has a transparent component
+// Returns Ok(true) for:
+// - Transparent addresses (t1, t3, tm)
+// - Unified addresses with transparent component
+// Returns Ok(false) for:
+// - Sapling-only addresses
+// - Unified addresses without transparent component
+// - Orchard-only addresses
+// Returns Err for:
+// - Invalid addresses
+pub fn is_or_has_transparent(address: &str, network: &Network) -> Result<bool, ZecError> {
+    if let Some(addr) = Address::decode(network, address) {
+        let has_transparent = match addr {
+            Address::Transparent(_) => true,
+            Address::Unified(ua) => ua.transparent().is_some(),
+            _ => false,
+        };
+        Ok(has_transparent)
+    } else {
+        Err(ZecError::InvalidAddress(format!(
+            "Invalid address format or checksum for {:?}",
+            network
+        )))
+    }
+}
+
 // Helper function to validate that we can receive transactions from shielded addresses
 pub fn validate_shielded_source(address: &str, network: &Network) -> Result<(), ZecError> {
     if let Some(addr) = Address::decode(network, address) {

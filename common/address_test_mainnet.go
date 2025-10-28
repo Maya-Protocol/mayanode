@@ -335,6 +335,8 @@ func (s *AddressSuite) TestAddress(c *C) {
 		// Sapling Shielded Address
 		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false},
 		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9123", false},
+		// Malformed unified address (unified HRP but bech32 encoding instead of bech32m)
+		{"u1qq2828nkaqver9k52j2pc3w3kw3j8u2r80tqp29tfy", false},
 	}
 
 	for _, addrForTest := range zcashAddresses {

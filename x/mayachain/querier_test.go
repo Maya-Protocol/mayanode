@@ -1394,7 +1394,7 @@ func (s *MultipleAffiliatesSuite) TestQueryQuoteZECSwapToUA(c *C) {
 	}{}
 	err = json.Unmarshal(res, &errorResp)
 	c.Assert(err, IsNil)
-	c.Assert(strings.Contains(errorResp.Error, "ZecError: GenericError: something went wrong: Invalid address format or checksum for Regtest"), Equals, true)
+	c.Assert(strings.Contains(errorResp.Error, "address format not supported"), Equals, true)
 
 	q = url.Values{}
 	q.Add(fromAssetParam, "MAYA.CACAO")

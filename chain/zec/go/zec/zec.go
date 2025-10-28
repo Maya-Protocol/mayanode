@@ -434,6 +434,15 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_is_or_has_transparent(uniffiStatus)
+		})
+		if checksum != 17178 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_is_or_has_transparent: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_is_transparent_address(uniffiStatus)
 		})
 		if checksum != 33395 {
@@ -2031,6 +2040,18 @@ func InitZec() error {
 		return false
 	})
 	return _uniffiErr
+}
+
+func IsOrHasTransparent(address string, network Network) (bool, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
+		return C.uniffi_zec_fn_func_is_or_has_transparent(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue bool
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBoolINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
 }
 
 func IsTransparentAddress(address string, network Network) bool {

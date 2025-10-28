@@ -5,8 +5,9 @@ package common
 
 import (
 	"github.com/blang/semver"
-	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	. "gopkg.in/check.v1"
+
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 )
 
 type AddressSuite struct{}
@@ -534,6 +535,8 @@ func (s *AddressSuite) TestAddress(c *C) {
 		// Sapling Shielded Address
 		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er123kzkkmc9llx2zvz85l232", false, false},
 		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9123", false, false},
+		// Malformed unified address (unified HRP but bech32 encoding instead of bech32m)
+		{"uregtest1qq2828nkaqver9k52j2pc3w3kw3j8u2r80tq6vph67", false, false},
 	}
 
 	for _, addrForTest := range zcashAddresses {
@@ -600,5 +603,48 @@ func (s *AddressSuite) TestZcashAddressTypeChecking(c *C) {
 		// if tc.isTransparent || tc.isShielded {
 		// 	c.Check(tc.isTransparent && tc.isShielded, Equals, false, Commentf("Address %s cannot be both transparent and shielded", tc.addr))
 		// }
+	}
+}
+
+func (s *AddressSuite) TestZcashShieldedAddressRejection(c *C) {
+	// Test that IsChain correctly validates ZEC addresses in v1.125.0+
+	// Accept: transparent addresses and unified addresses WITH transparent component
+	// Reject: pure shielded addresses and unified addresses WITHOUT transparent component
+	v125 := semver.MustParse("1.125.0")
+	v124 := semver.MustParse("1.124.0")
+
+	testCases := []struct {
+		addr           string
+		shouldPassV125 bool
+		shouldPassV124 bool
+		description    string
+	}{
+		// Transparent addresses - should pass in both versions
+		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true, true, "transparent t1 address"},
+		{"t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", true, true, "transparent t3 address"},
+
+		// Pure shielded addresses - should be rejected in v125, accepted in v124 (bug)
+		{"zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232", false, true, "sapling shielded address"},
+		{"zregtestsapling1y4hqt7t04wgexam3gkpuadd24hmher52n6hnjt4xxpgehv67z7eyn434mu5pse7fls2u6u9z2z9", false, true, "sapling shielded address"},
+
+		// Unified addresses WITH transparent component - should pass in both versions
+		{"uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04", true, true, "unified address with transparent+sapling"},
+		{"uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl", true, true, "unified address with transparent+orchard"},
+
+		// Unified addresses WITHOUT transparent component - should be rejected in v125, accepted in v124 (bug)
+		{"uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", false, true, "unified address with Sapling only"},
+		{"uregtest1ghp4jrl7v53pxpcjgd3vqnujsefxcn4j5qh7g2zhws6ml2jd7dav635hn4fzspyg9ndg2tsy2yq033v3xzpz9y6z4pd28gh0qs0xfttt", false, true, "unified address with Orchard only"},
+	}
+
+	for _, tc := range testCases {
+		addr := Address(tc.addr)
+
+		// Test v1.125.0 (fixed version)
+		resultV125 := addr.IsChain(ZECChain, v125)
+		c.Check(resultV125, Equals, tc.shouldPassV125, Commentf("IsChain(ZECChain, v1.125.0) for %s - %s", tc.addr, tc.description))
+
+		// Test v1.124.0 (buggy version - accepts shielded)
+		resultV124 := addr.IsChain(ZECChain, v124)
+		c.Check(resultV124, Equals, tc.shouldPassV124, Commentf("IsChain(ZECChain, v1.124.0) for %s - %s", tc.addr, tc.description))
 	}
 }
