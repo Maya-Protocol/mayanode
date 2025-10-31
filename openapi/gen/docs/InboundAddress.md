@@ -17,6 +17,7 @@ Name | Type | Description | Notes
 **OutboundTxSize** | Pointer to **string** | Avg size of outbound TXs on each chain. For UTXO chains it may be larger than average, as it takes into account vault consolidation txs, which can have many vouts | [optional] 
 **OutboundFee** | Pointer to **string** | The total outbound fee charged to the user for outbound txs in the gas asset of the chain. | [optional] 
 **DustThreshold** | Pointer to **string** | Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transactions with asset amounts lower than the dust_threshold are ignored. | [optional] 
+**ShieldedMemoConfig** | Pointer to [**ShieldedMemoConfig**](ShieldedMemoConfig.md) |  | [optional] 
 
 ## Methods
 
@@ -356,6 +357,31 @@ SetDustThreshold sets DustThreshold field to given value.
 `func (o *InboundAddress) HasDustThreshold() bool`
 
 HasDustThreshold returns a boolean if a field has been set.
+
+### GetShieldedMemoConfig
+
+`func (o *InboundAddress) GetShieldedMemoConfig() ShieldedMemoConfig`
+
+GetShieldedMemoConfig returns the ShieldedMemoConfig field if non-nil, zero value otherwise.
+
+### GetShieldedMemoConfigOk
+
+`func (o *InboundAddress) GetShieldedMemoConfigOk() (*ShieldedMemoConfig, bool)`
+
+GetShieldedMemoConfigOk returns a tuple with the ShieldedMemoConfig field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetShieldedMemoConfig
+
+`func (o *InboundAddress) SetShieldedMemoConfig(v ShieldedMemoConfig)`
+
+SetShieldedMemoConfig sets ShieldedMemoConfig field to given value.
+
+### HasShieldedMemoConfig
+
+`func (o *InboundAddress) HasShieldedMemoConfig() bool`
+
+HasShieldedMemoConfig returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

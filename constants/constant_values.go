@@ -152,6 +152,11 @@ const (
 	TradeAccountsDepositEnabled
 	TradeAccountsWithdrawEnabled
 	TradeAccountsSlipMinBps
+	ZECShieldedMemoEnabled
+	ZECShieldedMemoTrialDecryption
+	ZECMaxTrialDecryptionsPerBlock
+	ZECUnifiedAddress
+	ZECUIVK
 
 	// These are new implicitly-0 Constants undisplayed in the API endpoint (no explicit value set).
 	BurnSynths
@@ -300,6 +305,11 @@ var nameToString = map[ConstantName]string{
 	TradeAccountsDepositEnabled:         "TradeAccountsDepositEnabled",
 	TradeAccountsWithdrawEnabled:        "TradeAccountsWithdrawEnabled",
 	TradeAccountsSlipMinBps:             "TradeAccountsSlipMinBps",
+	ZECShieldedMemoEnabled:              "ZECShieldedMemoEnabled",
+	ZECShieldedMemoTrialDecryption:      "ZECShieldedMemoTrialDecryption",
+	ZECMaxTrialDecryptionsPerBlock:      "ZECMaxTrialDecryptionsPerBlock",
+	ZECUnifiedAddress:                   "ZECUnifiedAddress",
+	ZECUIVK:                             "ZECUIVK",
 }
 
 // String implement fmt.stringer
@@ -322,8 +332,10 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
-	case ver.GTE(semver.MustParse("1.124.0")):
+	case ver.GTE(semver.MustParse("1.125.0")):
 		return NewConstantValueVCUR()
+	case ver.GTE(semver.MustParse("1.124.0")):
+		return NewConstantValueV124()
 	case ver.GTE(semver.MustParse("1.123.0")):
 		return NewConstantValueV123()
 	case ver.GTE(semver.MustParse("1.118.0")):

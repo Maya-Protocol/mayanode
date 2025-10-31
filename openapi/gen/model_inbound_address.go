@@ -37,6 +37,7 @@ type InboundAddress struct {
 	OutboundFee *string `json:"outbound_fee,omitempty"`
 	// Defines the minimum transaction size for the chain in base units (sats, wei, uatom). Transactions with asset amounts lower than the dust_threshold are ignored.
 	DustThreshold *string `json:"dust_threshold,omitempty"`
+	ShieldedMemoConfig *ShieldedMemoConfig `json:"shielded_memo_config,omitempty"`
 }
 
 // NewInboundAddress instantiates a new InboundAddress object
@@ -465,6 +466,38 @@ func (o *InboundAddress) SetDustThreshold(v string) {
 	o.DustThreshold = &v
 }
 
+// GetShieldedMemoConfig returns the ShieldedMemoConfig field value if set, zero value otherwise.
+func (o *InboundAddress) GetShieldedMemoConfig() ShieldedMemoConfig {
+	if o == nil || o.ShieldedMemoConfig == nil {
+		var ret ShieldedMemoConfig
+		return ret
+	}
+	return *o.ShieldedMemoConfig
+}
+
+// GetShieldedMemoConfigOk returns a tuple with the ShieldedMemoConfig field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *InboundAddress) GetShieldedMemoConfigOk() (*ShieldedMemoConfig, bool) {
+	if o == nil || o.ShieldedMemoConfig == nil {
+		return nil, false
+	}
+	return o.ShieldedMemoConfig, true
+}
+
+// HasShieldedMemoConfig returns a boolean if a field has been set.
+func (o *InboundAddress) HasShieldedMemoConfig() bool {
+	if o != nil && o.ShieldedMemoConfig != nil {
+		return true
+	}
+
+	return false
+}
+
+// SetShieldedMemoConfig gets a reference to the given ShieldedMemoConfig and assigns it to the ShieldedMemoConfig field.
+func (o *InboundAddress) SetShieldedMemoConfig(v ShieldedMemoConfig) {
+	o.ShieldedMemoConfig = &v
+}
+
 func (o InboundAddress) MarshalJSON_deprecated() ([]byte, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Chain != nil {
@@ -505,6 +538,9 @@ func (o InboundAddress) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if o.DustThreshold != nil {
 		toSerialize["dust_threshold"] = o.DustThreshold
+	}
+	if o.ShieldedMemoConfig != nil {
+		toSerialize["shielded_memo_config"] = o.ShieldedMemoConfig
 	}
 	return json.Marshal(toSerialize)
 }

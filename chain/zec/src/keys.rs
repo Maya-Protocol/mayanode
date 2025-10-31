@@ -2,25 +2,26 @@ use crate::error::ZecError;
 use crate::network::Network;
 
 // Common imports (both build modes)
-use zcash_keys::encoding::AddressCodec;
-use zcash_keys::keys::UnifiedSpendingKey;
-use zcash_transparent::keys::{AccountPrivKey, NonHardenedChildIndex};
-use zcash_transparent::address::TransparentAddress;
-use bip32::ChildNumber;
-use sha2::{Sha256, Digest as ShaDigest};
-use ripemd::{Ripemd160, Digest as RipemdDigest};
-use zcash_protocol::consensus::{Parameters, BranchId as ZcashBranchId};
-use zcash_primitives::zip32::AccountId;
 use bip0039::{English, Mnemonic};
+use bip32::ChildNumber;
+use ripemd::{Digest as RipemdDigest, Ripemd160};
 use secp256k1::Secp256k1;
+use sha2::{Digest as ShaDigest, Sha256};
 use std::convert::TryFrom;
+use zcash_address::unified::{self, Container, Encoding as _};
+use zcash_keys::address::UnifiedAddress;
+use zcash_keys::encoding::AddressCodec;
+use zcash_keys::keys::{UnifiedFullViewingKey, UnifiedIncomingViewingKey, UnifiedSpendingKey};
+use zcash_primitives::zip32::AccountId;
+use zcash_protocol::consensus::{BranchId as ZcashBranchId, Parameters};
+use zcash_transparent::address::TransparentAddress;
+use zcash_transparent::keys::{AccountPrivKey, NonHardenedChildIndex};
 
 // Shielded address helpers only needed when shielded is enabled
 #[cfg(feature = "shielded")]
-use zcash_keys::address::{Address as ZcashAddress, UnifiedAddress};
+use zcash_keys::address::Address as ZcashAddress;
 #[cfg(feature = "shielded")]
 use zcash_keys::keys::{ReceiverRequirement::*, UnifiedAddressRequest};
-
 
 #[derive(Clone, Copy, Debug)]
 pub enum BranchId {
@@ -38,11 +39,11 @@ impl From<BranchId> for ZcashBranchId {
         use ZcashBranchId as Z;
         match b {
             BranchId::Overwinter => Z::Overwinter,
-            BranchId::Sapling    => Z::Sapling,
-            BranchId::Blossom    => Z::Blossom,
-            BranchId::Heartwood  => Z::Heartwood,
-            BranchId::Canopy     => Z::Canopy,
-            BranchId::NU5        => Z::Nu5,
+            BranchId::Sapling => Z::Sapling,
+            BranchId::Blossom => Z::Blossom,
+            BranchId::Heartwood => Z::Heartwood,
+            BranchId::Canopy => Z::Canopy,
+            BranchId::NU5 => Z::Nu5,
         }
     }
 }
@@ -57,8 +58,30 @@ pub struct ZecAccount {
     pub unified: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct InboundShieldedInfo {
+    pub ua: String,
+    pub sapling_receiver: String,
+    pub orchard_receiver: String,
+    /// Bech32m-encoded Unified Incoming Viewing Key (prefix `uivk...`, see ZIP-316).
+    pub uivk: String,
+    /// Hex-encoded 64-byte Sapling incoming viewing key (32-byte diversifier key || 32-byte scalar), lowercase.
+    pub sapling_ivk: String,
+    /// Hex-encoded 64-byte Orchard incoming viewing key (32-byte diversifier key || 32-byte scalar), lowercase.
+    pub orchard_ivk: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct ShieldedIvks {
+    pub sapling_ivk: String,
+    pub orchard_ivk: String,
+}
+
 #[cfg(feature = "shielded")]
-pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Result<ZecAccount, ZecError> {
+pub fn derive_account_from_mnemonic(
+    mnemonic: String,
+    network: Network,
+) -> Result<ZecAccount, ZecError> {
     // --- Mnemonic to Seed Conversion ---
     let mnemonic = Mnemonic::<English>::from_phrase(&mnemonic)
         .map_err(|e| ZecError::GenericError(e.to_string()))?;
@@ -68,7 +91,9 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
     // --- Derive Unified Keys and Find Correct Diversifier Index ---
     let usk = UnifiedSpendingKey::from_seed(&network, &seed_bytes, AccountId::try_from(0).unwrap())
         .map_err(|e| ZecError::GenericError(format!("Failed to derive USK: {e}")))?;
-    let uivk = usk.to_unified_full_viewing_key().to_unified_incoming_viewing_key();
+    let uivk = usk
+        .to_unified_full_viewing_key()
+        .to_unified_incoming_viewing_key();
     #[cfg(feature = "shielded")]
     let request = UnifiedAddressRequest::unsafe_custom(
         Require, // Orchard
@@ -82,21 +107,31 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
         Require, // Transparent (P2PKH)
     );
 
-    let (unified_addr, diversifier_index) = uivk.default_address(request)
+    let (unified_addr, diversifier_index) = uivk
+        .default_address(request)
         .map_err(|e| ZecError::GenericError(format!("Failed to find default UA: {e}")))?;
 
     // --- Extract All Address Strings from the Unified Address ---
-    let transparent = unified_addr.transparent().map(|t| t.encode(&network)).unwrap_or_default();
-    
+    let transparent = unified_addr
+        .transparent()
+        .map(|t| t.encode(&network))
+        .unwrap_or_default();
+
     #[cfg(feature = "shielded")]
     let unified = unified_addr.encode(&network);
     #[cfg(feature = "shielded")]
-    let sapling = unified_addr.sapling().map(|s| s.encode(&network)).unwrap_or_default();
+    let sapling = unified_addr
+        .sapling()
+        .map(|s| s.encode(&network))
+        .unwrap_or_default();
     #[cfg(feature = "shielded")]
-    let orchard = unified_addr.orchard()
-        .map(|o| UnifiedAddress::from_receivers(Some(*o), None, None)
-        .ok_or_else(|| ZecError::GenericError("failed to construct Orchard-only UA".into()))
-        .map(|ua| ZcashAddress::Unified(ua).encode(&network)))
+    let orchard = unified_addr
+        .orchard()
+        .map(|o| {
+            UnifiedAddress::from_receivers(Some(*o), None, None)
+                .ok_or_else(|| ZecError::GenericError("failed to construct Orchard-only UA".into()))
+                .map(|ua| ZcashAddress::Unified(ua).encode(&network))
+        })
         .transpose()? // Result<Option<String>, ZecError>
         .unwrap_or_default();
 
@@ -107,14 +142,15 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
     #[cfg(not(feature = "shielded"))]
     let orchard = String::new();
 
-
     // --- Derive the Specific Transparent Keys at the Correct Index ---
     let transparent_index = NonHardenedChildIndex::try_from(diversifier_index)
         .map_err(|_| ZecError::GenericError("Could not convert diversifier index".to_string()))?;
     let account_priv_key = usk.transparent();
     let external_sk = account_priv_key
         .derive_external_secret_key(transparent_index)
-        .map_err(|e| ZecError::GenericError(format!("Failed to derive external secret key: {e}")))?;
+        .map_err(|e| {
+            ZecError::GenericError(format!("Failed to derive external secret key: {e}"))
+        })?;
     let secp = Secp256k1::new();
     let pubkey = external_sk.public_key(&secp);
 
@@ -132,7 +168,10 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
 
 // Production (non-shielded): derive transparent-only; leave shielded fields empty.
 #[cfg(not(feature = "shielded"))]
-pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Result<ZecAccount, ZecError> {
+pub fn derive_account_from_mnemonic(
+    mnemonic: String,
+    network: Network,
+) -> Result<ZecAccount, ZecError> {
     // Mnemonic → seed
     let mnemonic = Mnemonic::<English>::from_phrase(&mnemonic)
         .map_err(|e| ZecError::GenericError(e.to_string()))?;
@@ -145,13 +184,18 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
     // Choose index 0 for production (no shielded diversifier search)
     let child = ChildNumber::new(0, false)
         .map_err(|_| ZecError::GenericError("Invalid child number".to_string()))?;
-    let transparent_index = NonHardenedChildIndex::try_from(child)
-        .map_err(|_| ZecError::GenericError("Could not convert child number to NonHardenedChildIndex".to_string()))?;
+    let transparent_index = NonHardenedChildIndex::try_from(child).map_err(|_| {
+        ZecError::GenericError(
+            "Could not convert child number to NonHardenedChildIndex".to_string(),
+        )
+    })?;
 
     let account_priv_key = usk.transparent();
     let external_sk = account_priv_key
         .derive_external_secret_key(transparent_index)
-        .map_err(|e| ZecError::GenericError(format!("Failed to derive external secret key: {e}")))?;
+        .map_err(|e| {
+            ZecError::GenericError(format!("Failed to derive external secret key: {e}"))
+        })?;
     let secp = Secp256k1::new();
     let pubkey = external_sk.public_key(&secp);
 
@@ -174,6 +218,157 @@ pub fn derive_account_from_mnemonic(mnemonic: String, network: Network) -> Resul
         // Provide a usable identifier; reuse transparent address as a stand-in
         unified: taddr,
     })
+}
+
+pub fn derive_uivk_from_ufvk(ufvk: String, network: Network) -> Result<String, ZecError> {
+    let ufvk = UnifiedFullViewingKey::decode(&network, &ufvk)
+        .map_err(|e| ZecError::GenericError(format!("Failed to decode UFVK: {e}")))?;
+
+    let encoded = ufvk
+        .to_unified_incoming_viewing_key()
+        .encode(&network);
+
+    let (_, parsed) = unified::Uivk::decode(&encoded)
+        .map_err(|e| ZecError::GenericError(format!("Failed to parse derived UIVK: {e}")))?;
+
+    // Retain only shielded receivers (Sapling & Orchard) when exporting the UIVK.
+    let items = parsed
+        .items_as_parsed()
+        .iter()
+        .filter(|item| matches!(item, unified::Ivk::Sapling(_) | unified::Ivk::Orchard(_)))
+        .cloned()
+        .collect::<Vec<_>>();
+
+    let filtered = unified::Uivk::try_from_items(items)
+        .map_err(|e| ZecError::GenericError(format!("Failed to encode filtered UIVK: {e}")))?;
+
+    Ok(filtered.encode(&network.network_type()))
+}
+
+pub fn derive_ivks_from_uivk(uivk: String, network: Network) -> Result<ShieldedIvks, ZecError> {
+    let parsed = UnifiedIncomingViewingKey::decode(&network, &uivk)
+        .map_err(|e| ZecError::GenericError(format!("Failed to decode UIVK: {e}")))?;
+
+    let sapling_bytes = parsed
+        .sapling()
+        .as_ref()
+        .ok_or_else(|| {
+            ZecError::GenericError(
+                "UIVK missing Sapling component required for memo decryption".into(),
+            )
+        })?
+        .to_bytes();
+    let orchard_bytes = parsed
+        .orchard()
+        .as_ref()
+        .ok_or_else(|| {
+            ZecError::GenericError(
+                "UIVK missing Orchard component required for memo decryption".into(),
+            )
+        })?
+        .to_bytes();
+
+    Ok(ShieldedIvks {
+        // Encode the entire Sapling IVK (diversifier key || scalar) so decryptors have all context.
+        sapling_ivk: hex::encode(sapling_bytes),
+        orchard_ivk: hex::encode(orchard_bytes),
+    })
+}
+
+pub fn derive_inbound_shielded_info(
+    mnemonic: String,
+    network: Network,
+) -> Result<InboundShieldedInfo, ZecError> {
+    #[cfg(feature = "shielded")]
+    {
+        let mnemonic_phrase = mnemonic.clone();
+        let mnemonic = Mnemonic::<English>::from_phrase(&mnemonic_phrase)
+            .map_err(|e| ZecError::GenericError(e.to_string()))?;
+        let seed = mnemonic.to_seed("").to_vec();
+        let usk = UnifiedSpendingKey::from_seed(&network, &seed, AccountId::ZERO)
+            .map_err(|e| ZecError::GenericError(e.to_string()))?;
+        let ufvk = usk.to_unified_full_viewing_key();
+        let request = UnifiedAddressRequest::unsafe_custom(Require, Require, Omit);
+        let (ua, _) = ufvk
+            .default_address(request)
+            .map_err(|e| ZecError::GenericError(e.to_string()))?;
+
+        let sapling_receiver = ua
+            .sapling()
+            .ok_or_else(|| ZecError::GenericError("UA missing Sapling receiver".into()))?;
+        let sapling_addr = ZcashAddress::Sapling(*sapling_receiver).encode(&network);
+
+        let orchard_receiver = ua
+            .orchard()
+            .ok_or_else(|| ZecError::GenericError("UA missing Orchard receiver".into()))?;
+        let orchard_only = UnifiedAddress::from_receivers(Some(*orchard_receiver), None, None)
+            .ok_or_else(|| ZecError::GenericError("failed to build Orchard-only UA".into()))?
+            .encode(&network);
+
+        let uivk = ufvk.to_unified_incoming_viewing_key();
+        let uivk_encoded = uivk.encode(&network);
+        let ShieldedIvks {
+            sapling_ivk,
+            orchard_ivk,
+        } = derive_ivks_from_uivk(uivk_encoded.clone(), network)?;
+
+        Ok(InboundShieldedInfo {
+            ua: ua.encode(&network),
+            sapling_receiver: sapling_addr,
+            orchard_receiver: orchard_only,
+            uivk: uivk_encoded,
+            sapling_ivk,
+            orchard_ivk,
+        })
+    }
+    #[cfg(not(feature = "shielded"))]
+    {
+        let _ = mnemonic;
+        let _ = network;
+        Err(ZecError::GenericError(
+            "Shielded features disabled in this build".into(),
+        ))
+    }
+}
+
+pub fn uivk_matches_unified_address(
+    uivk: String,
+    ua: String,
+    network: Network,
+) -> Result<bool, ZecError> {
+    let parsed_uivk = UnifiedIncomingViewingKey::decode(&network, &uivk)
+        .map_err(|e| ZecError::GenericError(format!("failed to decode UIVK: {e}")))?;
+
+    let ua = UnifiedAddress::decode(&network, &ua)
+        .map_err(|_| ZecError::GenericError("failed to decode unified address".into()))?;
+
+    if let Some(sapling_addr) = ua.sapling() {
+        let Some(uivk_sapling) = parsed_uivk.sapling().as_ref() else {
+            return Ok(false);
+        };
+
+        let diversifier = sapling_addr.diversifier();
+        let Some(derived) = uivk_sapling.address(*diversifier) else {
+            return Ok(false);
+        };
+
+        if &derived != sapling_addr {
+            return Ok(false);
+        }
+    }
+
+    if let Some(orchard_addr) = ua.orchard() {
+        let Some(uivk_orchard) = parsed_uivk.orchard().as_ref() else {
+            return Ok(false);
+        };
+
+        let diversifier = orchard_addr.diversifier();
+        if uivk_orchard.address(diversifier) != *orchard_addr {
+            return Ok(false);
+        }
+    }
+
+    Ok(true)
 }
 
 /*
@@ -252,7 +447,7 @@ pub fn derive_addresses_from_seed(seed: Vec<u8>, network: Network) -> Result<Zec
         let orchard_zcash_address = ZcashAddress::Unified(orchard_ua);
         o_addr = orchard_zcash_address.encode(&network);
     }
-    
+
     Ok(ZecAddresses {
         unified: unified_addr.encode(&network),
         transparent: t_addr,
@@ -303,7 +498,7 @@ pub fn derive_transparent_keys_from_seed(
     // Derive the public key from the secret key.
     let secp = Secp256k1::signing_only();
     let pubkey = external_sk.public_key(&secp);
-    
+
     // Extract the address string from the unified address bundle we already found.
     let transparent_addr_str = unified_addr
         .transparent()
@@ -327,7 +522,7 @@ mod tests {
     use zcash_primitives::zip32::AccountId;
     use hex;
     use zcash_protocol::consensus::NetworkConstants;
-    use secp256k1::SecretKey; 
+    use secp256k1::SecretKey;
 
     #[test]
     fn debug_derivation_discrepancy() {
@@ -340,22 +535,22 @@ mod tests {
         // --- METHOD 1: The "Official" zcash_keys UnifiedSpendingKey Derivation ---
         let zcash_keys_result = derive_transparent_keys_from_seed(seed.clone(), network)
             .expect("zcash_keys derivation failed");
-        
+
 
         // --- METHOD 2: "Standard" BIP44 Manual Derivation
         // This mimics what the standard Go libraries are doing.
         // Path: m/44'/133'/0'/0/<index> - mainnet transparent
         // Path: m/44'/1'/0'/0/<index> - regtest/testnet
-        
+
         let master_xprv = ExtendedPrivateKey::<SecretKey>::new(seed.clone())
             .expect("Failed to create master key from seed");
-        
+
         let account_xprv = master_xprv
             .derive_child(ChildNumber::new(44, true).unwrap())
             .and_then(|k| k.derive_child(ChildNumber::new(network.coin_type(), true).unwrap())) // 1 (regtest) 133 (mainnet)'
             .and_then(|k| k.derive_child(ChildNumber::new(u32::from(AccountId::AccountId::ZERO), true).unwrap())) // 0'
             .expect("Failed to derive account path");
-        
+
         let change_xprv = account_xprv.derive_child(ChildNumber::new(0, false).unwrap()) // 0
             .expect("Failed to derive change path");
 
@@ -366,7 +561,7 @@ mod tests {
         let standard_priv_key = address_xprv.private_key();
         let secp = Secp256k1::new();
         let standard_pub_key = standard_priv_key.public_key(&secp);
-        
+
 
         // --- ASSERTION ---
         // This assertion will almost certainly fail, and that will be our proof.

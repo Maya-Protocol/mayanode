@@ -59,6 +59,12 @@ const (
 
 var ErrTxHassShieldedOuts = fmt.Errorf("transaction contains shielded outputs; UTXO logic not applicable")
 
+// Package level hooks so tests can override
+var (
+	decryptSaplingMemo = zec.DecryptSaplingMemo
+	decryptOrchardMemo = zec.DecryptOrchardMemo
+)
+
 // Client observes zcash chain and allows to sign and broadcast tx
 type Client struct {
 	logger                  zerolog.Logger
@@ -75,6 +81,14 @@ type Client struct {
 	currentBlockHeight      *atomic.Int64
 	asgardAddresses         []common.Address
 	lastAsgard              time.Time
+	shieldedMemoEnabled     bool
+	shieldedMemoUA          string
+	shieldedUIVK            string
+	shieldedSaplingIVKBytes []byte
+	shieldedOrchardIVKBytes []byte
+	shieldedTrialLimit      int64
+	shieldedTrialsThisBlock int64
+	lastShieldedTrialHeight int64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
 	lastFeeRate             uint64
@@ -300,6 +314,108 @@ func (c *Client) getAsgardAddresses() ([]common.Address, error) {
 	}
 	c.lastAsgard = time.Now()
 	return c.asgardAddresses, nil
+}
+
+// fetchShieldedMemoConfiguration fetches and caches the shielded memo configuration from the inbound_addresses endpoint
+func (c *Client) fetchShieldedMemoConfiguration() error {
+	// Fetch fresh configuration from the endpoint
+	inboundAddr, err := c.bridge.GetInboundAddressForChain(common.ZECChain)
+	if err != nil {
+		return fmt.Errorf("fail to get inbound address for ZEC: %w", err)
+	}
+
+	// Update cache with new values
+	if inboundAddr != nil && inboundAddr.ShieldedMemoConfig != nil {
+		c.shieldedMemoEnabled = inboundAddr.ShieldedMemoConfig.Enabled
+		if c.shieldedMemoEnabled {
+			var shieldedMemoUA, shieldedUIVK string
+			if inboundAddr.ShieldedMemoConfig.UnifiedAddress != nil {
+				shieldedMemoUA = *inboundAddr.ShieldedMemoConfig.UnifiedAddress
+			}
+			if inboundAddr.ShieldedMemoConfig.Uivk != nil {
+				shieldedUIVK = *inboundAddr.ShieldedMemoConfig.Uivk
+			}
+			// proceed only if changed
+			if c.shieldedMemoUA != shieldedMemoUA || c.shieldedUIVK != shieldedUIVK {
+				c.shieldedSaplingIVKBytes = nil
+				c.shieldedOrchardIVKBytes = nil
+				var parsed zec.ShieldedIvks
+				err = func() error {
+					if shieldedMemoUA == "" || shieldedUIVK == "" {
+						return fmt.Errorf("incomplete configuration of inbound shielded_memo_config for ZEC, shieldedMemoUA: %s, shieldedUIVK: %s", shieldedMemoUA, shieldedUIVK)
+					}
+					network := c.getChainCfg().Net
+					var matches bool
+					matches, err = zec.UivkMatchesUnifiedAddress(shieldedUIVK, shieldedMemoUA, network)
+					if err != nil {
+						return fmt.Errorf("fail to match UIVK with UA: %w", err)
+					}
+					if !matches {
+						return fmt.Errorf("UIVK doesn't match UA in shielded_memo_config")
+					}
+					parsed, err = zec.DeriveIvksFromUivk(shieldedUIVK, network)
+					if err != nil {
+						return fmt.Errorf("fail to derive Sapling and Orchard IVKs from UIVK: %w", err)
+					}
+
+					return nil
+				}()
+				if err != nil {
+					c.logger.Error().Err(err).Msg("fail to derive IVKs from UIVK in shielded_memo_config")
+					c.shieldedMemoEnabled = false
+					return fmt.Errorf("fail to derive IVKs from UIVK in shielded_memo_config: %w", err)
+				} else {
+					// happy path
+					c.shieldedMemoUA = shieldedMemoUA
+					c.shieldedUIVK = shieldedUIVK
+					if c.shieldedSaplingIVKBytes, err = hex.DecodeString(parsed.SaplingIvk); err != nil {
+						return fmt.Errorf("invalid sapling IVK (hex decode): %w", err)
+					}
+					if c.shieldedOrchardIVKBytes, err = hex.DecodeString(parsed.OrchardIvk); err != nil {
+						return fmt.Errorf("invalid orchard IVK (hex decode): %w", err)
+					}
+				}
+			}
+		} else {
+			// disable if shielded memo config is unavailable
+			c.shieldedMemoEnabled = false
+		}
+
+		// update trial decryption config if shielded memo enabled
+		if c.shieldedMemoEnabled {
+			limit, err := c.bridge.GetMimir(constants.ZECMaxTrialDecryptionsPerBlock.String())
+			if err != nil {
+				return fmt.Errorf("fail to get %s mimir: %w", constants.ZECMaxTrialDecryptionsPerBlock, err)
+			}
+			if limit < 0 {
+				limit = 0
+			}
+			c.shieldedTrialLimit = limit
+		}
+
+		c.logger.Info().
+			Bool("enabled", c.shieldedMemoEnabled).
+			Str("ua", c.shieldedMemoUA).
+			Str("uivk_len", fmt.Sprintf("%d", len(c.shieldedUIVK))).
+			Msg("refreshed shielded memo configuration")
+	}
+
+	return nil
+}
+
+func (c *Client) consumeShieldedTrialAttempt(height int64) error {
+	if c.lastShieldedTrialHeight != height {
+		c.shieldedTrialsThisBlock = 0
+		c.lastShieldedTrialHeight = height
+	}
+	if !c.shieldedMemoEnabled { // sanity check - this should not happen
+		return fmt.Errorf("cannot consume shielded trial attempt when shielded memo is disabled")
+	}
+	if c.shieldedTrialLimit > 0 && c.shieldedTrialsThisBlock >= c.shieldedTrialLimit {
+		return fmt.Errorf("shielded memo trial limit (%d) reached for current block; skipping additional shielded outputs", c.shieldedTrialLimit)
+	}
+	c.shieldedTrialsThisBlock++
+	return nil
 }
 
 func (c *Client) isAsgardAddress(addressToCheck string) bool {
@@ -731,7 +847,7 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if sender == "" {
 		sender = c.getChainCfg().ShieldedSourceMarkerAddress
 	}
-	memo, err := c.getMemo(tx)
+	memo, err := c.getMemo(tx, height)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
@@ -792,6 +908,7 @@ func (c *Client) extractTxs(txBlock *rpc.BlockWithTx) (types.TxIn, error) {
 		Chain:   c.GetChain(),
 		MemPool: false,
 	}
+	c.shieldedTrialsThisBlock = 0
 	var txItems []*types.TxInItem
 	for i := range txBlock.Tx {
 		txInItem, err := c.getTxIn(&txBlock.Tx[i], txBlock.Height)
@@ -883,7 +1000,7 @@ func (zc *Client) ignoreTx(tx *rpc.TxVerbose, height int64) (bool, string) {
 	return false, ""
 }
 
-// ignoreTx checks if we should ignore a Zcash transaction
+// ignoreShieldedTx checks if we should ignore a Zcash transaction
 func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, string) {
 	if tx.HasSprout() {
 		return true, "ignore sprout tx"
@@ -903,7 +1020,7 @@ func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, strin
 		zc.logger.Debug().Msgf(
 			"shielded tx accepted as inbound, memo: %s",
 			func() string {
-				memo, err := zc.getMemo(tx)
+				memo, err := zc.getMemo(tx, height)
 				if err != nil {
 					return fmt.Sprintf("memo error: %s", err.Error())
 				}
@@ -1010,10 +1127,65 @@ func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
 	return addresses[0], nil
 }
 
-// getMemo returns the memo/OP_RETURN data from a Zcash transaction.
-// This implementation iterates through the Vout array, searching for
-// OP_RETURN scriptPubKey types and concatenating the associated data.
-func (c *Client) getMemo(tx *rpc.TxVerbose) (string, error) {
+func (c *Client) decryptShieldedMemo(height int64, txid string, txBytes, ivkBytes []byte, decryptMemo func(txBytes, ivkBytes []byte, minedHeight uint32, network zec.Network) (string, error)) (string, error) {
+	network := c.getChainCfg().Net
+	var err error
+	if err = c.consumeShieldedTrialAttempt(height); err != nil {
+		return "", err
+	}
+	memo := ""
+	if memo, err = decryptMemo(txBytes, ivkBytes, uint32(height), network); err != nil {
+		return "", fmt.Errorf("shielded memo decrypt failed: %w", err)
+	} else if memo != "" {
+		memo = strings.TrimSpace(memo)
+	}
+	c.logger.Info().Str("txid", txid).Str("memo", memo).Msg("extracted shielded memo")
+	return memo, nil
+}
+
+// extractShieldedMemo attempts to decrypt memo from shielded outputs using UIVK
+func (c *Client) extractShieldedMemo(tx *rpc.TxVerbose, height int64) (string, error) {
+	if !tx.HasSapling() && !tx.HasOrchard() {
+		return "", nil
+	}
+	err := c.fetchShieldedMemoConfiguration()
+	if err != nil {
+		return "", fmt.Errorf("fail to refresh shielded memo configuration: %w", err)
+	}
+	// Shielded memo disabled or IVKs not configured
+	if !c.shieldedMemoEnabled || (len(c.shieldedSaplingIVKBytes) == 0 || len(c.shieldedOrchardIVKBytes) == 0) {
+		return "", nil
+	}
+
+	txBytes, err := hex.DecodeString(tx.Hex)
+	if err != nil {
+		return "", fmt.Errorf("fail to decode tx hex: %w", err)
+	}
+
+	// Try Sapling decryption first
+	if tx.HasSapling() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedSaplingIVKBytes, decryptSaplingMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt sapling memo: %w", err)
+		} else if memo != "" {
+			memo = strings.TrimSpace(memo)
+			return memo, nil
+		}
+	}
+
+	// Try Orchard if Sapling didn't work
+	if tx.HasOrchard() {
+		if memo, err := c.decryptShieldedMemo(height, tx.Txid, txBytes, c.shieldedOrchardIVKBytes, decryptOrchardMemo); err != nil {
+			return "", fmt.Errorf("fail to decrypt orchard memo: %w", err)
+		} else if memo != "" {
+			memo = strings.TrimSpace(memo)
+			return memo, nil
+		}
+	}
+
+	return "", nil // No shielded memo found
+}
+
+func (c *Client) extractOpReturnMemo(tx *rpc.TxVerbose) (string, error) {
 	var opreturns string
 	for _, vout := range tx.Vout {
 		if strings.EqualFold(vout.ScriptPubKey.Type, "nulldata") {
@@ -1023,11 +1195,31 @@ func (c *Client) getMemo(tx *rpc.TxVerbose) (string, error) {
 			}
 		}
 	}
+	if opreturns == "" {
+		return "", nil
+	}
 	decoded, err := hex.DecodeString(opreturns)
 	if err != nil {
 		return "", fmt.Errorf("fail to decode OP_RETURN string: %s", opreturns)
 	}
 	return string(decoded), nil
+}
+
+// getMemo returns the memo/OP_RETURN data from a Zcash transaction.
+func (c *Client) getMemo(tx *rpc.TxVerbose, height int64) (string, error) {
+	if memo, err := c.extractOpReturnMemo(tx); err != nil {
+		return "", err
+	} else if memo != "" {
+		return memo, nil
+	}
+
+	if memo, err := c.extractShieldedMemo(tx, height); err != nil {
+		return "", err
+	} else if memo != "" {
+		return memo, nil
+	}
+
+	return "", nil
 }
 
 // getGas calculates the transaction fee for a Zcash transaction.

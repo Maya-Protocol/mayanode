@@ -29,6 +29,8 @@ type SwapActor struct {
 	swapAmount  sdk.Uint
 	minExpected sdk.Uint
 	maxExpected sdk.Uint
+	expectedOut sdk.Uint
+	tolerance   sdk.Uint
 	swapTxID    string
 }
 
@@ -154,6 +156,8 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 	// store expected range to fail if received amount is outside 5% tolerance
 	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
 	tolerance := quoteOut.QuoUint64(10)
+	a.expectedOut = quoteOut
+	a.tolerance = tolerance
 	a.minExpected = quoteOut.Sub(tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
@@ -168,26 +172,29 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 }
 
 func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
-	// get inbound address and router address
-	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.from.Chain)
+	// get inbound address
+	inboundAddr, err := mayanode.GetInboundAddress(a.from.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
 			Continue: false,
 		}
 	}
+	if inboundAddr.Address == nil {
+		a.Log().Fatal().Msg("missing inbound address")
+	}
+	destAddr := common.Address(*inboundAddr.Address)
 
 	// For XRD, we need to use the router address instead of the inbound address
-	swapDestAddr := inboundAddr
-	if a.from.Chain.Equals(common.XRDChain) && routerAddr != nil {
-		swapDestAddr = *routerAddr
+	if a.from.Chain.Equals(common.XRDChain) && inboundAddr.Router != nil {
+		destAddr = common.Address(*inboundAddr.Router)
 	}
 
 	// create tx out
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	tx := SimTx{
 		Chain:     a.from.Chain,
-		ToAddress: swapDestAddr,
+		ToAddress: destAddr,
 		Coin:      common.NewCoin(a.from, a.swapAmount),
 		Memo:      memo,
 	}
@@ -255,7 +262,40 @@ func (a *SwapActor) verifyOutbound(config *OpConfig) OpResult {
 
 	// fail if received amount is outside expected range
 	if received.LT(a.minExpected) || received.GT(a.maxExpected) {
-		err = fmt.Errorf("received amount outside of tolerance")
+		expected := a.expectedOut
+		tolerancePctStr := "n/a"
+		diffPctStr := "n/a"
+
+		if !expected.IsZero() {
+			expectedDec := sdk.NewDecFromBigInt(expected.BigInt())
+			tolerancePct := sdk.NewDecFromBigInt(a.tolerance.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
+			var diffAbs sdk.Uint
+			diffIsNegative := false
+			if received.GT(expected) {
+				diffAbs = received.Sub(expected)
+			} else {
+				diffAbs = expected.Sub(received)
+				diffIsNegative = true
+			}
+			diffPct := 0.0
+			if !diffAbs.IsZero() {
+				diffPct = sdk.NewDecFromBigInt(diffAbs.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
+			}
+			if diffIsNegative {
+				diffPct = -diffPct
+			}
+			tolerancePctStr = fmt.Sprintf("%.2f", tolerancePct)
+			diffPctStr = fmt.Sprintf("%.2f", diffPct)
+		}
+
+		err = fmt.Errorf("received amount outside of tolerance: expected within [%s, %s] (±%s%% around %s) but received %s (%s%% deviation)",
+			a.minExpected.String(),
+			a.maxExpected.String(),
+			tolerancePctStr,
+			expected.String(),
+			received.String(),
+			diffPctStr,
+		)
 	}
 
 	// release user

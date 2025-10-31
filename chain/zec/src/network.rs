@@ -1,9 +1,9 @@
+use std::fmt;
+use zcash_primitives::consensus::NetworkType;
 use zcash_protocol::{
-    consensus::{BlockHeight, MainNetwork, TestNetwork, NetworkUpgrade, Parameters},
+    consensus::{BlockHeight, MainNetwork, NetworkUpgrade, Parameters, TestNetwork},
     local_consensus::LocalNetwork,
 };
-use zcash_primitives::consensus::NetworkType;
-use std::fmt;
 
 // Defines a custom Network enum encompassing Main, Test, and Regtest variants,
 // primarily designed to implement the `Parameters` trait needed by some Zcash functions,

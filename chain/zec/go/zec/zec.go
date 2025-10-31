@@ -416,6 +416,33 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_derive_inbound_shielded_info(uniffiStatus)
+		})
+		if checksum != 46551 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_derive_inbound_shielded_info: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_derive_ivks_from_uivk(uniffiStatus)
+		})
+		if checksum != 31258 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_derive_ivks_from_uivk: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_derive_uivk_from_ufvk(uniffiStatus)
+		})
+		if checksum != 4604 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_derive_uivk_from_ufvk: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_get_ovk(uniffiStatus)
 		})
 		if checksum != 61727 {
@@ -466,6 +493,51 @@ func uniffiCheckChecksums() {
 		if checksum != 26088 {
 			// If this happens try cleaning and rebuilding your project
 			panic("zec: uniffi_zec_checksum_func_send_from_sapling_to_transparent: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_send_orchard_shielded_memo(uniffiStatus)
+		})
+		if checksum != 58292 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_send_orchard_shielded_memo: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_send_sapling_shielded_memo(uniffiStatus)
+		})
+		if checksum != 52588 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_send_sapling_shielded_memo: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_try_decrypt_orchard_memo(uniffiStatus)
+		})
+		if checksum != 53694 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_try_decrypt_orchard_memo: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_try_decrypt_sapling_memo(uniffiStatus)
+		})
+		if checksum != 42739 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_try_decrypt_sapling_memo: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_uivk_matches_unified_address(uniffiStatus)
+		})
+		if checksum != 57340 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_uivk_matches_unified_address: UniFFI API checksum mismatch")
 		}
 	}
 	{
@@ -715,6 +787,62 @@ func (c FfiConverterTypeDecryptedNote) Write(writer io.Writer, value DecryptedNo
 type FfiDestroyerTypeDecryptedNote struct{}
 
 func (_ FfiDestroyerTypeDecryptedNote) Destroy(value DecryptedNote) {
+	value.Destroy()
+}
+
+type InboundShieldedInfo struct {
+	Ua              string
+	SaplingReceiver string
+	OrchardReceiver string
+	Uivk            string
+	SaplingIvk      string
+	OrchardIvk      string
+}
+
+func (r *InboundShieldedInfo) Destroy() {
+	FfiDestroyerString{}.Destroy(r.Ua)
+	FfiDestroyerString{}.Destroy(r.SaplingReceiver)
+	FfiDestroyerString{}.Destroy(r.OrchardReceiver)
+	FfiDestroyerString{}.Destroy(r.Uivk)
+	FfiDestroyerString{}.Destroy(r.SaplingIvk)
+	FfiDestroyerString{}.Destroy(r.OrchardIvk)
+}
+
+type FfiConverterTypeInboundShieldedInfo struct{}
+
+var FfiConverterTypeInboundShieldedInfoINSTANCE = FfiConverterTypeInboundShieldedInfo{}
+
+func (c FfiConverterTypeInboundShieldedInfo) Lift(rb RustBufferI) InboundShieldedInfo {
+	return LiftFromRustBuffer[InboundShieldedInfo](c, rb)
+}
+
+func (c FfiConverterTypeInboundShieldedInfo) Read(reader io.Reader) InboundShieldedInfo {
+	return InboundShieldedInfo{
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeInboundShieldedInfo) Lower(value InboundShieldedInfo) RustBuffer {
+	return LowerIntoRustBuffer[InboundShieldedInfo](c, value)
+}
+
+func (c FfiConverterTypeInboundShieldedInfo) Write(writer io.Writer, value InboundShieldedInfo) {
+	FfiConverterStringINSTANCE.Write(writer, value.Ua)
+	FfiConverterStringINSTANCE.Write(writer, value.SaplingReceiver)
+	FfiConverterStringINSTANCE.Write(writer, value.OrchardReceiver)
+	FfiConverterStringINSTANCE.Write(writer, value.Uivk)
+	FfiConverterStringINSTANCE.Write(writer, value.SaplingIvk)
+	FfiConverterStringINSTANCE.Write(writer, value.OrchardIvk)
+}
+
+type FfiDestroyerTypeInboundShieldedInfo struct{}
+
+func (_ FfiDestroyerTypeInboundShieldedInfo) Destroy(value InboundShieldedInfo) {
 	value.Destroy()
 }
 
@@ -979,6 +1107,46 @@ func (c FfiConverterTypePartialTx) Write(writer io.Writer, value PartialTx) {
 type FfiDestroyerTypePartialTx struct{}
 
 func (_ FfiDestroyerTypePartialTx) Destroy(value PartialTx) {
+	value.Destroy()
+}
+
+type ShieldedIvks struct {
+	SaplingIvk string
+	OrchardIvk string
+}
+
+func (r *ShieldedIvks) Destroy() {
+	FfiDestroyerString{}.Destroy(r.SaplingIvk)
+	FfiDestroyerString{}.Destroy(r.OrchardIvk)
+}
+
+type FfiConverterTypeShieldedIvks struct{}
+
+var FfiConverterTypeShieldedIvksINSTANCE = FfiConverterTypeShieldedIvks{}
+
+func (c FfiConverterTypeShieldedIvks) Lift(rb RustBufferI) ShieldedIvks {
+	return LiftFromRustBuffer[ShieldedIvks](c, rb)
+}
+
+func (c FfiConverterTypeShieldedIvks) Read(reader io.Reader) ShieldedIvks {
+	return ShieldedIvks{
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeShieldedIvks) Lower(value ShieldedIvks) RustBuffer {
+	return LowerIntoRustBuffer[ShieldedIvks](c, value)
+}
+
+func (c FfiConverterTypeShieldedIvks) Write(writer io.Writer, value ShieldedIvks) {
+	FfiConverterStringINSTANCE.Write(writer, value.SaplingIvk)
+	FfiConverterStringINSTANCE.Write(writer, value.OrchardIvk)
+}
+
+type FfiDestroyerTypeShieldedIvks struct{}
+
+func (_ FfiDestroyerTypeShieldedIvks) Destroy(value ShieldedIvks) {
 	value.Destroy()
 }
 
@@ -2022,6 +2190,42 @@ func DeriveAccountFromMnemonic(mnemonic string, network Network) (ZecAccount, er
 	}
 }
 
+func DeriveInboundShieldedInfo(mnemonic string, network Network) (InboundShieldedInfo, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_derive_inbound_shielded_info(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue InboundShieldedInfo
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterTypeInboundShieldedInfoINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DeriveIvksFromUivk(uivk string, network Network) (ShieldedIvks, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_derive_ivks_from_uivk(FfiConverterStringINSTANCE.Lower(uivk), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue ShieldedIvks
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterTypeShieldedIvksINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DeriveUivkFromUfvk(ufvk string, network Network) (string, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_derive_uivk_from_ufvk(FfiConverterStringINSTANCE.Lower(ufvk), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue string
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterStringINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
 func GetOvk(vault []byte) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
 		return C.uniffi_zec_fn_func_get_ovk(FfiConverterBytesINSTANCE.Lower(vault), _uniffiStatus)
@@ -2081,6 +2285,66 @@ func SendFromSaplingToTransparent(mnemonic string, network Network, notesToSpend
 		return _uniffiDefaultValue, _uniffiErr
 	} else {
 		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func SendOrchardShieldedMemo(mnemonic string, network Network, notesToSpend []OrchardSpendableNote, toTransparentAddress string, toShieldedAddress string, anchorBytes []byte, targetHeight uint32, memo string) ([]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_send_orchard_shielded_memo(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterStringINSTANCE.Lower(toShieldedAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterStringINSTANCE.Lower(memo), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func SendSaplingShieldedMemo(mnemonic string, network Network, notesToSpend []SpendableNote, toTransparentAddress string, toShieldedAddress string, anchorBytes []byte, targetHeight uint32, memo string) ([]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_send_sapling_shielded_memo(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterStringINSTANCE.Lower(toShieldedAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterStringINSTANCE.Lower(memo), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func TryDecryptOrchardMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, network Network) (*[]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_try_decrypt_orchard_memo(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterBytesINSTANCE.Lower(ivkBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue *[]byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterOptionalBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func TryDecryptSaplingMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, network Network) (*[]byte, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_try_decrypt_sapling_memo(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterBytesINSTANCE.Lower(ivkBytes), FfiConverterUint32INSTANCE.Lower(minedHeight), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue *[]byte
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterOptionalBytesINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func UivkMatchesUnifiedAddress(uivk string, unifiedAddress string, network Network) (bool, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) C.int8_t {
+		return C.uniffi_zec_fn_func_uivk_matches_unified_address(FfiConverterStringINSTANCE.Lower(uivk), FfiConverterStringINSTANCE.Lower(unifiedAddress), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue bool
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterBoolINSTANCE.Lift(_uniffiRV), _uniffiErr
 	}
 }
 

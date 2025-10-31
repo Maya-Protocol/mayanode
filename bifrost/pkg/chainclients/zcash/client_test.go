@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,6 +31,8 @@ import (
 	"gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/constants"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 
 	. "gopkg.in/check.v1"
 
@@ -40,13 +43,14 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 type ZcashSuite struct {
-	client      *Client
-	bridge      mayaclient.MayachainBridge
-	mayaServer  *httptest.Server
-	zcashServer *httptest.Server
-	cfg         config.BifrostChainConfiguration
-	m           *metrics.Metrics
-	keys        *mayaclient.Keys
+	client                 *Client
+	bridge                 mayaclient.MayachainBridge
+	mayaServer             *httptest.Server
+	zcashServer            *httptest.Server
+	cfg                    config.BifrostChainConfiguration
+	m                      *metrics.Metrics
+	keys                   *mayaclient.Keys
+	defaultShieldedInbound *openapi.InboundAddress
 }
 
 var _ = Suite(&ZcashSuite{})
@@ -76,6 +80,68 @@ var testSnapshotWallets = []struct{ addr, privKeyWIF, pubKeyHex, pubKey string }
 		pubKeyHex:  "021c85731e9c8318ec8d29247ccfd0ec5695953b4df978e8507e40bbedef72fcbb",
 		pubKey:     "tmayapub1addwnpepqgwg2uc7njp33myd9yj8en7sa3tft9fmfhuh36zs0eqthm00wt7tkahw5jy",
 	},
+}
+
+func cloneInboundAddress(inbound *openapi.InboundAddress) *openapi.InboundAddress {
+	if inbound == nil {
+		return nil
+	}
+	copy := *inbound
+	if inbound.ShieldedMemoConfig != nil {
+		cfgCopy := *inbound.ShieldedMemoConfig
+		copy.ShieldedMemoConfig = &cfgCopy
+	}
+	return &copy
+}
+
+type mockShieldedBridge struct {
+	mayaclient.MayachainBridge
+	inbound *openapi.InboundAddress
+	mimir   map[string]int64
+}
+
+func (m mockShieldedBridge) GetInboundAddressForChain(chain common.Chain) (*openapi.InboundAddress, error) {
+	if m.inbound != nil {
+		return m.inbound, nil
+	}
+	return m.MayachainBridge.GetInboundAddressForChain(chain)
+}
+
+func (m mockShieldedBridge) GetMimir(key string) (int64, error) {
+	if v, ok := m.mimir[key]; ok {
+		return v, nil
+	}
+	return m.MayachainBridge.GetMimir(key)
+}
+
+func (s *ZcashSuite) withShieldedBridgeOverrides(inbound *openapi.InboundAddress, overrides map[string]int64) func() {
+	original := s.client.bridge
+	s.client.bridge = mockShieldedBridge{
+		MayachainBridge: original,
+		inbound:         cloneInboundAddress(inbound),
+		mimir:           overrides,
+	}
+	return func() {
+		s.client.bridge = original
+	}
+}
+
+func (s *ZcashSuite) withShieldedMimir(overrides map[string]int64) func() {
+	return s.withShieldedBridgeOverrides(s.defaultShieldedInbound, overrides)
+}
+
+func stubDecryptors(
+	sapling func([]byte, []byte, uint32, zec.Network) (string, error),
+	orchard func([]byte, []byte, uint32, zec.Network) (string, error),
+) func() {
+	origSapling := decryptSaplingMemo
+	origOrchard := decryptOrchardMemo
+	decryptSaplingMemo = sapling
+	decryptOrchardMemo = orchard
+	return func() {
+		decryptSaplingMemo = origSapling
+		decryptOrchardMemo = origOrchard
+	}
 }
 
 func (s *ZcashSuite) SetUpSuite(c *C) {
@@ -128,6 +194,25 @@ func (s *ZcashSuite) SetUpSuite(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(s.client, NotNil)
 	c.Assert(zec.InitZec(), IsNil)
+
+	network := s.client.getChainCfg().Net
+	if network != zec.NetworkRegtest {
+		c.Skip("shielded memo fixture only available for regtest network")
+	}
+	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
+	if err != nil {
+		if strings.Contains(err.Error(), "Shielded features disabled") {
+			c.Skip("shielded features disabled in this build")
+		}
+		c.Assert(err, IsNil)
+	}
+	inbound := openapi.NewInboundAddress(false)
+	inbound.SetChain(common.ZECChain.String())
+	shieldedMemoConfig := openapi.NewShieldedMemoConfig(true)
+	shieldedMemoConfig.SetUnifiedAddress(info.Ua)
+	shieldedMemoConfig.SetUivk(info.Uivk)
+	inbound.ShieldedMemoConfig = shieldedMemoConfig
+	s.defaultShieldedInbound = cloneInboundAddress(inbound)
 }
 
 func (s *ZcashSuite) TearDownSuite(c *C) {
@@ -457,7 +542,7 @@ func (s *ZcashSuite) TestGetMemo(c *C) {
 			},
 		},
 	}
-	memo, err := s.client.getMemo(&tx)
+	memo, err := s.client.getMemo(&tx, -1) // height not used for transparent memos
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "thorchain:consolidate")
 
@@ -477,16 +562,366 @@ func (s *ZcashSuite) TestGetMemo(c *C) {
 			},
 		},
 	}
-	memo, err = s.client.getMemo(&tx)
+	memo, err = s.client.getMemo(&tx, -1)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "swap:eth.0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:10000000000")
 
 	tx = rpc.TxVerbose{
 		Vout: []rpc.Vout{},
 	}
-	memo, err = s.client.getMemo(&tx)
+	memo, err = s.client.getMemo(&tx, -1)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "")
+}
+
+func mustHexDecode(c *C, s string) []byte {
+	bytes, err := hex.DecodeString(s)
+	if err != nil {
+		c.Assert(err, IsNil)
+	}
+	return bytes
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoSaplingSuccess(c *C) {
+	restoreDecrypt := stubDecryptors(
+		func(txBytes, ivk []byte, height uint32, network zec.Network) (string, error) {
+			c.Assert(len(txBytes) > 0, Equals, true)
+			c.Assert(len(ivk) > 0, Equals, true)
+			c.Assert(height, Equals, uint32(101))
+			return "  inbound swap  ", nil
+		},
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			c.Fatal("orchard decrypt should not be attempted when sapling succeeds")
+			return "", nil
+		},
+	)
+	defer restoreDecrypt()
+
+	restoreBridge := s.withShieldedMimir(map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 5,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = true
+	s.client.shieldedSaplingIVKBytes = mustHexDecode(c, "abcd")
+	s.client.shieldedOrchardIVKBytes = mustHexDecode(c, "1234")
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	tx := rpc.TxVerbose{
+		Hex: "deadbeef",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"dummy": true},
+		},
+	}
+
+	memo, err := s.client.extractShieldedMemo(&tx, 101)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "inbound swap")
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoOrchardFallback(c *C) {
+	var saplingCalls, orchardCalls int
+
+	restoreDecrypt := stubDecryptors(
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			saplingCalls++
+			return "", errors.New("bad ciphertext")
+		},
+		func(txBytes, ivk []byte, height uint32, network zec.Network) (string, error) {
+			orchardCalls++
+			c.Assert(len(txBytes) > 0, Equals, true)
+			c.Assert(len(ivk) > 0, Equals, true)
+			return "orchard decrypt should not run when sapling note detected but memo decrypt failed", nil
+		},
+	)
+	defer restoreDecrypt()
+
+	restoreBridge := s.withShieldedMimir(map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 5,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = true
+	s.client.shieldedSaplingIVKBytes = mustHexDecode(c, "abcd")
+	s.client.shieldedOrchardIVKBytes = mustHexDecode(c, "d00d")
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	tx := rpc.TxVerbose{
+		Hex: "ffee",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"note": "sapling"},
+		},
+		Orchard: json.RawMessage(`{"actions":[{}]}`),
+	}
+
+	memo, err := s.client.extractShieldedMemo(&tx, 202)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "fail to decrypt sapling memo: shielded memo decrypt failed: bad ciphertext"), Equals, true)
+	c.Assert(memo, Equals, "")
+	c.Assert(saplingCalls, Equals, 1)
+	c.Assert(orchardCalls, Equals, 0)
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoTrialLimit(c *C) {
+	var saplingCalls int
+
+	restoreDecrypt := stubDecryptors(
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			saplingCalls++
+			return "memo-from-first-attempt", nil
+		},
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			c.Fatal("orchard decrypt should not run when sapling already succeeded")
+			return "", nil
+		},
+	)
+	defer restoreDecrypt()
+
+	restoreBridge := s.withShieldedMimir(map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 1,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = true
+	s.client.shieldedSaplingIVKBytes = mustHexDecode(c, "cafe")
+	s.client.shieldedOrchardIVKBytes = mustHexDecode(c, "babe")
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	tx := rpc.TxVerbose{
+		Hex: "00ff",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"note": "sapling"},
+		},
+	}
+
+	memo, err := s.client.extractShieldedMemo(&tx, 303)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "memo-from-first-attempt")
+	c.Assert(saplingCalls, Equals, 1)
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+
+	memo, err = s.client.extractShieldedMemo(&tx, 303)
+	c.Assert(err, NotNil)
+	c.Assert(memo, Equals, "")
+	c.Assert(saplingCalls, Equals, 1)
+	c.Assert(strings.Contains(err.Error(), "shielded memo trial limit (1) reached for current block; skipping additional shielded outputs"), Equals, true)
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoMissingIVK(c *C) {
+	restoreDecrypt := stubDecryptors(
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			c.Fatal("sapling decrypt should not be attempted without IVK")
+			return "", nil
+		},
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			c.Fatal("orchard decrypt should not be attempted without IVK")
+			return "", nil
+		},
+	)
+	defer restoreDecrypt()
+
+	inboundMissingIVK := cloneInboundAddress(s.defaultShieldedInbound)
+	if inboundMissingIVK.ShieldedMemoConfig != nil {
+		cfg := openapi.NewShieldedMemoConfig(true)
+		if inboundMissingIVK.ShieldedMemoConfig.HasUnifiedAddress() {
+			cfg.SetUnifiedAddress(inboundMissingIVK.ShieldedMemoConfig.GetUnifiedAddress())
+		}
+		inboundMissingIVK.SetShieldedMemoConfig(*cfg)
+	}
+
+	restoreBridge := s.withShieldedBridgeOverrides(inboundMissingIVK, map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 2,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = true
+	s.client.shieldedSaplingIVKBytes = nil
+	s.client.shieldedOrchardIVKBytes = nil
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	tx := rpc.TxVerbose{
+		Hex: "bead",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{},
+		},
+		Orchard: json.RawMessage(`[{"dummy":0}]`),
+	}
+
+	// missing IVK - should return error
+	memo, err := s.client.extractShieldedMemo(&tx, 404)
+	c.Assert(err, NotNil)
+	c.Assert(memo, Equals, "")
+	c.Assert(strings.Contains(
+		err.Error(),
+		"fail to refresh shielded memo configuration: fail to derive IVKs from UIVK in shielded_memo_config: incomplete configuration of inbound shielded_memo_config for ZEC, shieldedMemoUA"),
+		Equals, true,
+	)
+}
+
+func (s *ZcashSuite) TestGetMemoShieldedFallback(c *C) {
+	restoreDecrypt := stubDecryptors(
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			return "  shielded memo  ", nil
+		},
+		func([]byte, []byte, uint32, zec.Network) (string, error) {
+			return "", nil
+		},
+	)
+	defer restoreDecrypt()
+
+	restoreBridge := s.withShieldedMimir(map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 3,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = true
+	s.client.shieldedSaplingIVKBytes = mustHexDecode(c, "ffff")
+	s.client.shieldedOrchardIVKBytes = mustHexDecode(c, "eeee")
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	tx := rpc.TxVerbose{
+		Hex: "0102",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"shielded": true},
+		},
+	}
+
+	memo, err := s.client.getMemo(&tx, 505)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "shielded memo")
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoRealSaplingTx(c *C) {
+	network := s.client.getChainCfg().Net
+	if network != zec.NetworkRegtest {
+		c.Skip("shielded memo fixture only available for regtest network")
+	}
+	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
+	if err != nil {
+		if strings.Contains(err.Error(), "Shielded features disabled") {
+			c.Skip("shielded features disabled in this build")
+		}
+		c.Assert(err, IsNil)
+	}
+	inbound := openapi.NewInboundAddress(false)
+	inbound.SetChain(common.ZECChain.String())
+	cfg := openapi.NewShieldedMemoConfig(true)
+	cfg.SetUnifiedAddress(info.Ua)
+	cfg.SetUivk(info.Uivk)
+	inbound.ShieldedMemoConfig = cfg
+
+	restoreBridge := s.withShieldedBridgeOverrides(inbound, map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 10,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = false
+	s.client.shieldedMemoUA = ""
+	s.client.shieldedUIVK = ""
+	s.client.shieldedSaplingIVKBytes = nil
+	s.client.shieldedOrchardIVKBytes = nil
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	mocknetSaplingMemo := "=:ETH.ETH:0x5ce8c5b69efb8710a20d87c3b1e73e15dc9a776f"
+	fixture := "../../../../test/fixtures/zcash/mocknet_sapling_tx.hex"
+	var mocknetSaplingTxHex []byte
+	mocknetSaplingTxHex, err = os.ReadFile(fixture)
+	if err != nil {
+		c.Fatal(err)
+	}
+
+	tx := rpc.TxVerbose{
+		Hex: string(mocknetSaplingTxHex),
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"note": true},
+		},
+	}
+
+	memo, err := s.client.extractShieldedMemo(&tx, 0)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, mocknetSaplingMemo)
+	c.Assert(s.client.shieldedMemoEnabled, Equals, true)
+	c.Assert(s.client.shieldedSaplingIVKBytes, DeepEquals, mustHexDecode(c, info.SaplingIvk))
+	c.Assert(s.client.shieldedOrchardIVKBytes, DeepEquals, mustHexDecode(c, info.OrchardIvk))
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+
+	memo, err = s.client.getMemo(&tx, 0)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, mocknetSaplingMemo)
+}
+
+func (s *ZcashSuite) TestExtractShieldedMemoRealOrchardTx(c *C) {
+	network := s.client.getChainCfg().Net
+	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
+	if err != nil {
+		if strings.Contains(err.Error(), "Shielded features disabled") {
+			c.Skip("shielded features disabled in this build")
+		}
+		c.Assert(err, IsNil)
+	}
+	inbound := openapi.NewInboundAddress(false)
+	inbound.SetChain(common.ZECChain.String())
+	cfg := openapi.NewShieldedMemoConfig(true)
+	cfg.SetUnifiedAddress(info.Ua)
+	cfg.SetUivk(info.Uivk)
+	inbound.ShieldedMemoConfig = cfg
+
+	restoreBridge := s.withShieldedBridgeOverrides(inbound, map[string]int64{
+		constants.ZECShieldedMemoEnabled.String():         1,
+		constants.ZECMaxTrialDecryptionsPerBlock.String(): 10,
+	})
+	defer restoreBridge()
+
+	s.client.shieldedMemoEnabled = false
+	s.client.shieldedMemoUA = ""
+	s.client.shieldedUIVK = ""
+	s.client.shieldedSaplingIVKBytes = nil
+	s.client.shieldedOrchardIVKBytes = nil
+	s.client.shieldedTrialsThisBlock = 0
+	s.client.lastShieldedTrialHeight = 0
+
+	mocknetOrchardMemo := "=:MAYA.CACAO:tmaya1p3pm60jxtqvr6zvlw97l2ef5rm6cn8nfru4xmq"
+	fixture := "../../../../test/fixtures/zcash/mocknet_orchard_tx.hex"
+
+	var mocknetOrchardTxHex []byte
+	mocknetOrchardTxHex, err = os.ReadFile(fixture)
+	if err != nil {
+		c.Fatal(err)
+	}
+	tx := rpc.TxVerbose{
+		Hex: string(mocknetOrchardTxHex),
+		Orchard: json.RawMessage(`{
+			"actions": [
+				{}
+			]
+		}`),
+	}
+
+	memo, err := s.client.extractShieldedMemo(&tx, 0)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, mocknetOrchardMemo)
+	c.Assert(s.client.shieldedMemoEnabled, Equals, true)
+	c.Assert(s.client.shieldedSaplingIVKBytes, DeepEquals, mustHexDecode(c, info.SaplingIvk))
+	c.Assert(s.client.shieldedOrchardIVKBytes, DeepEquals, mustHexDecode(c, info.OrchardIvk))
+	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
+
+	memo, err = s.client.getMemo(&tx, 0)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, mocknetOrchardMemo)
 }
 
 func (s *ZcashSuite) TestIgnoreTx(c *C) {

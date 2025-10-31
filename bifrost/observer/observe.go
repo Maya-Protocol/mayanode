@@ -22,6 +22,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -614,13 +615,21 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 			continue
 		}
 
-		// If memo is empty, see if it is a memo-less savers add or withdraw
 		if strings.EqualFold(item.Memo, "") {
-			memo := o.getSaversMemo(txIn.Chain, item)
-			if !strings.EqualFold(memo, "") {
-				o.logger.Info().Str("memo", memo).Str("txId", item.Tx).Msg("created savers memo")
-				item.Memo = memo
+			if txIn.Chain.Equals(common.ZECChain) {
+				var zecMarker string
+				if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
+					zecMarker = zec.MainNetParams.ShieldedSourceMarkerAddress
+				} else {
+					zecMarker = zec.RegtestNetParams.ShieldedSourceMarkerAddress
+				}
+				if item.Sender == zecMarker {
+					o.logger.Error().Msgf("tx (%s) is zec shielded tx with empty memo, cannot refund", item.Tx)
+				} else {
+					o.logger.Info().Msgf("tx (%s) memo is empty", item.Tx)
+				}
 			}
+			continue
 		}
 
 		if len(item.To) == 0 {

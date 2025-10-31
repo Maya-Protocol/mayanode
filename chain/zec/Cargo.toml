@@ -78,10 +78,8 @@ uniffi_bindgen = "0.29.4"
 
 sapling = { package = "sapling-crypto", version = "0.5", default-features = false, features = [
   "circuit",
-], optional = true }
-orchard = { version = "0.11", default-features = false, features = [
-  "circuit",
-], optional = true }
+] }
+orchard = { version = "0.11", default-features = false, features = ["circuit"] }
 jubjub = "0.10"
 
 # We only need Sapling types for address validation, not for transaction building
@@ -97,15 +95,10 @@ default = []
 uniffi = ["dep:uniffi"]
 napi = ["dep:napi", "dep:napi-derive"]
 # Shielded functionality (Sapling/Orchard send/decrypt/witness)
-shielded = ["dep:orchard", "dep:sapling", "dep:zcash_proofs"]
+shielded = ["dep:zcash_proofs"]
 # E2E integration helpers (HTTP client, regtest integration)
 # e2e implies shielded so E2E always has shielded code available
 e2e = ["shielded", "dep:reqwest"]
 
 [build-dependencies]
 uniffi = { version = "0.25", features = ["build"] } # For build.rs
-
-[[example]]
-name = "regtest_example"
-path = "examples/regtest_example.rs"
-required-features = []

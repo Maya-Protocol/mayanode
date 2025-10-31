@@ -4388,6 +4388,27 @@ components:
       items:
         $ref: '#/components/schemas/LastBlock'
       type: array
+    ShieldedMemoConfig:
+      example:
+        unified_address: u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582
+        enabled: true
+        uivk: uivk14t7zl2cjk305csrpkw9j529f9ka55uprav27maykhmmypmx76ek4pgfklw3ydzg9lcp7u73uwpwdmarrp089c3xte90yks0z5q79psu53zcfzdqgg5erpxl4q4gtne4c6t3puzwt9kegexu79t6yvg9dmnk08293upzm963l70sag5nnr2waftt2ssdpmvxumeqew085lpzfv463m5j3jtfk838ppux67vpd679jrhl2y293ut2
+      properties:
+        unified_address:
+          description: Zcash Unified Address for receiving shielded memos
+          example: u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582
+          type: string
+        uivk:
+          description: Unified Incoming Viewing Key (UIVK) containing both Sapling
+            and Orchard components
+          example: uivk14t7zl2cjk305csrpkw9j529f9ka55uprav27maykhmmypmx76ek4pgfklw3ydzg9lcp7u73uwpwdmarrp089c3xte90yks0z5q79psu53zcfzdqgg5erpxl4q4gtne4c6t3puzwt9kegexu79t6yvg9dmnk08293upzm963l70sag5nnr2waftt2ssdpmvxumeqew085lpzfv463m5j3jtfk838ppux67vpd679jrhl2y293ut2
+          type: string
+        enabled:
+          description: Whether shielded memo support is enabled
+          type: boolean
+      required:
+      - enabled
+      type: object
     VersionResponse:
       example:
         next: 0.18.0
@@ -5804,6 +5825,10 @@ components:
         outbound_fee: "428000"
         gas_rate_units: satsperbyte
         chain_trading_paused: false
+        shielded_memo_config:
+          unified_address: u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582
+          enabled: true
+          uivk: uivk14t7zl2cjk305csrpkw9j529f9ka55uprav27maykhmmypmx76ek4pgfklw3ydzg9lcp7u73uwpwdmarrp089c3xte90yks0z5q79psu53zcfzdqgg5erpxl4q4gtne4c6t3puzwt9kegexu79t6yvg9dmnk08293upzm963l70sag5nnr2waftt2ssdpmvxumeqew085lpzfv463m5j3jtfk838ppux67vpd679jrhl2y293ut2
         global_trading_paused: false
       properties:
         chain:
@@ -5859,6 +5884,8 @@ components:
             \ the dust_threshold are ignored."
           example: "10000"
           type: string
+        shielded_memo_config:
+          $ref: '#/components/schemas/ShieldedMemoConfig'
       required:
       - halted
       title: InboundAddress

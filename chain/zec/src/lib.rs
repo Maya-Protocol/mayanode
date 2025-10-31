@@ -1,4 +1,5 @@
 #![allow(unused_imports)]
+#![allow(unpredictable_function_pointer_comparisons)]
 
 use once_cell::sync::OnceCell;
 
@@ -8,16 +9,22 @@ use tracing_subscriber::util::SubscriberInitExt as _;
 use tracing_subscriber::{fmt, EnvFilter};
 
 // Declare modules
-pub mod error;
 pub mod addr;
-pub mod network;
-pub mod tx;
 pub mod config;
+pub mod error;
 pub mod keys;
-#[cfg(feature = "shielded")]
-pub mod sapling_sender;
+pub mod memo_decrypt;
+pub mod network;
 #[cfg(feature = "shielded")]
 pub mod orchard_sender;
+#[cfg(feature = "shielded")]
+pub mod sapling_sender;
+pub mod tx;
+
+pub use crate::keys::{
+    derive_inbound_shielded_info, derive_ivks_from_uivk, derive_uivk_from_ufvk,
+    uivk_matches_unified_address, InboundShieldedInfo, ShieldedIvks,
+};
 
 #[cfg(feature = "e2e")]
 #[allow(clippy::uninlined_format_args, clippy::single_match)]
@@ -40,11 +47,19 @@ use crate::network::Network;
 use crate::error::ZecError;
 use crate::tx::{UTXO, Output, Sighash, PartialTx, Sighashes, build_ptx, apply_signatures, compute_txid, get_ovk};
 use crate::config::{init_logger, init_zec};
-use crate::keys::{ZecAccount, derive_account_from_mnemonic, BranchId};
+use crate::keys::{derive_account_from_mnemonic, BranchId, ZecAccount};
+use crate::memo_decrypt::{try_decrypt_orchard_memo, try_decrypt_sapling_memo};
 #[cfg(feature = "shielded")]
-use crate::sapling_sender::{send_from_sapling_to_transparent, build_witness_from_blocks, decrypt_notes_in_tx, SpendableNote, DecryptedNote, WitnessParts};
+use crate::orchard_sender::{
+    build_orchard_witness_from_blocks, decrypt_orchard_notes_in_tx,
+    send_from_orchard_to_transparent, send_orchard_shielded_memo, OrchardDecryptedNote,
+    OrchardSpendableNote, OrchardWitnessParts,
+};
 #[cfg(feature = "shielded")]
-use crate::orchard_sender::{send_from_orchard_to_transparent, decrypt_orchard_notes_in_tx, build_orchard_witness_from_blocks, OrchardDecryptedNote, OrchardSpendableNote, OrchardWitnessParts};
+use crate::sapling_sender::{
+    build_witness_from_blocks, decrypt_notes_in_tx, send_from_sapling_to_transparent,
+    send_sapling_shielded_memo, DecryptedNote, SpendableNote, WitnessParts,
+};
 
 // Stub functions for when shielded feature is not enabled
 #[cfg(not(feature = "shielded"))]
@@ -57,7 +72,9 @@ pub fn send_from_sapling_to_transparent(
     _target_height: u32,
     _memo: Option<String>,
 ) -> Result<Vec<u8>, ZecError> {
-    Err(ZecError::GenericError("Sapling transactions not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Sapling transactions not supported in production mode".into(),
+    ))
 }
 
 #[cfg(not(feature = "shielded"))]
@@ -73,7 +90,26 @@ pub fn build_witness_from_blocks(
     _branch_id_at_anchor: BranchId,
     _expected_root: Option<Vec<u8>>,
 ) -> Result<WitnessParts, ZecError> {
-    Err(ZecError::GenericError("Sapling witness building not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Sapling witness building not supported in production mode".into(),
+    ))
+}
+
+#[cfg(not(feature = "shielded"))]
+#[allow(clippy::too_many_arguments)]
+pub fn send_sapling_shielded_memo(
+    _mnemonic: String,
+    _network: Network,
+    _notes_to_spend: Vec<SpendableNote>,
+    _to_transparent_address: String,
+    _to_shielded_address: String,
+    _anchor_bytes: Vec<u8>,
+    _target_height: u32,
+    _memo: String,
+) -> Result<Vec<u8>, ZecError> {
+    Err(ZecError::GenericError(
+        "Sapling transactions not supported in production mode".into(),
+    ))
 }
 
 #[cfg(not(feature = "shielded"))]
@@ -83,7 +119,9 @@ pub fn decrypt_notes_in_tx(
     _tx_bytes: Vec<u8>,
     _mined_height: u32,
 ) -> Result<Vec<DecryptedNote>, ZecError> {
-    Err(ZecError::GenericError("Sapling note decryption not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Sapling note decryption not supported in production mode".into(),
+    ))
 }
 
 #[cfg(not(feature = "shielded"))]
@@ -96,7 +134,9 @@ pub fn send_from_orchard_to_transparent(
     _target_height: u32,
     _memo: Option<String>,
 ) -> Result<Vec<u8>, ZecError> {
-    Err(ZecError::GenericError("Orchard transactions not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Orchard transactions not supported in production mode".into(),
+    ))
 }
 
 #[cfg(not(feature = "shielded"))]
@@ -106,7 +146,9 @@ pub fn decrypt_orchard_notes_in_tx(
     _tx_bytes: Vec<u8>,
     _mined_height: u32,
 ) -> Result<Vec<OrchardDecryptedNote>, ZecError> {
-    Err(ZecError::GenericError("Orchard note decryption not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Orchard note decryption not supported in production mode".into(),
+    ))
 }
 
 #[cfg(not(feature = "shielded"))]
@@ -123,7 +165,26 @@ pub fn build_orchard_witness_from_blocks(
     _branch_id_at_anchor: BranchId,
     _expected_root: Option<Vec<u8>>,
 ) -> Result<OrchardWitnessParts, ZecError> {
-    Err(ZecError::GenericError("Orchard witness building not supported in production mode".into()))
+    Err(ZecError::GenericError(
+        "Orchard witness building not supported in production mode".into(),
+    ))
+}
+
+#[cfg(not(feature = "shielded"))]
+#[allow(clippy::too_many_arguments)]
+pub fn send_orchard_shielded_memo(
+    _mnemonic: String,
+    _network: Network,
+    _notes_to_spend: Vec<OrchardSpendableNote>,
+    _to_transparent_address: String,
+    _to_shielded_address: String,
+    _anchor_bytes: Vec<u8>,
+    _target_height: u32,
+    _memo: String,
+) -> Result<Vec<u8>, ZecError> {
+    Err(ZecError::GenericError(
+        "Orchard transactions not supported in production mode".into(),
+    ))
 }
 
 // Stub types for production mode

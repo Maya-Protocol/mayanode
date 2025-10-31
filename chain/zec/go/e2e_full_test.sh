@@ -73,6 +73,12 @@ cleanup() {
 # Set trap to cleanup on script exit (success or failure)
 trap cleanup EXIT
 
+# Run transparent round-trip test before shielded flows
+echo "Starting transparent Sapling round-trip test (T->Sapling->T)..."
+ZCASHD_INTEGRATION=1 cargo test --features "shielded e2e" test_transparent_sapling_transparent_flow -- --ignored --nocapture
+echo "Starting transparent Orchard round-trip test (T->Orchard->T)..."
+ZCASHD_INTEGRATION=1 cargo test --features "shielded e2e" test_transparent_orchard_transparent_flow -- --ignored --nocapture
+
 # Run Rust Sapling & Orchard tests:
 echo "Starting full Sapling flow test (T->Z->T)..."
 ZCASHD_INTEGRATION=1 cargo test --features "shielded e2e" test_full_sapling_integration_with_zcashd -- --ignored --nocapture
@@ -81,7 +87,8 @@ ZCASHD_INTEGRATION=1 cargo test --features "shielded e2e" test_full_orchard_inte
 echo "Sapling & Orchard flow tests finished."
 
 echo ""
-echo "Now running Go FFI demonstration..."
+echo "==== 📍 Now running Go FFI demonstration 📍 ===="
+echo ""
 echo "Building and running Go FFI test..."
 ROOT_LIB=$(realpath ../../../lib)
 # Use the freshly built E2E lib from target/release alongside RET in root/lib

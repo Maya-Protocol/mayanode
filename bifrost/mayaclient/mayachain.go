@@ -71,9 +71,6 @@ type mayachainBridge struct {
 	seqNumber     uint64
 	httpClient    *retryablehttp.Client
 	broadcastLock *sync.RWMutex
-
-	lastBlockHeightCheck     time.Time
-	lastMayachainBlockHeight int64
 }
 
 type MayachainBridge interface {
@@ -99,6 +96,7 @@ type MayachainBridge interface {
 	GetMayachainVersion() (semver.Version, error)
 	IsCatchingUp() (bool, error)
 	HasNetworkFee(chain common.Chain) (bool, error)
+	GetInboundAddressForChain(chain common.Chain) (*openapi.InboundAddress, error)
 	PostKeysignFailure(blame stypes.Blame, height int64, memo string, coins common.Coins, pubkey common.PubKey) (common.TxID, error)
 	PostNetworkFee(height int64, chain common.Chain, transactionSize, transactionRate uint64) (common.TxID, error)
 	RagnarokInProgress() (bool, error)
@@ -111,6 +109,18 @@ type MayachainBridge interface {
 	GetNodeAccount(string) (*stypes.NodeAccount, error)
 	GetKeygenBlock(int64, string) (stypes.KeygenBlock, error)
 }
+
+// httpResponseCache used for caching HTTP responses for less frequent querying
+type httpResponseCache struct {
+	httpResponse        []byte
+	httpResponseChecked time.Time
+	httpResponseMu      *sync.Mutex
+}
+
+var (
+	httpResponseCaches   = make(map[string]*httpResponseCache) // String-to-pointer map for quicker lookup
+	httpResponseCachesMu = &sync.Mutex{}
+)
 
 // NewMayachainBridge create a new instance of MayachainBridge
 func NewMayachainBridge(cfg config.BifrostClientConfiguration, m *metrics.Metrics, k *Keys) (MayachainBridge, error) {
@@ -197,6 +207,26 @@ func (b *mayachainBridge) getWithPath(path string) ([]byte, int, error) {
 
 // get handle all the low level http GET calls using retryablehttp.MayachainBridge
 func (b *mayachainBridge) get(url string) ([]byte, int, error) {
+	// To reduce querying time and chance of "429 Too Many Requests",
+	// do not query the same endpoint more than once per block time.
+	httpResponseCachesMu.Lock()
+	respCachePointer := httpResponseCaches[url]
+	if respCachePointer == nil {
+		// Since this is the first time using this endpoint, prepare a Mutex for it.
+		respCachePointer = &httpResponseCache{httpResponseMu: &sync.Mutex{}}
+		httpResponseCaches[url] = respCachePointer
+	}
+	httpResponseCachesMu.Unlock()
+
+	// So lengthy queries don't hold up short queries, use query-specific mutexes.
+	respCachePointer.httpResponseMu.Lock()
+	defer respCachePointer.httpResponseMu.Unlock()
+
+	// When the same endpoint has been checked within the span of a single block, return the cached response.
+	if time.Since(respCachePointer.httpResponseChecked) < constants.MayachainBlockTime && respCachePointer.httpResponse != nil {
+		return respCachePointer.httpResponse, http.StatusOK, nil
+	}
+
 	resp, err := b.httpClient.Get(url)
 	if err != nil {
 		b.errCounter.WithLabelValues("fail_get_from_mayachain", "").Inc()
@@ -216,6 +246,11 @@ func (b *mayachainBridge) get(url string) ([]byte, int, error) {
 		b.errCounter.WithLabelValues("fail_read_mayachain_resp", "").Inc()
 		return nil, resp.StatusCode, fmt.Errorf("failed to read response body: %w", err)
 	}
+
+	// All being well with the response, save it to the cache.
+	respCachePointer.httpResponse = buf
+	respCachePointer.httpResponseChecked = time.Now()
+
 	return buf, resp.StatusCode, nil
 }
 
@@ -468,6 +503,31 @@ func (b *mayachainBridge) HasNetworkFee(chain common.Chain) (bool, error) {
 	}
 
 	return false, fmt.Errorf("no inbound address found for chain: %s", chain)
+}
+
+// GetInboundAddressForChain fetches the inbound address configuration for a specific chain.
+// This includes shielded memo configuration if available (e.g., for ZEC).
+func (b *mayachainBridge) GetInboundAddressForChain(chain common.Chain) (*openapi.InboundAddress, error) {
+	buf, s, err := b.getWithPath(InboundAddressesEndpoint)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get inbound addresses: %w", err)
+	}
+	if s != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code: %d", s)
+	}
+
+	var resp []openapi.InboundAddress
+	if err := json.Unmarshal(buf, &resp); err != nil {
+		return nil, fmt.Errorf("fail to unmarshal inbound addresses: %w", err)
+	}
+
+	for _, addr := range resp {
+		if addr.Chain != nil && *addr.Chain == chain.String() {
+			return &addr, nil
+		}
+	}
+
+	return nil, fmt.Errorf("no inbound address found for chain: %s", chain)
 }
 
 // WaitToCatchUp wait for mayachain to catch up

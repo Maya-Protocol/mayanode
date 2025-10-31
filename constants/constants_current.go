@@ -126,12 +126,17 @@ func NewConstantValueVCUR() *ConstantVals {
 			TradeAccountsWithdrawEnabled:        0,                   // enable/disable trade account withdrawals
 			CloutReset:                          720,                 // number of blocks before clout spent gets reset
 			CloutLimit:                          0,                   // max clout allowed to spend
+			ZECShieldedMemoEnabled:              0,                   // enable/disable ZEC shielded memo support (disabled by default)
+			ZECShieldedMemoTrialDecryption:      0,                   // enable/disable trial decryption of shielded memos (disabled by default)
+			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,
 		},
 		stringValues: map[ConstantName]string{
 			DefaultPoolStatus: "Staged",
+			ZECUnifiedAddress: "u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582",                                                                       // ZEC Unified Address for shielded memo reception
+			ZECUIVK:           "uivk14t7zl2cjk305csrpkw9j529f9ka55uprav27maykhmmypmx76ek4pgfklw3ydzg9lcp7u73uwpwdmarrp089c3xte90yks0z5q79psu53zcfzdqgg5erpxl4q4gtne4c6t3puzwt9kegexu79t6yvg9dmnk08293upzm963l70sag5nnr2waftt2ssdpmvxumeqew085lpzfv463m5j3jtfk838ppux67vpd679jrhl2y293ut2", // ZEC Incoming Viewing Key with sapling and orchard components
 		},
 	}
 }

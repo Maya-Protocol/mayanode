@@ -3,8 +3,8 @@ use napi_derive::napi;
 
 use crate::error::ZecError;
 use crate::network::Network;
-use crate::tx::{UTXO, Output, PartialTx, Sighashes};
-use crate::{init_zec, build_ptx, apply_signatures, compute_txid, get_ovk, validate_address_v1};
+use crate::tx::{Output, PartialTx, Sighashes, UTXO};
+use crate::{apply_signatures, build_ptx, compute_txid, get_ovk, init_zec, validate_address_v1};
 
 // Convert internal types to NAPI-compatible types
 
@@ -33,7 +33,7 @@ pub struct NapiPartialTx {
     pub fee: f64, // Using f64 instead of u64 for JavaScript compatibility
     pub sighashes: Vec<Buffer>,
     pub expiry_height: u32, // 0 means never expires
-    pub version: u32, // Transaction version calculated by Rust
+    pub version: u32,       // Transaction version calculated by Rust
 }
 
 #[napi(string_enum)]
@@ -158,10 +158,10 @@ pub fn build_partial_tx(
 ) -> napi::Result<NapiPartialTx> {
     let internal_ptx: PartialTx = ptx.into();
     let internal_network: Network = network.into();
-    
-    let result = build_ptx(vault.to_vec(), internal_ptx, internal_network)
-        .map_err(zec_error_to_napi)?;
-    
+
+    let result =
+        build_ptx(vault.to_vec(), internal_ptx, internal_network).map_err(zec_error_to_napi)?;
+
     Ok(result.into())
 }
 
@@ -175,18 +175,17 @@ pub fn apply_tx_signatures(
     let internal_ptx: PartialTx = ptx.into();
     let internal_network: Network = network.into();
     let sig_bytes: Vec<Vec<u8>> = signatures.into_iter().map(|b| b.to_vec()).collect();
-    
+
     let result = apply_signatures(vault.to_vec(), internal_ptx, sig_bytes, internal_network)
         .map_err(zec_error_to_napi)?;
-    
+
     Ok(Buffer::from(result))
 }
 
 #[napi]
 pub fn get_output_viewing_key(vault: Buffer) -> napi::Result<Buffer> {
-    let result = get_ovk(vault.to_vec())
-        .map_err(zec_error_to_napi)?;
-    
+    let result = get_ovk(vault.to_vec()).map_err(zec_error_to_napi)?;
+
     Ok(Buffer::from(result))
 }
 
@@ -198,17 +197,16 @@ pub fn compute_transaction_id(
 ) -> napi::Result<String> {
     let internal_ptx: PartialTx = ptx.into();
     let internal_network: Network = network.into();
-    
-    let result = compute_txid(vault.to_vec(), internal_ptx, internal_network)
-        .map_err(zec_error_to_napi)?;
-    
+
+    let result =
+        compute_txid(vault.to_vec(), internal_ptx, internal_network).map_err(zec_error_to_napi)?;
+
     Ok(result)
 }
 
 #[napi]
 pub fn validate_zec_address(address: String, network: NapiNetwork) -> napi::Result<()> {
     let internal_network: Network = network.into();
-    
-    validate_address_v1(address, internal_network)
-        .map_err(zec_error_to_napi)
+
+    validate_address_v1(address, internal_network).map_err(zec_error_to_napi)
 }

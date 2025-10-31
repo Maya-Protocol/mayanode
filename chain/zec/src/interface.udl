@@ -71,7 +71,7 @@ dictionary SpendableNote {
 
 dictionary WitnessParts {
     bytes witness_bytes; // serialized IncrementalWitness
-    bytes anchor_bytes;  // must be length 32
+    bytes anchor_bytes;  // 32 bytes
 };
 
 dictionary OrchardSpendableNote {
@@ -86,7 +86,7 @@ dictionary OrchardSpendableNote {
 
 dictionary OrchardWitnessParts {
     bytes witness_bytes; // serialized IncrementalWitness
-    bytes anchor_bytes;  // must be length 32
+    bytes anchor_bytes;  // 32 bytes
 };
 
 dictionary OrchardDecryptedNote {
@@ -103,6 +103,20 @@ dictionary DecryptedNote {
     u64 value;
     bytes rseed;
     boolean zip212;
+};
+
+dictionary InboundShieldedInfo {
+    string ua;
+    string sapling_receiver;
+    string orchard_receiver;
+    string uivk;
+    string sapling_ivk;
+    string orchard_ivk;
+};
+
+dictionary ShieldedIvks {
+    string sapling_ivk;
+    string orchard_ivk;
 };
 
 namespace zec {
@@ -133,14 +147,38 @@ namespace zec {
     ZecAccount derive_account_from_mnemonic(string mnemonic, Network network);    
 
     [Throws=ZecError]
+    InboundShieldedInfo derive_inbound_shielded_info(string mnemonic, Network network);
+
+    [Throws=ZecError]
+    string derive_uivk_from_ufvk(string ufvk, Network network);
+
+    [Throws=ZecError]
+    ShieldedIvks derive_ivks_from_uivk(string uivk, Network network);
+
+    [Throws=ZecError]
+    boolean uivk_matches_unified_address(string uivk, string unified_address, Network network);
+
+    [Throws=ZecError]
     bytes send_from_sapling_to_transparent(
         string mnemonic,
         Network network,
         sequence<SpendableNote> notes_to_spend,
         string to_transparent_address,
-        bytes anchor_bytes,   // 32 bytes
+        bytes anchor_bytes, // 32 bytes
         u32 target_height,
         string? memo
+    );
+
+    [Throws=ZecError]
+    bytes send_sapling_shielded_memo(
+        string mnemonic,
+        Network network,
+        sequence<SpendableNote> notes_to_spend,
+        string to_transparent_address,
+        string to_shielded_address,
+        bytes anchor_bytes, // 32 bytes
+        u32 target_height,
+        string memo
     );
 
     [Throws=ZecError]
@@ -177,9 +215,21 @@ namespace zec {
         Network network,
         sequence<OrchardSpendableNote> notes_to_spend,
         string to_transparent_address,
-        bytes anchor_bytes,   // 32 bytes
+        bytes anchor_bytes, // 32 bytes
         u32 target_height,
         string? memo
+    );
+
+    [Throws=ZecError]
+    bytes send_orchard_shielded_memo(
+        string mnemonic,
+        Network network,
+        sequence<OrchardSpendableNote> notes_to_spend,
+        string to_transparent_address,
+        string to_shielded_address,
+        bytes anchor_bytes, // 32 bytes
+        u32 target_height,
+        string memo
     );
 
     [Throws=ZecError]
@@ -188,6 +238,23 @@ namespace zec {
         Network network,
         bytes tx_bytes,
         u32 mined_height
+    );
+
+    // Memo decryption functions (returns Option<Vec<u8>> for memo bytes)
+    [Throws=ZecError]
+    bytes? try_decrypt_sapling_memo(
+        bytes tx_bytes,
+        bytes ivk_bytes, // 64 raw bytes: Sapling IVK = dk(32)||ivk(32)
+        u32 mined_height,
+        Network network
+    );
+
+    [Throws=ZecError]
+    bytes? try_decrypt_orchard_memo(
+        bytes tx_bytes,
+        bytes ivk_bytes, // 64 raw bytes: Sapling IVK = dk(32)||ivk(32)
+        u32 mined_height,
+        Network network
     );
 
     [Throws=ZecError]

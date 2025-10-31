@@ -1,20 +1,32 @@
 use crate::error::ZecError;
 use crate::network::Network;
 
+use anyhow::anyhow;
 use bip0039::{English, Mnemonic};
 use rand_core::OsRng;
 
-use zcash_keys::keys::UnifiedSpendingKey;
+use zcash_keys::address::Address;
 use zcash_keys::encoding::AddressCodec;
+use zcash_keys::keys::UnifiedSpendingKey;
 
 use sapling::{
-    value::NoteValue, Rseed, Note, Node, MerklePath, IncrementalWitness, NOTE_COMMITMENT_TREE_DEPTH,
-    Anchor,
-    note_encryption::{/*SaplingDomain, */try_sapling_note_decryption, PreparedIncomingViewingKey, Zip212Enforcement},
     keys::Diversifier,
     //zip32::IncomingViewingKey
+    note_encryption::{
+        /*SaplingDomain, */ try_sapling_note_decryption, PreparedIncomingViewingKey,
+        Zip212Enforcement,
+    },
+    value::NoteValue,
+    Anchor,
+    IncrementalWitness,
+    MerklePath,
+    Node,
+    Note,
+    Rseed,
+    NOTE_COMMITMENT_TREE_DEPTH,
 };
 use zcash_primitives::{
+    memo::MemoBytes,
     transaction::{
         builder::{BuildConfig, Builder as TxBuilder},
         fees::zip317,
@@ -29,21 +41,21 @@ use zcash_protocol::{
 };
 use zcash_transparent::{address::TransparentAddress, builder::TransparentSigningSet};
 
-use std::io::{self, Read, Cursor};
-use incrementalmerkletree::{frontier::CommitmentTree, Position, Hashable};
-use zcash_encoding::{Optional, Vector};
+use crate::keys::BranchId;
+use incrementalmerkletree::{frontier::CommitmentTree, Hashable, Position};
 use std::convert::Infallible;
+use std::io::{self, Cursor, Read};
+use zcash_encoding::{Optional, Vector};
 use zcash_keys::keys::sapling::DiversifiableFullViewingKey;
 use zcash_primitives::merkle_tree::write_incremental_witness;
-use crate::keys::BranchId;
 
 #[derive(Clone)]
 pub struct SpendableNote {
     pub diversifier: Vec<u8>,
     pub value: u64,
-    pub rseed: Vec<u8>,     // ZIP-212: raw 32B; pre-212: Fr bytes
+    pub rseed: Vec<u8>, // ZIP-212: raw 32B; pre-212: Fr bytes
     pub zip212: bool,
-    pub witness: Vec<u8>,    // compact auth-path or legacy IncrementalWitness bytes
+    pub witness: Vec<u8>, // compact auth-path or legacy IncrementalWitness bytes
 }
 
 pub struct WitnessParts {
@@ -65,7 +77,6 @@ pub struct DecryptedNote {
     pub zip212: bool,
 }
 
-
 /* ---------- Decoders ---------- */
 
 fn read_node<R: Read>(r: &mut R) -> io::Result<Node> {
@@ -83,18 +94,21 @@ fn read_commitment_tree<R: Read>(
     r: &mut R,
 ) -> io::Result<CommitmentTree<Node, { NOTE_COMMITMENT_TREE_DEPTH }>> {
     // reborrow the same reader for each call
-    let left  = Optional::read(&mut *r, read_node)?;
+    let left = Optional::read(&mut *r, read_node)?;
     let right = Optional::read(&mut *r, read_node)?;
     let parents = Vector::read(&mut *r, |rr| Optional::read(rr, read_node))?;
 
     CommitmentTree::from_parts(left, right, parents).map_err(|_| {
-        io::Error::new(io::ErrorKind::InvalidData, "parents vector exceeded tree depth")
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "parents vector exceeded tree depth",
+        )
     })
 }
 
 fn read_incremental_witness_from_slice(bytes: &[u8]) -> io::Result<IncrementalWitness> {
     let mut rdr = Cursor::new(bytes);
-    let tree   = read_commitment_tree(&mut rdr)?;
+    let tree = read_commitment_tree(&mut rdr)?;
     let filled = Vector::read(&mut rdr, read_node)?;
     let cursor = Optional::read(&mut rdr, read_commitment_tree)?;
 
@@ -226,6 +240,26 @@ where
     Ok(total)
 }
 
+pub(crate) fn memo_bytes_from_str(memo: &str) -> Result<MemoBytes, ZecError> {
+    let memo_bytes = memo.as_bytes();
+    if memo_bytes.len() > 512 {
+        return Err(ZecError::InvalidMemo(
+            memo.to_string(),
+            anyhow!("shielded memo exceeds 512 bytes"),
+        ));
+    }
+
+    let mut padded = [0u8; 512];
+    padded[..memo_bytes.len()].copy_from_slice(memo_bytes);
+
+    MemoBytes::from_bytes(&padded).map_err(|e| {
+        ZecError::InvalidMemo(
+            memo.to_string(),
+            anyhow!("failed to encode memo bytes: {e}"),
+        )
+    })
+}
+
 /* ---------- MAIN: drain all selected shielded inputs to a transparent addr + OP_RETURN ---------- */
 
 pub fn send_from_sapling_to_transparent(
@@ -235,9 +269,9 @@ pub fn send_from_sapling_to_transparent(
     to_transparent_address: String,
     anchor_bytes: Vec<u8>,
     target_height: u32,
-    memo: Option<String>,                // NEW: transparent memo to embed in OP_RETURN
+    memo: Option<String>, // NEW: transparent memo to embed in OP_RETURN
 ) -> Result<Vec<u8>, ZecError> {
-        // decode recipient t-addr
+    // decode recipient t-addr
     let to_taddr = TransparentAddress::decode(&network, &to_transparent_address)
         .map_err(|_| ZecError::InvalidAddress(to_transparent_address.clone()))?;
 
@@ -266,7 +300,7 @@ pub fn send_from_sapling_to_transparent(
         .ok_or_else(|| ZecError::GenericError("bad Sapling anchor bytes".into()))?;
 
     let fee_rule = zip317::FeeRule::standard();
-    
+
     // For non-mainnet networks (regtest/testnet), use a high enough block height
     // to ensure we get modern transaction versions (Overwinter or later)
     // This prevents "pre-overwinter transactions not supported" errors in test environments
@@ -282,7 +316,10 @@ pub fn send_from_sapling_to_transparent(
     let mut b1 = TxBuilder::new(
         network,
         height,
-        BuildConfig::Standard { sapling_anchor: Some(anchor), orchard_anchor: None },
+        BuildConfig::Standard {
+            sapling_anchor: Some(anchor),
+            orchard_anchor: None,
+        },
     );
 
     let total_in = add_spends(&mut b1, &sapling_fvk, &notes_to_spend)?;
@@ -292,23 +329,29 @@ pub fn send_from_sapling_to_transparent(
         &to_taddr,
         Zatoshis::from_u64(1).map_err(|_| ZecError::GenericError("bad amount".into()))?,
     )?;
-    
+
     if let Some(ref data) = memo_bytes_opt {
         b1.add_transparent_null_data_output::<Infallible>(data)?;
     }
 
     let fee = b1.get_fee(&fee_rule)?;
-    let amt = total_in.checked_sub(u64::from(fee))
+    let amt = total_in
+        .checked_sub(u64::from(fee))
         .ok_or_else(|| ZecError::GenericError("insufficient to cover fee".into()))?;
     if amt == 0 {
-        return Err(ZecError::GenericError("nothing left to send after fee".into()));
+        return Err(ZecError::GenericError(
+            "nothing left to send after fee".into(),
+        ));
     }
 
     // ---------- PASS 2: build the real transaction ----------
     let mut b2 = TxBuilder::new(
         network,
         height,
-        BuildConfig::Standard { sapling_anchor: Some(anchor), orchard_anchor: None },
+        BuildConfig::Standard {
+            sapling_anchor: Some(anchor),
+            orchard_anchor: None,
+        },
     );
     add_spends(&mut b2, &sapling_fvk, &notes_to_spend)?;
 
@@ -318,6 +361,136 @@ pub fn send_from_sapling_to_transparent(
     if let Some(data) = memo_bytes_opt {
         b2.add_transparent_null_data_output::<Infallible>(&data)?;
     }
+
+    let prover = LocalTxProver::with_default_location()
+        .ok_or_else(|| ZecError::GenericError("could not load proving keys".into()))?;
+    let built = b2.build(
+        &TransparentSigningSet::new(),
+        &[sapling_sk.clone()],
+        &[],
+        OsRng,
+        &prover,
+        &prover,
+        &fee_rule,
+    )?;
+
+    // serialize tx
+    let tx: &Transaction = built.transaction();
+    let mut out = Vec::new();
+    tx.write(&mut out)
+        .map_err(|e| ZecError::GenericError(format!("serialize tx: {e}")))?;
+    Ok(out)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn send_sapling_shielded_memo(
+    mnemonic: String,
+    network: Network,
+    notes_to_spend: Vec<SpendableNote>,
+    to_transparent_address: String,
+    to_shielded_address: String,
+    anchor_bytes: Vec<u8>,
+    target_height: u32,
+    memo: String,
+) -> Result<Vec<u8>, ZecError> {
+    // decode recipient t-addr
+    let to_taddr = TransparentAddress::decode(&network, &to_transparent_address)
+        .map_err(|_| ZecError::InvalidAddress(to_transparent_address.clone()))?;
+
+    // decode shielded recipient
+    let recipient = Address::decode(&network, &to_shielded_address)
+        .ok_or_else(|| ZecError::InvalidAddress(to_shielded_address.clone()))?;
+    let sapling_recipient = match recipient {
+        Address::Sapling(addr) => addr,
+        Address::Unified(ua) => ua.sapling().cloned().ok_or_else(|| {
+            ZecError::GenericError("unified address has no Sapling receiver".into())
+        })?,
+        Address::Transparent(_) | Address::Tex(_) => {
+            return Err(ZecError::GenericError(
+                "shielded memo target must be Sapling or Unified address".into(),
+            ))
+        }
+    };
+
+    let memo_bytes = memo_bytes_from_str(&memo)?;
+
+    // derive keys (account 0)
+    let mnemonic = Mnemonic::<English>::from_phrase(&mnemonic)?;
+    let seed = mnemonic.to_seed("").to_vec();
+    let usk = UnifiedSpendingKey::from_seed(&network, &seed, AccountId::ZERO)?;
+    let sapling_sk = usk.sapling();
+    let sapling_fvk = sapling_sk.to_diversifiable_full_viewing_key();
+
+    let anchor_arr: [u8; 32] = anchor_bytes
+        .as_slice()
+        .try_into()
+        .map_err(|_| ZecError::GenericError("anchor must be 32 bytes".into()))?;
+
+    let anchor = Anchor::from_bytes(anchor_arr)
+        .into_option()
+        .ok_or_else(|| ZecError::GenericError("bad Sapling anchor bytes".into()))?;
+
+    let fee_rule = zip317::FeeRule::standard();
+
+    let adjusted_height = match network {
+        Network::Main => target_height,
+        _ => std::cmp::max(target_height, 500000),
+    };
+    let height = BlockHeight::from_u32(adjusted_height);
+
+    // ---------- PASS 1 ----------
+    let mut b1 = TxBuilder::new(
+        network,
+        height,
+        BuildConfig::Standard {
+            sapling_anchor: Some(anchor),
+            orchard_anchor: None,
+        },
+    );
+
+    let total_in = add_spends(&mut b1, &sapling_fvk, &notes_to_spend)?;
+
+    b1.add_transparent_output(
+        &to_taddr,
+        Zatoshis::from_u64(1).map_err(|_| ZecError::GenericError("bad amount".into()))?,
+    )?;
+    b1.add_sapling_output::<Infallible>(
+        None,
+        sapling_recipient.clone(),
+        Zatoshis::from_u64(0).map_err(|_| ZecError::GenericError("bad amount".into()))?,
+        memo_bytes.clone(),
+    )?;
+
+    let fee = b1.get_fee(&fee_rule)?;
+    let amt = total_in
+        .checked_sub(u64::from(fee))
+        .ok_or_else(|| ZecError::GenericError("insufficient to cover fee".into()))?;
+    if amt == 0 {
+        return Err(ZecError::GenericError(
+            "nothing left to send after fee".into(),
+        ));
+    }
+
+    // ---------- PASS 2 ----------
+    let mut b2 = TxBuilder::new(
+        network,
+        height,
+        BuildConfig::Standard {
+            sapling_anchor: Some(anchor),
+            orchard_anchor: None,
+        },
+    );
+    add_spends(&mut b2, &sapling_fvk, &notes_to_spend)?;
+
+    let z = Zatoshis::from_u64(amt)
+        .map_err(|_| ZecError::GenericError("amount out of range".into()))?;
+    b2.add_transparent_output(&to_taddr, z)?;
+    b2.add_sapling_output::<Infallible>(
+        None,
+        sapling_recipient,
+        Zatoshis::from_u64(0).map_err(|_| ZecError::GenericError("bad amount".into()))?,
+        memo_bytes,
+    )?;
 
     let prover = LocalTxProver::with_default_location()
         .ok_or_else(|| ZecError::GenericError("could not load proving keys".into()))?;
@@ -359,8 +532,10 @@ pub fn decrypt_notes_in_tx(
     let mut cur = Cursor::new(&tx_bytes[..]);
     let tx = Transaction::read(&mut cur, branch_id)
         .map_err(|e| ZecError::GenericError(format!("parse tx: {e}")))?;
-    let sapling_bundle = tx.sapling_bundle().ok_or(ZecError::GenericError("Tx has no sapling bundle".into()))?;
-    
+    let sapling_bundle = tx
+        .sapling_bundle()
+        .ok_or(ZecError::GenericError("Tx has no sapling bundle".into()))?;
+
     let zip212 = Zip212Enforcement::On;
     let pivk = PreparedIncomingViewingKey::new(&ivk);
 
@@ -393,11 +568,12 @@ fn target_cmu_from_params(
     // derive DFVK (account 0)
     let m = Mnemonic::<English>::from_phrase(mnemonic)?;
     let seed = m.to_seed("").to_vec();
-    let usk  = UnifiedSpendingKey::from_seed(&network, &seed, AccountId::ZERO)?;
+    let usk = UnifiedSpendingKey::from_seed(&network, &seed, AccountId::ZERO)?;
     let dfvk = usk.sapling().to_diversifiable_full_viewing_key();
 
     // payment address from DFVK + diversifier
-    let pa = dfvk.diversified_address(Diversifier(diversifier))
+    let pa = dfvk
+        .diversified_address(Diversifier(diversifier))
         .ok_or_else(|| ZecError::GenericError("bad diversifier".into()))?;
 
     // rseed
@@ -439,10 +615,12 @@ pub fn build_witness_from_blocks(
     use zcash_primitives::merkle_tree::write_incremental_witness;
 
     // Vec -> arrays
-    let div_arr: [u8; 11] = diversifier.as_slice()
+    let div_arr: [u8; 11] = diversifier
+        .as_slice()
         .try_into()
         .map_err(|_| ZecError::GenericError("diversifier must be 11 bytes".into()))?;
-    let rseed32: [u8; 32] = rseed.as_slice()
+    let rseed32: [u8; 32] = rseed
+        .as_slice()
         .try_into()
         .map_err(|_| ZecError::GenericError("rseed must be 32 bytes".into()))?;
 
@@ -450,7 +628,8 @@ pub fn build_witness_from_blocks(
     let target_cmu_bytes =
         target_cmu_from_params(&mnemonic, network, div_arr, value, rseed32, zip212)?;
 
-    let mut tree = CommitmentTree::<sapling::Node, { sapling::NOTE_COMMITMENT_TREE_DEPTH }>::empty();
+    let mut tree =
+        CommitmentTree::<sapling::Node, { sapling::NOTE_COMMITMENT_TREE_DEPTH }>::empty();
     let mut witness: Option<sapling::IncrementalWitness> = None;
     let mut seen_target = false;
 
@@ -475,7 +654,10 @@ pub fn build_witness_from_blocks(
                         }
                         seen_target = true;
                     } else if seen_target {
-                        witness.as_mut().unwrap().append(node)
+                        witness
+                            .as_mut()
+                            .unwrap()
+                            .append(node)
                             .map_err(|_| ZecError::GenericError("witness append failed".into()))?;
                     }
                 }
@@ -484,7 +666,9 @@ pub fn build_witness_from_blocks(
     }
 
     if !seen_target {
-        return Err(ZecError::GenericError("target note cmu not found on chain".into()));
+        return Err(ZecError::GenericError(
+            "target note cmu not found on chain".into(),
+        ));
     }
 
     let anchor = tree.root().to_bytes(); // 32-byte anchor at the chosen height
@@ -517,8 +701,8 @@ pub fn build_witness_from_blocks(
     let mut wit_bytes = Vec::new();
     write_incremental_witness(&witness.unwrap(), &mut wit_bytes)
         .map_err(|e| ZecError::GenericError(format!("witness write: {e}")))?;
-    let witness_parts = WitnessParts{
-        witness_bytes: wit_bytes, 
+    let witness_parts = WitnessParts {
+        witness_bytes: wit_bytes,
         anchor_bytes: anchor.to_vec(),
     };
     Ok(witness_parts)
@@ -527,8 +711,8 @@ pub fn build_witness_from_blocks(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zcash_transparent::address::TransparentAddress;
-    use zcash_keys::encoding::AddressCodec; // for .encode()
+    use zcash_keys::encoding::AddressCodec;
+    use zcash_transparent::address::TransparentAddress; // for .encode()
 
     fn mk_valid_taddr(net: Network) -> String {
         // Deterministic, syntactically valid t-addr (pkh = 20 zero bytes).

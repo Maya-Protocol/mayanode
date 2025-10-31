@@ -9,9 +9,11 @@ import (
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
+	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -30,49 +32,45 @@ type ZECShieldedSwapActor struct {
 	// sendAmount      sdk.Uint        - used in prepareShielded
 	// txID            string          - used ad-hoc
 
-	from        common.Asset
-	fromAddress common.Address
-	to          common.Asset
-	toAddress   common.Address
-	poolAsset   common.Asset
-	toBalance   sdk.Uint
+	to                 common.Asset
+	toAddress          common.Address
+	toBalance          sdk.Uint
+	inboundUA          string // this can't be common.Address because it may be UA without transparent part which we don't support in common.Address
+	inboundTransparent common.Address
 
 	swapAmount  sdk.Uint
 	minExpected sdk.Uint
 	maxExpected sdk.Uint
 }
 
-func NewZECShieldedSwapActor(from, to common.Asset, zecAddressKind zec.AddressKind) *Actor {
+func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, useLegacyMemo bool) *Actor {
 	a := &ZECShieldedSwapActor{
 		ZECShieldedSendActor: ZECShieldedSendActor{
 			Actor: Actor{
-				Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) %s => %s", zecAddressKind, from, to),
+				Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
 				Ops:     []Op{},
 				Timeout: 3 * time.Minute,
 			},
 			zecAddressKind: zecAddressKind,
+			useLegacyMemo:  useLegacyMemo,
 		},
-		from: from,
-		to:   to,
+		to: to,
 	}
-
 	// verify parameters
 	a.Ops = append(a.Ops, a.checkParams)
 
 	// lock an account with from balance
 	a.Ops = append(a.Ops, a.acquireUser)
 
-	if a.from.Equals(common.ZECAsset) {
-		// if from is ZEC move funds to shielded first
-		// then swap from shielded to destination
-		a.Ops = append(a.Ops, a.prepareShielded)
-	}
+	// move funds to shielded first
+	// then we will swap from shielded to destination
+	a.Ops = append(a.Ops, a.prepareShielded)
 
 	// generate swap quote
 	a.Ops = append(a.Ops, a.getQuote)
 
-	// send swap inbound
-	a.Ops = append(a.Ops, a.sendSwap)
+	// swap from shielded
+	a.Ops = append(a.Ops, a.swap)
 
 	// verify the swap within expected range
 	a.Ops = append(a.Ops, a.verifyOutbound)
@@ -91,36 +89,83 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 		return opres
 	}
 
-	// Exactly one of source or target must be ZEC
-	if a.from.Equals(common.ZECAsset) == a.to.Equals(common.ZECAsset) {
+	// get inbound address
+	inboundAddr, err := mayanode.GetInboundAddress(common.ZECChain)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("fail to get inbound address")
+		return OpResult{Continue: false}
+	}
+	if inboundAddr.Address == nil {
+		a.Log().Error().Msg("inbound address missing transparent address")
+		return OpResult{Continue: false}
+	}
+	if !a.useLegacyMemo {
+		if inboundAddr.ShieldedMemoConfig == nil || inboundAddr.ShieldedMemoConfig.UnifiedAddress == nil || inboundAddr.ShieldedMemoConfig.Uivk == nil || !inboundAddr.ShieldedMemoConfig.Enabled {
+			a.Log().Error().Msg("inbound shielded memo config mismatch")
+			return OpResult{Continue: false}
+		}
+		// verify UA doesn't have transparent address
+		if zec.IsTransparentAddress(*inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest) {
+			a.Log().Error().Msg("inbound UA must not have a transparent component")
+			return OpResult{Continue: false}
+		}
+		// verify UIVK & UA consistency
+		var match bool
+		match, err = zec.UivkMatchesUnifiedAddress(*inboundAddr.ShieldedMemoConfig.Uivk, *inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest)
+		if err != nil {
+			a.Log().Error().Err(err).Msgf("fail to verify UIVK & UA consistency: %s", err.Error())
+			return OpResult{Continue: false}
+		}
+		if !match {
+			a.Log().Error().Msg("mismatch in UIVK & UA")
+			return OpResult{Continue: false}
+		}
+	}
+	a.inboundTransparent, err = common.NewAddress(*inboundAddr.Address, common.LatestVersion)
+	if err != nil {
+		a.Log().Error().Err(err).Msgf("fail to create inbound address from %s", a.inboundTransparent)
+		return OpResult{Continue: false}
+	}
+
+	ZECShieldedMemoEnabledMimir := int64(0)
+	if !a.useLegacyMemo {
+		a.inboundUA = *inboundAddr.ShieldedMemoConfig.UnifiedAddress
+		if err = zec.ValidateAddress(a.inboundUA, zec.RegtestNetParams.Net); err != nil {
+			a.Log().Error().Err(err).Msgf("fail to validate inbound UA %s", a.inboundUA)
+			return OpResult{Continue: false}
+		}
+		ZECShieldedMemoEnabledMimir = 1
+	}
+	// set ZECShieldedMemoEnabled mimir
+	accNode, err := config.AdminAccount.GetMayaAddress()
+	if err != nil {
+		a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
+		return OpResult{Continue: false}
+	}
+	mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
+	txid, err := config.AdminAccount.Mayachain.Broadcast(mimirMsg)
+	if err != nil {
+		a.Log().Error().Err(err).Msg("failed to broadcast tx")
+		return OpResult{Continue: false}
+	}
+	a.Log().Info().Stringer("txid", txid).Msg("broadcasted admin mimir tx to enable trade assets")
+
+	// target must be other than ZEC
+	if a.to.Equals(common.ZECAsset) {
 		return OpResult{
-			Error:    errors.New("exactly one of source or target must be ZEC"),
+			Error:    errors.New("target must be other than ZEC"),
 			Continue: false,
 		}
 	}
 
-	if a.from.Chain.IsBASEChain() {
-		return OpResult{
-			Error:    errors.New("swap source cannot be MAYA chain"),
-			Continue: false,
-		}
-	}
-
-	pool, err := mayanode.GetPool(a.from)
+	poolZEC, err := mayanode.GetPool(common.ZECAsset)
 	if err != nil {
 		return OpResult{
 			Error:    fmt.Errorf("fail to get asset from pool asset: %w", err),
 			Continue: false,
 		}
 	}
-	a.poolAsset, err = common.NewAsset(pool.Asset)
-	if err != nil {
-		return OpResult{
-			Error:    fmt.Errorf("fail to get pool asset: %w", err),
-			Continue: false,
-		}
-	}
-	a.swapAmount = sdk.NewUintFromString(pool.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
+	a.swapAmount = sdk.NewUintFromString(poolZEC.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
 
 	return OpResult{
 		Continue: true,
@@ -136,7 +181,7 @@ func (a *ZECShieldedSwapActor) acquireUser(config *OpConfig) OpResult {
 
 		cl := a.Log().With().
 			Str("user", user.Name()).
-			Stringer("from", a.from).
+			Str("from", "ZEC.ZEC").
 			Stringer("to", a.to).
 			Stringer("type", a.zecAddressKind).
 			Logger()
@@ -151,21 +196,11 @@ func (a *ZECShieldedSwapActor) acquireUser(config *OpConfig) OpResult {
 		// set acquired account and amounts in state context
 		a.account = user
 
-		a.fromBalance = a.getBalance(a.from)
+		a.fromBalance = a.getBalance(common.ZECAsset)
 
 		// skip users that don't have from asset balance
 		if a.fromBalance.LT(a.swapAmount) {
 			a.Log().Error().Msg("user has insufficient from balance")
-			user.Release()
-			continue
-		}
-
-		// save from and to addresses
-		// if 'from' is ZEC, always use transparent address as starting point
-		var err error
-		a.fromAddress, err = user.GetAddress(a.from.Chain)
-		if err != nil {
-			a.Log().Error().Err(err).Msg("failed to get 'from' L1 address")
 			user.Release()
 			continue
 		}
@@ -192,7 +227,7 @@ func (a *ZECShieldedSwapActor) acquireUser(config *OpConfig) OpResult {
 }
 
 func (a *ZECShieldedSwapActor) getQuote(config *OpConfig) OpResult {
-	quote, err := mayanode.GetSwapQuote(a.from, a.to, a.swapAmount)
+	quote, err := mayanode.GetSwapQuote(common.ZECAsset, a.to, a.swapAmount)
 	if err != nil {
 		a.Log().Error().Err(err).Str("amount", a.swapAmount.String()).Msg("failed to get swap quote")
 		return OpResult{
@@ -228,27 +263,18 @@ func (a *ZECShieldedSwapActor) prepareShielded(config *OpConfig) OpResult {
 	return a.ZECShieldedSendActor.sendToShielded(config)
 }
 
-func (a *ZECShieldedSwapActor) sendSwap(config *OpConfig) OpResult {
-	if a.from.Equals(common.ZECAsset) {
-		return a.sendSwapFromShielded(config)
-	} else {
-		a.Log().Error().Msg("swap to shielded ZEC not implemented yet")
-		return OpResult{Continue: false}
-	}
-}
+func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
+	// if a.uaDestAddr is set, we are using shielded memo swap
+	a.uaDestAddr = a.inboundUA
+	defer func() { a.uaDestAddr = "" }()
 
-func (a *ZECShieldedSwapActor) sendSwapFromShielded(config *OpConfig) OpResult {
-	inboundAddr, _, err := mayanode.GetInboundAddress(a.from.Chain)
-	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to get inbound address")
-		return OpResult{Continue: false}
-	}
+	a.tDestAddr = a.inboundTransparent
+	var err error
 	a.toAddress, err = a.account.GetAddress(a.to.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get 'to' chain address")
 		return OpResult{Continue: false}
 	}
-	a.tDestAddr = inboundAddr
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	a.memo = &memo
 

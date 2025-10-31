@@ -46,12 +46,16 @@ func init() {
 		TradeAccountsDepositEnabled:         1,
 		TradeAccountsWithdrawEnabled:        1,
 		NativeAssetGasEnabled:               1,
+		ZECShieldedMemoEnabled:              1,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,
 	}
 	stringOverrides = map[ConstantName]string{
 		DefaultPoolStatus: "Available",
+		// derived from "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
+		ZECUnifiedAddress: "uregtest12yrte58vya7tukxkurmhdkw8xht7askqlk0h94kz4mlwx5f0up0wet88larrg9qx0t92dqtkvpxxmavuxyqahhu6n3yjtwdug05g5ntwz7lv00pr35kfs5yu0ggp57f6pvm0y5k0lsqzjunxyvzgkg0yf6kh2xpk5hdxrclymsdl4kmt",                                                                                                                                                                                  // ZEC Unified Address for shielded memo reception
+		ZECUIVK:           "uivkregtest143a5lc0kcdg9wveu3g7vq7p6mgr5ep2zvsu36ynmcuetqk8zwmvjdpu3c3p5s4w332y8tyvh68kscs2uwe5f30f8l945crcn278ta5ehtj9gqtnzukspkexlxutvejv3m4rtd2ry59kjfcvxxs2vpa00vu7yyupcpctqfr5qt83j7suwh9zapk7ufgf6chj7xpx9dsmcwhea37a0zx4nllnsa705sd7q7que8dcqqrj4mmm57pa6h2sylf2zs4vccfskw48tjljzkv5g5u03hj5lachjs6z6spjnt2q0vhcpqkxflzh9ylznapjgnrwcxxnwhzfjpehq6cdvurd2gdy2uq2nsj", // ZEC Incoming Viewing Key with sapling and orchard components
 	}
 
 	if os.Getenv("CHURN_MIGRATION_ROUNDS") != "" {

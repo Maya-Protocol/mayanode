@@ -1,5 +1,5 @@
-use thiserror::Error;
 use anyhow;
+use thiserror::Error;
 
 // Define an error enum that UniFFI can understand
 #[derive(Debug, Error)]

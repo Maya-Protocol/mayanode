@@ -22,16 +22,21 @@ import (
 
 func DepositL1(log *zerolog.Logger, client LiteChainClient, asset common.Asset, memo string, amount cosmos.Uint) (string, error) {
 	// get inbound address
-	inboundAddr, _, err := mayanode.GetInboundAddress(asset.Chain)
+	inboundAddr, err := mayanode.GetInboundAddress(asset.Chain)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get inbound address")
 		return "", err
 	}
+	if inboundAddr.Address == nil {
+		log.Error().Msg("inbound address missing transparent address")
+		return "", fmt.Errorf("inbound address missing transparent address")
+	}
 
 	// create tx out
+	destAddr := common.Address(*inboundAddr.Address)
 	tx := SimTx{
 		Chain:     asset.Chain,
-		ToAddress: inboundAddr,
+		ToAddress: destAddr,
 		Coin:      common.NewCoin(asset, amount),
 		Memo:      memo,
 	}
@@ -58,15 +63,21 @@ func DepositL1(log *zerolog.Logger, client LiteChainClient, asset common.Asset, 
 
 func DepositL1Token(log *zerolog.Logger, client LiteChainClient, asset common.Asset, memo string, amount cosmos.Uint) (string, error) {
 	// get router address
-	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(asset.Chain)
+	inboundAddr, err := mayanode.GetInboundAddress(asset.Chain)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get inbound address")
 		return "", err
 	}
-	if routerAddr == nil {
+	if inboundAddr.Router == nil {
 		log.Error().Msg("failed to get router address")
 		return "", fmt.Errorf("failed to get router address")
 	}
+	if inboundAddr.Address == nil {
+		log.Error().Msg("inbound address missing transparent address")
+		return "", fmt.Errorf("inbound address missing transparent address")
+	}
+	routerAddr := common.Address(*inboundAddr.Router)
+	destAddr := common.Address(*inboundAddr.Address)
 	token := evm.Tokens(asset.Chain)[asset]
 
 	// convert amount to token decimals
@@ -106,11 +117,11 @@ func DepositL1Token(log *zerolog.Logger, client LiteChainClient, asset common.As
 
 	// call depositWithExpiry
 	expiry := time.Now().Add(time.Hour).Unix()
-	eInboundAddr := ecommon.HexToAddress(inboundAddr.String())
+	eInboundAddr := ecommon.HexToAddress(destAddr.String())
 	eTokenAddr := ecommon.HexToAddress(token.Address)
 	tx = SimContractTx{
 		Chain:    asset.Chain,
-		Contract: *routerAddr,
+		Contract: routerAddr,
 		ABI:      evm.RouterABI(),
 		Method:   "depositWithExpiry",
 		Args: []interface{}{

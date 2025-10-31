@@ -6,6 +6,7 @@ import (
 
 	"github.com/btcsuite/btcd/btcjson"
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
+	"gitlab.com/mayachain/mayanode/constants"
 )
 
 // --- ZEC-Specific Types ---
@@ -201,7 +202,7 @@ func (t *TxVerbose) HasSapling() bool {
 
 // HasOrchard reports presence of Orchard components by peeking into the raw bundle.
 func (t *TxVerbose) HasOrchard() bool {
-	if len(t.Orchard) == 0 || string(t.Orchard) == "null" {
+	if len(t.Orchard) == 0 || string(t.Orchard) == constants.NullString {
 		return false
 	}
 	// Look for an "actions" array; we don't need full decoding

@@ -31,7 +31,9 @@ type ZECShieldedSendActor struct {
 	maxFee         uint64
 	zecAddressKind zec.AddressKind
 	tDestAddr      common.Address
+	uaDestAddr     string // this can't be common.Address because it may be UA inbound without transparent part which we don't support in common.Address
 	memo           *string
+	useLegacyMemo  bool
 
 	fromBalance sdk.Uint
 	sendAmount  sdk.Uint
@@ -195,7 +197,7 @@ func (a *ZECShieldedSendActor) sendFromShieldedToTransparent(config *OpConfig) O
 	}
 	return OpResult{
 		Finish: true,
-		Error:  errors.New("Unknown ZEC address kind"),
+		Error:  errors.New("unknown ZEC address kind"),
 	}
 }
 
@@ -226,7 +228,7 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 	// If multiple outputs, pick the one you sent to yourself (usually len==1 in tests)
 	dn := notes[0]
 
-	// 5) Build a REAL witness & anchor for that exact note from the chain
+	// 5) Build witness & anchor for that exact note from the chain
 	blocks, err := a.fetchBlockTxsUpTo(anchorHeight)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("fetchBlocksUpTo failed")
@@ -263,19 +265,42 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 		Witness:     witnessParts.WitnessBytes,
 	}
 
-	// 6) Build & sign the Z→T transaction using your Rust function
+	// 6) Build & sign the Z→T transaction using the appropriate Rust function
 	targetHeight := anchorHeight + 50
-	txb, err := zec.SendFromSaplingToTransparent(
-		a.account.GetZECMnemonic(),
-		zec.RegtestNetParams.Net,
-		[]zec.SpendableNote{spend},
-		a.tDestAddr.String(),
-		witnessParts.AnchorBytes,
-		targetHeight,
-		a.memo,
-	)
+	// memo string required for ShieldedMemo; pointer allowed for legacy
+	memoStr := ""
+	if a.memo != nil {
+		memoStr = *a.memo
+	}
+	var txb []byte
+	if a.uaDestAddr != "" {
+		txb, err = zec.SendSaplingShieldedMemo(
+			a.account.GetZECMnemonic(),
+			zec.RegtestNetParams.Net,
+			[]zec.SpendableNote{spend},
+			a.tDestAddr.String(),
+			a.uaDestAddr,
+			witnessParts.AnchorBytes,
+			targetHeight,
+			memoStr,
+		)
+	} else {
+		txb, err = zec.SendFromSaplingToTransparent(
+			a.account.GetZECMnemonic(),
+			zec.RegtestNetParams.Net,
+			[]zec.SpendableNote{spend},
+			a.tDestAddr.String(),
+			witnessParts.AnchorBytes,
+			targetHeight,
+			a.memo,
+		)
+	}
 	if err != nil {
-		a.Log().Error().Err(err).Msg("zec.SendFromSaplingToTransparent failed")
+		if a.uaDestAddr != "" {
+			a.Log().Error().Err(err).Stringer("transparent", a.tDestAddr).Str("UA", a.uaDestAddr).Msg("zec.SendSaplingShieldedMemo failed")
+		} else {
+			a.Log().Error().Err(err).Stringer("transparent", a.tDestAddr).Msg("zec.SendFromSaplingToTransparent failed")
+		}
 		return OpResult{Continue: false}
 	}
 
@@ -377,17 +402,40 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 
 	// Build & sign the O→T transaction using the Orchard Rust function
 	targetHeight := anchorHeight + 50
-	txb, err := zec.SendFromOrchardToTransparent(
-		a.account.GetZECMnemonic(),
-		zec.RegtestNetParams.Net,
-		[]zec.OrchardSpendableNote{spend},
-		a.tDestAddr.String(),
-		witnessParts.AnchorBytes,
-		targetHeight,
-		a.memo,
-	)
+	// memo string required for ShieldedMemo; pointer allowed for legacy
+	memoStr := ""
+	if a.memo != nil {
+		memoStr = *a.memo
+	}
+	var txb []byte
+	if a.uaDestAddr != "" {
+		txb, err = zec.SendOrchardShieldedMemo(
+			a.account.GetZECMnemonic(),
+			zec.RegtestNetParams.Net,
+			[]zec.OrchardSpendableNote{spend},
+			a.tDestAddr.String(),
+			a.uaDestAddr,
+			witnessParts.AnchorBytes,
+			targetHeight,
+			memoStr,
+		)
+	} else {
+		txb, err = zec.SendFromOrchardToTransparent(
+			a.account.GetZECMnemonic(),
+			zec.RegtestNetParams.Net,
+			[]zec.OrchardSpendableNote{spend},
+			a.tDestAddr.String(),
+			witnessParts.AnchorBytes,
+			targetHeight,
+			a.memo,
+		)
+	}
 	if err != nil {
-		a.Log().Error().Err(err).Msg("zec.SendFromOrchardToTransparent failed")
+		if a.uaDestAddr != "" {
+			a.Log().Error().Err(err).Stringer("transparent", a.tDestAddr).Str("UA", a.uaDestAddr).Msg("zec.SendOrchardShieldedMemo failed")
+		} else {
+			a.Log().Error().Err(err).Stringer("transparent", a.tDestAddr).Msg("zec.SendFromOrchardToTransparent failed")
+		}
 		return OpResult{Continue: false}
 	}
 

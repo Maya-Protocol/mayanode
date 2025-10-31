@@ -130,7 +130,7 @@ func (a *ArbActor) enableTradeAssets(config *OpConfig) OpResult {
 			Continue: false,
 		}
 	}
-	mimirMsg := types.NewMsgMimir("TradeAccountsEnabled", 1, accAddr)
+	mimirMsg := types.NewMsgMimir(constants.TradeAccountsEnabled.String(), 1, accAddr)
 	txid, err := node.Mayachain.Broadcast(mimirMsg)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to broadcast tx")
@@ -197,21 +197,24 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 			txid, err = DepositL1Token(a.Log(), client, asset, memo, depositAmount)
 		} else if asset.Chain.Equals(common.XRDChain) {
 			// Special handling for XRD - need to use router address
-			inboundAddr, routerAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
+			inboundAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
 			if newerr != nil {
 				a.Log().Fatal().Err(newerr).Msg("failed to get inbound address")
 			}
+			if inboundAddr.Address == nil {
+				a.Log().Fatal().Err(newerr).Msg("missing inbound address")
+			}
 
 			// For XRD, we need to use the router address instead of the inbound address
-			toAddress := inboundAddr
-			if routerAddr != nil {
-				toAddress = *routerAddr
+			toAddress := *inboundAddr.Address
+			if inboundAddr.Router != nil {
+				toAddress = *inboundAddr.Router
 			}
 
 			// create tx out
 			tx := SimTx{
 				Chain:     asset.Chain,
-				ToAddress: toAddress,
+				ToAddress: common.Address(toAddress),
 				Coin:      common.NewCoin(asset, depositAmount),
 				Memo:      memo,
 			}
@@ -224,7 +227,7 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 			}
 
 			// broadcast transaction
-			txid, err = client.BroadcastTx(signed) // trunk-ignore(golangci-lint/ineffassign)
+			txid, err = client.BroadcastTx(signed)
 		} else {
 			// All other chains use the standard DepositL1
 			txid, err = DepositL1(a.Log(), client, asset, memo, depositAmount)

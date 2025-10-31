@@ -1,4 +1,4 @@
-use crate::error::{ZecError, to_zecerror};
+use crate::error::{to_zecerror, ZecError};
 use crate::network::Network;
 
 use std::{
@@ -22,11 +22,7 @@ use zcash_primitives::transaction::{
     fees::zip317,
     sighash::{signature_hash, SignableInput},
     txid::TxIdDigester,
-    Authorized,
-    TransactionData,
-    TxVersion,
-    Unauthorized,
-    Authorization,
+    Authorization, Authorized, TransactionData, TxVersion, Unauthorized,
 };
 use zcash_transparent::{
     // Replaces zcash_primitives::legacy::Script
@@ -45,7 +41,9 @@ use zcash_transparent::{
 };
 
 #[cfg(feature = "shielded")]
-use orchard::{builder::BundleType, bundle::Flags, keys::OutgoingViewingKey, value::NoteValue, Proof};
+use orchard::{
+    builder::BundleType, bundle::Flags, keys::OutgoingViewingKey, value::NoteValue, Proof,
+};
 #[cfg(feature = "shielded")]
 use sapling::{note_encryption::Zip212Enforcement, Anchor};
 #[cfg(feature = "shielded")]
@@ -86,7 +84,6 @@ pub struct TxBytes {
 pub type Sighash = Vec<u8>;
 pub type Sighashes = Vec<Sighash>;
 
-
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct UTXO {
     pub txid: String,
@@ -115,7 +112,7 @@ pub struct PartialTx {
     #[serde(skip)]
     pub sighashes: Sighashes,
     pub expiry_height: u32, // 0 means never expires
-    pub version: u32, // Transaction version calculated from consensus rules
+    pub version: u32,       // Transaction version calculated from consensus rules
 }
 
 pub fn build_ptx(
@@ -146,8 +143,7 @@ pub fn build_ptx(
             ZecError::GenericError(format!("Invalid script hex for input {index}: {e}"))
         })?);
 
-
-        // For P2PKH, the script_code is the script without the leading byte (length) and 
+        // For P2PKH, the script_code is the script without the leading byte (length) and
         // the two trailing bytes (CHECKSIG). This might vary depending on script type.
         // For now, use the full script for both.
         let transparent_input_data = TransparentSignableInputData::from_parts(
@@ -166,8 +162,7 @@ pub fn build_ptx(
         )
         .as_ref()
         .to_vec();
-        
-        
+
         sighashes.push(sighash);
     }
     ptx.sighashes = sighashes;
@@ -184,7 +179,6 @@ pub fn apply_signatures(
     // Build the initial unauthorized transaction
     let unauthed_tx = build_unauthorized_tx(vault, &ptx, network)?;
 
-    
     // Prepare secp256k1 signatures from DER format
     let secp_signatures = signatures_der
         .iter()
@@ -193,7 +187,9 @@ pub fn apply_signatures(
         .map_err(|e| ZecError::GenericError(format!("invalid DER signature(s): {e}")))?;
 
     // Apply the signatures to the transaction - transparent only, using new flow
-    let signed_transparent_bundle_opt: Option<zcash_transparent::bundle::Bundle<zcash_transparent::bundle::Authorized>>;
+    let signed_transparent_bundle_opt: Option<
+        zcash_transparent::bundle::Bundle<zcash_transparent::bundle::Authorized>,
+    >;
 
     if let Some(unauth_transparent_bundle) = unauthed_tx.transparent_bundle().cloned() {
         // Define the sighash calculation logic as a closure.
@@ -204,7 +200,7 @@ pub fn apply_signatures(
                 &SignableInput::Transparent(signable_input),
                 &txid_parts,
             );
-            
+
             let hash_slice: &[u8] = hash.as_ref();
             hash_slice
                 .try_into()
@@ -215,23 +211,35 @@ pub fn apply_signatures(
         let secp = Secp256k1::verification_only();
         let mut context = unauth_transparent_bundle
             .prepare_transparent_signatures(calculate_sighash, &secp)
-            .map_err(|e: zcash_transparent::builder::Error| ZecError::GenericError(format!("Failed to prepare transparent signatures: {e}")))?;
+            .map_err(|e: zcash_transparent::builder::Error| {
+                ZecError::GenericError(format!("Failed to prepare transparent signatures: {e}"))
+            })?;
 
         // Append external signatures
         context = context
             .append_external_signatures(&secp_signatures)
-            .map_err(|e: zcash_transparent::builder::Error| ZecError::GenericError(format!("Failed to append external transparent signatures: {e}")))?;
-        
-        // Finalize the signed transparent bundle
-        let signed_bundle = context.finalize_signatures()
             .map_err(|e: zcash_transparent::builder::Error| {
-                ZecError::GenericError(format!("Failed to finalize transparent signatures: {e}"))
+                ZecError::GenericError(format!(
+                    "Failed to append external transparent signatures: {e}"
+                ))
             })?;
+
+        // Finalize the signed transparent bundle
+        let signed_bundle =
+            context
+                .finalize_signatures()
+                .map_err(|e: zcash_transparent::builder::Error| {
+                    ZecError::GenericError(format!(
+                        "Failed to finalize transparent signatures: {e}"
+                    ))
+                })?;
         signed_transparent_bundle_opt = Some(signed_bundle);
     } else {
         // No transparent bundle at all
         if !secp_signatures.is_empty() {
-            return Err(ZecError::GenericError("Signatures provided but no transparent bundle in transaction".into()))
+            return Err(ZecError::GenericError(
+                "Signatures provided but no transparent bundle in transaction".into(),
+            ));
         }
         signed_transparent_bundle_opt = None;
     }
@@ -265,13 +273,11 @@ pub fn apply_signatures(
         .cloned()
         .map(|b| {
             b.create_proof(orchard_prover, &mut rng)
-                .and_then(|b| {
-                    b.apply_signatures(rng, *shielded_sig_commitment.as_ref(), &[])
-                })
+                .and_then(|b| b.apply_signatures(rng, *shielded_sig_commitment.as_ref(), &[]))
         })
         .transpose()
         .map_err(|e| ZecError::GenericError(format!("Orchard authorize failed: {e}")))?;
-    
+
     #[cfg(not(feature = "shielded"))]
     let orchard_auth = None;
 
@@ -345,7 +351,7 @@ fn rng_from_ptx(ptx: &PartialTx, network: Network) -> Result<ChaCha20Rng, ZecErr
         Network::Test => 1,
         Network::Regtest => 2,
     };
-    
+
     let seed_view = PtxSeedView {
         height: ptx.height,
         expiry_height: ptx.expiry_height,
@@ -354,14 +360,15 @@ fn rng_from_ptx(ptx: &PartialTx, network: Network) -> Result<ChaCha20Rng, ZecErr
         outputs: &ptx.outputs,
         network: network_id,
     };
-    
+
     let h = blake2b_simd::Params::new()
         .hash_length(32)
         .personal(b"ZEC_TX_SEED")
-        .hash(&bincode::serialize(&seed_view)
-            .map_err(|e| ZecError::GenericError(format!("seed serialize: {e}")))?);
-    
-    
+        .hash(
+            &bincode::serialize(&seed_view)
+                .map_err(|e| ZecError::GenericError(format!("seed serialize: {e}")))?,
+        );
+
     Ok(ChaCha20Rng::from_seed(to_ba(h.as_bytes())?))
 }
 
@@ -376,18 +383,22 @@ fn build_unauthorized_tx(
     #[cfg(feature = "shielded")]
     let ovk = get_ovk(vault.clone())?; // used as OVK for Sapling/Orchard outputs
 
-    let pk  = PublicKey::from_slice(&vault).map_err(|e| ZecError::InvalidVaultPubkey(e.into()))?;
+    let pk = PublicKey::from_slice(&vault).map_err(|e| ZecError::InvalidVaultPubkey(e.into()))?;
 
     // Transparent inputs
     let mut tbuilder = TransparentBuilder::empty();
     for i in &ptx.inputs {
-        let op   = OutPoint::new(to_hash(&i.txid)?, i.vout);
+        let op = OutPoint::new(to_hash(&i.txid)?, i.vout);
         let coin = TxOut {
-            value: Zatoshis::from_u64(i.value).map_err(|e| ZecError::InvalidAmount(i.value, e.into()))?,
-            script_pubkey: Script(hex::decode(&i.script)
-                .map_err(|e| ZecError::GenericError(format!("Invalid script hex: {e}")))?),
+            value: Zatoshis::from_u64(i.value)
+                .map_err(|e| ZecError::InvalidAmount(i.value, e.into()))?,
+            script_pubkey: Script(
+                hex::decode(&i.script)
+                    .map_err(|e| ZecError::GenericError(format!("Invalid script hex: {e}")))?,
+            ),
         };
-        tbuilder.add_input(pk, op, coin)
+        tbuilder
+            .add_input(pk, op, coin)
             .map_err(|e| ZecError::GenericError(format!("Failed to add transparent input: {e}")))?;
     }
 
@@ -395,12 +406,17 @@ fn build_unauthorized_tx(
     #[cfg(feature = "shielded")]
     let mut sbuilder = sapling::builder::Builder::new(
         Zip212Enforcement::On,
-        sapling::builder::BundleType::Transactional { bundle_required: false },
+        sapling::builder::BundleType::Transactional {
+            bundle_required: false,
+        },
         sapling::Anchor::empty_tree(), // fine if no Sapling spends
     );
     #[cfg(feature = "shielded")]
     let mut obuilder = orchard::builder::Builder::new(
-        orchard::builder::BundleType::Transactional { flags: Flags::ENABLED, bundle_required: false },
+        orchard::builder::BundleType::Transactional {
+            flags: Flags::ENABLED,
+            bundle_required: false,
+        },
         orchard::Anchor::empty_tree(), // fine if no Orchard spends
     );
 
@@ -410,34 +426,57 @@ fn build_unauthorized_tx(
             .ok_or(ZecError::InvalidAddress(o.address.clone()))?;
 
         #[cfg(feature = "shielded")]
-        let mut hr = |rx: Receiver| handle_receiver(
-            rx, o.amount, &o.memo, &ovk, &mut tbuilder, &mut sbuilder, &mut obuilder
-        );
-        
+        let mut hr = |rx: Receiver| {
+            handle_receiver(
+                rx,
+                o.amount,
+                &o.memo,
+                &ovk,
+                &mut tbuilder,
+                &mut sbuilder,
+                &mut obuilder,
+            )
+        };
+
         #[cfg(not(feature = "shielded"))]
-        let mut hr = |rx: Receiver| handle_receiver_transparent_only(
-            rx, o.amount, &o.memo, &mut tbuilder
-        );
+        let mut hr =
+            |rx: Receiver| handle_receiver_transparent_only(rx, o.amount, &o.memo, &mut tbuilder);
 
         match recipient {
-            Address::Tex(_)                  => return Err(ZecError::InvalidAddress(o.address.clone())),
-            Address::Transparent(t)          => hr(Receiver::Transparent(t))?,
+            Address::Tex(_) => return Err(ZecError::InvalidAddress(o.address.clone())),
+            Address::Transparent(t) => hr(Receiver::Transparent(t))?,
             #[cfg(feature = "shielded")]
-            Address::Sapling(s)              => hr(Receiver::Sapling(s))?,
+            Address::Sapling(s) => hr(Receiver::Sapling(s))?,
             #[cfg(not(feature = "shielded"))]
-            Address::Sapling(_)              => return Err(ZecError::GenericError("Sapling outputs not supported in production".into())),
+            Address::Sapling(_) => {
+                return Err(ZecError::GenericError(
+                    "Sapling outputs not supported in production".into(),
+                ))
+            }
             Address::Unified(u) => {
                 #[cfg(feature = "shielded")]
                 {
-                    if let Some(&o) = u.orchard()     { hr(Receiver::Orchard(o))?; }
-                    else if let Some(&s) = u.sapling(){ hr(Receiver::Sapling(s))?; }
-                    else if let Some(&t) = u.transparent(){ hr(Receiver::Transparent(t))?; }
-                    else { return Err(ZecError::GenericError("Unified address has no usable receiver".into())); }
+                    if let Some(&o) = u.orchard() {
+                        hr(Receiver::Orchard(o))?;
+                    } else if let Some(&s) = u.sapling() {
+                        hr(Receiver::Sapling(s))?;
+                    } else if let Some(&t) = u.transparent() {
+                        hr(Receiver::Transparent(t))?;
+                    } else {
+                        return Err(ZecError::GenericError(
+                            "Unified address has no usable receiver".into(),
+                        ));
+                    }
                 }
                 #[cfg(not(feature = "shielded"))]
                 {
-                    if let Some(&t) = u.transparent(){ hr(Receiver::Transparent(t))?; }
-                    else { return Err(ZecError::GenericError("Only transparent receivers supported in production".into())); }
+                    if let Some(&t) = u.transparent() {
+                        hr(Receiver::Transparent(t))?;
+                    } else {
+                        return Err(ZecError::GenericError(
+                            "Only transparent receivers supported in production".into(),
+                        ));
+                    }
                 }
             }
         }
@@ -450,58 +489,73 @@ fn build_unauthorized_tx(
     #[cfg(feature = "shielded")]
     let sapling_prover = crate::config::sapling_prover()?;
     #[cfg(feature = "shielded")]
-    let sbundle: Option<sapling::Bundle<
-        sapling::builder::InProgress<sapling::builder::Proven, sapling::builder::Unsigned>,
-        zcash_protocol::value::ZatBalance
-    >> = sbuilder
+    let sbundle: Option<
+        sapling::Bundle<
+            sapling::builder::InProgress<sapling::builder::Proven, sapling::builder::Unsigned>,
+            zcash_protocol::value::ZatBalance,
+        >,
+    > = sbuilder
         // outputs-only: pass &[] for spends
-        .build::<LocalTxProver, LocalTxProver, _, zcash_protocol::value::ZatBalance>(&[], &mut tx_rng)
+        .build::<LocalTxProver, LocalTxProver, _, zcash_protocol::value::ZatBalance>(
+            &[],
+            &mut tx_rng,
+        )
         .map_err(|e| ZecError::GenericError(format!("Cannot build sapling bundle: {e}")))?
         .map(|(ubundle, _meta)| {
             ubundle.create_proofs(sapling_prover, sapling_prover, &mut tx_rng, ())
         });
-    
+
     #[cfg(not(feature = "shielded"))]
     let sbundle = None;
 
     // --- O R C H A R D ---
     #[cfg(feature = "shielded")]
-    let obundle: Option<orchard::Bundle<
-        orchard::builder::InProgress<orchard::builder::Unproven, orchard::builder::Unauthorized>,
-        zcash_protocol::value::ZatBalance
-    >> = obuilder
+    let obundle: Option<
+        orchard::Bundle<
+            orchard::builder::InProgress<
+                orchard::builder::Unproven,
+                orchard::builder::Unauthorized,
+            >,
+            zcash_protocol::value::ZatBalance,
+        >,
+    > = obuilder
         .build::<zcash_protocol::value::ZatBalance>(&mut tx_rng)
         .map_err(|e| ZecError::GenericError(format!("Cannot build orchard bundle: {e}")))?
-        .map(|(ubundle_unproven, _meta)| ubundle_unproven);  // Just use the unproven bundle
-    
+        .map(|(ubundle_unproven, _meta)| ubundle_unproven); // Just use the unproven bundle
+
     #[cfg(not(feature = "shielded"))]
     let obundle = None;
 
     // (Optional) static type check — only when shielded is enabled
     #[cfg(feature = "shielded")]
-    let _: Option<orchard::Bundle<<Unauthorized as Authorization>::OrchardAuth, zcash_protocol::value::ZatBalance>> = obundle;
+    let _: Option<
+        orchard::Bundle<
+            <Unauthorized as Authorization>::OrchardAuth,
+            zcash_protocol::value::ZatBalance,
+        >,
+    > = obundle;
 
     // Version / branch / expiry
     // Use the actual height to get the correct consensus branch for the network
     let height = BlockHeight::from_u32(ptx.height);
     let branch = BranchId::for_height(&network, height);
     let version = TxVersion::suggested_for_branch(branch);
-    let expiry  = if ptx.expiry_height == 0 { BlockHeight::from_u32(0) } else { BlockHeight::from_u32(ptx.expiry_height) };
-
+    let expiry = if ptx.expiry_height == 0 {
+        BlockHeight::from_u32(0)
+    } else {
+        BlockHeight::from_u32(ptx.expiry_height)
+    };
 
     Ok(TransactionData::from_parts(
-        version,
-        branch,
-        0,        // lock_time
-        expiry,   // 0 = never expires
-        tbundle,
-        None,     // Sprout
-        sbundle,  // Option<Sapling bundle (authorized)>
-        obundle,  // Option<Orchard bundle (proved, Unauthorized auth state)
+        version, branch, 0,      // lock_time
+        expiry, // 0 = never expires
+        tbundle, None,    // Sprout
+        sbundle, // Option<Sapling bundle (authorized)>
+        obundle, // Option<Orchard bundle (proved, Unauthorized auth state)
     ))
 }
 
-    #[cfg(feature = "shielded")]
+#[cfg(feature = "shielded")]
 fn handle_receiver(
     receiver: Receiver,
     amount: u64,
@@ -512,7 +566,7 @@ fn handle_receiver(
     obuilder: &mut orchard::builder::Builder,
 ) -> Result<(), ZecError> {
     // Always empty memo for Sapling & Orchard
-    let empty_memo = zcash_protocol::memo::MemoBytes::from(zcash_protocol::memo::Memo::Empty);    
+    let empty_memo = zcash_protocol::memo::MemoBytes::from(zcash_protocol::memo::Memo::Empty);
     match receiver {
         Receiver::Transparent(transparent_address) => {
             let amount = Zatoshis::from_u64(amount).unwrap();
@@ -549,14 +603,13 @@ fn handle_receiver(
                     empty_memo.into_bytes(),
                 )
                 .map_err(|e| ZecError::GenericError(e.to_string()))?;
-        }
-        // Other variants are handled above; this arm does not compile in non-regtest builds.
+        } // Other variants are handled above; this arm does not compile in non-regtest builds.
     }
 
     Ok::<_, ZecError>(())
 }
 
-    #[cfg(not(feature = "shielded"))]
+#[cfg(not(feature = "shielded"))]
 fn handle_receiver_transparent_only(
     receiver: Receiver,
     amount: u64,
@@ -579,7 +632,9 @@ fn handle_receiver_transparent_only(
             }
         }
         _ => {
-            return Err(ZecError::GenericError("Shielded outputs not supported in production".into()));
+            return Err(ZecError::GenericError(
+                "Shielded outputs not supported in production".into(),
+            ));
         }
     }
     Ok(())
@@ -590,8 +645,7 @@ pub fn compute_txid(vault: Vec<u8>, ptx: PartialTx, network: Network) -> Result<
     let unauthed_tx = build_unauthorized_tx(vault, &ptx, network)?;
     // calculate the tx hash
     let txid_parts = unauthed_tx.digest(TxIdDigester);
-    let txid = *signature_hash(&unauthed_tx, &SignableInput::Shielded, &txid_parts)
-        .as_ref();
+    let txid = *signature_hash(&unauthed_tx, &SignableInput::Shielded, &txid_parts).as_ref();
     let txid_hex = hex::encode(txid);
     Ok(txid_hex)
 }
@@ -612,7 +666,7 @@ mod tests {
             value: 1_000_000_000,
             height: 100,
         };
-        
+
         let original_ptx = PartialTx {
             height: 100,
             txid: vec![],
@@ -628,7 +682,6 @@ mod tests {
             version: 0,
         };
 
-        
         // Test the seed generation directly by capturing the actual seeds
         let seed1 = {
             let seed_view = PtxSeedView {
@@ -645,13 +698,13 @@ mod tests {
                 .hash(&bincode::serialize(&seed_view).unwrap());
             hex::encode(h.as_bytes())
         };
-        
+
         // Second call with mutated ptx (simulate what happens after build_ptx)
         let mut mutated_ptx = original_ptx.clone();
         mutated_ptx.txid = vec![0xaa; 32]; // Fill with dummy txid
         mutated_ptx.sighashes = vec![vec![0xbb; 32]]; // Fill with dummy sighashes
         mutated_ptx.version = 4; // Set version
-        
+
         let seed2 = {
             let seed_view = PtxSeedView {
                 height: mutated_ptx.height,
@@ -667,12 +720,13 @@ mod tests {
                 .hash(&bincode::serialize(&seed_view).unwrap());
             hex::encode(h.as_bytes())
         };
-        
-        
+
         // Verify they are identical!
-        assert_eq!(seed1, seed2, "Seeds should be identical due to canonical seeding!");
-        
-        
+        assert_eq!(
+            seed1, seed2,
+            "Seeds should be identical due to canonical seeding!"
+        );
+
         Ok(())
     }
 
@@ -681,10 +735,10 @@ mod tests {
         // This test validates that the ENTIRE flow produces identical results
         let network = Network::Test;
         init_zec().unwrap();
-        
+
         let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
         let account = derive_account_from_mnemonic(mnemonic.to_string(), network).unwrap();
-        
+
         // Create a realistic T->Sapling transaction
         let mock_utxo = UTXO {
             txid: "1111111111111111111111111111111111111111111111111111111111111111".to_string(),
@@ -693,7 +747,7 @@ mod tests {
             value: 1_000_000_000,
             height: 100,
         };
-        
+
         let original_ptx = PartialTx {
             height: 100,
             txid: vec![],
@@ -709,25 +763,29 @@ mod tests {
             version: 0,
         };
 
-        
         // Build transaction twice and verify transaction IDs are identical
         let tx1 = build_unauthorized_tx(account.public_key.clone(), &original_ptx, network)?;
         let txid1 = tx1.digest(TxIdDigester);
-        
+
         let tx2 = build_unauthorized_tx(account.public_key.clone(), &original_ptx, network)?;
         let txid2 = tx2.digest(TxIdDigester);
-        
+
         // Verify the sapling digests are identical (most relevant for our fix)
-        assert_eq!(txid1.sapling_digest, txid2.sapling_digest, "Sapling digests should be identical!");
-        
+        assert_eq!(
+            txid1.sapling_digest, txid2.sapling_digest,
+            "Sapling digests should be identical!"
+        );
+
         // Also verify sapling bundle bytes if present
         if let (Some(bundle1), Some(bundle2)) = (tx1.sapling_bundle(), tx2.sapling_bundle()) {
             // Compare some deterministic properties
-            assert_eq!(bundle1.shielded_outputs().len(), bundle2.shielded_outputs().len(), 
-                      "Sapling output counts should match");
+            assert_eq!(
+                bundle1.shielded_outputs().len(),
+                bundle2.shielded_outputs().len(),
+                "Sapling output counts should match"
+            );
         }
-        
-        
+
         Ok(())
     }
 }

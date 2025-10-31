@@ -68,26 +68,22 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 	return coins, nil
 }
 
-func GetInboundAddress(chain common.Chain) (address common.Address, router *common.Address, err error) {
+func GetInboundAddress(chain common.Chain) (openapi.InboundAddress, error) {
 	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
 	var inboundAddresses []openapi.InboundAddress
-	err = Get(url, &inboundAddresses)
+	err := Get(url, &inboundAddresses)
 	if err != nil {
-		return "", nil, err
+		return openapi.InboundAddress{}, err
 	}
 
 	// find address for chain
 	for _, inboundAddress := range inboundAddresses {
-		if *inboundAddress.Chain == string(chain) {
-			if inboundAddress.Router != nil {
-				router = new(common.Address)
-				*router = common.Address(*inboundAddress.Router)
-			}
-			return common.Address(*inboundAddress.Address), router, nil
+		if inboundAddress.Chain != nil && *inboundAddress.Chain == string(chain) {
+			return inboundAddress, nil
 		}
 	}
 
-	return "", nil, fmt.Errorf("no inbound address found for chain %s", chain)
+	return openapi.InboundAddress{}, fmt.Errorf("no inbound address found for chain %s", chain)
 }
 
 func GetVaultPubKey() (string, error) {

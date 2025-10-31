@@ -154,8 +154,8 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 }
 
 func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
-	// get inbound address and router address
-	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.asset.Chain)
+	// get inbound address
+	inboundAddr, err := mayanode.GetInboundAddress(a.asset.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
@@ -163,17 +163,21 @@ func (a *DualLPActor) depositL1(config *OpConfig) OpResult {
 		}
 	}
 
+	if inboundAddr.Address == nil {
+		a.Log().Fatal().Msg("missing inbound address")
+	}
+	destAddr := common.Address(*inboundAddr.Address)
+
 	// For XRD, we need to use the router address instead of the inbound address
-	toAddress := inboundAddr
-	if a.asset.Chain.Equals(common.XRDChain) && routerAddr != nil {
-		toAddress = *routerAddr
+	if a.asset.Chain.Equals(common.XRDChain) && inboundAddr.Router != nil {
+		destAddr = common.Address(*inboundAddr.Router)
 	}
 
 	// create tx out
 	memo := fmt.Sprintf("+:%s:%s", a.asset, a.mayaAddress)
 	tx := SimTx{
 		Chain:     a.asset.Chain,
-		ToAddress: toAddress,
+		ToAddress: destAddr,
 		Coin:      common.NewCoin(a.asset, a.l1Amount),
 		Memo:      memo,
 	}

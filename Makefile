@@ -185,9 +185,9 @@ test-go-tss:
 	@${CGO_VARS} go test ${TEST_BUILD_FLAGS} --race "./bifrost/tss/go-tss/..."
 
 test-network-specific:
-	@${CGO_VARS} go test -tags stagenet ./common
-	@${CGO_VARS} go test -tags mainnet ./common ${BIFROST_UTXO_CLIENT_PKGS}
-	@${CGO_VARS} go test -tags mocknet ./common ${BIFROST_UTXO_CLIENT_PKGS}
+	@${CGO_VARS} go test -tags stagenet ./common ./constants
+	@${CGO_VARS} go test -tags mainnet ./common ./constants ${BIFROST_UTXO_CLIENT_PKGS}
+	@${CGO_VARS} go test -tags mocknet ./common ./constants ${BIFROST_UTXO_CLIENT_PKGS}
 
 test-race:
 	@${CGO_VARS} go test -race ${TEST_BUILD_FLAGS} ${TEST_DIR}

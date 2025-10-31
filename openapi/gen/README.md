@@ -204,6 +204,7 @@ Class | Method | HTTP request | Description
  - [QuoteSaverWithdrawResponse](docs/QuoteSaverWithdrawResponse.md)
  - [QuoteSwapResponse](docs/QuoteSwapResponse.md)
  - [Saver](docs/Saver.md)
+ - [ShieldedMemoConfig](docs/ShieldedMemoConfig.md)
  - [StreamingStatus](docs/StreamingStatus.md)
  - [StreamingSwap](docs/StreamingSwap.md)
  - [SwapFinalisedStage](docs/SwapFinalisedStage.md)

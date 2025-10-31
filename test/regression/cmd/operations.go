@@ -25,6 +25,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
@@ -452,7 +453,7 @@ func (op *OpCheck) Execute(out io.Writer, path string, line, routine int, _ *os.
 
 					// report error and skip if the new value is null or empty
 					switch {
-					case newVal == "" || newVal == "null":
+					case newVal == "" || newVal == constants.NullString:
 						clog.Error().Msg("skipping auto update on null value")
 					case strings.HasSuffix(expr, "length"):
 						clog.Warn().Msg("skipping auto update on length")

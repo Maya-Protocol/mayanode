@@ -1,12 +1,12 @@
 use crate::error::ZecError;
+use crate::network::Network;
+use bitflags::bitflags;
 use tracing::{debug, info, warn}; // Import tracing macros
 #[cfg(feature = "uniffi")]
 use uniffi::{export, Enum};
+use zcash_address::unified::Typecode;
 use zcash_keys::address::Address;
 use zcash_primitives::consensus::Parameters;
-use crate::network::Network;
-use zcash_address::unified::Typecode;
-use bitflags::bitflags;
 
 bitflags! {
     /// A set of flags describing the components found in a Unified Address.
@@ -30,13 +30,13 @@ pub fn get_ua_components(ua: &zcash_keys::address::UnifiedAddress) -> ComponentF
         match typecode {
             Typecode::P2pkh | Typecode::P2sh => {
                 flags |= ComponentFlags::TRANSPARENT;
-            },
+            }
             Typecode::Sapling => {
                 flags |= ComponentFlags::SAPLING;
-            },
+            }
             Typecode::Orchard => {
                 flags |= ComponentFlags::ORCHARD;
-            },
+            }
             _ => (), // Ignore unknown types
         }
     }
@@ -50,7 +50,9 @@ pub fn validate_address_v124(address: String, network: Network) -> Result<(), Ze
         Some(Address::Tex(_)) => {
             warn!(addr = %address, "Decoded as TEX address (considered invalid)");
             // treat TEX address as invalid
-            Err(ZecError::GenericError(format!("Invalid address type (TEX): {address}")))
+            Err(ZecError::GenericError(format!(
+                "Invalid address type (TEX): {address}"
+            )))
         }
         Some(Address::Transparent(_transparent_addr)) => {
             // transparent address types
@@ -66,7 +68,9 @@ pub fn validate_address_v124(address: String, network: Network) -> Result<(), Ze
             let components = get_ua_components(&unified_addr);
 
             // For unified addresses, we need at least one of transparent, sapling, or orchard component
-            if components.intersects(ComponentFlags::TRANSPARENT | ComponentFlags::SAPLING | ComponentFlags::ORCHARD) {
+            if components.intersects(
+                ComponentFlags::TRANSPARENT | ComponentFlags::SAPLING | ComponentFlags::ORCHARD,
+            ) {
                 Ok(())
             } else {
                 Err(ZecError::GenericError(format!("Unified address without transparent, sapling, or orchard components: {address}")))
@@ -74,19 +78,25 @@ pub fn validate_address_v124(address: String, network: Network) -> Result<(), Ze
         }
         None => {
             // decoding failed entirely (bad format, checksum, etc.)
-            Err(ZecError::GenericError(format!("Invalid address format or checksum for {network}: {address}")))
+            Err(ZecError::GenericError(format!(
+                "Invalid address format or checksum for {network}: {address}"
+            )))
         }
     }
 }
 
-pub fn validate_address_v1(address: String, network: Network) -> Result<(), ZecError> { // zec-shielded
+pub fn validate_address_v1(address: String, network: Network) -> Result<(), ZecError> {
+    // zec-shielded
     let r: Option<Address> = Address::decode(&network, &address);
     // Match on the result of decode
     match r {
         Some(Address::Tex(_)) => {
             warn!(addr = %address, "Decoded as TEX address (considered invalid)");
             // treat TEX address as invalid
-            Err(ZecError::GenericError(format!("Invalid address type (TEX): {}", address)))
+            Err(ZecError::GenericError(format!(
+                "Invalid address type (TEX): {}",
+                address
+            )))
         }
         Some(Address::Transparent(_transparent_addr)) => {
             // transparent address types
@@ -95,12 +105,18 @@ pub fn validate_address_v1(address: String, network: Network) -> Result<(), ZecE
         }
         Some(_) => {
             debug!(addr = %address, "Decoded as valid but unsupported address");
-            Err(ZecError::GenericError(format!("Unsupported address type: {}", address)))
+            Err(ZecError::GenericError(format!(
+                "Unsupported address type: {}",
+                address
+            )))
         }
         None => {
             // decoding failed entirely (bad format, checksum, etc.)
             info!(addr = %address, "Failed to decode address (invalid format/checksum)");
-            Err(ZecError::GenericError(format!("Invalid address format or checksum: {}", address)))
+            Err(ZecError::GenericError(format!(
+                "Invalid address format or checksum: {}",
+                address
+            )))
         }
     }
 }
@@ -161,7 +177,7 @@ pub fn validate_shielded_source(address: &str, network: &Network) -> Result<(), 
                         "Unified address without Sapling or Orchard component: {address}"
                     )))
                 }
-            },
+            }
             _ => Err(ZecError::GenericError(format!(
                 "Address is not a supported shielded type: {address}"
             ))),

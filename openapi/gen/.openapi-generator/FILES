@@ -105,6 +105,7 @@ docs/QuoteSaverWithdrawResponse.md
 docs/QuoteSwapResponse.md
 docs/Saver.md
 docs/SaversApi.md
+docs/ShieldedMemoConfig.md
 docs/StreamingStatus.md
 docs/StreamingSwap.md
 docs/StreamingSwapApi.md
@@ -202,6 +203,7 @@ model_quote_saver_deposit_response.go
 model_quote_saver_withdraw_response.go
 model_quote_swap_response.go
 model_saver.go
+model_shielded_memo_config.go
 model_streaming_status.go
 model_streaming_swap.go
 model_swap_finalised_stage.go

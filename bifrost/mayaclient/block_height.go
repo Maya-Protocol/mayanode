@@ -3,10 +3,8 @@ package mayaclient
 import (
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 )
 
@@ -40,16 +38,11 @@ func (b *mayachainBridge) GetLastSignedOutHeight(chain common.Chain) (int64, err
 
 // GetBlockHeight returns the current height for mayachain blocks
 func (b *mayachainBridge) GetBlockHeight() (int64, error) {
-	if time.Since(b.lastBlockHeightCheck) < constants.MayachainBlockTime && b.lastMayachainBlockHeight > 0 {
-		return b.lastMayachainBlockHeight, nil
-	}
 	latestBlocks, err := b.getLastBlock(common.EmptyChain)
 	if err != nil {
 		return 0, fmt.Errorf("failed to GetMayachainHeight: %w", err)
 	}
-	b.lastBlockHeightCheck = time.Now()
 	for _, item := range latestBlocks {
-		b.lastMayachainBlockHeight = item.Mayachain
 		return item.Mayachain, nil
 	}
 	return 0, fmt.Errorf("failed to GetMayachainHeight")

@@ -139,6 +139,24 @@ RustBuffer uniffi_zec_fn_func_derive_account_from_mnemonic(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_derive_inbound_shielded_info(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_derive_ivks_from_uivk(
+	RustBuffer uivk,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_derive_uivk_from_ufvk(
+	RustBuffer ufvk,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_get_ovk(
 	RustBuffer vault,
 	RustCallStatus* out_status
@@ -179,6 +197,53 @@ RustBuffer uniffi_zec_fn_func_send_from_sapling_to_transparent(
 	RustBuffer anchor_bytes,
 	uint32_t target_height,
 	RustBuffer memo,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_send_orchard_shielded_memo(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer notes_to_spend,
+	RustBuffer to_transparent_address,
+	RustBuffer to_shielded_address,
+	RustBuffer anchor_bytes,
+	uint32_t target_height,
+	RustBuffer memo,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_send_sapling_shielded_memo(
+	RustBuffer mnemonic,
+	RustBuffer network,
+	RustBuffer notes_to_spend,
+	RustBuffer to_transparent_address,
+	RustBuffer to_shielded_address,
+	RustBuffer anchor_bytes,
+	uint32_t target_height,
+	RustBuffer memo,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_try_decrypt_orchard_memo(
+	RustBuffer tx_bytes,
+	RustBuffer ivk_bytes,
+	uint32_t mined_height,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_try_decrypt_sapling_memo(
+	RustBuffer tx_bytes,
+	RustBuffer ivk_bytes,
+	uint32_t mined_height,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+int8_t uniffi_zec_fn_func_uivk_matches_unified_address(
+	RustBuffer uivk,
+	RustBuffer unified_address,
+	RustBuffer network,
 	RustCallStatus* out_status
 );
 
@@ -531,6 +596,18 @@ uint16_t uniffi_zec_checksum_func_derive_account_from_mnemonic(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_derive_inbound_shielded_info(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_derive_ivks_from_uivk(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_derive_uivk_from_ufvk(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_get_ovk(
 	RustCallStatus* out_status
 );
@@ -552,6 +629,26 @@ uint16_t uniffi_zec_checksum_func_send_from_orchard_to_transparent(
 );
 
 uint16_t uniffi_zec_checksum_func_send_from_sapling_to_transparent(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_send_orchard_shielded_memo(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_send_sapling_shielded_memo(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_try_decrypt_orchard_memo(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_try_decrypt_sapling_memo(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_uivk_matches_unified_address(
 	RustCallStatus* out_status
 );
 

@@ -775,6 +775,21 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 			DustThreshold:        wrapString(chain.DustThreshold().String()),
 		}
 
+		// Add shielded memo configuration for ZEC chain if enabled
+		if chain.Equals(common.ZECChain) {
+			shieldedEnabled := mgr.Keeper().GetConfigInt64(ctx, constants.ZECShieldedMemoEnabled)
+			if shieldedEnabled > 0 {
+				ua := constAccessor.GetStringValue(constants.ZECUnifiedAddress)
+				uivk := constAccessor.GetStringValue(constants.ZECUIVK)
+
+				addr.ShieldedMemoConfig = &openapi.ShieldedMemoConfig{
+					UnifiedAddress: wrapString(ua),
+					Uivk:           wrapString(uivk),
+					Enabled:        true,
+				}
+			}
+		}
+
 		resp = append(resp, addr)
 	}
 
