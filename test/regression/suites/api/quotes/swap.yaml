@@ -334,7 +334,7 @@ params:
   from_asset: BTC.BTC
   to_asset: ETH.ETH
   amount: 5000000
-  tolerance_bps: 2000
+  tolerance_bps: 3000
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 150
 asserts:
@@ -346,7 +346,7 @@ params:
   from_asset: BTC/BTC
   to_asset: ETH/ETH
   amount: 5000000
-  tolerance_bps: 1000
+  tolerance_bps: 3000
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 200
 asserts:
@@ -358,12 +358,12 @@ params:
   from_asset: ETH.ETH
   to_asset: BTC.BTC
   amount: 100000000
-  tolerance_bps: 3000
+  tolerance_bps: 4000
   affiliate: {{ addr_maya_pig }}
   affiliate_bps: 150
   destination: {{ addr_btc_fox }}
 asserts:
-  - .memo == "=:b:{{ addr_btc_fox }}:7121251:{{ addr_maya_pig }}:150"
+  - .memo == "=:b:{{ addr_btc_fox }}:6103930:{{ addr_maya_pig }}:150"
   - .expected_amount_out|tonumber == 7054515
   - .recommended_min_amount_in == "26666667"
   - .fees.affiliate == "107642"

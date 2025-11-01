@@ -754,9 +754,13 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	}
 
 	// create the swap message
+	txHash, err := common.NewTxID(common.RandHexString(64))
+	if err != nil {
+		return quoteErrorResponse(fmt.Errorf("failed to generate transaction ID: %w", err))
+	}
 	msg := &types.MsgSwap{
 		Tx: common.Tx{
-			ID:          common.BlankTxID,
+			ID:          txHash,
 			Chain:       fromAsset.Chain,
 			FromAddress: fromAddress,
 			ToAddress:   common.NoopAddress,
@@ -767,8 +771,8 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 				},
 			},
 			Gas: []common.Coin{{
-				Asset:  common.BaseAsset(),
-				Amount: sdk.NewUint(1),
+				Asset:  fromAsset.GetChain().GetGasAsset(),
+				Amount: mgr.GasMgr().GetGasRate(ctx, fromAsset.Chain),
 			}},
 			Memo: memoString,
 		},

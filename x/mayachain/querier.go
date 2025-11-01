@@ -42,6 +42,8 @@ var (
 	}
 	tendermintClient   *tmhttp.HTTP
 	initTendermintOnce = sync.Once{}
+
+	UseNewObservedTxVoterInSimulation = true
 )
 
 func initTendermint() {
@@ -3207,8 +3209,19 @@ func simulateInternal(ctx cosmos.Context, mgr *Mgrs, msg sdk.Msg) (sdk.Events, e
 	em := cosmos.NewEventManager()
 	ctx = ctx.WithMultiStore(cms).WithEventManager(em)
 
-	// disable logging
+	// disable logging:
 	// ctx = ctx.WithLogger(nullLogger)
+
+	if UseNewObservedTxVoterInSimulation {
+		if msgSwap, ok := msg.(*MsgSwap); ok {
+			// add voter to suppress misleading affiliate fee error log "fail to get observe tx in voter: %!w(<nil>)"
+			txIn := ObservedTx{Tx: msgSwap.Tx}
+			txInVoter := NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+			txInVoter.Tx = txIn
+			mgr.Keeper().SetObservedTxInVoter(ctx, txInVoter)
+		}
+	}
+
 	ctx = ctx.WithLogger(ctx.Logger().With("mode", "*** Simulate Internal ***"))
 
 	// simulate the message handler

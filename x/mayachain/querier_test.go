@@ -2,6 +2,7 @@ package mayachain
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"github.com/blang/semver"
 
 	abci "github.com/tendermint/tendermint/abci/types"
+	"github.com/tendermint/tendermint/libs/log"
 	. "gopkg.in/check.v1"
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -60,6 +62,9 @@ func (s *QuerierSuite) SetUpTest(c *C) {
 	s.ctx, s.mgr = setupManagerForTest(c)
 	s.k = s.mgr.Keeper()
 	s.querier = NewQuerier(s.mgr, s.kb)
+	errLogs := NewErrorLogCollector(`"level":"error"`, "E", []string{"error calculating rewards"})
+	logger := log.NewTMLogger(errLogs)
+	s.ctx = s.ctx.WithLogger(logger)
 }
 
 func (s *QuerierSuite) TestQueryKeysign(c *C) {
@@ -1415,4 +1420,217 @@ func (s *MultipleAffiliatesSuite) TestQueryQuoteZECSwapToUA(c *C) {
 	var qsr openapi.QuoteSwapResponse
 	c.Assert(json.Unmarshal(res, &qsr), IsNil)
 	c.Assert(*qsr.Memo, Equals, "=:ZEC.ZEC:uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+}
+
+// TestUseNewObservedTxVoterInSimulation documents how enabling
+// UseNewObservedTxVoterInSimulation aligns quote simulations with the
+// behaviour of real swaps in affiliate edge cases. The test first
+// establishes the legacy threshold where simulations would incorrectly
+// succeed, then shows the corrected threshold with the new voter, and
+// finally proves that the querier powered quote follows the new behaviour
+// end-to-end.
+func (s *QuerierSuite) TestUseNewObservedTxVoterInSimulation(c *C) {
+	affiliateBps := cosmos.NewUint(200)
+	affiliateAddr := GetRandomBaseAddress()
+	owner, err := affiliateAddr.AccAddress()
+	c.Assert(err, IsNil)
+	mayaname := NewMAYAName("edge-aff", 50, []MAYANameAlias{{Chain: common.BASEChain, Address: affiliateAddr}}, common.EmptyAsset, owner, affiliateBps, nil)
+	s.mgr.Keeper().SetMAYAName(s.ctx, mayaname)
+
+	node := GetRandomValidatorNode(NodeActive)
+	c.Assert(s.mgr.Keeper().SetNodeAccount(s.ctx, node), IsNil)
+
+	vault := GetRandomVault()
+	vault.Coins = common.Coins{
+		common.NewCoin(common.ETHAsset, cosmos.NewUint(1_000_000*common.One)),
+		common.NewCoin(common.BaseAsset(), cosmos.NewUint(1_000_000*common.One)),
+	}
+	c.Assert(s.mgr.Keeper().SetVault(s.ctx, vault), IsNil)
+
+	resetPool := func() {
+		// Restore the ETH:MAYA pool so each scenario starts from identical state.
+		pool := NewPool()
+		pool.Asset = common.ETHAsset
+		pool.BalanceAsset = cosmos.NewUint(1_000_000 * common.One)
+		pool.BalanceCacao = cosmos.NewUint(1_000_000 * common.One)
+		pool.LPUnits = cosmos.NewUint(1_000_000 * common.One)
+		c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
+	}
+	resetPool()
+	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ETHChain, NetworkFee{Chain: common.ETHChain, TransactionSize: 1, TransactionFeeRate: 75_000}), IsNil)
+
+	fromAddr := GetRandomETHAddress()
+	toAddr := GetRandomETHAddress()
+	destination := GetRandomBaseAddress()
+	memo := fmt.Sprintf("=:c:%s::edge-aff:200", destination)
+
+	getSwapMsg := func(amount cosmos.Uint) *types.MsgSwap {
+		tx := common.Tx{
+			ID:          GetRandomTxHash(),
+			Chain:       common.ETHChain,
+			FromAddress: fromAddr,
+			ToAddress:   toAddr,
+			Coins:       common.Coins{common.NewCoin(common.ETHAsset, amount)},
+			Gas:         common.Gas{common.NewCoin(common.ETHAsset, cosmos.NewUint(1))},
+			Memo:        memo,
+		}
+
+		msg := NewMsgSwap(
+			tx,
+			common.BaseAsset(),
+			destination,
+			cosmos.ZeroUint(),
+			common.NoAddress,
+			cosmos.ZeroUint(),
+			"",
+			"",
+			nil,
+			types.OrderType_market,
+			0,
+			0,
+			node.NodeAddress,
+		)
+		return msg
+	}
+	runSim := func(useNew bool, amount cosmos.Uint) error {
+		// Flip the global switch, build a swap, and simulate it directly.
+		UseNewObservedTxVoterInSimulation = useNew
+		msg := getSwapMsg(amount)
+		_, err = simulateInternal(s.ctx, s.mgr, msg)
+		return err
+	}
+	quoteSwap := func(useNew bool, amount cosmos.Uint) (openapi.QuoteSwapResponse, error) {
+		// Flip the global switch, build a swap, and simulate it directly.
+		UseNewObservedTxVoterInSimulation = useNew
+		params := url.Values{}
+		params.Add(fromAssetParam, common.ETHAsset.String())
+		params.Add(toAssetParam, common.BaseAsset().String())
+		params.Add(amountParam, amount.String())
+		params.Add(destinationParam, string(destination))
+		params.Add(affiliateParam, mayaname.Name)
+		params.Add(affiliateBpsParam, affiliateBps.String())
+
+		req := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + params.Encode())}
+		var res []byte
+		res, err = s.querier(s.ctx, []string{query.QueryQuoteSwap.Key}, req)
+		c.Assert(err, IsNil)
+		var quoteErr struct {
+			Error string `json:"error"`
+		}
+		c.Assert(json.Unmarshal(res, &quoteErr), IsNil)
+		if quoteErr.Error != "" {
+			return openapi.QuoteSwapResponse{}, errors.New(quoteErr.Error)
+		}
+		var resp openapi.QuoteSwapResponse
+		c.Assert(json.Unmarshal(res, &resp), IsNil)
+		c.Assert(resp.Memo, NotNil)
+		return resp, nil
+	}
+
+	// Find the smallest input that the legacy simulation (without the new
+	// voter) believes is safe.
+	useNewVoter := false
+	am1 := cosmos.NewUint(uint64(20 * common.One))
+	am2 := cosmos.NewUint(uint64(21 * common.One))
+	for am2.Sub(am1).GT(cosmos.NewUint(1)) {
+		mid := am1.Add(am2).QuoUint64(2)
+		err = runSim(useNewVoter, mid)
+		if err != nil {
+			am1 = mid
+		} else {
+			am2 = mid
+		}
+	}
+	smallestWorkingAmountIgnoreAff := am2
+
+	// Repeat with the new voter enabled; this reflects the real minimum.
+	useNewVoter = true
+	am1 = cosmos.NewUint(uint64(20 * common.One))
+	am2 = cosmos.NewUint(uint64(21 * common.One))
+	for am2.Sub(am1).GT(cosmos.NewUint(1)) {
+		mid := am1.Add(am2).QuoUint64(2)
+		err = runSim(useNewVoter, mid)
+		if err != nil {
+			am1 = mid
+		} else {
+			am2 = mid
+		}
+	}
+	smallestWorkingAmountIncludeAff := am2
+
+	// Confirm the discrepancy: legacy simulation succeeds while the new one fails.
+	err = runSim(false, smallestWorkingAmountIgnoreAff)
+	c.Assert(err, IsNil)
+	_, err = quoteSwap(false, smallestWorkingAmountIgnoreAff)
+	c.Assert(err, IsNil)
+	// With the new voter, the same amount is rejected because it accounts for affiliate fees.
+	err = runSim(true, smallestWorkingAmountIgnoreAff)
+	c.Assert(err, NotNil)
+	_, err = quoteSwap(true, smallestWorkingAmountIgnoreAff)
+	c.Assert(err, NotNil)
+
+	// Verify smaller amounts fail
+	err = runSim(false, smallestWorkingAmountIgnoreAff.SubUint64(1))
+	c.Assert(err, NotNil)
+	_, err = quoteSwap(false, smallestWorkingAmountIgnoreAff.SubUint64(1))
+	c.Assert(err, NotNil)
+	err = runSim(true, smallestWorkingAmountIncludeAff.SubUint64(1))
+	c.Assert(err, NotNil)
+	_, err = quoteSwap(true, smallestWorkingAmountIncludeAff.SubUint64(1))
+	c.Assert(err, NotNil)
+
+	// Perform a real swap with the legacy minimum; the chain rejects it.
+	resetPool()
+	msg := getSwapMsg(smallestWorkingAmountIgnoreAff)
+	txIn := ObservedTx{Tx: msg.Tx}
+	txInVoter := NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+	txInVoter.Tx = txIn
+	s.mgr.Keeper().SetObservedTxInVoter(s.ctx, txInVoter)
+	// swap
+	handlerSwap := NewSwapHandler(s.mgr)
+	_, err = handlerSwap.handle(s.ctx, *msg)
+	c.Assert(err, NotNil) // error
+
+	// Swap with the amount obtained using the new voter runs without error.
+	resetPool()
+	msg = getSwapMsg(smallestWorkingAmountIncludeAff)
+	txIn = ObservedTx{Tx: msg.Tx}
+	txInVoter = NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+	txInVoter.Tx = txIn
+	s.mgr.Keeper().SetObservedTxInVoter(s.ctx, txInVoter)
+	_, err = handlerSwap.handle(s.ctx, *msg)
+	c.Assert(err, IsNil) // no error
+
+	// The calculation above works correctly with any configuration (asset, pool amounts, fees)
+	// With the current setup the values are:
+	c.Assert(smallestWorkingAmountIgnoreAff.String(), Equals, "2000080006")
+	c.Assert(smallestWorkingAmountIncludeAff.String(), Equals, "2040899631")
+
+	// Legacy querier simulation still claims the smaller amount is fine, but the real swap fails.
+	UseNewObservedTxVoterInSimulation = false
+	resetPool()
+	var quote openapi.QuoteSwapResponse
+	quote, err = quoteSwap(false, smallestWorkingAmountIgnoreAff) // 2000080006
+	c.Assert(err, IsNil)
+	msg = getSwapMsg(smallestWorkingAmountIgnoreAff) // 2000080006
+	msg.Tx.Memo = *quote.Memo
+	txIn = ObservedTx{Tx: msg.Tx}
+	txInVoter = NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+	txInVoter.Tx = txIn
+	s.mgr.Keeper().SetObservedTxInVoter(s.ctx, txInVoter)
+	_, err = handlerSwap.handle(s.ctx, *msg)
+	c.Assert(err, NotNil) // swap fails
+
+	// With the new voter enabled, the quote reflects the real requirement and the swap succeeds.
+	resetPool()
+	quote, err = quoteSwap(true, smallestWorkingAmountIncludeAff) // 2040899631
+	c.Assert(err, IsNil)
+	msg = getSwapMsg(smallestWorkingAmountIncludeAff) // 2040899631
+	msg.Tx.Memo = *quote.Memo
+	txIn = ObservedTx{Tx: msg.Tx}
+	txInVoter = NewObservedTxVoter(txIn.Tx.ID, []ObservedTx{txIn})
+	txInVoter.Tx = txIn
+	s.mgr.Keeper().SetObservedTxInVoter(s.ctx, txInVoter)
+	_, err = handlerSwap.handle(s.ctx, *msg)
+	c.Assert(err, IsNil) // swap succeeds
 }
