@@ -129,6 +129,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			ZECShieldedMemoEnabled:              0,                   // enable/disable ZEC shielded memo support (disabled by default)
 			ZECShieldedMemoTrialDecryption:      0,                   // enable/disable trial decryption of shielded memos (disabled by default)
 			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
+			CheckTVLCapForPendingLiquidity:      1,                   // Enable/disable TVL cap check
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

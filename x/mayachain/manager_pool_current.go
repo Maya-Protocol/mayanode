@@ -34,15 +34,15 @@ func (pm *PoolMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 		if maxAvailablePools < 0 || err != nil {
 			maxAvailablePools = mgr.GetConstants().GetInt64Value(constants.MaxAvailablePools)
 		}
-		minRunePoolDepth, err := mgr.Keeper().GetMimir(ctx, constants.MinCacaoPoolDepth.String())
-		if minRunePoolDepth < 0 || err != nil {
-			minRunePoolDepth = mgr.GetConstants().GetInt64Value(constants.MinCacaoPoolDepth)
+		minCacaoPoolDepth, err := mgr.Keeper().GetMimir(ctx, constants.MinCacaoPoolDepth.String())
+		if minCacaoPoolDepth < 0 || err != nil {
+			minCacaoPoolDepth = mgr.GetConstants().GetInt64Value(constants.MinCacaoPoolDepth)
 		}
 		stagedPoolCost, err := mgr.Keeper().GetMimir(ctx, constants.StagedPoolCost.String())
 		if stagedPoolCost < 0 || err != nil {
 			stagedPoolCost = mgr.GetConstants().GetInt64Value(constants.StagedPoolCost)
 		}
-		if err := pm.cyclePools(ctx, maxAvailablePools, minRunePoolDepth, stagedPoolCost, mgr); err != nil {
+		if err := pm.cyclePools(ctx, maxAvailablePools, minCacaoPoolDepth, stagedPoolCost, mgr); err != nil {
 			ctx.Logger().Error("Unable to enable a pool", "error", err)
 		}
 	}
@@ -53,21 +53,21 @@ func (pm *PoolMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 // cyclePools update the set of Available and Staged pools
 // Available non-gas pools not meeting the fee quota since last cycle, or not
 // meeting availability requirements, are demoted to Staged.
-// Staged pools are charged a fee and those with with zero rune depth and
+// Staged pools are charged a fee and those with with zero cacao depth and
 // non-zero asset depth are removed along with their liquidity providers, and
 // remaining assets are abandoned.
-// The valid Staged pool with the highest rune depth is promoted to Available.
+// The valid Staged pool with the highest cacao depth is promoted to Available.
 // If there are more than the maximum available pools, the Available pool with
-// with the lowest rune depth is demoted to Staged
-func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRunePoolDepth, stagedPoolCost int64, mgr Manager) error {
+// with the lowest cacao depth is demoted to Staged
+func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minCacaoPoolDepth, stagedPoolCost int64, mgr Manager) error {
 	var availblePoolCount int64
 	onDeck := NewPool()        // currently staged pool that could get promoted
 	choppingBlock := NewPool() // currently available pool that is on the chopping block to being demoted
-	minRuneDepth := cosmos.NewUint(uint64(minRunePoolDepth))
+	minCacaoDepth := cosmos.NewUint(uint64(minCacaoPoolDepth))
 	minPoolLiquidityFee := mgr.Keeper().GetConfigInt64(ctx, constants.MinimumPoolLiquidityFee)
 	// quick func to check the validity of a pool
 	validPool := func(pool Pool) bool {
-		if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() || pool.BalanceCacao.LT(minRuneDepth) {
+		if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() || pool.BalanceCacao.LT(minCacaoDepth) {
 			return false
 		}
 		return true
@@ -106,8 +106,8 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRune
 		}
 		switch pool.Status {
 		case PoolAvailable:
-			// any available pools that have no asset, no rune, or less than
-			// min rune, moves back to staged status
+			// any available pools that have no asset, no cacao, or less than
+			// min cacao, moves back to staged status
 			if validPool(pool) &&
 				pm.poolMeetTradingVolumeCriteria(ctx, mgr, pool, cosmos.NewUint(uint64(minPoolLiquidityFee))) {
 				availblePoolCount += 1
@@ -126,7 +126,7 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRune
 				choppingBlock = pool
 			}
 		case PoolStaged:
-			// deduct staged pool rune fee
+			// deduct staged pool cacao fee
 			fee := cosmos.NewUint(uint64(stagedPoolCost))
 			if fee.GT(pool.BalanceCacao) {
 				fee = pool.BalanceCacao
@@ -138,7 +138,7 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRune
 				}
 
 				if err := mgr.Keeper().AddPoolFeeToReserve(ctx, fee); err != nil {
-					ctx.Logger().Error("fail to add rune to reserve", "from pool", pool.Asset, "err", err)
+					ctx.Logger().Error("fail to add cacao to reserve", "from pool", pool.Asset, "err", err)
 				}
 
 				emitPoolBalanceChangedEvent(ctx,
@@ -146,13 +146,13 @@ func (pm *PoolMgrVCUR) cyclePools(ctx cosmos.Context, maxAvailablePools, minRune
 					"pool stage cost",
 					mgr)
 			}
-			// check if the rune balance is zero, and asset balance IS NOT
+			// check if the cacao balance is zero, and asset balance IS NOT
 			// zero. This is because we don't want to abandon a pool that is in
 			// the process of being created (race condition). We can safely
-			// assume, if a pool has asset, but no rune, it should be
+			// assume, if a pool has asset, but no cacao, it should be
 			// abandoned.
 			if pool.BalanceCacao.IsZero() && !pool.BalanceAsset.IsZero() {
-				// the staged pool no longer has any rune, abandon the pool
+				// the staged pool no longer has any cacao, abandon the pool
 				// and liquidity provider, and burn the asset (via zero'ing
 				// the vaults for the asset, and churning away from the
 				// tokens)
@@ -276,7 +276,8 @@ func (pm *PoolMgrVCUR) removeLiquidityProviders(ctx cosmos.Context, asset common
 }
 
 func (pm *PoolMgrVCUR) cleanupPendingLiquidity(ctx cosmos.Context, mgr Manager) {
-	if atTVLCap(ctx, nil, mgr) {
+	checkTVLCapForPendingLiquidity := mgr.Keeper().GetConfigInt64(ctx, constants.CheckTVLCapForPendingLiquidity)
+	if checkTVLCapForPendingLiquidity > 0 && atTVLCap(ctx, nil, mgr) {
 		ctx.Logger().Info("cleaning pending liquidity skipped due to TVL cap")
 		return
 	}
@@ -397,12 +398,12 @@ func (pm *PoolMgrVCUR) commitPendingLiquidity(ctx cosmos.Context, pool Pool, mgr
 			Memo:      "MAYA-PENDING-LIQUIDITY-ADD",
 		}
 
-		if !lp.PendingCacao.IsZero() {
+		if !lp.PendingAsset.IsZero() {
 			tx.FromAddress = lp.AssetAddress
 			tx.Chain = pool.Asset.GetChain()
 			tx.Coins = common.NewCoins(common.NewCoin(pool.Asset, assetAdd))
 		}
-		if !lp.PendingAsset.IsZero() {
+		if !lp.PendingCacao.IsZero() {
 			tx.FromAddress = lp.CacaoAddress
 			tx.Chain = common.BASEChain
 			tx.Coins = common.NewCoins(common.NewCoin(common.BaseAsset(), cacaoAdd))
@@ -419,9 +420,9 @@ func (pm *PoolMgrVCUR) commitPendingLiquidity(ctx cosmos.Context, pool Pool, mgr
 
 		count += 1
 		cleanedCacao = cleanedCacao.Add(lp.PendingCacao)
-		cleanedAsset = cleanedCacao.Add(lp.PendingAsset)
+		cleanedAsset = cleanedAsset.Add(lp.PendingAsset)
 	}
-	ctx.Logger().Info("cleaned pending liquidity", "pool", pool.Asset, "count", count, "cleared rune", cleanedCacao.String(), "cleared asset", cleanedAsset.String())
+	ctx.Logger().Info("cleaned pending liquidity", "pool", pool.Asset, "count", count, "cleared cacao", cleanedCacao.String(), "cleared asset", cleanedAsset.String())
 
 	// add telemetry
 	telemetry.IncrCounterWithLabels(
@@ -430,7 +431,7 @@ func (pm *PoolMgrVCUR) commitPendingLiquidity(ctx cosmos.Context, pool Pool, mgr
 		[]metrics.Label{telemetry.NewLabel("pool", pool.Asset.String())},
 	)
 	telemetry.IncrCounterWithLabels(
-		[]string{"mayanode", "pool", "pending", "clear", "rune"},
+		[]string{"mayanode", "pool", "pending", "clear", "cacao"},
 		telem(cleanedCacao),
 		[]metrics.Label{telemetry.NewLabel("pool", pool.Asset.String())},
 	)

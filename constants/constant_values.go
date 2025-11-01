@@ -162,6 +162,7 @@ const (
 	BurnSynths
 	ManualSwapsToSynthDisabled
 	MintSynths
+	CheckTVLCapForPendingLiquidity
 )
 
 var nameToString = map[ConstantName]string{
@@ -310,6 +311,7 @@ var nameToString = map[ConstantName]string{
 	ZECMaxTrialDecryptionsPerBlock:      "ZECMaxTrialDecryptionsPerBlock",
 	ZECUnifiedAddress:                   "ZECUnifiedAddress",
 	ZECUIVK:                             "ZECUIVK",
+	CheckTVLCapForPendingLiquidity:      "CheckTVLCapForPendingLiquidity",
 }
 
 // String implement fmt.stringer

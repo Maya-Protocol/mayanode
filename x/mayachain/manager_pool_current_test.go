@@ -9,11 +9,11 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type PoolMgrV112Suite struct{}
+type PoolMgrVCURSuite struct{}
 
-var _ = Suite(&PoolMgrV112Suite{})
+var _ = Suite(&PoolMgrVCURSuite{})
 
-func (s *PoolMgrV112Suite) TestEnableNextPool(c *C) {
+func (s *PoolMgrVCURSuite) TestEnableNextPool(c *C) {
 	var err error
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
@@ -83,7 +83,7 @@ func (s *PoolMgrV112Suite) TestEnableNextPool(c *C) {
 	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(30*common.One))
 }
 
-func (s *PoolMgrV112Suite) TestAbandonPool(c *C) {
+func (s *PoolMgrVCURSuite) TestAbandonPool(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	usdAsset, err := common.NewAsset("BNB.TUSDB")
@@ -141,7 +141,7 @@ func (s *PoolMgrV112Suite) TestAbandonPool(c *C) {
 	c.Assert(count, Equals, 0)
 }
 
-func (s *PoolMgrV112Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
+func (s *PoolMgrVCURSuite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	usdAsset, err := common.NewAsset("BNB.TUSDB")
@@ -222,7 +222,7 @@ func (s *PoolMgrV112Suite) TestDemotePoolWithLowLiquidityFees(c *C) {
 	c.Assert(afterBNBEth.Status == PoolStaged, Equals, true)
 }
 
-func (s *PoolMgrV112Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
+func (s *PoolMgrVCURSuite) TestPoolMeetTradingVolumeCriteria(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -256,7 +256,7 @@ func (s *PoolMgrV112Suite) TestPoolMeetTradingVolumeCriteria(c *C) {
 		Commentf("pool should meet min fee criteria"))
 }
 
-func (s *PoolMgrV112Suite) TestRemoveAssetFromVault(c *C) {
+func (s *PoolMgrVCURSuite) TestRemoveAssetFromVault(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -294,7 +294,7 @@ func (s *PoolMgrV112Suite) TestRemoveAssetFromVault(c *C) {
 		Commentf("vault1 should no longer have asset"))
 }
 
-func (s *PoolMgrV112Suite) TestRemoveLiquidityProviders(c *C) {
+func (s *PoolMgrVCURSuite) TestRemoveLiquidityProviders(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
 	pm := newPoolMgrVCUR(k)
@@ -331,7 +331,7 @@ func (s *PoolMgrV112Suite) TestRemoveLiquidityProviders(c *C) {
 		Commentf("should have 0 lps after removing"))
 }
 
-func (s *PoolMgrV112Suite) TestCommitPendingLiquidity(c *C) {
+func (s *PoolMgrVCURSuite) TestCommitPendingLiquidity(c *C) {
 	var err error
 	ctx, mgr := setupManagerForTest(c)
 

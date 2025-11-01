@@ -47,6 +47,7 @@ func init() {
 		TradeAccountsWithdrawEnabled:        1,
 		NativeAssetGasEnabled:               1,
 		ZECShieldedMemoEnabled:              1,
+		CheckTVLCapForPendingLiquidity:      1,
 	}
 	boolOverrides = map[ConstantName]bool{
 		StrictBondLiquidityRatio: false,
