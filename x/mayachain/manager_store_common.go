@@ -705,3 +705,49 @@ func updateVoterDecimals(ctx cosmos.Context, mgr *Mgrs, voter *ObservedTxVoter) 
 		}
 	}
 }
+
+type failedOutbound struct {
+	txID      common.TxID
+	chain     common.Chain
+	toAddress common.Address
+	asset     common.Asset
+	amount    cosmos.Uint
+}
+
+func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []failedOutbound) {
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	for _, outbound := range failedOutbounds {
+		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, outbound.chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get max gas", "chain", outbound.chain, "error", err)
+			continue
+		}
+
+		toi := TxOutItem{
+			Chain:       outbound.chain,
+			InHash:      outbound.txID,
+			ToAddress:   outbound.toAddress,
+			Coin:        common.NewCoin(outbound.asset, outbound.amount),
+			MaxGas:      common.Gas{maxGas},
+			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, outbound.chain).Uint64()),
+			VaultPubKey: vaultPubKey,
+		}
+
+		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
+			ctx.Logger().Error("fail to retry failed outbound", "txID", outbound.txID, "error", err)
+			continue
+		}
+
+		ctx.Logger().Info("Successfully retried failed outbound", "txID", outbound.txID, "chain", outbound.chain, "amount", outbound.amount)
+	}
+}

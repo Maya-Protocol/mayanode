@@ -4998,3 +4998,406 @@ func migrateStoreV124RetryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs) {
 
 	ctx.Logger().Info("Completed v124 migration - retried failed outbounds")
 }
+
+type RefundDroppedSaverV125 struct {
+	txID   string
+	toAddr string
+	amount uint64
+	asset  common.Asset
+	chain  common.Chain
+}
+
+func migrateStoreV125RefundDroppedSavers(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v125 - refunding dropped savers")
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	if len(activeAsgards) > 1 {
+		signingTransactionPeriod := mgr.GetConstants().GetInt64Value(constants.SigningTransactionPeriod)
+		activeAsgards = mgr.Keeper().SortBySecurity(ctx, activeAsgards, signingTransactionPeriod)
+	}
+	vaultPubKey := activeAsgards[0].PubKey
+
+	txs := []RefundDroppedSaverV125{
+		{
+			txID:   "796738F702405E12CB64E27E791029685BAB67FCD373A498A8BF75705B7E0748",
+			toAddr: "0x96d376f4b24e2e498bcd84fea77b2b18fbace851",
+			amount: 503156,
+			asset:  common.AETHAsset,
+			chain:  common.ARBChain,
+		},
+		// refunded manually to this address
+		// XbzbEFWtEoupFPVc8zLWBCULhe1FzFG4bF
+		// https://blockchair.com/dash/transaction/44fcb1543bc91f7123a26ced8f191dd69e1da0f01c958019cd2ac50136abc55f
+		// ticket-83 on discord
+		{
+			txID:   "B243687E80F9D9AD7366A079EE8A3FDB445C0EEC878736F6F37D13E25B59A6BF",
+			toAddr: "XmjZcjdymUo79tJikPJxKQWQuRVbcqkFp5",
+			amount: 202399954,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "C87565B0CD8BCB506C5B8302037B04569083F61725DD5DBFFC5E3204466107FC",
+			toAddr: "Xmv3BKEydxwdUPvTdydiwBm4UjrGMDjv7j",
+			amount: 1009504871,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "B0014E75A52F683FC48DC1115272761DC79C7D9609DAFC14BA8C45ECAA656B6D",
+			toAddr: "XmwJn2ZAs59ZgCcH3epfsL2mTVpzps4ViE",
+			amount: 202304053,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "6CE49E140432C108581DF0B477B719F8C6CC1DCE28625BE256A6604F2F6089F9",
+			toAddr: "XnL25YA3fkCBsJTzgLgtMRPHogpDKBnTW9",
+			amount: 339876874,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "E64D9D1F3EC69D3988069476D967BD2D4BFE8254932926F9DBD067FA717849F4",
+			toAddr: "XrvT41W2sWT3W9VAmzjyQEeSfe9tvHf2vS",
+			amount: 1240758341,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "807DCABBEDA58F4994EB9DEC52C27C696E4864B4E0F7F1443D72955A3EC34A3A",
+			toAddr: "XuqHvqoX47AqasrjMHxWXhQrhWYZUsV2Gf",
+			amount: 1445566,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "680AA96ABA2DCE7C399426033A3668DA966C76A6DA469502A30D175A0788FE97",
+			toAddr: "Xursn5XQzLEa2J91uEWeAVsKpLsBTf393x",
+			amount: 209424303,
+			asset:  common.DASHAsset,
+			chain:  common.DASHChain,
+		},
+		{
+			txID:   "E71208CD40BE56152D1E7DC902619960C822D3E9AE0117651C2EF780BA2060F6",
+			toAddr: "0x0fe531f6871ee59e5f611a5f8df128ec1cc2ad99",
+			amount: 19050,
+			asset:  common.ETHAsset,
+			chain:  common.ETHChain,
+		},
+		{
+			txID:   "66C5C9612374227A4F3D3C68DB7C07CACC2AA49544D612BCB8FAB51C0B609CA4",
+			toAddr: "0x3672d3c7ff90dcb3e26c379a58fb923c377d1b8e",
+			amount: 2062821,
+			asset:  common.ETHAsset,
+			chain:  common.ETHChain,
+		},
+		{
+			txID:   "1927DAA3569D3B9577959B7C86C94ED8D6B9AA19A4E5A161CC0F359075D1EABB",
+			toAddr: "0x3b7568587b7cb78a29a5cadb2de191bbe58d76fd",
+			amount: 123017826,
+			asset:  common.ETHAsset,
+			chain:  common.ETHChain,
+		},
+		{
+			txID:   "90CD6EFB022E2AB77633D25F4FCABC077C3EBDF112D7DC6FAD18AAC5D7153F85",
+			toAddr: "0x5bc91f15fe0ad6d624a44618a5fc098a5eecc476",
+			amount: 50922,
+			asset:  common.ETHAsset,
+			chain:  common.ETHChain,
+		},
+		{
+			txID:   "B30FAD1EB029254C9B3D6D44A135395B1B6AE6346393576CF863D32A9C504B1F",
+			toAddr: "0xe345eb97eb3e9e7356ce4829453eaac1c72fb46d",
+			amount: 35492,
+			asset:  common.ETHAsset,
+			chain:  common.ETHChain,
+		},
+		{
+			txID:   "D75E76414FA41ADE9DC9BC73EF01ECABA082F215550F9760C99CEA73638ACE9F",
+			toAddr: "kujira10mxu96mrvsekce4zyfux46ffjukjersm5336ye",
+			amount: 2601595694,
+			asset:  common.KUJIAsset,
+			chain:  common.KUJIChain,
+		},
+		{
+			txID:   "498F6E5C0EBE28CE7547F038E0D1D725A50FD6938EC2E92F28B03F36830CDF96",
+			toAddr: "kujira12j6ye4hmv526n6kcgfeqkvej8yhe33ncp07veq",
+			amount: 4058170305,
+			asset:  common.KUJIAsset,
+			chain:  common.KUJIChain,
+		},
+		{
+			txID:   "122A3E21C50E5E91B77734DEABABF259B3237CCE0B9AE496E43B43B5FFC6B6CF",
+			toAddr: "kujira1alqkmvs2th9x3mhjv6he9n6rlqgxh2hklqazp8",
+			amount: 7664389730,
+			asset:  common.KUJIAsset,
+			chain:  common.KUJIChain,
+		},
+		{
+			txID:   "97340DE67AB84282B18D30BB357FEA6D944360AF348C0860C969BB97B5FFF804",
+			toAddr: "kujira1qadc3lartstrdnmdghrlu2u0vtwjpkdhf8gqne",
+			amount: 5644431229,
+			asset:  common.KUJIAsset,
+			chain:  common.KUJIChain,
+		},
+		// The user was refunded manually in RUNE
+		// https://thorchain.net/tx/F55C882606DC6AFBD17F6078AD31911DD93647D2FB82991146DEA30D45C447C6
+		// Amount: 473 RUNE 394.33 USD
+		{
+			txID:   "5B27D8F834422C34C1AB9FF218ED662263AE3FFCB94F2B72A5D60CEA86747CAB",
+			toAddr: "t1bNTTjS2T4PsZ9PV6nPXMWYkNWkhK4pYor",
+			amount: 180417425,
+			asset:  common.ZECAsset,
+			chain:  common.ZECChain,
+		},
+	}
+
+	for _, tx := range txs {
+		txID, err := common.NewTxID(tx.txID)
+		if err != nil {
+			ctx.Logger().Error("fail to parse tx id", "error", err, "tx_id", tx.txID)
+			continue
+		}
+
+		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, tx.chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get max gas", "error", err)
+			continue
+		}
+
+		toi := TxOutItem{
+			Chain:       tx.chain,
+			InHash:      txID,
+			ToAddress:   common.Address(tx.toAddr),
+			Coin:        common.NewCoin(tx.asset, cosmos.NewUint(tx.amount)),
+			MaxGas:      common.Gas{maxGas},
+			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, tx.chain).Uint64()),
+			VaultPubKey: vaultPubKey,
+		}
+
+		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
+			ctx.Logger().Error("fail to save tx out item for saver refund tx", "toi", toi, "error", err)
+			continue
+		}
+	}
+
+	// remove remaining synth assets from asgard
+	moduleAddr := mgr.Keeper().GetModuleAccAddress(AsgardName)
+
+	allBalances := mgr.Keeper().GetBalance(ctx, moduleAddr)
+
+	for _, coin := range allBalances {
+		asset, err := common.NewAsset(coin.Denom)
+		if err != nil {
+			continue
+		}
+		if asset.IsSyntheticAsset() {
+			amount := cosmos.NewUintFromBigInt(coin.Amount.BigInt())
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, ModuleName, common.NewCoins(common.NewCoin(asset, amount))); err != nil {
+				ctx.Logger().Error("fail to send from asgard to module", "error", err, "asset", asset.String(), "amount", coin.Amount)
+				continue
+			}
+			if err := mgr.Keeper().BurnFromModule(ctx, ModuleName, common.NewCoin(asset, amount)); err != nil {
+				ctx.Logger().Error("fail to burn synth asset", "error", err, "asset", asset.String(), "amount", coin.Amount)
+				continue
+			}
+		}
+	}
+
+	ctx.Logger().Info("Completed v125 migration to refund dropped savers")
+}
+
+func migrateStoreV125UnbondBondProviders(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v125 - unbonding kuji")
+
+	nodeAccounts := make(NodeAccounts, 0)
+	naIterator := mgr.Keeper().GetNodeAccountIterator(ctx)
+	defer naIterator.Close()
+	for ; naIterator.Valid(); naIterator.Next() {
+		var na NodeAccount
+		if err := mgr.Keeper().Cdc().Unmarshal(naIterator.Value(), &na); err != nil {
+			ctx.Logger().Error("fail to unmarshal node account", "error", err)
+			continue
+		}
+
+		if na.Type == NodeTypeValidator {
+			nodeAccounts = append(nodeAccounts, na)
+		}
+	}
+
+	minBond := mgr.Keeper().GetConfigInt64(ctx, constants.MinimumBondInCacao)
+
+	unbondAddresses := make([]unbondBondProvider, 0)
+	for _, na := range nodeAccounts {
+		totalUnbondAmount := cosmos.ZeroUint()
+		bps, err := mgr.Keeper().GetBondProviders(ctx, na.NodeAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond providers", "error", err)
+			continue
+		}
+
+		// Check bond providers for bonded kuji assets
+		for _, bp := range bps.Providers {
+
+			if !bp.HasBonded() {
+				continue
+			}
+
+			var lps LiquidityProviders
+			_, lps, err = mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(bp.BondAddress.String()), na.NodeAddress)
+			if err != nil {
+				ctx.Logger().Error("fail to get bond provider liquidity", "error", err)
+				continue
+			}
+
+			for _, lp := range lps {
+				if lp.Asset.Chain.Equals(common.KUJIChain) {
+					bondedUnits := lp.GetUnitsBondedToNode(na.NodeAddress)
+					if !bondedUnits.IsZero() {
+						var pool Pool
+						pool, err = mgr.Keeper().GetPool(ctx, lp.Asset)
+						if err == nil {
+							cacaoValue := common.GetSafeShare(bondedUnits, pool.LPUnits, pool.BalanceCacao)
+							cacaoFromAsset := pool.AssetValueInRune(common.GetSafeShare(bondedUnits, pool.LPUnits, pool.BalanceAsset))
+							totalUnbondAmount = totalUnbondAmount.Add(cacaoValue).Add(cacaoFromAsset)
+						}
+					}
+				}
+			}
+
+			unbondAddresses = append(unbondAddresses, unbondBondProvider{
+				bondProviderAddress: bp.BondAddress.String(),
+				nodeAccountAddress:  na.NodeAddress.String(),
+			})
+		}
+
+		// verify that unbonding will not destablize the node
+		nodeBondedAmount, err := mgr.Keeper().CalcNodeLiquidityBond(ctx, na)
+		if err != nil {
+			ctx.Logger().Error("fail to get node liquidity bond", "error", err)
+			continue
+		}
+		if nodeBondedAmount.Sub(totalUnbondAmount).LT(cosmos.NewUint(uint64(minBond))) {
+			ctx.Logger().Info("The remaining node bonded amount is less than the minimum bond", "node_bonded_amount", nodeBondedAmount.String(), "total_unbond_amount", totalUnbondAmount.String(), "minimum_bond", minBond)
+			// not safe to unbond, remove the node from the list
+			remainingBps := make([]unbondBondProvider, 0)
+			for _, unbondAddress := range unbondAddresses {
+				if unbondAddress.nodeAccountAddress == na.NodeAddress.String() {
+					continue
+				}
+				remainingBps = append(remainingBps, unbondAddress)
+			}
+			unbondAddresses = remainingBps
+		}
+
+	}
+
+	if len(unbondAddresses) == 0 {
+		ctx.Logger().Info("No kuji bond providers found to unbond")
+		return
+	}
+
+	ctx.Logger().Info("Unbonding kuji bond providers", "count", len(unbondAddresses))
+
+	for _, unbondAddress := range unbondAddresses {
+		nodeAcc, err := cosmos.AccAddressFromBech32(unbondAddress.nodeAccountAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address", "address", unbondAddress.nodeAccountAddress, "error", err)
+			continue
+		}
+
+		bps, err := mgr.Keeper().GetBondProviders(ctx, nodeAcc)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond providers", "address", nodeAcc, "error", err)
+			continue
+		}
+
+		bpAcc, err := cosmos.AccAddressFromBech32(unbondAddress.bondProviderAddress)
+		if err != nil {
+			ctx.Logger().Error("fail to parse address", "address", unbondAddress.bondProviderAddress, "error", err)
+			continue
+		}
+
+		// Get all LP positions for this bond provider
+		_, lps, err := mgr.Keeper().GetLPLiquidityBond(ctx, common.Address(bpAcc.String()), nodeAcc)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond provider liquidity", "error", err)
+			continue
+		}
+
+		for _, lp := range lps {
+			if lp.Asset.Chain.Equals(common.KUJIChain) {
+				bondedUnits := lp.GetUnitsBondedToNode(nodeAcc)
+				if !bondedUnits.IsZero() {
+					ctx.Logger().Info("Unbonding KUJI LP bonded units",
+						"bond_provider", bpAcc.String(),
+						"asset", lp.Asset.String(),
+						"units", bondedUnits.String(),
+						"node_address", nodeAcc.String(),
+					)
+
+					lp.Unbond(nodeAcc, bondedUnits)
+
+					mgr.Keeper().SetLiquidityProvider(ctx, lp)
+				}
+			}
+		}
+
+		providerBond, err := mgr.Keeper().CalcLPLiquidityBond(ctx, common.Address(bpAcc.String()), nodeAcc)
+		if err != nil {
+			ctx.Logger().Error("fail to get bond provider liquidity", "error", err)
+			continue
+		}
+
+		if providerBond.IsZero() {
+			// All LP units were unbonded, remove the provider
+			bps.Unbond(bpAcc)
+			if ok := bps.Remove(bpAcc); ok {
+				ctx.Logger().Info("Removing bond provider no asset remaining bonded",
+					"bond_provider", bpAcc.String())
+				if err := mgr.Keeper().SetBondProviders(ctx, bps); err != nil {
+					ctx.Logger().Error("fail to save bond providers", "address", bpAcc, "error", err)
+				}
+			}
+
+		} else {
+			ctx.Logger().Info("Provider bond is not zero, skipping", "amount", providerBond.String())
+		}
+	}
+
+	ctx.Logger().Info("Completed unbonding kuji bond providers")
+}
+
+func migrateStoreV125RetryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v125 - retrying failed outbounds")
+
+	failedOutbounds := []failedOutbound{
+		{
+			txID:      common.TxID("846B538511EE39BD5BEA2A97545AC14E9928D0A932EA4E31A1F55846442BE284"),
+			chain:     common.ARBChain,
+			toAddress: common.Address("0xad249d9c23a3c59fe91367559ed5449cc4ebc983"),
+			asset:     common.AUSDTAsset,
+			amount:    cosmos.NewUint(8588331700),
+		},
+	}
+
+	retryFailedOutbounds(ctx, mgr, failedOutbounds)
+	ctx.Logger().Info("Completed v125 migration - retrying failed outbounds")
+}
+
+func migrateStoreV125(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v125", "error", err)
+		}
+	}()
+
+	migrateStoreV125RefundDroppedSavers(ctx, mgr)
+	migrateStoreV125UnbondBondProviders(ctx, mgr)
+	migrateStoreV125RetryFailedOutbounds(ctx, mgr)
+}
