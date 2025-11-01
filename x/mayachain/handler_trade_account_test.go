@@ -123,7 +123,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 	foxBtc := GetRandomBTCAddress()
 	foxAcc, err := fox.AccAddress()
 	c.Assert(err, IsNil)
-	FundAccount(c, s.ctx, s.mgr.Keeper(), foxAcc, 100_00) // 100 cacao
+	FundAccount(c, s.ctx, s.mgr.Keeper(), foxAcc, 100_00*common.One) // 100 cacao
 
 	// deposit btc
 	asset := common.BTCAsset
@@ -217,7 +217,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 	foxBtc := GetRandomBTCAddress()
 	foxAcc, err := fox.AccAddress()
 	c.Assert(err, IsNil)
-	FundAccount(c, s.ctx, s.mgr.Keeper(), foxAcc, 100_00) // 100 cacao
+	FundAccount(c, s.ctx, s.mgr.Keeper(), foxAcc, 100_00*common.One) // 100 cacao
 
 	// deposit btc
 	btc := common.BTCAsset

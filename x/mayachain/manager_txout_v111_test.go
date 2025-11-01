@@ -189,7 +189,7 @@ func (s TxOutStoreV111Suite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs[0].ToAddress.String(), Equals, randomAddr.String())
 
 	// outbound originating from a pool should pay fee from asgard to reserve
-	FundModule(c, w.ctx, w.keeper, AsgardName, 1000_00000000)
+	FundModule(c, w.ctx, w.keeper, AsgardName, 1000*common.One)
 	testAndCheckModuleBalances(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{

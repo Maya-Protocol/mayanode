@@ -340,8 +340,8 @@ func (s *HandlerRefundSuite) TestRefundTxHandlerSendExtraFundShouldBeSlashed(c *
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19699941500)                      // zlyzol: previous version value: 19699943750
-	expectedVaultTotalReserve := cosmos.NewUint(7766279631252277919) // zlyzol: previous version value: 7766279631452335668
+	expectedBond := cosmos.NewUint(19699941500)
+	expectedVaultTotalReserve := cosmos.NewUint(999800035999)
 	// valid refund message, with event, with txout
 	outMsg := NewMsgRefundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)
@@ -399,8 +399,8 @@ func (s *HandlerRefundSuite) TestOutboundTxHandlerInvalidObservedTxVoterShouldSl
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
 
-	expectedBond := cosmos.NewUint(19699941500)                      // zlyzol: previous version value: 19699943750
-	expectedVaultTotalReserve := cosmos.NewUint(7766279631252277919) // zlyzol: previous version value: 7766279631502334918
+	expectedBond := cosmos.NewUint(19699941500)
+	expectedVaultTotalReserve := cosmos.NewUint(999800035999)
 
 	// expected 0.5 slashed RUNE be added to reserve
 	pool, err := helper.keeper.GetPool(helper.ctx, common.BNBAsset)

@@ -408,8 +408,8 @@ func (s *HandlerOutboundTxSuite) TestOuboundTxHandlerSendExtraFundShouldBeSlashe
 		ToAddress:   helper.inboundTx.Tx.FromAddress,
 		Gas:         BNBGasFeeSingleton,
 	}, helper.ctx.BlockHeight(), helper.nodeAccount.PubKeySet.Secp256k1, helper.ctx.BlockHeight())
-	expectedBond := cosmos.NewUint(19999943750)                      // zlyzol: previous version value: 19999943750
-	expectedVaultTotalReserve := cosmos.NewUint(1864712049423061627) // zlyzol: previous version value: 7766279631452335668
+	expectedBond := cosmos.NewUint(19999943750)
+	expectedVaultTotalReserve := cosmos.NewUint(1000000000000037499)
 	// valid outbound message, with event, with txout
 	outMsg := NewMsgOutboundTx(tx, helper.inboundTx.Tx.ID, helper.nodeAccount.NodeAddress)
 	_, err = handler.Run(helper.ctx, outMsg)

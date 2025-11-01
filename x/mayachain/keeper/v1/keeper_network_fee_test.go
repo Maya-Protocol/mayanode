@@ -34,7 +34,7 @@ func (KeeperNetworkFeeSuite) TestDistributeMayaFund(c *C) {
 	ctx, k := setupKeeperForTest(c)
 
 	// Mint MayaFund
-	FundModule(c, ctx, k, MayaFund, 100)
+	FundModule(c, ctx, k, MayaFund, 100*common.One)
 
 	// Set Account for TestDistributeMayaFund
 	addr1 := GetRandomBech32Addr()
@@ -203,7 +203,7 @@ func (KeeperNetworkFeeSuite) TestDynamicInflation(c *C) {
 	// Inflation = 80% -> Should mint: TotalCACAOonChain - CACAOonReserve * Inflation / BlockPerYear
 	// Minted = (10,010,000,000,000,000 - 10,000,000,000,000) * 0.09 / 5,256,000 = 171,232,876
 	ctx, k = SetupForDynamicInflationTest(c, 80_000_000)
-	FundModule(c, ctx, k, ReserveName, 10_000_000_000_000)
+	FundModule(c, ctx, k, ReserveName, 100_000*common.One)
 	amtCacaoBefore = k.GetTotalSupply(ctx, common.BaseNative)
 	c.Assert(k.DynamicInflation(ctx, constantAccessor), IsNil)
 	amtCacaoAter = k.GetTotalSupply(ctx, common.BaseNative)

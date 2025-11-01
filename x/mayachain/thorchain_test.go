@@ -378,7 +378,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 // 	ctx = ctx.WithBlockHeight(10)
 // 	ver := GetCurrentVersion()
 // 	consts := constants.GetConstantValues(ver)
-// 	FundModule(c, ctx, mgr.Keeper(), BondName, 100*common.One)
+// 	FundModule(c, ctx, mgr.Keeper(), BondName, 100_00000000*common.One)
 // 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BNBChain, NetworkFee{
 // 		Chain:              common.BNBChain,
 // 		TransactionSize:    1,
@@ -505,7 +505,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 // 		BondRewardRune: cosmos.NewUint(1000_000 * common.One),
 // 		TotalBondUnits: cosmos.NewUint(3 * 1014), // block height * node count
 // 	}
-// 	FundModule(c, ctx, mgr.Keeper(), ReserveName, cosmos.NewUint(40_010_000_000*common.One).Uint64())
+// 	FundModule(c, ctx, mgr.Keeper(), ReserveName, 400_100_000*common.One)
 // 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
 // 	ctx = ctx.WithBlockHeight(1024)
 //

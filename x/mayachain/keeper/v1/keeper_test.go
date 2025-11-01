@@ -31,7 +31,7 @@ import (
 func TestPackage(t *testing.T) { TestingT(t) }
 
 func FundModule(c *C, ctx cosmos.Context, k KVStore, name string, amt uint64) {
-	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt))
 	err := k.MintToModule(ctx, ModuleName, coin)
 	c.Assert(err, IsNil)
 	err = k.SendFromModuleToModule(ctx, ModuleName, name, common.NewCoins(coin))
@@ -47,7 +47,7 @@ func FundModuleMayaToken(c *C, ctx cosmos.Context, k KVStore, name string, amt u
 }
 
 func FundAccount(c *C, ctx cosmos.Context, k KVStore, addr cosmos.AccAddress, amt uint64) {
-	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt*common.One))
+	coin := common.NewCoin(common.BaseNative, cosmos.NewUint(amt))
 	c.Assert(k.MintAndSendToAccount(ctx, addr, coin), IsNil)
 }
 
@@ -167,7 +167,7 @@ func setupKeeperForTest(c *C) (cosmos.Context, KVStore) {
 
 	k := NewKVStore(marshaler, bk, ak, ibctransferkeeper.Keeper{}, keyThorchain, GetCurrentVersion())
 
-	FundModule(c, ctx, k, AsgardName, common.One)
+	FundModule(c, ctx, k, AsgardName, 100_000_000*common.One)
 
 	return ctx, k
 }

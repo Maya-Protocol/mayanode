@@ -351,7 +351,7 @@ func (s *NetworkManagerVCURTestSuite) TestUpdateNetwork(c *C) {
 	// fail to get total liquidity fee should result an error
 	helper.failGetTotalLiquidityFee = true
 	if common.BaseAsset().Equals(common.BaseNative) {
-		FundModule(c, ctx, helper, ReserveName, 100)
+		FundModule(c, ctx, helper, ReserveName, 100*common.One)
 	}
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), NotNil)
 	helper.failGetTotalLiquidityFee = false

@@ -171,7 +171,7 @@ func (s TxOutStoreSuiteV106) TestAddOutTxItem(c *C) {
 	c.Check(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
 
 	// outbound originating from a pool should pay fee from asgard to reserve
-	FundModule(c, w.ctx, w.keeper, AsgardName, 1000_00000000)
+	FundModule(c, w.ctx, w.keeper, AsgardName, 1000*common.One)
 	testAndCheckModuleBalancesV106(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{

@@ -443,7 +443,7 @@ func (HandlerBondSuite) TestBondProvider_Handler(c *C) {
 	c.Assert(err, IsNil)
 	reward := cosmos.NewUint(10 * common.One)
 	bp.Providers[1].Reward = &reward
-	FundModule(c, ctx, k, BondName, 10)
+	FundModule(c, ctx, k, BondName, 10*common.One)
 	c.Assert(k.SetBondProviders(ctx, bp), IsNil)
 	// Remove the bond from the node account
 	additionalLP.NodeBondAddress = nil

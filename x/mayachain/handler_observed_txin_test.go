@@ -2878,7 +2878,7 @@ func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c 
 	acc, _ := hello.GetAlias(common.BASEChain).AccAddress()
 	before := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
 
-	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1)
+	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1*common.One)
 	curAC := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
 	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
 	c.Assert(err, IsNil)
@@ -2926,7 +2926,7 @@ func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnPreferr
 	acc, _ := hello.GetAlias(common.BASEChain).AccAddress()
 	before := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
 
-	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1)
+	FundModule(c, s.ctx, s.mgr.Keeper(), AffiliateCollectorName, 1*common.One)
 	curAC := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
 	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, hello.Owner)
 	c.Assert(err, IsNil)

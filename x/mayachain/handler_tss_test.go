@@ -101,7 +101,7 @@ func newTssHandlerTestHelper(c *C) tssHandlerTestHelper {
 	ctx, k := setupKeeperForTest(c)
 	ctx = ctx.WithBlockHeight(1023)
 	keeperHelper := newTssKeeperHelper(k)
-	FundModule(c, ctx, k, BondName, 500)
+	FundModule(c, ctx, k, BondName, 500*common.One)
 	// active account
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	bp := NewBondProviders(nodeAccount.NodeAddress)
