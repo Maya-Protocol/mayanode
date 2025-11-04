@@ -5390,6 +5390,53 @@ func migrateStoreV125RetryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs) {
 	ctx.Logger().Info("Completed v125 migration - retrying failed outbounds")
 }
 
+func migrateStoreV125RequeueTxs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v125 - requeuing failed txs")
+
+	// Transaction that was manually dropped via mimir ("txn dropped, too many attempts")
+	txIDs := []common.TxID{
+		common.TxID("01D1C1A83A70F6AAC8DA6577CCE6BB9653A43687A499F95C834C51A19CEE7085"),
+	}
+
+	requeueDanglingActions(ctx, mgr, txIDs)
+	ctx.Logger().Info("Completed v125 migration - requeued txs")
+}
+
+func migrateStoreV125RetryDashOutbounds(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v125 - retrying DASH outbounds for transactions with null actions")
+
+	// These transactions were already processed (have consensus_height and finalised_height)
+	// but have null actions and out_txs. We need to manually create the outbound actions.
+
+	failedOutbounds := []failedOutbound{
+		// Transaction: 45BF66DA5E0EBDD732ED4CCEE8E7E5B3BD01F25AE0CF38F3B84F2343EDA4AE38
+		// MAYA.CACAO swap to DASH.DASH
+		// {"level":"error","toi.Coin":{"asset":"DASH.DASH","amount":"4366654"},"toi.InHash":"45BF66DA5E0EBDD732ED4CCEE8E7E5B3BD01F25AE0CF38F3B84F2343EDA4AE38",
+		// "time":"2025-11-03T13:39:37Z","caller":"/app/x/mayachain/helpers.go:1715","message":"fail to refund non-native tx, leaving coins in vault"}
+		{
+			txID:      common.TxID("45BF66DA5E0EBDD732ED4CCEE8E7E5B3BD01F25AE0CF38F3B84F2343EDA4AE38"),
+			chain:     common.DASHChain,
+			toAddress: common.Address("XcQFamGLpfZQXoV4kGf1UChffpn8iW7vnm"),
+			asset:     common.DASHAsset,
+			amount:    cosmos.NewUint(4366654),
+		},
+		// Transaction: D6F03569879DF943468536E78677AF79075E2042FAC728001CE884B060D65956
+		// BTC.BTC swap to DASH
+		// {"level":"error","toi.Coin":{"asset":"DASH.DASH","amount":"209603310"},"toi.InHash":"D6F03569879DF943468536E78677AF79075E2042FAC728001CE884B060D65956",
+		// "time":"2025-11-02T22:25:22Z","caller":"/app/x/mayachain/helpers.go:1715","message":"fail to refund non-native tx, leaving coins in vault"}
+		{
+			txID:      common.TxID("D6F03569879DF943468536E78677AF79075E2042FAC728001CE884B060D65956"),
+			chain:     common.DASHChain,
+			toAddress: common.Address("Xxz3HEyeBEXGtKdqw6PKYXSGTkfQ5vWoNd"),
+			asset:     common.DASHAsset,
+			amount:    cosmos.NewUint(209603310),
+		},
+	}
+
+	retryFailedOutbounds(ctx, mgr, failedOutbounds)
+	ctx.Logger().Info("Completed v125 migration - retried DASH outbounds", "count", len(failedOutbounds))
+}
+
 func migrateStoreV125(ctx cosmos.Context, mgr *Mgrs) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -5400,4 +5447,6 @@ func migrateStoreV125(ctx cosmos.Context, mgr *Mgrs) {
 	migrateStoreV125RefundDroppedSavers(ctx, mgr)
 	migrateStoreV125UnbondBondProviders(ctx, mgr)
 	migrateStoreV125RetryFailedOutbounds(ctx, mgr)
+	migrateStoreV125RequeueTxs(ctx, mgr)
+	migrateStoreV125RetryDashOutbounds(ctx, mgr)
 }
