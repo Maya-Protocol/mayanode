@@ -371,8 +371,10 @@ func (c Chain) DustThreshold() cosmos.Uint {
 // MaxMemoLength returns the max memo length for each chain. Returns 0 if no max is configured.
 func (c Chain) MaxMemoLength() int {
 	switch c {
-	case BTCChain, DASHChain, ZECChain:
+	case BTCChain, DASHChain:
 		return 80
+	case ZECChain:
+		return 512
 	default:
 		// Default to the max memo size that we will process, regardless
 		// of any higher memo size capable on other chains.
@@ -427,8 +429,10 @@ func (c Chain) ApproximateBlockMilliseconds() int64 {
 
 func (c Chain) InboundNotes() string {
 	switch c {
-	case BTCChain, DASHChain, ZECChain:
+	case BTCChain, DASHChain:
 		return "First output should be to inbound_address, second output should be change back to self, third output should be OP_RETURN, limited to 80 bytes. Do not send below the dust threshold. Do not use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
+	case ZECChain:
+		return "First output should be to the address field of inbound_address endpoint (transparent address), second output should be change back to self (shielded or transparent), third output should be either OP_RETURN (transparent output with 80 byte limit) or shielded note (orchard/sapling with 512 byte limit) with 0 value and memo to process. Do not send below the dust threshold. Do not send value to shielded note/memo (funds will be lost), use exotic spend scripts, locks or address formats (P2WSH with Bech32 address format preferred)."
 	case ETHChain, AVAXChain, ARBChain:
 		return "Base Asset: Send the inbound_address the asset with the memo encoded in hex in the data field. Tokens: First approve router to spend tokens from user: asset.approve(router, amount). Then call router.depositWithExpiry(inbound_address, asset, amount, memo, expiry). Asset is the token contract address. Amount should be in native asset decimals (eg 1e18 for most tokens). Do not send to or from contract addresses."
 	case BNBChain, THORChain, KUJIChain:
