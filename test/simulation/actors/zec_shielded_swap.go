@@ -49,7 +49,7 @@ func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, us
 			Actor: Actor{
 				Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
 				Ops:     []Op{},
-				Timeout: 3 * time.Minute,
+				Timeout: 6 * time.Minute,
 			},
 			zecAddressKind: zecAddressKind,
 			useLegacyMemo:  useLegacyMemo,

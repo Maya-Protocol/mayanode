@@ -100,6 +100,8 @@ type Client struct {
 	lastSolvencyCheckHeight int64
 	ksWrapper               *KeySignWrapper
 	client                  *rpc.ZcashClient
+	pendingTxHeightsMu      sync.RWMutex
+	pendingTxHeights        map[string]int64
 }
 
 // NewClient generates a new Client
@@ -173,6 +175,7 @@ func NewClient(
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
+		pendingTxHeights:      make(map[string]int64),
 	}
 
 	err = zec.InitZec()
