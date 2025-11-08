@@ -1502,18 +1502,6 @@ func (s *MultipleAffiliatesSuite) handleDepositGetLogs(msg *MsgDeposit) (error, 
 	return err, str
 }
 
-func checkErrorLogs(err error, errorLogsCollector *ErrorLogCollector) error {
-	defer errorLogsCollector.Clear()
-	if str, cnt := errorLogsCollector.GetCollectedString(true); cnt > 0 {
-		if err == nil {
-			return errors.New(str)
-		} else {
-			return fmt.Errorf("%w | Error Logs: %s", err, str)
-		}
-	}
-	return err
-}
-
 func (s *MultipleAffiliatesSuite) processTx() error {
 	err, str := s.processTxGetLogs()
 	if err == nil && str != "" {

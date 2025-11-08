@@ -6,6 +6,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
@@ -192,6 +193,13 @@ func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 
 	// create tx out
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	if len(memo) > constants.MaxMemoSize {
+		a.Log().Error().Msg("memo exceeds max length")
+		return OpResult{
+			Continue: false,
+		}
+	}
 	tx := SimTx{
 		Chain:     a.from.Chain,
 		ToAddress: destAddr,

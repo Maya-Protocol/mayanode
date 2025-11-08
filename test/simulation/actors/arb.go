@@ -193,9 +193,10 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 
 		// make deposit
 		var txid string
-		if asset.Chain.IsEVM() && !asset.IsGasAsset() {
+		switch {
+		case asset.Chain.IsEVM() && !asset.IsGasAsset():
 			txid, err = DepositL1Token(a.Log(), client, asset, memo, depositAmount)
-		} else if asset.Chain.Equals(common.XRDChain) {
+		case asset.Chain.Equals(common.XRDChain):
 			// Special handling for XRD - need to use router address
 			inboundAddr, newerr := mayanode.GetInboundAddress(asset.Chain)
 			if newerr != nil {
@@ -228,7 +229,7 @@ func (a *ArbActor) bootstrapTradeAssets(config *OpConfig) OpResult {
 
 			// broadcast transaction
 			txid, err = client.BroadcastTx(signed)
-		} else {
+		default:
 			// All other chains use the standard DepositL1
 			txid, err = DepositL1(a.Log(), client, asset, memo, depositAmount)
 		}

@@ -625,12 +625,24 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 		}
 	}
 
+	// If this is a UTXO chain (implements GetVaultLock()), lock the vault around sign and broadcast to avoid
+	// consolidate transactions from using the same UTXOs.
+	if locker, ok := chain.(interface{ GetVaultLock(string) *sync.Mutex }); ok {
+		vaultLock := locker.GetVaultLock(tx.VaultPubKey.String())
+		if vaultLock == nil {
+			s.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey)
+			return nil, nil, fmt.Errorf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey)
+		}
+		vaultLock.Lock()
+		defer vaultLock.Unlock()
+	}
+
 	// If SignedTx is set, we already signed and should only retry broadcast.
 	var signedTx, checkpoint []byte
 	var elapse time.Duration
 	var observation *types.TxInItem
 	if len(item.SignedTx) > 0 {
-		s.logger.Info().Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
+		s.logger.Info().Str("chain", tx.Chain.String()).Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
 		signedTx = item.SignedTx
 	} else {
 		startKeySign := time.Now()
@@ -767,7 +779,7 @@ func (s *Signer) processTransaction(item TxOutStoreItem) {
 		if errors.Is(err, context.DeadlineExceeded) {
 			panic(fmt.Errorf("tx out item: %+v , keysign timeout : %w", item.TxOutItem, err))
 		}
-		s.logger.Error().Err(err).Msg("fail to sign and broadcast tx out store item")
+		s.logger.Error().Str("chain", item.TxOutItem.Chain.String()).Err(err).Msg("fail to sign and broadcast tx out store item")
 		cancel()
 		return
 		// The 'item' for loop should not be items[0],

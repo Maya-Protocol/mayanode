@@ -1809,3 +1809,11 @@ func migrateStoreV125(ctx cosmos.Context, mgr *Mgrs) {
 		migrateStoreV125RetryFailedOutbounds(ctx, mgr)
 	}
 }
+
+func migrateStoreV126(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v126", "error", err)
+		}
+	}()
+}

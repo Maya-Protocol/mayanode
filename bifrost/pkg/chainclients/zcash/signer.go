@@ -47,11 +47,6 @@ func (c *Client) getChainCfg() *zec.NetworkParams {
 	return nil
 }
 
-// isYggdrasil - when the pubkey and node pubkey is the same that means it is signing from yggdrasil
-func (c *Client) isYggdrasil(key common.PubKey) bool {
-	return key.Equals(c.nodePubKey)
-}
-
 func (c *Client) getMaximumUtxosToSpend() int64 {
 	const mimirMaxUTXOsToSpend = `MaxUTXOsToSpend`
 	utxosToSpend, err := c.bridge.GetMimir(mimirMaxUTXOsToSpend)
@@ -64,11 +59,91 @@ func (c *Client) getMaximumUtxosToSpend() int64 {
 	return utxosToSpend
 }
 
+// formatUtxoKey normalises txid:vout into lowercase keys shared by the pending/spent caches.
+func formatUtxoKey(txID string, vout uint32) string {
+	return fmt.Sprintf("%s:%d", strings.ToLower(txID), vout)
+}
+
+func (c *Client) recordPendingTxHeight(txID string, height int64) {
+	if txID == "" || height <= 0 {
+		return
+	}
+	lower := strings.ToLower(txID)
+	c.pendingTxLock.Lock()
+	c.pendingTxHeights[lower] = height
+	c.pendingTxLock.Unlock()
+}
+
+func (c *Client) getPendingTxHeight(txID string) (int64, bool) {
+	if txID == "" {
+		return 0, false
+	}
+	lower := strings.ToLower(txID)
+	c.pendingTxLock.RLock()
+	height, ok := c.pendingTxHeights[lower]
+	c.pendingTxLock.RUnlock()
+	return height, ok
+}
+
+func (c *Client) clearPendingTxHeight(txID string) {
+	if txID == "" {
+		return
+	}
+	lower := strings.ToLower(txID)
+	c.pendingTxLock.Lock()
+	delete(c.pendingTxHeights, lower)
+	c.pendingTxLock.Unlock()
+}
+
+func (c *Client) rebuildPendingTxIndex() {
+	if c.temporalStorage == nil {
+		return
+	}
+	blockMetas, err := c.temporalStorage.GetBlockMetas()
+	if err != nil {
+		c.logger.Err(err).Msg("fail to rebuild pending tx index")
+		return
+	}
+	recovered := 0
+	c.pendingTxLock.Lock()
+	for k := range c.pendingTxHeights {
+		delete(c.pendingTxHeights, k)
+	}
+	for _, meta := range blockMetas {
+		for _, entry := range meta.PendingSpentUtxos {
+			txID, _, ok := utxo.ParsePendingSpentEntry(entry)
+			if !ok || txID == "" {
+				continue
+			}
+			c.pendingTxHeights[txID] = meta.Height
+			recovered++
+		}
+	}
+	c.pendingTxLock.Unlock()
+	if recovered > 0 {
+		c.logger.Info().
+			Int("pending_tx_count", recovered).
+			Msg("restored pending reservations from block meta")
+	}
+}
+
+func (c *Client) prunePendingTxHeights(minHeight int64) {
+	if minHeight <= 0 {
+		return
+	}
+	c.pendingTxLock.Lock()
+	for txID, height := range c.pendingTxHeights {
+		if height < minHeight {
+			delete(c.pendingTxHeights, txID)
+		}
+	}
+	c.pendingTxLock.Unlock()
+}
+
 // getUtxoToSpend selects UTXOs for a transaction without calculating fees
 // This follows the same pattern as the Bitcoin client
 func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc.Utxo, error) {
 	maxUtxosToSpend := c.getMaximumUtxosToSpend()
-	isYggdrasil := c.isYggdrasil(pubKey)
 	addr, err := pubKey.GetAddress(common.ZECChain)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get address from pubkey: %w", err)
@@ -77,6 +152,12 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	if err != nil {
 		return nil, fmt.Errorf("fail to get UTXOs: %w", err)
 	}
+
+	c.logger.Debug().
+		Str("tag", "[ZEC-UTXO]").
+		Str("address", addr.String()).
+		Int("candidate_count", len(utxos)).
+		Msg("fetched candidate UTXOs for spend selection")
 
 	// sort & spend UTXO older to younger
 	// The number of confirmations is (LastHeight - UTXO.Height) + 1
@@ -101,59 +182,113 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	minUTXOAmt := c.chain.DustThreshold()
 
 	for _, utxo := range utxos {
-		isValidUTXO, itemAddress := c.getValidUTXOAddress(utxo.Script)
+		isValidUTXO, _ := c.getValidUTXOAddress(utxo.Script)
 		if !isValidUTXO {
-			c.logger.Info().Msgf("invalid UTXO, can't spend it")
+			c.logger.Debug().
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", utxo.Txid).
+				Uint32("vout", utxo.Vout).
+				Msg("skipping UTXO due to invalid script")
+			continue
+		}
+
+		utxoKey := formatUtxoKey(utxo.Txid, utxo.Vout)
+		// Reserved UTXOs belong to an in-flight outbound; skip them until the tx commits.
+		isPending, err := c.temporalStorage.IsUtxoPending(utxoKey)
+		if err != nil {
+			c.logger.Err(err).
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", utxo.Txid).
+				Uint32("vout", utxo.Vout).
+				Msg("unable to determine pending status for utxo")
+			continue
+		}
+		if isPending {
+			c.logger.Debug().
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", utxo.Txid).
+				Uint32("vout", utxo.Vout).
+				Msg("skipping utxo reserved by in-flight transaction")
 			continue
 		}
 
 		isSelfTx, isSpentUtxo := c.isSelfTransactionAndSpentUtxo(utxo.Txid, utxo.Vout)
 		if isSpentUtxo {
+			c.logger.Debug().
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", utxo.Txid).
+				Uint32("vout", utxo.Vout).
+				Msg("skipping UTXO already marked spent")
 			continue
 		}
 
 		itemConfirmations := lastHeight - utxo.Height + 1
-		// Skip unconfirmed UTXOs unless they're self-transactions or from Asgard
-		if itemConfirmations == 0 {
-			if !isSelfTx && !c.isAsgardAddress(itemAddress) {
+		// Use all UTXOs sent from asgard, regardless of confirmations or dust threshold
+		if itemConfirmations < MinUTXOConfirmation || cosmos.NewUint(uint64(utxo.Value)).LT(minUTXOAmt) {
+			// confirm sender of the UTXO is from asgard in case of lost block meta
+			if !isSelfTx {
+				isSelfTx = c.isFromAsgard(utxo.Txid)
+			}
+			if !isSelfTx {
 				continue
 			}
-		}
-
-		// Skip UTXOs below dust threshold unless self/yggdrasil
-		if cosmos.NewUint(uint64(utxo.Value)).LT(minUTXOAmt) && !isSelfTx && !isYggdrasil {
-			continue
-		}
-
-		// Require minimum confirmations if not self/yggdrasil
-		if !isYggdrasil && itemConfirmations < MinUTXOConfirmation && !isSelfTx {
-			continue
 		}
 
 		// Add the current UTXO
 		selectedUtxos = append(selectedUtxos, utxo)
 		inputAmount = inputAmount.AddUint64(uint64(utxo.Value))
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", utxo.Txid).
+			Uint32("vout", utxo.Vout).
+			Int("selected_count", len(selectedUtxos)).
+			Str("running_input_amount", inputAmount.String()).
+			Msg("selected UTXO for outbound spend")
 
 		// in the scenario that there are too many unspent utxos available, make sure it doesn't spend too much
 		// as too much UTXO will cause huge pressure on TSS, also make sure it will spend at least maxUTXOsToSpend
 		// so the UTXOs will be consolidated
 		if int64(len(selectedUtxos)) >= maxUtxosToSpend && inputAmount.GTE(amount) {
+			c.logger.Info().
+				Str("tag", "[ZEC-UTXO]").
+				Int("selected_count", len(selectedUtxos)).
+				Int64("max_utxos_to_spend", maxUtxosToSpend).
+				Str("requested_amount", amount.String()).
+				Str("selected_amount", inputAmount.String()).
+				Msg("reached selection cap for outbound spend")
 			break
 		}
+	}
+
+	if len(selectedUtxos) == 0 {
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("address", addr.String()).
+			Msg("no spendable UTXOs selected")
+	} else {
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("address", addr.String()).
+			Int("selected_count", len(selectedUtxos)).
+			Str("total_selected_amount", inputAmount.String()).
+			Msg("completed UTXO selection for spend")
 	}
 
 	return selectedUtxos, nil
 }
 
 func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (bool, bool) {
+	utxoKey := formatUtxoKey(txID, voutIndex)
+	isSpent, err := c.temporalStorage.IsUtxoSpent(utxoKey)
+	if err != nil {
+		c.logger.Err(err).Msg("fail to check spent utxo state")
+	}
 	bms, err := c.temporalStorage.GetBlockMetas()
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get block metas")
-		return false, false
+		return false, isSpent
 	}
 	isSelf := false
-	isSpent := false
-	utxoKey := fmt.Sprintf("%s:%d", txID, voutIndex)
 	for _, bm := range bms {
 		for _, tx := range bm.SelfTransactions {
 			if strings.EqualFold(tx, txID) {
@@ -162,6 +297,15 @@ func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (b
 				break
 			}
 		}
+		if isSpent {
+			if isSelf {
+				break
+			}
+			continue
+		}
+		// Legacy compatibility: historic nodes persisted spent tracking inside block metas;
+		// keep honouring that data until the old entries age out (pruner removes them after ~MaxReorgRescanBlocks).
+		// TODO: Once that window fully expires (after MaxReorgRescanBlocks = 300 blocks) in production deployments we can drop this block-meta scan.
 		for _, spentUtxo := range bm.SpentUtxos {
 			if strings.EqualFold(utxoKey, spentUtxo) {
 				c.logger.Debug().Msgf("%s is already spent utxo", utxoKey)
@@ -213,17 +357,12 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		return nil, nil, nil, fmt.Errorf("transaction(%+v), signed before , ignore", tx)
 	}
 
-	// only one keysign per chain at a time
-	vaultSignerLock := c.getVaultSignerLock(tx.VaultPubKey.String())
-	if vaultSignerLock == nil {
-		c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey.String())
-		return nil, nil, nil, fmt.Errorf("fail to get signer lock")
+	chainHeight, err := c.getBlockHeight()
+	if err != nil { // fall back to the scanner height, thornode voter does not use height
+		chainHeight = c.currentBlockHeight.Load()
 	}
-	vaultSignerLock.Lock()
-	defer vaultSignerLock.Unlock()
 
 	var ptx zec.PartialTx
-	var err error
 	var checkpoint []byte
 	if len(tx.Checkpoint) > 0 {
 		c.logger.Info().Msg("loading ZEC transaction from checkpoint")
@@ -242,6 +381,8 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		if err != nil {
 			return nil, tx.Checkpoint, nil, fmt.Errorf("rust build_ptx failed on checkpoint data: %w", err)
 		}
+		// keep ptx height aligned with our local reservation bookkeeping
+		ptx.Height = uint32(chainHeight)
 		checkpoint = tx.Checkpoint // Keep the existing checkpoint data for potential further retries
 
 	} else {
@@ -286,10 +427,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 	}
 
 	// create the observation to be sent by the signer before broadcast
-	chainHeight, err := c.getBlockHeight()
-	if err != nil { // fall back to the scanner height, thornode voter does not use height
-		chainHeight = c.currentBlockHeight.Load()
-	}
 	amt := ptx.Outputs[0].Amount // the first output is the outbound amount
 	gas := ptx.Fee
 	var txIn *stypes.TxInItem
@@ -297,7 +434,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 	if err != nil {
 		return txBytes, checkpoint, txIn, err
 	}
-	txID := hex.EncodeToString(ptx.Txid)
+	txID := strings.ToLower(hex.EncodeToString(ptx.Txid))
 	txIn = stypes.NewTxInItem(
 		chainHeight+1,
 		txID,
@@ -325,50 +462,77 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	if err != nil {
 		return "", fmt.Errorf("fail to get block height: %w", err)
 	}
-	bm, err := c.temporalStorage.GetBlockMeta(height)
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to get blockmeta for height: %d", height)
+	broadcastMeta, metaErr := c.temporalStorage.GetBlockMeta(height)
+	if metaErr != nil {
+		c.logger.Err(metaErr).Msgf("fail to get blockmeta for height: %d", height)
 	}
-	if bm == nil {
-		bm = utxo.NewBlockMeta("", height, "")
+	if broadcastMeta == nil {
+		broadcastMeta = utxo.NewBlockMeta("", height, "")
 	}
 	defer func() {
-		if err = c.temporalStorage.SaveBlockMeta(height, bm); err != nil {
-			c.logger.Err(err).Msg("fail to save block metadata")
+		if saveErr := c.temporalStorage.SaveBlockMeta(height, broadcastMeta); saveErr != nil {
+			c.logger.Err(saveErr).Msg("fail to save block metadata")
 		}
 	}()
-	// broadcast tx
-	txId, err := c.client.BroadcastRawTx(payload)
-	if txId != "" {
-		bm.AddSelfTransaction(txId)
+	txId, broadcastErr := c.client.BroadcastRawTx(payload)
+	if broadcastErr != nil && !strings.Contains(broadcastErr.Error(), "already in block chain") {
+		return "", fmt.Errorf("fail to broadcast transaction to chain: %w", broadcastErr)
 	}
-	if err != nil {
-		// HHH: This should be checked. The result code for the server
-		// is not guaranteed to be stable afaik
-		// if rpcErr, ok := err.(*btcjson.RPCError); ok && rpcErr.Code == btcjson.ErrRPCTxAlreadyInChain {
-		// 	// this means the tx had been broadcast to chain, it must be another signer finished quicker then us
-		// 	// save tx id to block meta in case we need to errata later
-		// 	c.logger.Info().Str("hash", redeemTx.TxHash().String()).Msg("broadcast on ZEC chain by another node")
-		// 	if err = c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), redeemTx.TxHash().String()); err != nil {
-		// 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
-		// 	}
-		// 	return redeemTx.TxHash().String(), nil
-		// }
-
-		// Zlyzol: TODO: changed to TC code, ok?
-		if strings.Contains(err.Error(), "already in block chain") {
-			c.logger.Info().Str("hash", txId).Msg("broadcast on ZEC chain by another node")
-			txId, err = c.client.GetRawTxID(payload)
-			return txId, err
+	if txId == "" {
+		var txIDErr error
+		txId, txIDErr = c.client.GetRawTxID(payload)
+		if txIDErr != nil {
+			if broadcastErr != nil {
+				return "", fmt.Errorf("fail to broadcast transaction to chain: %w (txid lookup: %v)", broadcastErr, txIDErr)
+			}
+			return "", fmt.Errorf("fail to broadcast transaction to chain: %w", txIDErr)
 		}
-		return "", fmt.Errorf("fail to broadcast transaction to chain: %w", err)
+	}
+	broadcastMeta.AddSelfTransaction(txId)
+	if broadcastErr != nil {
+		c.logger.Info().Str("hash", txId).Msg("broadcast on ZEC chain by another node")
+	} else {
+		c.logger.Info().Str("hash", txId).Msg("broadcast to ZEC chain successfully")
 	}
 
-	// commit pending spent utxos after successful broadcast
-	bm.CommitPendingUtxoSpent(txId)
+	lowerTxID := strings.ToLower(txId)
 
-	// save tx id to block meta in case we need to errata later
-	c.logger.Info().Str("hash", txId).Msg("broadcast to ZEC chain successfully")
+	reservationHeight, ok := c.getPendingTxHeight(lowerTxID)
+	if !ok {
+		var locateErr error
+		reservationHeight, _, locateErr = c.temporalStorage.FindPendingTxHeight(lowerTxID)
+		if locateErr != nil {
+			c.logger.Err(locateErr).Str("txid", lowerTxID).Msg("fail to locate pending utxos for broadcast tx")
+		} else if reservationHeight > 0 {
+			c.recordPendingTxHeight(lowerTxID, reservationHeight)
+		}
+	}
+	if reservationHeight > 0 {
+		committed, commitErr := c.temporalStorage.CommitPendingTxSpends(reservationHeight, lowerTxID)
+		if commitErr != nil {
+			c.logger.Err(commitErr).
+				Str("txid", lowerTxID).
+				Int64("reservation_height", reservationHeight).
+				Msg("fail to commit pending utxos for broadcast tx")
+		} else {
+			if len(committed) == 0 {
+				c.logger.Warn().
+					Str("txid", lowerTxID).
+					Int64("reservation_height", reservationHeight).
+					Msg("no pending utxos found for broadcast tx")
+			} else {
+				c.logger.Debug().
+					Str("txid", lowerTxID).
+					Int("utxo_count", len(committed)).
+					Int64("reservation_height", reservationHeight).
+					Msg("committed pending utxos for broadcast tx")
+			}
+			c.clearPendingTxHeight(lowerTxID)
+		}
+	} else {
+		c.logger.Warn().Str("txid", lowerTxID).Msg("no reservation height found for broadcast tx")
+	}
+
 	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), txId); err != nil {
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
@@ -399,72 +563,89 @@ func (c *Client) consolidateUTXOs() {
 		c.logger.Err(err).Msg("fail to get current asgards")
 		return
 	}
-	maxUtxosToSpend := c.getMaximumUtxosToSpend()
+	utxosToSpend := c.getMaximumUtxosToSpend()
 	for _, vault := range vaults {
 		if !vault.Contains(c.nodePubKey) {
 			// Not part of this vault , don't need to consolidate UTXOs for this Vault
 			continue
 		}
-
-		// Get filtered UTXOs directly
-		utxos, err := c.getUtxoToSpend(vault.PubKey, cosmos.ZeroUint())
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get filtered utxos")
-			continue
-		}
-
-		// doesn't have enough UTXOs, don't need to consolidate
-		if int64(len(utxos)) < maxUtxosToSpend {
-			c.logger.Debug().Msgf("no need to consolidate, utxo count: %d", len(utxos))
-			continue
-		}
-		c.logger.Debug().Msgf("starting consolidation, utxo count: %d", len(utxos))
-
-		// Calculate total amount from all UTXOs
-		totalAmount := cosmos.ZeroUint()
-		for _, item := range utxos {
-			totalAmount = totalAmount.AddUint64(uint64(item.Value))
-		}
-
-		var vaultAddr common.Address
-		vaultAddr, err = vault.PubKey.GetAddress(common.ZECChain)
-		if err != nil {
-			c.logger.Err(err).Msgf("fail to get ZEC address for pubkey:%s", vault.PubKey)
-			continue
-		}
-
-		maxFeeRate := zec.CalculateFeeWithMemo(uint64(maxUtxosToSpend), 1, memo) // only 1 output in consolidate tx
-		txOutItem := stypes.TxOutItem{
-			Chain:       common.ZECChain,
-			ToAddress:   vaultAddr,
-			VaultPubKey: vault.PubKey,
-			Coins: common.Coins{
-				common.NewCoin(common.ZECAsset, totalAmount),
-			},
-			Memo:    memo,
-			MaxGas:  nil,
-			GasRate: int64(maxFeeRate),
-		}
-
-		height, err := c.bridge.GetBlockHeight()
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get BASEChain block height")
-			continue
-		}
-
+		var txOutItem stypes.TxOutItem
 		var rawTx []byte
-		rawTx, _, _, err = c.SignTx(txOutItem, height)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to sign consolidate txout item")
-			continue
+		signAndBroadcast := func() {
+			vaultLock := c.GetVaultLock(vault.PubKey.String())
+			if vaultLock == nil {
+				c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", vault.PubKey)
+				return
+			}
+			vaultLock.Lock()
+			defer vaultLock.Unlock()
+
+			var utxos []rpc.Utxo
+			utxos, err = c.getUtxoToSpend(vault.PubKey, cosmos.ZeroUint())
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get filtered utxos")
+				return
+			}
+
+			if int64(len(utxos)) < utxosToSpend {
+				c.logger.Debug().Msgf("no need to consolidate, utxo count: %d", len(utxos))
+				return
+			}
+			c.logger.Debug().Msgf("starting consolidation, utxo count: %d", len(utxos))
+
+			totalAmount := cosmos.ZeroUint()
+			for _, item := range utxos {
+				totalAmount = totalAmount.AddUint64(uint64(item.Value))
+			}
+
+			var vaultAddr common.Address
+			vaultAddr, err = vault.PubKey.GetAddress(common.ZECChain)
+			if err != nil {
+				c.logger.Err(err).Msgf("fail to get ZEC address for pubkey:%s", vault.PubKey)
+				return
+			}
+
+			maxFeeRate := zec.CalculateFeeWithMemo(uint64(utxosToSpend), 1, memo) // only 1 output in consolidate tx
+			txOutItem = stypes.TxOutItem{
+				Chain:       common.ZECChain,
+				ToAddress:   vaultAddr,
+				VaultPubKey: vault.PubKey,
+				Coins: common.Coins{
+					common.NewCoin(common.ZECAsset, totalAmount),
+				},
+				Memo:    memo,
+				MaxGas:  nil,
+				GasRate: int64(maxFeeRate),
+			}
+
+			if c.signerCacheManager.HasSigned(txOutItem.CacheHash()) {
+				c.logger.Info().Msgf("transaction(%+v), signed before , ignore", txOutItem)
+				return
+			}
+
+			var height int64
+			height, err = c.bridge.GetBlockHeight()
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get BASEChain block height")
+				return
+			}
+
+			rawTx, _, _, err = c.SignTx(txOutItem, height)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to sign consolidate txout item")
+				return
+			}
+
+			var txID string
+			txID, err = c.BroadcastTx(txOutItem, rawTx)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to broadcast consolidate tx")
+				return
+			}
+			c.logger.Info().Msgf("broadcast consolidate tx successful, hash: %s", txID)
 		}
 
-		txID, err := c.BroadcastTx(txOutItem, rawTx)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to broadcast consolidate tx")
-			continue
-		}
-		c.logger.Info().Msgf("broadcast consolidate tx successful, hash: %s", txID)
+		signAndBroadcast()
 	}
 }
 
@@ -515,11 +696,7 @@ func (c *Client) signPtxParallel(ptx zec.PartialTx, tx stypes.TxOutItem, mayacha
 		signature, err := c.signSigHash(sigHash, tx, mayachainHeight)
 		if err != nil {
 			mu.Lock()
-			if nil == utxoErr {
-				utxoErr = err
-			} else {
-				utxoErr = multierror.Append(utxoErr, err)
-			}
+			utxoErr = multierror.Append(utxoErr, err)
 			mu.Unlock()
 			// do not assign to signatures[idx] if there's an error, it will remain nil
 			return
@@ -634,18 +811,35 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	}
 
 	// Get UTXOs to spend
-	utxos, err := c.getUtxoToSpend(tx.VaultPubKey, c.getZECPaymentAmount(tx))
+	targetAmount := c.getZECPaymentAmount(tx)
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Str("vault_pubkey", tx.VaultPubKey.String()).
+		Str("target_amount", targetAmount.String()).
+		Msg("starting UTXO selection for buildPtx")
+	utxos, err := c.getUtxoToSpend(tx.VaultPubKey, targetAmount)
 	if err != nil {
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("vault_pubkey", tx.VaultPubKey.String()).
+			Err(err).
+			Msg("UTXO selection failed")
 		return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: %w", err)
 	}
 	if len(utxos) == 0 {
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("vault_pubkey", tx.VaultPubKey.String()).
+			Msg("no UTXOs returned from selection")
 		return zec.PartialTx{}, nil, errors.New("no utxo to spend found")
 	}
 
 	// Calculate total input amount
 	totalInputAmount := cosmos.ZeroUint()
+	reservedUtxoKeys := make([]string, 0, len(utxos))
 	for _, utxo := range utxos {
 		totalInputAmount = totalInputAmount.AddUint64(uint64(utxo.Value))
+		reservedUtxoKeys = append(reservedUtxoKeys, formatUtxoKey(utxo.Txid, utxo.Vout))
 	}
 
 	// Calculate fee based on input/output count following ZIP-317
@@ -689,6 +883,14 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 
 	c.logger.Info().Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
 		totalInputAmount.Uint64(), amountToCustomer, fee, change)
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Int("input_count", len(utxos)).
+		Str("total_inputs", totalInputAmount.String()).
+		Str("customer_amount", amountToCustomer.String()).
+		Uint64("gas", fee).
+		Uint64("change", change).
+		Msg("calculated spend breakdown")
 
 	// Create partial transaction
 	ptx := zec.PartialTx{
@@ -708,6 +910,11 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// Add change output if needed
 	if change > 0 {
 		c.logger.Info().Msgf("send %d back to self", change)
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Uint64("change", change).
+			Str("self_address", from.String()).
+			Msg("creating change output")
 		ptx.Outputs = append(ptx.Outputs, zec.Output{
 			Address: from.String(),
 			Amount:  change,
@@ -728,28 +935,28 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	if err != nil {
 		return zec.PartialTx{}, checkpoint, fmt.Errorf("rust build_ptx failed: %w", err)
 	}
+	// Align with the Go-side height so pending/spent bookkeeping references a single block.
+	ptx.Height = uint32(zecHeight)
 
 	ptxID := hex.EncodeToString(ptx.Txid)
 	c.logger.Info().Str("txid", ptxID).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Str("txid", ptxID).
+		Int("input_count", len(ptx.Inputs)).
+		Int("output_count", len(ptx.Outputs)).
+		Msg("partial transaction ready for signing")
 
 	// sanity check sighashes were populated
 	if len(ptx.Sighashes) != len(ptx.Inputs) {
 		return zec.PartialTx{}, checkpoint, fmt.Errorf("number of sighashes (%d) does not match number of inputs (%d)", len(ptx.Sighashes), len(ptx.Inputs))
 	}
 
-	// save spent utxos in temporalStorage.BlockMeta
-	bm, err := c.temporalStorage.GetBlockMeta(zecHeight)
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to get blockmeta for height: %d", zecHeight)
-	}
-	if bm == nil {
-		bm = utxo.NewBlockMeta("", zecHeight, "")
-	}
-	for _, utxo := range utxos {
-		bm.AddPendingSpentUtxo(ptxID, utxo.Txid, utxo.Vout)
-	}
-	if err = c.temporalStorage.SaveBlockMeta(zecHeight, bm); err != nil {
-		c.logger.Err(err).Msg("fail to save block metadata")
+	// Record the txid->utxo mapping so later broadcasts can atomically finalise it.
+	if err := c.temporalStorage.SavePendingTxUtxos(ptxID, reservedUtxoKeys, zecHeight); err != nil {
+		c.logger.Err(err).Msg("fail to save pending spent utxos")
+	} else {
+		c.recordPendingTxHeight(ptxID, zecHeight)
 	}
 
 	return ptx, checkpoint, nil

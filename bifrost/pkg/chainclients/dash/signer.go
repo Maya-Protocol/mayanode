@@ -20,6 +20,7 @@ import (
 	"gitlab.com/mayachain/dashd-go/mempool"
 	dashtxscript "gitlab.com/mayachain/dashd-go/txscript"
 	"gitlab.com/mayachain/dashd-go/wire"
+
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
@@ -104,22 +105,22 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, total float64) ([]btcjson.
 			c.logger.Info().Msgf("invalid UTXO , can't spent it")
 			continue
 		}
-		isSelfTx := c.isSelfTransaction(item.TxID)
-		if item.Confirmations == 0 {
-			// pending tx that is still  in mempool, only count yggdrasil send to itself or from asgard
-			if !c.isSelfTransaction(item.TxID) && !c.isAsgardAddress(item.Address) {
+		if item.Confirmations < MinUTXOConfirmation || item.Amount < minUTXOAmt {
+			// use all UTXOs sent from asgard, regardless of confirmations or dust threshold
+			isSelfTx := c.isSelfTransaction(item.TxID)
+
+			// confirm sender of the UTXO is from asgard in case of lost block meta
+			if !isSelfTx {
+				isSelfTx = c.isFromAsgard(item.TxID)
+			}
+			if !isSelfTx && !isYggdrasil {
 				continue
 			}
 		}
-		// when the utxo is signed by yggdrasil / asgard , even amount is less than DustThreshold
-		// it is ok to spend it
-		if item.Amount < minUTXOAmt && !isSelfTx && !isYggdrasil {
-			continue
-		}
-		if isYggdrasil || item.Confirmations >= MinUTXOConfirmation || isSelfTx {
-			result = append(result, item)
-			toSpend += item.Amount
-		}
+
+		result = append(result, item)
+		toSpend += item.Amount
+
 		// in the scenario that there are too many unspent utxos available, make sure it doesn't spend too much
 		// as too much UTXO will cause huge pressure on TSS, also make sure it will spend at least maxUTXOsToSpend
 		// so the UTXOs will be consolidated
@@ -150,6 +151,31 @@ func (c *Client) isSelfTransaction(txID string) bool {
 	return false
 }
 
+// isFromAsgard returns true if the tx is from asgard and false if not or on error.
+func (c *Client) isFromAsgard(txID string) bool {
+	// lookup the txid
+	hash, err := chainhash.NewHashFromStr(txID)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to parse txid")
+		return false
+	}
+	tx, err := c.client.GetRawTransactionVerbose(hash)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get tx")
+		return false
+	}
+
+	// get the sender
+	sender, err := c.getSender(tx)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get sender")
+		return false
+	}
+
+	// check if the sender is an asgard address
+	return c.isAsgardAddress(sender)
+}
+
 func (c *Client) getBlockHeight() (int64, error) {
 	hash, err := c.client.GetBestBlockHash()
 	if err != nil {
@@ -160,6 +186,36 @@ func (c *Client) getBlockHeight() (int64, error) {
 		return 0, fmt.Errorf("fail to get the best block detail: %w", err)
 	}
 	return blockInfo.Height, nil
+}
+
+// vinsUnspent will return true if all the vins are unspent.
+func (c *Client) vinsUnspent(tx stypes.TxOutItem, vins []*wire.TxIn) (bool, error) {
+	// get all unspent utxos
+	utxos, err := c.getUTXOs(0, MaximumConfirmation, tx.VaultPubKey)
+	if err != nil {
+		return false, fmt.Errorf("fail to get UTXOs: %w", err)
+	}
+	unspent := make(map[string]bool, len(utxos))
+	for _, utxo := range utxos {
+		key := fmt.Sprintf("%s-%d", utxo.TxID, utxo.Vout)
+		unspent[key] = true
+	}
+
+	// return false if any vin is spent
+	allUnspent := true
+	for _, vin := range vins {
+		key := fmt.Sprintf("%s-%d", vin.PreviousOutPoint.Hash.String(), vin.PreviousOutPoint.Index)
+		if !unspent[key] {
+			c.logger.Warn().
+				Str("in_hash", tx.InHash.String()).
+				Str("txid", vin.PreviousOutPoint.Hash.String()).
+				Uint32("vout", vin.PreviousOutPoint.Index).
+				Msg("vin is spent")
+			allUnspent = false
+		}
+	}
+
+	return allUnspent, nil
 }
 
 func (c *Client) getDASHPaymentAmount(tx stypes.TxOutItem) float64 {
@@ -211,7 +267,7 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		return nil, nil, fmt.Errorf("fail to get unspent UTXO")
 	}
 	redeemTx := wire.NewMsgTx(wire.TxVersion)
-	totalAmt := float64(0)
+	totalAmt := int64(0)
 	individualAmounts := make(map[string]int64, len(txes))
 	for _, item := range txes {
 		var txID *chainhash.Hash
@@ -223,12 +279,12 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		outputPoint := wire.NewOutPoint(txID, item.Vout)
 		sourceTxIn := wire.NewTxIn(outputPoint, nil, nil)
 		redeemTx.AddTxIn(sourceTxIn)
-		totalAmt += item.Amount
 		var amt btcutil.Amount
 		amt, err = btcutil.NewAmount(item.Amount)
 		if err != nil {
 			return nil, nil, fmt.Errorf("fail to parse amount(%f): %w", item.Amount, err)
 		}
+		totalAmt += int64(amt)
 		individualAmounts[fmt.Sprintf("%s-%d", txID, item.Vout)] = int64(amt)
 	}
 
@@ -241,10 +297,7 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		return nil, nil, fmt.Errorf("fail to get pay to address script: %w", err)
 	}
 
-	total, err := btcutil.NewAmount(totalAmt)
-	if err != nil {
-		return nil, nil, fmt.Errorf("fail to parse total amount(%f),err: %w", totalAmt, err)
-	}
+	total := btcutil.Amount(totalAmt)
 	coinToCustomer := tx.Coins.GetCoin(common.DASHAsset)
 	totalSize := c.estimateTxSize(tx.Memo, txes)
 
@@ -343,15 +396,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		return nil, nil, nil, nil
 	}
 
-	// only one keysign per chain at a time
-	vaultSignerLock := c.getVaultSignerLock(tx.VaultPubKey.String())
-	if vaultSignerLock == nil {
-		c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey.String())
-		return nil, nil, nil, fmt.Errorf("fail to get signer lock")
-	}
-	vaultSignerLock.Lock()
-	defer vaultSignerLock.Unlock()
-
 	sourceScript, err := c.getSourceScript(tx)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("fail to get source pay to address script: %w", err)
@@ -383,6 +427,17 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		if err = redeemTx.Deserialize(bytes.NewReader(checkpoint.UnsignedTx)); err != nil {
 			return nil, nil, nil, fmt.Errorf("fail to deserialize tx: %w", err)
 		}
+
+		// abort if any checkpoint VIN is spent
+		c.logger.Info().Stringer("in_hash", tx.InHash).Msgf("verifying checkpoint vins")
+		var unspent bool
+		unspent, err = c.vinsUnspent(tx, redeemTx.TxIn)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("fail to verify checkpoint vins: %w", err)
+		}
+		if !unspent {
+			return nil, nil, nil, nil
+		}
 	} else {
 		redeemTx, checkpoint.IndividualAmounts, err = c.buildTx(tx, sourceScript)
 		if err != nil {
@@ -402,26 +457,31 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		return nil, nil, nil, fmt.Errorf("fail to marshal checkpoint: %w", err)
 	}
 
-	wg := &sync.WaitGroup{}
-	var utxoErr error
+	// create the list of signing requests
 	c.logger.Info().Msgf("UTXOs to sign: %d", len(redeemTx.TxIn))
-
+	signings := []struct{ idx, amount int64 }{}
 	totalAmount := int64(0)
 	for idx, txIn := range redeemTx.TxIn {
 		key := fmt.Sprintf("%s-%d", txIn.PreviousOutPoint.Hash, txIn.PreviousOutPoint.Index)
 		outputAmount := checkpoint.IndividualAmounts[key]
 		totalAmount += outputAmount
-		wg.Add(1)
+		signings = append(signings, struct{ idx, amount int64 }{int64(idx), outputAmount})
+	}
+
+	// sign the tx
+	wg := &sync.WaitGroup{}
+	wg.Add(len(signings))
+	var errMutex sync.Mutex
+	var utxoErr error
+	for _, signing := range signings {
 		go func(i int, amount int64) {
 			defer wg.Done()
-			if err = c.signUTXO(redeemTx, tx, amount, sourceScript, i, mayachainHeight); err != nil {
-				if nil == utxoErr {
-					utxoErr = err
-				} else {
-					utxoErr = multierror.Append(utxoErr, err)
-				}
+			if signingErr := c.signUTXO(redeemTx, tx, amount, sourceScript, i, mayachainHeight); signingErr != nil {
+				errMutex.Lock()
+				utxoErr = multierror.Append(utxoErr, signingErr)
+				errMutex.Unlock()
 			}
-		}(idx, outputAmount)
+		}(int(signing.idx), signing.amount)
 	}
 	wg.Wait()
 	if utxoErr != nil {
@@ -567,7 +627,6 @@ func (c *Client) consolidateUTXOs() {
 		c.wg.Done()
 		c.consolidateInProgress.Store(false)
 	}()
-
 	nodeStatus, err := c.bridge.FetchNodeStatus()
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get node status")
@@ -588,61 +647,80 @@ func (c *Client) consolidateUTXOs() {
 			// Not part of this vault , don't need to consolidate UTXOs for this Vault
 			continue
 		}
-		// the amount used here doesn't matter , just to see whether there are more than 15 UTXO available or not
-		utxos, err := c.getUtxoToSpend(vault.PubKey, 0.01)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get utxos to spend")
-			continue
-		}
-		// doesn't have enough UTXOs , don't need to consolidate
-		if int64(len(utxos)) < utxosToSpend {
-			continue
-		}
-		total := 0.0
-		for _, item := range utxos {
-			total += item.Amount
-		}
-		addr, err := vault.PubKey.GetAddress(common.DASHChain)
-		if err != nil {
-			c.logger.Err(err).Msgf("fail to get BTC address for pubkey:%s", vault.PubKey)
-			continue
-		}
-		// BASEChain usually pay 1.5 of the last observed fee rate
-		feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
-		amt, err := btcutil.NewAmount(total)
-		if err != nil {
-			c.logger.Err(err).Msgf("fail to convert to BTC amount: %f", total)
-			continue
+		var txOutItem stypes.TxOutItem
+		var rawTx []byte
+		signAndBroadcast := func() {
+			vaultLock := c.GetVaultLock(vault.PubKey.String())
+			if vaultLock == nil {
+				c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", vault.PubKey)
+				return
+			}
+			vaultLock.Lock()
+			defer vaultLock.Unlock()
+			// the amount used here doesn't matter , just to see whether there are more than 15 UTXO available or not
+			utxos, err := c.getUtxoToSpend(vault.PubKey, 0.01)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get utxos to spend")
+				return
+			}
+			// doesn't have enough UTXOs , don't need to consolidate
+			if int64(len(utxos)) < utxosToSpend {
+				return
+			}
+			total := 0.0
+			for _, item := range utxos {
+				total += item.Amount
+			}
+			addr, err := vault.PubKey.GetAddress(c.cfg.ChainID)
+			if err != nil {
+				c.logger.Err(err).Msgf("fail to get address for pubkey:%s", vault.PubKey)
+				return
+			}
+			// BASEChain usually pay 1.5 of the last observed fee rate
+			feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
+			amt, err := btcutil.NewAmount(total)
+			if err != nil {
+				c.logger.Err(err).Msgf("fail to convert to amount: %f", total)
+				return
+			}
+
+			txOutItem = stypes.TxOutItem{
+				Chain:       c.cfg.ChainID,
+				ToAddress:   addr,
+				VaultPubKey: vault.PubKey,
+				Coins: common.Coins{
+					common.NewCoin(c.cfg.ChainID.GetGasAsset(), cosmos.NewUint(uint64(amt))),
+				},
+				Memo:    mem.NewConsolidateMemo().String(),
+				MaxGas:  nil,
+				GasRate: int64(feeRate),
+			}
+			if c.signerCacheManager.HasSigned(txOutItem.CacheHash()) {
+				c.logger.Info().Msgf("transaction(%+v), signed before , ignore", txOutItem)
+				return
+			}
+			var height int64
+			height, err = c.bridge.GetBlockHeight()
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get BASEChain block height")
+				return
+			}
+			// ignore checkpoint since there is no risk of double spend on consolidate
+			rawTx, _, _, err = c.SignTx(txOutItem, height)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to sign consolidate txout item")
+				return
+			}
+			var txID string
+			txID, err = c.BroadcastTx(txOutItem, rawTx)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to broadcast consolidate tx")
+				return
+			}
+			c.logger.Info().Msgf("broadcast consolidate tx successfully, hash:%s", txID)
 		}
 
-		txOutItem := stypes.TxOutItem{
-			Chain:       common.DASHChain,
-			ToAddress:   addr,
-			VaultPubKey: vault.PubKey,
-			Coins: common.Coins{
-				common.NewCoin(common.DASHAsset, cosmos.NewUint(uint64(amt))),
-			},
-			Memo:    mem.NewConsolidateMemo().String(),
-			MaxGas:  nil,
-			GasRate: int64(feeRate),
-		}
-		height, err := c.bridge.GetBlockHeight()
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get BASEChain block height")
-			continue
-		}
-		// ignore checkpoint since there is no risk of double spend on consolidate
-		rawTx, _, _, err := c.SignTx(txOutItem, height)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to sign consolidate txout item")
-			continue
-		}
-		txID, err := c.BroadcastTx(txOutItem, rawTx)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to broadcast consolidate tx")
-			continue
-		}
-		c.logger.Info().Msgf("broadcast consolidate tx successfully,hash:%s", txID)
+		signAndBroadcast()
 	}
 }
 

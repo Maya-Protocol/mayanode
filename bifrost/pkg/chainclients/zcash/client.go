@@ -93,7 +93,9 @@ type Client struct {
 	wg                      *sync.WaitGroup
 	lastFeeRate             uint64
 	signerLock              *sync.Mutex
-	vaultSignerLocks        map[string]*sync.Mutex
+	vaultLocks              map[string]*sync.Mutex
+	pendingTxHeights        map[string]int64
+	pendingTxLock           sync.RWMutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
@@ -169,7 +171,8 @@ func NewClient(
 		tssKeySigner:          tssKm,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
-		vaultSignerLocks:      make(map[string]*sync.Mutex),
+		vaultLocks:            make(map[string]*sync.Mutex),
+		pendingTxHeights:      make(map[string]int64),
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
@@ -198,6 +201,7 @@ func NewClient(
 	if err != nil {
 		return c, fmt.Errorf("fail to create temporal storage: %w", err)
 	}
+	c.rebuildPendingTxIndex()
 
 	signerCacheManager, err := signercache.NewSignerCacheManager(storage.GetInternalDb())
 	if err != nil {
@@ -432,6 +436,26 @@ func (c *Client) isAsgardAddress(addressToCheck string) bool {
 	return false
 }
 
+// isFromAsgard returns true if the tx is from asgard and false if not or on error.
+func (c *Client) isFromAsgard(txID string) bool {
+	// Get the transaction
+	tx, err := c.client.GetRawTransactionVerboseZec(txID)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get tx")
+		return false
+	}
+
+	// get the sender
+	sender, err := c.getSender(tx)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get sender")
+		return false
+	}
+
+	// check if the sender is an asgard address
+	return c.isAsgardAddress(sender)
+}
+
 // OnObservedTxIn gets called from observer when we have a valid observation
 // For zcash chain client, the observer is on the Rust side and records
 // the UTXO/Shielded notes in its database
@@ -652,6 +676,8 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 		defer func() {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
+			} else {
+				c.prunePendingTxHeights(pruneHeight)
 			}
 		}()
 	}
@@ -1418,18 +1444,15 @@ func (c *Client) ConfirmationCountReady(txIn types.TxIn) bool {
 	return confirmed
 }
 
-// getVaultSignerLock , with consolidate UTXO process add into bifrost , there are two entry points for SignTx , one is from signer , signing the outbound tx
-// from state machine, the other one will be consolidate utxo process
-// this keep a lock per vault pubkey , the goal is each vault we only have one key sign in flight at a time, however different vault can do key sign in parallel
-// assume there are multiple asgards(A,B) , and local yggdrasil vault , when A is signing , B and local yggdrasil vault should be able to sign as well
-// however if A already has a key sign in flight , bifrost should not kick off another key sign in parallel, otherwise we might double spend some UTXOs
-func (c *Client) getVaultSignerLock(vaultPubKey string) *sync.Mutex {
+// GetVaultLock returns a mutex for the given vault pubkey. This is primarily used to
+// ensure transactions from the signer do not conflict with consolidate transactions.
+func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 	c.signerLock.Lock()
 	defer c.signerLock.Unlock()
-	l, ok := c.vaultSignerLocks[vaultPubKey]
+	l, ok := c.vaultLocks[vaultPubKey]
 	if !ok {
 		newLock := &sync.Mutex{}
-		c.vaultSignerLocks[vaultPubKey] = newLock
+		c.vaultLocks[vaultPubKey] = newLock
 		return newLock
 	}
 	return l

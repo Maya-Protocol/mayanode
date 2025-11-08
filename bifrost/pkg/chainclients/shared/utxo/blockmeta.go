@@ -80,26 +80,59 @@ func (b *BlockMeta) TransactionHashExists(hash string) bool {
 	return false
 }
 
-// AddPendingSpentUtxo registers a UTXO as a pending input for the specified outbound transaction.
-// These UTXOs are candidates to be marked as spent once the transaction is successfully broadcast.
+// AddPendingSpentUtxo registers a UTXO as pending for the specified outbound tx.
 func (b *BlockMeta) AddPendingSpentUtxo(txID, utxoOutTxID string, voutIndex uint32) {
-	pendingUtxoKey := fmt.Sprintf("%s:%s:%d", txID, utxoOutTxID, voutIndex)
+	pendingUtxoKey := fmt.Sprintf("%s:%s:%d", strings.ToLower(txID), strings.ToLower(utxoOutTxID), voutIndex)
 	b.PendingSpentUtxos = addTransaction(b.PendingSpentUtxos, pendingUtxoKey)
 }
 
-// CommitPendingUtxoSpent finalizes the UTXOs associated with the specified transaction,
-// marking them as spent and discarding all other pending UTXOs, since their transactions were not broadcast successfully.
-func (b *BlockMeta) CommitPendingUtxoSpent(txID string) {
+// CommitPendingUtxoSpent moves all pending inputs for the tx into SpentUtxos and
+// removes their reservation entries. Returns the utxo keys promoted to spent state.
+func (b *BlockMeta) CommitPendingUtxoSpent(txID string) []string {
+	lowerTxID := strings.ToLower(txID)
+	var committed []string
+	if len(b.PendingSpentUtxos) == 0 {
+		return committed
+	}
+	remaining := b.PendingSpentUtxos[:0]
 	for _, item := range b.PendingSpentUtxos {
-		prefix := txID + ":"
-		// process only pending utxos from the specified outbound transaction
-		if strings.HasPrefix(item, prefix) {
-			utxoKey := strings.Split(item, prefix)
-			b.SpentUtxos = addTransaction(b.SpentUtxos, utxoKey[1])
+		entryTxID, utxoKey, ok := ParsePendingSpentEntry(item)
+		if !ok {
+			remaining = append(remaining, item)
+			continue
+		}
+		if entryTxID == lowerTxID {
+			b.SpentUtxos = addTransaction(b.SpentUtxos, utxoKey)
+			committed = append(committed, utxoKey)
+			continue
+		}
+		remaining = append(remaining, item)
+	}
+	b.PendingSpentUtxos = remaining
+	return committed
+}
+
+// HasPendingUtxo returns true if the provided utxo key is currently reserved.
+func (b *BlockMeta) HasPendingUtxo(utxoKey string) bool {
+	target := strings.ToLower(utxoKey)
+	for _, item := range b.PendingSpentUtxos {
+		_, entryKey, ok := ParsePendingSpentEntry(item)
+		if ok && entryKey == target {
+			return true
 		}
 	}
-	// clear all pending utxos
-	b.PendingSpentUtxos = []string{}
+	return false
+}
+
+// HasSpentUtxo returns true if the provided utxo key has been marked spent.
+func (b *BlockMeta) HasSpentUtxo(utxoKey string) bool {
+	target := strings.ToLower(utxoKey)
+	for _, item := range b.SpentUtxos {
+		if strings.EqualFold(item, target) {
+			return true
+		}
+	}
+	return false
 }
 
 // ------------------------------ internal ------------------------------
@@ -132,4 +165,12 @@ func removeTransaction(hashes []string, txid string) []string {
 		hashes = append(hashes[:idx], hashes[idx+1:]...)
 	}
 	return hashes
+}
+
+func ParsePendingSpentEntry(entry string) (string, string, bool) {
+	parts := strings.Split(entry, ":")
+	if len(parts) != 3 {
+		return "", "", false
+	}
+	return strings.ToLower(parts[0]), fmt.Sprintf("%s:%s", strings.ToLower(parts[1]), parts[2]), true
 }

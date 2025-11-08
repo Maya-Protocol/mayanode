@@ -20,11 +20,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
-	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 	"go.uber.org/atomic"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
+
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
+	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
@@ -75,7 +76,7 @@ type Client struct {
 	wg                      *sync.WaitGroup
 	lastFeeRate             int64
 	signerLock              *sync.Mutex
-	vaultSignerLocks        map[string]*sync.Mutex
+	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
@@ -135,7 +136,7 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		tssKeySigner:          tssKm,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
-		vaultSignerLocks:      make(map[string]*sync.Mutex),
+		vaultLocks:            make(map[string]*sync.Mutex),
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
@@ -269,8 +270,14 @@ func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account
 			continue
 		}
 		if item.Confirmations == 0 {
-			// pending tx that is still  in mempool, only count yggdrasil send to itself or from asgard
-			if !c.isSelfTransaction(item.TxID) && !c.isAsgardAddress(item.Address) {
+			// pending tx in mempool, only count sends from asgard ('self')
+			isSelfTx := c.isSelfTransaction(item.TxID)
+
+			// confirm sender is from asgard in case of lost block meta
+			if !isSelfTx {
+				isSelfTx = c.isFromAsgard(item.TxID)
+			}
+			if !isSelfTx {
 				continue
 			}
 		}
@@ -1231,18 +1238,15 @@ func (c *Client) ConfirmationCountReady(txIn types.TxIn) bool {
 	return (c.currentBlockHeight.Load() - blockHeight) >= confirm
 }
 
-// getVaultSignerLock , with consolidate UTXO process add into bifrost , there are two entry points for SignTx , one is from signer , signing the outbound tx
-// from state machine, the other one will be consolidate utxo process
-// this keep a lock per vault pubkey , the goal is each vault we only have one key sign in flight at a time, however different vault can do key sign in parallel
-// assume there are multiple asgards(A,B) , and local yggdrasil vault , when A is signing , B and local yggdrasil vault should be able to sign as well
-// however if A already has a key sign in flight , bifrost should not kick off another key sign in parallel, otherwise we might double spend some UTXOs
-func (c *Client) getVaultSignerLock(vaultPubKey string) *sync.Mutex {
+// GetVaultLock returns a mutex for the given vault pubkey. This is primarily used to
+// ensure transactions from the signer do not conflict with consolidate transactions.
+func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 	c.signerLock.Lock()
 	defer c.signerLock.Unlock()
-	l, ok := c.vaultSignerLocks[vaultPubKey]
+	l, ok := c.vaultLocks[vaultPubKey]
 	if !ok {
 		newLock := &sync.Mutex{}
-		c.vaultSignerLocks[vaultPubKey] = newLock
+		c.vaultLocks[vaultPubKey] = newLock
 		return newLock
 	}
 	return l
