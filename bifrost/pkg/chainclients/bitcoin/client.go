@@ -20,11 +20,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
-	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 	"go.uber.org/atomic"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
+
+	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
+	"gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
@@ -269,8 +270,14 @@ func (c *Client) GetAccount(pkey common.PubKey, height *big.Int) (common.Account
 			continue
 		}
 		if item.Confirmations == 0 {
-			// pending tx that is still  in mempool, only count yggdrasil send to itself or from asgard
-			if !c.isSelfTransaction(item.TxID) && !c.isAsgardAddress(item.Address) {
+			// pending tx in mempool, only count sends from asgard ('self')
+			isSelfTx := c.isSelfTransaction(item.TxID)
+
+			// confirm sender is from asgard in case of lost block meta
+			if !isSelfTx {
+				isSelfTx = c.isFromAsgard(item.TxID)
+			}
+			if !isSelfTx {
 				continue
 			}
 		}

@@ -642,7 +642,7 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 	var elapse time.Duration
 	var observation *types.TxInItem
 	if len(item.SignedTx) > 0 {
-		s.logger.Info().Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
+		s.logger.Info().Str("chain", tx.Chain.String()).Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
 		signedTx = item.SignedTx
 	} else {
 		startKeySign := time.Now()
@@ -779,7 +779,7 @@ func (s *Signer) processTransaction(item TxOutStoreItem) {
 		if errors.Is(err, context.DeadlineExceeded) {
 			panic(fmt.Errorf("tx out item: %+v , keysign timeout : %w", item.TxOutItem, err))
 		}
-		s.logger.Error().Err(err).Msg("fail to sign and broadcast tx out store item")
+		s.logger.Error().Str("chain", item.TxOutItem.Chain.String()).Err(err).Msg("fail to sign and broadcast tx out store item")
 		cancel()
 		return
 		// The 'item' for loop should not be items[0],

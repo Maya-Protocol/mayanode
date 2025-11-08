@@ -295,6 +295,77 @@ func (c *ZcashClient) GetRawTransaction(txid string) (string, error) {
 	return c.baseClient.GetRawTransaction(txid)
 }
 
+// BtcjsonToTxVerbose converts a btcjson.TxRawResult to our custom TxVerbose type
+// Note: Zcash-specific fields (Orchard, Sapling, etc.) will be nil/zero since btcjson doesn't have them
+func BtcjsonToTxVerbose(btcTx *btcjson.TxRawResult) *TxVerbose {
+	if btcTx == nil {
+		return nil
+	}
+
+	// Convert Vin array
+	vin := make([]Vin, len(btcTx.Vin))
+	for i, v := range btcTx.Vin {
+		var scriptSig *ScriptSig
+		if v.ScriptSig != nil {
+			scriptSig = &ScriptSig{
+				Asm: v.ScriptSig.Asm,
+				Hex: v.ScriptSig.Hex,
+			}
+		}
+		vin[i] = Vin{
+			Coinbase:  v.Coinbase,
+			Txid:      v.Txid,
+			Vout:      v.Vout,
+			ScriptSig: scriptSig,
+			Sequence:  v.Sequence,
+		}
+	}
+
+	// Convert Vout array
+	vout := make([]Vout, len(btcTx.Vout))
+	for i, v := range btcTx.Vout {
+		vout[i] = Vout{
+			Value: v.Value,
+			N:     v.N,
+			ScriptPubKey: ScriptPubKey{
+				Asm:       v.ScriptPubKey.Asm,
+				Hex:       v.ScriptPubKey.Hex,
+				ReqSigs:   v.ScriptPubKey.ReqSigs,
+				Type:      v.ScriptPubKey.Type,
+				Addresses: v.ScriptPubKey.Addresses,
+			},
+		}
+	}
+
+	return &TxVerbose{
+		Txid:          btcTx.Txid,
+		Hash:          btcTx.Hash,
+		Version:       int32(btcTx.Version),
+		Size:          btcTx.Size,
+		Vsize:         btcTx.Vsize,
+		Weight:        btcTx.Weight,
+		LockTime:      btcTx.LockTime,
+		Vin:           vin,
+		Vout:          vout,
+		BlockHash:     btcTx.BlockHash,
+		Confirmations: uint32(btcTx.Confirmations),
+		Time:          btcTx.Time,
+		BlockTime:     btcTx.Blocktime,
+		Hex:           btcTx.Hex,
+		// Zcash-specific fields remain nil/zero
+	}
+}
+
+// GetRawTransactionVerboseZec returns the raw transaction with the given txid as a Zcash-specific TxVerbose type
+// This is a Zcash-specific wrapper around GetRawTransactionVerbose that returns our custom type
+func (c *ZcashClient) GetRawTransactionVerboseZec(txid string) (*TxVerbose, error) {
+	btcTx, err := c.GetRawTransactionVerbose(txid)
+	if err != nil {
+		return nil, err
+	}
+	return BtcjsonToTxVerbose(btcTx), nil
+}
+
 // GetMempoolEntry returns the mempool entry for the given txid
 func (c *ZcashClient) GetMempoolEntry(txid string) (*btcjson.GetMempoolEntryResult, error) {
 	return c.baseClient.GetMempoolEntry(txid)

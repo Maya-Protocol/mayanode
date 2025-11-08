@@ -189,7 +189,7 @@ func (b *mayachainBridge) GetContext() client.Context {
 	ctx = ctx.WithAccountRetriever(authtypes.AccountRetriever{})
 
 	remote := b.cfg.ChainRPC
-	if !strings.HasSuffix(b.cfg.ChainHost, "http") {
+	if !strings.HasPrefix(b.cfg.ChainHost, "http") {
 		remote = fmt.Sprintf("tcp://%s", remote)
 	}
 	ctx = ctx.WithNodeURI(remote)
@@ -256,6 +256,10 @@ func (b *mayachainBridge) get(url string) ([]byte, int, error) {
 
 // getMayaChainURL with the given path
 func (b *mayachainBridge) getMayaChainURL(path string) string {
+	if strings.HasPrefix(b.cfg.ChainHost, "http") {
+		return fmt.Sprintf("%s/%s", b.cfg.ChainHost, path)
+	}
+
 	uri := url.URL{
 		Scheme: "http",
 		Host:   b.cfg.ChainHost,

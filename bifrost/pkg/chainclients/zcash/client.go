@@ -436,6 +436,26 @@ func (c *Client) isAsgardAddress(addressToCheck string) bool {
 	return false
 }
 
+// isFromAsgard returns true if the tx is from asgard and false if not or on error.
+func (c *Client) isFromAsgard(txID string) bool {
+	// Get the transaction
+	tx, err := c.client.GetRawTransactionVerboseZec(txID)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get tx")
+		return false
+	}
+
+	// get the sender
+	sender, err := c.getSender(tx)
+	if err != nil {
+		c.logger.Error().Err(err).Str("txid", txID).Msg("fail to get sender")
+		return false
+	}
+
+	// check if the sender is an asgard address
+	return c.isAsgardAddress(sender)
+}
+
 // OnObservedTxIn gets called from observer when we have a valid observation
 // For zcash chain client, the observer is on the Rust side and records
 // the UTXO/Shielded notes in its database

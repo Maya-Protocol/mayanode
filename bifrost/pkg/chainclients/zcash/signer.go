@@ -47,11 +47,6 @@ func (c *Client) getChainCfg() *zec.NetworkParams {
 	return nil
 }
 
-// isYggdrasil - when the pubkey and node pubkey is the same that means it is signing from yggdrasil
-func (c *Client) isYggdrasil(key common.PubKey) bool {
-	return key.Equals(c.nodePubKey)
-}
-
 func (c *Client) getMaximumUtxosToSpend() int64 {
 	const mimirMaxUTXOsToSpend = `MaxUTXOsToSpend`
 	utxosToSpend, err := c.bridge.GetMimir(mimirMaxUTXOsToSpend)
@@ -149,7 +144,6 @@ func (c *Client) prunePendingTxHeights(minHeight int64) {
 // This follows the same pattern as the Bitcoin client
 func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc.Utxo, error) {
 	maxUtxosToSpend := c.getMaximumUtxosToSpend()
-	isYggdrasil := c.isYggdrasil(pubKey)
 	addr, err := pubKey.GetAddress(common.ZECChain)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get address from pubkey: %w", err)
@@ -188,7 +182,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	minUTXOAmt := c.chain.DustThreshold()
 
 	for _, utxo := range utxos {
-		isValidUTXO, itemAddress := c.getValidUTXOAddress(utxo.Script)
+		isValidUTXO, _ := c.getValidUTXOAddress(utxo.Script)
 		if !isValidUTXO {
 			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
@@ -229,39 +223,15 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		}
 
 		itemConfirmations := lastHeight - utxo.Height + 1
-		// Skip unconfirmed UTXOs unless they're self-transactions or from Asgard
-		if itemConfirmations == 0 {
-			if !isSelfTx && !c.isAsgardAddress(itemAddress) {
-				c.logger.Debug().
-					Str("tag", "[ZEC-UTXO]").
-					Str("txid", utxo.Txid).
-					Uint32("vout", utxo.Vout).
-					Int64("height", utxo.Height).
-					Msg("skipping unconfirmed external UTXO")
+		// Use all UTXOs sent from asgard, regardless of confirmations or dust threshold
+		if itemConfirmations < MinUTXOConfirmation || cosmos.NewUint(uint64(utxo.Value)).LT(minUTXOAmt) {
+			// confirm sender of the UTXO is from asgard in case of lost block meta
+			if !isSelfTx {
+				isSelfTx = c.isFromAsgard(utxo.Txid)
+			}
+			if !isSelfTx {
 				continue
 			}
-		}
-
-		// Skip UTXOs below dust threshold unless self/yggdrasil
-		if cosmos.NewUint(uint64(utxo.Value)).LT(minUTXOAmt) && !isSelfTx && !isYggdrasil {
-			c.logger.Debug().
-				Str("tag", "[ZEC-UTXO]").
-				Str("txid", utxo.Txid).
-				Uint32("vout", utxo.Vout).
-				Uint64("sats", uint64(utxo.Value)).
-				Msg("skipping UTXO below dust threshold")
-			continue
-		}
-
-		// Require minimum confirmations if not self/yggdrasil
-		if !isYggdrasil && itemConfirmations < MinUTXOConfirmation && !isSelfTx {
-			c.logger.Debug().
-				Str("tag", "[ZEC-UTXO]").
-				Str("txid", utxo.Txid).
-				Uint32("vout", utxo.Vout).
-				Int64("confirmations", itemConfirmations).
-				Msg("skipping UTXO below min confirmations")
-			continue
 		}
 
 		// Add the current UTXO
@@ -726,11 +696,7 @@ func (c *Client) signPtxParallel(ptx zec.PartialTx, tx stypes.TxOutItem, mayacha
 		signature, err := c.signSigHash(sigHash, tx, mayachainHeight)
 		if err != nil {
 			mu.Lock()
-			if nil == utxoErr {
-				utxoErr = err
-			} else {
-				utxoErr = multierror.Append(utxoErr, err)
-			}
+			utxoErr = multierror.Append(utxoErr, err)
 			mu.Unlock()
 			// do not assign to signatures[idx] if there's an error, it will remain nil
 			return
