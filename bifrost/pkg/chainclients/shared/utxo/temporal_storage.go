@@ -3,6 +3,8 @@ package utxo
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 
 	lru "github.com/hashicorp/golang-lru"
 	"github.com/rs/zerolog/log"
@@ -150,6 +152,12 @@ func (t *TemporalStorage) PruneBlockMeta(height int64, filter PruneBlockMetaFunc
 			if filter != nil && !filter(&blockMeta) {
 				continue
 			}
+			if len(blockMeta.PendingSpentUtxos) > 0 {
+				log.Warn().
+					Int64("block_height", blockMeta.Height).
+					Int("pending_reservations", len(blockMeta.PendingSpentUtxos)).
+					Msg("pruning block meta with stale pending reservations")
+			}
 			targetToDelete = append(targetToDelete, t.getBlockMetaKey(blockMeta.Height))
 		}
 	}
@@ -221,6 +229,133 @@ func (t *TemporalStorage) TrackMempoolTx(txid string) (bool, error) {
 	return true, err
 }
 
+// SavePendingTxUtxos records the provided utxos as reserved inputs for the given txid.
+func (t *TemporalStorage) SavePendingTxUtxos(txID string, utxoKeys []string, height int64) error {
+	if len(utxoKeys) == 0 {
+		return t.DeletePendingTxUtxos(txID)
+	}
+
+	if err := t.DeletePendingTxUtxos(txID); err != nil {
+		return err
+	}
+
+	blockMeta, err := t.getOrCreateBlockMeta(height)
+	if err != nil {
+		return err
+	}
+	for _, key := range utxoKeys {
+		utxoTxID, vout, err := splitUtxoKey(key)
+		if err != nil {
+			return err
+		}
+		blockMeta.AddPendingSpentUtxo(txID, utxoTxID, vout)
+	}
+	return t.SaveBlockMeta(height, blockMeta)
+}
+
+// CommitPendingTxSpends moves any pending utxos for the tx into the spent set on the block meta.
+func (t *TemporalStorage) CommitPendingTxSpends(height int64, txID string) ([]string, error) {
+	blockMeta, err := t.GetBlockMeta(height)
+	if err != nil {
+		return nil, err
+	}
+	if blockMeta == nil {
+		return nil, nil
+	}
+	committed := blockMeta.CommitPendingUtxoSpent(txID)
+	if len(committed) == 0 {
+		return nil, nil
+	}
+	if err := t.SaveBlockMeta(height, blockMeta); err != nil {
+		return nil, err
+	}
+	return committed, nil
+}
+
+// DeletePendingTxUtxos removes the cached pending utxos for the provided txid.
+func (t *TemporalStorage) DeletePendingTxUtxos(txID string) error {
+	if txID == "" {
+		return nil
+	}
+	lowerTxID := strings.ToLower(txID)
+	blockMetas, err := t.GetBlockMetas()
+	if err != nil {
+		return err
+	}
+	for _, meta := range blockMetas {
+		remaining := meta.PendingSpentUtxos[:0]
+		removed := false
+		for _, item := range meta.PendingSpentUtxos {
+			entryTxID, _, ok := ParsePendingSpentEntry(item)
+			if ok && entryTxID == lowerTxID {
+				removed = true
+				continue
+			}
+			remaining = append(remaining, item)
+		}
+		if removed {
+			meta.PendingSpentUtxos = remaining
+			if err := t.SaveBlockMeta(meta.Height, meta); err != nil {
+				return fmt.Errorf("fail to delete pending utxos for tx %s: %w", txID, err)
+			}
+		}
+	}
+	return nil
+}
+
+// FindPendingTxHeight returns the block height and utxo keys tracked for the tx.
+func (t *TemporalStorage) FindPendingTxHeight(txID string) (int64, []string, error) {
+	if txID == "" {
+		return 0, nil, nil
+	}
+	lowerTxID := strings.ToLower(txID)
+	blockMetas, err := t.GetBlockMetas()
+	if err != nil {
+		return 0, nil, err
+	}
+	for _, meta := range blockMetas {
+		var keys []string
+		for _, item := range meta.PendingSpentUtxos {
+			entryTxID, utxoKey, ok := ParsePendingSpentEntry(item)
+			if ok && entryTxID == lowerTxID {
+				keys = append(keys, utxoKey)
+			}
+		}
+		if len(keys) > 0 {
+			return meta.Height, keys, nil
+		}
+	}
+	return 0, nil, nil
+}
+
+// IsUtxoPending returns true if the provided utxo key is currently reserved by an in-flight tx.
+func (t *TemporalStorage) IsUtxoPending(utxoKey string) (bool, error) {
+	blockMetas, err := t.GetBlockMetas()
+	if err != nil {
+		return false, err
+	}
+	for _, meta := range blockMetas {
+		if meta.HasPendingUtxo(utxoKey) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// IsUtxoSpent returns true if the provided utxo key has been marked spent.
+func (t *TemporalStorage) IsUtxoSpent(utxoKey string) (bool, error) {
+	blockMetas, err := t.GetBlockMetas()
+	if err != nil {
+		return false, err
+	}
+	for _, meta := range blockMetas {
+		if meta.HasSpentUtxo(utxoKey) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // UntrackMempoolTx untracks the provided mempool txid.
 func (t *TemporalStorage) UntrackMempoolTx(txid string) error {
 	key := t.getMemPoolKey(txid)
@@ -256,8 +391,6 @@ func (t *TemporalStorage) UntrackObservedTx(txid string) error {
 	return t.db.Delete([]byte(key), nil)
 }
 
-// ------------------------------ internal ------------------------------
-
 func (t *TemporalStorage) getBlockMetaKey(height int64) string {
 	return fmt.Sprintf(PrefixBlockMeta+"%d", height)
 }
@@ -268,4 +401,27 @@ func (t *TemporalStorage) getMemPoolKey(txid string) string {
 
 func (t *TemporalStorage) getObservedTxKey(txid string) string {
 	return PrefixObservedTx + txid
+}
+
+func (t *TemporalStorage) getOrCreateBlockMeta(height int64) (*BlockMeta, error) {
+	blockMeta, err := t.GetBlockMeta(height)
+	if err != nil {
+		return nil, err
+	}
+	if blockMeta == nil {
+		blockMeta = NewBlockMeta("", height, "")
+	}
+	return blockMeta, nil
+}
+
+func splitUtxoKey(utxoKey string) (string, uint32, error) {
+	parts := strings.Split(utxoKey, ":")
+	if len(parts) != 2 {
+		return "", 0, fmt.Errorf("invalid utxo key: %s", utxoKey)
+	}
+	index, err := strconv.ParseUint(parts[1], 10, 32)
+	if err != nil {
+		return "", 0, fmt.Errorf("invalid utxo key %s: %w", utxoKey, err)
+	}
+	return strings.ToLower(parts[0]), uint32(index), nil
 }

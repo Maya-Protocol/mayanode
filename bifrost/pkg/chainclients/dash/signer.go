@@ -343,15 +343,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		return nil, nil, nil, nil
 	}
 
-	// only one keysign per chain at a time
-	vaultSignerLock := c.getVaultSignerLock(tx.VaultPubKey.String())
-	if vaultSignerLock == nil {
-		c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey.String())
-		return nil, nil, nil, fmt.Errorf("fail to get signer lock")
-	}
-	vaultSignerLock.Lock()
-	defer vaultSignerLock.Unlock()
-
 	sourceScript, err := c.getSourceScript(tx)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("fail to get source pay to address script: %w", err)
@@ -567,7 +558,6 @@ func (c *Client) consolidateUTXOs() {
 		c.wg.Done()
 		c.consolidateInProgress.Store(false)
 	}()
-
 	nodeStatus, err := c.bridge.FetchNodeStatus()
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get node status")
@@ -588,61 +578,80 @@ func (c *Client) consolidateUTXOs() {
 			// Not part of this vault , don't need to consolidate UTXOs for this Vault
 			continue
 		}
-		// the amount used here doesn't matter , just to see whether there are more than 15 UTXO available or not
-		utxos, err := c.getUtxoToSpend(vault.PubKey, 0.01)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get utxos to spend")
-			continue
-		}
-		// doesn't have enough UTXOs , don't need to consolidate
-		if int64(len(utxos)) < utxosToSpend {
-			continue
-		}
-		total := 0.0
-		for _, item := range utxos {
-			total += item.Amount
-		}
-		addr, err := vault.PubKey.GetAddress(common.DASHChain)
-		if err != nil {
-			c.logger.Err(err).Msgf("fail to get BTC address for pubkey:%s", vault.PubKey)
-			continue
-		}
-		// BASEChain usually pay 1.5 of the last observed fee rate
-		feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
-		amt, err := btcutil.NewAmount(total)
-		if err != nil {
-			c.logger.Err(err).Msgf("fail to convert to BTC amount: %f", total)
-			continue
+		var txOutItem stypes.TxOutItem
+		var rawTx []byte
+		signAndBroadcast := func() {
+			vaultLock := c.GetVaultLock(vault.PubKey.String())
+			if vaultLock == nil {
+				c.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", vault.PubKey)
+				return
+			}
+			vaultLock.Lock()
+			defer vaultLock.Unlock()
+			// the amount used here doesn't matter , just to see whether there are more than 15 UTXO available or not
+			utxos, err := c.getUtxoToSpend(vault.PubKey, 0.01)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get utxos to spend")
+				return
+			}
+			// doesn't have enough UTXOs , don't need to consolidate
+			if int64(len(utxos)) < utxosToSpend {
+				return
+			}
+			total := 0.0
+			for _, item := range utxos {
+				total += item.Amount
+			}
+			addr, err := vault.PubKey.GetAddress(c.cfg.ChainID)
+			if err != nil {
+				c.logger.Err(err).Msgf("fail to get address for pubkey:%s", vault.PubKey)
+				return
+			}
+			// BASEChain usually pay 1.5 of the last observed fee rate
+			feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
+			amt, err := btcutil.NewAmount(total)
+			if err != nil {
+				c.logger.Err(err).Msgf("fail to convert to amount: %f", total)
+				return
+			}
+
+			txOutItem = stypes.TxOutItem{
+				Chain:       c.cfg.ChainID,
+				ToAddress:   addr,
+				VaultPubKey: vault.PubKey,
+				Coins: common.Coins{
+					common.NewCoin(c.cfg.ChainID.GetGasAsset(), cosmos.NewUint(uint64(amt))),
+				},
+				Memo:    mem.NewConsolidateMemo().String(),
+				MaxGas:  nil,
+				GasRate: int64(feeRate),
+			}
+			if c.signerCacheManager.HasSigned(txOutItem.CacheHash()) {
+				c.logger.Info().Msgf("transaction(%+v), signed before , ignore", txOutItem)
+				return
+			}
+			var height int64
+			height, err = c.bridge.GetBlockHeight()
+			if err != nil {
+				c.logger.Err(err).Msg("fail to get BASEChain block height")
+				return
+			}
+			// ignore checkpoint since there is no risk of double spend on consolidate
+			rawTx, _, _, err = c.SignTx(txOutItem, height)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to sign consolidate txout item")
+				return
+			}
+			var txID string
+			txID, err = c.BroadcastTx(txOutItem, rawTx)
+			if err != nil {
+				c.logger.Err(err).Msg("fail to broadcast consolidate tx")
+				return
+			}
+			c.logger.Info().Msgf("broadcast consolidate tx successfully, hash:%s", txID)
 		}
 
-		txOutItem := stypes.TxOutItem{
-			Chain:       common.DASHChain,
-			ToAddress:   addr,
-			VaultPubKey: vault.PubKey,
-			Coins: common.Coins{
-				common.NewCoin(common.DASHAsset, cosmos.NewUint(uint64(amt))),
-			},
-			Memo:    mem.NewConsolidateMemo().String(),
-			MaxGas:  nil,
-			GasRate: int64(feeRate),
-		}
-		height, err := c.bridge.GetBlockHeight()
-		if err != nil {
-			c.logger.Err(err).Msg("fail to get BASEChain block height")
-			continue
-		}
-		// ignore checkpoint since there is no risk of double spend on consolidate
-		rawTx, _, _, err := c.SignTx(txOutItem, height)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to sign consolidate txout item")
-			continue
-		}
-		txID, err := c.BroadcastTx(txOutItem, rawTx)
-		if err != nil {
-			c.logger.Err(err).Msg("fail to broadcast consolidate tx")
-			continue
-		}
-		c.logger.Info().Msgf("broadcast consolidate tx successfully,hash:%s", txID)
+		signAndBroadcast()
 	}
 }
 

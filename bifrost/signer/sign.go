@@ -625,6 +625,18 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 		}
 	}
 
+	// If this is a UTXO chain (implements GetVaultLock()), lock the vault around sign and broadcast to avoid
+	// consolidate transactions from using the same UTXOs.
+	if locker, ok := chain.(interface{ GetVaultLock(string) *sync.Mutex }); ok {
+		vaultLock := locker.GetVaultLock(tx.VaultPubKey.String())
+		if vaultLock == nil {
+			s.logger.Error().Msgf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey)
+			return nil, nil, fmt.Errorf("fail to get signer lock for vault pub key: %s", tx.VaultPubKey)
+		}
+		vaultLock.Lock()
+		defer vaultLock.Unlock()
+	}
+
 	// If SignedTx is set, we already signed and should only retry broadcast.
 	var signedTx, checkpoint []byte
 	var elapse time.Duration

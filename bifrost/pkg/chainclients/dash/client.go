@@ -81,7 +81,7 @@ type Client struct {
 	lastFeeRate             uint64
 	wg                      *sync.WaitGroup
 	signerLock              *sync.Mutex
-	vaultSignerLocks        map[string]*sync.Mutex
+	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
@@ -152,7 +152,7 @@ func NewClient(
 		tssKeySigner:          tssKeySigner,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
-		vaultSignerLocks:      make(map[string]*sync.Mutex),
+		vaultLocks:            make(map[string]*sync.Mutex),
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
@@ -927,13 +927,15 @@ func (c *Client) ConfirmationCountReady(_ types.TxIn) bool {
 	return true
 }
 
-func (c *Client) getVaultSignerLock(vaultPubKey string) *sync.Mutex {
+// GetVaultLock returns a mutex for the given vault pubkey. This is primarily used to
+// ensure transactions from the signer do not conflict with consolidate transactions.
+func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 	c.signerLock.Lock()
 	defer c.signerLock.Unlock()
-	l, ok := c.vaultSignerLocks[vaultPubKey]
+	l, ok := c.vaultLocks[vaultPubKey]
 	if !ok {
 		newLock := &sync.Mutex{}
-		c.vaultSignerLocks[vaultPubKey] = newLock
+		c.vaultLocks[vaultPubKey] = newLock
 		return newLock
 	}
 	return l

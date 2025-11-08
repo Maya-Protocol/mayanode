@@ -755,30 +755,28 @@ func (s *ZcashSuite) TestIsSpentUtxo(c *C) {
 
 	_, isSpent := s.client.isSelfTransactionAndSpentUtxo(hash, 0)
 	c.Check(isSpent, Equals, false)
-	bm := utxo.NewBlockMeta("", 1024, "")
-	bm.AddPendingSpentUtxo(txID, hash, 0)
-	bm.AddPendingSpentUtxo(someTxID, someHash, 0)
-	c.Assert(s.client.temporalStorage.SaveBlockMeta(1024, bm), IsNil)
+
+	firstUtxoKey := formatUtxoKey(hash, 0)
+	secondUtxoKey := formatUtxoKey(someHash, 0)
+	c.Assert(s.client.temporalStorage.SavePendingTxUtxos(txID, []string{firstUtxoKey}, 1024), IsNil)
+	c.Assert(s.client.temporalStorage.SavePendingTxUtxos(someTxID, []string{secondUtxoKey}, 1024), IsNil)
+
 	// not yet committed as spent
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(hash, 0)
 	c.Check(isSpent, Equals, false)
-	// not yet committed as spent
+	// the other utxo should also remain unspent
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(someHash, 0)
 	c.Check(isSpent, Equals, false)
 
-	var err error
-	bm, err = s.client.temporalStorage.GetBlockMeta(1024)
+	committed, err := s.client.temporalStorage.CommitPendingTxSpends(1024, txID)
 	c.Assert(err, IsNil)
-	// our tx + some other tx
-	c.Assert(bm.PendingSpentUtxos, HasLen, 2)
-	bm.CommitPendingUtxoSpent(txID)
-	c.Assert(s.client.temporalStorage.SaveBlockMeta(1024, bm), IsNil)
+	c.Assert(committed, HasLen, 1)
+
 	// now it should be flagged as spent
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(hash, 0)
 	c.Check(isSpent, Equals, true)
 	// the other utxo from some other tx should not be committed
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(someHash, 0)
 	c.Check(isSpent, Equals, false)
-	// pending utxos should be cleared
-	c.Assert(bm.PendingSpentUtxos, HasLen, 0)
+	c.Assert(s.client.temporalStorage.DeletePendingTxUtxos(someTxID), IsNil)
 }

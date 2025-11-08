@@ -93,15 +93,15 @@ type Client struct {
 	wg                      *sync.WaitGroup
 	lastFeeRate             uint64
 	signerLock              *sync.Mutex
-	vaultSignerLocks        map[string]*sync.Mutex
+	vaultLocks              map[string]*sync.Mutex
+	pendingTxHeights        map[string]int64
+	pendingTxLock           sync.RWMutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
 	lastSolvencyCheckHeight int64
 	ksWrapper               *KeySignWrapper
 	client                  *rpc.ZcashClient
-	pendingTxHeightsMu      sync.RWMutex
-	pendingTxHeights        map[string]int64
 }
 
 // NewClient generates a new Client
@@ -171,11 +171,11 @@ func NewClient(
 		tssKeySigner:          tssKm,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
-		vaultSignerLocks:      make(map[string]*sync.Mutex),
+		vaultLocks:            make(map[string]*sync.Mutex),
+		pendingTxHeights:      make(map[string]int64),
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
-		pendingTxHeights:      make(map[string]int64),
 	}
 
 	err = zec.InitZec()
@@ -201,6 +201,7 @@ func NewClient(
 	if err != nil {
 		return c, fmt.Errorf("fail to create temporal storage: %w", err)
 	}
+	c.rebuildPendingTxIndex()
 
 	signerCacheManager, err := signercache.NewSignerCacheManager(storage.GetInternalDb())
 	if err != nil {
@@ -655,6 +656,8 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 		defer func() {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
+			} else {
+				c.prunePendingTxHeights(pruneHeight)
 			}
 		}()
 	}
@@ -1421,18 +1424,15 @@ func (c *Client) ConfirmationCountReady(txIn types.TxIn) bool {
 	return confirmed
 }
 
-// getVaultSignerLock , with consolidate UTXO process add into bifrost , there are two entry points for SignTx , one is from signer , signing the outbound tx
-// from state machine, the other one will be consolidate utxo process
-// this keep a lock per vault pubkey , the goal is each vault we only have one key sign in flight at a time, however different vault can do key sign in parallel
-// assume there are multiple asgards(A,B) , and local yggdrasil vault , when A is signing , B and local yggdrasil vault should be able to sign as well
-// however if A already has a key sign in flight , bifrost should not kick off another key sign in parallel, otherwise we might double spend some UTXOs
-func (c *Client) getVaultSignerLock(vaultPubKey string) *sync.Mutex {
+// GetVaultLock returns a mutex for the given vault pubkey. This is primarily used to
+// ensure transactions from the signer do not conflict with consolidate transactions.
+func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 	c.signerLock.Lock()
 	defer c.signerLock.Unlock()
-	l, ok := c.vaultSignerLocks[vaultPubKey]
+	l, ok := c.vaultLocks[vaultPubKey]
 	if !ok {
 		newLock := &sync.Mutex{}
-		c.vaultSignerLocks[vaultPubKey] = newLock
+		c.vaultLocks[vaultPubKey] = newLock
 		return newLock
 	}
 	return l
