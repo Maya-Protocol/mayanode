@@ -153,7 +153,7 @@ func (s *BlockScannerTestSuite) TestBlockScanner(c *C) {
 	}()
 	globalChan := make(chan types.TxIn)
 	cbs.Start(globalChan)
-	time.Sleep(time.Second * 1)
+	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }
 
@@ -199,7 +199,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 	c.Check(cbs, NotNil)
 	c.Check(err, IsNil)
 	cbs.Start(make(chan types.TxIn))
-	time.Sleep(time.Second * 1)
+	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }
 
@@ -240,7 +240,7 @@ func (s *BlockScannerTestSuite) TestBadConnection(c *C) {
 	c.Check(cbs, NotNil)
 	c.Check(err, IsNil)
 	cbs.Start(make(chan types.TxIn))
-	time.Sleep(time.Second * 1)
+	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }
 
@@ -301,6 +301,10 @@ func (s *BlockScannerTestSuite) TestIsChainPaused(c *C) {
 	}, mss, m, bridge, DummyFetcher{})
 	c.Check(cbs, NotNil)
 	c.Check(err, IsNil)
+
+	originalBlockTime := constants.MayachainBlockTime
+	defer func() { constants.MayachainBlockTime = originalBlockTime }()
+	constants.MayachainBlockTime = 1 * time.Second
 
 	// Should not be paused
 	isHalted := cbs.isChainPaused()

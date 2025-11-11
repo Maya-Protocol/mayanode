@@ -547,7 +547,7 @@ func (s *SignSuite) TestProcess(c *C) {
 	c.Assert(sign, NotNil)
 	err = sign.Start()
 	c.Assert(err, IsNil)
-	time.Sleep(time.Second * 2)
+	time.Sleep(200 * time.Millisecond)
 	// nolint
 	go sign.Stop()
 }

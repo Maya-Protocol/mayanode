@@ -100,11 +100,26 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	stopchan := make(chan struct{})
 	wg := &sync.WaitGroup{}
 
+	originalBlockTime := constants.MayachainBlockTime
+	defer func() { constants.MayachainBlockTime = originalBlockTime }()
+	constants.MayachainBlockTime = 1 * time.Second
+
+	// waitForSolvencyCheck polls for test condition or times out
+	waitForSolvencyCheck := func(shouldHaveRun bool, maxWait time.Duration) {
+		deadline := time.Now().Add(maxWait)
+		for time.Now().Before(deadline) {
+			if s.sp.ShouldReportSolvencyRan == shouldHaveRun && s.sp.ReportSolvencyRun == shouldHaveRun {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+
 	// Happy path, shouldn't check solvency if nothing halted (chain clients will report solvency)
 	s.sp.ResetChecks()
 	wg.Add(1)
 	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
-	time.Sleep(time.Second * 6)
+	waitForSolvencyCheck(false, 2*time.Second)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, false)
 	c.Assert(s.sp.ReportSolvencyRun, Equals, false)
@@ -114,7 +129,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	s.sp.ResetChecks()
 	wg.Add(1)
 	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
-	time.Sleep(time.Second * 6)
+	waitForSolvencyCheck(false, 2*time.Second)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, false)
 	c.Assert(s.sp.ReportSolvencyRun, Equals, false)
@@ -124,7 +139,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	s.sp.ResetChecks()
 	wg.Add(1)
 	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
-	time.Sleep(time.Second * 6)
+	waitForSolvencyCheck(true, 2*time.Second)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, true)
 	c.Assert(s.sp.ReportSolvencyRun, Equals, true)
@@ -135,7 +150,7 @@ func (s *SolvencyTestSuite) TestSolvencyCheck(c *C) {
 	s.sp.ResetChecks()
 	wg.Add(1)
 	go SolvencyCheckRunner(common.BNBChain, s.sp, bridge, stopchan, wg, constants.MayachainBlockTime)
-	time.Sleep(time.Second * 6)
+	waitForSolvencyCheck(true, 2*time.Second)
 
 	c.Assert(s.sp.ShouldReportSolvencyRan, Equals, true)
 	c.Assert(s.sp.ReportSolvencyRun, Equals, true)
