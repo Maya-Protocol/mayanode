@@ -38,6 +38,7 @@ dictionary Output {
     string address;
     u64 amount;
     string memo;
+    string script;
 };
 
 dictionary PartialTx {
@@ -270,4 +271,7 @@ namespace zec {
         BranchId branch_id_at_anchor,
         bytes? expected_root         // Option<[u8; 32]>
     );
+
+    [Throws=ZecError]
+    string transparent_script(string address, Network network);
 };

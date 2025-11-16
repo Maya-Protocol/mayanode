@@ -64,80 +64,55 @@ func formatUtxoKey(txID string, vout uint32) string {
 	return fmt.Sprintf("%s:%d", strings.ToLower(txID), vout)
 }
 
-func (c *Client) recordPendingTxHeight(txID string, height int64) {
-	if txID == "" || height <= 0 {
-		return
-	}
-	lower := strings.ToLower(txID)
-	c.pendingTxLock.Lock()
-	c.pendingTxHeights[lower] = height
-	c.pendingTxLock.Unlock()
+// pendingReservationKey derives a deterministic storage key for the TxOut's reserved inputs.
+func pendingReservationKey(tx stypes.TxOutItem) string {
+	return fmt.Sprintf("pending:%s", strings.ToLower(tx.CacheHash()))
 }
 
-func (c *Client) getPendingTxHeight(txID string) (int64, bool) {
-	if txID == "" {
-		return 0, false
-	}
-	lower := strings.ToLower(txID)
-	c.pendingTxLock.RLock()
-	height, ok := c.pendingTxHeights[lower]
-	c.pendingTxLock.RUnlock()
-	return height, ok
-}
-
-func (c *Client) clearPendingTxHeight(txID string) {
-	if txID == "" {
+func (c *Client) logReservationState(context, reservationKey string) {
+	if reservationKey == "" || c.temporalStorage == nil {
 		return
 	}
-	lower := strings.ToLower(txID)
-	c.pendingTxLock.Lock()
-	delete(c.pendingTxHeights, lower)
-	c.pendingTxLock.Unlock()
-}
-
-func (c *Client) rebuildPendingTxIndex() {
-	if c.temporalStorage == nil {
-		return
-	}
-	blockMetas, err := c.temporalStorage.GetBlockMetas()
+	height, keys, err := c.temporalStorage.FindPendingTxHeight(reservationKey)
+	logger := c.logger.With().
+		Str("tag", "[ZEC-UTXO]").
+		Str("context", context).
+		Str("reservation_key", reservationKey).
+		Int("utxo_count", len(keys)).
+		Int64("reservation_height", height).
+		Logger()
 	if err != nil {
-		c.logger.Err(err).Msg("fail to rebuild pending tx index")
+		logger.Err(err).Msg("reservation snapshot lookup failed")
 		return
 	}
-	recovered := 0
-	c.pendingTxLock.Lock()
-	for k := range c.pendingTxHeights {
-		delete(c.pendingTxHeights, k)
-	}
-	for _, meta := range blockMetas {
-		for _, entry := range meta.PendingSpentUtxos {
-			txID, _, ok := utxo.ParsePendingSpentEntry(entry)
-			if !ok || txID == "" {
-				continue
-			}
-			c.pendingTxHeights[txID] = meta.Height
-			recovered++
-		}
-	}
-	c.pendingTxLock.Unlock()
-	if recovered > 0 {
-		c.logger.Info().
-			Int("pending_tx_count", recovered).
-			Msg("restored pending reservations from block meta")
+	logger.Info().Msg("reservation snapshot")
+}
+
+func (c *Client) logReservationSnapshot(context string, tx stypes.TxOutItem, txID string) {
+	c.logReservationState(context, pendingReservationKey(tx))
+	if txID != "" {
+		c.logReservationState(context, strings.ToLower(txID))
 	}
 }
 
-func (c *Client) prunePendingTxHeights(minHeight int64) {
-	if minHeight <= 0 {
+// cleanupPendingReservation removes any remaining unused reservation for the given TxOut so
+// future retries can reselect inputs.
+func (c *Client) cleanupPendingReservation(tx stypes.TxOutItem) {
+	c.cleanupReservationKey(pendingReservationKey(tx))
+}
+
+func (c *Client) cleanupReservationKey(reservationKey string) {
+	if reservationKey == "" {
 		return
 	}
-	c.pendingTxLock.Lock()
-	for txID, height := range c.pendingTxHeights {
-		if height < minHeight {
-			delete(c.pendingTxHeights, txID)
-		}
+	c.logReservationState("cleanup.begin", reservationKey)
+	if err := c.temporalStorage.DeletePendingTxUtxos(reservationKey); err != nil {
+		c.logger.Err(err).
+			Str("tag", "[ZEC-UTXO]").
+			Str("reservation_key", reservationKey).
+			Msg("fail to delete pending utxos")
 	}
-	c.pendingTxLock.Unlock()
+	c.logReservationState("cleanup.end", reservationKey)
 }
 
 // getUtxoToSpend selects UTXOs for a transaction without calculating fees
@@ -153,7 +128,15 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		return nil, fmt.Errorf("fail to get UTXOs: %w", err)
 	}
 
-	c.logger.Debug().
+	utxos, err = c.appendSelfChangeUtxos(pubKey, utxos)
+	if err != nil {
+		c.logger.Err(err).
+			Str("tag", "[ZEC-UTXO]").
+			Str("address", addr.String()).
+			Msg("fail to add mempool self-change utxos")
+	}
+
+	c.logger.Info().
 		Str("tag", "[ZEC-UTXO]").
 		Str("address", addr.String()).
 		Int("candidate_count", len(utxos)).
@@ -184,7 +167,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	for _, utxo := range utxos {
 		isValidUTXO, _ := c.getValidUTXOAddress(utxo.Script)
 		if !isValidUTXO {
-			c.logger.Debug().
+			c.logger.Info().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -204,7 +187,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 			continue
 		}
 		if isPending {
-			c.logger.Debug().
+			c.logger.Info().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -214,7 +197,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 
 		isSelfTx, isSpentUtxo := c.isSelfTransactionAndSpentUtxo(utxo.Txid, utxo.Vout)
 		if isSpentUtxo {
-			c.logger.Debug().
+			c.logger.Info().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -237,7 +220,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		// Add the current UTXO
 		selectedUtxos = append(selectedUtxos, utxo)
 		inputAmount = inputAmount.AddUint64(uint64(utxo.Value))
-		c.logger.Debug().
+		c.logger.Info().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", utxo.Txid).
 			Uint32("vout", utxo.Vout).
@@ -261,12 +244,12 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	}
 
 	if len(selectedUtxos) == 0 {
-		c.logger.Debug().
+		c.logger.Info().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Msg("no spendable UTXOs selected")
 	} else {
-		c.logger.Debug().
+		c.logger.Info().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Int("selected_count", len(selectedUtxos)).
@@ -275,6 +258,106 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	}
 
 	return selectedUtxos, nil
+}
+
+// appendSelfChangeUtxos merges the LevelDB-tracked self-change outputs into the live
+// UTXO set so zero-conf change can immediately fund the next outbound.
+func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) ([]rpc.Utxo, error) {
+	if c.temporalStorage == nil {
+		return utxos, nil
+	}
+	// Pull every pending self-change record
+	selfTracked, err := c.temporalStorage.GetSelfUtxos()
+	if err != nil || len(selfTracked) == 0 {
+		return utxos, err
+	}
+	// Filter the tracked change down to the vault address
+	addr, err := pubKey.GetAddress(common.ZECChain)
+	if err != nil {
+		return utxos, fmt.Errorf("fail to get vault address: %w", err)
+	}
+	lowerAddr := strings.ToLower(addr.String())
+	// Track every utxo already returned by zcashd so we don’t duplicate entries
+	existing := make(map[string]struct{}, len(utxos))
+	for _, u := range utxos {
+		existing[formatUtxoKey(u.Txid, u.Vout)] = struct{}{}
+	}
+
+	// Keep only the change outputs that belong to this vault
+	var relevant []utxo.SelfTransactionOutput
+	for _, record := range selfTracked {
+		if strings.EqualFold(record.Address, lowerAddr) {
+			relevant = append(relevant, record)
+		}
+	}
+	if len(relevant) == 0 {
+		return utxos, nil
+	}
+
+	// Build a quick lookup of the current mempool so we only reuse change
+	// for transactions zcashd already knows about
+	mempoolEntries, err := c.client.GetRawMempool()
+	if err != nil {
+		return utxos, fmt.Errorf("fail to get raw mempool: %w", err)
+	}
+	mempoolSet := make(map[string]struct{}, len(mempoolEntries))
+	for _, txid := range mempoolEntries {
+		mempoolSet[strings.ToLower(txid)] = struct{}{}
+	}
+
+	for _, record := range relevant {
+		// Skip utxos already returned by getaddressutxos – they’re confirmed now
+		key := strings.ToLower(record.UtxoKey)
+		if _, ok := existing[key]; ok {
+			c.logger.Info().
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", record.TxID).
+				Uint32("vout", record.Vout).
+				Msg("removing confirmed self-change record")
+			if err := c.temporalStorage.DeleteSelfUtxo(key); err != nil {
+				c.logger.Err(err).
+					Str("tag", "[ZEC-UTXO]").
+					Str("utxo_key", key).
+					Msg("fail to drop confirmed self-change utxo")
+			}
+			continue
+		}
+		// Skip utxos not in mempool
+		if _, ok := mempoolSet[strings.ToLower(record.TxID)]; !ok {
+			c.logger.Info().
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", record.TxID).
+				Uint32("vout", record.Vout).
+				Msg("removing stale self-change record not found in mempool")
+			if err := c.temporalStorage.DeleteSelfUtxo(key); err != nil {
+				c.logger.Err(err).
+					Str("tag", "[ZEC-UTXO]").
+					Str("utxo_key", key).
+					Msg("fail to drop stale self-change utxo")
+			}
+			continue
+		}
+		// The change output is still pending –> add it to spend set
+		utxos = append(utxos, rpc.Utxo{
+			Txid:   record.TxID,
+			Vout:   record.Vout,
+			Script: record.Script,
+			Value:  record.Value,
+			Height: record.Height,
+		})
+		existing[key] = struct{}{}
+		c.logger.Debug().
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", record.TxID).
+			Uint32("vout", record.Vout).
+			Msg("added tracked self-change utxo to spend set")
+	}
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Int("tracked_candidates", len(relevant)).
+		Int("merged_utxos", len(utxos)).
+		Msg("evaluated pending self-change utxos")
+	return utxos, nil
 }
 
 func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (bool, bool) {
@@ -297,23 +380,7 @@ func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (b
 				break
 			}
 		}
-		if isSpent {
-			if isSelf {
-				break
-			}
-			continue
-		}
-		// Legacy compatibility: historic nodes persisted spent tracking inside block metas;
-		// keep honouring that data until the old entries age out (pruner removes them after ~MaxReorgRescanBlocks).
-		// TODO: Once that window fully expires (after MaxReorgRescanBlocks = 300 blocks) in production deployments we can drop this block-meta scan.
-		for _, spentUtxo := range bm.SpentUtxos {
-			if strings.EqualFold(utxoKey, spentUtxo) {
-				c.logger.Debug().Msgf("%s is already spent utxo", utxoKey)
-				isSpent = true
-				break
-			}
-		}
-		if isSelf && isSpent {
+		if isSelf {
 			break
 		}
 	}
@@ -342,7 +409,7 @@ func (c *Client) getZECPaymentAmount(tx stypes.TxOutItem) cosmos.Uint {
 
 // SignTx builds and signs the outbound transaction. Returns the signed transaction, a
 // serialized checkpoint on error, and an error.
-func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []byte, *stypes.TxInItem, error) {
+func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) (_signedTx []byte, _checkpointBytes []byte, _txIn *stypes.TxInItem, err error) {
 	if !tx.Chain.Equals(common.ZECChain) {
 		return nil, nil, nil, errors.New("not ZEC chain")
 	}
@@ -364,6 +431,13 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 
 	var ptx zec.PartialTx
 	var checkpoint []byte
+	// cleanupReservation signals that we have reserved inputs and must purge them if signing fails.
+	var cleanupReservation bool
+	defer func() {
+		if err != nil && cleanupReservation {
+			c.cleanupPendingReservation(tx)
+		}
+	}()
 	if len(tx.Checkpoint) > 0 {
 		c.logger.Info().Msg("loading ZEC transaction from checkpoint")
 		var initialPtx zec.PartialTx
@@ -384,13 +458,16 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		// keep ptx height aligned with our local reservation bookkeeping
 		ptx.Height = uint32(chainHeight)
 		checkpoint = tx.Checkpoint // Keep the existing checkpoint data for potential further retries
-
 	} else {
+		// Clear stale reservations from abandoned retries before selecting inputs again.
+		c.cleanupPendingReservation(tx)
 		ptx, checkpoint, err = c.buildPtx(tx)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("fail to pay from ZEC vault '%s' to address '%s', coins: %s, memo: %s, error: %w", tx.VaultPubKey, tx.ToAddress, tx.Coins, tx.Memo, err)
 		}
 	}
+	// cleanup if we successfully built a ptx
+	cleanupReservation = true
 
 	{ // debug logs
 		c.logger.Debug().Msgf("ptx to sign: Height: %d, Fee: %d", ptx.Height, ptx.Fee)
@@ -432,7 +509,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 	var txIn *stypes.TxInItem
 	sender, err := tx.VaultPubKey.GetAddress(tx.Chain)
 	if err != nil {
-		return txBytes, checkpoint, txIn, err
+		return txBytes, checkpoint, nil, err
 	}
 	txID := strings.ToLower(hex.EncodeToString(ptx.Txid))
 	txIn = stypes.NewTxInItem(
@@ -458,6 +535,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 
 // BroadcastTx will broadcast the given payload to ZEC chain
 func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, error) {
+	c.logReservationSnapshot("broadcast.begin", txOut, "")
 	height, err := c.getBlockHeight()
 	if err != nil {
 		return "", fmt.Errorf("fail to get block height: %w", err)
@@ -495,48 +573,232 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		c.logger.Info().Str("hash", txId).Msg("broadcast to ZEC chain successfully")
 	}
 
-	lowerTxID := strings.ToLower(txId)
-
-	reservationHeight, ok := c.getPendingTxHeight(lowerTxID)
-	if !ok {
-		var locateErr error
-		reservationHeight, _, locateErr = c.temporalStorage.FindPendingTxHeight(lowerTxID)
-		if locateErr != nil {
-			c.logger.Err(locateErr).Str("txid", lowerTxID).Msg("fail to locate pending utxos for broadcast tx")
-		} else if reservationHeight > 0 {
-			c.recordPendingTxHeight(lowerTxID, reservationHeight)
-		}
+	if err := c.finalizeReservation(txOut, txId); err != nil {
+		return "", err
 	}
-	if reservationHeight > 0 {
-		committed, commitErr := c.temporalStorage.CommitPendingTxSpends(reservationHeight, lowerTxID)
-		if commitErr != nil {
-			c.logger.Err(commitErr).
-				Str("txid", lowerTxID).
-				Int64("reservation_height", reservationHeight).
-				Msg("fail to commit pending utxos for broadcast tx")
-		} else {
-			if len(committed) == 0 {
-				c.logger.Warn().
-					Str("txid", lowerTxID).
-					Int64("reservation_height", reservationHeight).
-					Msg("no pending utxos found for broadcast tx")
-			} else {
-				c.logger.Debug().
-					Str("txid", lowerTxID).
-					Int("utxo_count", len(committed)).
-					Int64("reservation_height", reservationHeight).
-					Msg("committed pending utxos for broadcast tx")
-			}
-			c.clearPendingTxHeight(lowerTxID)
-		}
-	} else {
-		c.logger.Warn().Str("txid", lowerTxID).Msg("no reservation height found for broadcast tx")
+
+	if broadcastErr == nil {
+		c.trackSelfChangeUtxos(txOut, txId, height)
 	}
 
 	if err := c.signerCacheManager.SetSigned(txOut.CacheHash(), txOut.CacheVault(c.GetChain()), txId); err != nil {
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
 	return txId, nil
+}
+
+func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error {
+	reservationKey := pendingReservationKey(txOut)
+	committed, reservationHeight, commitErr := c.temporalStorage.CommitPendingTxSpends(reservationKey)
+	if commitErr != nil {
+		c.logger.Err(commitErr).
+			Str("tag", "[ZEC-UTXO]").
+			Str("reservation_key", reservationKey).
+			Int64("reservation_height", reservationHeight).
+			Msg("fail to commit pending utxos for broadcast tx")
+		// Treat commit failures like a broadcast failure: keep the reservation pending so
+		// future buildPtx calls don’t reuse the inputs. Retry the commit on the next
+		// broadcast attempt (which will see “already in block chain”).
+		return fmt.Errorf("fail to commit pending utxos: %w", commitErr)
+	} else if reservationHeight <= 0 {
+		c.logger.Warn().
+			Str("reservation_key", reservationKey).
+			Msg("no reservation height found for broadcast tx")
+	} else {
+		if len(committed) == 0 {
+			c.logger.Warn().
+				Str("tag", "[ZEC-UTXO]").
+				Str("reservation_key", reservationKey).
+				Int64("reservation_height", reservationHeight).
+				Msg("no pending utxos found for broadcast tx")
+		} else {
+			c.logger.Info().
+				Str("tag", "[ZEC-UTXO]").
+				Str("reservation_key", reservationKey).
+				Int("utxo_count", len(committed)).
+				Int64("reservation_height", reservationHeight).
+				Msg("committed pending utxos for broadcast tx")
+			// Drop any matching self-change entries
+			// DeleteSelfUtxo is a no-op when the key wasn't tracked as self-change
+			for _, key := range committed {
+				if err := c.temporalStorage.DeleteSelfUtxo(key); err != nil {
+					c.logger.Err(err).
+						Str("tag", "[ZEC-UTXO]").
+						Str("self_change_key", key).
+						Msg("fail to drop consumed self-change utxo")
+				}
+			}
+		}
+		// sanity check log
+		{
+			height, keys, err := c.temporalStorage.FindPendingTxHeight(reservationKey)
+			c.logger.Info().
+				Err(err).
+				Str("tag", "[ZEC-UTXO]").
+				Str("reservation_key", reservationKey).
+				Int("utxo_count", len(keys)).
+				Int64("reservation_height", height).
+				Msg("found pending after committed pending utxos for broadcast tx")
+		}
+	}
+
+	c.cleanupPendingReservation(txOut)
+	if txId != "" {
+		c.cleanupReservationKey(strings.ToLower(txId))
+	}
+	c.logReservationSnapshot("broadcast.after_cleanup", txOut, txId)
+	return nil
+}
+
+// persistPendingSelfChange records the change outputs we just created
+// so we  can use them later without reloading the raw transaction
+func (c *Client) persistPendingSelfChange(ptx zec.PartialTx, changeAddr common.Address, height int64) error {
+	if c.temporalStorage == nil {
+		return nil
+	}
+	changeAddrStr := changeAddr.String()
+	txIDHex := hex.EncodeToString(ptx.Txid)
+	lowerTxID := strings.ToLower(txIDHex)
+	var pending []utxo.SelfTransactionOutput
+	for idx, output := range ptx.Outputs {
+		// Skip outputs that pay to other address (not our vault) or have zero amount
+		if !strings.EqualFold(output.Address, changeAddrStr) || output.Amount == 0 {
+			continue
+		}
+		var err error
+		scriptHex := output.Script
+		if scriptHex == "" {
+			// If for some reason output.Script is empty, create it from the address
+			scriptHex, err = zec.TransparentScript(changeAddrStr, c.getChainCfg().Net)
+			if err != nil {
+				return fmt.Errorf("fail to derive transparent script for %s: %w", changeAddrStr, err)
+			}
+		}
+		pending = append(pending, utxo.SelfTransactionOutput{
+			UtxoKey: formatUtxoKey(txIDHex, uint32(idx)),
+			TxID:    lowerTxID,
+			Vout:    uint32(idx),
+			Address: changeAddrStr,
+			Value:   int64(output.Amount),
+			Script:  scriptHex,
+			Height:  height,
+		})
+	}
+	if len(pending) == 0 {
+		return nil
+	}
+	return c.temporalStorage.SavePendingSelfChange(lowerTxID, pending)
+}
+
+// trackSelfChangeUtxos records outbound change outputs so they can be spent before confirmation
+func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, height int64) {
+	if txID == "" || c.temporalStorage == nil {
+		return
+	}
+	// First, try to reuse the pending metadata captured during buildPtx
+	lowerTxID := strings.ToLower(txID)
+	if pending, err := c.temporalStorage.GetPendingSelfChange(lowerTxID); err != nil {
+		c.logger.Err(err).
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", txID).
+			Msg("fail to load pending self-change metadata")
+	} else if len(pending) > 0 {
+		for i := range pending {
+			// Refresh the height reference to the latest block height observed locally
+			pending[i].Height = height + 1
+		}
+		if err := c.temporalStorage.SaveSelfUtxos(pending); err != nil {
+			c.logger.Err(err).
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", txID).
+				Msg("fail to persist pending self-change utxos")
+			return
+		}
+		if err := c.temporalStorage.DeletePendingSelfChange(lowerTxID); err != nil {
+			c.logger.Err(err).
+				Str("tag", "[ZEC-UTXO]").
+				Str("txid", txID).
+				Msg("fail to delete pending self-change metadata after save")
+		}
+		c.logger.Info().
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", txID).
+			Int("change_outputs", len(pending)).
+			Msg("tracked self-change utxos from cached metadata")
+		return
+	}
+
+	// If we have no cached data (e.g. after restart), fall back to decoding the tx from RPC
+	vaultAddr, err := txOut.VaultPubKey.GetAddress(common.ZECChain)
+	if err != nil {
+		c.logger.Err(err).Msg("fail to get vault address for self-change tracking")
+		return
+	}
+	rawTx, err := c.client.GetRawTransactionVerboseZec(txID)
+	if err != nil {
+		c.logger.Err(err).
+			Str("txid", txID).
+			Msg("fail to fetch raw transaction for self-change tracking")
+		return
+	}
+
+	pseudoHeight := height + 1
+	fromAddr := vaultAddr.String()
+	lowerTxID = strings.ToLower(rawTx.Txid)
+	outputs := make([]utxo.SelfTransactionOutput, 0, len(rawTx.Vout))
+	for _, vout := range rawTx.Vout {
+		if len(vout.ScriptPubKey.Addresses) == 0 {
+			continue
+		}
+		// Find the change output
+		var isChange bool
+		for _, addr := range vout.ScriptPubKey.Addresses {
+			if strings.EqualFold(addr, fromAddr) {
+				isChange = true
+				break
+			}
+		}
+		if !isChange {
+			continue
+		}
+		// Convert the change amount into zatoshis
+		zats, err := zec.ZecToUint(vout.Value)
+		if err != nil {
+			c.logger.Err(err).
+				Str("txid", txID).
+				Uint32("vout", vout.N).
+				Msg("fail to convert change amount to zats")
+			continue
+		}
+		outputs = append(outputs, utxo.SelfTransactionOutput{
+			UtxoKey: formatUtxoKey(rawTx.Txid, vout.N),
+			TxID:    lowerTxID,
+			Vout:    vout.N,
+			Address: fromAddr,
+			Value:   zats.BigInt().Int64(),
+			Script:  vout.ScriptPubKey.Hex,
+			Height:  pseudoHeight,
+		})
+	}
+	if len(outputs) == 0 {
+		c.logger.Info().
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", txID).
+			Msg("no self-change outputs detected to track")
+		return
+	}
+
+	if err := c.temporalStorage.SaveSelfUtxos(outputs); err != nil {
+		c.logger.Err(err).
+			Str("txid", txID).
+			Msg("fail to persist self-change utxos")
+		return
+	}
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Str("txid", txID).
+		Int("change_outputs", len(outputs)).
+		Msg("tracked self-change utxos for zero-conf reuse")
 }
 
 // consolidateUTXOs only required when there is a new block
@@ -591,7 +853,7 @@ func (c *Client) consolidateUTXOs() {
 				c.logger.Debug().Msgf("no need to consolidate, utxo count: %d", len(utxos))
 				return
 			}
-			c.logger.Debug().Msgf("starting consolidation, utxo count: %d", len(utxos))
+			c.logger.Info().Msgf("starting consolidation, utxo count: %d", len(utxos))
 
 			totalAmount := cosmos.ZeroUint()
 			for _, item := range utxos {
@@ -881,7 +1143,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		change = totalInputAmount.Sub(amountToCustomer).SubUint64(fee).BigInt().Uint64()
 	}
 
-	c.logger.Info().Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
+	c.logger.Info().Str("tag", "[ZEC-UTXO]").Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
 		totalInputAmount.Uint64(), amountToCustomer, fee, change)
 	c.logger.Info().
 		Str("tag", "[ZEC-UTXO]").
@@ -910,7 +1172,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// Add change output if needed
 	if change > 0 {
 		c.logger.Info().Msgf("send %d back to self", change)
-		c.logger.Debug().
+		c.logger.Info().
 			Str("tag", "[ZEC-UTXO]").
 			Uint64("change", change).
 			Str("self_address", from.String()).
@@ -939,6 +1201,12 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	ptx.Height = uint32(zecHeight)
 
 	ptxID := hex.EncodeToString(ptx.Txid)
+	if err := c.persistPendingSelfChange(ptx, from, zecHeight); err != nil {
+		c.logger.Err(err).
+			Str("tag", "[ZEC-UTXO]").
+			Str("txid", ptxID).
+			Msg("fail to record pending self-change utxos")
+	}
 	c.logger.Info().Str("txid", ptxID).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
 	c.logger.Info().
 		Str("tag", "[ZEC-UTXO]").
@@ -952,11 +1220,13 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		return zec.PartialTx{}, checkpoint, fmt.Errorf("number of sighashes (%d) does not match number of inputs (%d)", len(ptx.Sighashes), len(ptx.Inputs))
 	}
 
-	// Record the txid->utxo mapping so later broadcasts can atomically finalise it.
-	if err := c.temporalStorage.SavePendingTxUtxos(ptxID, reservedUtxoKeys, zecHeight); err != nil {
-		c.logger.Err(err).Msg("fail to save pending spent utxos")
+	// Record the key("pending:<cacheHash>")->utxos mapping so later broadcasts can atomically finalise it.
+	reservationKey := pendingReservationKey(tx)
+	if err := c.temporalStorage.SavePendingTxUtxos(reservationKey, reservedUtxoKeys, zecHeight); err != nil {
+		// Without persisting the reservation we risk double-spending, so abort the build and retry later.
+		return zec.PartialTx{}, nil, fmt.Errorf("fail to save pending spent utxos: %w", err)
 	} else {
-		c.recordPendingTxHeight(ptxID, zecHeight)
+		c.logReservationState("build_ptx.save_pending", reservationKey)
 	}
 
 	return ptx, checkpoint, nil

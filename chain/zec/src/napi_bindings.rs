@@ -84,6 +84,7 @@ impl From<NapiOutput> for Output {
             address: napi_output.address,
             amount: napi_output.amount as u64, // Convert f64 to u64
             memo: napi_output.memo,
+            script: String::new(),
         }
     }
 }

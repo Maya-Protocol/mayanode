@@ -72,7 +72,7 @@ type Client struct {
 	m                       *metrics.Metrics
 	chain                   common.Chain
 	blockScanner            *blockscanner.BlockScanner
-	temporalStorage         *utxo.TemporalStorage
+	temporalStorage         storage
 	bridge                  mayaclient.MayachainBridge
 	globalErrataQueue       chan<- types.ErrataBlock
 	globalSolvencyQueue     chan<- types.Solvency
@@ -94,8 +94,6 @@ type Client struct {
 	lastFeeRate             uint64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
-	pendingTxHeights        map[string]int64
-	pendingTxLock           sync.RWMutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
@@ -172,7 +170,6 @@ func NewClient(
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
 		vaultLocks:            make(map[string]*sync.Mutex),
-		pendingTxHeights:      make(map[string]int64),
 		stopchan:              make(chan struct{}),
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
@@ -201,7 +198,6 @@ func NewClient(
 	if err != nil {
 		return c, fmt.Errorf("fail to create temporal storage: %w", err)
 	}
-	c.rebuildPendingTxIndex()
 
 	signerCacheManager, err := signercache.NewSignerCacheManager(storage.GetInternalDb())
 	if err != nil {
@@ -674,10 +670,17 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	pruneHeight := height - c.cfg.BlockScanner.MaxReorgRescanBlocks
 	if pruneHeight > 0 {
 		defer func() {
-			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
-				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
-			} else {
-				c.prunePendingTxHeights(pruneHeight)
+			if pruneErr := c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); pruneErr != nil {
+				c.logger.Err(pruneErr).Msgf("fail to prune block meta, height(%d)", pruneHeight)
+			}
+			if pendingErr := c.temporalStorage.PrunePendingTxUtxos(pruneHeight); pendingErr != nil {
+				c.logger.Err(pendingErr).Msgf("fail to prune pending tx reservations, height(%d)", pruneHeight)
+			}
+			if spentErr := c.temporalStorage.PruneSpentUtxos(pruneHeight); spentErr != nil {
+				c.logger.Err(spentErr).Msgf("fail to prune spent utxos, height(%d)", pruneHeight)
+			}
+			if selfErr := c.temporalStorage.PruneSelfUtxos(pruneHeight); selfErr != nil {
+				c.logger.Err(selfErr).Msgf("fail to prune self-change utxos, height(%d)", pruneHeight)
 			}
 		}()
 	}

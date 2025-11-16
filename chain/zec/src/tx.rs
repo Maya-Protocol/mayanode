@@ -100,6 +100,7 @@ pub struct Output {
     pub address: String,
     pub amount: u64,
     pub memo: String,
+    pub script: String,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -120,6 +121,9 @@ pub fn build_ptx(
     mut ptx: PartialTx,
     network: Network,
 ) -> Result<PartialTx, ZecError> {
+    // Ensure transparent outputs carry their script hex for downstream consumers.
+    populate_output_scripts(&mut ptx.outputs, network);
+
     let unauthed_tx = build_unauthorized_tx(vault, &ptx, network)?;
 
     // Calculate and set the TXID
@@ -168,6 +172,35 @@ pub fn build_ptx(
     ptx.sighashes = sighashes;
 
     Ok(ptx)
+}
+
+fn populate_output_scripts(outputs: &mut [Output], network: Network) {
+    for output in outputs.iter_mut() {
+        if !output.script.is_empty() {
+            continue;
+        }
+        if let Ok(script_hex) = transparent_script(output.address.clone(), network) {
+            output.script = script_hex;
+        }
+    }
+}
+
+pub fn transparent_script(address: String, network: Network) -> Result<String, ZecError> {
+    let recipient =
+        Address::decode(&network, &address).ok_or(ZecError::InvalidAddress(address.clone()))?;
+    match recipient {
+        Address::Transparent(t) => Ok(hex::encode(t.script().0)),
+        Address::Unified(u) => {
+            if let Some(&t) = u.transparent() {
+                Ok(hex::encode(t.script().0))
+            } else {
+                Err(ZecError::GenericError(
+                    "Unified address has no transparent receiver".into(),
+                ))
+            }
+        }
+        _ => Err(ZecError::NonTransparentRefundAddress(address)),
+    }
 }
 
 pub fn apply_signatures(
@@ -675,6 +708,7 @@ mod tests {
                 address: "tmTest123456789012345678901234567890".to_string(), // Simple transparent address
                 amount: 999_900_000,
                 memo: "".to_string(),
+                script: String::new(),
             }],
             fee: 100_000,
             sighashes: vec![],
@@ -756,6 +790,7 @@ mod tests {
                 address: account.sapling.clone(),
                 amount: 999_900_000,
                 memo: "test".to_string(),
+                script: String::new(),
             }],
             fee: 100_000,
             sighashes: vec![],

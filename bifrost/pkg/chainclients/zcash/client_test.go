@@ -2,9 +2,12 @@ package zcash
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -60,6 +63,8 @@ var (
 	testToAddressTestnet                                = []string{"tmNUFAr71YAW3eXetm8fhx7k8zpUJYQiKZP", "tmWJQXMC6h9hh3ohjxnnS25o3pEFe1HR8zr"}
 	testToAddressMainnet                                = []string{"t1aJu87TESh1aWd5pZSAd71XWnCRNfc1N4Y", "t1Vot4rGfSqZf3JjT8sY3i7yT1rF9rN5kQp"}
 )
+
+const pruneEverythingHeight = math.MaxInt64
 
 var testSnapshotWallets = []struct{ addr, privKeyWIF, pubKeyHex, pubKey string }{
 	{
@@ -221,8 +226,13 @@ func (s *ZcashSuite) TearDownSuite(c *C) {
 func (s *ZcashSuite) SetUpTest(c *C) {
 	// select the first wallet as vault
 	s.selectWallet(c, 0)
-	// clean spent utxos
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
+}
+
+func (s *ZcashSuite) pruneAllTemporalState(c *C) {
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(pruneEverythingHeight, nil), IsNil)
+	c.Assert(s.client.temporalStorage.PrunePendingTxUtxos(pruneEverythingHeight), IsNil)
+	c.Assert(s.client.temporalStorage.PruneSpentUtxos(pruneEverythingHeight), IsNil)
 }
 
 func (s *ZcashSuite) restartZecd(c *C) {
@@ -331,12 +341,20 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 					return
 				case "050000800a27a7265510e7c800000000d300000001d9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100b32d055ad1926f452e1ceeb012491653ed2d55f872d2a8d378cb7ff27cb91bde022047af55d2907559c0b18ea86c973029ef4dbe5d22a8eb35e5ecac1fbf8d8108cd01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0264000000000000001976a91493ce48570b55c42c2af816aeaba06cfee1224fae88ac1cf06759000000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
 					httpTestStringHandler(c, rw, `{"result": "1e51b1c68520804a64e96e4d6614d141e1e68bd2eeaeb20a2e887c7f189c9116","error": null,"id": 3}`) // ++++
+				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b48304502210091047dac6c452c50b1ca51ffcf7212073bd07c05fcccf644f1158fd4af4947e90220115982aac8900ee4e56cb466177ef6dfb738cb424c66c54071119afc4723a4c701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100ffe0b18dc0d3975d0b786c42681171aab49163f23693786fe958de26e0da57450220503a3f24abc978589cd7c19169fa78ceacaf62301a2f24747eb3f2cc1dc1f9da01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0338602600000000001976a9149e5f04890c872d78e5ffdf3bc4fd1f688a31314a88ac0000000000000000196a174f55543a50454e44494e472d494e544547524154494f4e10384783010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
+					httpTestStringHandler(c, rw, `{"result": "b7d66e42de78184cfd5b4e93f4eebfe70871ad282b4600249bc0b607fbb825b0","error": null,"id": 7}`)
 				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100d3835d6ad9b1d0af50274d257515d3e4294734377c7742e82c7bf0e9e2b081a9022046332eb575b95dd8fdf721a743d31446cc4a0e6e0716a47cec67fc50cd78fc9601210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006a473044022020870505659e6e1bbc10a7ddb44b3109bee662725830e35f5f293547981862e902204da1f4db021788f788ae2cf9e9e933d88ac0bfa89042cb64e15d1e686ebd14bc01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0264000000000000001976a9148beeab42389192446176efebc352684fc6a095fa88acf4be6d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
 					httpTestStringHandler(c, rw, `{"result": "3ccb75c8c24f0a04364d8472664dbf8a3772ad866fa9b569d012a7555378d394","error": null,"id": 1}`)
 				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006a473044022053b3a63cc7a011a9803a0e0dd2e04b7464b45b219e5b04fc12c9596b8d96726b02203c012b13906c7a3ebd77444b63808193060d6aa607a4300f5223c12941b70f4b01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006a47304402202d74c7c05145d351b7e0d5b63aa123ae8cca71c89e411bcc75ff23821b9d865702205dcc44097b1b2b64dcc54c2be2c64f861aa6bb1d57d3df5f1366fe3f562a991f01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0264000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588acf4be6d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
 					httpTestStringHandler(c, rw, `{"result": "c4af7c4d1612153ecee1bb108ad0d905b9628289b2f33d27bc21a7f51ea7eb28","error": null,"id": 1}`)
 				default:
-					c.Fatalf("unexpected rpc call params for method %s %+v", r.Method, r.Params)
+					payloadHex, ok := r.Params[0].(string)
+					if !ok {
+						c.Fatalf("unexpected param type for sendrawtransaction: %+v", r.Params[0])
+					}
+					sum := sha256.Sum256([]byte(payloadHex))
+					txID := hex.EncodeToString(sum[:])
+					httpTestStringHandler(c, rw, fmt.Sprintf(`{"result": "%s","error": null,"id": 42}`, txID))
 				}
 			case "getblock":
 				if r.Params[0] == "000000008de7a25f64f9780b6c894016d2c63716a89f7c9e704ebb7e8377a0c8" { // height 182
