@@ -47,8 +47,12 @@ func (sm *StreamMgr) ReleaseStream(msgID string) {
 	sm.streamLocker.RLock()
 	usedStreams, okStream := sm.unusedStreams[msgID]
 	unknownStreams, okUnknown := sm.unusedStreams["UNKNOWN"]
+	// Create a proper copy of the streams to avoid data races
+	// when iterating after releasing the lock
+	streams := make([]network.Stream, 0, len(usedStreams)+len(unknownStreams))
+	streams = append(streams, usedStreams...)
+	streams = append(streams, unknownStreams...)
 	sm.streamLocker.RUnlock()
-	streams := append(usedStreams, unknownStreams...)
 	if okStream || okUnknown {
 		for _, el := range streams {
 			err := el.Reset()
@@ -70,7 +74,7 @@ func (sm *StreamMgr) AddStream(msgID string, stream network.Stream) {
 	defer sm.streamLocker.Unlock()
 	entries, ok := sm.unusedStreams[msgID]
 	if !ok {
-		entries := []network.Stream{stream}
+		entries = []network.Stream{stream}
 		sm.unusedStreams[msgID] = entries
 	} else {
 		entries = append(entries, stream)
