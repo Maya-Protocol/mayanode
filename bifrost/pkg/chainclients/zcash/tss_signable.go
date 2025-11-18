@@ -3,6 +3,7 @@ package zcash
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"math/big"
 
 	"github.com/btcsuite/btcd/btcec"
@@ -44,11 +45,12 @@ func (ts *TssSignable) Sign(payload []byte) (*btcec.Signature, error) {
 	var sig btcec.Signature
 	sig.R = new(big.Int).SetBytes(result[:32])
 	sig.S = new(big.Int).SetBytes(result[32:])
-	// let's verify the signature
+	// Verify the signature before returning
 	if sig.Verify(payload, ts.GetPubKey()) {
 		ts.logger.Info().Msg("signature verified successfully")
 	} else {
-		ts.logger.Info().Msg("the signature can't be verified")
+		ts.logger.Error().Msg("TSS signature verification failed - signature does not match message")
+		return nil, fmt.Errorf("signature verification failed: TSS produced invalid signature for message")
 	}
 	return &sig, nil
 }

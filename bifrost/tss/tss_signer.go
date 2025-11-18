@@ -244,15 +244,17 @@ func (s *KeySign) processKeySignTasks() {
 					continue
 				}
 				totalTasks := len(v)
+				// SECURITY FIX: Always sort tasks to ensure deterministic ordering across all nodes.
+				// The order of messages in the slice is non-deterministic due to goroutine execution timing.
+				// All bifrosts MUST send messages in the same order for TSS signature pairing to work correctly.
+				// Without this, different nodes may pair signatures with wrong messages, causing verification failures.
+				// See: docs/debug/tss-utxo-signature-pairing-vulnerability.md
+				sort.SliceStable(v, func(i, j int) bool {
+					return v[i].Msg < v[j].Msg
+				})
 				// send no more than maxKeysignPerRequest messages in a single TSS keysign request
 				if totalTasks > maxKeysignPerRequest {
 					totalTasks = maxKeysignPerRequest
-					// when there are more than maxKeysignPerRequest messages in the task queue need to be signed
-					// the messages has to be sorted , because the order of messages that get into the slice is not deterministic
-					// so it need to sorted to make sure all bifrosts send the same messages to tss
-					sort.SliceStable(v, func(i, j int) bool {
-						return v[i].Msg < v[j].Msg
-					})
 				}
 				s.wg.Add(1)
 				signingTask := v[:totalTasks]
