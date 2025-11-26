@@ -9,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/btcsuite/btcd/btcjson"
+
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
@@ -250,7 +251,7 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 		dn.Rseed,
 		dn.Zip212,
 		blocks,
-		zec.BranchIdNu5,
+		zec.BranchIdNu61,
 		&root,
 	)
 	if err != nil {
@@ -381,7 +382,7 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 		orchardNote.Rho,
 		orchardNote.Cmx,
 		blocks,
-		zec.BranchIdNu5,
+		zec.BranchIdNu61,
 		orchardRootPtr,
 	)
 	if err != nil {

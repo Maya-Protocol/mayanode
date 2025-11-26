@@ -21,6 +21,10 @@ COPY ./lib/libradix_engine_toolkit_uniffi.so /usr/lib
 # Copy zec lib
 # Copy simulation ZEC lib (Linux .so)
 COPY ./lib/sim/libzec.so /usr/lib
+# Copy Sapling parameters for ZCash shielded transactions
+RUN mkdir -p /root/.local/share/ZcashParams
+COPY ./ci/zcash-params/sapling-spend.params /root/.local/share/ZcashParams/
+COPY ./ci/zcash-params/sapling-output.params /root/.local/share/ZcashParams/
 # Note the use of musl-gcc here. See the comments above.
 COPY go.mod go.sum ./
 RUN go mod download

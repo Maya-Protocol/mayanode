@@ -31,6 +31,8 @@ pub enum BranchId {
     Heartwood,
     Canopy,
     NU5,
+    NU6,
+    NU6_1,
 }
 
 // Use the UDL-generated enum `BranchId` (same module as your other UDL types)
@@ -44,6 +46,8 @@ impl From<BranchId> for ZcashBranchId {
             BranchId::Heartwood => Z::Heartwood,
             BranchId::Canopy => Z::Canopy,
             BranchId::NU5 => Z::Nu5,
+            BranchId::NU6 => Z::Nu6,
+            BranchId::NU6_1 => Z::Nu6_1,
         }
     }
 }

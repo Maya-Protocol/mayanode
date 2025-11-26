@@ -24,6 +24,8 @@ enum BranchId {
     "Heartwood",
     "Canopy",
     "NU5",
+    "NU6",
+    "NU6_1",
 };
 
 dictionary UTXO {

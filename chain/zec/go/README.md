@@ -511,7 +511,7 @@ func main() {
         note.Rseed,
         note.Zip212,
         blocksTxs,
-        zec.BranchIdNu5,
+        zec.BranchIdNu61,
         nil, // Let Rust derive anchor
     )
     if err != nil {
