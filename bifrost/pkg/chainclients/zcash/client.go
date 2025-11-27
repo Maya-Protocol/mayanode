@@ -216,6 +216,7 @@ func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan ty
 	c.logger.Info().Msgf("Starting ZCASH blockscanner")
 	c.blockScanner.Start(globalTxsQueue)
 	c.wg.Add(1)
+	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
 
 // Stop stops the block scanner
@@ -751,7 +752,7 @@ func (c *Client) ReportSolvency(height int64) error {
 			continue
 		}
 
-		if runners.IsVaultSolvent(acct, asgard, cosmos.NewUint(3*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}

@@ -559,7 +559,7 @@ func (c *Client) ReportSolvency(xrdHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balances")
 			continue
 		}
-		if runners.IsVaultSolvent(common.Account{Coins: onChainCoins}, asgard, XrdFeeEstimateInMayaSubunits) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, common.Account{Coins: onChainCoins}, asgard, XrdFeeEstimateInMayaSubunits) && c.IsBlockScannerHealthy() {
 			// We don't need to report solvency when the vault is solvent.
 			// When block scanner is not healthy, usually that means the chain is halted, in that scenario, we continue to report solvency.
 			continue

@@ -184,6 +184,7 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 
 	testCases := []struct {
 		name          string
+		chain         common.Chain
 		accountCoins  common.Coins
 		vaultCoins    []common.Coin
 		currentGasFee cosmos.Uint
@@ -191,6 +192,7 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 	}{
 		{
 			name:          "wallet matches vault expectations",
+			chain:         common.ETHChain,
 			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethVaultAmount)),
 			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
 			currentGasFee: cosmos.ZeroUint(),
@@ -198,6 +200,7 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 		},
 		{
 			name:          "gas asset gap below allowance remains solvent",
+			chain:         common.ETHChain,
 			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethSlightlyShort)),
 			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
 			currentGasFee: gasAllowanceFee,
@@ -205,6 +208,7 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 		},
 		{
 			name:          "gas asset gap above allowance flags insolvency",
+			chain:         common.ETHChain,
 			accountCoins:  common.NewCoins(common.NewCoin(common.ETHAsset, ethTooShort)),
 			vaultCoins:    []common.Coin{common.NewCoin(common.ETHAsset, ethVaultAmount)},
 			currentGasFee: gasAllowanceFee,
@@ -212,13 +216,15 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 		},
 		{
 			name:          "missing non gas asset flags insolvency",
+			chain:         common.ETHChain,
 			accountCoins:  common.NewCoins(),
-			vaultCoins:    []common.Coin{common.NewCoin(common.AUSDTAsset, cosmos.NewUint(250))},
+			vaultCoins:    []common.Coin{common.NewCoin(common.USDTAsset, cosmos.NewUint(250))},
 			currentGasFee: cosmos.ZeroUint(),
 			expected:      false,
 		},
 		{
 			name:         "missing gas asset within allowance remains solvent",
+			chain:        common.BTCChain,
 			accountCoins: common.NewCoins(),
 			vaultCoins: []common.Coin{
 				common.NewCoin(common.BTCAsset, cosmos.NewUint(90)),
@@ -228,6 +234,7 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 		},
 		{
 			name:         "missing gas asset at allowance threshold flags insolvency",
+			chain:        common.BTCChain,
 			accountCoins: common.NewCoins(),
 			vaultCoins: []common.Coin{
 				common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
@@ -236,13 +243,27 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 			expected:      false,
 		},
 		{
-			name: "extra wallet asset ignored when vault assets satisfied",
+			name:  "extra wallet asset ignored when vault assets satisfied",
+			chain: common.ETHChain,
 			accountCoins: common.NewCoins(
 				common.NewCoin(common.ETHAsset, ethVaultAmount),
 				common.NewCoin(common.BTCAsset, cosmos.NewUint(42)),
 			),
 			vaultCoins: []common.Coin{
 				common.NewCoin(common.ETHAsset, ethVaultAmount),
+			},
+			currentGasFee: cosmos.ZeroUint(),
+			expected:      true,
+		},
+		{
+			name:  "assets from other chains are ignored",
+			chain: common.ZECChain,
+			accountCoins: common.NewCoins(
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(50)),
+			),
+			vaultCoins: []common.Coin{
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(50)),
+				common.NewCoin(common.BTCAsset, cosmos.NewUint(100)),
 			},
 			currentGasFee: cosmos.ZeroUint(),
 			expected:      true,
@@ -254,6 +275,6 @@ func (s *SolvencyTestSuite) TestIsVaultSolvent(c *C) {
 		account := common.Account{
 			Coins: tc.accountCoins,
 		}
-		c.Assert(IsVaultSolvent(account, vault, tc.currentGasFee), Equals, tc.expected, Commentf(tc.name))
+		c.Assert(IsVaultSolvent(tc.chain, account, vault, tc.currentGasFee), Equals, tc.expected, Commentf(tc.name))
 	}
 }

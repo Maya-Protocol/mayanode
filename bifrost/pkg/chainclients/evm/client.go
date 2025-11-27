@@ -920,7 +920,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 		}
 
 		// skip reporting solvency if the account is solvent and block scanner is healthy
-		solvent := runners.IsVaultSolvent(acct, asgard, currentGasFee)
+		solvent := runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, currentGasFee)
 		if solvent && c.IsBlockScannerHealthy() {
 			continue
 		}

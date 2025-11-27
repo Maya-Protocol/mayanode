@@ -84,8 +84,10 @@ func SolvencyCheckRunner(chain common.Chain,
 	}
 }
 
-// IsVaultSolvent check whether the given vault is solvent or not , if it is not solvent , then it will need to report solvency to mayanode
-func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
+// IsVaultSolvent checks whether the chain-specific portion of the vault is solvent.
+// Vaults contain assets for all chains, so filter to the caller's chain before comparing
+// the account balances.
+func IsVaultSolvent(chain common.Chain, account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
 	logger := log.Logger
 
 	// mayanode allow 10x of MaxGas as the gap
@@ -99,6 +101,10 @@ func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cos
 
 	// Compare against vault expectations (treat absent wallet asset as zero)
 	for _, asgardCoin := range vault.Coins {
+		// Ignore assets from other chains
+		if !asgardCoin.Asset.Chain.Equals(chain) {
+			continue
+		}
 		walletAmt, ok := wallet[asgardCoin.Asset.String()]
 		if !ok {
 			walletAmt = cosmos.ZeroUint()
