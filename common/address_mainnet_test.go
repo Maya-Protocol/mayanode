@@ -310,6 +310,11 @@ func (s *AddressSuite) TestAddress(c *C) {
 		valid bool
 	}
 	zcashAddresses := []addrTest{
+		// TEX Address
+		{"tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte", true},         // mainnet
+		{"textest1qyqszqgpqyqszqgpqyqszqgpqyqszqgpfcjgfy", false},    // testnet
+		{"texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw", false}, // regtest
+
 		// zcash testnet
 		{"t1MMkDXvUzcVwdeMEEE1A874sijWrX3NoSJ", true},
 		{"t1fQXP7eqaGTaYmc98vqKH2iTSdMBq8kfdW", true},
@@ -342,7 +347,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	for _, addrForTest := range zcashAddresses {
 		addr, err = NewAddress(addrForTest.addr, LatestVersion)
 		if addrForTest.valid {
-			c.Assert(err, IsNil)
+			c.Assert(err, IsNil, Commentf("Invalid address %s for version %s", addrForTest.addr, LatestVersion))
 			c.Check(addr.IsChain(ZECChain, maxVer), Equals, true)
 			c.Check(addr.IsChain(BTCChain, maxVer), Equals, false)
 			c.Check(addr.IsChain(ETHChain, maxVer), Equals, false)

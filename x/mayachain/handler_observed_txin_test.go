@@ -15,6 +15,7 @@ import (
 	"github.com/tendermint/tendermint/libs/log"
 	. "gopkg.in/check.v1"
 
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
@@ -1346,6 +1347,7 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 		common.NewCoin(common.BNBAsset, cosmos.NewUint(10000000*common.One)),
 		common.NewCoin(common.ETHAsset, cosmos.NewUint(10000000*common.One)),
 		common.NewCoin(common.MayaNative, cosmos.NewUint(10000000*common.One)),
+		common.NewCoin(common.ZECAsset, cosmos.NewUint(10000000*common.One)),
 	}
 
 	s.keeper = &TestAffiliateKeeper{
@@ -1377,6 +1379,8 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.BTCChain, networkFee), IsNil)
 	networkFee = NewNetworkFee(common.ETHChain, 80000, 300)
 	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ETHChain, networkFee), IsNil)
+	networkFee = NewNetworkFee(common.ZECChain, 1, 85000)
+	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ZECChain, networkFee), IsNil)
 
 	txOutStore, err := GetTxOutStore(s.version, s.mgr.K, s.mgr.eventMgr, s.mgr.gasMgr)
 	c.Assert(err, IsNil)
@@ -2982,6 +2986,39 @@ func (s *MultipleAffiliatesSuite) TestPreferredAssetPoolNotAvailable(c *C) {
 	swaps, err = s.queue.FetchQueue(s.ctx, s.mgr)
 	c.Assert(err, IsNil)
 	c.Assert(swaps, HasLen, 0) // preferred asset swap is not there
+}
+
+func (s *MultipleAffiliatesSuite) TestSwapFromOrchardToTransparentWithRefund(c *C) {
+	fromAsset := common.ZECAsset
+
+	pool := NewPool()
+	pool.Asset = fromAsset
+	pool.BalanceCacao = cosmos.NewUint(10000000000 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(10000000 * common.One)
+	pool.LPUnits = cosmos.NewUint(10000000000 * common.One)
+	pool.Status = PoolAvailable
+	c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
+
+	gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+	s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
+	s.tx.FromAddress = common.Address(zec.RegtestNetParams.ShieldedSourceMarkerAddress) // shielded source
+	s.tx.Coins = common.Coins{common.NewCoin(fromAsset, cosmos.NewUint(1000000))}
+	s.tx.Chain = common.ZECChain
+	s.tx.ToAddress = common.Address("tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT")
+
+	// ua := "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04"
+	tex := "texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw"
+	s.tx.Memo = fmt.Sprintf("=:c:%s/%s:999999999999999999999", GetRandomBaseAddress(), tex)
+
+	err := s.processTx()
+	c.Assert(err, IsNil)
+	err = s.queueEndBlock()
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "less than price limit 999999999999999999936"), Equals, true)
+	c.Assert(s.mockTxOutStore.tois, HasLen, 1)                         // refund
+	c.Assert(s.mockTxOutStore.tois[0].ToAddress.String(), Equals, tex) // refund
+	s.mockTxOutStore.tois = nil
+	s.errLogs.Clear()
 }
 
 func (s MultipleAffiliatesSuite) TestAssetWithVersion(c *C) {

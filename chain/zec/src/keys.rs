@@ -9,7 +9,7 @@ use secp256k1::Secp256k1;
 use sha2::{Digest as ShaDigest, Sha256};
 use std::convert::TryFrom;
 use zcash_address::unified::{self, Container, Encoding as _};
-use zcash_keys::address::UnifiedAddress;
+use zcash_keys::address::{Address as KeysAddress, UnifiedAddress};
 use zcash_keys::encoding::AddressCodec;
 use zcash_keys::keys::{UnifiedFullViewingKey, UnifiedIncomingViewingKey, UnifiedSpendingKey};
 use zcash_primitives::zip32::AccountId;
@@ -53,9 +53,19 @@ pub struct ZecAccount {
     pub public_key: Vec<u8>,
     pub index: u32,
     pub transparent: String,
+    pub tex: String,
     pub sapling: String,
     pub orchard: String,
     pub unified: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct UnifiedAddressComponents {
+    pub unified: String,
+    pub transparent: Option<String>,
+    pub tex: Option<String>,
+    pub sapling: Option<String>,
+    pub orchard: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -75,6 +85,49 @@ pub struct InboundShieldedInfo {
 pub struct ShieldedIvks {
     pub sapling_ivk: String,
     pub orchard_ivk: String,
+}
+
+pub fn derive_unified_address_components(
+    unified_address: String,
+    network: Network,
+) -> Result<UnifiedAddressComponents, ZecError> {
+    let ua = UnifiedAddress::decode(&network, &unified_address)
+        .map_err(|_| ZecError::GenericError("failed to decode unified address".into()))?;
+
+    let transparent = ua.transparent().map(|t| t.encode(&network));
+    let tex = ua.transparent().and_then(|t| match t {
+        TransparentAddress::PublicKeyHash(pkh) => Some(
+            KeysAddress::Tex(*pkh)
+                .to_zcash_address(&network)
+                .to_string(),
+        ),
+        _ => None,
+    });
+
+    #[cfg(feature = "shielded")]
+    let sapling = ua.sapling().map(|s| s.encode(&network));
+    #[cfg(not(feature = "shielded"))]
+    let sapling = None;
+
+    #[cfg(feature = "shielded")]
+    let orchard = ua
+        .orchard()
+        .map(|o| {
+            UnifiedAddress::from_receivers(Some(*o), None, None)
+                .ok_or_else(|| ZecError::GenericError("failed to construct Orchard-only UA".into()))
+                .map(|only_orchard| ZcashAddress::Unified(only_orchard).encode(&network))
+        })
+        .transpose()?;
+    #[cfg(not(feature = "shielded"))]
+    let orchard = None;
+
+    Ok(UnifiedAddressComponents {
+        unified: ua.encode(&network),
+        transparent,
+        tex,
+        sapling,
+        orchard,
+    })
 }
 
 #[cfg(feature = "shielded")]
@@ -115,6 +168,17 @@ pub fn derive_account_from_mnemonic(
     let transparent = unified_addr
         .transparent()
         .map(|t| t.encode(&network))
+        .unwrap_or_default();
+    let tex = unified_addr
+        .transparent()
+        .and_then(|t| match t {
+            TransparentAddress::PublicKeyHash(pkh) => Some(
+                KeysAddress::Tex(*pkh)
+                    .to_zcash_address(&network)
+                    .to_string(),
+            ),
+            _ => None,
+        })
         .unwrap_or_default();
 
     #[cfg(feature = "shielded")]
@@ -160,6 +224,7 @@ pub fn derive_account_from_mnemonic(
         public_key: pubkey.serialize().to_vec(),
         index: transparent_index.index(),
         transparent,
+        tex,
         sapling,
         orchard,
         unified,
@@ -206,12 +271,16 @@ pub fn derive_account_from_mnemonic(
     let mut pkh20 = [0u8; 20];
     pkh20.copy_from_slice(&rip);
     let taddr = TransparentAddress::PublicKeyHash(pkh20).encode(&network);
+    let tex = KeysAddress::Tex(pkh20)
+        .to_zcash_address(&network)
+        .to_string();
 
     Ok(ZecAccount {
         private_key: external_sk.secret_bytes().to_vec(),
         public_key: pubkey.serialize().to_vec(),
         index: transparent_index.index(),
         transparent: taddr.clone(),
+        tex,
         // Shielded components disabled in production build
         sapling: String::new(),
         orchard: String::new(),
@@ -224,9 +293,7 @@ pub fn derive_uivk_from_ufvk(ufvk: String, network: Network) -> Result<String, Z
     let ufvk = UnifiedFullViewingKey::decode(&network, &ufvk)
         .map_err(|e| ZecError::GenericError(format!("Failed to decode UFVK: {e}")))?;
 
-    let encoded = ufvk
-        .to_unified_incoming_viewing_key()
-        .encode(&network);
+    let encoded = ufvk.to_unified_incoming_viewing_key().encode(&network);
 
     let (_, parsed) = unified::Uivk::decode(&encoded)
         .map_err(|e| ZecError::GenericError(format!("Failed to parse derived UIVK: {e}")))?;

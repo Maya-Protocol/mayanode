@@ -773,7 +773,7 @@ func (c *Client) signSigHash(sigHash Sighash, tx stypes.TxOutItem, mayachainHeig
 // builds a partial Zcash transaction for signing
 func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// verify output address
-	err := zec.ValidateAddress(tx.ToAddress.String(), c.getChainCfg().Net)
+	err := zec.ValidateAddress(tx.ToAddress.String(), c.getChainCfg().Net, common.LatestVersion)
 	if err != nil {
 		return zec.PartialTx{}, nil, fmt.Errorf("tx toAddress is invalid: %s, err: %w", tx.ToAddress, err)
 	}

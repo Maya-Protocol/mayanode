@@ -443,8 +443,13 @@ fn build_unauthorized_tx(
             |rx: Receiver| handle_receiver_transparent_only(rx, o.amount, &o.memo, &mut tbuilder);
 
         match recipient {
-            Address::Tex(_) => return Err(ZecError::InvalidAddress(o.address.clone())),
-            Address::Transparent(t) => hr(Receiver::Transparent(t))?,
+            // it's safe to enable TEX here as caller validates recipient addresses with versioned validation
+            Address::Tex(_) | Address::Transparent(_) => {
+                let t = recipient.to_transparent_address().ok_or_else(|| {
+                    ZecError::GenericError("TEX/transparent address missing payload".into())
+                })?;
+                hr(Receiver::Transparent(t))?;
+            }
             #[cfg(feature = "shielded")]
             Address::Sapling(s) => hr(Receiver::Sapling(s))?,
             #[cfg(not(feature = "shielded"))]

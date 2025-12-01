@@ -470,7 +470,7 @@ func (s *ZcashSuite) TestZecToZats(c *C) {
 
 func (s *ZcashSuite) TestClientCreated(c *C) {
 	c.Assert(s.client, NotNil)
-	err := zec.ValidateAddress(s.client.nodeAddress.String(), s.client.getChainCfg().Net)
+	err := zec.ValidateAddress(s.client.nodeAddress.String(), s.client.getChainCfg().Net, common.LatestVersion)
 	c.Assert(err, IsNil)
 }
 

@@ -157,6 +157,12 @@ RustBuffer uniffi_zec_fn_func_derive_uivk_from_ufvk(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_derive_unified_address_components(
+	RustBuffer unified_address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_get_ovk(
 	RustBuffer vault,
 	RustCallStatus* out_status
@@ -166,13 +172,19 @@ void uniffi_zec_fn_func_init_zec(
 	RustCallStatus* out_status
 );
 
-int8_t uniffi_zec_fn_func_is_or_has_transparent(
+int8_t uniffi_zec_fn_func_is_or_has_transparent_v125(
 	RustBuffer address,
 	RustBuffer network,
 	RustCallStatus* out_status
 );
 
-int8_t uniffi_zec_fn_func_is_transparent_address(
+int8_t uniffi_zec_fn_func_is_or_has_transparent_v127(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+int8_t uniffi_zec_fn_func_is_transparent_address_v124(
 	RustBuffer address,
 	RustBuffer network,
 	RustCallStatus* out_status
@@ -224,6 +236,11 @@ RustBuffer uniffi_zec_fn_func_send_sapling_shielded_memo(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_tex_to_transparent_address(
+	RustBuffer address,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_try_decrypt_orchard_memo(
 	RustBuffer tx_bytes,
 	RustBuffer ivk_bytes,
@@ -254,6 +271,12 @@ void uniffi_zec_fn_func_validate_address_v1(
 );
 
 void uniffi_zec_fn_func_validate_address_v124(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
+void uniffi_zec_fn_func_validate_address_v127(
 	RustBuffer address,
 	RustBuffer network,
 	RustCallStatus* out_status
@@ -608,6 +631,10 @@ uint16_t uniffi_zec_checksum_func_derive_uivk_from_ufvk(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_derive_unified_address_components(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_get_ovk(
 	RustCallStatus* out_status
 );
@@ -616,11 +643,15 @@ uint16_t uniffi_zec_checksum_func_init_zec(
 	RustCallStatus* out_status
 );
 
-uint16_t uniffi_zec_checksum_func_is_or_has_transparent(
+uint16_t uniffi_zec_checksum_func_is_or_has_transparent_v125(
 	RustCallStatus* out_status
 );
 
-uint16_t uniffi_zec_checksum_func_is_transparent_address(
+uint16_t uniffi_zec_checksum_func_is_or_has_transparent_v127(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_is_transparent_address_v124(
 	RustCallStatus* out_status
 );
 
@@ -637,6 +668,10 @@ uint16_t uniffi_zec_checksum_func_send_orchard_shielded_memo(
 );
 
 uint16_t uniffi_zec_checksum_func_send_sapling_shielded_memo(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_tex_to_transparent_address(
 	RustCallStatus* out_status
 );
 
@@ -657,6 +692,10 @@ uint16_t uniffi_zec_checksum_func_validate_address_v1(
 );
 
 uint16_t uniffi_zec_checksum_func_validate_address_v124(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_validate_address_v127(
 	RustCallStatus* out_status
 );
 

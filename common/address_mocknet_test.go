@@ -1,9 +1,11 @@
-//go:build mocknet
-// +build mocknet
+//go:build testnet || mocknet
+// +build testnet mocknet
 
 package common
 
 import (
+	"strings"
+
 	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
@@ -495,6 +497,10 @@ func (s *AddressSuite) TestAddress(c *C) {
 		valid       bool
 	}
 	zcashAddresses := []addrTest{
+		// TEX Address
+		{"tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte", true, false},       // mainnet
+		{"texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw", true, true}, // regtest
+
 		// zcash mainnet
 		// Transparent Address
 		{"tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua", true, true},
@@ -540,7 +546,7 @@ func (s *AddressSuite) TestAddress(c *C) {
 	}
 
 	for _, addrForTest := range zcashAddresses {
-		c.Check(zec.ValidateAddress(addrForTest.addr, zec.RegtestNetParams.Net) == nil, Equals, addrForTest.valid, Commentf(addrForTest.addr))
+		c.Check(zec.ValidateAddress(addrForTest.addr, zec.NetworkRegtest, LatestVersion) == nil, Equals, addrForTest.valid, Commentf(addrForTest.addr))
 
 		addr, err = NewAddress(addrForTest.addr, LatestVersion)
 		if addrForTest.transparent {
@@ -557,6 +563,12 @@ func (s *AddressSuite) TestAddress(c *C) {
 			c.Check(addr.IsChain(ZECChain, maxVer), Equals, false)
 		}
 	}
+}
+
+func (s *AddressSuite) TestTEXIsInvalidInV125(c *C) {
+	v126 := semver.MustParse("1.126.0") // feat/tex-zec-new : v-1
+	c.Check(zec.ValidateAddress("tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte", zec.NetworkMain, v126), NotNil)
+	c.Check(zec.ValidateAddress("texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw", zec.NetworkRegtest, v126), NotNil)
 }
 
 func (s *AddressSuite) TestZcashAddressTypeChecking(c *C) {
@@ -594,15 +606,10 @@ func (s *AddressSuite) TestZcashAddressTypeChecking(c *C) {
 
 	for _, tc := range testCases {
 		addr := Address(tc.addr)
-		isTransparent := addr.IsTransparentZcashAddress()
+		isTransparent := addr.IsOrHasTransparentZcashAddress(LatestVersion)
 		isShielded := addr.IsShieldedZcashAddress()
-		c.Check(isTransparent, Equals, tc.isTransparent, Commentf("IsTransparentZcashAddress(%s) - %s", tc.addr, tc.desc))
+		c.Check(isTransparent, Equals, tc.isTransparent, Commentf("IsOrHasTransparentZcashAddress(%s) - %s", tc.addr, tc.desc))
 		c.Check(isShielded, Equals, tc.isShielded, Commentf("IsShieldedZcashAddress(%s) - %s", tc.addr, tc.desc))
-
-		// Verify that an address cannot be both transparent and shielded
-		// if tc.isTransparent || tc.isShielded {
-		// 	c.Check(tc.isTransparent && tc.isShielded, Equals, false, Commentf("Address %s cannot be both transparent and shielded", tc.addr))
-		// }
 	}
 }
 
@@ -647,4 +654,12 @@ func (s *AddressSuite) TestZcashShieldedAddressRejection(c *C) {
 		resultV124 := addr.IsChain(ZECChain, v124)
 		c.Check(resultV124, Equals, tc.shouldPassV124, Commentf("IsChain(ZECChain, v1.124.0) for %s - %s", tc.addr, tc.description))
 	}
+}
+
+func (s *AddressSuite) TestRegtestAddress(c *C) {
+	// this return XRD error as it's not a valid ZEC address
+	addr, err := NewAddress("uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf", LatestVersion)
+	c.Assert(err, NotNil)
+	c.Assert(addr.String(), Equals, "")
+	c.Assert(strings.Contains(err.Error(), "only ZEC addresses with transparent component are supported"), Equals, true)
 }

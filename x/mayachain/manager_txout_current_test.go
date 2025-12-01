@@ -1078,7 +1078,7 @@ func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
 	tx1 := common.NewTx(txID1, fromAddress, toi1.ToAddress, common.Coins{toi1.Coin}, common.Gas{gasCoin}, memo)
 	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
 	c.Assert(err, IsNil)
-	c.Assert(voter.AddOutTx(tx1), Equals, true)
+	c.Assert(voter.AddOutTx(tx1, common.LatestVersion), Equals, true)
 	mgr.Keeper().SetObservedTxInVoter(ctx, voter)
 
 	var txID2 common.TxID
@@ -1089,7 +1089,7 @@ func (s TxOutStoreVCURSuite) TestNativeOutboundTxIDUnique(c *C) {
 	tx2 := common.NewTx(txID2, fromAddress, toi2.ToAddress, common.Coins{toi2.Coin}, common.Gas{gasCoin}, memo)
 	voter, err = mgr.Keeper().GetObservedTxInVoter(ctx, inHash)
 	c.Assert(err, IsNil)
-	c.Assert(voter.AddOutTx(tx2), Equals, true)
+	c.Assert(voter.AddOutTx(tx2, common.LatestVersion), Equals, true)
 	c.Assert(len(voter.OutTxs), Equals, 2)
 }
 

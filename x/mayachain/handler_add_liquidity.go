@@ -92,7 +92,7 @@ func (h AddLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgAddLiquidit
 
 	// Validate ZEC addresses - liquidity provision must use transparent addresses only
 	if msg.Tx.Chain.Equals(common.ZECChain) && !msg.Tx.FromAddress.IsEmpty() {
-		if msg.Tx.FromAddress.IsShieldedSourceMarkerAddress() || !msg.Tx.FromAddress.IsTransparentZcashAddress() {
+		if msg.Tx.FromAddress.IsShieldedSourceMarkerAddress() || !msg.Tx.FromAddress.IsOrHasTransparentZcashAddress(h.mgr.GetVersion()) {
 			return fmt.Errorf("liquidity provision from shielded ZEC addresses is not supported")
 		}
 	}

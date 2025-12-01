@@ -5,6 +5,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
@@ -33,6 +34,8 @@ type SwapActor struct {
 	expectedOut sdk.Uint
 	tolerance   sdk.Uint
 	swapTxID    string
+
+	memoBuilder func() string
 }
 
 func NewSwapActor(from, to common.Asset) *Actor {
@@ -44,6 +47,8 @@ func NewSwapActor(from, to common.Asset) *Actor {
 		from: from,
 		to:   to,
 	}
+
+	a.memoBuilder = a.buildDefaultMemo
 
 	// lock an account with from balance
 	a.Ops = append(a.Ops, a.acquireUser)
@@ -58,6 +63,12 @@ func NewSwapActor(from, to common.Asset) *Actor {
 	a.Ops = append(a.Ops, a.verifyOutbound)
 
 	return &a.Actor
+}
+
+func (a *SwapActor) buildDefaultMemo() string {
+	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	return memo
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -105,7 +116,11 @@ func (a *SwapActor) acquireUser(config *OpConfig) OpResult {
 		if err != nil {
 			a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 		}
-		a.toAddress, err = user.GetAddress(a.to.Chain)
+		if a.from.Chain.Equals(common.ETHChain) && a.to.Chain.Equals(common.ZECChain) {
+			a.toAddress, err = user.GetZECAddress(zec.Unified)
+		} else {
+			a.toAddress, err = user.GetAddress(a.to.Chain)
+		}
 		if err != nil {
 			a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 		}

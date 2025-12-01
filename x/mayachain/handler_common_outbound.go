@@ -46,6 +46,8 @@ func (h CommonOutboundTxHandler) slashV96(ctx cosmos.Context, tx ObservedTx) err
 func (h CommonOutboundTxHandler) handle(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
+		return h.handleV127(ctx, tx, inTxID)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.handleV124(ctx, tx, inTxID)
 	case version.GTE(semver.MustParse("1.96.0")):
@@ -55,14 +57,14 @@ func (h CommonOutboundTxHandler) handle(ctx cosmos.Context, tx ObservedTx, inTxI
 	}
 }
 
-func (h CommonOutboundTxHandler) handleV124(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
+func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, inTxID common.TxID) (*cosmos.Result, error) {
 	// note: Outbound tx usually it is related to an inbound tx except migration
 	// thus here try to get the ObservedTxInVoter,  and set the tx out hash accordingly
 	voter, err := h.mgr.Keeper().GetObservedTxInVoter(ctx, inTxID)
 	if err != nil {
 		return nil, ErrInternal(err, "fail to get observed tx voter")
 	}
-	if voter.AddOutTx(tx.Tx) {
+	if voter.AddOutTx(tx.Tx, h.mgr.GetVersion()) {
 		if err = h.mgr.EventMgr().EmitEvent(ctx, NewEventOutbound(inTxID, tx.Tx)); err != nil {
 			return nil, ErrInternal(err, "fail to emit outbound event")
 		}
@@ -109,6 +111,16 @@ func (h CommonOutboundTxHandler) handleV124(ctx cosmos.Context, tx ObservedTx, i
 			// outbound tx hash correctly given every tx item will only have
 			// one coin in it , THORNode could use that to identify which tx it
 			// is
+
+			// Normalize ZEC addresses to transparent format for outbound transactions.
+			// Bifrost only sends to transparent addresses, so we need consistent formatting
+			// for comparison on both sides.
+			if txOutItem.Chain.Equals(common.ZECChain) {
+				if normalized := txOutItem.ToAddress.NormalizeTransparentZcashAddress(); !normalized.Equals(txOutItem.ToAddress) {
+					ctx.Logger().Info("normalize outbound address", "original", txOutItem.ToAddress, "normalized", normalized)
+					txOutItem.ToAddress = normalized
+				}
+			}
 
 			if txOutItem.InHash.Equals(inTxID) &&
 				txOutItem.OutHash.IsEmpty() &&

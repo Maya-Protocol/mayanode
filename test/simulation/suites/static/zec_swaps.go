@@ -54,5 +54,30 @@ func ZecSwaps() *Actor {
 		}
 	}
 
+	// Test transparent swaps to TEX
+	// check every gas asset swap route
+	for _, sourceChain := range Chains {
+		// skip swap from self
+		if sourceChain.Equals(common.ZECChain) {
+			continue
+		}
+		a.Children = append(
+			a.Children,
+			actors.NewZECSwapToTEXActor(sourceChain.GetGasAsset()),
+		)
+	}
+
+	// Test TEX/UA refund
+	for _, destChain := range Chains {
+		// skip swap to self
+		if destChain.Equals(common.ZECChain) {
+			continue
+		}
+		// Test one swap from Shielded address with TEX refund address
+		a.Children = append(a.Children, actors.NewZECSwapTEXorUARefundActor(destChain.GetGasAsset(), zec.TEX))
+		a.Children = append(a.Children, actors.NewZECSwapTEXorUARefundActor(destChain.GetGasAsset(), zec.Unified))
+		break
+	}
+
 	return a
 }

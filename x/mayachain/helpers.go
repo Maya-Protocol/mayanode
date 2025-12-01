@@ -79,10 +79,11 @@ func refundTxV124(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 					return errors.New("can't refund ZEC from shielded source without a transparent refund address")
 				}
 				// sanity check - this shouldn't happen
-				if !toAddr.IsTransparentZcashAddress() {
+				if !toAddr.IsOrHasTransparentZcashAddress(mgr.GetVersion()) {
 					ctx.Logger().Error("can't refund ZEC to shielded refund address")
 					return errors.New("can't refund ZEC to shielded refund address")
 				}
+				ctx.Logger().Info("refund ZEC", "refund_address", toAddr)
 			}
 
 			var vault Vault

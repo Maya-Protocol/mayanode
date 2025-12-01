@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/blang/semver"
 	"github.com/btcsuite/btcd/btcec"
 	"github.com/btcsuite/btcutil/base58"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -34,6 +35,8 @@ func (ak AddressKind) String() string {
 	switch ak {
 	case Transparent:
 		return "Transparent"
+	case TEX:
+		return "TEX"
 	case Unified:
 		return "Unified"
 	case Sapling:
@@ -53,9 +56,9 @@ const (
 	Sapling
 	Orchard
 	Sprout
+	TEX
 	// P2PKH   // Base58Check t1/tm - Fully supported
 	// P2SH    // Base58Check t3/tn - Fully supported
-	// 	Tex // Base58Check tx/? - Explicitly disallowed by requirement
 
 	PkhOutputSize  = 34    // Size of a PKH output
 	BaseRelayFee   = 10000 // Minimum relay fee (10k zsats)
@@ -258,6 +261,25 @@ func CalculateFeeWithMemo(inCount, outCount uint64, memo string) uint64 {
 	return fee
 }
 
-func ValidateAddress(address string, network Network) error {
-	return ValidateAddressV124(address, network)
+func ValidateAddress(address string, network Network, version semver.Version) error {
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
+		return ValidateAddressV127(address, network)
+	default:
+		return ValidateAddressV124(address, network)
+	}
+}
+
+func IsOrHasValidTransparentAddress(address string, network Network, version semver.Version) bool {
+	var (
+		has bool
+		err error
+	)
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
+		has, err = IsOrHasTransparentV127(address, network)
+	default:
+		has, err = IsOrHasTransparentV125(address, network)
+	}
+	return err == nil && has
 }

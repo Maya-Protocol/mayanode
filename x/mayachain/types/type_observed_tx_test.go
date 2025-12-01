@@ -257,10 +257,10 @@ func (TypeObservedTxSuite) TestSetTxToComplete(c *C) {
 		GasRate:     1,
 	}
 	voter.Actions = append(voter.Actions, toi)
-	c.Assert(voter.AddOutTx(tx), Equals, true)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
 	// add it again should return true, but without any real action
-	c.Assert(voter.AddOutTx(tx), Equals, true)
-	c.Assert(voter.AddOutTx(GetRandomTx()), Equals, false)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
+	c.Assert(voter.AddOutTx(GetRandomTx(), common.LatestVersion), Equals, false)
 	c.Assert(voter.Tx.Status, Equals, Status_done)
 	c.Assert(voter.Tx.OutHashes[0], Equals, tx.ID.String())
 
@@ -318,10 +318,10 @@ func (TypeObservedTxSuite) TestAddOutTx(c *C) {
 		},
 	}
 	voter.Actions = append(voter.Actions, toi)
-	c.Assert(voter.AddOutTx(tx), Equals, true)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
 	// add it again should return true, but without any real action
-	c.Assert(voter.AddOutTx(tx), Equals, true)
-	c.Assert(voter.AddOutTx(GetRandomTx()), Equals, false)
+	c.Assert(voter.AddOutTx(tx, common.LatestVersion), Equals, true)
+	c.Assert(voter.AddOutTx(GetRandomTx(), common.LatestVersion), Equals, false)
 	if !voter.Tx.IsEmpty() {
 		c.Assert(voter.Tx.Status, Equals, Status_done)
 		c.Assert(voter.Tx.OutHashes[0], Equals, tx.ID.String())

@@ -1,0 +1,238 @@
+package actors
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
+	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
+	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
+)
+
+////////////////////////////////////////////////////////////////////////////////////////
+// ZECTEXSwapRefundActor
+////////////////////////////////////////////////////////////////////////////////////////
+
+type ZECSwapTEXorUARefundActor struct {
+	ZECShieldedSwapActor
+
+	refundKind zec.AddressKind
+}
+
+func NewZECSwapTEXorUARefundActor(to common.Asset, refundKind zec.AddressKind) *Actor {
+	a := &ZECSwapTEXorUARefundActor{
+		ZECShieldedSwapActor: ZECShieldedSwapActor{
+			ZECShieldedSendActor: ZECShieldedSendActor{
+				ZECBaseActor: ZECBaseActor{
+					Actor: Actor{
+						Name:    fmt.Sprintf("Swap (Orchard) ZEC.ZEC => %s -> refund to %s", to, refundKind),
+						Ops:     []Op{},
+						Timeout: 6 * time.Minute,
+					},
+				},
+				zecAddressKind: zec.Orchard,
+				useLegacyMemo:  false,
+			},
+			to: to,
+		},
+		refundKind: refundKind,
+	}
+
+	a.memoBuilder = a.buildTEXRefundMemo
+
+	// verify parameters
+	a.Ops = append(a.Ops, a.checkParams)
+
+	// lock an account with from balance
+	a.Ops = append(a.Ops, a.acquireUser)
+
+	// move funds to shielded first
+	// then we will swap from shielded to destination
+	a.Ops = append(a.Ops, a.prepareShielded)
+
+	// generate swap quote
+	a.Ops = append(a.Ops, a.getQuote)
+
+	// send swap inbound
+	a.Ops = append(a.Ops, a.swap)
+
+	// verify the swap was refunded
+	a.Ops = append(a.Ops, a.verifyRefundOutbound)
+
+	return &a.Actor
+}
+
+func (a *ZECSwapTEXorUARefundActor) checkParams(config *OpConfig) OpResult {
+	// check parent params
+	opres := a.ZECShieldedSwapActor.checkParams(config)
+	if !opres.Continue {
+		return opres
+	}
+
+	// must be TEX or Unified
+	if a.refundKind != zec.TEX && a.refundKind != zec.Unified {
+		return OpResult{
+			Error:  errors.New("toKind TEX or Unified"),
+			Finish: true,
+		}
+	}
+
+	return OpResult{
+		Continue: true,
+	}
+}
+
+func (a *ZECSwapTEXorUARefundActor) buildTEXRefundMemo() string {
+	// Add TEX or UA as refud address and unprocessable limit to triggers refund
+	refundAddress, err := a.account.GetZECAddress(a.refundKind)
+	if err != nil {
+		a.Log().Fatal().Err(err).Msg("failed to get L1 address")
+	}
+	memo := fmt.Sprintf("=:%s:%s/%s:999999999999999999999", a.to, a.toAddress, refundAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	if len(memo) > constants.MaxMemoSize {
+		a.Log().Warn().Msgf("memo exceeds max size %d bytes: %s", constants.MaxMemoSize, memo)
+	}
+	return memo
+}
+
+func (a *ZECSwapTEXorUARefundActor) verifyRefundOutbound(config *OpConfig) OpResult {
+	// get swap stages
+	stages, err := mayanode.GetTxStages(a.txID)
+	if err != nil {
+		a.Log().Warn().Err(err).Msg("failed to get tx stages")
+		return OpResult{
+			Continue: false,
+		}
+	}
+
+	// wait for outbound to be marked complete
+	if stages.OutboundSigned == nil || !stages.OutboundSigned.Completed {
+		return OpResult{
+			Continue: false,
+		}
+	}
+
+	status, err := mayanode.GetTxStatus(a.txID)
+	if err != nil {
+		a.Log().Warn().Err(err).Msg("failed to get tx status")
+		return OpResult{
+			Continue: false,
+		}
+	}
+
+	plannedRefund := false
+	for _, planned := range status.GetPlannedOutTxs() {
+		if planned.GetRefund() {
+			plannedRefund = true
+			break
+		}
+	}
+	if !plannedRefund {
+		return OpResult{Continue: false}
+	}
+
+	outTxs := status.GetOutTxs()
+	if len(outTxs) == 0 {
+		return OpResult{Continue: false}
+	}
+
+	refundIdx := -1
+	for i, out := range outTxs {
+		chainStr := out.GetChain()
+		chain, chainErr := common.NewChain(chainStr)
+		if chainErr != nil {
+			continue
+		}
+		if !chain.Equals(common.ZECChain) {
+			continue
+		}
+		refundIdx = i
+		break
+	}
+
+	if refundIdx == -1 {
+		return OpResult{Continue: false}
+	}
+	refundTx := outTxs[refundIdx]
+
+	transparentAddr, addrErr := a.account.GetZECAddress(zec.Transparent)
+	if addrErr != nil {
+		a.account.Release()
+		return OpResult{Finish: true, Error: fmt.Errorf("failed to get sender address: %w", addrErr)}
+	}
+
+	refundToStr := refundTx.GetToAddress()
+	if refundToStr == "" {
+		return OpResult{Continue: false}
+	}
+	refundToAddr, addrParseErr := common.NewAddress(refundToStr, common.LatestVersion)
+	if addrParseErr != nil {
+		a.Log().Warn().Err(addrParseErr).Str("refund_to", refundToStr).Msg("fail to parse refund address")
+		return OpResult{Continue: false}
+	}
+
+	var errs []error
+	if !refundToAddr.Equals(transparentAddr) {
+		errs = append(errs, fmt.Errorf("refund sent to %s instead of refund address / sender %s", refundToAddr, transparentAddr))
+	}
+
+	refundAmount := sdk.ZeroUint()
+	for _, coin := range refundTx.GetCoins() {
+		asset, assetErr := common.NewAsset(coin.GetAsset())
+		if assetErr != nil {
+			continue
+		}
+		if asset.Equals(common.ZECAsset) {
+			refundAmount = sdk.NewUintFromString(coin.GetAmount())
+			break
+		}
+	}
+	if refundAmount.IsZero() {
+		errs = append(errs, fmt.Errorf("refund tx missing ZEC amount"))
+	} else {
+		refundGas := sdk.ZeroUint()
+		for _, gasCoin := range refundTx.GetGas() {
+			asset, assetErr := common.NewAsset(gasCoin.GetAsset())
+			if assetErr != nil {
+				continue
+			}
+			if asset.Equals(common.ZECAsset) {
+				refundGas = refundGas.Add(sdk.NewUintFromString(gasCoin.GetAmount()))
+			}
+		}
+
+		shortfall := sdk.ZeroUint()
+		if a.swapAmount.GT(refundAmount) {
+			shortfall = a.swapAmount.Sub(refundAmount)
+		}
+		if shortfall.GT(refundGas) {
+			errs = append(errs, fmt.Errorf(
+				"refund shortfall %s exceeds ZEC gas allowance %s (swap %s, refund %s)",
+				shortfall.String(),
+				refundGas.String(),
+				a.swapAmount.String(),
+				refundAmount.String(),
+			))
+		}
+	}
+
+	if len(errs) == 0 {
+		a.Log().Info().
+			Str("refund_tx", refundTx.GetId()).
+			Stringer("refund_amount", refundAmount).
+			Stringer("swap_amount", a.swapAmount).
+			Msg("refund confirmed")
+	}
+
+	a.account.Release()
+
+	return OpResult{
+		Finish: true,
+		Error:  errors.Join(errs...),
+	}
+}

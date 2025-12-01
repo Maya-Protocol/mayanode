@@ -46,16 +46,21 @@ type ZECShieldedSwapActor struct {
 func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, useLegacyMemo bool) *Actor {
 	a := &ZECShieldedSwapActor{
 		ZECShieldedSendActor: ZECShieldedSendActor{
-			Actor: Actor{
-				Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
-				Ops:     []Op{},
-				Timeout: 6 * time.Minute,
+			ZECBaseActor: ZECBaseActor{
+				Actor: Actor{
+					Name:    fmt.Sprintf("ZEC Shielded Swap (type: %s) ZEC.ZEC => %s", zecAddressKind, to),
+					Ops:     []Op{},
+					Timeout: 6 * time.Minute,
+				},
 			},
 			zecAddressKind: zecAddressKind,
 			useLegacyMemo:  useLegacyMemo,
 		},
 		to: to,
 	}
+
+	a.memoBuilder = a.buildDefaultSwapMemo
+
 	// verify parameters
 	a.Ops = append(a.Ops, a.checkParams)
 
@@ -78,12 +83,21 @@ func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, us
 	return &a.Actor
 }
 
+func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() string {
+	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
+	a.Log().Debug().Msgf("memo: %s", memo)
+	if len(memo) > constants.MaxMemoSize {
+		a.Log().Fatal().Msgf("memo exceeds max size %d bytes: %s", constants.MaxMemoSize, memo)
+	}
+	return memo
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Ops
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
-	// check base params
+	// check parent params
 	opres := a.ZECShieldedSendActor.checkParams(config)
 	if !opres.Continue {
 		return opres
@@ -105,7 +119,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 			return OpResult{Continue: false}
 		}
 		// verify UA doesn't have transparent address
-		if zec.IsTransparentAddress(*inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest) {
+		if zec.IsOrHasValidTransparentAddress(*inboundAddr.ShieldedMemoConfig.UnifiedAddress, zec.NetworkRegtest, common.LatestVersion) {
 			a.Log().Error().Msg("inbound UA must not have a transparent component")
 			return OpResult{Continue: false}
 		}
@@ -130,7 +144,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 	ZECShieldedMemoEnabledMimir := int64(0)
 	if !a.useLegacyMemo {
 		a.inboundUA = *inboundAddr.ShieldedMemoConfig.UnifiedAddress
-		if err = zec.ValidateAddress(a.inboundUA, zec.RegtestNetParams.Net); err != nil {
+		if err = zec.ValidateAddress(a.inboundUA, zec.RegtestNetParams.Net, common.LatestVersion); err != nil {
 			a.Log().Error().Err(err).Msgf("fail to validate inbound UA %s", a.inboundUA)
 			return OpResult{Continue: false}
 		}
@@ -202,6 +216,7 @@ func (a *ZECShieldedSwapActor) acquireUser(config *OpConfig) OpResult {
 		if a.fromBalance.LT(a.swapAmount) {
 			a.Log().Error().Msg("user has insufficient from balance")
 			user.Release()
+			a.account = nil
 			continue
 		}
 
@@ -275,8 +290,16 @@ func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
 		a.Log().Error().Err(err).Msg("failed to get 'to' chain address")
 		return OpResult{Continue: false}
 	}
-	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
-	a.memo = &memo
+
+	// Once the destination address is resolved the final memo can grow. Bail out
+	// early if the final memo would be too large for MAYAChain to accept so the
+	// simulation skips this actor instead of timing out later.
+	memo := a.memoBuilder()
+	if len(memo) > constants.MaxMemoSize {
+		a.Log().Warn().Msgf("skipping actor as memo exceeds max size %d bytes after destination resolution: %s", constants.MaxMemoSize, memo)
+		a.account.Release()
+		return OpResult{Finish: true}
+	}
 
 	// send with swap memo from shielded to transparent inbound
 	return a.sendFromShieldedToTransparent(config)

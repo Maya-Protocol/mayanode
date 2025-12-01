@@ -105,25 +105,34 @@ func (s ZecSuite) TestRustFunctions(c *C) {
 	c.Assert(hex.EncodeToString(tx), Equals, expectedTx)
 }
 
-func (s ZecSuite) TestSeconInitZec(c *C) {
+func (s ZecSuite) TestSecondInitZec(c *C) {
 	c.Assert(zec.InitZec(), IsNil)
 }
 
-func (s ZecSuite) TestInbounds(c *C) {
-	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
+func isShieldedEnabled(c *C) bool {
+	_, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
 	if err != nil {
 		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
+			return false
 		}
 		c.Assert(err, IsNil)
 	}
+	return true
+}
+
+func (s ZecSuite) TestInbounds(c *C) {
+	if !isShieldedEnabled(c) {
+		c.Skip("shielded features disabled in this build")
+	}
+	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
+	c.Assert(err, IsNil)
 	c.Assert(info.Ua, Equals, "uregtest12yrte58vya7tukxkurmhdkw8xht7askqlk0h94kz4mlwx5f0up0wet88larrg9qx0t92dqtkvpxxmavuxyqahhu6n3yjtwdug05g5ntwz7lv00pr35kfs5yu0ggp57f6pvm0y5k0lsqzjunxyvzgkg0yf6kh2xpk5hdxrclymsdl4kmt")
 	c.Assert(info.SaplingReceiver, Equals, "zregtestsapling1d4fhd70put273u8twwzdck75lfraxa7jj2cn2jnmkuz3aczduda7vnv7p3wr2w05y0qux0w4tva")
 	c.Assert(info.OrchardReceiver, Equals, "uregtest1ms0jtdhsyhmw4x0askw25skdwppmch2tsrxc8qdjphdxcyaa3af44436c5venzdvsh2myc9rczd96ud4h9v8a5muhsl4h7fqycp5zt9l")
 	c.Assert(info.Uivk, Equals, "uivkregtest143a5lc0kcdg9wveu3g7vq7p6mgr5ep2zvsu36ynmcuetqk8zwmvjdpu3c3p5s4w332y8tyvh68kscs2uwe5f30f8l945crcn278ta5ehtj9gqtnzukspkexlxutvejv3m4rtd2ry59kjfcvxxs2vpa00vu7yyupcpctqfr5qt83j7suwh9zapk7ufgf6chj7xpx9dsmcwhea37a0zx4nllnsa705sd7q7que8dcqqrj4mmm57pa6h2sylf2zs4vccfskw48tjljzkv5g5u03hj5lachjs6z6spjnt2q0vhcpqkxflzh9ylznapjgnrwcxxnwhzfjpehq6cdvurd2gdy2uq2nsj")
 	c.Assert(info.SaplingIvk, Equals, "ad4445f77625048558eba3036b83c30ced2f3459712b73febceb249a1c48c79db6ab6c0816a2fd54c206720cf0f87c6bb05cec4a32bb59a5c6d49cabf61b7d01")
 	c.Assert(info.OrchardIvk, Equals, "a7f34607bed01c025e17f3c490665d3d69bb1763ce0783ab0d3f28b70d4b5d6120c273ee22db8d29d3bf6a0e6b30f75b1e4afb275ce0f4c8107f6a9dd0b12709")
-	c.Assert(zec.IsTransparentAddress(info.Ua, zec.NetworkRegtest), Equals, false)
+	c.Assert(zec.IsOrHasValidTransparentAddress(info.Ua, zec.NetworkRegtest, common.LatestVersion), Equals, false)
 	parsed, err := zec.DeriveIvksFromUivk(info.Uivk, zec.NetworkRegtest)
 	c.Assert(err, IsNil)
 	c.Assert(parsed.SaplingIvk, Equals, info.SaplingIvk)
@@ -136,7 +145,7 @@ func (s ZecSuite) TestInbounds(c *C) {
 	// Known UA/UIVK pair should validate
 	const ZECUnifiedAddress = "u1fcwchlpy2u0t9hdl8wcku8dmvrhwz6lk0jwj2z56ylxhacpn9jnx5sgftx8kv7s97ay37gclcm495panxkz0pyq5479s7vnr90a03sdppp4mupw6vmesh7sf2ym99f4gjl9utaw4eyup53vn7hthu7shms0ct79876xtjk7r8qg4p582"
 	const ZECUIVK = "uivk14t7zl2cjk305csrpkw9j529f9ka55uprav27maykhmmypmx76ek4pgfklw3ydzg9lcp7u73uwpwdmarrp089c3xte90yks0z5q79psu53zcfzdqgg5erpxl4q4gtne4c6t3puzwt9kegexu79t6yvg9dmnk08293upzm963l70sag5nnr2waftt2ssdpmvxumeqew085lpzfv463m5j3jtfk838ppux67vpd679jrhl2y293ut2"
-	c.Assert(zec.IsTransparentAddress(ZECUnifiedAddress, zec.NetworkMain), Equals, false)
+	c.Assert(zec.IsOrHasValidTransparentAddress(ZECUnifiedAddress, zec.NetworkMain, common.LatestVersion), Equals, false)
 	matches, err := zec.UivkMatchesUnifiedAddress(ZECUIVK, ZECUnifiedAddress, zec.NetworkMain)
 	c.Assert(err, IsNil)
 	c.Assert(matches, Equals, true)
@@ -254,7 +263,7 @@ func (s ZecSuite) TestValidateAddress(c *C) {
 	// run the test
 	for _, addrForTest := range zcashAddresses {
 		addr := addrForTest.addr
-		err := zec.ValidateAddress(addr, zec.NetworkRegtest)
+		err := zec.ValidateAddress(addr, zec.NetworkRegtest, common.LatestVersion)
 		if addrForTest.valid {
 			c.Assert(err, IsNil)
 		} else {
@@ -349,8 +358,29 @@ func (s ZecSuite) TestIsTransparentAddress(c *C) {
 	}
 
 	for _, tc := range testCases {
-		result := zec.IsTransparentAddress(tc.addr, zec.NetworkRegtest)
+		result := zec.IsOrHasValidTransparentAddress(tc.addr, zec.NetworkRegtest, common.LatestVersion)
 		c.Assert(result, Equals, tc.isTransparent, Commentf("Address %s, expected %v, got %v", tc.addr, tc.isTransparent, result))
+	}
+}
+
+func (s ZecSuite) TestTexAddressValidation(c *C) {
+	texs := []struct {
+		address string
+		network zec.Network
+	}{
+		{address: "tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte", network: zec.NetworkMain},
+		{address: "textest1qyqszqgpqyqszqgpqyqszqgpqyqszqgpfcjgfy", network: zec.NetworkTest},
+	}
+	for _, tex := range texs {
+		c.Assert(zec.ValidateAddressV127(tex.address, tex.network), IsNil) // feat/tex-zec-new
+		c.Assert(zec.ValidateAddressV124(tex.address, tex.network), NotNil)
+		c.Assert(zec.ValidateAddressV1(tex.address, tex.network), NotNil)
+
+		hasTransparent, err := zec.IsOrHasTransparentV127(tex.address, tex.network)
+		c.Assert(err, IsNil)
+		c.Assert(hasTransparent, Equals, true)
+
+		c.Assert(zec.IsOrHasValidTransparentAddress(tex.address, tex.network, common.LatestVersion), Equals, true)
 	}
 }
 
@@ -368,6 +398,39 @@ func (s ZecSuite) TestDeriveKeysAndAddress(c *C) {
 	c.Assert(zPrivKey, Equals, expPrivKey)
 	c.Assert(zPubKey, Equals, expPubKey)
 	c.Assert(zAcc.Transparent, Equals, expKeys.Transparent)
+}
+
+func (s ZecSuite) TestDeriveUnifiedAddressComponents(c *C) {
+	ua := "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04"
+	components, err := zec.DeriveUnifiedAddressComponents(ua, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+	c.Assert(components.Transparent, NotNil)
+	c.Assert(zec.ValidateAddress(*components.Transparent, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(*components.Transparent, Equals, "tmW8vdHND198SPheYfb3c8PAQSJsSLBNEP4")
+	if isShieldedEnabled(c) {
+		c.Assert(components.Sapling, NotNil)
+		c.Assert(components.Orchard, NotNil)
+		c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
+		c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
+		c.Assert(*components.Sapling, Equals, "zregtestsapling1n8cv8ef3gq6avyvtpg9erspwewx5va374f6x0vr2hr6u3klrl9ammd3ldrmswxr7z5usud9cz4q")
+		c.Assert(*components.Orchard, Equals, "uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf")
+	}
+
+	ua = "uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl"
+	components, err = zec.DeriveUnifiedAddressComponents(ua, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+
+	c.Assert(components.Transparent, NotNil)
+	c.Assert(zec.ValidateAddress(*components.Transparent, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(*components.Transparent, Equals, "tmKR3z9M3FzbNdSXrLSV43FQ1mtWAFvY9T8")
+	if isShieldedEnabled(c) {
+		c.Assert(components.Sapling, NotNil)
+		c.Assert(components.Orchard, NotNil)
+		c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
+		c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
+		c.Assert(*components.Sapling, Equals, "zregtestsapling122w4svkkfes5xr755mz593mytnv0hnz8hmq0sfaddfsqay0qs6yhn3ap8x7pvl5clmv4jxx7trr")
+		c.Assert(*components.Orchard, Equals, "uregtest1wsj8zmeh70k93v48khd6vym7zqd53wjpkeu36wlaft9ayzpkgqfpa5ec3k3dsw4373dhw0wwn70l2sq8q60saeqdd47f4xudxuh3q8uv")
+	}
 }
 
 func getExpectedKeys(mnemonic string, index uint32, c *C) zec.ZecAccount {

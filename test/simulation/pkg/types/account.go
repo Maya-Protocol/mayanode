@@ -173,6 +173,8 @@ func (a *Account) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address,
 		switch zecAddressKind {
 		case zec.Transparent:
 			return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
+		case zec.TEX:
+			return common.NewAddress(a.keys.ZecAccount.Tex, common.LatestVersion)
 		case zec.Unified:
 			return common.Address(a.keys.ZecAccount.Unified), nil // forced cast as common.Address.NewAddres() supports only transparent addresses
 		case zec.Sapling:

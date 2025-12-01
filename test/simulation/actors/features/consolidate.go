@@ -24,6 +24,7 @@ func Consolidate() *Actor {
 	a.Children = append(a.Children,
 		NewConsolidateActor(common.BTCAsset, 10),
 		NewConsolidateActor(common.ZECAsset, 10),
+		NewConsolidateActor(common.DASHAsset, 15),
 	)
 
 	return &a

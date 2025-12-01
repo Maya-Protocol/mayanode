@@ -51,13 +51,6 @@ const (
 	ethBlockRewardAndFee = 3 * 1e18
 )
 
-// var nullLogger = &log.TendermintLogWrapper{Logger: zerolog.New(io.Discard)}
-
-// debug logger
-// var debug_logger = zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout}).With().Timestamp().Caller().Logger()
-// var debug_tmlogger = &log.TendermintLogWrapper{Logger: debug_logger}
-// use ctx.WithLogger(debug_tmlogger)
-
 // -------------------------------------------------------------------------------------
 // Helpers
 // -------------------------------------------------------------------------------------

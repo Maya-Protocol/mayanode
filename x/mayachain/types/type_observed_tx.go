@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -194,7 +195,17 @@ func (m *ObservedTxVoter) String() string {
 }
 
 // matchActionItem is to check the given outboundTx against the list of actions, return true if the outboundTx matched any of the actions
-func (m *ObservedTxVoter) matchActionItem(outboundTx common.Tx) bool {
+func (m *ObservedTxVoter) matchActionItem(outboundTx common.Tx, version semver.Version) bool {
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
+		return m.matchActionItemV127(outboundTx)
+	default:
+		return m.matchActionItemV1(outboundTx)
+	}
+}
+
+// matchActionItemV126 is to check the given outboundTx against the list of actions, return true if the outboundTx matched any of the actions
+func (m *ObservedTxVoter) matchActionItemV127(outboundTx common.Tx) bool {
 	for _, toi := range m.Actions {
 		// note: Coins.Contains will match amount as well
 		matchCoin := outboundTx.Coins.Contains(toi.Coin)
@@ -207,8 +218,12 @@ func (m *ObservedTxVoter) matchActionItem(outboundTx common.Tx) bool {
 			}
 
 		}
+		toiAddress := toi.ToAddress
+		if toi.Chain.Equals(common.ZECChain) {
+			toiAddress = toiAddress.NormalizeTransparentZcashAddress()
+		}
 		if strings.EqualFold(toi.Memo, outboundTx.Memo) &&
-			toi.ToAddress.Equals(outboundTx.ToAddress) &&
+			toiAddress.Equals(outboundTx.ToAddress) &&
 			toi.Chain.Equals(outboundTx.Chain) &&
 			matchCoin {
 			return true
@@ -222,8 +237,8 @@ func (m *ObservedTxVoter) matchActionItem(outboundTx common.Tx) bool {
 // actions items , node account should be slashed for a malicious tx
 // true indicated the outbound tx matched an action item , and it has been
 // added into internal OutTxs
-func (m *ObservedTxVoter) AddOutTx(in common.Tx) bool {
-	if !m.matchActionItem(in) {
+func (m *ObservedTxVoter) AddOutTx(in common.Tx, version semver.Version) bool {
+	if !m.matchActionItem(in, version) {
 		// no action item match the outbound tx
 		return false
 	}

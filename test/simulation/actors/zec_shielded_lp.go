@@ -63,7 +63,7 @@ func (a *ZECShieldedLPActor) testShieldedAddressRestriction(config *OpConfig) Op
 			Error:    fmt.Errorf("transparent address should NOT be recognized as shielded"),
 		}
 	}
-	if !transparentAddress.IsTransparentZcashAddress() {
+	if !transparentAddress.IsOrHasTransparentZcashAddress(common.LatestVersion) {
 		return OpResult{
 			Continue: false,
 			Error:    fmt.Errorf("transparent address should be recognized as transparent"),

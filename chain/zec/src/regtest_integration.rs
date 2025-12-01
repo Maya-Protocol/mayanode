@@ -1,4 +1,4 @@
-use crate::addr::{is_transparent_address, validate_address_v124};
+use crate::addr::{is_or_has_transparent_v125, is_or_has_transparent_v127, validate_address_v124}; // feat/tex-zec-new
 use crate::config::init_zec;
 use crate::error::ZecError;
 use crate::keys::BranchId;
@@ -202,7 +202,10 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
     println!("Derived sapling address: {}", account.sapling);
 
     // Validate addresses
-    assert!(is_transparent_address(&account.transparent, &network));
+    assert!(is_or_has_transparent_v127(&account.transparent, &network) // feat/tex-zec-new
+        .expect("regtest transparent address should decode"));
+    assert!(is_or_has_transparent_v127(&account.tex, &network)
+        .expect("regtest TEX address should decode"));
     assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
     // Import our address for tracking (non-wallet mode)
@@ -1019,7 +1022,10 @@ mod tests {
         let account = derive_account_from_mnemonic(mnemonic.to_string(), network)?;
 
         // Validate addresses
-        assert!(is_transparent_address(&account.transparent, &network));
+        assert!(is_or_has_transparent_v127(&account.transparent, &network) // feat/tex-zec-new
+            .expect("regtest transparent address should decode"));
+        assert!(is_or_has_transparent_v127(&account.tex, &network)
+            .expect("regtest TEX address should decode"));
         assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
         println!("Address validation test passed");

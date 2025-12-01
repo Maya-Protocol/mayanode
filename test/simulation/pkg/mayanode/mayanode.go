@@ -153,6 +153,13 @@ func GetTxStages(txid string) (openapi.TxStagesResponse, error) {
 	return stages, err
 }
 
+func GetTxStatus(txid string) (openapi.TxStatusResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/tx/status/%s", mayanodeURL, txid)
+	var status openapi.TxStatusResponse
+	err := Get(url, &status)
+	return status, err
+}
+
 func GetBlock(height int64) (openapi.BlockResponse, error) {
 	url := fmt.Sprintf("%s/mayachain/block", mayanodeURL)
 	if height > 0 {
