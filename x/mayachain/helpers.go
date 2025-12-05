@@ -1391,14 +1391,28 @@ func IsPeriodLastBlock(ctx cosmos.Context, blocksPerPeriod uint64) bool {
 	return (uint64)(ctx.BlockHeight())%blocksPerPeriod == 0
 }
 
-// Calculate Maya Fund -->  gasFee = 90%, Maya Fund = 10%
-func CalculateMayaFundPercentage(gas common.Coin, mgr Manager) (common.Coin, common.Coin) {
-	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
-	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(cosmos.NewUint(100))
-	gas.Amount = gas.Amount.Sub(mayaGasAmt)
-	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
+// CalculateGasFeeDistribution calculates the distribution of gas fees between Reserve, Maya Fund, and Maya Auto Buyer
+func CalculateGasFeeDistribution(gas common.Coin, mgr Manager) (common.Coin, common.Coin, common.Coin) {
+	version := mgr.GetVersion()
+	if version.GTE(semver.MustParse("1.127.0")) {
+		return CalculateGasFeeDistributionV127(gas, mgr)
+	}
+	return CalculateGasFeeDistributionV1(gas, mgr)
+}
 
-	return gas, mayaGas
+// CalculateGasFeeDistributionV127 - gasFee = 85%, Maya Fund = 10%, Maya Auto Buyer = 5%
+func CalculateGasFeeDistributionV127(gas common.Coin, mgr Manager) (common.Coin, common.Coin, common.Coin) {
+	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
+	mayaAutoBuyerPerc := mgr.GetConstants().GetInt64Value(constants.MayaAutoBuyerPerc)
+
+	mayaFundAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(cosmos.NewUint(100))
+	mayaAutoBuyerAmt := gas.Amount.MulUint64(uint64(mayaAutoBuyerPerc)).Quo(cosmos.NewUint(100))
+
+	gas.Amount = gas.Amount.Sub(mayaFundAmt).Sub(mayaAutoBuyerAmt)
+	mayaFund := common.NewCoin(gas.Asset, mayaFundAmt)
+	mayaAutoBuyer := common.NewCoin(gas.Asset, mayaAutoBuyerAmt)
+
+	return gas, mayaFund, mayaAutoBuyer
 }
 
 func removeBondAddress(ctx cosmos.Context, mgr Manager, address common.Address) error {
@@ -1501,6 +1515,8 @@ func isDoubleSwap(source common.Asset, target common.Asset) bool {
 func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	version := keeper.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return isModuleAccAddressV127(keeper, accAddr)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return isModuleAccAddressV118(keeper, accAddr)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -1512,14 +1528,15 @@ func IsModuleAccAddress(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	}
 }
 
-func isModuleAccAddressV118(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+func isModuleAccAddressV127(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(CACAOPoolName)) ||
-		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName))
+		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(MayaAutoBuyerName))
 }
 
 func NewSimpleSwapMemo(ctx cosmos.Context, mgr Manager, targetAsset common.Asset, destination common.Address, limit cosmos.Uint, affiliate string) string {
@@ -1748,6 +1765,8 @@ func unrefundableCoinCleanupV123(ctx cosmos.Context, mgr Manager, toi TxOutItem,
 func atTVLCap(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return atTVLCapV127(ctx, coins, mgr)
 	case version.GTE(semver.MustParse("1.110.0")):
 		return atTVLCapV110(ctx, coins, mgr)
 	default:
@@ -1755,7 +1774,7 @@ func atTVLCap(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 	}
 }
 
-func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
+func atTVLCapV127(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 	vaults, err := mgr.Keeper().GetAsgardVaults(ctx)
 	if err != nil {
 		ctx.Logger().Error("fail to get vaults for atTVLCap", "error", err)
@@ -1792,6 +1811,9 @@ func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 			continue
 		}
 		if pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
+			continue
+		}
+		if pool.Asset.IsNative() {
 			continue
 		}
 		totalCacaoValue = totalCacaoValue.Add(pool.AssetValueInRune(coin.Amount))

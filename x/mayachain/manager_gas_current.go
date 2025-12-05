@@ -71,10 +71,33 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 		return transactionFee
 	}
 
-	// if the asset is synthetic asset , it need to get the layer 1 asset pool and convert it
-	// synthetic asset live on BASEChain , thus it doesn't need to get the layer1 network fee
-	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
-		return gm.getRuneInAssetValue(ctx, transactionFee, asset)
+	// Asset is on MAYAChain, but not CACAO, convert the fee to asset value.
+	if asset.IsNative() && chain.Equals(common.BASEChain) {
+		fee := gm.getRuneInAssetValue(ctx, transactionFee, asset)
+
+		// Apply USD minimum like external chains
+		if gm.mgr != nil {
+			oneDollarRune := DollarInRune(ctx, gm.mgr)
+			if !oneDollarRune.IsZero() {
+				minOutboundUSD, err := gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
+				if minOutboundUSD < 0 || err != nil {
+					minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
+				}
+				minOutboundInRune := common.GetUncappedShare(
+					cosmos.NewUint(uint64(minOutboundUSD)),
+					cosmos.NewUint(common.One),
+					oneDollarRune)
+
+				pool, err := gm.keeper.GetPool(ctx, asset)
+				if err == nil && !pool.BalanceAsset.IsZero() && !pool.BalanceCacao.IsZero() {
+					minAsset := pool.RuneValueInAsset(minOutboundInRune)
+					if fee.LT(minAsset) {
+						fee = minAsset
+					}
+				}
+			}
+		}
+		return fee
 	}
 
 	pool, err := gm.keeper.GetPool(ctx, chain.GetGasAsset())
@@ -204,13 +227,25 @@ func (gm *GasMgrVCUR) getRuneInAssetValue(ctx cosmos.Context, transactionFee cos
 	pool, err := gm.keeper.GetPool(ctx, asset)
 	if err != nil {
 		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return transactionFee
+		return gm.getNativeAssetFallbackFee(ctx, asset)
 	}
 	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		return transactionFee
+		return gm.getNativeAssetFallbackFee(ctx, asset)
 	}
 
 	return pool.RuneValueInAsset(transactionFee)
+}
+
+// getNativeAssetFallbackFee returns fallback fee adjusted for MAYA/AZTEC (4 decimals) vs CACAO (10 decimals)
+func (gm *GasMgrVCUR) getNativeAssetFallbackFee(ctx cosmos.Context, asset common.Asset) cosmos.Uint {
+	transactionFee := gm.keeper.GetOutboundTxFee(ctx) // in 10 decimals (CACAO)
+
+	// MAYA and AZTEC use 4 decimals, CACAO uses 10 decimals
+	// Convert from 10 decimals to 4 decimals: divide by 10^6
+	if asset.Equals(common.MayaNative) || asset.Equals(common.AztecNative) {
+		return transactionFee.QuoUint64(1_000_000) // 1e10 -> 1e4
+	}
+	return transactionFee // Already in 10 decimals for CACAO
 }
 
 // GetGasRate return the gas rate
@@ -283,11 +318,6 @@ func (gm *GasMgrVCUR) SubGas(gas common.Gas) {
 // EndBlock emit the events
 func (gm *GasMgrVCUR) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
 	gm.ProcessGas(ctx, keeper)
-
-	blocksPerDay := gm.constantsAccessor.GetInt64Value(constants.BlocksPerDay)
-	if IsPeriodLastBlock(ctx, uint64(blocksPerDay)) {
-		keeper.DistributeMayaFund(ctx, gm.constantsAccessor)
-	}
 
 	if len(gm.gasEvent.Pools) == 0 {
 		return

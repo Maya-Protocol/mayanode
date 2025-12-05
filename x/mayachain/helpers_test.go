@@ -1013,13 +1013,22 @@ func (s *HelperSuite) TestIsPeriodLastBlock(c *C) {
 	c.Assert(result, Equals, false)
 }
 
-func (s *HelperSuite) TestCalculateMayaFundPercentage(c *C) {
+func (s *HelperSuite) TestCalculateGasFeeDistribution(c *C) {
 	_, mgr := setupManagerForTest(c)
 	inGas := common.NewCoin(common.BaseNative, cosmos.NewUint(100))
 
-	outGas, mayaGas := CalculateMayaFundPercentage(inGas, mgr)
+	// Test V1 - 90% gas, 10% maya fund, 0% maya auto buyer
+	outGas, mayaGas, mayaAutoBuyerGas := CalculateGasFeeDistributionV1(inGas, mgr)
 	c.Assert(outGas.Amount.Equal(cosmos.NewUint(90)), Equals, true)
 	c.Assert(mayaGas.Amount.Equal(cosmos.NewUint(10)), Equals, true)
+	c.Assert(mayaAutoBuyerGas.IsEmpty(), Equals, true)
+
+	// Test V125 - 85% gas, 10% maya fund, 5% maya auto buyer
+	inGasV2 := common.NewCoin(common.BaseNative, cosmos.NewUint(100))
+	outGasV2, mayaGasV2, mayaAutoBuyerGasV2 := CalculateGasFeeDistributionV127(inGasV2, mgr)
+	c.Assert(outGasV2.Amount.Equal(cosmos.NewUint(85)), Equals, true)
+	c.Assert(mayaGasV2.Amount.Equal(cosmos.NewUint(10)), Equals, true)
+	c.Assert(mayaAutoBuyerGasV2.Amount.Equal(cosmos.NewUint(5)), Equals, true)
 }
 
 func (s *HelperSuite) TestRemoveBondAddress(c *C) {

@@ -163,10 +163,10 @@ params:
   destination: {{ addr_maya_fox }}
   amount: ${SWAP_IN=5000000}
 asserts:
-  - .expected_amount_out == "${SWAP_OUT=41483443}"
-  - .fees.outbound == "${OUTBOUND_FEE=18338}"
+  - .expected_amount_out == "${SWAP_OUT=41483410}"
+  - .fees.outbound == "${OUTBOUND_FEE=18371}"
   - .fees.liquidity == "${LIQFEE=4149740}"
-  - .fees.total == "${FEES_TOTAL=4168078}"
+  - .fees.total == "${FEES_TOTAL=4168111}"
   - .fees.slippage_bps == 909
   - .fees.total_bps == 912
 ---
@@ -179,7 +179,7 @@ params:
   destination: {{ addr_maya_fox }}
   amount: ${SWAP_IN}
 asserts:
-  - .fees.outbound|tonumber == ${OUTBOUND_FEE} + ${OUTFEE_DISCREPANCY=753}
+  - .fees.outbound|tonumber == ${OUTBOUND_FEE} + ${OUTFEE_DISCREPANCY=740}
   - .expected_amount_out|tonumber == ${SWAP_OUT} - ${OUTFEE_DISCREPANCY} + ${TODO_OUTBOUND_DISCREPANCY_TO_IVESTIGATE=3902411} # TODO: investigate this discrepancy
   # This discrepancy is because a Trade Asset swap lowers the ETH.ETH BalanceAsset
   # and thus the amount of ETH.ETH corresponding to the 0.2 CACAO native outbound fee,
@@ -187,7 +187,7 @@ asserts:
   - .fees.liquidity|tonumber == ${LIQFEE} + ${LIQFEE_DISCREPANCY=-1879563}
   - .fees.total|tonumber == ${FEES_TOTAL} + ${OUTFEE_DISCREPANCY} + ${LIQFEE_DISCREPANCY}
   - .fees.slippage_bps == 476
-  - .fees.total_bps == 479
+  - .fees.total_bps == 480
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -222,14 +222,14 @@ asserts:
   - .out_txs[0].coins | length == 1
   - .out_txs[0].coins[0].amount == "${SWAP_OUT}"
   # Prepare next swap in amount.
-  - ${SWAP_OUT} / 2 | floor == ${SWAP_IN_1=20741721}
-  - ${SWAP_IN_2=20741722} ==  ${SWAP_OUT} - ${SWAP_IN_1}
+  - ${SWAP_OUT} / 2 | floor == ${SWAP_IN_1=20741705}
+  - ${SWAP_IN_2=20741705} ==  ${SWAP_OUT} - ${SWAP_IN_1}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
   - .|[.end_block_events[]|select(.type? == "fee")] | length == 1
-  - .end_block_events[]|select(.type? == "fee").coins == "18338 ETH~ETH"
+  - .end_block_events[]|select(.type? == "fee").coins == "18371 ETH~ETH"
 ---
 # swap half ETH~ETH to BTC~BTC, quote should match actual
 type: check
@@ -240,7 +240,7 @@ params:
   destination: {{ addr_maya_fox }}
   amount: ${SWAP_IN_1}
 asserts:
-  - .expected_amount_out == "2278184"
+  - .expected_amount_out == "2279437"
   - .fees.total_bps == 442
 ---
 type: tx-deposit
@@ -258,10 +258,10 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 2
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "7278184"
+  - .[0].units == "7279437"
   - .[0].owner == "{{ addr_maya_fox }}"
   - .[1].asset == "ETH~ETH"
-  - .[1].units == "20741722" # 0.2 ETH remaining
+  - .[1].units == "20741705" # 0.2 ETH remaining
 ---
 # stream swap remaining ETH, quote should match actual
 type: check
@@ -273,7 +273,7 @@ params:
   amount: ${SWAP_IN_2}
   streaming_interval: 1
 asserts:
-  - .expected_amount_out == "2232000"
+  - .expected_amount_out == "2233269"
   - .fees.total_bps == 116
 ---
 type: tx-deposit
@@ -305,7 +305,7 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "9419953"
+  - .[0].units == "9422410"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 ########################################################################################
@@ -319,11 +319,11 @@ params:
   destination: {{ addr_maya_fox }}
   amount: 10000
 asserts:
-  - .expected_amount_out == "78806"
-  - .fees.outbound == "19991"
+  - .expected_amount_out == "78704"
+  - .fees.outbound == "20038"
   - .fees.liquidity == "19"
   - .fees.slippage_bps == 1
-  - .fees.total_bps == 1684
+  - .fees.total_bps == 1688
 ---
 # TODO: Remove this after New Mimir MR!398 merge (https://gitlab.com/mayachain/mayanode/-/merge_requests/398)
 # type: tx-mimir
@@ -363,9 +363,9 @@ params:
   destination: {{ addr_maya_fox }}
   amount: 10000
 asserts:
-  - .expected_amount_out == "78806"
+  - .expected_amount_out == "78704"
   - .fees.slippage_bps == 1
-  - .fees.total_bps == 1684
+  - .fees.total_bps == 1688
 ---
 ########################################################################################
 # try obtaining MAYA.BTC with EnabledDerivedAssets 0
@@ -500,7 +500,7 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "${INITIAL_UNITS=9419953}"
+  - .[0].units == "${INITIAL_UNITS=9422410}"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 type: check
@@ -543,14 +543,14 @@ endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result | length == 2
   - .result[0].denom == "cacao"
-  - .result[0].amount == "${INITIAL_CACAO=3459258549362}"
+  - .result[0].amount == "${INITIAL_CACAO=3456421765775}"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0].asset == "BTC~BTC"
-  - .[0].units == "${INITIAL_UNITS=8419953}"
+  - .[0].units == "${INITIAL_UNITS=8422410}"
   - .[0].owner == "{{ addr_maya_fox }}"
 ---
 type: tx-deposit

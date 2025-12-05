@@ -101,7 +101,7 @@ asserts:
   - .[0].units == "5000000"
   - .[0].owner == "{{ addr_maya_fox }}"
   - .[1].asset == "ETH~ETH"
-  - .[1].units == "${ETH_UNITS=41318398}"
+  - .[1].units == "${ETH_UNITS=41318067}"
   - .[1].owner == "{{ addr_maya_fox }}"
 ---
 ########################################################################################
@@ -152,7 +152,7 @@ type: check
 endpoint: http://localhost:1317/mayachain/trade/unit/BTC~BTC
 asserts:
   - .asset == "BTC~BTC"
-  - .units == "${REMAINING_UNITS=9439956}"
+  - .units == "${REMAINING_UNITS=9442360}"
   - .depth == "${REMAINING_UNITS}"
 ---
 type: check
@@ -173,7 +173,7 @@ asserts:
   # Prepare the withdraw amount (~2/3rds of remaining units, leaving a round number).
   - ${REMAINING_UNITS} * (1/3) | log10 | floor | pow(10;.) == ${DIGITS=1000000}
   - ${REMAINING_UNITS} * (1/3) / ${DIGITS} | floor * ${DIGITS} == ${NEW_REMAINING_UNITS=3000000}
-  - ${REMAINING_UNITS} - ${NEW_REMAINING_UNITS} == ${WITHDRAW_AMOUNT=6439956}
+  - ${REMAINING_UNITS} - ${NEW_REMAINING_UNITS} == ${WITHDRAW_AMOUNT=6442360}
 ---
 ########################################################################################
 # withdraw btc
@@ -225,7 +225,7 @@ endpoint: http://localhost:1317/mayachain/queue/outbound
 asserts:
   - length == 1
   - .[0].in_hash == "{{ native_txid -1 }}"
-  - .[0].coin.amount == "${OUT_AMOUNT=6425956}"
+  - .[0].coin.amount == "${OUT_AMOUNT=6428360}"
   - ${WITHDRAW_AMOUNT} - ${OUT_FEE} == ${OUT_AMOUNT}
 ---
 type: tx-observed-out

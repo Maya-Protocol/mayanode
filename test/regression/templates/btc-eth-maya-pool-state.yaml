@@ -54,18 +54,6 @@ genesis:
             - node_address: {{ addr_maya_cat }}
               units: "100000000000"
           units: "100000000000"
-        - asset: MAYA.MAYA
-          asset_address: {{ addr_maya_cat }}
-          asset_deposit_value: "1000000"
-          last_add_height: "1"
-          pending_asset: "0"
-          pending_cacao: "0"
-          cacao_address: {{ addr_maya_cat }}
-          cacao_deposit_value: "10000000000000"
-          units: "10000000000000"
-          bonded_nodes:
-            - node_address: {{ addr_maya_cat }}
-              units: "10000000000000"
       pools:
         - LP_units: "200000000000000"
           asset: BTC.BTC
@@ -85,14 +73,6 @@ genesis:
           pending_inbound_cacao: "0"
           status: Available
           synth_units: "0"
-        - LP_units: "100000000000"
-          asset: MAYA.MAYA
-          balance_asset: "100000000"
-          balance_cacao: "1000000000000000"
-          pending_inbound_asset: "0"
-          pending_inbound_cacao: "0"
-          status: Available
-          synth_units: "0"
       network_fees:
         - chain: BTC
           transaction_fee_rate: "7"
@@ -100,9 +80,6 @@ genesis:
         - chain: ETH
           transaction_fee_rate: "8"
           transaction_size: "80000"
-        - chain: MAYA
-          transaction_fee_rate: "200000000"
-          transaction_size: "1"
       vaults:
         - block_height: "0"
           chains:
@@ -120,9 +97,6 @@ genesis:
             - amount: "1000000000"
               asset: ETH.ETH
               decimals: "8"
-            - amount: "1000000"
-              asset: MAYA.MAYA
-              decimals: "4"
           inbound_tx_count: "3"
           membership:
             - tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx

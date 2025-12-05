@@ -79,6 +79,14 @@ func (k *TestSwapHandleKeeper) AddToLiquidityFees(_ cosmos.Context, _ common.Ass
 	return nil
 }
 
+func (k *TestSwapHandleKeeper) SendFromModuleToModule(_ cosmos.Context, _, _ string, _ common.Coins) error {
+	return nil
+}
+
+func (k *TestSwapHandleKeeper) MintToModule(_ cosmos.Context, _ string, _ common.Coin) error {
+	return nil
+}
+
 func (k *TestSwapHandleKeeper) GetTotalSupply(_ cosmos.Context, _ common.Asset) cosmos.Uint {
 	return k.synthSupply
 }
@@ -244,6 +252,9 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 	pool.BalanceCacao = cosmos.NewUint(10000 * common.One)
 	c.Assert(keeper.SetPool(ctx, pool), IsNil)
 
+	// Fund Asgard module to cover liquidity fee transfers
+	FundModule(c, ctx, keeper, AsgardName, 100000*common.One)
+
 	// swap of only 0.00000001 would emit 0, thus rejected.
 	_, err = handler.handle(ctx, *msg)
 	c.Assert(err.Error(), Equals, "zero emit asset")
@@ -373,7 +384,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "1415600000")
-	c.Check(swp.Out.String(), Equals, "1150955034")
+	c.Check(swp.Out.String(), Equals, "1152891579")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -381,7 +392,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1632259562")
+	c.Check(swp.Out.String(), Equals, "1637274204")
 
 	ctx = ctx.WithBlockHeight(ctx.BlockHeight() + 1)
 	_, err = handler.handle(ctx, *msg)
@@ -389,7 +400,7 @@ func (s *HandlerSwapSuite) TestHandleStreamingSwap(c *C) {
 	swp, err = mgr.Keeper().GetStreamingSwap(ctx, txID)
 	c.Assert(err, IsNil)
 	c.Check(swp.In.String(), Equals, "2123400000")
-	c.Check(swp.Out.String(), Equals, "1632259562")
+	c.Check(swp.Out.String(), Equals, "1637274204")
 }
 
 func (s *HandlerSwapSuite) TestSwapSynthERC20(c *C) {

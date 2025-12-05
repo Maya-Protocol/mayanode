@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -78,6 +80,15 @@ func (vm *NetworkMgrVCUR) EndBlock(ctx cosmos.Context, mgr Manager) error {
 
 	if err := vm.POLCycle(ctx, mgr); err != nil {
 		ctx.Logger().Error("fail to process POL liquidity", "error", err)
+	}
+
+	blocksPerDay := mgr.GetConfigInt64(ctx, constants.BlocksPerDay)
+	if IsPeriodLastBlock(ctx, uint64(blocksPerDay)) {
+		vm.DistributeMayaFund(ctx, mgr)
+
+		if err := vm.autoBuyerSwapCacaoToMaya(ctx, mgr); err != nil {
+			ctx.Logger().Error("fail to process maya auto buyer swap", "error", err)
+		}
 	}
 
 	migrateInterval, err := vm.k.GetMimir(ctx, constants.FundMigrationInterval.String())
@@ -508,6 +519,72 @@ func (vm *NetworkMgrVCUR) POLCycle(ctx cosmos.Context, mgr Manager) error {
 		if err := vm.removePOLLiquidity(ctx, pool, polAddress, asgardAddress, signer, maxMovement, utilization, targetUtil, mgr); err != nil {
 			ctx.Logger().Error("fail to manage POL in pool", "pool", pool.Asset.String(), "error", err)
 		}
+	}
+
+	return nil
+}
+
+// autoBuyerSwapCacaoToMaya swaps CACAO from the Maya Auto Buyer module to MAYA token
+func (vm *NetworkMgrVCUR) autoBuyerSwapCacaoToMaya(ctx cosmos.Context, mgr Manager) error {
+	autoBuyerSwapHalt := vm.k.GetConfigInt64(ctx, constants.MayaAutoBuyerSwapHalt)
+	if autoBuyerSwapHalt > 0 {
+		ctx.Logger().Info("MAYA Auto Buyer swap is halted")
+		return nil
+	}
+
+	autoBuyerCacaoBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	if autoBuyerCacaoBalance.IsZero() {
+		ctx.Logger().Info("MAYA Auto Buyer module doesn't have CACAO to swap for MAYA")
+		return nil
+	}
+
+	pool, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	if err != nil {
+		return err
+	}
+
+	if pool.Status != PoolAvailable {
+		return fmt.Errorf("MAYA pool is not available for Auto Buyer swap: %s", pool.Status.String())
+	}
+
+	assetDisbursement := pool.AssetDisbursementForCacaoAdd(autoBuyerCacaoBalance)
+	if assetDisbursement.IsZero() {
+		ctx.Logger().Info("skipping auto-buyer CACAO to MAYA swap: asset disbursement is zero")
+		return nil
+	}
+
+	err = mgr.Keeper().SendFromModuleToModule(ctx, MayaAutoBuyerName, AsgardName, common.NewCoins(common.NewCoin(common.BaseNative, autoBuyerCacaoBalance)))
+	if err != nil {
+		return err
+	}
+
+	pool.BalanceCacao = pool.BalanceCacao.Add(autoBuyerCacaoBalance)
+	pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, assetDisbursement)
+
+	if err = vm.k.SetPool(ctx, pool); err != nil {
+		return fmt.Errorf("failed to set pool (%s): %w", pool.Asset.String(), err)
+	}
+
+	err = mgr.Keeper().SendFromModuleToModule(ctx, AsgardName, MayaAutoBuyerName, common.NewCoins(common.NewCoin(common.MayaNative, assetDisbursement)))
+	if err != nil {
+		return err
+	}
+
+	evt := NewEventPoolBalanceChanged(
+		NewPoolMod(pool.Asset, autoBuyerCacaoBalance, true, assetDisbursement, false),
+		"MAYA Auto Buyer swap",
+	)
+	if err = vm.eventMgr.EmitEvent(ctx, evt); err != nil {
+		ctx.Logger().Error("fail to emit pool balance changed event", "error", err)
+	}
+
+	// Emit MayaAutoBuyerSwap event
+	autoBuyerEvt := NewEventMayaAutoBuyerSwap(
+		autoBuyerCacaoBalance,
+		assetDisbursement,
+	)
+	if err = vm.eventMgr.EmitEvent(ctx, autoBuyerEvt); err != nil {
+		ctx.Logger().Error("fail to emit MAYA Auto Buyer swap event", "error", err)
 	}
 
 	return nil
@@ -1407,4 +1484,228 @@ func (vm *NetworkMgrVCUR) ragnarokPool(ctx cosmos.Context, mgr Manager, p Pool) 
 	na := nas[0]
 
 	return vm.withdrawLiquidity(ctx, p, na, mgr)
+}
+
+// DistributeMayaFund distributes the tokens that are in the MayaFund in MinRuneForMayaFundDist multiples,
+// the rest should stay on the MayaFund and should be distributed until it reaches another multiple.
+// Loss of precision in token.Amount is desired and expected.
+func (vm *NetworkMgrVCUR) DistributeMayaFund(ctx cosmos.Context, mgr Manager) {
+	// Efficiently iterate only accounts with MayaToken balances
+	mgrs, ok := mgr.(*Mgrs)
+	if !ok {
+		ctx.Logger().Error("failed to cast manager to Mgrs")
+		return
+	}
+	coinKeeper := mgrs.coinKeeper
+	mayaFundCacaoBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaFund)
+	mayaFundCacaoCoin := common.NewCoin(common.BaseNative, mayaFundCacaoBalance)
+	totalAmountOfMayaOnChain := mgr.Keeper().GetTotalSupply(ctx, common.MayaNative)
+
+	minMultiple := mgr.Keeper().GetConfigInt64(ctx, constants.MinCacaoForMayaFundDist)
+	minMultipleUint := cosmos.NewUint(uint64(minMultiple))
+
+	ctx.Logger().Info("starting MayaFund distribution", "maya_fund_balance", mayaFundCacaoBalance.String(),
+		"total_maya_supply", totalAmountOfMayaOnChain.String(), "min_multiple", minMultiple)
+
+	// Distribute only if the amount of cacao is at least MinMultiple
+	if !mayaFundCacaoCoin.Amount.GTE(minMultipleUint) {
+		ctx.Logger().Info("MayaFund balance below minimum threshold, skipping distribution",
+			"balance", mayaFundCacaoBalance.String(), "min_required", minMultipleUint.String())
+		return
+	}
+
+	// Compute the distributable amount once: floor to nearest multiple
+	multiples := mayaFundCacaoCoin.Amount.Quo(minMultipleUint)
+	cacaoOnMayaFund := minMultipleUint.Mul(multiples)
+
+	if cacaoOnMayaFund.IsZero() || totalAmountOfMayaOnChain.IsZero() {
+		ctx.Logger().Info("MayaFund distribution skipped: zero distributable amount or zero maya supply",
+			"distributable", cacaoOnMayaFund.String(), "maya_supply", totalAmountOfMayaOnChain.String())
+		return
+	}
+
+	coinKeeper.IterateAllBalances(ctx, func(accAddress sdk.AccAddress, coin sdk.Coin) bool {
+		// Filter: only process accounts with MayaToken
+		if coin.Denom != common.MayaNative.Native() || coin.Amount.IsZero() {
+			return false // Continue to next balance
+		}
+
+		address, err := common.NewAddress(accAddress.String(), mgr.Keeper().GetVersion())
+		if err != nil {
+			ctx.Logger().Error("fail to create address", "error", err)
+			return false
+		}
+
+		// Avoid uint64 truncation by converting using BigInt
+		part := cosmos.NewUintFromBigInt(coin.Amount.BigInt())
+		mayaAmt := common.GetSafeShare(part, totalAmountOfMayaOnChain, cacaoOnMayaFund)
+		if mayaAmt.IsZero() {
+			return false
+		}
+
+		mayaCoins := common.NewCoins(common.NewCoin(mayaFundCacaoCoin.Asset, mayaAmt))
+
+		// If the address is a module account, redirect to MayaAutoBuyer (skip MayaFund itself)
+		if IsModuleAccAddress(mgr.Keeper(), accAddress) {
+			// Skip MayaFund to avoid sending from MayaFund to itself
+			if accAddress.Equals(mgr.Keeper().GetModuleAccAddress(MayaFund)) {
+				return false
+			}
+			if err := mgr.Keeper().SendFromModuleToModule(ctx, MayaFund, MayaAutoBuyerName, mayaCoins); err != nil {
+				ctx.Logger().Error("fail to send CACAO from MayaFund to MayaAutoBuyer", "module_address", address.String(),
+					"amount", mayaAmt.String(), "error", err)
+			} else {
+				ctx.Logger().Info("MayaFund distribution redirected to MayaAutoBuyer", "module_address", address.String(),
+					"cacao_amount", mayaAmt.String(), "maya_balance", part.String())
+			}
+			return false
+		}
+
+		if err := mgr.Keeper().SendFromModuleToAccount(ctx, MayaFund, accAddress, mayaCoins); err != nil {
+			ctx.Logger().Error("fail to send CACAO on MayaFund", "address", address.String(),
+				"amount", mayaAmt.String(), "error", err)
+		} else {
+			ctx.Logger().Info("MayaFund distribution successful", "address", address.String(),
+				"cacao_amount", mayaAmt.String(), "maya_balance", part.String())
+
+			// Emit DistributeMayaFund event for each successful distribution
+			evt := NewEventDistributeMayaFund(address, mayaAmt)
+			if err := vm.eventMgr.EmitEvent(ctx, evt); err != nil {
+				ctx.Logger().Error("fail to emit distribute maya fund event", "error", err)
+			}
+		}
+		return false // Continue to next balance
+	})
+}
+
+// DynamicInflation mints some percentage of the inflation and distributes it to the pools and system income
+// in case a threshold is not reached.
+func (vm *NetworkMgrVCUR) DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error {
+	reserveBalance := vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
+	amtCacaoOnChain := vm.k.GetTotalSupply(ctx, common.BaseNative).Sub(reserveBalance)
+	amtCacaoOnPools, err := vm.getCacaoOnPools(ctx, allPoolStatus())
+	if err != nil {
+		return err
+	}
+	if amtCacaoOnPools.IsZero() {
+		ctx.Logger().Info("DynamicInflation: No cacao on pools")
+		return nil
+	}
+
+	mulValue, err := vm.k.GetMimir(ctx, constants.InflationFormulaMulValue.String())
+	if err != nil || mulValue < 0 || mulValue > 10000 {
+		mulValue = constAccessor.GetInt64Value(constants.InflationFormulaMulValue)
+	}
+	sumValue, err := vm.k.GetMimir(ctx, constants.InflationFormulaSumValue.String())
+	if err != nil || sumValue < 0 || mulValue > 10000 {
+		sumValue = constAccessor.GetInt64Value(constants.InflationFormulaSumValue)
+	}
+	yThold, err := vm.k.GetMimir(ctx, constants.InflationPercentageThreshold.String())
+	if err != nil || yThold < 0 || mulValue > 10000 {
+		yThold = constAccessor.GetInt64Value(constants.InflationPercentageThreshold)
+	}
+
+	// y = CACAO in Pools divided by CACAO total supply minus CACAO on Reserve			[multiplied by 10000 to get decimals]
+	y := amtCacaoOnPools.Mul(cosmos.NewUint(10000)).Quo(amtCacaoOnChain)
+	// inflation = ((1-y) * 40%) + 1%							                                  [multiplied by 10000 to get decimals]
+	inflation := ((cosmos.NewUint(10000).Sub(y)).Mul(cosmos.NewUint(uint64(mulValue)))).Add(cosmos.NewUint(uint64(10000 * sumValue)))
+
+	// If 'y' is over a threshold or equal to zero it should not mint anything,
+	// when ratio between cacao in pools and total supply is below 1 we won't distribute
+	if y.GTE(cosmos.NewUint(uint64(yThold))) || y.IsZero() {
+		return nil
+	}
+
+	// Get the amount of cacao to mint based on the inflation, divied by BlocksPerYear to get value PerBlock.	[dividied by 10000*10000 from previous multiplications]
+	ctx.Logger().Info("DynamicInflation", "Inflation value", float32(inflation.Uint64())/float32(1000000))
+	cacaoToMint := amtCacaoOnChain.Mul(inflation).Quo(cosmos.NewUint(uint64(constAccessor.GetInt64Value(constants.BlocksPerYear))).Mul(cosmos.NewUint(100000000)))
+	return vm.distributeDynamicInflation(ctx, constAccessor, cacaoToMint)
+}
+
+// Helper function to get AllPoolStatus value
+func allPoolStatus() PoolStatus {
+	return PoolAvailable & PoolStaged & PoolSuspended
+}
+
+// getCacaoOnPools returns the total amount of CACAO in pools with the given status
+func (vm *NetworkMgrVCUR) getCacaoOnPools(ctx cosmos.Context, poolStatus PoolStatus) (cosmos.Uint, error) {
+	cacao := cosmos.ZeroUint()
+	pools, err := vm.k.GetPools(ctx)
+	if err != nil {
+		return cacao, err
+	}
+	// AllPoolStatus is defined as a combination of all statuses (PoolAvailable & PoolStaged & PoolSuspended)
+	allStatus := allPoolStatus()
+	for _, pool := range pools {
+		if poolStatus != allStatus && pool.Status != poolStatus {
+			continue
+		}
+		cacao = cacao.Add(pool.BalanceCacao)
+	}
+
+	return cacao, nil
+}
+
+// distributeDynamicInflation distributes the amount of cacao specified by the DynamicInflation calculation
+func (vm *NetworkMgrVCUR) distributeDynamicInflation(ctx cosmos.Context, constAccessor constants.ConstantValues, cacaoToMint cosmos.Uint) error {
+	if cacaoToMint.IsZero() {
+		return errors.New("nothing to mint on distributeDynamicInflation")
+	}
+
+	if err := vm.k.MintToModule(ctx, ModuleName, common.NewCoin(common.BaseNative, cacaoToMint)); err != nil {
+		return err
+	}
+
+	poolPerc, err := vm.k.GetMimir(ctx, constants.InflationPoolPercentage.String())
+	if err != nil || poolPerc < 0 {
+		poolPerc = constAccessor.GetInt64Value(constants.InflationPoolPercentage)
+	}
+
+	// Distribute the cacao minted into the pools
+	cacaoForPools := cacaoToMint.Mul(cosmos.NewUint(uint64(poolPerc))).Quo((cosmos.NewUint(100)))
+	if !cacaoForPools.IsZero() {
+		var amtCacaoOnPools cosmos.Uint
+		amtCacaoOnPools, err = vm.getCacaoOnPools(ctx, PoolAvailable)
+		if err != nil {
+			return err
+		}
+		var pools Pools
+		pools, err = vm.k.GetPools(ctx)
+		if err != nil {
+			return err
+		}
+		for _, pool := range pools {
+			if pool.Status != PoolAvailable {
+				continue
+			}
+			perc := pool.BalanceCacao.Mul(cosmos.NewUint(100)).Quo(amtCacaoOnPools)
+			pool.BalanceCacao = pool.BalanceCacao.Add(cacaoForPools.Mul(perc).Quo(cosmos.NewUint(100)))
+			if err = vm.k.SetPool(ctx, pool); err != nil {
+				ctx.Logger().Error("fail to set pool on DynamicInflation", "error", err)
+			}
+		}
+	}
+
+	// Distribute the cacao minted into system income (90% Reserve, 10% MayaFund)
+	cacaoForSystemIncome := cacaoToMint.Sub(cacaoForPools)
+	if !cacaoForSystemIncome.IsZero() {
+		mayaAmt := cacaoForSystemIncome.Mul(cosmos.NewUint(uint64(constAccessor.GetInt64Value(constants.MayaFundPerc)))).Quo(cosmos.NewUint(100))
+		reserveAmt := cacaoForSystemIncome.Sub(mayaAmt)
+		err = vm.k.SendFromModuleToModule(ctx, ModuleName, ReserveName, common.NewCoins(common.NewCoin(common.BaseNative, reserveAmt)))
+		if err != nil {
+			return err
+		}
+		err = vm.k.SendFromModuleToModule(ctx, ModuleName, MayaFund, common.NewCoins(common.NewCoin(common.BaseNative, mayaAmt)))
+		if err != nil {
+			return err
+		}
+	}
+
+	ctx.EventManager().EmitEvent(
+		cosmos.NewEvent("dynamic_inflation",
+			cosmos.NewAttribute("cacao to mint", cacaoToMint.String()),
+			cosmos.NewAttribute("cacao for pools", cacaoForPools.String()),
+			cosmos.NewAttribute("cacao for system income", cacaoForSystemIncome.String())))
+
+	return nil
 }

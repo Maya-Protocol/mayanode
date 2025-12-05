@@ -70,6 +70,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			PoolDepthForYggFundingMin:           50_000_000_00000000, // the minimum pool depth in CACAO required for ygg funding
 			MaxNodeToChurnOutForLowVersion:      1,                   // the maximum number of nodes to churn out for low version per churn
 			MayaFundPerc:                        10,                  // The percentage for the Maya Fund when the gas is distribute
+			MayaAutoBuyerPerc:                   5,                   // The percentage for the Maya Auto Buyer when the gas is distribute
 			MinCacaoForMayaFundDist:             100_00000000,        // The minimum amount of tokens needed to distribute on MayaFund
 			WithdrawLimitTier1:                  50,                  // Withdraw limit value for tier 1 (0.5%)
 			WithdrawLimitTier2:                  150,                 // Withdraw limit value for tier 2 (1.5%)
@@ -130,6 +131,7 @@ func NewConstantValueVCUR() *ConstantVals {
 			ZECShieldedMemoTrialDecryption:      0,                   // enable/disable trial decryption of shielded memos (disabled by default)
 			ZECMaxTrialDecryptionsPerBlock:      100,                 // maximum number of shielded memo trial decryptions per block (0 = unlimited)
 			CheckTVLCapForPendingLiquidity:      1,                   // Enable/disable TVL cap check
+			MayaAutoBuyerSwapHalt:               1,                   // Enable/disable Maya Auto Buyer swap halt
 		},
 		boolValues: map[ConstantName]bool{
 			StrictBondLiquidityRatio: false,

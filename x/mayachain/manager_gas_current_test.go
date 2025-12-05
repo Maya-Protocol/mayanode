@@ -9,9 +9,9 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
-type GasManagerTestSuiteV106 struct{}
+type GasManagerTestSuiteVCUR struct{}
 
-var _ = Suite(&GasManagerTestSuiteV106{})
+var _ = Suite(&GasManagerTestSuiteVCUR{})
 
 type gasManagerTestHelper struct {
 	keeper.Keeper
@@ -26,7 +26,7 @@ func newGasManagerTestHelper(k keeper.Keeper) *gasManagerTestHelper {
 	}
 }
 
-func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
+func (GasManagerTestSuiteVCUR) TestGetFeeVCUR(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	k := mgr.Keeper()
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
@@ -39,6 +39,13 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 	c.Assert(fee.Uint64(), Equals, defaultTxFee)
 	fee = gasMgr.GetFee(ctx, common.BASEChain, common.BaseAsset())
 	c.Assert(fee.Uint64(), Equals, defaultBaseTxFee)
+
+	// MAYA native assets (MAYA, AZTEC) - fee is converted to asset value using the pool
+	// Since there's no pool for MAYA/AZTEC yet, it returns decimal-aware fallback (transactionFee / 1e6 for 4-decimal assets)
+	fee = gasMgr.GetFee(ctx, common.BASEChain, common.MayaNative)
+	c.Assert(fee.Uint64(), Equals, uint64(2_000), Commentf("MAYA.MAYA should return decimal-aware fallback when no pool exists"))
+	fee = gasMgr.GetFee(ctx, common.BASEChain, common.AztecNative)
+	c.Assert(fee.Uint64(), Equals, uint64(2_000), Commentf("MAYA.AZTEC should return decimal-aware fallback when no pool exists"))
 
 	// when chain is thorchain it should calc based on fixed 0.02 rune
 	fee = gasMgr.GetFee(ctx, common.THORChain, common.RUNEAsset)
@@ -114,7 +121,7 @@ func (GasManagerTestSuiteV106) TestGetFeeV106(c *C) {
 	c.Assert(fee.Uint64(), Equals, uint64(100000000))
 }
 
-func (GasManagerTestSuiteV106) TestOutboundFeeMultiplier(c *C) {
+func (GasManagerTestSuiteVCUR) TestOutboundFeeMultiplier(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	constAccessor := constants.GetConstantValues(GetCurrentVersion())
 	gasMgr := newGasMgrVCUR(constAccessor, k)

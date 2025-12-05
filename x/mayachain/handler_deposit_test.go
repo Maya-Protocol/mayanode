@@ -251,7 +251,7 @@ func (s *HandlerDepositSuite) TestAddSwap(c *C) {
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
-	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(18_00000000))
+	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(17_00000000)) // 85% of 20 CACAO (v1.125.0+)
 	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2_00000000))
 	acctAddr := GetRandomBech32Addr()
 	mayaAcctAddr := GetRandomBech32Addr()
@@ -262,7 +262,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		validator       func(c *C, ctx cosmos.Context, result *cosmos.Result, err error, name string, balDelta cosmos.Uint)
 	}{
 		{
-			name:       "90 percent of gas coins should go to reserve",
+			name:       "85 percent of gas coins should go to reserve",
 			moduleName: ReserveName,
 			messageProvider: func(c *C, ctx cosmos.Context) *MsgDeposit {
 				addr := GetRandomBaseAddress()

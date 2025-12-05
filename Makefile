@@ -38,10 +38,10 @@ ZEC_DIR?=${PWD}/lib
 LIB_DIR:=${PWD}/lib
 
 ifeq ($(KERNEL_NAME), Linux)
-	CGO_VARS=CGO_LDFLAGS="-L$(ZEC_DIR) -L$(LIB_DIR) -Wl,-rpath,$(ZEC_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="$(ZEC_DIR):$(LIB_DIR)" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" LD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
     LIB_EXT=so
 else ifeq ($(KERNEL_NAME), Darwin)
-	CGO_VARS=CGO_LDFLAGS="-L$(ZEC_DIR) -L$(LIB_DIR) -Wl,-rpath,$(ZEC_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec" DYLD_LIBRARY_PATH="$(ZEC_DIR):$(LIB_DIR)" CGO_ENABLED=1 
+	CGO_VARS=CGO_LDFLAGS="-L$(LIB_DIR) -Wl,-rpath,$(LIB_DIR) -lradix_engine_toolkit_uniffi -lzec -w" DYLD_LIBRARY_PATH="$(LIB_DIR)" CGO_ENABLED=1
     LIB_EXT=dylib
 else
 	@echo "Invalid kernel, can't set CGO_VARS"

@@ -110,7 +110,7 @@ memo: "=:BTC/BTC"
 type: tx-deposit
 signer: {{ addr_maya_cat }}
 coins:
-  - amount: "100000000000"
+  - amount: "70000000000"
     asset: "cacao"
 memo: "=:BTC/BTC"
 ---
@@ -120,8 +120,8 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 82807932149
-  - .cacao_deposited|tonumber == 82807932149
+  - .current_deposit|tonumber == 53342442926
+  - .cacao_deposited|tonumber == 53342442926
 ---
 ########################################################################################
 # Ensure Max Deposit is Respected
@@ -132,8 +132,8 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 131625024512
-  - .cacao_deposited|tonumber == 131625024512
+  - .current_deposit|tonumber == 84127354787
+  - .cacao_deposited|tonumber == 84127354787
   - .cacao_withdrawn|tonumber == 0
 ---
 ########################################################################################
@@ -164,8 +164,8 @@ count: 1
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 131625024512
-  - .cacao_deposited|tonumber == 131625024512
+  - .current_deposit|tonumber == 84158399032
+  - .cacao_deposited|tonumber == 84158399032
   # TODO: Currently we don't have the logic to trigger this, we need to implement TC MR !2843
   # in the meantime we will leave this as 0
   - .cacao_withdrawn|tonumber == 0
@@ -181,8 +181,8 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/pol
 asserts:
-  - .current_deposit|tonumber == 131625024512
-  - .cacao_deposited|tonumber == 131625024512
+  - .current_deposit|tonumber == 103997655359
+  - .cacao_deposited|tonumber == 103997655359
   # TODO: Currently we don't have the logic to trigger this, we need to implement TC MR !2843
   # in the meantime we will leave this as 0
   - .cacao_withdrawn|tonumber == 0

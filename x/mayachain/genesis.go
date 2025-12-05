@@ -359,7 +359,9 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 	asgardAddr, _ := keeper.GetModuleAddress(AsgardName)
 	ctx.Logger().Info("Asgard  Module", "address", asgardAddr.String())
 	mayaAddr, _ := keeper.GetModuleAddress(MayaFund)
-	ctx.Logger().Info("Reserve Module", "address", mayaAddr.String())
+	ctx.Logger().Info("MayaFund Module", "address", mayaAddr.String())
+	mayaAutoBuyerAddr, _ := keeper.GetModuleAddress(MayaAutoBuyerName)
+	ctx.Logger().Info("MayaAutoBuyer Module", "address", mayaAutoBuyerAddr.String())
 
 	return validators
 }

@@ -48,6 +48,14 @@ genesis:
             sequence: "0"
           name: bond
           permissions: []
+        - "@type": /cosmos.auth.v1beta1.ModuleAccount
+          base_account:
+            account_number: "9"
+            address: {{ addr_module_maya_auto_buyer }}
+            pub_key: ~
+            sequence: "0"
+          name: maya_auto_buyer
+          permissions: []
         - "@type": /cosmos.auth.v1beta1.BaseAccount
           address: {{ addr_maya_dog }}
           pub_key: null

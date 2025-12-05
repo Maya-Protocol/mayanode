@@ -370,6 +370,16 @@ func isLPPausedV1(ctx cosmos.Context, chain common.Chain, mgr Manager) bool {
 	return false
 }
 
+func isModuleAccAddressV118(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
+	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ReserveName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(ModuleName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(MayaFund)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(CACAOPoolName)) ||
+		accAddr.Equals(keeper.GetModuleAccAddress(AffiliateCollectorName))
+}
+
 func isModuleAccAddressV112(keeper keeper.Keeper, accAddr cosmos.AccAddress) bool {
 	return accAddr.Equals(keeper.GetModuleAccAddress(AsgardName)) ||
 		accAddr.Equals(keeper.GetModuleAccAddress(BondName)) ||
@@ -1576,4 +1586,72 @@ func unrefundableCoinCleanupV122(ctx cosmos.Context, mgr Manager, toi TxOutItem,
 		// If not satisfying the other conditions this coin should be a native coin in the Reserve,
 		// so leave it there.
 	}
+}
+
+func atTVLCapV110(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
+	vaults, err := mgr.Keeper().GetAsgardVaults(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get vaults for atTVLCap", "error", err)
+		return true
+	}
+
+	// coins must be copied to a new variable to avoid modifying the original
+	coins = coins.Copy()
+	for _, vault := range vaults {
+		if vault.IsAsgard() && (vault.IsActive() || vault.IsRetiring()) {
+			coins = coins.Adds_deprecated(vault.Coins)
+		}
+	}
+
+	cacaoCoin := coins.GetCoin(common.BaseAsset())
+	totalCacaoValue := cacaoCoin.Amount
+	for _, coin := range coins {
+		if coin.IsEmpty() {
+			continue
+		}
+		asset := coin.Asset
+		// while asgard vaults don't contain native assets, the `coins`
+		// parameter might
+		if asset.IsSyntheticAsset() {
+			asset = asset.GetLayer1Asset()
+		}
+		var pool Pool
+		pool, err = mgr.Keeper().GetPool(ctx, asset)
+		if err != nil {
+			ctx.Logger().Error("fail to get pool for atTVLCap", "asset", coin.Asset, "error", err)
+			continue
+		}
+		if !pool.IsAvailable() && !pool.IsStaged() {
+			continue
+		}
+		if pool.BalanceCacao.IsZero() || pool.BalanceAsset.IsZero() {
+			continue
+		}
+		totalCacaoValue = totalCacaoValue.Add(pool.AssetValueInRune(coin.Amount))
+	}
+
+	// get effectiveSecurity
+	nodeAccounts, err := mgr.Keeper().ListActiveValidators(ctx)
+	if err != nil {
+		ctx.Logger().Error("fail to get validators to calculate TVL cap", "error", err)
+		return true
+	}
+	effectiveSecurity := getEffectiveSecurityBond(ctx, mgr, nodeAccounts)
+
+	if totalCacaoValue.GT(effectiveSecurity) {
+		ctx.Logger().Debug("reached TVL cap", "total cacao value", totalCacaoValue.String(), "effective security", effectiveSecurity.String())
+		return true
+	}
+	return false
+}
+
+// CalculateGasFeeDistributionV1 - gasFee = 90%, Maya Fund = 10%
+func CalculateGasFeeDistributionV1(gas common.Coin, mgr Manager) (common.Coin, common.Coin, common.Coin) {
+	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
+	mayaGasAmt := gas.Amount.MulUint64(uint64(mayaFundPerc)).Quo(cosmos.NewUint(100))
+	gas.Amount = gas.Amount.Sub(mayaGasAmt)
+	mayaGas := common.NewCoin(gas.Asset, mayaGasAmt)
+	mayaAutoBuyer := common.NoCoin
+
+	return gas, mayaGas, mayaAutoBuyer
 }

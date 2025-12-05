@@ -28,7 +28,7 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499898000000000
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 970272
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 970271
 ---
 ########################################################################################
 # swap insufficient cacao for refund (cacao sent to reserve)

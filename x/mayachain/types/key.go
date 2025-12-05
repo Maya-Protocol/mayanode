@@ -17,6 +17,8 @@ const (
 	MayaFund = "maya_fund"
 	// CACAOPoolName the name of the account used to track CACAOPool
 	CACAOPoolName = "cacao_pool"
+	// MayaAutoBuyerName the name of the account used to track Maya auto buyers
+	MayaAutoBuyerName = "maya_auto_buyer"
 
 	// StoreKey to be used when creating the KVStore
 	StoreKey = ModuleName

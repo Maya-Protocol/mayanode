@@ -793,18 +793,23 @@ func (a Asset) IsGasAsset() bool {
 	return a.Equals(gasAsset)
 }
 
-// IsCacao is a helper function ,return true only when the asset represent RUNE
+// IsCacao is a helper function ,return true only when the asset represent CACAO
 func (a Asset) IsBase() bool {
 	return a.Equals(BaseNative)
 }
 
-// IsNativeRune is a helper function, return true only when the asset represent NATIVE RUNE
+// IsNativeBase is a helper function, return true only when the asset represent NATIVE CACAO
 func (a Asset) IsNativeBase() bool {
 	return a.IsBase() && a.Chain.IsBASEChain()
 }
 
+// IsMAYA is a helper function, return true only when the asset represent NATIVE MAYA
+func (a Asset) IsMAYA() bool {
+	return MayaNative.Equals(a)
+}
+
 // IsNative is a helper function, returns true when the asset is a native
-// asset to THORChain (ie rune, a synth, etc)
+// asset to MAYAChain (ie cacao, a synth, etc)
 func (a Asset) IsNative() bool {
 	return a.GetChain().IsBASEChain()
 }
@@ -854,7 +859,7 @@ func (as *Assets) Contains(a Asset) bool {
 	return false
 }
 
-// BaseAsset return RUNE Asset depends on different environment
+// BaseAsset return CACAO Asset depends on different environment
 func BaseAsset() Asset {
 	return BaseNative
 }

@@ -45,6 +45,8 @@ const (
 	WithdrawEventType             = "withdraw"
 	TradeAccountDepositEventType  = "trade_account_deposit"
 	TradeAccountWithdrawEventType = "trade_account_withdraw"
+	DistributeMayaFundEventType   = "distribute_maya_fund"
+	MayaAutoBuyerSwapEventType    = "maya_auto_buyer_swap"
 )
 
 // PoolMods a list of pool modifications
@@ -1130,6 +1132,50 @@ func (m *EventSetNodeMimir) Events() (cosmos.Events, error) {
 		cosmos.NewAttribute("key", m.Key),
 		cosmos.NewAttribute("value", m.Value),
 		cosmos.NewAttribute("address", m.Address),
+	)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventDistributeMayaFund create a new instance of EventDistributeMayaFund
+func NewEventDistributeMayaFund(cacaoAddress common.Address, cacaoAmount cosmos.Uint) *EventDistributeMayaFund {
+	return &EventDistributeMayaFund{
+		CacaoAddress: cacaoAddress,
+		CacaoAmount:  cacaoAmount,
+	}
+}
+
+// Type return a string which represent the type of this event
+func (m *EventDistributeMayaFund) Type() string {
+	return DistributeMayaFundEventType
+}
+
+// Events return cosmos sdk events
+func (m *EventDistributeMayaFund) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("cacao_address", m.CacaoAddress.String()),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
+	)
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventMayaAutoBuyerSwap create a new instance of EventMayaAutoBuyerSwap
+func NewEventMayaAutoBuyerSwap(cacaoAmount, mayaAmount cosmos.Uint) *EventMayaAutoBuyerSwap {
+	return &EventMayaAutoBuyerSwap{
+		CacaoAmount: cacaoAmount,
+		MayaAmount:  mayaAmount,
+	}
+}
+
+// Type return a string which represent the type of this event
+func (m *EventMayaAutoBuyerSwap) Type() string {
+	return MayaAutoBuyerSwapEventType
+}
+
+// Events return cosmos sdk events
+func (m *EventMayaAutoBuyerSwap) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("cacao_amount", m.CacaoAmount.String()),
+		cosmos.NewAttribute("maya_amount", m.MayaAmount.String()),
 	)
 	return cosmos.Events{evt}, nil
 }

@@ -14,6 +14,7 @@ const (
 	StoreKey               = types.StoreKey
 	MayaFund               = types.MayaFund
 	CACAOPoolName          = types.CACAOPoolName
+	MayaAutoBuyerName      = types.MayaAutoBuyerName
 
 	// Vaults
 	AsgardVault    = types.VaultType_AsgardVault

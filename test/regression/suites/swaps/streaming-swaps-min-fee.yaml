@@ -261,7 +261,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500469542360318 #2500471778715329 without added fees
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500469491842275 #2500471778715329 without added fees
 ---
 ########################################################################################
 # streaming swap MAYA -> DASH
@@ -310,7 +310,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "{{ native_txid -1 }}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=46764114}" #46987795 without added fees
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=46768942}" #46987795 without added fees
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}
@@ -403,7 +403,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42498282}" #43320853 without added fees
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42497426}" #43320853 without added fees
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}

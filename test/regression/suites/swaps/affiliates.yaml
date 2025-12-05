@@ -95,7 +95,7 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
   - .balances|length == 1
   - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) < 1.0001 # 10 bps precision
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE=12999511367}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE=12999496412}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
@@ -131,7 +131,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
-  - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${FOX_BALANCE} + ${SWAP_OUT_AMT=500483349108} - ${GAS}) < 1
+  - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${FOX_BALANCE} + ${SWAP_OUT_AMT=500482850000} - ${GAS}) < 1
   - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${FOX_BALANCE} + ${SWAP_OUT_AMT} - ${GAS}) > 0.9999 # 10 bps precision
 ---
 type: check

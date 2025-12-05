@@ -85,6 +85,7 @@ const (
 	PoolDepthForYggFundingMin
 	MaxNodeToChurnOutForLowVersion
 	MayaFundPerc
+	MayaAutoBuyerPerc
 	MinCacaoForMayaFundDist
 	WithdrawLimitTier1
 	WithdrawLimitTier2
@@ -163,6 +164,8 @@ const (
 	ManualSwapsToSynthDisabled
 	MintSynths
 	CheckTVLCapForPendingLiquidity
+
+	MayaAutoBuyerSwapHalt
 )
 
 var nameToString = map[ConstantName]string{
@@ -239,6 +242,7 @@ var nameToString = map[ConstantName]string{
 	PoolDepthForYggFundingMin:           "PoolDepthForYggFundingMin",
 	MaxNodeToChurnOutForLowVersion:      "MaxNodeToChurnOutForLowVersion",
 	MayaFundPerc:                        "MayaFundPerc",
+	MayaAutoBuyerPerc:                   "MayaAutoBuyerPerc",
 	MinCacaoForMayaFundDist:             "MinRuneForMayaFundDist", // Can't change the string value, because we would have to account for the version change when mimir is used
 	WithdrawLimitTier1:                  "WithdrawLimitTier1",
 	WithdrawLimitTier2:                  "WithdrawLimitTier2",
@@ -312,6 +316,7 @@ var nameToString = map[ConstantName]string{
 	ZECUnifiedAddress:                   "ZECUnifiedAddress",
 	ZECUIVK:                             "ZECUIVK",
 	CheckTVLCapForPendingLiquidity:      "CheckTVLCapForPendingLiquidity",
+	MayaAutoBuyerSwapHalt:               "MayaAutoBuyerSwapHalt",
 }
 
 // String implement fmt.stringer
@@ -334,8 +339,10 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
-	case ver.GTE(semver.MustParse("1.125.0")):
+	case ver.GTE(semver.MustParse("1.127.0")):
 		return NewConstantValueVCUR()
+	case ver.GTE(semver.MustParse("1.125.0")):
+		return NewConstantValueV125()
 	case ver.GTE(semver.MustParse("1.124.0")):
 		return NewConstantValueV124()
 	case ver.GTE(semver.MustParse("1.123.0")):

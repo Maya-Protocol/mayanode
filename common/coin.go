@@ -98,6 +98,11 @@ func (c Coin) IsNative() bool {
 	return c.Asset.GetChain().Equals(BASEChain)
 }
 
+// IsMAYA checks whether the coin's Asset is MAYA.
+func (c Coin) IsMAYA() bool {
+	return c.Asset.IsMAYA()
+}
+
 // Native create a new instance of cosmos.Coin
 func (c Coin) Native() (cosmos.Coin, error) {
 	if !c.IsNative() {

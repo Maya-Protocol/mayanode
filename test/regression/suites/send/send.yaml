@@ -69,7 +69,7 @@ asserts:
   - .txs[0]|.logs|length == 1
   - .txs[0]|.logs[0]|.events|length == 4
   - .txs[0]|.logs[0]|.events[2].type == "message"
-  - .txs[0]|.logs[0]|.events[2].attributes|length == 5
+  - .txs[0]|.logs[0]|.events[2].attributes|length == 6
   - .txs[0]|.logs[0]|.events[2].attributes[0]|.key == "action"
   - .txs[0]|.logs[0]|.events[2].attributes[0]|.value == "send"
   - .txs[0]|.logs[0]|.events[2].attributes[1]|.key == "sender"

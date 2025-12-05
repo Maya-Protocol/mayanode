@@ -1121,3 +1121,91 @@ func (s *NetworkManagerVCURTestSuite) TestSaverYieldCall(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(spool.BalanceAsset.String(), Equals, "1000000000", Commentf("%d", spool.BalanceAsset.Uint64()))
 }
+
+func (s *NetworkManagerVCURTestSuite) TestAutoBuyerSwapCacaoToMaya(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	net := newNetworkMgrVCUR(mgr.Keeper(), mgr.TxOutStore(), mgr.EventMgr())
+
+	// Setup MAYA pool, 10,000 CACAO : 500 MAYA
+	mayaPoolCacao := cosmos.NewUint(10_000 * common.One)
+	mayaPoolMaya := cosmos.NewUint(500_0000)
+
+	mayaPool := NewPool()
+	mayaPool.Asset = common.MayaNative
+	mayaPool.BalanceCacao = mayaPoolCacao
+	mayaPool.BalanceAsset = mayaPoolMaya
+	mayaPool.LPUnits = cosmos.NewUint(100)
+	mayaPool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, mayaPool), IsNil)
+
+	// Fund Asgard module with MAYA tokens (so it can send them to MayaAutoBuyer)
+	mayaCoin := common.NewCoin(common.MayaNative, mayaPoolMaya)
+	c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, mayaCoin), IsNil)
+	c.Assert(mgr.Keeper().SendFromModuleToModule(ctx, ModuleName, AsgardName, common.NewCoins(mayaCoin)), IsNil)
+
+	// Fund MayaAutoBuyer module with CACAO
+	cacaoAmount := cosmos.NewUint(100 * common.One)
+	FundModule(c, ctx, mgr.Keeper(), MayaAutoBuyerName, cacaoAmount.Uint64())
+
+	// Test 1: Swap should work when not halted
+	// Ensure swap is not halted
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 0)
+
+	autoBuyerCacaoBalanceBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerCacaoBalanceBefore.Equal(cacaoAmount), Equals, true)
+	asgardCacaoBalanceBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
+
+	err := net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Verify CACAO was transferred from MayaAutoBuyer to Asgard
+	autoBuyerCacaoAfter := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	asgardCacaoBalanceAfter := mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName)
+	c.Assert(autoBuyerCacaoAfter.LT(autoBuyerCacaoBalanceBefore), Equals, true, Commentf("MayaAutoBuyer CACAO should decrease"))
+	c.Assert(asgardCacaoBalanceAfter.GT(asgardCacaoBalanceBefore), Equals, true, Commentf("Asgard CACAO should increase"))
+
+	// Verify pool balances updated correctly
+	mayaPoolAfter, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+	c.Assert(mayaPoolAfter.BalanceCacao.GT(mayaPool.BalanceCacao), Equals, true, Commentf("Pool CACAO should increase"))
+	c.Assert(mayaPoolAfter.BalanceAsset.LT(mayaPool.BalanceAsset), Equals, true, Commentf("Pool MAYA should decrease"))
+
+	// Test 2: Swap should be skipped when halted
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 1)
+	FundModule(c, ctx, mgr.Keeper(), MayaAutoBuyerName, cacaoAmount.Uint64())
+	autoBuyerBalanceBefore2 := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+
+	err = net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Balance should remain the same when halted
+	autoBuyerBalanceAfter2 := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerBalanceBefore2.Equal(autoBuyerBalanceAfter2), Equals, true)
+
+	// Test 3: Swap should be skipped when no balance
+	mgr.Keeper().SetMimir(ctx, constants.MayaAutoBuyerSwapHalt.String(), 0)
+
+	// Drain MayaAutoBuyer balance to ensure it's empty
+	autoBuyerBalance := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	if !autoBuyerBalance.IsZero() {
+		err = mgr.Keeper().SendFromModuleToModule(ctx, MayaAutoBuyerName, ModuleName, common.NewCoins(common.NewCoin(common.BaseNative, autoBuyerBalance)))
+		c.Assert(err, IsNil)
+	}
+
+	// Verify balance is actually zero
+	autoBuyerBalanceEmpty := mgr.Keeper().GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
+	c.Assert(autoBuyerBalanceEmpty.IsZero(), Equals, true, Commentf("MayaAutoBuyer should have zero balance"))
+
+	// Pool balances before swap
+	poolBefore, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+
+	err = net.autoBuyerSwapCacaoToMaya(ctx, mgr)
+	c.Assert(err, IsNil)
+
+	// Verify pool balances didn't change (no swap occurred)
+	poolAfter, err := mgr.Keeper().GetPool(ctx, common.MayaNative)
+	c.Assert(err, IsNil)
+	c.Assert(poolAfter.BalanceCacao.Equal(poolBefore.BalanceCacao), Equals, true, Commentf("Pool CACAO should not change when no balance"))
+	c.Assert(poolAfter.BalanceAsset.Equal(poolBefore.BalanceAsset), Equals, true, Commentf("Pool MAYA should not change when no balance"))
+}

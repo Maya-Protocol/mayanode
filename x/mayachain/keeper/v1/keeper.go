@@ -484,3 +484,7 @@ func (k KVStore) GetIBCTransferParams(ctx cosmos.Context) ibctransfertypes.Param
 func (k KVStore) SetIBCTransferParams(ctx cosmos.Context, params ibctransfertypes.Params) {
 	k.ibcTransferkeeper.SetParams(ctx, params)
 }
+
+func (k KVStore) GetMayaBalanceOfAddress(ctx cosmos.Context, address cosmos.AccAddress) cosmos.Int {
+	return k.coinKeeper.GetBalance(ctx, address, common.MayaNative.Native()).Amount
+}

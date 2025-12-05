@@ -19,6 +19,7 @@ const (
 	StoreKey               = types.StoreKey
 	DefaultCodespace       = types.DefaultCodespace
 	MayaFund               = types.MayaFund
+	MayaAutoBuyerName      = types.MayaAutoBuyerName
 
 	// pool status
 	PoolAvailable = types.PoolStatus_Available
@@ -158,6 +159,8 @@ var (
 	NewEventCACAOPoolWithdraw      = types.NewEventCACAOPoolWithdraw
 	NewEventTradeAccountDeposit    = types.NewEventTradeAccountDeposit
 	NewEventTradeAccountWithdraw   = types.NewEventTradeAccountWithdraw
+	NewEventDistributeMayaFund     = types.NewEventDistributeMayaFund
+	NewEventMayaAutoBuyerSwap      = types.NewEventMayaAutoBuyerSwap
 	NewPoolMod                     = types.NewPoolMod
 	NewMsgRefundTx                 = types.NewMsgRefundTx
 	NewMsgOutboundTx               = types.NewMsgOutboundTx

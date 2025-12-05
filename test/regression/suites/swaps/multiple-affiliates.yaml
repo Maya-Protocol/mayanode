@@ -130,19 +130,19 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=7999777480}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=7999767510}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500007999577691}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2500007999567720}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=7999377907}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=7999367936}
 ---
 # now perform the swap
 type: tx-deposit
@@ -185,7 +185,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "970576470"
+      - amount: "970577418"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -256,17 +256,17 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1853985035029}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1853980184508}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813996038072}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813995060019}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=25992694116}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=25990747951}
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -296,7 +296,7 @@ asserts:
   - .owner == "{{ addr_maya_cat }}"
   - .preferred_asset == "ETH.ETH"
   - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
-  - .affiliate_collector_cacao|tonumber == ${PREV_AFF_COLLECTOR_BAL=1999807547}
+  - .affiliate_collector_cacao|tonumber == ${PREV_AFF_COLLECTOR_BAL=1999748518}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
@@ -312,7 +312,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "387246109"
+      - amount: "387283712"
         asset: "BTC.BTC"
         decimals: 8
     gas:
@@ -337,17 +337,17 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1855984874108}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_PIG_BAL=1855979964560}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813996038072}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_CAT_BAL=2499813995060019}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fish }}
 asserts:
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=27992470132}
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PREV_FISH_BAL=27990464935}
 ---
 type: tx-observed-in
 signer: {{ addr_maya_dog }}

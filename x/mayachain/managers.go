@@ -115,6 +115,8 @@ type NetworkManager interface {
 	EndBlock(ctx cosmos.Context, mgr Manager) error
 	UpdateNetwork(ctx cosmos.Context, constAccessor constants.ConstantValues, gasManager GasManager, eventMgr EventManager) error
 	RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNode common.PubKeys) error
+	DistributeMayaFund(ctx cosmos.Context, mgr Manager)
+	DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error
 }
 
 // PoolManager interface define the contract of PoolManager
@@ -362,8 +364,10 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.127.0")):
 		return newGasMgrVCUR(constAcessor, keeper), nil
+	case version.GTE(semver.MustParse("1.124.0")):
+		return newGasMgrV124(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newGasMgrV123(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -437,8 +441,10 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.125.0")): // gasless-tx && eddsa-rc
+	case version.GTE(semver.MustParse("1.127.0")):
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
+	case version.GTE(semver.MustParse("1.125.0")):
+		return newNetworkMgrV125(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx && eddsa-rc
 		return newNetworkMgrV124(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -580,8 +586,10 @@ func GetYggManager(version semver.Version, keeper keeper.Keeper) (YggManager, er
 // GetSwapper return an implementation of Swapper
 func GetSwapper(version semver.Version) (Swapper, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.127.0")):
 		return newSwapperVCUR(), nil
+	case version.GTE(semver.MustParse("1.124.0")):
+		return newSwapperV124(), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newSwapperV123(), nil
 	case version.GTE(semver.MustParse("1.112.0")):
