@@ -482,7 +482,7 @@ services:
     profiles:
       - mocknet
       - mocknet-cluster
-    image: electriccoinco/zcashd:v6.3.0
+    image: electriccoinco/zcashd:v6.10.0
     restart: unless-stopped
     environment:
       ZCASH_MASTER_ADDR: ${ZCASH_MASTER_ADDR:-tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh}

@@ -6,7 +6,7 @@ set -eu
 zcashd \
   -regtest=1 \
   -txindex \
-  -nuparams=c8e71055:1 \
+  -nuparams=4dec4df0:1 \
   -mineraddress="tmV1zYhR2xisn6VWdCNKHpeD4S7L1U1nPH6" \
   -minetolocalwallet=0 \
   -experimentalfeatures=1 \

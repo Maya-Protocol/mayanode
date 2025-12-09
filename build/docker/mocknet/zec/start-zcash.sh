@@ -9,7 +9,7 @@ alias zcash='zcash-cli -regtest -rpcuser="$SIGNER_NAME" -rpcpassword="$SIGNER_PA
 zcashd \
   -regtest=1 \
   -txindex \
-  -nuparams=c8e71055:1 \
+  -nuparams=4dec4df0:1 \
   -mineraddress="$ZCASH_MASTER_ADDR" \
   -minetolocalwallet=0 \
   -experimentalfeatures=1 \
