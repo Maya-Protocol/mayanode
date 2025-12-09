@@ -2,10 +2,17 @@ package utxo
 
 import (
 	"fmt"
+	"time"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/common"
 )
+
+// AsgardCache holds cached asgard addresses with fetch timestamp for atomic operations
+type AsgardCache struct {
+	Addresses []common.Address
+	FetchedAt time.Time
+}
 
 func GetAsgardAddresses(chain common.Chain, bridge mayaclient.MayachainBridge) ([]common.Address, error) {
 	vaults, err := bridge.GetAsgardPubKeys()

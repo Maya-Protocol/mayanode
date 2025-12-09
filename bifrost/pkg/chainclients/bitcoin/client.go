@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/btcsuite/btcd/btcec"
@@ -69,8 +70,7 @@ type Client struct {
 	globalSolvencyQueue     chan<- types.Solvency
 	nodePubKey              common.PubKey
 	currentBlockHeight      *atomic.Int64
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
 	minRelayFeeSats         uint64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
@@ -298,18 +298,32 @@ func (c *Client) GetAccountByAddress(string, *big.Int) (common.Account, error) {
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
+
 	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 func (c *Client) isAsgardAddress(addressToCheck string) bool {
@@ -1175,7 +1189,11 @@ func (c *Client) getCoinbaseValue(blockHeight int64) (int64, error) {
 
 // getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to BASEChain
 func (c *Client) getBlockRequiredConfirmation(txIn types.TxIn, height int64) (int64, error) {
-	totalTxValue := txIn.GetTotalTransactionValue(common.BTCAsset, c.asgardAddresses)
+	asgardAddresses, err := c.getAsgardAddresses()
+	if err != nil {
+		return 0, fmt.Errorf("fail to get asgard addresses: %w", err)
+	}
+	totalTxValue := txIn.GetTotalTransactionValue(common.BTCAsset, asgardAddresses)
 	totalFeeAndSubsidy, err := c.getCoinbaseValue(height)
 	if err != nil {
 		c.logger.Err(err).Msg("fail to get coinbase value")

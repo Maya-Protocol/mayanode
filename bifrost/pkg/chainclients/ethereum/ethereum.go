@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	stdsync "sync/atomic"
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -63,8 +64,7 @@ type Client struct {
 	vaultABI                *abi.ABI
 	pubkeyMgr               pubkeymanager.PubKeyValidator
 	poolMgr                 mayaclient.PoolManager
-	asgardAddresses         []common.Address
-	lastAsgard              time.Time
+	asgardCache             stdsync.Pointer[utxo.AsgardCache]
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
 	stopchan                chan struct{}
@@ -937,13 +937,12 @@ func (c *Client) getTotalTransactionValue(txIn stypes.TxIn, excludeFrom []common
 
 // getBlockRequiredConfirmation find out how many confirmation the given txIn need to have before it can be send to MAYAChain
 func (c *Client) getBlockRequiredConfirmation(txIn stypes.TxIn, height int64) (int64, error) {
-	asgards, err := c.getAsgardAddresses()
+	asgardAddresses, err := c.getAsgardAddresses()
 	if err != nil {
-		c.logger.Err(err).Msg("fail to get asgard addresses")
-		asgards = c.asgardAddresses
+		return 0, fmt.Errorf("fail to get asgard addresses: %w", err)
 	}
-	c.logger.Debug().Msgf("asgards: %+v", asgards)
-	totalTxValue := c.getTotalTransactionValue(txIn, asgards)
+	c.logger.Debug().Msgf("asgards: %+v", asgardAddresses)
+	totalTxValue := c.getTotalTransactionValue(txIn, asgardAddresses)
 	totalTxValueInWei := common.ConvertMayachainAmountToWei(totalTxValue.BigInt())
 	confMul, err := utxo.GetConfMulBasisPoint(c.GetChain().String(), c.bridge)
 	if err != nil {
@@ -993,18 +992,32 @@ func (c *Client) GetConfirmationCount(txIn stypes.TxIn) int64 {
 }
 
 func (c *Client) getAsgardAddresses() ([]common.Address, error) {
-	if time.Since(c.lastAsgard) < constants.MayachainBlockTime && c.asgardAddresses != nil {
-		return c.asgardAddresses, nil
+	cache := c.asgardCache.Load()
+	if cache != nil && time.Since(cache.FetchedAt) < constants.MayachainBlockTime {
+		return cache.Addresses, nil
 	}
-	newAddresses, err := utxo.GetAsgardAddresses(common.ETHChain, c.bridge)
+
+	newAddresses, err := utxo.GetAsgardAddresses(c.cfg.ChainID, c.bridge)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get asgards: %w", err)
 	}
-	if len(newAddresses) > 0 { // ensure we don't overwrite with empty list
-		c.asgardAddresses = newAddresses
+
+	if len(newAddresses) > 0 {
+		c.asgardCache.Store(&utxo.AsgardCache{
+			Addresses: newAddresses,
+			FetchedAt: time.Now(),
+		})
+		// Use the newly fetched addresses
+		return newAddresses, nil
 	}
-	c.lastAsgard = time.Now()
-	return c.asgardAddresses, nil
+
+	if cache != nil {
+		// Keep using the last known addresses when the fetch returns empty
+		return cache.Addresses, nil
+	}
+
+	// Return empty slice if no asgard address found
+	return []common.Address{}, nil
 }
 
 // OnObservedTxIn gets called from observer when we have a valid observation
