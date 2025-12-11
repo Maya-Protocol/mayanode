@@ -411,8 +411,6 @@
       "network": {
         "NodeIncomeSplit": "10000",
         "bond_reward_rune": "331979250",
-        "outbound_gas_spent_cacao": "86867509",
-        "outbound_gas_withheld_cacao": "115970724",
         "total_bond_units": "0"
       },
       "network_fees": [
@@ -430,6 +428,18 @@
       "node_accounts": null,
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [
+        {
+          "amount": "86867509",
+          "asset": "ETH.USDC-0X9999999999999999999999999999999999999999"
+        }
+      ],
+      "outbound_fee_withheld_cacao": [
+        {
+          "amount": "115970724",
+          "asset": "ETH.USDC-0X9999999999999999999999999999999999999999"
+        }
+      ],
       "pools": [
         {
           "LP_units": "100000000000",

@@ -134,29 +134,31 @@ func ValidateGenesis(data GenesisState) error {
 // DefaultGenesisState the default values THORNode put in the Genesis
 func DefaultGenesisState() GenesisState {
 	return GenesisState{
-		Pools:               make([]Pool, 0),
-		NodeAccounts:        NodeAccounts{},
-		BondProviders:       make([]BondProviders, 0),
-		TxOuts:              make([]TxOut, 0),
-		LiquidityProviders:  make(LiquidityProviders, 0),
-		Vaults:              make(Vaults, 0),
-		ObservedTxInVoters:  make(ObservedTxVoters, 0),
-		ObservedTxOutVoters: make(ObservedTxVoters, 0),
-		LastSignedHeight:    0,
-		LastChainHeights:    make([]LastChainHeight, 0),
-		Network:             NewNetwork(),
-		POL:                 NewProtocolOwnedLiquidity(),
-		MsgSwaps:            make([]MsgSwap, 0),
-		StreamingSwaps:      make(StreamingSwaps, 0),
-		NetworkFees:         make([]NetworkFee, 0),
-		ChainContracts:      make([]ChainContract, 0),
-		Mayanames:           make([]MAYAName, 0),
-		AffiliateCollectors: []AffiliateFeeCollector{},
-		StoreVersion:        38, // refer to func `GetStoreVersion` , let's keep it consistent
-		SwapQueueItems:      make([]MsgSwap, 0),
-		CacaoProviders:      make([]CACAOProvider, 0),
-		CacaoPool:           NewCACAOPool(),
-		SwapperClout:        make([]SwapperClout, 0),
+		Pools:                    make([]Pool, 0),
+		NodeAccounts:             NodeAccounts{},
+		BondProviders:            make([]BondProviders, 0),
+		TxOuts:                   make([]TxOut, 0),
+		LiquidityProviders:       make(LiquidityProviders, 0),
+		Vaults:                   make(Vaults, 0),
+		ObservedTxInVoters:       make(ObservedTxVoters, 0),
+		ObservedTxOutVoters:      make(ObservedTxVoters, 0),
+		LastSignedHeight:         0,
+		LastChainHeights:         make([]LastChainHeight, 0),
+		Network:                  NewNetwork(),
+		POL:                      NewProtocolOwnedLiquidity(),
+		MsgSwaps:                 make([]MsgSwap, 0),
+		StreamingSwaps:           make(StreamingSwaps, 0),
+		NetworkFees:              make([]NetworkFee, 0),
+		ChainContracts:           make([]ChainContract, 0),
+		Mayanames:                make([]MAYAName, 0),
+		AffiliateCollectors:      []AffiliateFeeCollector{},
+		StoreVersion:             38, // refer to func `GetStoreVersion` , let's keep it consistent
+		SwapQueueItems:           make([]MsgSwap, 0),
+		CacaoProviders:           make([]CACAOProvider, 0),
+		CacaoPool:                NewCACAOPool(),
+		SwapperClout:             make([]SwapperClout, 0),
+		OutboundFeeWithheldCacao: common.Coins{},
+		OutboundFeeSpentCacao:    common.Coins{},
 	}
 }
 
@@ -256,6 +258,17 @@ func initGenesis(ctx cosmos.Context, keeper keeper.Keeper, data GenesisState) []
 
 	if err := keeper.SetNetwork(ctx, data.Network); err != nil {
 		panic(err)
+	}
+
+	for i := range data.OutboundFeeWithheldCacao {
+		if err := keeper.AddToOutboundFeeWithheldCacao(ctx, data.OutboundFeeWithheldCacao[i].Asset, data.OutboundFeeWithheldCacao[i].Amount); err != nil {
+			panic(err)
+		}
+	}
+	for i := range data.OutboundFeeSpentCacao {
+		if err := keeper.AddToOutboundFeeSpentCacao(ctx, data.OutboundFeeSpentCacao[i].Asset, data.OutboundFeeSpentCacao[i].Amount); err != nil {
+			panic(err)
+		}
 	}
 
 	// FORK TODO: uncomment this on next fork
@@ -608,27 +621,65 @@ func ExportGenesis(ctx cosmos.Context, k keeper.Keeper) GenesisState {
 		clouts = append(clouts, clout)
 	}
 
+	// Use Coin struct to represent these Asset-Amount pairs.
+	outboundFeeWithheldCacao := common.Coins{}
+	outboundFeeSpentCacao := common.Coins{}
+	iterOFWR := k.GetOutboundFeeWithheldCacaoIterator(ctx)
+	defer iterOFWR.Close()
+	for ; iterOFWR.Valid(); iterOFWR.Next() {
+		var asset common.Asset
+		parts := strings.Split(string(iterOFWR.Key()), "/")
+		asset, err = common.NewAsset(parts[len(parts)-1])
+		if err != nil {
+			continue
+		}
+		var amount cosmos.Uint
+		amount, err = k.GetOutboundFeeWithheldCacao(ctx, asset)
+		if err != nil {
+			continue
+		}
+		outboundFeeWithheldCacao = append(outboundFeeWithheldCacao, common.NewCoin(asset, amount))
+	}
+	iterOGRR := k.GetOutboundFeeSpentCacaoIterator(ctx)
+	defer iterOGRR.Close()
+	for ; iterOGRR.Valid(); iterOGRR.Next() {
+		var asset common.Asset
+		parts := strings.Split(string(iterOGRR.Key()), "/")
+		asset, err = common.NewAsset(parts[len(parts)-1])
+		if err != nil {
+			continue
+		}
+		var amount cosmos.Uint
+		amount, err = k.GetOutboundFeeSpentCacao(ctx, asset)
+		if err != nil {
+			continue
+		}
+		outboundFeeSpentCacao = append(outboundFeeSpentCacao, common.NewCoin(asset, amount))
+	}
+
 	return GenesisState{
-		Pools:               pools,
-		LiquidityProviders:  liquidityProviders,
-		ObservedTxInVoters:  observedTxInVoters,
-		TxOuts:              outs,
-		NodeAccounts:        nodeAccounts,
-		BondProviders:       bps,
-		Vaults:              vaults,
-		LastSignedHeight:    lastSignedHeight,
-		LastChainHeights:    lastChainHeights,
-		Network:             network,
-		POL:                 pol,
-		MsgSwaps:            swapMsgs,
-		StreamingSwaps:      streamSwaps,
-		NetworkFees:         networkFees,
-		ChainContracts:      chainContracts,
-		Mayanames:           names,
-		Mimirs:              mimirs,
-		StoreVersion:        storeVersion,
-		AffiliateCollectors: affiliateCollectors,
-		SwapQueueItems:      swapQ,
-		SwapperClout:        clouts,
+		Pools:                    pools,
+		LiquidityProviders:       liquidityProviders,
+		ObservedTxInVoters:       observedTxInVoters,
+		TxOuts:                   outs,
+		NodeAccounts:             nodeAccounts,
+		BondProviders:            bps,
+		Vaults:                   vaults,
+		LastSignedHeight:         lastSignedHeight,
+		LastChainHeights:         lastChainHeights,
+		Network:                  network,
+		POL:                      pol,
+		MsgSwaps:                 swapMsgs,
+		StreamingSwaps:           streamSwaps,
+		NetworkFees:              networkFees,
+		ChainContracts:           chainContracts,
+		Mayanames:                names,
+		Mimirs:                   mimirs,
+		StoreVersion:             storeVersion,
+		AffiliateCollectors:      affiliateCollectors,
+		SwapQueueItems:           swapQ,
+		SwapperClout:             clouts,
+		OutboundFeeWithheldCacao: outboundFeeWithheldCacao,
+		OutboundFeeSpentCacao:    outboundFeeSpentCacao,
 	}
 }

@@ -285,6 +285,8 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSwap", "request tx hash", msg.Tx.ID, "source asset", msg.Tx.Coins[0].Asset, "target asset", msg.TargetAsset, "signer", msg.Signer.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return h.handleV118(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -300,7 +302,7 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	}
 }
 
-func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
+func (h SwapHandler) handleV127(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, error) {
 	// We use TargetAsset instead of Destination since Address.GetChain() iterates over all chains bumping ETH
 	// before ARB
 	destinationChain := msg.TargetAsset.GetChain()
@@ -417,7 +419,11 @@ func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		if err != nil {
 			return nil, err
 		}
-		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		var transactionFee cosmos.Uint
+		transactionFee, err = h.mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get transaction fee: %w", err)
+		}
 		addCacaoAmt := common.SafeSub(emit, transactionFee)
 		swapIndex := 0
 		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)

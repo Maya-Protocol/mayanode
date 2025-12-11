@@ -848,6 +848,13 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// customer payment amount
 	amountToCustomer := tx.Coins.GetCoin(common.ZECAsset).Amount
 
+	var memo mem.Memo
+	memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
+	if err != nil {
+		c.logger.Error().Err(err).Msgf("fail to parse memo: %s", tx.Memo)
+		return zec.PartialTx{}, nil, fmt.Errorf("fail to parse memo: %w", err)
+	}
+
 	// If maximum gas is specified, ensure we don't exceed it
 	if !tx.MaxGas.IsEmpty() {
 		maxGasCoin := tx.MaxGas.ToCoins().GetCoin(common.ZECAsset)
@@ -855,20 +862,15 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		if fee > maxGasCoin.Amount.Uint64() {
 			c.logger.Info().Msgf("max gas: %s, however estimated gas need %d", tx.MaxGas, fee)
 			fee = maxGasCoin.Amount.Uint64()
-		} else if fee < maxGasCoin.Amount.Uint64() {
+		} else if fee < maxGasCoin.Amount.Uint64() && memo.GetType() == mem.TxMigrate {
 			// If we use less gas than allocated, add the difference to the customer's payment
 			gap := maxGasCoin.Amount.Uint64() - fee
-			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to customer", tx.MaxGas, fee, gap)
+			c.logger.Info().Msgf("max gas is: %s, however only: %d is required, gap: %d goes to the vault migrated to", tx.MaxGas, fee, gap)
 			amountToCustomer = amountToCustomer.Add(cosmos.NewUint(gap))
 		}
-	} else {
-		// Handle special memos like TxYggdrasilReturn or TxConsolidate
-		var memo mem.Memo
-		memo, err = mem.ParseMemo(common.LatestVersion, tx.Memo)
-		if err == nil && (memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate) {
-			c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", fee)
-			amountToCustomer = common.SafeSub(amountToCustomer, cosmos.NewUint(fee))
-		}
+	} else if memo.GetType() == mem.TxYggdrasilReturn || memo.GetType() == mem.TxConsolidate {
+		c.logger.Info().Msgf("yggdrasil return asset or consolidate tx, need gas: %d", fee)
+		amountToCustomer = common.SafeSub(amountToCustomer, cosmos.NewUint(fee))
 	}
 
 	if totalInputAmount.LT(amountToCustomer.AddUint64(fee)) {

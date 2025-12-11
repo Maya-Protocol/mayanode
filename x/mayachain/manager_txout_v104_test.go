@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -17,7 +18,8 @@ func (s TxOutStoreSuiteV104) TestAddGasFees(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	tx := GetRandomObservedTx()
 
-	version := GetCurrentVersion()
+	version := semver.MustParse("1.104.0")
+	mgr.currentVersion = version
 	constAccessor := constants.GetConstantValues(version)
 	mgr.gasMgr = newGasMgrV104(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)

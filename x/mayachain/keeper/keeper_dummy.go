@@ -459,6 +459,30 @@ func (k KVStoreDummy) GetForgiveSlashVoter(_ cosmos.Context, _ cosmos.AccAddress
 	return ForgiveSlashVoter{}, kaboom
 }
 
+func (k KVStoreDummy) AddToOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset, withheld cosmos.Uint) error {
+	return kaboom
+}
+
+func (k KVStoreDummy) AddToOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset, spent cosmos.Uint) error {
+	return kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeWithheldCacaoIterator(ctx cosmos.Context) cosmos.Iterator {
+	return nil
+}
+
+func (k KVStoreDummy) GetOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), kaboom
+}
+
+func (k KVStoreDummy) GetOutboundFeeSpentCacaoIterator(ctx cosmos.Context) cosmos.Iterator {
+	return nil
+}
+
 func (k KVStoreDummy) SetSwapQueueItem(ctx cosmos.Context, msg MsgSwap, i int) error { return kaboom }
 func (k KVStoreDummy) GetSwapQueueIterator(ctx cosmos.Context) cosmos.Iterator       { return nil }
 func (k KVStoreDummy) RemoveSwapQueueItem(ctx cosmos.Context, _ common.TxID, _ int)  {}

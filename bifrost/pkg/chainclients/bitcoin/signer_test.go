@@ -31,6 +31,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 	types2 "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -207,6 +208,10 @@ func (s *BitcoinSignerSuite) TestSignTx(c *C) {
 func (s *BitcoinSignerSuite) TestSignTxHappyPathWithPrivateKey(c *C) {
 	addr, err := types2.GetRandomPubKey().GetAddress(common.BTCChain)
 	c.Assert(err, IsNil)
+
+	inHash := mayachain.GetRandomTxHash()
+	memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
+
 	txOutItem := stypes.TxOutItem{
 		Chain:       common.BTCChain,
 		ToAddress:   addr,
@@ -217,8 +222,9 @@ func (s *BitcoinSignerSuite) TestSignTxHappyPathWithPrivateKey(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.BTCAsset, cosmos.NewUint(1000)),
 		},
-		InHash:  "",
+		InHash:  inHash,
 		OutHash: "",
+		Memo:    memo,
 	}
 	txHash := "256222fb25a9950479bb26049a2c00e75b89abbb7f0cf646c623b93e942c4c34"
 	c.Assert(err, IsNil)

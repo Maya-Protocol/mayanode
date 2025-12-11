@@ -22,6 +22,8 @@ import (
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return refundTxV127(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return refundTxV124(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.123.0")):
@@ -39,7 +41,7 @@ func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32,
 	}
 }
 
-func refundTxV124(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
+func refundTxV127(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, nativeRuneModuleName string) error {
 	// If THORNode recognize one of the coins, and therefore able to refund
 	// withholding fees, refund all coins.
 
@@ -132,46 +134,13 @@ func refundTxV124(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uin
 		// create a new TX based on the coins thorchain refund , some of the coins thorchain doesn't refund
 		// coin thorchain doesn't have pool with , likely airdrop
 		newTx := common.NewTx(tx.Tx.ID, tx.Tx.FromAddress, tx.Tx.ToAddress, tx.Tx.Coins, tx.Tx.Gas, tx.Tx.Memo)
-		// all the coins in tx.Tx should belongs to the same chain
-		transactionFee := mgr.GasMgr().GetFee(ctx, tx.Tx.Chain, common.BaseNative)
-		fee := getFee(tx.Tx.Coins, refundCoins, transactionFee)
-		eventRefund = NewEventRefund(refundCode, refundReason, newTx, fee)
+		eventRefund = NewEventRefund(refundCode, refundReason, newTx, common.Fee{}) // fee param not used in downstream event
 	}
 	if err := mgr.EventMgr().EmitEvent(ctx, eventRefund); err != nil {
 		return fmt.Errorf("fail to emit refund event: %w", err)
 	}
 
 	return nil
-}
-
-func getFee(input, output common.Coins, transactionFee cosmos.Uint) common.Fee {
-	var fee common.Fee
-	assetTxCount := 0
-	for _, out := range output {
-		if !out.Asset.IsBase() {
-			assetTxCount++
-		}
-	}
-	for _, in := range input {
-		outCoin := common.NoCoin
-		for _, out := range output {
-			if out.Asset.Equals(in.Asset) {
-				outCoin = out
-				break
-			}
-		}
-		if outCoin.IsEmpty() {
-			if !in.Amount.IsZero() {
-				fee.Coins = append(fee.Coins, common.NewCoin(in.Asset, in.Amount))
-			}
-		} else {
-			if !in.Amount.Sub(outCoin.Amount).IsZero() {
-				fee.Coins = append(fee.Coins, common.NewCoin(in.Asset, in.Amount.Sub(outCoin.Amount)))
-			}
-		}
-	}
-	fee.PoolDeduct = transactionFee.MulUint64(uint64(assetTxCount))
-	return fee
 }
 
 func subsidizePoolsWithSlashBond(ctx cosmos.Context, coins common.Coins, vault Vault, totalBaseStolen, slashedAmount cosmos.Uint, mgr Manager) error {
@@ -711,6 +680,8 @@ func wrapError(ctx cosmos.Context, err error, wrap string) error {
 func addGasFees(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return addGasFeesV127(ctx, mgr, tx)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return addGasFeesV108(ctx, mgr, tx)
 	default:
@@ -719,41 +690,51 @@ func addGasFees(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
 }
 
 // addGasFees to vault
-func addGasFeesV108(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
-	if len(tx.Tx.Gas) == 0 {
+func addGasFeesV127(ctx cosmos.Context, mgr Manager, tx ObservedTx) error {
+	if tx.Tx.Gas.IsEmpty() {
 		return nil
 	}
-	gasFee := tx.Tx.Gas
-	// if tx is from THORChain get fee from chain, otherwise use from Tx Gas
-	if tx.Tx.Chain.Equals(common.THORChain) {
-		gasFeeAmt := mgr.GasMgr().GetGasRate(ctx, tx.Tx.Chain)
-		gasFeeCoin := common.NewCoin(tx.Tx.Chain.GetGasAsset(), gasFeeAmt)
-		gasFee = common.Gas{gasFeeCoin}
+
+	// If the transaction wasn't from a known vault, then no relevance for known vaults or pools.
+	if !mgr.Keeper().VaultExists(ctx, tx.ObservedPubKey) {
+		return nil
 	}
+
+	// Since a known vault has spent gas, definitely deduct that gas from the vault's balance
+	vault, err := mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+	if err != nil {
+		return err
+	}
+
+	vault.SubFunds(tx.Tx.Gas.ToCoins())
+	if err := mgr.Keeper().SetVault(ctx, vault); err != nil {
+		return err
+	}
+
+	// If the vault is an InactiveVault doing an automatic refund,
+	// any balance is not represented in the pools,
+	// so the Reserve should not reimburse the gas pool.
+	if vault.Status == InactiveVault {
+		return nil
+	}
+
+	// when ragnarok is in progress, if the tx is for gas coin then don't reimburse the pool with reserve
+	// liquidity providers they need to pay their own gas
+	// if the outbound coin is not gas asset, then reserve will reimburse it , otherwise the gas asset pool will be in a loss
 	if mgr.Keeper().RagnarokInProgress(ctx) {
-		// when ragnarok is in progress, if the tx is for gas coin then doesn't subsidise the pool with reserve
-		// liquidity providers they need to pay their own gas
-		// if the outbound coin is not gas asset, then reserve will subsidise it , otherwise the gas asset pool will be in a loss
 		gasAsset := tx.Tx.Chain.GetGasAsset()
-		if tx.Tx.Coins.GetCoin(gasAsset).IsEmpty() {
-			mgr.GasMgr().AddGasAsset(gasFee, true)
-		}
-	} else {
-		mgr.GasMgr().AddGasAsset(gasFee, true)
-	}
-	// Subtract from the vault
-	if mgr.Keeper().VaultExists(ctx, tx.ObservedPubKey) {
-		vault, err := mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
-		if err != nil {
-			return err
-		}
-
-		vault.SubFunds(gasFee.ToCoins())
-
-		if err = mgr.Keeper().SetVault(ctx, vault); err != nil {
-			return err
+		if !tx.Tx.Coins.GetCoin(gasAsset).IsEmpty() {
+			return nil
 		}
 	}
+
+	// Add the gas to the gas manager to be reimbursed by the Reserve.
+	outAsset := common.EmptyAsset
+	if len(tx.Tx.Coins) != 0 {
+		// Use the first Coin's Asset to indicate the associated outbound Asset for this Gas.
+		outAsset = tx.Tx.Coins[0].Asset
+	}
+	mgr.GasMgr().AddGasAsset(outAsset, tx.Tx.Gas, true)
 	return nil
 }
 
@@ -1550,6 +1531,16 @@ func NewSimpleSwapMemo(ctx cosmos.Context, mgr Manager, targetAsset common.Asset
 // willSwapOutputExceedLimitAndFees returns true if the swap output will exceed the
 // limit (if provided) + the outbound fee on the destination chain
 func willSwapOutputExceedLimitAndFees(ctx cosmos.Context, mgr Manager, msg MsgSwap) (willSucceed bool, reason string) {
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return willSwapOutputExceedLimitAndFeesV127(ctx, mgr, msg)
+	default:
+		return willSwapOutputExceedLimitAndFeesV1(ctx, mgr, msg)
+	}
+}
+
+func willSwapOutputExceedLimitAndFeesV127(ctx cosmos.Context, mgr Manager, msg MsgSwap) (willSucceed bool, reason string) {
 	swapper, err := GetSwapper(mgr.GetVersion())
 	if err != nil {
 		panic(err)
@@ -1586,11 +1577,14 @@ func willSwapOutputExceedLimitAndFees(ctx cosmos.Context, mgr Manager, msg MsgSw
 	}
 
 	// Check that the swap will emit more than the limit amount + outbound fee
-	transactionFeeAsset := mgr.GasMgr().GetFee(ctx, msg.TargetAsset.Chain, msg.TargetAsset)
-	emitExceedFee := emit.GT(target.Amount.Add(transactionFeeAsset))
+	transactionFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
+	if err != nil {
+		return false, fmt.Errorf("fail to get transaction fee: %w", err).Error()
+	}
+	emitExceedFee := emit.GT(target.Amount.Add(transactionFee))
 	if !emitExceedFee {
 		reason = fmt.Sprintf("swap output is less than transaction fee, source amount: %s, source asset: %s, target asset: %s, emit: %s, transaction fee in target asset: %s",
-			source.Amount, source.Asset, target.Asset, emit, transactionFeeAsset)
+			source.Amount, source.Asset, target.Asset, emit, transactionFee)
 	}
 	return emitExceedFee, reason
 }
@@ -1837,6 +1831,8 @@ func atTVLCapV127(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return getPreferredAssetSwapThresholdV127(ctx, mgr, preferredAsset)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return getPreferredAssetSwapThresholdV118(ctx, mgr, preferredAsset)
 	default:
@@ -1844,13 +1840,17 @@ func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAs
 	}
 }
 
-func getPreferredAssetSwapThresholdV118(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
+func getPreferredAssetSwapThresholdV127(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
 	// trigger the preferred asset swap if accrued CACAO is greater than the value of
 	// PreferredAssetOutboundFeeMultiplier (default = 100) x current outbound fee of preferred asset chain
 	if preferredAsset.IsEmpty() || preferredAsset.IsNativeBase() {
 		return cosmos.ZeroUint()
 	}
-	ofCacao := mgr.GasMgr().GetFee(ctx, preferredAsset.Chain, common.BaseNative)
+	ofCacao, err := mgr.GasMgr().GetAssetOutboundFee(ctx, preferredAsset, true)
+	if err != nil {
+		ctx.Logger().Error("fail to get asset outbound fee", "error", err)
+		return cosmos.ZeroUint()
+	}
 	multiplier := mgr.Keeper().GetConfigInt64(ctx, constants.PreferredAssetOutboundFeeMultiplier)
 	threshold := ofCacao.Mul(cosmos.NewUint(uint64(multiplier)))
 	ctx.Logger().Debug("getPreferredAssetSwapThreshold", "preferredAsset", preferredAsset, "ofCacao", ofCacao, "multiplier", multiplier, "threshold", threshold)
@@ -1885,7 +1885,20 @@ func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
-	nativeFee := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return calculateNativeAssetGasV127(ctx, mgr, asset)
+	default:
+		return calculateNativeAssetGasV1(ctx, mgr, asset)
+	}
+}
+
+func calculateNativeAssetGasV127(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
+	nativeFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, common.BaseNative, true)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get asset outbound fee: %w", err)
+	}
 
 	// Disable native asset gas fee for invalid or unavailable pool asset
 	pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())

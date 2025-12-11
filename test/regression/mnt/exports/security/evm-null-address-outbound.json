@@ -432,6 +432,8 @@
       ],
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [],
+      "outbound_fee_withheld_cacao": [],
       "pools": [
         {
           "LP_units": "10000000000000",

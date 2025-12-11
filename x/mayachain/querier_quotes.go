@@ -514,8 +514,14 @@ func quoteConvertAsset(ctx cosmos.Context, mgr *Mgrs, fromAsset common.Asset, am
 // affiliate swap to RUNE. In this case, we give a 2x buffer on the native_tx_fee so the
 // affiliate receives some amount after the fee is deducted.
 func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset common.Asset, affiliateBps cosmos.Uint) (cosmos.Uint, error) {
-	srcOutboundFee := mgr.GasMgr().GetFee(ctx, fromAsset.GetChain(), fromAsset)
-	destOutboundFee := mgr.GasMgr().GetFee(ctx, toAsset.GetChain(), toAsset)
+	srcOutboundFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, fromAsset, false)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get outbound fee for source chain gas asset %s: %w", fromAsset, err)
+	}
+	destOutboundFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, toAsset, false)
+	if err != nil {
+		return cosmos.ZeroUint(), fmt.Errorf("fail to get outbound fee for destination chain gas asset %s: %w", toAsset, err)
+	}
 
 	if fromAsset.GetChain().IsBASEChain() && toAsset.GetChain().IsBASEChain() {
 		// If this is a purely THORChain swap, no need to give a 4x buffer since outbound fees do not change
@@ -536,11 +542,14 @@ func calculateMinSwapAmount(ctx cosmos.Context, mgr *Mgrs, fromAsset, toAsset co
 	minSwapAmount = minSwapAmount.Mul(cosmos.NewUint(4))
 
 	if affiliateBps.GT(cosmos.ZeroUint()) {
-		nativeTxFeeRune := mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseNative)
-		affSwapAmountRune := nativeTxFeeRune.Mul(cosmos.NewUint(2))
-		mainSwapAmountRune := affSwapAmountRune.Mul(cosmos.NewUint(10_000)).Quo(affiliateBps)
+		nativeTxFeeCacao, err := mgr.GasMgr().GetAssetOutboundFee(ctx, common.BaseNative, true)
+		if err != nil {
+			return cosmos.ZeroUint(), fmt.Errorf("fail to get native tx fee for rune: %w", err)
+		}
+		affSwapAmountCacao := nativeTxFeeCacao.Mul(cosmos.NewUint(2))
+		mainSwapAmountCacao := affSwapAmountCacao.Mul(cosmos.NewUint(10_000)).Quo(affiliateBps)
 
-		mainSwapAmount, err := quoteConvertAsset(ctx, mgr, common.BaseAsset(), mainSwapAmountRune, fromAsset)
+		mainSwapAmount, err := quoteConvertAsset(ctx, mgr, common.BaseAsset(), mainSwapAmountCacao, fromAsset)
 		if err != nil {
 			return cosmos.ZeroUint(), fmt.Errorf("fail to convert main swap amount to src asset %w", err)
 		}

@@ -154,11 +154,18 @@ func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, i
 						realGasAmt := tx.Tx.Gas.ToCoins().GetCoin(asset).Amount
 						ctx.Logger().Info("override match coin", "intend to spend", intendToSpend, "actual spend", actualSpend, "max_gas", maxGasAmt, "actual gas", realGasAmt)
 						if maxGasAmt.GT(realGasAmt) {
-							// the outbound spend less than MaxGas
-							diffGas := maxGasAmt.Sub(realGasAmt)
-							h.mgr.GasMgr().AddGasAsset(common.Gas{
-								common.NewCoin(asset, diffGas),
-							}, false)
+							// Don't reimburse gas difference if the outbound is from an InactiveVault.
+							vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+							if err != nil {
+								ctx.Logger().Error("fail to get vault", "error", err)
+							}
+							if vault.Status != InactiveVault {
+								// the outbound spend less than MaxGas
+								diffGas := maxGasAmt.Sub(realGasAmt)
+								h.mgr.GasMgr().AddGasAsset(txOutItem.Coin.Asset, common.Gas{
+									common.NewCoin(asset, diffGas),
+								}, false)
+							}
 						} else if maxGasAmt.LT(realGasAmt) {
 							// signer spend more than the maximum gas prescribed by BASEChain , slash it
 							ctx.Logger().Info("slash node", "max gas", maxGasAmt, "real gas spend", realGasAmt, "gap", common.SafeSub(realGasAmt, maxGasAmt).String())

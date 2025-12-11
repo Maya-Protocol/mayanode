@@ -59,14 +59,14 @@ type TradeAccountManager interface {
 type GasManager interface {
 	BeginBlock(mgr Manager)
 	EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager)
-	AddGasAsset(gas common.Gas, increaseTxCount bool)
+	AddGasAsset(_ common.Asset, gas common.Gas, increaseTxCount bool)
 	ProcessGas(ctx cosmos.Context, keeper keeper.Keeper)
 	GetGas() common.Gas
-	GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint
+	GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint // TODO remove on hard fork
+	GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error)
 	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
 	GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error)
 	GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint
-	SubGas(gas common.Gas)
 	CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint
 }
 
@@ -407,8 +407,10 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
+	case version.GTE(semver.MustParse("1.126.0")):
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
+	case version.GTE(semver.MustParse("1.125.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
+		return newTxOutStorageV125(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newTxOutStorageV123(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.120.0")):

@@ -148,6 +148,10 @@ func NewQuerier(mgr *Mgrs, kbs cosmos.KeybaseStore) cosmos.Querier {
 			return queryMimirNodesValues(ctx, path[1:], req, mgr)
 		case q.QueryMimirNodeValues.Key:
 			return queryMimirNodeValues(ctx, path[1:], req, mgr)
+		case q.QueryOutboundFees.Key:
+			return queryOutboundFees(ctx, path[1:], req, mgr)
+		case q.QueryOutboundFee.Key:
+			return queryOutboundFees(ctx, path[1:], req, mgr)
 		case q.QueryBan.Key:
 			return queryBan(ctx, path[1:], req, mgr)
 		case q.QueryRagnarok.Key:
@@ -756,10 +760,8 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		if chain.IsEVM() && !chain.Equals(common.ARBChain) {
 			gasRate = gasRate.MulUint64(10)
 		}
-		// Retrieve the value the network charges for outbound fees for this chain
-		// Note: If calculating the outbound fee of a non-gas asset outbound, the returned value must be converted to CACAO,
-		// then to the non-gas asset using the pool depths. That will be the value deducted from the non-gas asset outbound amount
-		outboundFee := mgr.GasMgr().GetFee(ctx, chain, chain.GetGasAsset())
+		// Retrieve the outbound fee for the chain's gas asset - fee will be zero if no network fee has been posted/the pool doesn't exist
+		outboundFee, _ := mgr.GasMgr().GetAssetOutboundFee(ctx, chain.GetGasAsset(), false)
 
 		addr := openapi.InboundAddress{
 			Chain:                wrapString(chain.String()),
@@ -2682,6 +2684,97 @@ func queryMimirNodeValues(ctx cosmos.Context, path []string, req abci.RequestQue
 		return nil, fmt.Errorf("fail to marshal mimir values to json: %w", err)
 	}
 	return res, nil
+}
+
+func queryOutboundFees(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {
+	var assets []common.Asset
+
+	if len(path) > 0 && len(path[0]) > 0 {
+		// If an Asset has been specified, return information for just that Asset
+		// (even if for instance a Derived Asset to show its THORChain outbound fee).
+		asset, err := common.NewAsset(path[0])
+		if err != nil {
+			ctx.Logger().Error("fail to parse asset", "error", err, "asset", path[0])
+			return nil, fmt.Errorf("fail to parse asset (%s): %w", path[0], err)
+		}
+		assets = []common.Asset{asset}
+	} else {
+		// By default display the outbound fees of CACAO and all external-chain Layer 1 assets.
+		// Even Staged pool Assets can incur outbound fees (from withdraw outbounds).
+		assets = []common.Asset{common.BaseAsset()}
+		iterator := mgr.Keeper().GetPoolIterator(ctx)
+		for ; iterator.Valid(); iterator.Next() {
+			var pool Pool
+			if err := mgr.Keeper().Cdc().Unmarshal(iterator.Value(), &pool); err != nil {
+				return nil, fmt.Errorf("fail to unmarshal pool: %w", err)
+			}
+
+			if pool.Asset.IsNative() {
+				// To avoid clutter do not by default display the outbound fees
+				// of MAYAChain Assets other than CACAO.
+				continue
+			}
+			if pool.BalanceAsset.IsZero() || pool.BalanceCacao.IsZero() {
+				// A Layer 1 Asset's pool must have both depths be non-zero
+				// for any outbound fee withholding or gas reimbursement to take place.
+				// (This can take place even if the PoolUnits are zero and all liquidity is synths.)
+				continue
+			}
+
+			assets = append(assets, pool.Asset)
+		}
+	}
+
+	// Obtain the unchanging CalcOutboundFeeMultiplier arguments before the loop which calls it.
+	targetSurplusCacao := cosmos.NewUint(uint64(mgr.Keeper().GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)))
+	maxMultiplier := cosmos.NewUint(uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)))
+	minMultiplier := cosmos.NewUint(uint64(mgr.Keeper().GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)))
+
+	// Due to the nature of pool iteration by key, this is expected to have CACAO at the top and then be in alphabetical order.
+	result := make([]openapi.OutboundFee, 0, len(assets))
+	for i := range assets {
+		// Display the Asset's fee as the amount of that Asset deducted.
+		outboundFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, assets[i], false)
+		if err != nil {
+			ctx.Logger().Error("fail to get asset outbound fee", "asset", assets[i], "error", err)
+		}
+
+		// Only display fields other than asset and outbound_fee when the Asset is external,
+		// as a non-zero dynamic multiplier could be misleading otherwise.
+		var outboundFeeWithheldCacaoString, outboundFeeSpentCacaoString, surplusCacaoString, dynamicMultiplierBasisPointsString string
+		if !assets[i].IsNative() {
+			outboundFeeWithheldCacao, err := mgr.Keeper().GetOutboundFeeWithheldCacao(ctx, assets[i])
+			if err != nil {
+				ctx.Logger().Error("fail to get outbound fee withheld cacao", "outbound asset", assets[i], "error", err)
+				return nil, fmt.Errorf("fail to get outbound fee withheld cacao for asset (%s): %w", assets[i], err)
+			}
+			outboundFeeWithheldCacaoString = outboundFeeWithheldCacao.String()
+
+			outboundFeeSpentCacao, err := mgr.Keeper().GetOutboundFeeSpentCacao(ctx, assets[i])
+			if err != nil {
+				ctx.Logger().Error("fail to get outbound fee spent cacao", "outbound asset", assets[i], "error", err)
+				return nil, fmt.Errorf("fail to get outbound fee spent cacao for asset (%s): %w", assets[i], err)
+			}
+			outboundFeeSpentCacaoString = outboundFeeSpentCacao.String()
+
+			surplusCacaoString = common.SafeSub(outboundFeeWithheldCacao, outboundFeeSpentCacao).String()
+
+			dynamicMultiplierBasisPointsString = mgr.GasMgr().CalcOutboundFeeMultiplier(ctx, targetSurplusCacao, outboundFeeSpentCacao, outboundFeeWithheldCacao, maxMultiplier, minMultiplier).String()
+		}
+
+		// As the entire endpoint is for outbounds, the term 'Outbound' is omitted from the field names.
+		result = append(result, openapi.OutboundFee{
+			Asset:                        assets[i].String(),
+			OutboundFee:                  outboundFee.String(),
+			FeeWithheldCacao:             wrapString(outboundFeeWithheldCacaoString),
+			FeeSpentCacao:                wrapString(outboundFeeSpentCacaoString),
+			SurplusCacao:                 wrapString(surplusCacaoString),
+			DynamicMultiplierBasisPoints: wrapString(dynamicMultiplierBasisPointsString),
+		})
+
+	}
+
+	return jsonify(ctx, result)
 }
 
 func queryBan(ctx cosmos.Context, path []string, req abci.RequestQuery, mgr *Mgrs) ([]byte, error) {

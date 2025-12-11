@@ -14,18 +14,23 @@ import (
 // emit GasEvent per block if there are any
 type GasMgrVCUR struct {
 	gasEvent          *EventGas
-	gas               common.Gas
+	outAssetGas       []OutAssetGas
 	gasCount          map[common.Asset]int64
 	constantsAccessor constants.ConstantValues
 	keeper            keeper.Keeper
 	mgr               Manager
 }
 
+type OutAssetGas struct {
+	outAsset common.Asset
+	gas      common.Gas
+}
+
 // newGasMgrVCUR create a new instance of GasMgrVCUR
 func newGasMgrVCUR(constantsAccessor constants.ConstantValues, k keeper.Keeper) *GasMgrVCUR {
 	return &GasMgrVCUR{
 		gasEvent:          NewEventGas(),
-		gas:               common.Gas{},
+		outAssetGas:       []OutAssetGas{},
 		gasCount:          make(map[common.Asset]int64),
 		constantsAccessor: constantsAccessor,
 		keeper:            k,
@@ -34,7 +39,7 @@ func newGasMgrVCUR(constantsAccessor constants.ConstantValues, k keeper.Keeper) 
 
 func (gm *GasMgrVCUR) reset() {
 	gm.gasEvent = NewEventGas()
-	gm.gas = common.Gas{}
+	gm.outAssetGas = []OutAssetGas{}
 	gm.gasCount = make(map[common.Asset]int64)
 }
 
@@ -44,20 +49,188 @@ func (gm *GasMgrVCUR) BeginBlock(mgr Manager) {
 	gm.reset()
 }
 
-// AddGasAsset to the EventGas
-func (gm *GasMgrVCUR) AddGasAsset(gas common.Gas, increaseTxCount bool) {
-	gm.gas = gm.gas.Add(gas)
+// AddGasAsset for EndBlock's ProcessGas;
+// add the outbound-Asset-associated Gas to the gas manager's outAssetGas,
+// and optionally increment the gas manager's gasCount.
+func (gm *GasMgrVCUR) AddGasAsset(outAsset common.Asset, gas common.Gas, increaseTxCount bool) {
+	matched := false
+	for i := range gm.outAssetGas {
+		if !gm.outAssetGas[i].outAsset.Equals(outAsset) {
+			continue
+		}
+		matched = true
+		gm.outAssetGas[i].gas = gm.outAssetGas[i].gas.Add(gas...)
+		break
+	}
+	if !matched {
+		outAssetGas := OutAssetGas{
+			outAsset: outAsset,
+			gas:      common.Gas(common.NewCoins(gas...)), // Copied contents
+		}
+		gm.outAssetGas = append(gm.outAssetGas, outAssetGas)
+	}
+
+	// Update transaction count for each gas asset.
 	if !increaseTxCount {
 		return
 	}
-	for _, coin := range gas {
-		gm.gasCount[coin.Asset]++
+
+	incremented := map[common.Asset]bool{}
+	for i := range gas {
+		// Only increment each distinct gas asset's count by 1 maximum.
+		if incremented[gas[i].Asset] {
+			continue
+		}
+		gm.gasCount[gas[i].Asset]++
+		incremented[gas[i].Asset] = true
 	}
 }
 
 // GetGas return gas
 func (gm *GasMgrVCUR) GetGas() common.Gas {
-	return gm.gas
+	// Collect gas by gas asset.
+	gas := common.Gas{}
+	for i := range gm.outAssetGas {
+		gas = gas.Add(gm.outAssetGas[i].gas...)
+	}
+	return gas
+}
+
+// GetAssetOutboundFee returns current outbound fee for the asset. fee = chainBaseFee *
+// assetDOFM (asset-specific Dynamic Outbound Fee Multiplier)
+// - asset: the asset to calculate the fee for
+// - inRune: whether the fee should be returned in RUNE. If false the fee is returned in
+// asset units.
+func (gm *GasMgrVCUR) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
+	mayachainOutboundFee := gm.keeper.GetOutboundTxFee(ctx)
+
+	// If the asset is native RUNE, return the default native outbound fee.
+	if asset.IsNativeBase() {
+		return mayachainOutboundFee, nil
+	}
+
+	// Asset is on MAYAChain, but not Cacao, convert the fee to asset value.
+	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
+		return gm.getRuneInAssetValue(ctx, mayachainOutboundFee, asset), nil
+	}
+
+	// Other native assets MAYA, AZTEC should use mayachain outbound fee converted to asset value
+	if asset.IsNative() {
+		if inRune {
+			return mayachainOutboundFee, nil
+		}
+		fee := gm.getRuneInAssetValue(ctx, mayachainOutboundFee, asset)
+		return fee, nil
+	}
+
+	chainOutboundFee, err := gm.keeper.GetNetworkFee(ctx, asset.GetChain())
+	if err != nil {
+		ctx.Logger().Error("fail to get network fee", "error", err)
+		return mayachainOutboundFee, nil
+	}
+	if err = chainOutboundFee.Valid(); err != nil {
+		ctx.Logger().Error("network fee is invalid", "error", err)
+		return mayachainOutboundFee, nil
+	}
+
+	var gasPool keeper.Pool
+	gasPool, err = gm.keeper.GetPool(ctx, asset.GetChain().GetGasAsset())
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
+		return mayachainOutboundFee, nil
+	}
+
+	var minOutboundUSD int64
+	minOutboundUSD, err = gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
+	if minOutboundUSD < 0 || err != nil {
+		minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
+	}
+	cacaoUSDPrice := cosmos.ZeroUint()
+	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
+	if gm.mgr != nil {
+		cacaoUSDPrice = DollarInRune(ctx, gm.mgr)
+	}
+
+	minAsset := cosmos.ZeroUint()
+	if !cacaoUSDPrice.IsZero() {
+		// since MinOutboundUSD is in USD value , thus need to figure out how much RUNE
+		// here use GetShare instead GetSafeShare it is because minOutboundUSD can set to more than $1
+		minOutboundInRune := common.GetUncappedShare(cosmos.NewUint(uint64(minOutboundUSD)),
+			cosmos.NewUint(common.One),
+			cacaoUSDPrice)
+
+		minAsset = gasPool.RuneValueInAsset(minOutboundInRune)
+	}
+
+	var outboundFeeWithheldCacao cosmos.Uint
+	outboundFeeWithheldCacao, err = gm.keeper.GetOutboundFeeWithheldCacao(ctx, asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get outbound fee withheld rune", "outbound asset", asset, "error", err)
+		outboundFeeWithheldCacao = cosmos.ZeroUint()
+	}
+
+	var outboundFeeSpentCacao cosmos.Uint
+	outboundFeeSpentCacao, err = gm.keeper.GetOutboundFeeSpentCacao(ctx, asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get outbound fee spent rune", "outbound asset", asset, "error", err)
+		outboundFeeSpentCacao = cosmos.ZeroUint()
+	}
+
+	targetOutboundFeeSurplus := gm.keeper.GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
+	maxMultiplierBasisPoints := gm.keeper.GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
+	minMultiplierBasisPoints := gm.keeper.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
+
+	// Calculate outbound fee based on current fee multiplier
+	chainBaseFee := chainOutboundFee.TransactionSize * chainOutboundFee.TransactionFeeRate
+
+	if asset.GetChain().Equals(common.ARBChain) {
+		chainBaseFee /= 1000 // convert from 1e11 to 1e8
+	}
+
+	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), outboundFeeSpentCacao, outboundFeeWithheldCacao, cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
+	finalFee := common.GetUncappedShare(feeMultiplierBps, cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUint(chainBaseFee))
+
+	fee := cosmos.RoundToDecimal(
+		finalFee,
+		gasPool.Decimals,
+	)
+
+	// Ensure fee is always more than minAsset
+	if fee.LT(minAsset) {
+		fee = minAsset
+	}
+
+	// If feeAsset = gas asset && inRune = false, we are in the correct units, return
+	if asset.Equals(asset.GetChain().GetGasAsset()) && !inRune {
+		return fee, nil
+	}
+
+	if gasPool.BalanceAsset.Equal(cosmos.ZeroUint()) || gasPool.BalanceCacao.Equal(cosmos.ZeroUint()) {
+		ctx.Logger().Error("fail to calculate fee as gas pool balance is zero, returning 0 fee", "pool", gasPool.Asset.String(), "rune", gasPool.BalanceCacao.String(), "asset", gasPool.BalanceAsset.String())
+		// hardcode value to previous transactionFee value
+		return cosmos.NewUint(2_000000), nil
+	}
+
+	// Convert gas asset fee to rune, if inRune = true, return
+	fee = gasPool.AssetValueInRune(fee)
+	if inRune {
+		return fee, nil
+	}
+
+	// convert rune value into non-gas asset value
+	var assetPool keeper.Pool
+	assetPool, err = gm.keeper.GetPool(ctx, asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
+		return mayachainOutboundFee, nil
+	}
+	if assetPool.BalanceAsset.Equal(cosmos.ZeroUint()) || assetPool.BalanceCacao.Equal(cosmos.ZeroUint()) {
+		ctx.Logger().Error("fail to calculate fee as asset pool balance is zero, returning 0 fee", "pool", gasPool.Asset.String(), "rune", gasPool.BalanceCacao.String(), "asset", gasPool.BalanceAsset.String())
+		// hardcode value to previous transactionFee value
+		return cosmos.NewUint(2_000000), nil
+	}
+
+	return assetPool.RuneValueInAsset(fee), nil
 }
 
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
@@ -138,9 +311,15 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 
 		minAsset = pool.RuneValueInAsset(minOutboundInRune)
 	}
-	network, err := gm.keeper.GetNetwork(ctx)
+	outboundFeeWithheldCacao, err := gm.keeper.GetOutboundFeeWithheldCacao(ctx, asset)
 	if err != nil {
-		ctx.Logger().Error("fail to get network data", "error", err)
+		ctx.Logger().Error("fail to get outbound fee withheld cacao", "outbound asset", asset, "error", err)
+		outboundFeeWithheldCacao = cosmos.ZeroUint()
+	}
+	outboundFeeSpentCacao, err := gm.keeper.GetOutboundFeeSpentCacao(ctx, asset)
+	if err != nil {
+		ctx.Logger().Error("fail to get outbound fee spent cacao", "outbound asset", asset, "error", err)
+		outboundFeeSpentCacao = cosmos.ZeroUint()
 	}
 	getConfigInt64 := func(ctx cosmos.Context, c constants.ConstantName) int64 {
 		val, err2 := gm.keeper.GetMimir(ctx, c.String())
@@ -158,8 +337,8 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	if chain.Equals(common.ARBChain) {
 		chainBaseFee /= 1000 // convert from 1e11 to 1e8
 	}
-	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), cosmos.NewUint(network.OutboundGasSpentCacao), cosmos.NewUint(network.OutboundGasWithheldCacao), cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
-	finalFee := common.GetUncappedShare(cosmos.NewUint(chainBaseFee), cosmos.NewUint(10_000), feeMultiplierBps)
+	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), outboundFeeSpentCacao, outboundFeeWithheldCacao, cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
+	finalFee := common.GetUncappedShare(feeMultiplierBps, cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUint(chainBaseFee))
 	fee = cosmos.RoundToDecimal(
 		finalFee,
 		pool.Decimals,
@@ -185,7 +364,7 @@ func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 		return fee
 	}
 
-	// convert rune value into non-gas asset value
+	// convert cacao value into non-gas asset value
 	pool, err = gm.keeper.GetPool(ctx, asset)
 	if err != nil {
 		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
@@ -310,11 +489,6 @@ func (gm *GasMgrVCUR) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 	return gasCoin, nil
 }
 
-// SubGas will subtract the gas from the gas manager
-func (gm *GasMgrVCUR) SubGas(gas common.Gas) {
-	gm.gas = gm.gas.Sub(gas)
-}
-
 // EndBlock emit the events
 func (gm *GasMgrVCUR) EndBlock(ctx cosmos.Context, keeper keeper.Keeper, eventManager EventManager) {
 	gm.ProcessGas(ctx, keeper)
@@ -335,61 +509,83 @@ func (gm *GasMgrVCUR) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 		return
 	}
 
-	network, err := keeper.GetNetwork(ctx)
-	if err != nil {
-		ctx.Logger().Error("fail to get network data", "error", err)
-		return
-	}
-	for _, gas := range gm.gas {
-		// if the coin is zero amount, don't need to do anything
-		if gas.Amount.IsZero() {
-			continue
-		}
-
-		pool, err := keeper.GetPool(ctx, gas.Asset)
-		if err != nil {
-			ctx.Logger().Error("fail to get pool", "pool", gas.Asset, "error", err)
-			continue
-		}
-		if err := pool.Valid(); err != nil {
-			ctx.Logger().Error("invalid pool", "pool", gas.Asset, "error", err)
-			continue
-		}
-		cacaoGas := pool.AssetValueInRune(gas.Amount) // Convert to CACAO (gas will never be CACAO)
-		if cacaoGas.IsZero() {
-			continue
-		}
-		// If Cacao owed now exceeds the Total Reserve, return it all
-		if cacaoGas.LT(keeper.GetRuneBalanceOfModule(ctx, ReserveName)) {
-			coin := common.NewCoin(common.BaseNative, cacaoGas)
-			if err := keeper.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
-				ctx.Logger().Error("fail to transfer funds from reserve to asgard", "pool", gas.Asset, "error", err)
+	reserveRune := keeper.GetRuneBalanceOfModule(ctx, ReserveName)
+	poolCache := map[common.Asset]Pool{}
+	for i := range gm.outAssetGas {
+		feeSpentCacao := cosmos.ZeroUint()
+		for _, coin := range gm.outAssetGas[i].gas {
+			// if the coin is empty, don't need to do anything
+			if coin.IsEmpty() {
 				continue
 			}
-			pool.BalanceCacao = pool.BalanceCacao.Add(cacaoGas) // Add to the pool
-			network.OutboundGasSpentCacao += cacaoGas.Uint64()  // Add $CACAO spent on gas by the reserve
-		} else {
-			// since we don't have enough in the reserve to cover the gas used,
-			// no cacao is added to the pool, sorry LPs!
-			cacaoGas = cosmos.ZeroUint()
-		}
-		pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, gas.Amount)
+			pool, ok := poolCache[coin.Asset]
+			if !ok {
+				var err error // Declare error variable to prevent 'pool' shadowing
+				pool, err = keeper.GetPool(ctx, coin.Asset)
+				if err != nil {
+					ctx.Logger().Error("fail to get pool", "pool", coin.Asset, "error", err)
+					continue
+				}
+				if err = pool.Valid(); err != nil {
+					// Cache the invalid pool, logging only when added to the cache.
+					ctx.Logger().Error("invalid pool", "pool", coin.Asset, "error", err)
+				}
+				poolCache[coin.Asset] = pool
+			}
+			if err := pool.Valid(); err != nil {
+				continue
+			}
 
-		if err := keeper.SetPool(ctx, pool); err != nil {
-			ctx.Logger().Error("fail to set pool", "pool", gas.Asset, "error", err)
-			continue
-		}
+			// TODO:  Use RuneReimbursementForAssetWithdrawal and, within this range, do cached pool updates before a single later SetPool?
+			// Currently this uses a constant AssetValueInRune ratio without ensuring a constant depths-product,
+			// as a result of which asset-associated reimbursement order does not matter.
+			cacaoGas := pool.AssetValueInRune(coin.Amount) // Convert to Rune (gas will never be RUNE)
+			if cacaoGas.IsZero() {
+				continue
+			}
+			// Keep track of whether the Reserve RUNE will be enough for all reimbursements.
+			reserveRune = common.SafeSub(reserveRune, cacaoGas)
+			if reserveRune.IsZero() {
+				// since we don't have enough in the reserve to cover the gas used,
+				// no further rune is added to gas pools, sorry LPs!
+				cacaoGas = cosmos.ZeroUint()
+			}
 
-		gasPool := GasPool{
-			Asset:    gas.Asset,
-			AssetAmt: gas.Amount,
-			CacaoAmt: cacaoGas,
-			Count:    gm.gasCount[gas.Asset],
+			gasPool := GasPool{
+				Asset:    coin.Asset,
+				AssetAmt: coin.Amount,
+				CacaoAmt: cacaoGas,
+				Count:    gm.gasCount[coin.Asset],
+			}
+			gm.gasEvent.UpsertGasPool(gasPool)
+
+			feeSpentCacao = feeSpentCacao.Add(cacaoGas)
 		}
-		gm.gasEvent.UpsertGasPool(gasPool)
+		// Add CACAO spent on gas by the reserve
+		if err := keeper.AddToOutboundFeeSpentCacao(ctx, gm.outAssetGas[i].outAsset, feeSpentCacao); err != nil {
+			ctx.Logger().Error("fail to add to outbound fee spent cacao", "outbound asset", gm.outAssetGas[i].outAsset, "error", err)
+		}
 	}
 
-	if err := keeper.SetNetwork(ctx, network); err != nil {
-		ctx.Logger().Error("fail to set network data", "error", err)
+	// Carry out the actual reimbursement and Set the pools.
+	for i := range gm.gasEvent.Pools {
+		pool, ok := poolCache[gm.gasEvent.Pools[i].Asset]
+		if !ok {
+			// This should never happen.
+			ctx.Logger().Error("pool asset in gas event for which no cached pool", "asset", gm.gasEvent.Pools[i].Asset)
+			continue
+		}
+		if !gm.gasEvent.Pools[i].CacaoAmt.IsZero() {
+			coin := common.NewCoin(common.BaseNative, gm.gasEvent.Pools[i].CacaoAmt)
+			if err := keeper.SendFromModuleToModule(ctx, ReserveName, AsgardName, common.NewCoins(coin)); err != nil {
+				ctx.Logger().Error("fail to transfer funds from reserve to asgard", "pool", gm.gasEvent.Pools[i].Asset, "error", err)
+			} else {
+				pool.BalanceCacao = pool.BalanceCacao.Add(gm.gasEvent.Pools[i].CacaoAmt)
+			}
+		}
+		pool.BalanceAsset = common.SafeSub(pool.BalanceAsset, gm.gasEvent.Pools[i].AssetAmt)
+		if err := keeper.SetPool(ctx, pool); err != nil {
+			ctx.Logger().Error("fail to set pool", "pool", pool.Asset, "error", err)
+		}
 	}
 }

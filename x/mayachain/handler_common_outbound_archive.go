@@ -100,7 +100,7 @@ func (h CommonOutboundTxHandler) handleV124(ctx cosmos.Context, tx ObservedTx, i
 						if maxGasAmt.GT(realGasAmt) {
 							// the outbound spend less than MaxGas
 							diffGas := maxGasAmt.Sub(realGasAmt)
-							h.mgr.GasMgr().AddGasAsset(common.Gas{
+							h.mgr.GasMgr().AddGasAsset(common.EmptyAsset, common.Gas{
 								common.NewCoin(asset, diffGas),
 							}, false)
 						} else if maxGasAmt.LT(realGasAmt) {
@@ -284,7 +284,7 @@ func (h CommonOutboundTxHandler) handleV96(ctx cosmos.Context, tx ObservedTx, in
 						if maxGasAmt.GT(realGasAmt) {
 							// the outbound spend less than MaxGas
 							diffGas := maxGasAmt.Sub(realGasAmt)
-							h.mgr.GasMgr().AddGasAsset(common.Gas{
+							h.mgr.GasMgr().AddGasAsset(common.EmptyAsset, common.Gas{
 								common.NewCoin(asset, diffGas),
 							}, false)
 						} else if maxGasAmt.LT(realGasAmt) {

@@ -293,7 +293,7 @@ func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 		handler := NewDepositHandler(mgr)
 		msg := tc.messageProvider(c, ctx)
 		totalCoins := common.NewCoins(msg.Coins[0])
-		totalCoins.Add(fee)
+		totalCoins = totalCoins.Add(fee)
 		c.Assert(mgr.Keeper().MintToModule(ctx, ModuleName, totalCoins[0]), IsNil)
 		c.Assert(mgr.Keeper().SendFromModuleToAccount(ctx, ModuleName, msg.Signer, totalCoins), IsNil)
 		balBefore := mgr.Keeper().GetRuneBalanceOfModule(ctx, tc.moduleName)

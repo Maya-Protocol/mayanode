@@ -64,6 +64,7 @@ type Keeper interface {
 	KeeperObservedTx
 	KeeperTxOut
 	KeeperLiquidityFees
+	KeeperOutboundFees
 	KeeperVault
 	KeeperReserveContributors
 	KeeperNetwork
@@ -205,6 +206,15 @@ type KeeperLiquidityFees interface {
 	GetPoolLiquidityFees(ctx cosmos.Context, height uint64, asset common.Asset) (cosmos.Uint, error)
 	GetRollingPoolLiquidityFee(ctx cosmos.Context, asset common.Asset) (uint64, error)
 	ResetRollingPoolLiquidityFee(ctx cosmos.Context, asset common.Asset)
+}
+
+type KeeperOutboundFees interface {
+	AddToOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset, withheld cosmos.Uint) error
+	AddToOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset, spent cosmos.Uint) error
+	GetOutboundFeeWithheldCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error)
+	GetOutboundFeeWithheldCacaoIterator(ctx cosmos.Context) cosmos.Iterator
+	GetOutboundFeeSpentCacao(ctx cosmos.Context, outAsset common.Asset) (cosmos.Uint, error)
+	GetOutboundFeeSpentCacaoIterator(ctx cosmos.Context) cosmos.Iterator
 }
 
 type KeeperCACAOPool interface {

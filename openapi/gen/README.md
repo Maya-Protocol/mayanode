@@ -99,6 +99,8 @@ Class | Method | HTTP request | Description
 *NetworkApi* | [**Lastblock**](docs/NetworkApi.md#lastblock) | **Get** /mayachain/lastblock | 
 *NetworkApi* | [**LastblockChain**](docs/NetworkApi.md#lastblockchain) | **Get** /mayachain/lastblock/{chain} | 
 *NetworkApi* | [**Network**](docs/NetworkApi.md#network) | **Get** /mayachain/network | 
+*NetworkApi* | [**OutboundFeeAsset**](docs/NetworkApi.md#outboundfeeasset) | **Get** /mayachain/outbound_fee/{asset} | 
+*NetworkApi* | [**OutboundFees**](docs/NetworkApi.md#outboundfees) | **Get** /mayachain/outbound_fees | 
 *NetworkApi* | [**Ragnarok**](docs/NetworkApi.md#ragnarok) | **Get** /mayachain/ragnarok | 
 *NetworkApi* | [**Version**](docs/NetworkApi.md#version) | **Get** /mayachain/version | 
 *NodesApi* | [**Node**](docs/NodesApi.md#node) | **Get** /mayachain/node/{address} | 
@@ -192,6 +194,7 @@ Class | Method | HTTP request | Description
  - [NodePubKeySet](docs/NodePubKeySet.md)
  - [ObservedTx](docs/ObservedTx.md)
  - [OutboundDelayStage](docs/OutboundDelayStage.md)
+ - [OutboundFee](docs/OutboundFee.md)
  - [OutboundSignedStage](docs/OutboundSignedStage.md)
  - [POL](docs/POL.md)
  - [POLResponse](docs/POLResponse.md)

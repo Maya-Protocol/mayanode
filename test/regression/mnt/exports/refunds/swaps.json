@@ -186,7 +186,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "20006241559493",
+              "amount": "20006241659418",
               "denom": "cacao"
             }
           ]
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500023653787136",
+              "amount": "3500023653687211",
               "denom": "cacao"
             }
           ]
@@ -416,8 +416,6 @@
       "network": {
         "NodeIncomeSplit": "10000",
         "bond_reward_rune": "3918628",
-        "outbound_gas_spent_cacao": "5247796121",
-        "outbound_gas_withheld_cacao": "6996841266",
         "total_bond_units": "23"
       },
       "network_fees": [
@@ -450,17 +448,29 @@
       ],
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [
+        {
+          "amount": "5247796163",
+          "asset": "BTC.BTC"
+        }
+      ],
+      "outbound_fee_withheld_cacao": [
+        {
+          "amount": "6996741343",
+          "asset": "BTC.BTC"
+        }
+      ],
       "pools": [
         {
           "LP_units": "10000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "100017488",
-          "balance_cacao": "10006241559493",
+          "balance_asset": "100017487",
+          "balance_cacao": "10006241659418",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
-          "synth_units": "4998373446"
+          "synth_units": "4998373496"
         },
         {
           "LP_units": "10000000000000",
@@ -502,7 +512,7 @@
           ],
           "coins": [
             {
-              "amount": "100017488",
+              "amount": "100017487",
               "asset": "BTC.BTC",
               "decimals": "8"
             },

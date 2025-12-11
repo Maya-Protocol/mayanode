@@ -245,7 +245,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "100041826786548307",
+              "amount": "100041826847247746",
               "denom": "cacao"
             }
           ]
@@ -281,7 +281,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3503846796305568",
+              "amount": "3503846735606095",
               "denom": "cacao"
             }
           ]
@@ -299,7 +299,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "152680110447",
+              "amount": "152680110451",
               "denom": "cacao"
             }
           ]
@@ -308,7 +308,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "74940055222",
+              "amount": "74940055224",
               "denom": "cacao"
             }
           ]
@@ -326,7 +326,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "1199040883568",
+              "amount": "1199040883596",
               "denom": "cacao"
             }
           ]
@@ -586,9 +586,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "1199040883568",
-        "outbound_gas_spent_cacao": "9694071566",
-        "outbound_gas_withheld_cacao": "38949217445",
+        "bond_reward_rune": "1199040883596",
         "total_bond_units": "19"
       },
       "network_fees": [
@@ -687,7 +685,7 @@
             {
               "chain": "ETH",
               "coin": {
-                "amount": "103145595",
+                "amount": "103175675",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -749,7 +747,7 @@
             {
               "chain": "ETH",
               "coin": {
-                "amount": "63104575",
+                "amount": "63134609",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -808,6 +806,22 @@
         }
       ],
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [
+        {
+          "amount": "9694071566",
+          "asset": "BTC.BTC"
+        }
+      ],
+      "outbound_fee_withheld_cacao": [
+        {
+          "amount": "293802385",
+          "asset": "BTC.BTC"
+        },
+        {
+          "amount": "38594715549",
+          "asset": "ETH.ETH"
+        }
+      ],
       "pools": [
         {
           "LP_units": "1000000000000000",
@@ -823,8 +837,8 @@
         {
           "LP_units": "100000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "99516721338",
-          "balance_cacao": "100484343808320",
+          "balance_asset": "99516661224",
+          "balance_cacao": "100484404507759",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -845,7 +859,7 @@
         {
           "address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
           "reclaimed": "0",
-          "score": "29177681",
+          "score": "29177699",
           "spent": "0"
         },
         {
@@ -869,7 +883,7 @@
         {
           "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
           "reclaimed": "0",
-          "score": "696361355",
+          "score": "696361373",
           "spent": "0"
         },
         {
@@ -917,7 +931,7 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "103145595",
+                "amount": "103175675",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
@@ -938,7 +952,7 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "63104575",
+                "amount": "63134609",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",

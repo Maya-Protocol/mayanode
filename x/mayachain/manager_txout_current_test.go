@@ -19,6 +19,10 @@ func (s TxOutStoreVCURSuite) TestAddGasFees(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	tx := GetRandomObservedTx()
 
+	// Set vault to satisfy VaultExists check.
+	vault := NewVault(ctx.BlockHeight(), ActiveVault, AsgardVault, tx.ObservedPubKey, common.Chains{common.BNBChain}.Strings(), []ChainContract{})
+	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+
 	version := GetCurrentVersion()
 	constAccessor := constants.GetConstantValues(version)
 	mgr.gasMgr = newGasMgrVCUR(constAccessor, mgr.Keeper())
@@ -60,10 +64,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	}
 	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
 
-	network, err := w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err := w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasSpentCacao, Equals, uint64(0))
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(0))
+	outboundFeeSpentCacao, err := w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "0")
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	acc1 := GetRandomValidatorNode(NodeActive)
 	acc2 := GetRandomValidatorNode(NodeActive)
@@ -130,10 +136,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, acc2.PubKeySet.Secp256k1.String())
 	c.Assert(msgs[0].Coin.Amount.Equal(cosmos.NewUint(1999925000)), Equals, true, Commentf("%d", msgs[0].Coin.Amount.Uint64()))
 	// Gas withheld should be updated
-	network, err = w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err = w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasSpentCacao, Equals, uint64(0))
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(74999)) // After slippage the 75000 BNB fee is 74999 in RUNE
+	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "74999") // After slippage the 75000 BNB fee is 74999 in Cacao
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	// Should get acc1. Acc3 hasn't signed and acc1 now has the highest amount
 	// of coin.
@@ -152,9 +160,12 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs, HasLen, 1)
 	c.Assert(msgs[0].VaultPubKey.String(), Equals, acc2.PubKeySet.Secp256k1.String())
 	// Gas withheld should be updated
-	network, err = w.keeper.GetNetwork(w.ctx)
+	outboundFeeWithheldCacao, err = w.keeper.GetOutboundFeeWithheldCacao(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
-	c.Assert(network.OutboundGasWithheldCacao, Equals, uint64(149997))
+	outboundFeeSpentCacao, err = w.keeper.GetOutboundFeeSpentCacao(w.ctx, common.BNBAsset)
+	c.Assert(err, IsNil)
+	c.Check(outboundFeeWithheldCacao.String(), Equals, "149997")
+	c.Check(outboundFeeSpentCacao.String(), Equals, "0")
 
 	item = TxOutItem{
 		Chain:     common.BNBChain,

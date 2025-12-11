@@ -1,6 +1,7 @@
 package mayachain
 
 import (
+	"github.com/blang/semver"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/common"
@@ -10,15 +11,16 @@ import (
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
-type TxOutStoreV119Suite struct{}
+type TxOutStoreV118Suite struct{}
 
-var _ = Suite(&TxOutStoreV119Suite{})
+var _ = Suite(&TxOutStoreV118Suite{})
 
-func (s TxOutStoreV119Suite) TestAddGasFees(c *C) {
+func (s TxOutStoreV118Suite) TestAddGasFees(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	tx := GetRandomObservedTx()
 
-	version := GetCurrentVersion()
+	version := semver.MustParse("1.118.0")
+	mgr.currentVersion = version
 	constAccessor := constants.GetConstantValues(version)
 	mgr.gasMgr = newGasMgrVCUR(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)
@@ -26,7 +28,7 @@ func (s TxOutStoreV119Suite) TestAddGasFees(c *C) {
 	c.Assert(mgr.GasMgr().GetGas(), HasLen, 1)
 }
 
-func (s TxOutStoreV119Suite) TestEndBlock(c *C) {
+func (s TxOutStoreV118Suite) TestEndBlock(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	txOutStore := newTxOutStorageV118(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
 
@@ -50,7 +52,7 @@ func (s TxOutStoreV119Suite) TestEndBlock(c *C) {
 	c.Check(items[0].MaxGas[0].Amount.Uint64(), Equals, uint64(37500))
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItem(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
@@ -172,7 +174,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
 
 	// outbound originating from a pool should pay fee from asgard to reserve
 	FundModule(c, w.ctx, w.keeper, AsgardName, 1000_00000000)
-	testAndCheckModuleBalancesV119(c, w.ctx, w.keeper,
+	testAndCheckModuleBalancesV118(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{
 				Chain:     common.BASEChain,
@@ -188,7 +190,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
 			c.Assert(err, IsNil)
 			c.Assert(msgs, HasLen, 0)
 		},
-		ModuleBalancesV119{
+		ModuleBalancesV118{
 			Asgard:  -1000_00000000,
 			Reserve: 20_00000000,
 		},
@@ -196,7 +198,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
 
 	// outbound originating from bond should pay fee from bond to reserve
 	FundModule(c, w.ctx, w.keeper, BondName, 1000_00000000)
-	testAndCheckModuleBalancesV119(c, w.ctx, w.keeper,
+	testAndCheckModuleBalancesV118(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{
 				ModuleName: BondName,
@@ -213,7 +215,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
 			c.Assert(err, IsNil)
 			c.Assert(msgs, HasLen, 0)
 		},
-		ModuleBalancesV119{
+		ModuleBalancesV118{
 			Bond:    -1000_00000000,
 			Reserve: 20_00000000,
 		},
@@ -225,7 +227,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem(c *C) {
 	c.Check(err, NotNil)
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c *C) {
 	SetupConfigForTest()
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
@@ -326,7 +328,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem_OutboundHeightDoesNotGetOverride(c
 	c.Assert(afterVoter1.OutboundHeight, Equals, int64(4))
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItemNotEnoughForFee(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
@@ -397,15 +399,15 @@ func (s TxOutStoreV119Suite) TestAddOutTxItemNotEnoughForFee(c *C) {
 }
 
 // using int64 so this can also represent deltas
-type ModuleBalancesV119 struct {
+type ModuleBalancesV118 struct {
 	Asgard  int64
 	Bond    int64
 	Reserve int64
 	Module  int64
 }
 
-func getModuleBalancesV119(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBalancesV119 {
-	return ModuleBalancesV119{
+func getModuleBalancesV118(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBalancesV118 {
+	return ModuleBalancesV118{
 		Asgard:  int64(k.GetRuneBalanceOfModule(ctx, AsgardName).Uint64()),
 		Bond:    int64(k.GetRuneBalanceOfModule(ctx, BondName).Uint64()),
 		Reserve: int64(k.GetRuneBalanceOfModule(ctx, ReserveName).Uint64()),
@@ -413,10 +415,10 @@ func getModuleBalancesV119(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBala
 	}
 }
 
-func testAndCheckModuleBalancesV119(c *C, ctx cosmos.Context, k keeper.Keeper, runTest func(), expDeltas ModuleBalancesV119) {
-	before := getModuleBalancesV119(c, ctx, k)
+func testAndCheckModuleBalancesV118(c *C, ctx cosmos.Context, k keeper.Keeper, runTest func(), expDeltas ModuleBalancesV118) {
+	before := getModuleBalancesV118(c, ctx, k)
 	runTest()
-	after := getModuleBalancesV119(c, ctx, k)
+	after := getModuleBalancesV118(c, ctx, k)
 
 	c.Assert(expDeltas.Asgard, Equals, after.Asgard-before.Asgard)
 	c.Assert(expDeltas.Bond, Equals, after.Bond-before.Bond)
@@ -424,7 +426,7 @@ func testAndCheckModuleBalancesV119(c *C, ctx cosmos.Context, k keeper.Keeper, r
 	c.Assert(expDeltas.Module, Equals, after.Module-before.Module)
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
@@ -514,13 +516,13 @@ func (s TxOutStoreV119Suite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {
 	c.Assert(msgs[1].VaultPubKey.Equals(acc1.PubKeySet.Secp256k1), Equals, true)
 }
 
-type TestCalcKeeperV119 struct {
+type TestCalcKeeperV118 struct {
 	keeper.KVStoreDummy
 	value map[int64]cosmos.Uint
 	mimir map[string]int64
 }
 
-func (k *TestCalcKeeperV119) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
+func (k *TestCalcKeeperV118) GetPool(ctx cosmos.Context, asset common.Asset) (types.Pool, error) {
 	pool := NewPool()
 	pool.Asset = asset
 	pool.BalanceCacao = cosmos.NewUint(90527581399649)
@@ -528,11 +530,11 @@ func (k *TestCalcKeeperV119) GetPool(ctx cosmos.Context, asset common.Asset) (ty
 	return pool, nil
 }
 
-func (k *TestCalcKeeperV119) GetMimir(ctx cosmos.Context, key string) (int64, error) {
+func (k *TestCalcKeeperV118) GetMimir(ctx cosmos.Context, key string) (int64, error) {
 	return k.mimir[key], nil
 }
 
-func (k *TestCalcKeeperV119) GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, cosmos.Uint, error) {
+func (k *TestCalcKeeperV118) GetTxOutValue(ctx cosmos.Context, height int64) (cosmos.Uint, cosmos.Uint, error) {
 	val, ok := k.value[height]
 	if !ok {
 		return cosmos.ZeroUint(), cosmos.ZeroUint(), nil
@@ -540,8 +542,8 @@ func (k *TestCalcKeeperV119) GetTxOutValue(ctx cosmos.Context, height int64) (co
 	return val, cosmos.ZeroUint(), nil
 }
 
-func (s TxOutStoreV119Suite) TestCalcTxOutHeight(c *C) {
-	keeper := &TestCalcKeeperV119{
+func (s TxOutStoreV118Suite) TestCalcTxOutHeight(c *C) {
+	keeper := &TestCalcKeeperV118{
 		value: make(map[int64]cosmos.Uint),
 		mimir: make(map[string]int64),
 	}
@@ -586,7 +588,7 @@ func (s TxOutStoreV119Suite) TestCalcTxOutHeight(c *C) {
 	addValue(targetBlock, value)
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTheSameBlockHeight(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtTheSameBlockHeight(c *C) {
 	SetupConfigForTest()
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()
@@ -698,7 +700,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItem_MultipleOutboundWillBeScheduledAtT
 	c.Assert(afterVoter1.OutboundHeight, Equals, int64(4))
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItemInteractionWithPool(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItemInteractionWithPool(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	pool, err := w.keeper.GetPool(w.ctx, common.BNBAsset)
 	c.Assert(err, IsNil)
@@ -743,7 +745,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItemInteractionWithPool(c *C) {
 	c.Assert(pool.BalanceCacao.Equal(cosmos.NewUint(9999850002)), Equals, true, Commentf("%d", pool.BalanceCacao.Uint64()))
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	SetupConfigForTest()
 	w := getHandlerTestWrapper(c, 1, true, true)
 	activeVault1 := GetRandomVault()
@@ -827,7 +829,7 @@ func (s TxOutStoreV119Suite) TestAddOutTxItemSendingFromRetiredVault(c *C) {
 	c.Assert(msgs, HasLen, 1)
 }
 
-func (s TxOutStoreV119Suite) TestAddOutTxItem_SecurityVersusOutboundNumber(c *C) {
+func (s TxOutStoreV118Suite) TestAddOutTxItem_SecurityVersusOutboundNumber(c *C) {
 	// The historical context of this example:
 	// TxIn hash:  179BF41ED245E74F2B0A4B9B970ED1F5D11335B192641AE7268F7AA3C1ADB724
 	// finalised_height:  7243175

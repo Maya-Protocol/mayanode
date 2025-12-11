@@ -164,7 +164,7 @@ params:
 asserts:
   - .expected_amount_out|tonumber == 900541 #900541 when no fee floor
   - .memo == "=:b:{{ addr_btc_fox }}"
-  - .recommended_min_amount_in == "5119488"
+  - .recommended_min_amount_in == "5120000"
   - .fees.liquidity == "18630" #18630 when no fee floor
   - .fees.outbound == "13999"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)

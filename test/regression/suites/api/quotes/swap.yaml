@@ -580,13 +580,13 @@ asserts:
   - .max_streaming_quantity == 19
   - .streaming_swap_blocks == 180
   - .fees.liquidity == "95874"
-  - .fees.outbound == "13997"
+  - .fees.outbound == "13996"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 150
   - .fees.total_bps == 115
   - .streaming_swap_seconds == 1080
   - .total_swap_seconds == 1104
-  - .expected_amount_out == "9413062"
+  - .expected_amount_out == "9413063"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/quote/swap
@@ -620,12 +620,12 @@ asserts:
   - .streaming_swap_blocks == 90
   - .streaming_swap_seconds == 540
   - .fees.liquidity == "178920"
-  - .fees.outbound == "13997"
+  - .fees.outbound == "13996"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 239
   - .fees.total_bps == 204
   - .total_swap_seconds == 564
-  - .expected_amount_out == "9245733"
+  - .expected_amount_out == "9245734"
 ---
 # necessary to avoid race to hang on block creation
 type: create-blocks
@@ -652,12 +652,12 @@ asserts:
   - .streaming_swap_blocks == 180
   - .streaming_swap_seconds == 1080
   - .fees.liquidity == "95874"
-  - .fees.outbound == "13997"
+  - .fees.outbound == "13996"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 150
   - .fees.total_bps == 115
   - .total_swap_seconds == 1104
-  - .expected_amount_out == "9413062"
+  - .expected_amount_out == "9413063"
 ---
 ########################################################################################
 # quote and massive swap should have accurate slippage less than 100%
@@ -671,11 +671,11 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   - .fees.liquidity == "97917314"
-  - .fees.outbound == "13997"
+  - .fees.outbound == "13996"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 9989
   - .fees.total_bps == 9989
-  - .expected_amount_out == "85681"
+  - .expected_amount_out == "85682"
 ---
 type: create-blocks
 count: 1
@@ -790,14 +790,14 @@ params:
   destination: {{ addr_eth_fox }}
 asserts:
   - .memo == "=:ETH.ETH:{{ addr_eth_fox }}::xx:2"
-  - .expected_amount_out|tonumber == 3870662
+  - .expected_amount_out|tonumber == 3870342
   - .recommended_min_amount_in == "20000000000000"
   - .fees.affiliate == "0"
   - .fees.liquidity == "26271"
-  - .fees.outbound == "1279680"
+  - .fees.outbound == "1280000"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)+(.fees.affiliate|tonumber)
   - .fees.slippage_bps == 50
-  - .fees.total_bps == 2022
+  - .fees.total_bps == 2023
 ---
 type: tx-deposit
 signer: {{ addr_maya_fox }}
@@ -948,7 +948,7 @@ params:
   destination: {{ addr_maya_fox }}
 asserts:
   - .memo == "=:c:{{ addr_maya_fox }}::xx:500"
-  - .expected_amount_out|tonumber == 88203462141
+  - .expected_amount_out|tonumber == 88203405880
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/quote/swap
@@ -961,8 +961,8 @@ params:
   destination: {{ addr_maya_fox }}
   liquidity_tolerance_bps: 100
 asserts:
-  - .memo == "=:c:{{ addr_maya_fox }}:87321427519:xx:500"
-  - .expected_amount_out|tonumber == 88203462141
+  - .memo == "=:c:{{ addr_maya_fox }}:87321371821:xx:500"
+  - .expected_amount_out|tonumber == 88203405880
 ---
 ########################################################################################
 # Trade Asset swap quote with affiliate

@@ -45,8 +45,8 @@ func (gm *GasMgrV106) BeginBlock(mgr Manager) {
 }
 
 // AddGasAsset to the EventGas
-func (gm *GasMgrV106) AddGasAsset(gas common.Gas, increaseTxCount bool) {
-	gm.gas = gm.gas.Add(gas)
+func (gm *GasMgrV106) AddGasAsset(_ common.Asset, gas common.Gas, increaseTxCount bool) {
+	gm.gas = gm.gas.Adds_deprecated(gas)
 	if !increaseTxCount {
 		return
 	}
@@ -58,6 +58,10 @@ func (gm *GasMgrV106) AddGasAsset(gas common.Gas, increaseTxCount bool) {
 // GetGas return gas
 func (gm *GasMgrV106) GetGas() common.Gas {
 	return gm.gas
+}
+
+func (gm *GasMgrV106) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
+	return cosmos.ZeroUint(), nil
 }
 
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
@@ -280,11 +284,6 @@ func (gm *GasMgrV106) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 	gasCoin.Amount = cosmos.RoundToDecimal(amount, chainGasAssetPrecision)
 	gasCoin.Decimals = chainGasAssetPrecision
 	return gasCoin, nil
-}
-
-// SubGas will subtract the gas from the gas manager
-func (gm *GasMgrV106) SubGas(gas common.Gas) {
-	gm.gas = gm.gas.Sub(gas)
 }
 
 // EndBlock emit the events

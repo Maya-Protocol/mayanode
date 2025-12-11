@@ -434,7 +434,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "827464340A2FD2AE9483CA0AFBA9CACCB413B017F2D8E1BC69A9E46988D7A39A",
+      "app_hash": "B8C8BE06A3D084D47F035F51D3F2B5EBE35D919B246FB724D2C425754432B78A",
       "last_results_hash": "43208AE0F4176E9DC15802D896715C68106D99F16AB8A8E9BC52E4DEEE989329",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -555,7 +555,7 @@
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "242710",
+          "gas_used": "239660",
           "events": [
             {
               "fee": "",

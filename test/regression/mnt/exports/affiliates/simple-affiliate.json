@@ -438,7 +438,6 @@
       "network": {
         "NodeIncomeSplit": "10000",
         "bond_reward_rune": "12713417911",
-        "outbound_gas_withheld_cacao": "565526455",
         "total_bond_units": "13"
       },
       "network_fees": [
@@ -471,6 +470,13 @@
       ],
       "observed_tx_in_voters": null,
       "observed_tx_out_voters": null,
+      "outbound_fee_spent_cacao": [],
+      "outbound_fee_withheld_cacao": [
+        {
+          "amount": "565526455",
+          "asset": "BTC.BTC"
+        }
+      ],
       "pools": [
         {
           "LP_units": "1000000000000000",

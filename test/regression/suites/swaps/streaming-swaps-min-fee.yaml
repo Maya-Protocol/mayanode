@@ -403,7 +403,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
-  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42497426}" #43320853 without added fees
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=42496082}" #43320853 without added fees
 ---
 type: tx-observed-out
 signer: {{ addr_maya_dog }}

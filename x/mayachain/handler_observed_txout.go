@@ -67,6 +67,8 @@ func (h ObservedTxOutHandler) validateV1(ctx cosmos.Context, msg MsgObservedTxOu
 func (h ObservedTxOutHandler) handle(ctx cosmos.Context, msg MsgObservedTxOut) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.114.0")):
 		return h.handleV114(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -134,7 +136,7 @@ func (h ObservedTxOutHandler) preflightV89(ctx cosmos.Context, voter ObservedTxV
 }
 
 // Handle a message to observe outbound tx
-func (h ObservedTxOutHandler) handleV114(ctx cosmos.Context, msg MsgObservedTxOut) (*cosmos.Result, error) {
+func (h ObservedTxOutHandler) handleV127(ctx cosmos.Context, msg MsgObservedTxOut) (*cosmos.Result, error) {
 	activeNodeAccounts, err := h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
 		return nil, wrapError(ctx, err, "fail to get list of active node accounts")
@@ -149,15 +151,17 @@ func (h ObservedTxOutHandler) handleV114(ctx cosmos.Context, msg MsgObservedTxOu
 			continue
 		}
 		if tx.KeysignMs > 0 {
-			keysignMetric, err := h.mgr.Keeper().GetTssKeysignMetric(ctx, tx.Tx.ID)
+			var keysignMetric *types.TssKeysignMetric
+			keysignMetric, err = h.mgr.Keeper().GetTssKeysignMetric(ctx, tx.Tx.ID)
 			if err != nil {
-				ctx.Logger().Error("fail to get keysing metric", "error", err)
+				ctx.Logger().Error("fail to get keysign metric", "error", err)
 			} else {
 				keysignMetric.AddNodeTssTime(msg.Signer, tx.KeysignMs)
 				h.mgr.Keeper().SetTssKeysignMetric(ctx, keysignMetric)
 			}
 		}
-		voter, err := h.mgr.Keeper().GetObservedTxOutVoter(ctx, tx.Tx.ID)
+		var voter ObservedTxVoter
+		voter, err = h.mgr.Keeper().GetObservedTxOutVoter(ctx, tx.Tx.ID)
 		if err != nil {
 			ctx.Logger().Error("fail to get tx out voter", "error", err)
 			continue
@@ -187,7 +191,7 @@ func (h ObservedTxOutHandler) handleV114(ctx cosmos.Context, msg MsgObservedTxOu
 			}
 			toSlash := make(common.Coins, len(tx.Tx.Coins))
 			copy(toSlash, tx.Tx.Coins)
-			toSlash = toSlash.Adds_deprecated(tx.Tx.Gas.ToCoins())
+			toSlash = toSlash.Add(tx.Tx.Gas.ToCoins()...)
 
 			slashCtx := ctx.WithContext(context.WithValue(ctx.Context(), constants.CtxMetricLabels, []metrics.Label{
 				telemetry.NewLabel("reason", "sent_extra_funds"),
@@ -215,17 +219,10 @@ func (h ObservedTxOutHandler) handleV114(ctx cosmos.Context, msg MsgObservedTxOu
 			continue
 		}
 
-		vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
-		if err != nil {
-			ctx.Logger().Error("fail to get vault", "error", err)
-			continue
-		}
 		// Apply Gas fees
-		if vault.Status != InactiveVault {
-			if err = addGasFees(ctx, h.mgr, tx); err != nil {
-				ctx.Logger().Error("fail to add gas fee", "error", err)
-				continue
-			}
+		if err = addGasFees(ctx, h.mgr, tx); err != nil {
+			ctx.Logger().Error("fail to add gas fee", "error", err)
+			continue
 		}
 
 		// add addresses to observing addresses. This is used to detect
@@ -254,7 +251,7 @@ func (h ObservedTxOutHandler) handleV114(ctx cosmos.Context, msg MsgObservedTxOu
 		h.mgr.Keeper().SetObservedTxOutVoter(ctx, voter)
 		// process the msg first , and then deduct the fund from vault last
 		// If sending from one of our vaults, decrement coins
-		vault, err = h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+		vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
 		if err != nil {
 			ctx.Logger().Error("fail to get vault", "error", err)
 			continue

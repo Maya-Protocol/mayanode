@@ -27,6 +27,7 @@ import (
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
@@ -288,6 +289,8 @@ func (s *ZcashSuite) TestSignClientPK(c *C) {
 }
 
 func (s *ZcashSuite) TestSignTx(c *C) {
+	inHash := mayachain.GetRandomTxHash()
+	memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
 	txOutItem := stypes.TxOutItem{
 		Chain:       common.BTCChain, // invalid chain
 		ToAddress:   types2.GetRandomZECAddress(),
@@ -298,8 +301,9 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
 		},
-		InHash:  "",
+		InHash:  inHash,
 		OutHash: "",
+		Memo:    memo,
 	}
 	// incorrect chain should return an error
 	result, _, _, err := s.client.SignTx(txOutItem, 1)
@@ -380,7 +384,9 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "",
+		InHash:  inHash,
+		OutHash: "",
+		Memo:    memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "total utxo amount") && strings.Contains(err.Error(), "is less than out amount"), Equals, true)
@@ -410,6 +416,8 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	// release all utxos for spending again for testing
 	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
 
+	inHash = mayachain.GetRandomTxHash()
+	outHash := mayachain.GetRandomTxHash()
 	// Test 5: Valid refund transaction
 	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
 		Chain:       common.ZECChain,
@@ -421,8 +429,9 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
+		InHash:  inHash,
 		GasRate: 1,
-		Memo:    "REFUND:t1My73pkNMDbmTfF9HjnPHenK1EQM7jbLfS",
+		Memo:    fmt.Sprintf("REFUND:%s", outHash.String()),
 	}, 1)
 	c.Assert(err, IsNil)
 	c.Assert(signed1, NotNil)
@@ -480,6 +489,8 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 		var toAddress common.Address
 		toAddress, err = common.NewAddress(toAddressStr, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
+		inHash, _ := common.NewTxID("4D91ADAFA69765E7805B5FF2F3A0BA1DBE69E37A1CFCD20C48B99C528AA3EE87")
+		memo := "OUT:" + inHash.String()
 		txOutItem := stypes.TxOutItem{
 			Chain:       common.ZECChain,
 			ToAddress:   toAddress,
@@ -488,11 +499,11 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 			},
 			MaxGas: common.Gas{
-				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(45000)),
 			},
-			InHash:  "",
+			InHash:  inHash,
 			OutHash: "",
-			Memo:    "",
+			Memo:    memo,
 		}
 		var payload []byte
 		payload, _, _, err = s.client.SignTx(txOutItem, 4)
@@ -631,6 +642,10 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 
 		toAddress, err := common.NewAddress(td.to, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
+
+		inHash := mayachain.GetRandomTxHash()
+		memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
+
 		txOutItem := stypes.TxOutItem{
 			Chain:       common.ZECChain,
 			ToAddress:   toAddress,
@@ -641,8 +656,9 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 			MaxGas: common.Gas{
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
 			},
-			InHash:  "",
+			InHash:  inHash,
 			OutHash: "",
+			Memo:    memo,
 		}
 		var height int64
 		height, err = s.client.getBlockHeight()
