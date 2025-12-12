@@ -196,14 +196,22 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_reserve }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL} + ${GAS_90_PERC=1708493133} # approx the 90% of standard gas fee
-  - ${RES_BAL=3500001808992119} == 3500001808992119
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL} + ${GAS_89_PERC=1788892809} # approx the 89% of standard gas fee
+  - ${RES_BAL=3500001788892809} == 3500001788892809
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_fund }}
 asserts:
   - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${GAS_10_PERC=200999191} # approx the 10% of standard gas fee
   - ${MFU_BAL=200999191} == 200999191
+---
+# verify maya_auto_buyer cacao balance (1% of gas fee + MAYA pool liquidity fee)
+# The maya_auto_buyer receives both the 1% gas distribution AND MAYA pool swap liquidity fees
+type: check
+endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_auto_buyer }}
+asserts:
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${GAS_1_PERC=20099919} + ${MAYA_POOL_LIQ_FEE=4040} # 1% gas fee + MAYA pool liquidity fee
+  - ${MAB_BAL=20103959} == 20103959
 ---
 ########################################################################################
 # swap maya to cacao - pay fee in maya
@@ -231,7 +239,8 @@ asserts:
   - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
   - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL} - ${SWAP_AMT} - ${GAS_IN_MAYA} # previous balance - swap amount - gas in maya
 ---
-# verify reserve & maya_fund cacao balance
+# verify reserve & maya_fund & maya_auto_buyer cacao balance
+# Distribution: 89% reserve, 10% maya fund, 1% maya auto buyer
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
@@ -241,12 +250,19 @@ asserts:
 # Verify the fee-swap result is ~the expected 0.2 CACAO fee, and capture the actual amount
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) >= ${GAS_LOWER}
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) <= ${GAS_UPPER}
-# Verify that a coin_received event exists for the 90% fee distribution to the Reserve, based on the actual fee swap result
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.9) | length == 1'
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.9) | length == 1'
+# Verify that a coin_received event exists for the 89% fee distribution to the Reserve, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.89) | length == 1'
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.89) | length == 1'
 # Verify that a coin_received event exists for the 10% fee distribution to the Maya Fund, based on the actual fee swap result
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.1) | length == 1'
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.1) | length == 1'
+# Verify that a coin_received event exists for the 1% fee distribution to Maya Auto Buyer
+# Note: There are TWO coin_received events for maya_auto_buyer:
+# 1. From deposit handler (1% of gas): ~20M cacao
+# 2. From MAYA pool swap liquidity fee: ~4K cacao (much smaller)
+# We check for at least one event with the 1% gas amount
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.01)) | length >= 1'
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.01)) | length >= 1'
 ---
 ########################################################################################
 # Add premium 100% fee for using native gas fee
@@ -297,7 +313,8 @@ asserts:
   - '[.balances[]|select(.denom=="cacao")]|length == 0' # no cacao
   - .balances[]|select(.denom=="maya")|.amount|tonumber == ${FOX_MAYA_BAL} - ${SWAP_AMT} - ${GAS_IN_MAYA=402} # previous balance - swap amount - gas in maya with premium bps
 ---
-# verify reserve & maya_fund cacao balance
+# verify reserve & maya_fund & maya_auto_buyer cacao balance
+# Distribution: 89% reserve, 10% maya fund, 1% maya auto buyer
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
@@ -306,9 +323,12 @@ asserts:
 # Verify the fee-swap result is ~the expected 0.2 CACAO fee, and capture the actual amount
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) >= ${GAS_LOWER}
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) <= ${GAS_UPPER}
-# Verify that a coin_received event exists for the 90% fee distribution to the Reserve, based on the actual fee swap result
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.9) | length == 1'
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.9) | length == 1'
+# Verify that a coin_received event exists for the 89% fee distribution to the Reserve, based on the actual fee swap result
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.89) | length == 1'
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.89) | length == 1'
 # Verify that a coin_received event exists for the 10% fee distribution to the Maya Fund, based on the actual fee swap result
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and (.amount | sub("cacao$";"") | tonumber)) >= ${GAS_LOWER} * 0.1) | length == 1'
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and (.amount | sub("cacao$";"") | tonumber)) <= ${GAS_UPPER} * 0.1) | length == 1'
+# Verify that a coin_received event exists for the 1% fee distribution to Maya Auto Buyer
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.01)) | length >= 1'
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.01)) | length >= 1'

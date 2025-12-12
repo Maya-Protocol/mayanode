@@ -332,13 +332,40 @@ func (m *EventRewardsV1) Events() (cosmos.Events, error) {
 	return cosmos.Events{evt}, nil
 }
 
-// NewEventRewards create a new reward event
-func NewEventRewards(bondReward cosmos.Uint, poolRewards []PoolAmt, cacaoPoolReward, mayaFundReward cosmos.Uint) *EventRewards {
-	return &EventRewards{
+// NewEventRewardsV125 create a new reward event (version 125 - without maya auto buyer reward)
+func NewEventRewardsV125(bondReward cosmos.Uint, poolRewards []PoolAmt, cacaoPoolReward, mayaFundReward cosmos.Uint) *EventRewardsV125 {
+	return &EventRewardsV125{
 		BondReward:      bondReward,
 		PoolRewards:     poolRewards,
 		CacaoPoolReward: cacaoPoolReward,
 		MayaFundReward:  mayaFundReward,
+	}
+}
+
+// Type return reward event type
+func (m *EventRewardsV125) Type() string {
+	return RewardEventType
+}
+
+// Events return a standard cosmos event
+func (m *EventRewardsV125) Events() (cosmos.Events, error) {
+	evt := cosmos.NewEvent(m.Type(),
+		cosmos.NewAttribute("bond_reward", m.BondReward.String()),
+	)
+	for _, item := range m.PoolRewards {
+		evt = evt.AppendAttributes(cosmos.NewAttribute(item.Asset.String(), strconv.FormatInt(item.Amount, 10)))
+	}
+	return cosmos.Events{evt}, nil
+}
+
+// NewEventRewards create a new reward event
+func NewEventRewards(bondReward cosmos.Uint, poolRewards []PoolAmt, cacaoPoolReward, mayaFundReward, mayaAutoBuyerReward cosmos.Uint) *EventRewards {
+	return &EventRewards{
+		BondReward:          bondReward,
+		PoolRewards:         poolRewards,
+		CacaoPoolReward:     cacaoPoolReward,
+		MayaFundReward:      mayaFundReward,
+		MayaAutoBuyerReward: mayaAutoBuyerReward,
 	}
 }
 

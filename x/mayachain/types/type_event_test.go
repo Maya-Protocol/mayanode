@@ -100,6 +100,7 @@ func (s EventSuite) TestReward(c *C) {
 		},
 		cosmos.NewUint(100),
 		cosmos.NewUint(100),
+		cosmos.NewUint(50),
 	)
 	c.Check(evt.Type(), Equals, "rewards")
 	c.Check(evt.BondReward.String(), Equals, "300")
@@ -110,6 +111,7 @@ func (s EventSuite) TestReward(c *C) {
 	c.Check(evt.PoolRewards[1].Amount, Equals, int64(40))
 	c.Check(evt.CacaoPoolReward.String(), Equals, "100")
 	c.Check(evt.MayaFundReward.String(), Equals, "100")
+	c.Check(evt.MayaAutoBuyerReward.String(), Equals, "50")
 	events, err := evt.Events()
 	c.Check(err, IsNil)
 	c.Check(events, NotNil)

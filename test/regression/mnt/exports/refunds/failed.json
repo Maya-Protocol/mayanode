@@ -177,7 +177,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "300000000",
+              "amount": "64950000",
               "denom": "cacao"
             }
           ]
@@ -217,7 +217,7 @@
               "denom": "btc/btc"
             },
             {
-              "amount": "3500007620358993",
+              "amount": "3500007855408993",
               "denom": "cacao"
             }
           ]

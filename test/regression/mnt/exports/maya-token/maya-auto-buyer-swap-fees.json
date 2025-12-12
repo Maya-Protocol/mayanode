@@ -177,7 +177,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "26",
+              "amount": "32",
               "denom": "maya"
             }
           ]
@@ -186,11 +186,11 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "100004369143440543",
+              "amount": "100004369207299385",
               "denom": "cacao"
             },
             {
-              "amount": "9999606344",
+              "amount": "9999606338",
               "denom": "maya"
             }
           ]
@@ -217,7 +217,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500031078985151",
+              "amount": "3500031015126309",
               "denom": "cacao"
             }
           ]
@@ -622,8 +622,8 @@
         {
           "LP_units": "100000000000000000",
           "asset": "MAYA.MAYA",
-          "balance_asset": "9999606344",
-          "balance_cacao": "100003936736971346",
+          "balance_asset": "9999606338",
+          "balance_cacao": "100003936800830188",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",

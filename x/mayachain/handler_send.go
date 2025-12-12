@@ -165,7 +165,7 @@ func (h SendHandler) handleV127(ctx cosmos.Context, msg MsgSend) (*cosmos.Result
 		ctx.Logger().Debug("swapped gas fee sent to asgard", "gas", gas, "newGas", newGas)
 	}
 
-	// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 85%, Maya Fund = 10%, Maya Auto Buyer = 5%
+	// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 89%, Maya Fund = 10%, Maya Auto Buyer = 1%
 	newGas, mayaGas, mayaAutoBuyerGas := CalculateGasFeeDistribution(newGas, h.mgr)
 	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas, "mayaAutoBuyerGas", mayaAutoBuyerGas)
 

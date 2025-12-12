@@ -250,6 +250,26 @@
         "type": "message"
       },
       {
+        "amount": "2267574cacao",
+        "spender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "coin_spent"
+      },
+      {
+        "amount": "2267574cacao",
+        "receiver": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+        "type": "coin_received"
+      },
+      {
+        "amount": "2267574cacao",
+        "recipient": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
+        "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "transfer"
+      },
+      {
+        "sender": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
+        "type": "message"
+      },
+      {
         "BTC.BTC": "-226757369",
         "bond_reward": "181405895",
         "type": "rewards"
@@ -389,7 +409,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "8013DA575FF1A304B1C6FCE42207C15D051FC2561A4308444E8A3B51580D6756",
+      "app_hash": "E8366D2AF96113592E5AF787C3B410395E0E5D1A8CECD424FA18909149C0B2CE",
       "last_results_hash": "C35218B5DD2E672AB10146E26F79EC759CD6B0E77997AB78CBE8C1C322A2C0AE",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -502,7 +522,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "0A9C50E13D8D9D2F6748C61E4E5E19F8695A04C775429AE2568A44480A937011",
+      "app_hash": "CC97C35C95C57F730A5F75324A3E859C2B7FF5EF53766F568527E0B6C2C3189B",
       "last_results_hash": "204DA7E1EAB24B1F849DE768A8E46FD0D03B117FD07A3CA457F0C5DB90F978F0",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"

@@ -328,16 +328,21 @@ func (s *NetworkManagerVCURTestSuite) TestUpdateNetwork(c *C) {
 	reserveBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
 	mayaBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
 	bondBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+	autoBuyerBalanceBefore := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
 
 	c.Assert(networkMgr.UpdateNetwork(ctx, constAccessor, mgr.GasMgr(), mgr.EventMgr()), IsNil)
 
 	reserveBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, ReserveName)
 	mayaBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaFund)
 	bondBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, BondName)
+	autoBuyerBalanceAfter := helper.Keeper.GetRuneBalanceOfModule(ctx, MayaAutoBuyerName)
 
-	c.Check(reserveBalanceAfter.Sub(reserveBalanceBefore).Uint64(), Equals, uint64(5*common.One))
-	c.Check(mayaBalanceAfter.Sub(mayaBalanceBefore).Uint64(), Equals, uint64(5*common.One))
-	c.Assert(bondBalanceAfter.Sub(bondBalanceBefore).Uint64(), Equals, uint64(40*common.One))
+	// Distribution: 80% bonds, 10% maya fund, 9% reserve, 1% maya auto buyer (CACAO pool disabled)
+	// Total fees: 50 CACAO -> bonds: 40, maya fund: 5, reserve: 4.5, auto buyer: 0.5
+	c.Check(reserveBalanceAfter.Sub(reserveBalanceBefore).Uint64(), Equals, uint64(450000000), Commentf("reserve should get 9%% = 4.5 CACAO"))
+	c.Check(mayaBalanceAfter.Sub(mayaBalanceBefore).Uint64(), Equals, uint64(5*common.One), Commentf("maya fund should get 10%% = 5 CACAO"))
+	c.Assert(bondBalanceAfter.Sub(bondBalanceBefore).Uint64(), Equals, uint64(40*common.One), Commentf("bonds should get 80%% = 40 CACAO"))
+	c.Check(autoBuyerBalanceAfter.Sub(autoBuyerBalanceBefore).Uint64(), Equals, uint64(50000000), Commentf("auto buyer should get 1%% = 0.5 CACAO"))
 
 	// add bond
 	na := GetRandomValidatorNode(NodeActive)

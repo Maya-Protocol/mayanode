@@ -251,7 +251,7 @@ func (s *HandlerDepositSuite) TestAddSwap(c *C) {
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
-	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(17_00000000)) // 85% of 20 CACAO (v1.125.0+)
+	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(17_80000000)) // 89% of 20 CACAO (v1.125.0+)
 	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2_00000000))
 	acctAddr := GetRandomBech32Addr()
 	mayaAcctAddr := GetRandomBech32Addr()

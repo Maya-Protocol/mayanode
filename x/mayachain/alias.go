@@ -122,6 +122,7 @@ var (
 	NewMsgManageMAYAName           = types.NewMsgManageMAYAName
 	NewTxOut                       = types.NewTxOut
 	NewEventRewardsV1              = types.NewEventRewardsV1
+	NewEventRewardsV125            = types.NewEventRewardsV125
 	NewEventRewards                = types.NewEventRewards
 	NewEventPool                   = types.NewEventPool
 	NewEventDonate                 = types.NewEventDonate

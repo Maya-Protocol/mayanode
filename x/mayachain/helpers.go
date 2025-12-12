@@ -1381,7 +1381,7 @@ func CalculateGasFeeDistribution(gas common.Coin, mgr Manager) (common.Coin, com
 	return CalculateGasFeeDistributionV1(gas, mgr)
 }
 
-// CalculateGasFeeDistributionV127 - gasFee = 85%, Maya Fund = 10%, Maya Auto Buyer = 5%
+// CalculateGasFeeDistributionV127 - gasFee = 89%, Maya Fund = 10%, Maya Auto Buyer = 1%
 func CalculateGasFeeDistributionV127(gas common.Coin, mgr Manager) (common.Coin, common.Coin, common.Coin) {
 	mayaFundPerc := mgr.GetConstants().GetInt64Value(constants.MayaFundPerc)
 	mayaAutoBuyerPerc := mgr.GetConstants().GetInt64Value(constants.MayaAutoBuyerPerc)

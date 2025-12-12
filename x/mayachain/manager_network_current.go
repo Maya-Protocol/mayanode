@@ -1159,7 +1159,8 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		return fmt.Errorf("fail to get total active bond: %w", err)
 	}
 
-	// only take 80% of the total liquidity fees. 10% goes to maya fund and 10% to reserve
+	// only take 80% of the total liquidity fees. 10% goes to maya fund, 5% to cacao pool (if enabled),
+	// 4% to reserve and 1% to maya auto buyer
 	tenPercentLiquidityFees := common.GetSafeShare(cosmos.NewUint(1000), cosmos.NewUint(10_000), totalLiquidityFees)
 	rewardsLiquidityFees := totalLiquidityFees.Sub(tenPercentLiquidityFees.MulUint64(2))
 
@@ -1225,7 +1226,23 @@ func (vm *NetworkMgrVCUR) UpdateNetwork(ctx cosmos.Context, constAccessor consta
 		}
 	}
 
-	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards)
+	// Move 1% of liquidity fees from Reserve to Maya Auto Buyer module
+	mayaAutoBuyerRewards := cosmos.ZeroUint()
+	mayaAutoBuyerPerc := vm.k.GetConfigInt64(ctx, constants.MayaAutoBuyerPerc)
+	if mayaAutoBuyerPerc > 0 {
+		autoBuyerLiquidityFees := common.GetSafeShare(cosmos.NewUint(uint64(mayaAutoBuyerPerc*100)), cosmos.NewUint(10_000), totalLiquidityFees)
+		reserveBalance = vm.k.GetRuneBalanceOfModule(ctx, ReserveName)
+		if !autoBuyerLiquidityFees.IsZero() && reserveBalance.GTE(autoBuyerLiquidityFees) {
+			coin = common.NewCoin(common.BaseNative, autoBuyerLiquidityFees)
+			if err = vm.k.SendFromModuleToModule(ctx, ReserveName, MayaAutoBuyerName, common.NewCoins(coin)); err != nil {
+				ctx.Logger().Error("fail to transfer funds from Reserve to MayaAutoBuyer module", "error", err)
+				return fmt.Errorf("fail to transfer funds from Reserve to MayaAutoBuyer module: %w", err)
+			}
+			mayaAutoBuyerRewards = autoBuyerLiquidityFees
+		}
+	}
+
+	rewardEvt := NewEventRewards(bondReward, evtPools, cacaoPoolRewards, mayaFundRewards, mayaAutoBuyerRewards)
 	if err = eventMgr.EmitEvent(ctx, rewardEvt); err != nil {
 		return fmt.Errorf("fail to emit reward event: %w", err)
 	}

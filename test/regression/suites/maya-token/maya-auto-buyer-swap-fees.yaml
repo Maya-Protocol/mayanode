@@ -81,15 +81,15 @@ asserts:
 ---
 ########################################################################################
 # After Pool Creation - MayaAutoBuyer receives gas fees from deposit transactions
-# Each deposit pays 2000000000 base units gas (0.2 CACAO with 10 decimals), 5% goes to MayaAutoBuyer
-# Two deposits: 2 * (2000000000 * 0.05) = 200000000 base units (0.02 CACAO)
+# Each deposit pays 2000000000 base units gas (0.2 CACAO with 10 decimals), 1% goes to MayaAutoBuyer
+# Two deposits: 2 * (2000000000 * 0.01) = 40000000 base units (0.004 CACAO)
 ########################################################################################
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_auto_buyer }}
 asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
-  - .balances[0].amount|tonumber == ${INITIAL_GAS_FEES=200000000}
+  - .balances[0].amount|tonumber == ${DEPOSIT_GAS_FEES=40000000}
 ---
 ########################################################################################
 # Swap BTC -> MAYA (fees should go to MayaAutoBuyer)
@@ -121,18 +121,22 @@ count: 1
 ########################################################################################
 # Check that MayaAutoBuyer module received liquidity fees from BTC->MAYA swap
 # Note: BTC->MAYA is a double swap (BTC->CACAO->MAYA)
-# The second leg (CACAO->MAYA) should route fees to MayaAutoBuyer
+# Fees come from:
+# 1. Deposit gas fees (1%): 40000000
+# 2. MAYA pool liquidity fee (CACAO->MAYA leg): ~30000000
+# 3. UpdateNetwork 1% of total liquidity fees (BTC->CACAO leg): ~99007450
 ########################################################################################
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_auto_buyer }}
 asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
-  - .balances[0].amount|tonumber == ${INITIAL_GAS_FEES} + ${FIRST_SWAP_LIQUIDITY_FEE=30000000} # initial gas fees + liquidity fee from first MAYA swap
+  - .balances[0].amount|tonumber == ${DEPOSIT_GAS_FEES} + ${FIRST_SWAP_LIQUIDITY_FEE=30000000} + ${TOTAL_LIQUIDITY_FEE=99007450} # deposit gas fees + liquidity fee from first MAYA swap + total liquidity fee
+  - .balances[0].amount|tonumber == ${BTC_TO_MAYA_FEE=169007450}
 ---
-########################################################################################
-# Non-MAYA swap (BTC->ETH) - fees should NOT go to MayaAutoBuyer
-########################################################################################
+##################################################################################################
+# Non-MAYA swap (BTC->ETH) - MAYA pool fees should NOT increase, but UpdateNetwork 1% still routes
+##################################################################################################
 type: tx-observed-in
 signer: {{ addr_maya_dog }}
 txs:
@@ -157,26 +161,17 @@ type: create-blocks
 count: 1
 ---
 ########################################################################################
-# Check that MayaAutoBuyer balance did NOT increase (non-MAYA swap)
-# BTC->ETH swap fees should go to Reserve, not MayaAutoBuyer
-# Balance should remain the same as after first BTC->MAYA swap
+# Check that MayaAutoBuyer balance increased from UpdateNetwork 1% distribution
+# BTC->ETH swap: MAYA pool fees don't apply, but UpdateNetwork still routes 1%
 ########################################################################################
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_auto_buyer }}
 asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
-  - .balances[0].amount|tonumber == ${INITIAL_GAS_FEES} + ${FIRST_SWAP_LIQUIDITY_FEE} # should remain unchanged (no fee routing for non-MAYA swaps)
----
-########################################################################################
-# Check Reserve module received fees from BTC->ETH swap instead
-########################################################################################
-type: check
-endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_reserve }}
-asserts:
-  - .balances|length == 1
-  - .balances[0].denom == "cacao"
-  - .balances[0].amount|tonumber == ${RESERVE_AFTER_ETH_SWAP=3500018838503229}
+  # Balance should increase due to UpdateNetwork 1% (even without MAYA pool swap)
+  - .balances[0].amount|tonumber == ${BTC_TO_MAYA_FEE} + ${NEW_TOTAL_LIQUIDITY_FEE=27324493}
+  - .balances[0].amount|tonumber == ${AFTER_ETH_SWAP=196331943}
 ---
 ########################################################################################
 # Another BTC->MAYA swap to accumulate more fees
@@ -208,6 +203,7 @@ count: 1
 ########################################################################################
 # Verify MayaAutoBuyer accumulated fees from the second MAYA swap
 # Balance should be even greater after the second BTC->MAYA swap
+# Includes: previous balance + new MAYA pool fee + new UpdateNetwork 1% fee
 ########################################################################################
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_auto_buyer }}
@@ -215,7 +211,7 @@ asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
   # Should have even more CACAO after second MAYA swap
-  - .balances[0].amount|tonumber == ${INITIAL_GAS_FEES} + ${FIRST_SWAP_LIQUIDITY_FEE} + ${SECOND_SWAP_LIQUIDITY_FEE=30001187} # accumulated fees from both swaps
+  - .balances[0].amount|tonumber == ${AFTER_SECOND_MAYA_SWAP=323860029}
 ---
 ########################################################################################
 # Set BlocksPerDay to a small value for testing
@@ -254,7 +250,8 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya
 asserts:
   - .balances|length == 1
   - .balances[0].denom == "cacao"
-  - .balances[0].amount|tonumber == ${INITIAL_GAS_FEES} + ${FIRST_SWAP_LIQUIDITY_FEE} + ${SECOND_SWAP_LIQUIDITY_FEE} # should remain unchanged (halted)
+  # Balance should remain unchanged while halted (same as after second MAYA swap)
+  - .balances[0].amount|tonumber == ${AFTER_SECOND_MAYA_SWAP}
 ---
 ########################################################################################
 # Now disable halt to allow swap to occur
@@ -285,7 +282,7 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya
 asserts:
   - .balances|length == 1
   - .balances[0].denom == "maya"
-  - .balances[0].amount|tonumber == ${AUTO_BUYER_MAYA_BALANCE=26} # MAYA received from swapping all accumulated CACAO fees
+  - .balances[0].amount|tonumber == ${AUTO_BUYER_MAYA_BALANCE=32} # MAYA received from swapping all accumulated CACAO fees
 ---
 ########################################################################################
 # Verify MAYA pool state - pool balances should have changed due to auto-swap

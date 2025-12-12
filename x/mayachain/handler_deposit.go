@@ -216,7 +216,7 @@ func (h DepositHandler) handleV127(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 	case TxBond, TxUnBond, TxLeave:
 		// 100% of newGas goes to Reserve
 	default:
-		// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 85%, Maya Fund = 10%, Maya Auto Buyer = 5%
+		// Calculate Maya Fund and Maya Auto Buyer -->  gasFee = 89%, Maya Fund = 10%, Maya Auto Buyer = 1%
 		newGas, mayaGas, mayaAutoBuyerGas = CalculateGasFeeDistribution(newGas, h.mgr)
 	}
 	ctx.Logger().Debug("calculated gas fee", "newGas", newGas, "mayaGas", mayaGas, "mayaAutoBuyerGas", mayaAutoBuyerGas)
