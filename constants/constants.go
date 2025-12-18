@@ -30,7 +30,7 @@ var MayachainBlockTime = 5 * time.Second
 const MaxBasisPts = uint64(10_000)
 
 // MaxMemoSize Maximum Memo Size
-const MaxMemoSize = 512
+const MaxMemoSize = 250
 
 // TODO: remove on hard fork.
 // streaming swap math

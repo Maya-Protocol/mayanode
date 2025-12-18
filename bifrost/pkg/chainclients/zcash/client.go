@@ -60,10 +60,17 @@ const (
 
 var ErrTxHassShieldedOuts = fmt.Errorf("transaction contains shielded outputs; UTXO logic not applicable")
 
+type decryptedShieldedOutput struct {
+	address string
+	memo    string
+	amount  uint64
+}
+
 // Package level hooks so tests can override
 var (
-	decryptSaplingMemo = zec.DecryptSaplingMemo
-	decryptOrchardMemo = zec.DecryptOrchardMemo
+	decryptSaplingMemo     = zec.DecryptSaplingMemo
+	decryptOrchardMemo     = zec.DecryptOrchardMemo
+	decryptShieldedOutputs = zec.DecryptShieldedOutputs
 )
 
 // Client observes zcash chain and allows to sign and broadcast tx
@@ -887,7 +894,9 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if sender == "" {
 		sender = c.getChainCfg().ShieldedSourceMarkerAddress
 	}
-	memo, err := c.getMemo(tx, height)
+	// Outbound (Asgard sender) skips IVK shielded memo decrypt here, memo is recovered via zero-OVK later.
+	// Inbound uses the inbound IVK to try decrypting the shielded memo now.
+	memo, err := c.getMemo(tx, height, c.isAsgardAddress(sender))
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
@@ -898,7 +907,8 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if err != nil {
 		c.logger.Debug().Msgf("fail to parse memo: '%s', err : %s", memo, err)
 	}
-	output, err := c.getOutput(sender, tx, m.IsType(mem.TxConsolidate))
+	// Output selection may decrypt shielded recipient + memo for outbound shielded txs.
+	output, shieldedInfo, err := c.getOutput(sender, tx, m.IsType(mem.TxConsolidate), height)
 	if err != nil {
 		if errors.Is(err, btypes.ErrFailOutputMatchCriteria) {
 			c.logger.Debug().Int64("height", height).Str("tx", tx.Hash).Msg("ignore tx not matching format")
@@ -908,7 +918,10 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	}
 	addresses := c.getAddressesFromScriptPubKey(output.ScriptPubKey)
 	if len(addresses) == 0 {
-		return nil, fmt.Errorf("fail to get addresses from script pub key")
+		if shieldedInfo == nil || shieldedInfo.address == "" {
+			return nil, fmt.Errorf("no valid recipient address found (transparent scriptPubKey empty and shielded decryption yielded no address)")
+		}
+		addresses = []string{shieldedInfo.address}
 	}
 	toAddr := addresses[0]
 	// If a UTXO is outbound , there is no need to validate the UTXO against mutisig
@@ -918,9 +931,21 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 		}
 	}
 
-	amount, err := zec.ZecToUint(output.Value)
-	if err != nil {
-		return nil, fmt.Errorf("fail to parse float64: %w", err)
+	var amount cosmos.Uint
+	if shieldedInfo != nil {
+		amount = cosmos.NewUint(shieldedInfo.amount)
+		// For outbound shielded txs (sender is Asgard) the memo is recovered via zero-OVK here.
+		if shieldedInfo.memo != "" {
+			memo = shieldedInfo.memo
+			if len([]byte(memo)) > constants.MaxMemoSize {
+				return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+			}
+		}
+	} else {
+		amount, err = zec.ZecToUint(output.Value)
+		if err != nil {
+			return nil, fmt.Errorf("fail to parse float64: %w", err)
+		}
 	}
 
 	gas, err := c.getGas(tx)
@@ -1060,7 +1085,7 @@ func (zc *Client) ignoreShieldedTx(tx *rpc.TxVerbose, height int64) (bool, strin
 		zc.logger.Debug().Msgf(
 			"shielded tx accepted as inbound, memo: %s",
 			func() string {
-				memo, err := zc.getMemo(tx, height)
+				memo, err := zc.getMemo(tx, height, false)
 				if err != nil {
 					return fmt.Sprintf("memo error: %s", err.Error())
 				}
@@ -1099,7 +1124,7 @@ func (c *Client) getAddressesFromScriptPubKey(scriptPubKey rpc.ScriptPubKey) []s
 //
 // logic is if sender is a vault then prefer the first Vout with value,
 // else prefer the first Vout with value that's to a vault
-func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (rpc.Vout, error) {
+func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool, height int64) (rpc.Vout, *decryptedShieldedOutput, error) {
 	// for Shielded spends sender is empty / unknown
 	isSenderAsgard := len(sender) > 0 && c.isAsgardAddress(sender)
 	for _, vout := range tx.Vout {
@@ -1116,28 +1141,42 @@ func (c *Client) getOutput(sender string, tx *rpc.TxVerbose, consolidate bool) (
 			continue
 		}
 		receiver := addresses[0]
-		// To be observed, either the sender or receiver must be an observed THORChain vault;
-		// if the sender is a vault then assume the first Vout is the output (and a later Vout could be change).
-		// If the sender isn't a vault, then do do not for instance
-		// return a change address Vout as the output if before the vault-inbound Vout.
+		// To be observed, either the sender or receiver must be an observed vault.
+		// If the sender is a vault, assume the first paying Vout is the outbound leg (later Vouts may be change).
+		// If the sender is not a vault, skip all change Vouts until we reach the inbound vault output.
 		if !isSenderAsgard && !c.isAsgardAddress(receiver) {
 			continue
 		}
 
 		if consolidate && receiver == sender {
-			return vout, nil
+			return vout, nil, nil
 		}
 		if !consolidate && receiver != sender {
-			return vout, nil
+			return vout, nil, nil
 		}
 	}
-	return rpc.Vout{}, btypes.ErrFailOutputMatchCriteria
+	if isSenderAsgard && !consolidate && tx.IsShielded() {
+		if info, err := c.decryptShieldedRecipient(tx, height); err == nil {
+			value := float64(info.amount) / float64(zec.ZatoshisPerZEC)
+			script := rpc.ScriptPubKey{
+				Type:      "shielded",
+				Addresses: []string{info.address},
+			}
+			return rpc.Vout{
+				Value:        value,
+				ScriptPubKey: script,
+			}, info, nil
+		} else {
+			c.logger.Warn().Err(err).Str("txid", tx.Txid).Msg("failed to decrypt shielded recipient")
+		}
+	}
+	return rpc.Vout{}, nil, btypes.ErrFailOutputMatchCriteria
 }
 
 // getSender returns sender address for a tx, using vin:0
 func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
-	if tx.IsShielded() {
-		// Shielded spends have no transparent vin we can trace; leave sender unknown
+	if tx.IsShielded() && len(tx.Vin) == 0 {
+		// Fully shielded spends have no transparent vin we can trace; leave sender unknown
 		return "", nil
 	}
 	if len(tx.Vin) == 0 {
@@ -1165,6 +1204,35 @@ func (c *Client) getSender(tx *rpc.TxVerbose) (string, error) {
 		return "", fmt.Errorf("no address available in vout")
 	}
 	return addresses[0], nil
+}
+
+func (c *Client) decryptShieldedRecipient(tx *rpc.TxVerbose, height int64) (*decryptedShieldedOutput, error) {
+	if len(tx.Hex) == 0 {
+		return nil, fmt.Errorf("tx hex missing")
+	}
+	txBytes, err := hex.DecodeString(tx.Hex)
+	if err != nil {
+		return nil, fmt.Errorf("fail to decode tx hex: %w", err)
+	}
+
+	outputs, err := decryptShieldedOutputs(txBytes, c.getChainCfg().Net, uint32(height))
+	if err != nil {
+		return nil, fmt.Errorf("shielded output decrypt failed: %w", err)
+	}
+	if len(outputs) == 0 {
+		return nil, btypes.ErrFailOutputMatchCriteria
+	}
+	if len(outputs) > 1 {
+		c.logger.Error().Str("txid", tx.Txid).Int("shielded_outputs", len(outputs)).
+			Msg("multiple shielded outputs decrypted - this should not happen - using first")
+	}
+	out := outputs[0]
+	info := &decryptedShieldedOutput{
+		address: strings.TrimSpace(out.Address),
+		amount:  out.Amount,
+		memo:    strings.TrimSpace(out.Memo),
+	}
+	return info, nil
 }
 
 func (c *Client) decryptShieldedMemo(height int64, txid string, txBytes, ivkBytes []byte, decryptMemo func(txBytes, ivkBytes []byte, minedHeight uint32, network zec.Network) (string, error)) (string, error) {
@@ -1246,11 +1314,17 @@ func (c *Client) extractOpReturnMemo(tx *rpc.TxVerbose) (string, error) {
 }
 
 // getMemo returns the memo/OP_RETURN data from a Zcash transaction.
-func (c *Client) getMemo(tx *rpc.TxVerbose, height int64) (string, error) {
+// For outbound (sender is Asgard) we skip shielded IVK decryption.
+// (memo will be recovered from the shielded recipient via OVK later in getOutput)
+func (c *Client) getMemo(tx *rpc.TxVerbose, height int64, isSenderAsgard bool) (string, error) {
 	if memo, err := c.extractOpReturnMemo(tx); err != nil {
 		return "", err
 	} else if memo != "" {
 		return memo, nil
+	}
+
+	if isSenderAsgard {
+		return "", nil
 	}
 
 	if memo, err := c.extractShieldedMemo(tx, height); err != nil {
@@ -1309,11 +1383,10 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		sumVout = sumVout.Add(amount)
 	}
 
-	// Combine Sapling and Orchard value balances (signed)
-	shieldedDelta := int64(0)
-	// Sapling balance
-	shieldedDelta += tx.ValueBalanceZat
-	// Orchard balance
+	// Combine Sapling and Orchard value balances (signed). These represent the net
+	// amount entering the transparent pool from shielded pools (negative values
+	// mean value is moving into shielded, positive means it is leaving shielded).
+	shieldedDelta := tx.ValueBalanceZat
 	if len(tx.Orchard) > 0 && string(tx.Orchard) != "null" {
 		var orchard struct {
 			ValueBalanceZat int64 `json:"valueBalanceZat"`
@@ -1322,8 +1395,15 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		shieldedDelta += orchard.ValueBalanceZat
 	}
 
-	// Compute fee
-	// feeZat = T_in - T_out - (Sap + Orchard)
+	// Compute fee. Default to the historical formula (transparent inputs -
+	// transparent outputs - shieldedDelta) which is correct for transactions
+	// funded solely from shielded pools. When transparent inputs are present we
+	// also evaluate the alternative balance equation
+	//   fee = (transparent inputs - transparent outputs) + shieldedDelta
+	// which correctly handles transparent -> shielded sends (where valueBalance
+	// is negative because funds enter the shielded pool). The smaller positive
+	// result wins, which keeps legacy shielded-only flows unchanged while fixing
+	// outbound swaps funded by transparent vault UTXOs.
 	vinU := sumVin.Uint64()
 	voutU := sumVout.Uint64()
 	// sanity checks - gas should never exceed MaxInt64
@@ -1334,6 +1414,15 @@ func (c *Client) getGas(tx *rpc.TxVerbose) (common.Gas, error) {
 		voutU = uint64(math.MaxInt64)
 	}
 	feeZat := int64(vinU) - int64(voutU) - shieldedDelta
+	if vinU > 0 {
+		altFee := int64(vinU) - int64(voutU) + shieldedDelta
+		switch {
+		case altFee < 0:
+			// ignore negative alternative
+		case feeZat <= 0 || altFee < feeZat:
+			feeZat = altFee
+		}
+	}
 	if feeZat < 0 {
 		feeZat = 0
 	}

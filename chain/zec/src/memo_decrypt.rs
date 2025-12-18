@@ -2,16 +2,40 @@ use crate::error::ZecError;
 use crate::network::Network;
 
 use orchard::{
-    keys::IncomingViewingKey as OrchardIncomingViewingKey, note_encryption::OrchardDomain,
+    keys::{
+        IncomingViewingKey as OrchardIncomingViewingKey, OutgoingViewingKey as OrchardOutgoingViewingKey,
+    },
+    note_encryption::OrchardDomain,
 };
 use sapling::{
-    note_encryption::{try_sapling_note_decryption, Zip212Enforcement},
+    keys::OutgoingViewingKey as SaplingOutgoingViewingKey,
+    note_encryption::{try_sapling_note_decryption, try_sapling_output_recovery, Zip212Enforcement},
     zip32::IncomingViewingKey,
 };
+use serde::{Deserialize, Serialize};
 use std::io::Cursor;
-use zcash_note_encryption::try_note_decryption;
+use zcash_keys::address::Receiver as UnifiedReceiver;
+use zcash_keys::encoding::AddressCodec;
+use zcash_note_encryption::{try_note_decryption, try_output_recovery_with_ovk};
 use zcash_primitives::transaction::Transaction;
-use zcash_protocol::consensus::{BlockHeight, BranchId as ZcashBranchId, Parameters};
+use zcash_protocol::{
+    consensus::{BlockHeight, BranchId as ZcashBranchId, Parameters},
+    memo::{Memo, MemoBytes},
+};
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ShieldedPool {
+    Sapling,
+    Orchard,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct DecryptedShieldedOutput {
+    pub pool: ShieldedPool,
+    pub address: String,
+    pub amount: u64,
+    pub memo: String,
+}
 
 /// Attempts to decrypt a Sapling shielded output and extract the memo.
 ///
@@ -132,6 +156,86 @@ pub fn try_decrypt_orchard_memo(
     }
 
     Ok(None)
+}
+
+/// Attempts to decrypt every Sapling/Orchard output in `tx_bytes` using zero OVK.
+///
+/// Returns all successfully recovered notes, including their pool, amount, address, and memo text.
+pub fn decrypt_shielded_outputs(
+    tx_bytes: Vec<u8>,
+    network: Network,
+    mined_height: u32,
+) -> Result<Vec<DecryptedShieldedOutput>, ZecError> {
+    let height = BlockHeight::from_u32(mined_height);
+    let branch_id = ZcashBranchId::for_height(&network, height);
+
+    let mut cursor = Cursor::new(&tx_bytes[..]);
+    let tx = Transaction::read(&mut cursor, branch_id)
+        .map_err(|e| ZecError::GenericError(format!("Failed to parse transaction: {e}")))?;
+
+    let zero_ovk = [0u8; 32];
+    let sapling_ovk = SaplingOutgoingViewingKey(zero_ovk);
+    let orchard_ovk = OrchardOutgoingViewingKey::from(zero_ovk);
+    let mut decrypted = Vec::new();
+
+    if let Some(bundle) = tx.sapling_bundle() {
+        for output in bundle.shielded_outputs() {
+            if let Some((note, address, memo_bytes)) =
+                try_sapling_output_recovery(&sapling_ovk, output, Zip212Enforcement::On)
+            {
+                decrypted.push(DecryptedShieldedOutput {
+                    pool: ShieldedPool::Sapling,
+                    address: address.encode(&network),
+                    amount: note.value().inner(),
+                    memo: memo_bytes_to_string(&memo_bytes)?,
+                });
+            }
+        }
+    }
+
+    if let Some(bundle) = tx.orchard_bundle() {
+        for action in bundle.actions() {
+            let domain = OrchardDomain::for_action(action);
+            if let Some((note, address, memo_bytes)) = try_output_recovery_with_ovk(
+                &domain,
+                &orchard_ovk,
+                action,
+                action.cv_net(),
+                &action.encrypted_note().out_ciphertext,
+            ) {
+                decrypted.push(DecryptedShieldedOutput {
+                    pool: ShieldedPool::Orchard,
+                    address: encode_orchard_address(address, network),
+                    amount: note.value().inner(),
+                    memo: memo_bytes_to_string(&memo_bytes)?,
+                });
+            }
+        }
+    }
+
+    Ok(decrypted)
+}
+
+fn memo_bytes_to_string(raw: &[u8; 512]) -> Result<String, ZecError> {
+    let memo_bytes =
+        MemoBytes::from_bytes(raw).map_err(|e| ZecError::GenericError(format!("invalid memo: {e}")))?;
+    match Memo::try_from(&memo_bytes) {
+        Ok(Memo::Empty) => Ok(String::new()),
+        Ok(Memo::Text(text)) => {
+            let s: String = text.into();
+            Ok(s)
+        }
+        Ok(Memo::Arbitrary(bytes)) => Ok(format!("0x{}", hex::encode(bytes.as_ref()))),
+        Ok(Memo::Future(_)) => Ok(format!("0x{}", hex::encode(memo_bytes.as_slice()))),
+        Err(e) => Err(ZecError::GenericError(format!("invalid memo bytes: {e}"))),
+    }
+}
+
+fn encode_orchard_address(address: orchard::Address, network: Network) -> String {
+    let receiver = UnifiedReceiver::Orchard(address);
+    receiver
+        .to_zcash_address(network.network_type())
+        .to_string()
 }
 
 #[cfg(test)]

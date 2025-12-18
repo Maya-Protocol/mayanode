@@ -17,14 +17,14 @@ import (
 // ZECTEXSwapRefundActor
 ////////////////////////////////////////////////////////////////////////////////////////
 
-type ZECSwapTEXorUARefundActor struct {
+type ZECRefundActor struct {
 	ZECShieldedSwapActor
 
-	refundKind zec.AddressKind
+	refundKind ZECAddressKindExtended
 }
 
-func NewZECSwapTEXorUARefundActor(to common.Asset, refundKind zec.AddressKind) *Actor {
-	a := &ZECSwapTEXorUARefundActor{
+func NewZECRefundActor(to common.Asset, refundKind ZECAddressKindExtended) *Actor {
+	a := &ZECRefundActor{
 		ZECShieldedSwapActor: ZECShieldedSwapActor{
 			ZECShieldedSendActor: ZECShieldedSendActor{
 				ZECBaseActor: ZECBaseActor{
@@ -42,7 +42,7 @@ func NewZECSwapTEXorUARefundActor(to common.Asset, refundKind zec.AddressKind) *
 		refundKind: refundKind,
 	}
 
-	a.memoBuilder = a.buildTEXRefundMemo
+	a.memoBuilder = a.buildRefundMemo
 
 	// verify parameters
 	a.Ops = append(a.Ops, a.checkParams)
@@ -66,19 +66,11 @@ func NewZECSwapTEXorUARefundActor(to common.Asset, refundKind zec.AddressKind) *
 	return &a.Actor
 }
 
-func (a *ZECSwapTEXorUARefundActor) checkParams(config *OpConfig) OpResult {
+func (a *ZECRefundActor) checkParams(config *OpConfig) OpResult {
 	// check parent params
 	opres := a.ZECShieldedSwapActor.checkParams(config)
 	if !opres.Continue {
 		return opres
-	}
-
-	// must be TEX or Unified
-	if a.refundKind != zec.TEX && a.refundKind != zec.Unified {
-		return OpResult{
-			Error:  errors.New("toKind TEX or Unified"),
-			Finish: true,
-		}
 	}
 
 	return OpResult{
@@ -86,21 +78,26 @@ func (a *ZECSwapTEXorUARefundActor) checkParams(config *OpConfig) OpResult {
 	}
 }
 
-func (a *ZECSwapTEXorUARefundActor) buildTEXRefundMemo() string {
-	// Add TEX or UA as refud address and unprocessable limit to triggers refund
-	refundAddress, err := a.account.GetZECAddress(a.refundKind)
+func (a *ZECRefundActor) buildRefundMemo() (string, bool) {
+	// Add TEX or UA or Shielded as refud address and unprocessable limit to triggers refund
+	refundAddress, err := a.getExAddress(a.refundKind)
 	if err != nil {
 		a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 	}
 	memo := fmt.Sprintf("=:%s:%s/%s:999999999999999999999", a.to, a.toAddress, refundAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
 	if len(memo) > constants.MaxMemoSize {
-		a.Log().Warn().Msgf("memo exceeds max size %d bytes: %s", constants.MaxMemoSize, memo)
+		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
+		return memo, false
 	}
-	return memo
+	if len(memo) > common.ZECChain.MaxMemoLength() {
+		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", common.ZECChain.MaxMemoLength(), memo)
+		return memo, false
+	}
+	return memo, true
 }
 
-func (a *ZECSwapTEXorUARefundActor) verifyRefundOutbound(config *OpConfig) OpResult {
+func (a *ZECRefundActor) verifyRefundOutbound(config *OpConfig) OpResult {
 	// get swap stages
 	stages, err := mayanode.GetTxStages(a.txID)
 	if err != nil {
@@ -160,12 +157,6 @@ func (a *ZECSwapTEXorUARefundActor) verifyRefundOutbound(config *OpConfig) OpRes
 	}
 	refundTx := outTxs[refundIdx]
 
-	transparentAddr, addrErr := a.account.GetZECAddress(zec.Transparent)
-	if addrErr != nil {
-		a.account.Release()
-		return OpResult{Finish: true, Error: fmt.Errorf("failed to get sender address: %w", addrErr)}
-	}
-
 	refundToStr := refundTx.GetToAddress()
 	if refundToStr == "" {
 		return OpResult{Continue: false}
@@ -176,9 +167,20 @@ func (a *ZECSwapTEXorUARefundActor) verifyRefundOutbound(config *OpConfig) OpRes
 		return OpResult{Continue: false}
 	}
 
+	expectedRefundAddr, addrErr := a.getExAddress(a.refundKind)
+	if addrErr != nil {
+		a.account.Release()
+		return OpResult{Finish: true, Error: fmt.Errorf("failed to get refund address for %s: %w", a.refundKind, addrErr)}
+	}
+
+	expectedNormalized := expectedRefundAddr.NormalizeZcashAddressForOutbound()
+	refundNormalized := refundToAddr.NormalizeZcashAddressForOutbound()
+
 	var errs []error
-	if !refundToAddr.Equals(transparentAddr) {
-		errs = append(errs, fmt.Errorf("refund sent to %s instead of refund address / sender %s", refundToAddr, transparentAddr))
+	if expectedRefundAddr == common.NoAddress {
+		errs = append(errs, errors.New("account missing expected refund address"))
+	} else if !refundToAddr.Equals(expectedRefundAddr) && !refundNormalized.Equals(expectedNormalized) {
+		errs = append(errs, fmt.Errorf("refund sent to %s instead of refund address %s", refundToAddr, expectedRefundAddr))
 	}
 
 	refundAmount := sdk.ZeroUint()
@@ -234,5 +236,30 @@ func (a *ZECSwapTEXorUARefundActor) verifyRefundOutbound(config *OpConfig) OpRes
 	return OpResult{
 		Finish: true,
 		Error:  errors.Join(errs...),
+	}
+}
+
+////////////////////////
+// helpers
+////////////////////////
+
+func (a *ZECRefundActor) getExAddress(kind ZECAddressKindExtended) (common.Address, error) {
+	keys := a.account.GetZECKeys()
+	switch kind {
+	case UAOrchardSapling:
+		components := zec.UnifiedAddressComponents{
+			Orchard: &keys.ZecAccount.Orchard,
+			Sapling: &keys.ZecAccount.Sapling,
+		}
+		ua, err := zec.BuildUnifiedAddressFromComponents(components, zec.NetworkRegtest)
+		return common.Address(ua), err
+	case UASaplingOnly:
+		components := zec.UnifiedAddressComponents{
+			Sapling: &keys.ZecAccount.Sapling,
+		}
+		ua, err := zec.BuildUnifiedAddressFromComponents(components, zec.NetworkRegtest)
+		return common.Address(ua), err
+	default:
+		return a.account.GetZECAddress(kind.ZecKind())
 	}
 }

@@ -67,7 +67,7 @@ zcash_primitives = { git = "https://github.com/zcash/librustzcash.git", rev = "b
 ] }
 zcash_proofs = { git = "https://github.com/zcash/librustzcash.git", rev = "b26c998cebc423d4a29f5202883b33e0eef3de4d", features = [
   "download-params",
-], optional = true }
+] }
 zcash_transparent = { git = "https://github.com/zcash/librustzcash.git", rev = "b26c998cebc423d4a29f5202883b33e0eef3de4d", features = [
   "transparent-inputs",
 ] }
@@ -82,9 +82,6 @@ sapling = { package = "sapling-crypto", version = "0.5", default-features = fals
 orchard = { version = "0.11", default-features = false, features = ["circuit"] }
 jubjub = "0.10"
 
-# We only need Sapling types for address validation, not for transaction building
-# No need for prover components
-
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(zcash_unstable, values("zfuture"))',
@@ -95,7 +92,7 @@ default = []
 uniffi = ["dep:uniffi"]
 napi = ["dep:napi", "dep:napi-derive"]
 # Shielded functionality (Sapling/Orchard send/decrypt/witness)
-shielded = ["dep:zcash_proofs"]
+shielded = []
 # E2E integration helpers (HTTP client, regtest integration)
 # e2e implies shielded so E2E always has shielded code available
 e2e = ["shielded", "dep:reqwest"]

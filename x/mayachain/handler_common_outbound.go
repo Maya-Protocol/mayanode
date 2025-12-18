@@ -112,126 +112,139 @@ func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, i
 			// one coin in it , THORNode could use that to identify which tx it
 			// is
 
-			// Normalize ZEC addresses to transparent format for outbound transactions.
-			// Bifrost only sends to transparent addresses, so we need consistent formatting
-			// for comparison on both sides.
+			// Ensure ZEC destinations use the exact receiver string the bifrost signer emits
 			if txOutItem.Chain.Equals(common.ZECChain) {
-				if normalized := txOutItem.ToAddress.NormalizeTransparentZcashAddress(); !normalized.Equals(txOutItem.ToAddress) {
+				if normalized := txOutItem.ToAddress.NormalizeZcashAddressForOutbound(); !normalized.Equals(txOutItem.ToAddress) {
 					ctx.Logger().Info("normalize outbound address", "original", txOutItem.ToAddress, "normalized", normalized)
 					txOutItem.ToAddress = normalized
 				}
 			}
 
-			if txOutItem.InHash.Equals(inTxID) &&
-				txOutItem.OutHash.IsEmpty() &&
-				tx.Tx.Chain.Equals(txOutItem.Chain) &&
-				tx.Tx.ToAddress.Equals(txOutItem.ToAddress) &&
-				strings.EqualFold(tx.Aggregator, txOutItem.Aggregator) &&
-				strings.EqualFold(tx.AggregatorTarget, txOutItem.AggregatorTargetAsset) &&
-				tx.ObservedPubKey.Equals(txOutItem.VaultPubKey) {
+			if !txOutItem.InHash.Equals(inTxID) || !txOutItem.OutHash.IsEmpty() {
+				continue
+			}
+			if !tx.Tx.Chain.Equals(txOutItem.Chain) {
+				ctx.Logger().Info("tx out match mismatch", "field", "chain", "expected", txOutItem.Chain, "observed", tx.Tx.Chain, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
+			if !tx.Tx.ToAddress.Equals(txOutItem.ToAddress) {
+				ctx.Logger().Info("tx out match mismatch", "field", "to_address", "expected", txOutItem.ToAddress, "observed", tx.Tx.ToAddress, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
+			if !strings.EqualFold(tx.Aggregator, txOutItem.Aggregator) {
+				ctx.Logger().Info("tx out match mismatch", "field", "aggregator", "expected", txOutItem.Aggregator, "observed", tx.Aggregator, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
+			if !strings.EqualFold(tx.AggregatorTarget, txOutItem.AggregatorTargetAsset) {
+				ctx.Logger().Info("tx out match mismatch", "field", "aggregator_target", "expected", txOutItem.AggregatorTargetAsset, "observed", tx.AggregatorTarget, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
+			if !tx.ObservedPubKey.Equals(txOutItem.VaultPubKey) {
+				ctx.Logger().Info("tx out match mismatch", "field", "vault_pubkey", "expected", txOutItem.VaultPubKey, "observed", tx.ObservedPubKey, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
 
-				matchCoin := tx.Tx.Coins.EqualsEx(common.Coins{txOutItem.Coin})
-				if !matchCoin {
-					// In case the mismatch is caused by decimals , round the tx out item's amount , and compare it again
-					p, err := h.mgr.Keeper().GetPool(ctx, txOutItem.Coin.Asset)
-					if err != nil {
-						ctx.Logger().Error("fail to get pool", "error", err)
-					}
-					if !p.IsEmpty() {
-						matchCoin = tx.Tx.Coins.EqualsEx(common.Coins{
-							common.NewCoin(txOutItem.Coin.Asset, cosmos.RoundToDecimal(txOutItem.Coin.Amount, p.Decimals)),
-						})
-					}
+			matchCoin := tx.Tx.Coins.EqualsEx(common.Coins{txOutItem.Coin})
+			if !matchCoin {
+				// In case the mismatch is caused by decimals , round the tx out item's amount , and compare it again
+				p, err := h.mgr.Keeper().GetPool(ctx, txOutItem.Coin.Asset)
+				if err != nil {
+					ctx.Logger().Error("fail to get pool", "error", err)
 				}
-				// when outbound is gas asset
-				if !matchCoin && txOutItem.Coin.Asset.Equals(txOutItem.Chain.GetGasAsset()) {
-					asset := txOutItem.Chain.GetGasAsset()
-					intendToSpend := txOutItem.Coin.Amount.Add(txOutItem.MaxGas.ToCoins().GetCoin(asset).Amount)
-					actualSpend := tx.Tx.Coins.GetCoin(asset).Amount.Add(tx.Tx.Gas.ToCoins().GetCoin(asset).Amount)
-					if intendToSpend.Equal(actualSpend) {
-						matchCoin = true
-						maxGasAmt := txOutItem.MaxGas.ToCoins().GetCoin(asset).Amount
-						realGasAmt := tx.Tx.Gas.ToCoins().GetCoin(asset).Amount
-						ctx.Logger().Info("override match coin", "intend to spend", intendToSpend, "actual spend", actualSpend, "max_gas", maxGasAmt, "actual gas", realGasAmt)
-						if maxGasAmt.GT(realGasAmt) {
-							// Don't reimburse gas difference if the outbound is from an InactiveVault.
-							vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
-							if err != nil {
-								ctx.Logger().Error("fail to get vault", "error", err)
-							}
-							if vault.Status != InactiveVault {
-								// the outbound spend less than MaxGas
-								diffGas := maxGasAmt.Sub(realGasAmt)
-								h.mgr.GasMgr().AddGasAsset(txOutItem.Coin.Asset, common.Gas{
-									common.NewCoin(asset, diffGas),
-								}, false)
-							}
-						} else if maxGasAmt.LT(realGasAmt) {
-							// signer spend more than the maximum gas prescribed by BASEChain , slash it
-							ctx.Logger().Info("slash node", "max gas", maxGasAmt, "real gas spend", realGasAmt, "gap", common.SafeSub(realGasAmt, maxGasAmt).String())
-							matchCoin = false
+				if !p.IsEmpty() {
+					matchCoin = tx.Tx.Coins.EqualsEx(common.Coins{
+						common.NewCoin(txOutItem.Coin.Asset, cosmos.RoundToDecimal(txOutItem.Coin.Amount, p.Decimals)),
+					})
+				}
+			}
+			// when outbound is gas asset
+			if !matchCoin && txOutItem.Coin.Asset.Equals(txOutItem.Chain.GetGasAsset()) {
+				asset := txOutItem.Chain.GetGasAsset()
+				intendToSpend := txOutItem.Coin.Amount.Add(txOutItem.MaxGas.ToCoins().GetCoin(asset).Amount)
+				actualSpend := tx.Tx.Coins.GetCoin(asset).Amount.Add(tx.Tx.Gas.ToCoins().GetCoin(asset).Amount)
+				if intendToSpend.Equal(actualSpend) {
+					matchCoin = true
+					maxGasAmt := txOutItem.MaxGas.ToCoins().GetCoin(asset).Amount
+					realGasAmt := tx.Tx.Gas.ToCoins().GetCoin(asset).Amount
+					ctx.Logger().Info("override match coin", "intend to spend", intendToSpend, "actual spend", actualSpend, "max_gas", maxGasAmt, "actual gas", realGasAmt)
+					if maxGasAmt.GT(realGasAmt) {
+						// Don't reimburse gas difference if the outbound is from an InactiveVault.
+						vault, err := h.mgr.Keeper().GetVault(ctx, tx.ObservedPubKey)
+						if err != nil {
+							ctx.Logger().Error("fail to get vault", "error", err)
 						}
-					}
-				}
-				if txOutItem.Chain.Equals(common.ETHChain) {
-					maxGasAmount := txOutItem.MaxGas.ToCoins().GetCoin(common.ETHAsset).Amount
-					gasAmount := tx.Tx.Gas.ToCoins().GetCoin(common.ETHAsset).Amount
-					// If thornode instruct bifrost to spend more than MaxETHGas , then it should not be slashed.
-					if gasAmount.GTE(cosmos.NewUint(constants.MaxETHGas)) && maxGasAmount.LT(cosmos.NewUint(constants.MaxETHGas)) {
-						ctx.Logger().Info("ETH chain transaction spend more than MaxETHGas should be slashed", "gas", gasAmount.String(), "max gas", constants.MaxETHGas)
+						if vault.Status != InactiveVault {
+							// the outbound spend less than MaxGas
+							diffGas := maxGasAmt.Sub(realGasAmt)
+							h.mgr.GasMgr().AddGasAsset(txOutItem.Coin.Asset, common.Gas{
+								common.NewCoin(asset, diffGas),
+							}, false)
+						}
+					} else if maxGasAmt.LT(realGasAmt) {
+						// signer spend more than the maximum gas prescribed by BASEChain , slash it
+						ctx.Logger().Info("slash node", "max gas", maxGasAmt, "real gas spend", realGasAmt, "gap", common.SafeSub(realGasAmt, maxGasAmt).String())
 						matchCoin = false
 					}
 				}
-
-				if !matchCoin {
-					continue
-				}
-				txOut.TxArray[i].OutHash = tx.Tx.ID
-				shouldSlash = false
-				if err := h.mgr.Keeper().SetTxOut(ctx, txOut); err != nil {
-					ctx.Logger().Error("fail to save tx out", "error", err)
-				}
-
-				// reclaim clout spent
-				outTxn := txOut.TxArray[i]
-				spent := outTxn.CloutSpent
-				if spent != nil && !spent.IsZero() {
-					cloutOut, err := h.mgr.Keeper().GetSwapperClout(ctx, outTxn.ToAddress)
-					if err != nil {
-						ctx.Logger().Error("fail to get swapper clout destination address", "error", err)
-					}
-					voter, err = h.mgr.Keeper().GetObservedTxInVoter(ctx, outTxn.InHash)
-					if err != nil {
-						ctx.Logger().Error("fail to get txin for clout calculation", "error", err)
-					}
-					cloutIn, err := h.mgr.Keeper().GetSwapperClout(ctx, voter.Tx.Tx.FromAddress)
-					if err != nil {
-						ctx.Logger().Error("fail to get swapper clout destination address", "error", err)
-					}
-
-					clout1, clout2 := calcReclaim(cloutIn.Claimable(), cloutOut.Claimable(), *spent)
-
-					cloutIn.Reclaim(clout1)
-					cloutIn.LastReclaimHeight = ctx.BlockHeight()
-					if err := h.mgr.Keeper().SetSwapperClout(ctx, cloutIn); err != nil {
-						ctx.Logger().Error("fail to save swapper clout in", "error", err)
-					}
-
-					if cloutIn.Address.Equals(cloutOut.Address) {
-						// cloutOut is about to overwrite cloutIn, so reincrement with clout1.
-						cloutOut.Reclaim(clout1)
-					}
-
-					cloutOut.Reclaim(clout2)
-					cloutOut.LastReclaimHeight = ctx.BlockHeight()
-					if err := h.mgr.Keeper().SetSwapperClout(ctx, cloutOut); err != nil {
-						ctx.Logger().Error("fail to save swapper clout out", "error", err)
-					}
-				}
-
-				break
-
 			}
+			if txOutItem.Chain.Equals(common.ETHChain) {
+				maxGasAmount := txOutItem.MaxGas.ToCoins().GetCoin(common.ETHAsset).Amount
+				gasAmount := tx.Tx.Gas.ToCoins().GetCoin(common.ETHAsset).Amount
+				// If thornode instruct bifrost to spend more than MaxETHGas , then it should not be slashed.
+				if gasAmount.GTE(cosmos.NewUint(constants.MaxETHGas)) && maxGasAmount.LT(cosmos.NewUint(constants.MaxETHGas)) {
+					ctx.Logger().Info("ETH chain transaction spend more than MaxETHGas should be slashed", "gas", gasAmount.String(), "max gas", constants.MaxETHGas)
+					matchCoin = false
+				}
+			}
+
+			if !matchCoin {
+				ctx.Logger().Info("tx out match mismatch", "field", "coin", "expected", txOutItem.Coin, "observed", tx.Tx.Coins, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
+				continue
+			}
+			txOut.TxArray[i].OutHash = tx.Tx.ID
+			shouldSlash = false
+			if err := h.mgr.Keeper().SetTxOut(ctx, txOut); err != nil {
+				ctx.Logger().Error("fail to save tx out", "error", err)
+			}
+
+			// reclaim clout spent
+			outTxn := txOut.TxArray[i]
+			spent := outTxn.CloutSpent
+			if spent != nil && !spent.IsZero() {
+				cloutOut, err := h.mgr.Keeper().GetSwapperClout(ctx, outTxn.ToAddress)
+				if err != nil {
+					ctx.Logger().Error("fail to get swapper clout destination address", "error", err)
+				}
+				voter, err = h.mgr.Keeper().GetObservedTxInVoter(ctx, outTxn.InHash)
+				if err != nil {
+					ctx.Logger().Error("fail to get txin for clout calculation", "error", err)
+				}
+				cloutIn, err := h.mgr.Keeper().GetSwapperClout(ctx, voter.Tx.Tx.FromAddress)
+				if err != nil {
+					ctx.Logger().Error("fail to get swapper clout destination address", "error", err)
+				}
+
+				clout1, clout2 := calcReclaim(cloutIn.Claimable(), cloutOut.Claimable(), *spent)
+
+				cloutIn.Reclaim(clout1)
+				cloutIn.LastReclaimHeight = ctx.BlockHeight()
+				if err := h.mgr.Keeper().SetSwapperClout(ctx, cloutIn); err != nil {
+					ctx.Logger().Error("fail to save swapper clout in", "error", err)
+				}
+
+				if cloutIn.Address.Equals(cloutOut.Address) {
+					// cloutOut is about to overwrite cloutIn, so reincrement with clout1.
+					cloutOut.Reclaim(clout1)
+				}
+
+				cloutOut.Reclaim(clout2)
+				cloutOut.LastReclaimHeight = ctx.BlockHeight()
+				if err := h.mgr.Keeper().SetSwapperClout(ctx, cloutOut); err != nil {
+					ctx.Logger().Error("fail to save swapper clout out", "error", err)
+				}
+			}
+
+			break
 		}
 	}
 

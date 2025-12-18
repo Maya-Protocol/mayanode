@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -61,6 +62,11 @@ var (
 	testToAddressMainnet                                = []string{"t1aJu87TESh1aWd5pZSAd71XWnCRNfc1N4Y", "t1Vot4rGfSqZf3JjT8sY3i7yT1rF9rN5kQp"}
 )
 
+const (
+	mainnetVaultPubKeyStr = "mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"
+	testnetVaultPubKeyStr = "tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr"
+)
+
 var testSnapshotWallets = []struct{ addr, privKeyWIF, pubKeyHex, pubKey string }{
 	{
 		addr:       "tmCtf4gJ8eb8mXh7hBk6DVW2byu41wPo1GN",
@@ -81,6 +87,17 @@ var testSnapshotWallets = []struct{ addr, privKeyWIF, pubKeyHex, pubKey string }
 		pubKey:     "tmayapub1addwnpepqgwg2uc7njp33myd9yj8en7sa3tft9fmfhuh36zs0eqthm00wt7tkahw5jy",
 	},
 }
+
+type rpcErrorResponse struct {
+	code    int
+	message string
+}
+
+func (e rpcErrorResponse) Error() string {
+	return e.message
+}
+
+var sendRawTxOverride func(raw string) (string, error)
 
 func cloneInboundAddress(inbound *openapi.InboundAddress) *openapi.InboundAddress {
 	if inbound == nil {
@@ -144,6 +161,16 @@ func stubDecryptors(
 	}
 }
 
+func stubShieldedOutputDecryptor(
+	fn func([]byte, zec.Network, uint32) ([]zec.DecryptedShieldedOutput, error),
+) func() {
+	orig := decryptShieldedOutputs
+	decryptShieldedOutputs = fn
+	return func() {
+		decryptShieldedOutputs = orig
+	}
+}
+
 func (s *ZcashSuite) SetUpSuite(c *C) {
 	types2.SetupConfigForTest()
 	ctypes.Network = ctypes.TestNetwork
@@ -200,12 +227,7 @@ func (s *ZcashSuite) SetUpSuite(c *C) {
 		c.Skip("shielded memo fixture only available for regtest network")
 	}
 	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	c.Assert(err, IsNil)
 	inbound := openapi.NewInboundAddress(false)
 	inbound.SetChain(common.ZECChain.String())
 	shieldedMemoConfig := openapi.NewShieldedMemoConfig(true)
@@ -316,6 +338,28 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 					httpTestStringHandler(c, rw, `{"result": 186, "error": null, "id": 3}`)
 				}
 			case "sendrawtransaction":
+				if sendRawTxOverride != nil {
+					rawHex, _ := r.Params[0].(string)
+					result, overrideErr := sendRawTxOverride(rawHex)
+					if overrideErr != nil {
+						errResp := rpcErrorResponse{code: -1, message: overrideErr.Error()}
+						if typed, ok := overrideErr.(rpcErrorResponse); ok {
+							errResp = typed
+						}
+						rw.WriteHeader(500)
+						_ = json.NewEncoder(rw).Encode(map[string]interface{}{
+							"result": nil,
+							"error": map[string]interface{}{
+								"code":    errResp.code,
+								"message": errResp.message,
+							},
+							"id": 1,
+						})
+					} else {
+						httpTestStringHandler(c, rw, fmt.Sprintf(`{"result": "%s","error": null,"id": 1}`, result))
+					}
+					return
+				}
 				switch r.Params[0] {
 				case "68656c6c6f20776f726c64": // "hello world"
 					errorResponse := map[string]interface{}{
@@ -331,10 +375,10 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 					return
 				case "050000800a27a7265510e7c800000000d300000001d9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100b32d055ad1926f452e1ceeb012491653ed2d55f872d2a8d378cb7ff27cb91bde022047af55d2907559c0b18ea86c973029ef4dbe5d22a8eb35e5ecac1fbf8d8108cd01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0264000000000000001976a91493ce48570b55c42c2af816aeaba06cfee1224fae88ac1cf06759000000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
 					httpTestStringHandler(c, rw, `{"result": "1e51b1c68520804a64e96e4d6614d141e1e68bd2eeaeb20a2e887c7f189c9116","error": null,"id": 3}`) // ++++
-				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100ebcf22d8784e65e12a83659136b7740d6fc5e3892d7018b69580abb33937239e02201bb12dfa89afcdca082cdb36d3b54a37b39f71cf16e82b2b476f8d91e58c8acf01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100a89555a633214945c045d3403a08aeb8824c22ab37adb813e472cd71decf096b02207d58138a83d4f90b7fa78e94c66eddd9301d8c57acb3bd9c57850838fbb510e701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a9148beeab42389192446176efebc352684fc6a095fa88ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
-					httpTestStringHandler(c, rw, `{"result": "3ccb75c8c24f0a04364d8472664dbf8a3772ad866fa9b569d012a7555378d394","error": null,"id": 1}`)
-				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100d65652d42a4b68d3456064ead98ba009d51dd208e2b180dca8e8c9d776f3090e022074756ce78b67355c1632e5b3c10eaff40678f0f2928fdd84a700818ce0b3d52501210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100c6fa553d0c0bdea0740a04cd3899aeb5fb5a027ab5512d8813d210353b5e81eb02200d6af88725c0183e0858f42cbca27a601aba87bcdb33f92e73ce8455afa7263d01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
-					httpTestStringHandler(c, rw, `{"result": "c4af7c4d1612153ecee1bb108ad0d905b9628289b2f33d27bc21a7f51ea7eb28","error": null,"id": 1}`)
+				case "050000800a27a726f04dec4d0000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100fe75a57c978aab84471af9aaa59e4dbaa160cb1d3956ae48c843f962a4a17bb10220611170f545358bf317334df0d6fd8405d056fcd8c136b6ff8c7bd2c6180d2a8d01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006a47304402207c70bf80d006c5864af21f630cec2841c95083ef1562aa7a193d5fb8749bd787022022851008ec765a184949c08826d678cf1b0cb7eb12a8bad2dd01d11c07c7283f01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a9148beeab42389192446176efebc352684fc6a095fa88ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
+					httpTestStringHandler(c, rw, `{"result": "e3561918dbef6e82f44edb093997b4a9fe31524d87b69da1e4aebf7a954af5a6","error": null,"id": 1}`)
+				case "050000800a27a726f04dec4d0000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100c76db320533427ba8b98216596b5ba3abfdbccbb7cdc28fd7fc04efb4100e93702205fb63705021f458f948ad577cd472d7d8c0cf7467039821c25e28471a3b10f6701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100a8bec62c59c64496c0ec4161d27bf28091c189ebd05916dbc9858a5ecd2664a902206c0cf6288615ad8f15f3c342f1d47505f80a7ddfab4ef307182d51bdd6f62aa001210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
+					httpTestStringHandler(c, rw, `{"result": "ff7457f21209e69ef11a45957cfd7b45d39c2a93c5af113bc50404c2c6ac7584","error": null,"id": 1}`)
 				default:
 					c.Fatalf("unexpected rpc call params for method %s %+v", r.Method, r.Params)
 				}
@@ -360,10 +404,10 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 				}
 			case "decoderawtransaction":
 				switch r.Params[0] {
-				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100ebcf22d8784e65e12a83659136b7740d6fc5e3892d7018b69580abb33937239e02201bb12dfa89afcdca082cdb36d3b54a37b39f71cf16e82b2b476f8d91e58c8acf01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100a89555a633214945c045d3403a08aeb8824c22ab37adb813e472cd71decf096b02207d58138a83d4f90b7fa78e94c66eddd9301d8c57acb3bd9c57850838fbb510e701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a9148beeab42389192446176efebc352684fc6a095fa88ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
-					httpTestStringHandler(c, rw, `{"result": {"txid": "3ccb75c8c24f0a04364d8472664dbf8a3772ad866fa9b569d012a7555378d394"},"error": null,"id": 3}`)
-				case "050000800a27a7265510e7c80000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100d65652d42a4b68d3456064ead98ba009d51dd208e2b180dca8e8c9d776f3090e022074756ce78b67355c1632e5b3c10eaff40678f0f2928fdd84a700818ce0b3d52501210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100c6fa553d0c0bdea0740a04cd3899aeb5fb5a027ab5512d8813d210353b5e81eb02200d6af88725c0183e0858f42cbca27a601aba87bcdb33f92e73ce8455afa7263d01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
-					httpTestStringHandler(c, rw, `{"result": {"txid": "c4af7c4d1612153ecee1bb108ad0d905b9628289b2f33d27bc21a7f51ea7eb28"},"error": null,"id": 3}`)
+				case "050000800a27a726f04dec4d0000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100fe75a57c978aab84471af9aaa59e4dbaa160cb1d3956ae48c843f962a4a17bb10220611170f545358bf317334df0d6fd8405d056fcd8c136b6ff8c7bd2c6180d2a8d01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006a47304402207c70bf80d006c5864af21f630cec2841c95083ef1562aa7a193d5fb8749bd787022022851008ec765a184949c08826d678cf1b0cb7eb12a8bad2dd01d11c07c7283f01210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a9148beeab42389192446176efebc352684fc6a095fa88ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
+					httpTestStringHandler(c, rw, `{"result": {"txid": "e3561918dbef6e82f44edb093997b4a9fe31524d87b69da1e4aebf7a954af5a6"},"error": null,"id": 3}`)
+				case "050000800a27a726f04dec4d0000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100c76db320533427ba8b98216596b5ba3abfdbccbb7cdc28fd7fc04efb4100e93702205fb63705021f458f948ad577cd472d7d8c0cf7467039821c25e28471a3b10f6701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100a8bec62c59c64496c0ec4161d27bf28091c189ebd05916dbc9858a5ecd2664a902206c0cf6288615ad8f15f3c342f1d47505f80a7ddfab4ef307182d51bdd6f62aa001210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
+					httpTestStringHandler(c, rw, `{"result": {"txid": "ff7457f21209e69ef11a45957cfd7b45d39c2a93c5af113bc50404c2c6ac7584"},"error": null,"id": 3}`)
 				default:
 					c.Fatalf("unexpected rpc call params for method %s %+v", r.Method, r.Params)
 				}
@@ -442,6 +486,22 @@ func (s *ZcashSuite) setRandomClientKeys(c *C) {
 	privKeyBytes, err := hex.DecodeString(privKeyHex)
 	c.Assert(err, IsNil)
 	s.updateClientKeys(c, privKeyBytes)
+}
+
+func (s *ZcashSuite) mustGetDefaultVaultAddress(c *C) string {
+	var (
+		pk  common.PubKey
+		err error
+	)
+	if common.CurrentChainNetwork == common.MainNet {
+		pk, err = common.NewPubKey(mainnetVaultPubKeyStr)
+	} else {
+		pk, err = common.NewPubKey(testnetVaultPubKeyStr)
+	}
+	c.Assert(err, IsNil)
+	addr, err := pk.GetAddress(s.client.GetChain())
+	c.Assert(err, IsNil)
+	return addr.String()
 }
 
 var m *metrics.Metrics
@@ -542,7 +602,7 @@ func (s *ZcashSuite) TestGetMemo(c *C) {
 			},
 		},
 	}
-	memo, err := s.client.getMemo(&tx, -1) // height not used for transparent memos
+	memo, err := s.client.getMemo(&tx, -1, false) // height not used for transparent memos
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "thorchain:consolidate")
 
@@ -562,14 +622,14 @@ func (s *ZcashSuite) TestGetMemo(c *C) {
 			},
 		},
 	}
-	memo, err = s.client.getMemo(&tx, -1)
+	memo, err = s.client.getMemo(&tx, -1, false)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "swap:eth.0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:10000000000")
 
 	tx = rpc.TxVerbose{
 		Vout: []rpc.Vout{},
 	}
-	memo, err = s.client.getMemo(&tx, -1)
+	memo, err = s.client.getMemo(&tx, -1, false)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "")
 }
@@ -798,7 +858,7 @@ func (s *ZcashSuite) TestGetMemoShieldedFallback(c *C) {
 		},
 	}
 
-	memo, err := s.client.getMemo(&tx, 505)
+	memo, err := s.client.getMemo(&tx, 505, false)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "shielded memo")
 }
@@ -809,12 +869,7 @@ func (s *ZcashSuite) TestExtractShieldedMemoRealSaplingTx(c *C) {
 		c.Skip("shielded memo fixture only available for regtest network")
 	}
 	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	c.Assert(err, IsNil)
 	inbound := openapi.NewInboundAddress(false)
 	inbound.SetChain(common.ZECChain.String())
 	cfg := openapi.NewShieldedMemoConfig(true)
@@ -859,7 +914,7 @@ func (s *ZcashSuite) TestExtractShieldedMemoRealSaplingTx(c *C) {
 	c.Assert(s.client.shieldedOrchardIVKBytes, DeepEquals, mustHexDecode(c, info.OrchardIvk))
 	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
 
-	memo, err = s.client.getMemo(&tx, 0)
+	memo, err = s.client.getMemo(&tx, 0, false)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, mocknetSaplingMemo)
 }
@@ -867,12 +922,7 @@ func (s *ZcashSuite) TestExtractShieldedMemoRealSaplingTx(c *C) {
 func (s *ZcashSuite) TestExtractShieldedMemoRealOrchardTx(c *C) {
 	network := s.client.getChainCfg().Net
 	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", network)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	c.Assert(err, IsNil)
 	inbound := openapi.NewInboundAddress(false)
 	inbound.SetChain(common.ZECChain.String())
 	cfg := openapi.NewShieldedMemoConfig(true)
@@ -919,7 +969,7 @@ func (s *ZcashSuite) TestExtractShieldedMemoRealOrchardTx(c *C) {
 	c.Assert(s.client.shieldedOrchardIVKBytes, DeepEquals, mustHexDecode(c, info.OrchardIvk))
 	c.Assert(s.client.shieldedTrialsThisBlock, Equals, int64(1))
 
-	memo, err = s.client.getMemo(&tx, 0)
+	memo, err = s.client.getMemo(&tx, 0, false)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, mocknetOrchardMemo)
 }
@@ -1758,17 +1808,7 @@ func (s *ZcashSuite) TestOnObservedTxIn(c *C) {
 }
 
 func (s *ZcashSuite) TestGetOutput(c *C) {
-	var vaultPubKey common.PubKey
-	var err error
-	if common.CurrentChainNetwork == common.MainNet {
-		vaultPubKey, err = common.NewPubKey("mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za") // from PubKeys-Mainnet.json
-	} else {
-		vaultPubKey, err = common.NewPubKey("tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr") // from PubKeys.json
-	}
-	c.Assert(err, IsNil, Commentf(vaultPubKey.String()))
-	vaultAddress, err := vaultPubKey.GetAddress(s.client.GetChain())
-	c.Assert(err, IsNil)
-	vaultAddressString := vaultAddress.String()
+	vaultAddressString := s.mustGetDefaultVaultAddress(c)
 
 	tx := rpc.TxVerbose{
 		Vin: []rpc.Vin{
@@ -1798,8 +1838,9 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err := s.client.getOutput(vaultAddressString, &tx, false)
+	out, decInfo, err := s.client.getOutput(vaultAddressString, &tx, false, 0)
 	c.Assert(err, IsNil)
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
 	c.Assert(out.Value, Equals, 1.49655603)
 
@@ -1831,8 +1872,9 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	out, decInfo, err = s.client.getOutput(vaultAddressString, &tx, false, 0)
 	c.Assert(err, IsNil)
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
 	c.Assert(out.Value, Equals, 1.49655603)
 
@@ -1864,8 +1906,9 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	out, decInfo, err = s.client.getOutput(vaultAddressString, &tx, false, 0)
 	c.Assert(err, IsNil)
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
 	c.Assert(out.Value, Equals, 1.49655603)
 
@@ -1897,8 +1940,9 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err = s.client.getOutput(vaultAddressString, &tx, false)
+	out, decInfo, err = s.client.getOutput(vaultAddressString, &tx, false, 0)
 	c.Assert(err, IsNil)
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, "tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835")
 	c.Assert(out.Value, Equals, 1.49655603)
 
@@ -1930,8 +1974,9 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err = s.client.getOutput(vaultAddressString, &tx, true)
+	out, decInfo, err = s.client.getOutput(vaultAddressString, &tx, true, 0)
 	c.Assert(err, IsNil)
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
 
@@ -1963,8 +2008,233 @@ func (s *ZcashSuite) TestGetOutput(c *C) {
 			},
 		},
 	}
-	out, err = s.client.getOutput("tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835", &tx, false)
+	out, decInfo, err = s.client.getOutput("tb1qj08ys4ct2hzzc2hcz6h2hgrvlmsjynaw43s835", &tx, false, 0)
 	c.Assert(err, IsNil, Commentf(vaultAddressString))
+	c.Assert(decInfo, IsNil)
 	c.Assert(out.ScriptPubKey.Addresses[0], Equals, vaultAddressString)
 	c.Assert(out.Value, Equals, 1.49655603)
+}
+
+func (s *ZcashSuite) TestGetOutputShieldedFallback(c *C) {
+	const height = 77
+	vaultAddress := s.mustGetDefaultVaultAddress(c)
+	shieldedAddr := "zregtestsapling1qpluxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxp5k"
+	amount := uint64(5) * uint64(zec.ZatoshisPerZEC)
+	restore := stubShieldedOutputDecryptor(func(txBytes []byte, network zec.Network, minedHeight uint32) ([]zec.DecryptedShieldedOutput, error) {
+		c.Assert(len(txBytes) > 0, Equals, true)
+		c.Assert(network, Equals, s.client.getChainCfg().Net)
+		c.Assert(minedHeight, Equals, uint32(height))
+		return []zec.DecryptedShieldedOutput{{
+			Pool:    zec.ShieldedPoolOrchard,
+			Address: shieldedAddr,
+			Amount:  amount,
+			Memo:    "  shielded memo  ",
+		}}, nil
+	})
+	defer restore()
+
+	tx := rpc.TxVerbose{
+		Txid: "test-shielded-fallback",
+		Hex:  "deadbeef",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"note": true},
+		},
+		Vout: []rpc.Vout{
+			{
+				Value: 1.25,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Addresses: []string{vaultAddress},
+				},
+			},
+		},
+	}
+
+	out, info, err := s.client.getOutput(vaultAddress, &tx, false, height)
+	c.Assert(err, IsNil)
+	c.Assert(info, NotNil)
+	c.Assert(info.address, Equals, shieldedAddr)
+	c.Assert(info.amount, Equals, amount)
+	c.Assert(info.memo, Equals, "shielded memo")
+	c.Assert(out.ScriptPubKey.Type, Equals, "shielded")
+	c.Assert(out.ScriptPubKey.Addresses, DeepEquals, []string{shieldedAddr})
+	expectedValue := float64(amount) / float64(zec.ZatoshisPerZEC)
+	c.Assert(out.Value, Equals, expectedValue)
+}
+
+func (s *ZcashSuite) TestGetOutputMultiShieldedSelectFirst(c *C) {
+	const height = 88
+	vaultAddress := s.mustGetDefaultVaultAddress(c)
+	s.client.asgardCache.Store(&utxo.AsgardCache{
+		Addresses: []common.Address{common.Address(vaultAddress)},
+		FetchedAt: time.Now(),
+	})
+
+	shieldedAddr := "zregtestsapling1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqy8h73kr"
+	amount := uint64(9) * uint64(zec.ZatoshisPerZEC)
+
+	restore := stubShieldedOutputDecryptor(func(txBytes []byte, network zec.Network, minedHeight uint32) ([]zec.DecryptedShieldedOutput, error) {
+		c.Assert(len(txBytes) > 0, Equals, true)
+		c.Assert(network, Equals, s.client.getChainCfg().Net)
+		c.Assert(minedHeight, Equals, uint32(height))
+		return []zec.DecryptedShieldedOutput{
+			{
+				Pool:    zec.ShieldedPoolOrchard,
+				Address: shieldedAddr,
+				Amount:  amount,
+				Memo:    "  customer memo  ",
+			},
+			{
+				Pool:    zec.ShieldedPoolSapling,
+				Address: vaultAddress,
+				Amount:  uint64(1) * uint64(zec.ZatoshisPerZEC),
+				Memo:    "",
+			},
+		}, nil
+	})
+	defer restore()
+
+	tx := rpc.TxVerbose{
+		Txid: "multi-shielded",
+		Hex:  "feedbeef",
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"sapling": true},
+		},
+	}
+
+	out, info, err := s.client.getOutput(vaultAddress, &tx, false, height)
+	c.Assert(err, IsNil)
+	c.Assert(info, NotNil)
+	c.Assert(info.address, Equals, shieldedAddr)
+	c.Assert(info.amount, Equals, amount)
+	c.Assert(info.memo, Equals, "customer memo")
+	c.Assert(out.ScriptPubKey.Type, Equals, "shielded")
+	c.Assert(out.ScriptPubKey.Addresses, DeepEquals, []string{shieldedAddr})
+	expectedValue := float64(amount) / float64(zec.ZatoshisPerZEC)
+	c.Assert(out.Value, Equals, expectedValue)
+}
+
+func (s *ZcashSuite) TestGetTxInShieldedMemoOverridesTransparent(c *C) {
+	sender := testSnapshotWallets[0].addr
+	s.client.asgardCache.Store(&utxo.AsgardCache{
+		Addresses: []common.Address{common.Address(sender)},
+		FetchedAt: time.Now(),
+	})
+
+	shieldedAddr := "zregtestsapling1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd8u4kz"
+	amount := uint64(7) * uint64(zec.ZatoshisPerZEC)
+
+	restore := stubShieldedOutputDecryptor(func([]byte, zec.Network, uint32) ([]zec.DecryptedShieldedOutput, error) {
+		return []zec.DecryptedShieldedOutput{{
+			Pool:    zec.ShieldedPoolSapling,
+			Address: shieldedAddr,
+			Amount:  amount,
+			Memo:    "  correct shielded memo  ",
+		}}, nil
+	})
+	defer restore()
+
+	tx := rpc.TxVerbose{
+		Txid: "shielded-memo-override",
+		Hex:  "beadfeed",
+		Vin: []rpc.Vin{
+			{
+				Txid: "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9",
+				Vout: 0,
+			},
+		},
+		VShieldedOutput: []interface{}{
+			map[string]interface{}{"sapling": true},
+		},
+		Vout: []rpc.Vout{
+			{
+				ScriptPubKey: rpc.ScriptPubKey{
+					Type: "nulldata",
+					Asm:  "OP_RETURN 746573742d6572726f6e656f7573",
+				},
+			},
+			{
+				Value: 0.75,
+				ScriptPubKey: rpc.ScriptPubKey{
+					Type:      "pubkeyhash",
+					Hex:       "76a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac",
+					Addresses: []string{sender},
+				},
+			},
+		},
+	}
+
+	txIn, err := s.client.getTxIn(&tx, 99)
+	c.Assert(err, IsNil)
+	c.Assert(txIn, NotNil)
+	c.Assert(txIn.Sender, Equals, sender)
+	c.Assert(txIn.To, Equals, shieldedAddr)
+	c.Assert(txIn.Memo, Equals, "correct shielded memo")
+	c.Assert(txIn.Coins, HasLen, 1)
+	c.Assert(txIn.Coins[0].Amount.Equal(cosmos.NewUint(amount)), Equals, true)
+}
+
+func (s *ZcashSuite) TestDecryptShieldedOutputsFixtures(c *C) {
+	fixtures := []struct {
+		path string
+		pool zec.ShieldedPool
+	}{
+		{filepath.Join("..", "..", "..", "..", "test", "fixtures", "zcash", "decrypt_sapling.json"), zec.ShieldedPoolSapling},
+		{filepath.Join("..", "..", "..", "..", "test", "fixtures", "zcash", "decrypt_orchard.json"), zec.ShieldedPoolOrchard},
+	}
+
+	found := false
+	for _, cfg := range fixtures {
+		fix, err := loadDecryptFixtureFile(cfg.path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			c.Fatalf("failed to load %s: %v", cfg.path, err)
+		}
+		txBytes, err := hex.DecodeString(fix.TxHex)
+		c.Assert(err, IsNil)
+		assertDecryptFixture(c, txBytes, fix, cfg.pool)
+		found = true
+	}
+
+	if !found {
+		c.Skip("no decrypt fixtures available")
+	}
+}
+
+type decryptFixture struct {
+	TxHex   string `json:"tx_hex"`
+	Height  uint32 `json:"height"`
+	Address string `json:"address"`
+	Memo    string `json:"memo"`
+	Amount  uint64 `json:"amount"`
+}
+
+func loadDecryptFixtureFile(path string) (decryptFixture, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return decryptFixture{}, err
+	}
+	var fix decryptFixture
+	if err := json.Unmarshal(data, &fix); err != nil {
+		return decryptFixture{}, err
+	}
+	return fix, nil
+}
+
+func assertDecryptFixture(c *C, tx []byte, fix decryptFixture, pool zec.ShieldedPool) {
+	outputs, err := zec.DecryptShieldedOutputs(tx, zec.NetworkRegtest, fix.Height)
+	c.Assert(err, IsNil)
+	c.Assert(outputs, HasLen, 1)
+	out := outputs[0]
+	c.Assert(out.Pool, Equals, pool)
+	if fix.Address != "" {
+		c.Assert(out.Address, Equals, fix.Address)
+	}
+	if fix.Memo != "" {
+		c.Assert(out.Memo, Equals, fix.Memo)
+	}
+	if fix.Amount != 0 {
+		c.Assert(out.Amount, Equals, fix.Amount)
+	}
 }

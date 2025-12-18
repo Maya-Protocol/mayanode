@@ -145,9 +145,6 @@ func IsOrHasValidTransparentAddress(address string, network Network, version sem
 // Transparent address predicate used in v1.124 workflows.
 func IsTransparentAddressV124(address string, network Network) bool
 
-// Convert a TEX address into its transparent receiver (empty string when not TEX).
-func TexToTransparentAddress(address string) string
-
 // Extract the transparent receiver from TEX or unified addresses when present.
 func NormalizeTransparentZcashAddress(address string) string
 

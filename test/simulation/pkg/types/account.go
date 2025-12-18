@@ -1,7 +1,6 @@
 package types
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/cosmos/cosmos-sdk/crypto/hd"
@@ -167,26 +166,13 @@ func (a *Account) GetMayaAddress() (cosmos.AccAddress, error) {
 }
 
 func (a *Account) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address, error) {
-	if a.keys.ZecAccount == nil {
-		return common.NoAddress, errors.New("ZEC account not initialized")
-	} else {
-		switch zecAddressKind {
-		case zec.Transparent:
-			return common.NewAddress(a.keys.ZecAccount.Transparent, common.LatestVersion)
-		case zec.TEX:
-			return common.NewAddress(a.keys.ZecAccount.Tex, common.LatestVersion)
-		case zec.Unified:
-			return common.Address(a.keys.ZecAccount.Unified), nil // forced cast as common.Address.NewAddres() supports only transparent addresses
-		case zec.Sapling:
-			return common.Address(a.keys.ZecAccount.Sapling), nil
-		case zec.Orchard:
-			return common.Address(a.keys.ZecAccount.Orchard), nil
-		}
-	}
-	return common.NoAddress, errors.New("invalid ZEC address type")
+	return a.keys.GetZECAddress(zecAddressKind)
 }
 
-// Name returns the name of the account.
 func (a *Account) GetZECMnemonic() string {
 	return a.mnemonic
+}
+
+func (a *Account) GetZECKeys() *ExKeys {
+	return a.keys
 }

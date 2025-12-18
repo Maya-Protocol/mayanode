@@ -34,6 +34,8 @@ import (
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
+const signFlowTag = "[SIGNFLOW]"
+
 // Signer will pull the tx out from thorchain and then forward it to chain
 type Signer struct {
 	logger                zerolog.Logger
@@ -483,6 +485,14 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 	height := item.Height
 	tx := item.TxOutItem
 
+	s.logger.Debug().
+		Str("tag", signFlowTag).
+		Int64("height", height).
+		Stringer("chain", tx.Chain).
+		Stringer("vault_pubkey", tx.VaultPubKey).
+		Str("memo", tx.Memo).
+		Msg("signAndBroadcast invoked")
+
 	// set the checkpoint on the tx out item if it was stored
 	if item.Checkpoint != nil {
 		tx.Checkpoint = item.Checkpoint
@@ -642,16 +652,27 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 	var elapse time.Duration
 	var observation *types.TxInItem
 	if len(item.SignedTx) > 0 {
-		s.logger.Info().Str("chain", tx.Chain.String()).Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
+		s.logger.Info().Str("tag", signFlowTag).Str("chain", tx.Chain.String()).Str("memo", tx.Memo).Msg("retrying broadcast of already signed tx")
 		signedTx = item.SignedTx
 	} else {
 		startKeySign := time.Now()
+		s.logger.Debug().
+			Str("tag", signFlowTag).
+			Stringer("chain", tx.Chain).
+			Stringer("to_addr", tx.ToAddress).
+			Int64("height", height).
+			Msg("calling chain.SignTx")
 		signedTx, checkpoint, observation, err = chain.SignTx(tx, height)
 		if err != nil {
-			s.logger.Error().Err(err).Msg("fail to sign tx")
+			s.logger.Error().Str("tag", signFlowTag).Err(err).Msg("fail to sign tx")
 			return checkpoint, nil, err
 		}
 		elapse = time.Since(startKeySign)
+		s.logger.Debug().
+			Str("tag", signFlowTag).
+			Stringer("chain", tx.Chain).
+			Dur("elapsed", elapse).
+			Msg("chain.SignTx completed")
 	}
 
 	// looks like the transaction is already signed
@@ -664,16 +685,22 @@ func (s *Signer) signAndBroadcast(item TxOutStoreItem) ([]byte, *types.TxInItem,
 	var hash string
 	hash, err = chain.BroadcastTx(tx, signedTx)
 	if err != nil {
-		s.logger.Error().Err(err).Str("memo", tx.Memo).Msg("fail to broadcast tx to chain")
+		s.logger.Error().Str("tag", signFlowTag).Err(err).Str("memo", tx.Memo).Msg("fail to broadcast tx to chain")
 
 		// store the signed tx for the next retry
 		item.SignedTx = signedTx
 		if storeErr := s.storage.Set(item); storeErr != nil {
-			s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with signed tx")
+			s.logger.Error().Str("tag", signFlowTag).Err(storeErr).Msg("fail to update tx out store item with signed tx")
 		}
 
 		return nil, observation, err
 	}
+
+	s.logger.Info().
+		Str("tag", signFlowTag).
+		Stringer("chain", tx.Chain).
+		Str("tx_hash", hash).
+		Msg("broadcasted tx to chain")
 
 	if s.isTssKeysign(tx.VaultPubKey) || s.isTssKeysign(tx.VaultPubKeyEddsa) {
 		s.tssKeysignMetricMgr.SetTssKeysignMetric(hash, elapse.Milliseconds())
@@ -754,6 +781,7 @@ func (s *Signer) storageList() []TxOutStoreItem {
 
 func (s *Signer) processTransaction(item TxOutStoreItem) {
 	s.logger.Info().
+		Str("tag", signFlowTag).
 		Int64("height", item.Height).
 		Int("status", int(item.Status)).
 		Interface("tx", item.TxOutItem).
@@ -768,18 +796,18 @@ func (s *Signer) processTransaction(item TxOutStoreItem) {
 		// mark the txout on round 7 failure to block other txs for the chain / pubkey
 		ksErr := tss.KeysignError{}
 		if errors.As(err, &ksErr) && ksErr.IsRound7() {
-			s.logger.Error().Err(err).Interface("tx", item.TxOutItem).Msg("round 7 signing error")
+			s.logger.Error().Str("tag", signFlowTag).Err(err).Interface("tx", item.TxOutItem).Msg("round 7 signing error")
 			item.Round7Retry = true
 			item.Checkpoint = checkpoint
 			if storeErr := s.storage.Set(item); storeErr != nil {
-				s.logger.Error().Err(storeErr).Msg("fail to update tx out store item with round 7 retry")
+				s.logger.Error().Str("tag", signFlowTag).Err(storeErr).Msg("fail to update tx out store item with round 7 retry")
 			}
 		}
 
 		if errors.Is(err, context.DeadlineExceeded) {
 			panic(fmt.Errorf("tx out item: %+v , keysign timeout : %w", item.TxOutItem, err))
 		}
-		s.logger.Error().Str("chain", item.TxOutItem.Chain.String()).Err(err).Msg("fail to sign and broadcast tx out store item")
+		s.logger.Error().Str("tag", signFlowTag).Str("chain", item.TxOutItem.Chain.String()).Err(err).Msg("fail to sign and broadcast tx out store item")
 		cancel()
 		return
 		// The 'item' for loop should not be items[0],
@@ -807,6 +835,6 @@ func (s *Signer) processTransaction(item TxOutStoreItem) {
 
 	// We have a successful broadcast! Remove the item from our store
 	if err = s.storage.Remove(item); err != nil {
-		s.logger.Error().Err(err).Msg("fail to update tx out store item")
+		s.logger.Error().Str("tag", signFlowTag).Err(err).Msg("fail to update tx out store item")
 	}
 }

@@ -464,6 +464,41 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
 }
 
+func (s *ZcashSuite) TestSignTxUnifiedAddressAbsurdFee(c *C) {
+	defer func() {
+		sendRawTxOverride = nil
+	}()
+	sendRawTxOverride = func(raw string) (string, error) {
+		return "", rpcErrorResponse{code: -26, message: "256: absurdly-high-fee"}
+	}
+
+	tx := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		ToAddress:   common.Address("uregtest1wn5rp9azhxlc8jn82s0srljy0a082fqzn0m2vzweynpk93vkgparaucteksu0mkmut5ycvp4n8kecp54ndml944ydk7pgyvnvkzsasvgntavpyxads542gll4r35hyrfepjllwsavql56q95jmtelz0r6k3hxp4eh2g2s6kv3fkjkpzztld4jw4w5del8v7kjvztw8st68gk5tsch07"),
+		VaultPubKey: s.client.nodePubKey,
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(19845021)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(127500)),
+		},
+		GasRate: 127500,
+		InHash:  common.TxID("B012585578E522B458AD43CCC70C06079CD8A092C886D1DDCEC9CD0503D64AA0"),
+		Memo:    "OUT:B012585578E522B458AD43CCC70C06079CD8A092C886D1DDCEC9CD0503D64AA0",
+		Height:  45,
+	}
+
+	payload, _, _, err := s.client.SignTx(tx, tx.Height)
+	c.Assert(err, IsNil)
+	c.Assert(payload, NotNil)
+	hexPayload := hex.EncodeToString(payload)
+	c.Logf("ua payload hex: %s", hexPayload)
+
+	_, err = s.client.BroadcastTx(tx, payload)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "absurdly-high-fee"), Equals, true)
+}
+
 func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
 		return // this test is not supported on mainnet as the wallet addresses are tesnet addresses

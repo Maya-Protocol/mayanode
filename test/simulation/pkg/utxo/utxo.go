@@ -506,7 +506,7 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fail to convert btc UTXOs to Zcash UTXOs: %w", err)
 	}
-	log.Debug().Stringer("address", c.getAddress()).Int("utxos", len(utxos)).Msg("GetAddressUTXOs result")
+	// log.Debug().Stringer("address", c.getAddress()).Int("utxos", len(utxos)).Msg("GetAddressUTXOs result")
 
 	// Get current height
 	lastHeight, err := c.zecClient.GetLatestHeight()
@@ -721,7 +721,7 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 		if err != nil {
 			return zec.PartialTx{}, nil, fmt.Errorf("fail to get utxos to spend: %w", err)
 		}
-		log.Debug().Stringer("targetAmount", targetAmount).Int("utxos", len(utxos)).Msg("getZecUtxosToSpend result")
+		// log.Debug().Stringer("targetAmount", targetAmount).Int("utxos", len(utxos)).Msg("getZecUtxosToSpend result")
 
 		if len(utxos) == 0 {
 			return zec.PartialTx{}, nil, errors.New("no utxo to spend found")
@@ -808,15 +808,15 @@ func (c *Client) buildPtx(tx SimTx) (zec.PartialTx, []byte, error) {
 		return zec.PartialTx{}, checkpoint, fmt.Errorf("number of sighashes (%d) does not match number of inputs (%d)",
 			len(ptx.Sighashes), len(ptx.Inputs))
 	}
-	log.Debug().
-		Stringer("amount", amount).
-		Uint64("fee", fee).
-		Stringer("need", targetAmount).
-		Stringer("got", totalInputAmount).
-		Int("inputs", len(ptx.Inputs)).
-		Int("outputs", len(ptx.Outputs)).
-		Stringer("change", change).
-		Msg("Final Ptx")
+	// log.Debug().
+	// 	Stringer("amount", amount).
+	// 	Uint64("fee", fee).
+	// 	Stringer("need", targetAmount).
+	// 	Stringer("got", totalInputAmount).
+	// 	Int("inputs", len(ptx.Inputs)).
+	// 	Int("outputs", len(ptx.Outputs)).
+	// 	Stringer("change", change).
+	// 	Msg("Final Ptx")
 
 	return ptx, checkpoint, nil
 }

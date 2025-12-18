@@ -5,7 +5,6 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
@@ -35,7 +34,7 @@ type SwapActor struct {
 	tolerance   sdk.Uint
 	swapTxID    string
 
-	memoBuilder func() string
+	memoBuilder func() (string, bool)
 }
 
 func NewSwapActor(from, to common.Asset) *Actor {
@@ -65,10 +64,19 @@ func NewSwapActor(from, to common.Asset) *Actor {
 	return &a.Actor
 }
 
-func (a *SwapActor) buildDefaultMemo() string {
+func (a *SwapActor) buildDefaultMemo() (string, bool) {
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
-	return memo
+	if len(memo) > constants.MaxMemoSize {
+		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
+		return memo, false
+	}
+	if len(memo) > a.from.Chain.MaxMemoLength() {
+		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", a.from.Chain.MaxMemoLength(), memo)
+		return memo, false
+	}
+
+	return memo, true
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -116,11 +124,7 @@ func (a *SwapActor) acquireUser(config *OpConfig) OpResult {
 		if err != nil {
 			a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 		}
-		if a.from.Chain.Equals(common.ETHChain) && a.to.Chain.Equals(common.ZECChain) {
-			a.toAddress, err = user.GetZECAddress(zec.Unified)
-		} else {
-			a.toAddress, err = user.GetAddress(a.to.Chain)
-		}
+		a.toAddress, err = user.GetAddress(a.to.Chain)
 		if err != nil {
 			a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 		}
@@ -206,15 +210,14 @@ func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 		destAddr = common.Address(*inboundAddr.Router)
 	}
 
-	// create tx out
-	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
-	a.Log().Debug().Msgf("memo: %s", memo)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Error().Msg("memo exceeds max length")
-		return OpResult{
-			Continue: false,
-		}
+	// Skip simulation if the final memo would be too large
+	memo, ok := a.memoBuilder()
+	if !ok {
+		a.account.Release()
+		return OpResult{Finish: true}
 	}
+
+	// create tx out
 	tx := SimTx{
 		Chain:     a.from.Chain,
 		ToAddress: destAddr,

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rs/zerolog/log"
 	"gitlab.com/mayachain/mayanode/common"
 	sdk "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -127,6 +126,13 @@ func GetPool(asset common.Asset) (openapi.Pool, error) {
 	return pool, err
 }
 
+func GetTxDetails(hash string) (openapi.TxDetailsResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/tx/details/%s", mayanodeURL, hash)
+	var details openapi.TxDetailsResponse
+	err := Get(url, &details)
+	return details, err
+}
+
 func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResponse, error) {
 	baseURL := fmt.Sprintf("%s/mayachain/quote/swap", mayanodeURL)
 	parsedURL, err := url.Parse(baseURL)
@@ -142,7 +148,7 @@ func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResp
 
 	var quote openapi.QuoteSwapResponse
 	err = Get(url, &quote)
-	log.Debug().Str("url", url).Msg("get swap quote")
+	// log.Debug().Str("url", url).Msg("get swap quote")
 	return quote, err
 }
 

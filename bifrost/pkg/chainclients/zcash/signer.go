@@ -153,6 +153,14 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		return nil, fmt.Errorf("fail to get UTXOs: %w", err)
 	}
 
+	c.logger.Info().
+		Str("tag", "[ZEC-UTXO]").
+		Str("address", addr.String()).
+		Int64("max_utxos_to_spend", maxUtxosToSpend).
+		Str("requested_amount", amount.String()).
+		Int("available_utxos", len(utxos)).
+		Msg("initialising UTXO selection")
+
 	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("address", addr.String()).
@@ -604,6 +612,12 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 	}()
 	txId, broadcastErr := c.client.BroadcastRawTx(payload)
 	if broadcastErr != nil && !strings.Contains(broadcastErr.Error(), "already in block chain") {
+		c.logger.Error().
+			Str("tag", "[ZEC-TX]").
+			Str("tx_hex", truncateTxHex(payload)).
+			Str("to_address", txOut.ToAddress.String()).
+			Str("memo", txOut.Memo).
+			Msg("broadcast to ZEC chain failed")
 		return "", fmt.Errorf("fail to broadcast transaction to chain: %w", broadcastErr)
 	}
 	if txId == "" {
@@ -665,6 +679,15 @@ func (c *Client) BroadcastTx(txOut stypes.TxOutItem, payload []byte) (string, er
 		c.logger.Err(err).Msgf("fail to mark tx out item (%+v) as signed", txOut)
 	}
 	return txId, nil
+}
+
+func truncateTxHex(payload []byte) string {
+	const maxLen = 160
+	hexStr := hex.EncodeToString(payload)
+	if len(hexStr) <= maxLen {
+		return hexStr
+	}
+	return hexStr[:maxLen] + "..."
 }
 
 // consolidateUTXOs only required when there is a new block
@@ -805,6 +828,24 @@ func (c *Client) signPtx(ptx zec.PartialTx, tx stypes.TxOutItem, mayachainHeight
 	if err != nil {
 		return nil, fmt.Errorf("fail to apply ZEC sighash signatures: %w", err)
 	}
+
+	// Log enough context to reconstruct the signed transaction if we later hit broadcast errors.
+	var inputTotal uint64
+	for _, in := range ptx.Inputs {
+		inputTotal += in.Value
+	}
+	var outputTotal uint64
+	for _, out := range ptx.Outputs {
+		outputTotal += out.Amount
+	}
+	c.logger.Debug().
+		Str("tag", "[ZEC-TX]").
+		Str("tx_hex", truncateTxHex(txBytes)).
+		Uint64("input_total", inputTotal).
+		Uint64("transparent_output_total", outputTotal).
+		Uint64("declared_fee", ptx.Fee).
+		Msg("ZEC transaction signed and ready for broadcast")
+
 	return txBytes, nil
 }
 
@@ -983,6 +1024,16 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		return zec.PartialTx{}, nil, fmt.Errorf("fail to parse memo: %w", err)
 	}
 
+	c.logger.Debug().
+		Str("tag", "[ZEC-UTXO]").
+		Str("tx.Memo", tx.Memo).
+		Stringer("total_input_amount", totalInputAmount).
+		Stringer("tx.MaxGas", tx.MaxGas.ToCoins().GetCoin(common.ZECAsset).Amount).
+		Int("utxo_count", len(utxos)).
+		Uint64("fee_calculated", fee).
+		Stringer("amount_to_customer", amountToCustomer).
+		Msg("amount of selected UTXOs and calculated fee")
+
 	// If maximum gas is specified, ensure we don't exceed it
 	if !tx.MaxGas.IsEmpty() {
 		maxGasCoin := tx.MaxGas.ToCoins().GetCoin(common.ZECAsset)
@@ -1009,6 +1060,16 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	change := uint64(0)
 	if totalInputAmount.GT(amountToCustomer.AddUint64(fee)) {
 		change = totalInputAmount.Sub(amountToCustomer).SubUint64(fee).BigInt().Uint64()
+		c.logger.Info().
+			Str("tag", "[ZEC-BUILD]").
+			Uint64("change", change).
+			Int("input_count", len(utxos)).
+			Msg("change will be returned to vault")
+	} else {
+		c.logger.Info().
+			Str("tag", "[ZEC-BUILD]").
+			Int("input_count", len(utxos)).
+			Msg("no change remains after funding customer and fee")
 	}
 
 	c.logger.Info().Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",

@@ -70,20 +70,11 @@ func NewAddressV127(address string, version semver.Version) (Address, error) {
 		return NoAddress, fmt.Errorf("address format not supported: %s", address)
 	}
 
-	// Reject pure shielded ZEC addresses early (v1.125.0+):
-	// - Sprout (base58): 'zc' (mainnet), 'zt' (testnet/regtest)
-	// - Sapling (bech32): 'zs1' (mainnet), 'ztestsapling1' (testnet), 'zregtestsapling1' (regtest)
-	//
-	// ZEC Transparent and Unified addresses are NOT rejected here:
-	// - Transparent (base58: t1, t3, tm) → skip bech32 section → ZEC Rust validation
-	// - Unified (bech32m: u1, utest1, uregtest1) → fail bech32.Decode → skip bech32 section → ZEC Rust validation
+	// Reject Sprout addresses permanently as the pool is deprecated and unsupported.
 	lowerAddr := strings.ToLower(address)
 	if strings.HasPrefix(lowerAddr, zecSproutMainnetPrefix) ||
-		strings.HasPrefix(lowerAddr, zecSproutRegtestPrefix) ||
-		strings.HasPrefix(lowerAddr, zecShieldedMainnetPrefix) ||
-		strings.HasPrefix(lowerAddr, zecShieldedTestnetPrefix) ||
-		strings.HasPrefix(lowerAddr, zecShieldedRegtestPrefix) {
-		return NoAddress, errors.New("only ZEC addresses with transparent component are supported")
+		strings.HasPrefix(lowerAddr, zecSproutRegtestPrefix) {
+		return NoAddress, errors.New("zcash sprout addresses are not supported")
 	}
 
 	// Check is eth address
@@ -146,30 +137,16 @@ func NewAddressV127(address string, version semver.Version) (Address, error) {
 
 	// Check XRD address formats including abbreviated one
 	processedAddr := tryUnabbreviateAddress(address, XRDChain)
-	_, xrdErr := ret.NewAddress(processedAddr)
-	if xrdErr == nil {
+	_, err = ret.NewAddress(processedAddr)
+	if err == nil {
 		return Address(processedAddr), nil
 	}
 
-	// ZEC address validation using Rust library (handles bech32m for unified addresses)
-	// This section validates:
-	// - Transparent addresses (t1, t3, tm) - base58
-	// - Unified addresses (u1, utest1, uregtest1) - bech32m encoding
-	// - TEX addresses
-	// IsOrHasValidTransparentAddress checks if the address is a transparent address or a unified address
-	// with a transparent component.
-
-	// Try ZEC Mainnet & Regtest - IsOrHasValidTransparentAddress validates and checks for transparent component
-	if zec.IsOrHasValidTransparentAddress(address, zec.MainNetParams.Net, version) ||
-		zec.IsOrHasValidTransparentAddress(address, zec.RegtestNetParams.Net, version) {
+	// ZEC address validation using the Rust library (handles bech32m for unified addresses
+	// and pure Sapling/Orchard receivers). Any valid ZEC address (transparent, shielded, or TEX)
+	// should be accepted here.
+	if isValidZcashAddress(address, version) {
 		return Address(address), nil
-	}
-
-	// verify whether it's a valid address but lacs  the transparent component
-	if zec.ValidateAddress(address, zec.MainNetParams.Net, version) == nil ||
-		zec.ValidateAddress(address, zec.RegtestNetParams.Net, version) == nil {
-		// Valid ZEC address but lacks transparent component
-		return NoAddress, errors.New("only ZEC addresses with transparent component are supported")
 	}
 
 	// If it looks like a ZEC address but is invalid, return the validation error from Rust
@@ -183,7 +160,17 @@ func NewAddressV127(address string, version semver.Version) (Address, error) {
 		strings.HasPrefix(lowerAddr, "tn") || // testnet/regtest P2SH
 		strings.HasPrefix(lowerAddr, "tex") {
 		// Return the validation error from Rust
-		return NoAddress, fmt.Errorf("address format not supported: %s, err: %w", address, xrdErr)
+		var network zec.Network
+		switch CurrentChainNetwork {
+		case TestNet:
+			network = zec.NetworkTest
+		case MockNet:
+			network = zec.NetworkRegtest
+		default: // common.MainNet, common.StageNet
+			network = zec.NetworkMain
+		}
+		err = zec.ValidateAddress(address, network, version)
+		return NoAddress, fmt.Errorf("address format not supported: %s, err: %w", address, err)
 	}
 
 	// Not a valid address for any of the chains
@@ -212,6 +199,8 @@ func tryUnabbreviateAddress(addr string, chain Chain) string {
 
 func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feat/tex-zec-new
+		return addr.IsChainV127(chain, version)
 	case version.GTE(semver.MustParse("1.125.0")): // fix-zec-shielded-validation
 		return addr.IsChainV125(chain, version)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
@@ -229,7 +218,7 @@ func (addr Address) IsChain(chain Chain, version semver.Version) bool {
 	}
 }
 
-func (addr Address) IsChainV125(chain Chain, version semver.Version) bool {
+func (addr Address) IsChainV127(chain Chain, version semver.Version) bool {
 	if addr.String() == "" {
 		return false
 	}
@@ -290,23 +279,7 @@ func (addr Address) IsChainV125(chain Chain, version semver.Version) bool {
 		_, err := ret.NewAddress(addr.String())
 		return err == nil
 	case ZECChain:
-		// Accept transparent addresses and unified addresses with transparent component
-		// IsOrHasTransparent returns true for:
-		// - Pure transparent addresses (t1, t3, tm)
-		// - TEX address - version 126+
-		// - Unified addresses that have a transparent receiver
-		// It returns false for:
-		// - Pure shielded addresses (zs1, zregtestsapling)
-		// - Unified addresses without a transparent receiver
-		// Try ZEC Mainnet
-		if zec.IsOrHasValidTransparentAddress(addr.String(), zec.MainNetParams.Net, version) {
-			return true
-		}
-		// Try ZEC Regtest
-		if zec.IsOrHasValidTransparentAddress(addr.String(), zec.RegtestNetParams.Net, version) {
-			return true
-		}
-		return false
+		return addr.isValidZcashAddress(version)
 	default:
 		return true // if THORNode don't specifically check a chain yet, assume its ok.
 	}
@@ -494,6 +467,22 @@ func (addr Address) AbbreviatedString(version semver.Version) string {
 	return addr.String()
 }
 
+func (addr Address) isValidZcashAddress(version semver.Version) bool {
+	return isValidZcashAddress(addr.String(), version)
+}
+
+func isValidZcashAddress(address string, version semver.Version) bool {
+	if strings.TrimSpace(address) == "" {
+		return false
+	}
+	for _, network := range []zec.Network{zec.NetworkMain, zec.NetworkRegtest, zec.NetworkTest} {
+		if zec.ValidateAddress(address, network, version) == nil {
+			return true
+		}
+	}
+	return false
+}
+
 // IsOrHasTransparentZcashAddress checks if the Zcash address has transparent component
 func (addr Address) IsOrHasTransparentZcashAddress(version semver.Version) bool {
 	// Check mainnet
@@ -531,28 +520,34 @@ func (addr Address) IsShieldedSourceMarkerAddress() bool {
 	return addr.String() == shieldedSourceMarkerAddress
 }
 
-// NormalizeTransparentZcashAddress converts TEX and unified addresses into their transparent component when present.
-// For all other address kinds the original address string is returned unchanged.
-func (addr Address) NormalizeTransparentZcashAddress() Address {
-	normalized := zec.TexToTransparentAddress(addr.String())
-	if normalized == "" {
-		// Try to derive the transparent component from unified addresses across known networks.
-		networks := []zec.Network{zec.NetworkMain, zec.NetworkTest, zec.NetworkRegtest}
-		for _, network := range networks {
-			components, err := zec.DeriveUnifiedAddressComponents(addr.String(), network)
-			if err != nil {
-				continue
-			}
-			if components.Transparent != nil && *components.Transparent != "" {
-				return Address(*components.Transparent)
-			}
-			if components.Tex != nil && *components.Tex != "" {
-				if transparent := zec.TexToTransparentAddress(*components.Tex); transparent != "" {
-					return Address(transparent)
-				}
-			}
-		}
+// NormalizeZcashAddressForOutbound mirrors the Rust builder's receiver selection so
+// address comparisons during outbound matching use the same canonical form that the
+// transaction builder will actually emit on-chain.
+//
+// Selection logic:
+// - TEX -> convert to transparent
+// - Transparent -> keep transparent
+// - Unified -> prefer Orchard, then Sapling, then Transparent
+// - Sapling/Orchard -> keep as-is
+// If no component can be derived (invalid/unknown), returns the original address.
+func (addr Address) NormalizeZcashAddressForOutbound() Address {
+	s := addr.String()
+	if s == "" {
 		return addr
 	}
-	return Address(normalized)
+
+	// Prefer the Rust FFI (exact parity with builder); will require UniFFI regen.
+	var net zec.Network
+	switch CurrentChainNetwork {
+	case MockNet:
+		net = zec.NetworkRegtest
+	case TestNet:
+		net = zec.NetworkTest
+	default:
+		net = zec.NetworkMain
+	}
+	if normalized, err := zec.NormalizeAddressForOutbound(s, net); err == nil && normalized != "" {
+		return Address(normalized)
+	}
+	return addr
 }

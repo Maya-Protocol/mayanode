@@ -97,6 +97,12 @@ RustBuffer uniffi_zec_fn_func_build_ptx(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_build_unified_address_from_components(
+	RustBuffer components,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_build_witness_from_blocks(
 	RustBuffer mnemonic,
 	RustBuffer network,
@@ -129,6 +135,13 @@ RustBuffer uniffi_zec_fn_func_decrypt_orchard_notes_in_tx(
 	RustBuffer mnemonic,
 	RustBuffer network,
 	RustBuffer tx_bytes,
+	uint32_t mined_height,
+	RustCallStatus* out_status
+);
+
+RustBuffer uniffi_zec_fn_func_decrypt_shielded_outputs(
+	RustBuffer tx_bytes,
+	RustBuffer network,
 	uint32_t mined_height,
 	RustCallStatus* out_status
 );
@@ -190,6 +203,12 @@ int8_t uniffi_zec_fn_func_is_transparent_address_v124(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_normalize_address_for_outbound(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_send_from_orchard_to_transparent(
 	RustBuffer mnemonic,
 	RustBuffer network,
@@ -236,8 +255,7 @@ RustBuffer uniffi_zec_fn_func_send_sapling_shielded_memo(
 	RustCallStatus* out_status
 );
 
-RustBuffer uniffi_zec_fn_func_tex_to_transparent_address(
-	RustBuffer address,
+int8_t uniffi_zec_fn_func_shielded_features_enabled(
 	RustCallStatus* out_status
 );
 
@@ -599,6 +617,10 @@ uint16_t uniffi_zec_checksum_func_build_ptx(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_build_unified_address_from_components(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_build_witness_from_blocks(
 	RustCallStatus* out_status
 );
@@ -612,6 +634,10 @@ uint16_t uniffi_zec_checksum_func_decrypt_notes_in_tx(
 );
 
 uint16_t uniffi_zec_checksum_func_decrypt_orchard_notes_in_tx(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_decrypt_shielded_outputs(
 	RustCallStatus* out_status
 );
 
@@ -655,6 +681,10 @@ uint16_t uniffi_zec_checksum_func_is_transparent_address_v124(
 	RustCallStatus* out_status
 );
 
+uint16_t uniffi_zec_checksum_func_normalize_address_for_outbound(
+	RustCallStatus* out_status
+);
+
 uint16_t uniffi_zec_checksum_func_send_from_orchard_to_transparent(
 	RustCallStatus* out_status
 );
@@ -671,7 +701,7 @@ uint16_t uniffi_zec_checksum_func_send_sapling_shielded_memo(
 	RustCallStatus* out_status
 );
 
-uint16_t uniffi_zec_checksum_func_tex_to_transparent_address(
+uint16_t uniffi_zec_checksum_func_shielded_features_enabled(
 	RustCallStatus* out_status
 );
 

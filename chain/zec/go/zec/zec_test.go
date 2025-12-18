@@ -1,8 +1,12 @@
 package zec_test
 
 import (
+	"bytes"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -21,6 +25,11 @@ const (
 	coinTypeRegtest    = 1
 	purposeShielded    = 32 // ZIP-32
 	purposeTransparent = 44 // BIP44
+
+	shieldedMnemonic   = "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
+	shieldedMemo       = "=:ETH.ETH:0x5ce8c5b69efb8710a20d87c3b1e73e15dc9a776f"
+	shieldedSendAmount = uint64(1_000_000)
+	vaultPubKeyHex     = "0390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81f"
 )
 
 func Test(t *testing.T) { TestingT(t) }
@@ -72,7 +81,7 @@ func signSighashWithPrivKey(c *C, hash []byte) []byte {
 }
 
 func (s ZecSuite) TestRustFunctions(c *C) {
-	pubKeyBytes, err := hex.DecodeString("0390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81f")
+	pubKeyBytes, err := hex.DecodeString(vaultPubKeyHex)
 	c.Assert(err, IsNil)
 
 	// test ComputeTxid
@@ -109,21 +118,7 @@ func (s ZecSuite) TestSecondInitZec(c *C) {
 	c.Assert(zec.InitZec(), IsNil)
 }
 
-func isShieldedEnabled(c *C) bool {
-	_, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			return false
-		}
-		c.Assert(err, IsNil)
-	}
-	return true
-}
-
 func (s ZecSuite) TestInbounds(c *C) {
-	if !isShieldedEnabled(c) {
-		c.Skip("shielded features disabled in this build")
-	}
 	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
 	c.Assert(err, IsNil)
 	c.Assert(info.Ua, Equals, "uregtest12yrte58vya7tukxkurmhdkw8xht7askqlk0h94kz4mlwx5f0up0wet88larrg9qx0t92dqtkvpxxmavuxyqahhu6n3yjtwdug05g5ntwz7lv00pr35kfs5yu0ggp57f6pvm0y5k0lsqzjunxyvzgkg0yf6kh2xpk5hdxrclymsdl4kmt")
@@ -158,12 +153,7 @@ func (s ZecSuite) TestInbounds(c *C) {
 
 	// Using a UA from a different mnemonic should fail to match
 	other, err := zec.DeriveInboundShieldedInfo("dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog dog fossil", zec.NetworkRegtest)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	c.Assert(err, IsNil)
 	mismatch, err := zec.UivkMatchesUnifiedAddress(info.Uivk, other.Ua, zec.NetworkRegtest)
 	c.Assert(err, IsNil)
 	c.Assert(mismatch, Equals, false)
@@ -191,13 +181,8 @@ func (s ZecSuite) TestShieldedMemoDecryptionInputValidation(c *C) {
 }
 
 func (s ZecSuite) TestShieldedMemoDecryption(c *C) {
-	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	info, err := zec.DeriveInboundShieldedInfo(shieldedMnemonic, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
 	saplingIvkBytes, err := hex.DecodeString(info.SaplingIvk)
 	c.Assert(err, IsNil)
 	orchardIvkBytes, err := hex.DecodeString(info.OrchardIvk)
@@ -209,14 +194,150 @@ func (s ZecSuite) TestShieldedMemoDecryption(c *C) {
 	var memo string
 	memo, err = zec.DecryptSaplingMemo(saplingTxBytes, saplingIvkBytes, 0, zec.NetworkRegtest)
 	c.Assert(err, IsNil)
-	c.Assert(memo, Equals, "=:ETH.ETH:0x5ce8c5b69efb8710a20d87c3b1e73e15dc9a776f")
+	c.Assert(memo, Equals, shieldedMemo)
 
 	orchardTxHex := "050000800a27a7265510e7c80000000048a10700000170203701000000001976a9141262885bd9689df2c084ca589bff31f624b07e3488ac000002c7b873f817dcef6ca9f78ec40db75e92d954208471d8e4521b4c6913f83df30ea0e1b8824a93ededdf46fafc53733b1dba2482427263625d011f4b564becdd0cce9c6ffbd15e1cf1dd04ab637a02fe9b899416a326c00c93bd6a0c7e772ae5b40a6609b70e4735efac76cdca9a013d63b6065fc32c3e93bd455ac7d587eb9f01a20e29b15f4ae76d94b4ef4baa3b3f7c74ba3a7f1d2a9d8ddc75945239162408739fa068957df424228bf709361ca6da6d845cdbeb374eaf3e8ea3ab2c4a0ae9aacd75b85d1e501184e981472091d37107329d06b9a4699bf995733fef94f283dd0f89ff30b49c99822bd0eaf654aa998d48805c0d1bef31ec5f49224df50db45b42947b516a7cff0056544c647bc531216229cd6704a0ac49a0f436f62f9fbc143c9b4f446f1bd90918df7cd731561023cf10c68501a5ba4ae7bc842e9206a196089d9e6c2bad3297eeaa2ca5de88c106d2a65c92f89b005f05728f3c3aa37f1c47bc9aecc41277762eccddc3cbe1a202f53a92747a7f6792d8d2d6b70afeb2aa652030760ba27c9d91dc3d80d100dafa0869269fc99cdcad0f401f5d25f31f0651295a2970e83e0fb8568ad0f08343d0c52526c38e00d0d7842f525c9860b9eed2c811de53b2b53e7e9ee293a202a3e6f9a06947e6ef86bc9a0d50ecc5da726dc238ea9324a1568c8089fdf62b3ae50e55151ca98da5793726e7c5dd02a3a9423fc2484c08e6533499d3d2aa86d99638b871418f5c12b5dfd432be788dc27f4c0a875be5900a8353d53f7bd064a66f5490b95c3b24c76c9925ec1c97fc78d55a5e291e96d780200e0f0f21ce7b5477960813dbc363416ce9913b7b4f0bc43977ffd5045683980c66924e6dd7a2b735053a57200ee5e27583fe8f9f2efb9c9e27b3d13958049ae7701691dd4f6c83fc6bbaab7f140ac94005348eaf2653bedbbdcf82e5069118e88d828fe29768daf9d0c6fb3c15b9dd19bec0d68b679c997ee0cba50ebea580ed83063b9e67cfc851b2b7f3cc4f65534cf844333cae7d1f967165283b255a919d94caf7031f80ebb3eea8822583a25c811ecda6316ef65f9e85434a70ce75b1e37243e77956acca063f465153132f9da4745bb4a7446b3b4236b0a3c5454bf6a4fcc2b0629995c556add01c2b014b9dd5e3c067c668cbccabd5cdd0fb6dca2054b46f13330ab656f0fcc4d8040b803166dc069b1479e2e2a2c58e54129ce9c348d6be9cd051fccba9fcb2c10abba7c16fb1ed9976c1e64806122d3803cbdf4252ac24da2c68711a0cac25a01c19439f4ec95e30628a20c4d4cec7429b9a4693c5d49290cb3c78015ac174653d8d429dff6e479a404ee7b217a509edbbe47a5b9e37e82955f4894baa3feeac9c6bf525384703b5540864dc722997aef9daa36c774534c165fb49297cce0a8afde99c36d775998e74e06c0936c635c6e3e8337dc6961db3e19aa8809b0269517f084aaccbf9596ac5cef8c3cdf8d9886d872ac0cdea3160d15770d5f94126312fb88f8e71d506baa67032ecbc59d4914ea82fda384da310a0fe13a59810688a8f6433fff9b8c3c7861ae2e5c636fb43005c72892ed356e3f8fa1cdc885a64e457cd1a88bd885ec75a22485c7b305fc26d13517bb080131d7e575119bacb42303f97e53f9e3412588bbb5673c5fb6fad8c1bcab04f9baabde5621602a9a04884e820f9de7cf6e78ec4ff8a0478e4cadffab49e2b9db70060f33eafb5faf934d5e19cde8b303bb05ddf95cf3a6e641724b27350c83d16b5b25c165e129f9ecca292ea92fa157bd3c9744b4a07606a677cdfc8769ff9491f9cebd5d910069e42f84fafa0ffefda7bbf03a5c876a7b6e6bd9cf0f3ed3215c881b881c16727c2bead3f2dfaba666c9aef2fb3f3656b3bcadce06f6092366d48a58d1c721c2564a5c0a63d31b39381c338f4e1a5285e94bcff80617fafe6a7957e47b52b30ee7dda6e1596a474f2dd8cf6882c7276b550044e254c47fee497be5fd47d6c63aba88f68dc38fbc3423aaff55200d58f6d4224e0d0816cd7d12bb6e0baafa5a89896576fa406cc51f1e2e71c3a700470c1ceebd0ea2ad3d5f025d48cf6e86174acd8c339081bcc6f5e07645880dde7d1c9e58fac6688859ff047121ff69fe5cb36d9bc4687e92141cc277847bfafd2d61a647bf6034885f8c3d0ed8359e01a3586a774a06c5adb9c9d6b9f63bb7d93971ba175f9138954ebeaa648d201d3ca0281b41b9fb2949395a73d09b16d769e0776ddaab93c1bd7a4a6d255f5b45ecfafcde7d6bbec59256c50e840c735f4b6dd46b069389c9262ceb103085b370100000000517996f6e4d5587fb1f061d034480b82582a65a9cd213701aa63acd1ad9d2f0dfd601cf20a073976b95ee0406433db4b2abf4d081e2a4e24a547b0e1ac0b5c19607192f4aff6a60abfbfbb08882d5b3dac6f9ef010cbe61b9701f42fa618ab2f2692a1a79cbfb8b5badb868c419112beb745b81ba2f1e5eded263f3bf8fbc052009317be04832e9099b9d040d59daf1b1ce6b7e1c60e907a04bbe694b7cd29a8b9653228080159d0f5a3cc8376184dccd6be9f512c418a60c9db0913dc14dbc9d1efb3cab9e1cd0d501d5b73856f7e3b8d965ac5572ed7c32a47d7697efd26f340b60ac7435ff5c30f4f679cecd730896abcb00737c1b4aad01bd79148f2319e9cf99a5d3dd2fe1246e31c9c5eb793cb51e97ae6d24713c279e3ef7a0ab5697c80b02721e01b54ff00b5f24bc64392b3f07e1d587badeb8b1ae5af9327cf28d922b7173d3e8f8a7682cd07f2354f1e9a5b581911603df50fd0d119f27e8bc995eaff2167e9ecba72624a3d1b408efc854ff2e5fd097600dbfb598739aaf0d85d02962d23a07ea0812aef64ec9391803afbc33775390514553e9f67830040b20ae62e0faef9b886578caa2eecda9f997ef4574aa38b951b16e21dab7814ef9490c995363925346d3d8ed48518cf948138189c98d39ecb31545555671ad9c58f31c6092c553727133ee3fd96b2e7933de2be6e7c756c03c94eec5d75eb0931b74ab3ba9a52359aa11815440b4f3abd207ee935d47bd4ab6ba623792f213e4ea2bb2711b3cc4a789912dc78993d0a6763cba5b5087afe2002f4c03fc6145198f2ddcc4a9d8ae9b1d7a509922497db14620c7ac9af45d100d5421439396c30a9f523b93ba9795bd64c47535ff42052e011b00c38a91135a5a9448c13ad566c2ddaaa1b64058f18a4af4e9dfd9bd941b811739959cb5c77902cb7b70a7257f37b1fbabb3d31b0a2249660cfc07ab56b4da0f73ae3e4ddf14a60b4e8025bd1db2e41e9df8e2ae7aad4db63ecadb80cffb3d63a890fb7146e5279347d31987a8a17533ac188a7d31951488e5678a0836c1c0a5cf629233303dbb46aa8b723210d53d23aeab4b6c6f34cfe8a14f46c9e92b2d5f30cde8c9b2e8d6c75b3f99907967a6bf50a7b3f8d7a517dc5ec71805786364126ab65282e2ab1ad36fb934556a4d060fb444235b6b86694f3fcbd976c635599a74766581bbc117fb95207c3f9fb4a8e66df6a000cf453bb23bd956b760d7d33f28bec0e370fc32e6de1b0abe5c28428500b901a6817a4f01f7280caf8f8aa8c0de3b769b4b0508873a94d894b5a015807ec6dad79d4825a800f91b3e0cdbb9347e2eb75e238fce7fcfa64d57d3f8ed7961aa3396639740f7967f7cc86ed762d9291cbbe664e33127500b2bb42b5f518870dbda61a65fed7149fbe8ff1f99dfe76c1785041a0c441cf99665f80e3a3ce25939928622e74493f1cdb60793c119d77fb0cd8d60a1aac5564b3bf4340506d4a2492804ff8f6c78920dc49002b5cf5fd7f83a811a7936e6d9d5bf69c985e8168934f3eb239e05376839e1522e464792ec4edeaaf9ac3911ad2b210eeb90279dd645d14ec4b8ec30885d36dabb9713a4b2afa05c5d144ed2d0be0590dae02b6ce6d6b0b31557bf77fad321f8e36cbdc40cfd84b70e4f5e152f7d14465a7c4ac794d0a136090083e1ad06c02919f5fbe2670fe4c041baca5fafc1d69158baa6de38a00a8d0009efa8fbdf9207c70d8d9399f008933d8c4e473f8ddf51f637bc5bc622403d7b329f6afe26c3f3b84ccad3a4e1c86dd1763fc8f00c982e78dcef558be55034daa02bf9b1fc4f870a755ac45d40cfd4c3aa83d372a6c42fb7a9eecb8ff69bc43a7d258c514c1aa4ad7c5aae4b90bc7904e01c453c769129f2b2a5dbb06741926581552b8b3dddc6b350bab83e7385b3ff42eb40f1f2eabb387ad0f1390dab7b7137d47c0d1b7584a1d8bef602c12ca8968348e838b0b8c9f03e8ec7df17e23e5946a64e8b68acd9605c39540359655e5c48ffaa175c09042755d0f54936c93387779770e81cb12222aa26d098579dcc4e4b47228d8838ede0eaabed139c53a95262226adb354f5c2670e4c6fb16d884eb2f18e7daa875fe9335c6e6c1338a35bf21356e422b3b60411c99170c27d90776b5f5b090497c92eb4f37b5af725336f76888a1ccad9c6b0c4d1ee7d9b4cd4b03c20d9f49860c9785a219249e8a68427450c39d1cb4f3d1e8636db03f31f8bd6544adca02348f890389744fee3461ee7a46390b49b5713ccadc1bae8a0fe2b0505e30953f5d0699ef09499959ca6b57bf3ccadd56a82e984740263e5ebffbb339da5fb2e2f259e8b4fd00c5706172f9aac09629c41167847aad742208bfd982011a99acbb6e6c6358d0713f1c0b7a0fd053238d469975970b1d6067fea393d35c73c2bd09c2f9807c1c942fe246a3bb4749c1a039816bae9af5a85b6541e9d423ceb52e3b497e38cfa727c8603ae08433a68620a01762e35e9243c698945d187b956887c5c26ca394d51bda5b56f0e8b57e8b450ed75acf1c65065df7698ae2167f2cb4c1b015d8b6b670ff1fdbc116821e397f61d00b30a9001822ed0efd99dd238c7edc97e44b4a159a7cc5e7b06ace7ed96f81e3f9dc2e695932d5c879dcb601c1afd1ec349ca8489c1d89b542d2b9f37062bd5fc502283add17d2bd8b4b645602df474d123623d2c0901db941d38f2e1a3274aa471cd243ded477ec8ba38430f46b21fafd232f5c44ebd615015b7aa7c3b2e0dacfabc281d139b81e44b812854fed792ffa0386d93c00962181222b2ccf305ed16661abeaf307be84cda9a904c49556b3bc871cb5137ea286914f59ea5d52baeabe76e00e9521a6a9cac753c8196dc29b1f2d08f8f0398d9c3316d7e167ef5108634938bd6a7b393ebb77f278ad65d79983829d7b351a6d87b1945921ff303728ef25d2177ea33b7854b64904d6846c9215bf1b6946ae0d2b90639ca3969def49f365b42419482e73e9e0a4f57b3be715bad28d448d8ccbd7d0c4fd651b5ef162c3af260975a901055d7ad5f6cb26e72eb731cce8e4446560111e9f07f636879b05bed0bc99a948875a8e91bedaf64a15e33bf4768a906da44163d33bcda8546f35d4c87739a70068a3d1c5d794ba263beb5d13e7056a8798d31ffe7b50fcb09f83d60f9d8df9ecb66c0566e90cd85cc6d7ea427d76636065839507166766db36212aa19f5e7462dc138153d24997b40dfc8be094fddb2bc792c761b42b0d86b83f6d06f40213d31912b65fdf818a9ac949779a6d25b8a251e043205c79065975c6773df02c61f78452cf6299278adea4b11976890e18b679c0e6966048cef2feb6cf9ac4df5719b3ef6981d1b752078d2c4428797a374ae5b1ffcfcde6b7ea38b22e26ed12517408309837c5c05d24b3aea1dd4d2d3efdc6303f1ec2f1ee8ef949cf430a5b71857a16c1449fab3fc92bca75b53781dc26545059131f9c4a2f9692cc1e49848a20e4d9a2557ef38f6e8e6ff1a206e7311c3d12dd4121698d31a2147fd7050ccdbabc76d7d7c592edf8cf5ec199609acbce619253f5dd4fbb5d2c35e05124b35ddb9824f4532e7d7f3bcca277338b186f229323fd53da618042e0be3ead069272fb0d26c14c6f51de89f760ae80132fe17b7692510c8a35a2b48ebeab78ba7d85df69bef4bed3e4b1b5574e903866b615472aa084ae1eea0b9760b513abc8f1bbe663f8a58f86f6478380589e6fea2dee5ccd23c7d9efd498885e94d1fd1c83badf5fb7b8866d43b885b91b4b08b7685fcbe32075b7268229a43d9438da363957a897ab1658d2f7ec8a3a9547ebe06938ef1673e41193ae6ef32e54a8d2f06c0902265148f94868e1030b8543a08937229f1722e39a499d743f862026fffd03c354815431d696504abded1204516c6ff9a0d9d2f8312f9e0210434153a2bac9179350779825b237081bdfdd04643e4009ea4eb16364b886bb9e28dc4febcdde10537d926ab92dbb9c41bc52da07ca4731f38ba109b220091378bbdd3d6941009cfb8b1f30a60b988f0e62712d7857c89d8a4b73bf71d3d4a93b98b122adda70f830bbac10830841b17e2d759571a8f8bf77bd517ea8261d38566b92bb0b12c27007b8e0d775623e5cdc5f38e8a329bd32b850a1f5ead882544f85be14196a50ff881f7aa25647be65b9cb639955f442a97949235d36e5e166f53c595e9f36849d4e04f1e203eccda1d29960d909182a3475548129aae17c4042e0f9bdd3597ce5f051b99fb1084445042f7101ebe89504c039802f2cdbcdd73d9266cc98b980f9b639dec6277f3f867e1a8b3bfd485806f285e1a955c83b28c6236086fdbd0fe1ad9b02702e70efa029fc46da5fd364f17373308062509010e1fde7ca46bfe09ebb9d0b2645059a36ce1c13b2738f212bf8bd4235f46316e739084f4a395b23cb201a034a383eb9bd82defd45ea6af44873d6537c635ba497eca033610b001b10d27778441704ca616a6f0345c026304f3a2a52ea19e4afb27997d7a8dcf8b9cefdb04a7d80afc440fd61dffceda3d0aece7b12babcea5f153f6cb393cc0112d3212daee85ff7868670a618a0da77958bf17683577cf4424fd49bf5206368d51f733a1a8112164f908fe3bb37d0289d679f520050c61b2d0ee06b8e1af0ef1d4f92463e4ca3eeb79513a0fa7bf421cd894c7a52b9ddcda7be4b87b044f45b064d66d6710169de30767002295aea9ecaf2acf900a231f36dab5263eefe6b9c66a3bed0cb880f03140dc98d5756c94c6ac109fad08fd8e63c4a208768deb077073a92077a56045165eab7b8c8a77a2ac71689dbe381dad71ec85c6ca69e039e0b1617baa409ced053b5ec3cc45e704092f0ad5012844131a59cd2b9c0a32050b06a16cf05da686907f9be4fd74438e895d1ef245316e60ac815d50e76b98af73253a9a2237e8a34d0ebef119c20dac97961e455c2c638606db9005b75a69aa41955656dd240630acd23c36ece517304138e5b36800a4d5b75d1b9da7f1581ad50cfb347403222605123e7517c9548401d6f19abe26d9c5f0e6ba1c0a1e58f67f5e92e37ecf84028e609a1624a281015d58ada8b4125f5d2c457a7446ea5a5ba664856c0f0f47f2ab7ec038c1963cb6de5c5aed0d21dc8c15546b1cdc45080ab7a6e69a664267d91882ecc17efeae99b49665e3f01b0d9008c04f941754a68c388d77920cbe64c101936cfce7574ce9dbbd5840b2194f3ca8c7ba9245878e1871118053305159d6dd13a2ca11490728ec42c4f1a51fb4090c0de7fca7ab4ce721d2c3de10f5335bf100392140788982b574f1b1143b467d84bd9bf70c9adeeb680b9161bf835a6302ff14a76a964ebc897210f445025e472abb896bd05464cbd00e4555d2528cac6cf0d51bdb7461792af9823b950c8b5e164610892061d0e0e5db892891c99f02d3a661bb1cdc514d53dd277a7f04d1a52859bd6b3186116c00c95e3a85857e5734b7f95e91368ac69297f516ff3d65a91cae9603f6af801c254d432c235253a199fb1e4bae104f9ee56fbdb5e33bc8c92c28f2ef3baaed83955899ce73d95c35b1ef6b827311f4af1dec08c8e8175cbadac8defc64b0a116b46e87562d7cd68543214e500eba9e82bd9f2628471fb32db8c2490f6013a1bff65b88ac71f2517a09db09c3cea32be44d04aa36d71b39295039d7d928ab42075826f70675fab943221e4234c36c7b34de0d7cfde91ae7bc9464ba9f791c36ac272289b902df76a1f31f12683e2f78a97d0846d1fc0543548ffde7d929faf4dea24d56983f705d3de11f64b464f08a2241a78800943c05ffcbf7336ce5c7faa1c23069aa82f083418a9f0717a51100d9c7129c56f91b0d4559df8b527235af986a31d6dc7e81ec4bd7b27e268e5257ca28543c2f962f35fde76951457f4e47625e3a815bb1db06af9c8544254119d5e79c39ad58d11c311da66a5c346a6f2e5dfe96204e936c7f29a0bfbf5408f8fcd41f055859672c3ad0a98a296f53a8331fe5bf7a5b53c5b77a1a5fc56a12bd75cfc1044f806d3f2cf76375dfc98f7aba5581b7f0bb32cfb073594bd826a52969d892ba6727281e3bc2525926daae566a643427f3bdd3c565ef40d879a54db54a530efc675f14286df13101ecb5df720837860ce97810cc198b5cefb527e66d8a68d2692034b63a7d10a7edec964cac9a86ef0a68677ab3f6b7dba65373667ad3bbeae05f2f5433e1283c0aabce0b27f19b9dcb98be9650a0d50a5f103a937f3822a1da01c69f3e9a5414a12b2f3ac56951cf98ac7b329dbb69fd8e489f13f5e115f38e3a1f871b313c384132a3c798f43ed3abf3302a4fdf6aa04c1f581e76e8721d1babf6843014fc6a374962afcbe872d96936ed9c9f7a0ab9db2a1e41bb0b31c2c143d6e907cb2bf1ece399bc15a02bfce060047713fde421bcf1aad2fcf126a82854d5eb3747d19fb7187c0199453b6cd2e2ddb2e96025c9e2c4eaac126eb97391a106a233264cdd156de7833674670f6deb28ffa7780c6f7bb151f78cb67d9cfaf723a43309328ffd0d7af23641c9f1bf197b1721a76ab0aeba69c1a0d5e0281871219f31d92202a4c82ef98876c1fe4fcbe97642e6c0eb1729cbe50ef9ff39dc3541a732691f6a04521248963c55ba59e4466023a34e889bbdf9fbc193aaca5cc0a3883e6a9adda00d0e2fa205d3c047f2ab820d02a62bfa80ab50649fb64e1cf5954217978b7eab8029176fcbfd02d9f70370294ec486acdf6f9850d62e134a382d08017acc92c632e58afe6bc22900ddebc72d1e8b313edfd92a1231f6695a2507ff2409310193f8f964072f52430b0c43b5e6fbd9ccff24a17a0b96a14e7df2eca22a6a2ccd0b728430d1d21c6a191da32de0fb2bd3eeabbb038a4cc05ba98b47bf1299545c19d5359c878378785d032387bf5589ad93e859da8b5708c50bd311341cdfe006c5e2f80a10d91742d1a4d8b013ea844df238982692b21c0db2afbe321c2c51b99dc54b109075619f8df73493b2b934d6e9f236145e01e926a4b993272652e923832f0523678efbf8bfec843d72270c20886954aead4f8f3437d5065b0d733e4c7109f1fb0f33b1b95ec31073fa6a49b8a9ddc8b667c39e9a7e3f5a5f3dedc87de58d62ef3552669c2c6c6e3f43cd78b55b23cb514b12beeafb2eeed21fd4ec2e4df37c057a7df986c88618785d3940039b9b0b2b8c859a60ba9dcb5820d8c5f6e6ecf1d4873f6fc57a1112eb579d673680ea46efc9d76b75c044b29a300739a3ed9ae91bf10b07e29409e0d9e0014789d76430f863f3ef0b6a50fd453bb37cffae08d7b44f797d4be34988d32f4c336faaa32d1866efe5de14299c0a2721e9b0e8e8fbaebf58a5655f4353b6363374bf97131ceccdfdfa43c496cdb722b67126b3412266ea9b928b077c33b1bda7f4dd7f53164759eeb897f8da2f9e21de3204e93271abf64306a79b2c20985363631ca4fa8f8775dc12b1bdd1d73709dfc04b80dd4e4198df88cfc74da588eebf8c20a9847df6c654837a8ad3413610cc78460f81488eb6f905dd40f45223d8e6dd09782c2aa0da4db5e8773f27092a2c1a31e1c8ffce3655708038780b71cd8a3094d1140f16a490afefb25b2fb022aea215befe2e523b6569174bc1f9c78f7603d5aa200d4f35d7c1d139cc290c3fd3baa7f6988a6158e0f391cebf3c016b9db6de291d06f157dda729ad74f51c12c32091bb8505f7d4d46e37b0cd45f75a9fd528cde9906f5041b2538d5ba55617c48fea7f0b4174c838195a92636c200e2d763abb0fcf790e811fb77481e83313559400a57bc31e6c547b17d2d93e0292ccf6e1b968fce77914161fff54019c3ff8de8c4f47564f69b97cd3c4b3f91134e09222370721e10b2840989e5d75573de427e7c03bd55900744dcc8baa842266e221428986c02b2448016c440492293b5c87c7533cc8a330dcb67021769bf14c67572d276f93d832de5847e44af8192782bc2f31a671083e31e068762078ff2f352afed65b2f30e9ffb48289febab92dcb6f975aecaf7b80786adddd24bb3e0a4316616b17e686cebbf01a5f3dffce05b4e3b993e481a23160e7def5d1e81577e80209750a67ef12c597e808a09a450fe8f20dee2737f1d5ad587506b20caba5d73cc6785a589509a6e130e542705d1b20c19bfb5fa06b6f0092e783e72442e255d6f9f327e9ec41d88b332b37a1751738263c73c575532df85c33f31e0759ec4a0ff7faa52bdaf14e022c86c7682e053806e55232890ade28865c7fed0321a1023c5ed0d730a0506425db8b20f6cc352ed4951be2917bd14a192f03011f67d2733d9b92baf921f81016f52c4ad4f012471685b69feceb47522b4ee0ede63d5731d5ac75aa547d31ca7cbec8abb24b16aa21258db38cb0ce0da17378dd3b9c00183c746551e4ab18325ffe72eddd351bad24d598f21c3cd3d1b53a3f99cd13be6fb91afc3b470d6725d19bac6c1dc83c753471053a2f2eae89b9d4586a022d5c5183954285e30a3403fa7d7315b9e50ac61049a98b16d583e87d425150ac344e992469754af47a545804f6c896eea30c54eb17bdd5fb35420f2e8572fd086885e71bc07e5be1a595cf0df1b824cccd1de7fe6598634aaa1f0d865d863961ea52ef80d0c8337b05ffe74688adfeb8491e66909eecc21dade4112e8eadb980d5e29aec3c962536c584038bbb2cae9f173d8637144ed6b55c67757ede58566ed23bdc2424b6612268020c4690ad35759723547fdc2c65b046b6e5e597c9deb3af983190f6c4c8edd4c5dc0bb5bf576ada352ad608971dc346e0a059d49eba834fa04a53133781310e2b1e9be7878593e52b84b0f333d7e05f9329a79316187941f31c8e18735a701b40041de509195eee26005a863321c53b59695833c18e6ae13110b14e01615b870bdd5118555dab072a2d8366ce755b7f755c6c9f6cbbbd049e7403774d332d4988118bd039ac577b362fcb04084838f08dceaf5ef1edfcfdff8bff019686d39e7a552873abd16b6d2ad672d0c271da44da984241af2a2a664c63e7f52c266565e4bf3b3b58dfe24e277e987f3a319766e028baf8edee5c8ae2e8b0b81bebe1cf1d64564df707200d357625ec59562feff4e5293919e2aa9cd9624a081d442744412d0c180ce8d9bd3448583085386342529edbbe2c2f63c46f98131299dd0af3b9c09c0be6e8f074b58cadb28693529e27bb1e5253f3bd7d48e347f582163ab203a73d581910ec3e334120676c05cb857e875837ac002f44df7e9caff119c8d043489512d38d6fd589c674cb68c6441ab99476a37f81168a0f2e63c96ccb256138b7a964597f1333bed61f67632552df47ea235f51297ffffc560bbb1a75155d1fea2872b85d5e928e64f1aae015eae8a0f46e3c9a81f1a3cebc1567a2d1a201ae6431e223e07b7d06bb92145c9176c95402e073b5fd241a70d0c228181118860a4efe57bccedcd713753496038fed8c4b929f8afb352e4cebc488ee53074110b8ad584dc542d92fa25e33cb9c362cc81c9858b6e886384f0d273c6b15254ca5c746df955cbccba7bd2625401a623001022c88763733e2aa810da0fadf690aa7a1f6440dae689aad1e35a1bf0ef1cee3884bfc1872f92dd1cb17f25814d2093c9d59201dbb7f92f9262233c64439afab084eb8be4b08eb6d3d1514490fca57f782cf6c83db3a7bf31cd14a23ad2fa098e1fdcf48909897143353ee2b87d2b5e66422dd50f1671d25b3dc647da0298bc66e962c8b5e153faf0b6c38661b2d0e1a34bf422f3d7dc9aa85b362f522debc54e06103c7f61385a61834ebe711433af06c4ae73cadcd237f167a723827751c4d054a18acbdde411662d6336b625eebb694b20267508fe51b0cf8d1278a61d920c97933dcfd974ba5a77e9a30ef4565839e3df426dbcad2d1239df057f1162175e4bdbc33cf8532974ef4f4809f8d0fd0ddeee933477bcff00a23e7b5e40abec70a24c0d09770cfb0ae740e00940c9fd4619fc0ec3d0825f3801e65768ef527b6e8834919313a561e3cb5de20fcbe6bf54badfa0e681f06598924e7beb51adf896badb60de4fa3d947818baa1c1de8342c10e9c2ff8372ada2e81bea0ce13bee217e59a31d4a8cf3656c5f2a54fc9aec16b5c839f060dad300a85687dead1ad4bbab3282f6675e2c19d0463336d5a070bbd4ebcca1568db7f0394d81d0186897a434a58ca39f919e9d866217e266d395ea551e70cc0d8eb61159a7f4d12f616ff7b2a0234262aa8c9d818d9d65b61e6b15d5e93c7869e19b01e705f1ec296f31d80f4a8d9f109f6a6c9f77b44fcf9634cf9b1e400eab7475d0b4b76482cdac38062b126c6332ec37872bd3d8bbdb2d236fc975a21e356fb680253073a7411b67e9f12b2a120a010a27cd2deb17d2590f7c36af8efa0edc1160558c35bddb2eb39cceb843f1bf613afa1881a7ef0947fdcfe263f82bf35fdb00fc7198b47521c8fe58f911e266c67f151ae2334bd1537c9c62a63f55d1c8ee5b622294aec2be43f3573cf398c8aa6ce31f6b1019fc984351a7d06d883f03bc51f"
 	orchardTxBytes, err := hex.DecodeString(orchardTxHex)
 	c.Assert(err, IsNil)
 	memo, err = zec.DecryptOrchardMemo(orchardTxBytes, orchardIvkBytes, 0, zec.NetworkRegtest)
 	c.Assert(err, IsNil)
-	c.Assert(memo, Equals, "=:ETH.ETH:0x5ce8c5b69efb8710a20d87c3b1e73e15dc9a776f")
+	c.Assert(memo, Equals, shieldedMemo)
+}
+
+func (s ZecSuite) TestDecryptShieldedOutputs(c *C) {
+	var (
+		saplingFixturePath = filepath.Join("..", "..", "..", "..", "test", "fixtures", "zcash", "decrypt_sapling.json")
+		orchardFixturePath = filepath.Join("..", "..", "..", "..", "test", "fixtures", "zcash", "decrypt_orchard.json")
+	)
+
+	// generate fixtures if shielded is enabled
+	if zec.ShieldedFeaturesEnabled() {
+		info, err := zec.DeriveInboundShieldedInfo(shieldedMnemonic, zec.NetworkRegtest)
+		c.Assert(err, IsNil)
+
+		saplingTxBytes, saplingHeight := buildShieldedTxBytes(c, info.SaplingReceiver, shieldedMemo)
+		assertDecryptShielded(c, saplingTxBytes, saplingHeight, info.SaplingReceiver, zec.ShieldedPoolSapling)
+		saveDecryptFixture(c, saplingFixturePath, decryptFixture{
+			TxHex:   hex.EncodeToString(saplingTxBytes),
+			Height:  saplingHeight,
+			Address: info.SaplingReceiver,
+			Memo:    shieldedMemo,
+			Amount:  shieldedSendAmount,
+		})
+
+		orchardTxBytes, orchardHeight := buildShieldedTxBytes(c, info.OrchardReceiver, shieldedMemo)
+		assertDecryptShielded(c, orchardTxBytes, orchardHeight, info.OrchardReceiver, zec.ShieldedPoolOrchard)
+		saveDecryptFixture(c, orchardFixturePath, decryptFixture{
+			TxHex:   hex.EncodeToString(orchardTxBytes),
+			Height:  orchardHeight,
+			Address: info.OrchardReceiver,
+			Memo:    shieldedMemo,
+			Amount:  shieldedSendAmount,
+		})
+		return
+	}
+
+	saplingFix, err := loadDecryptFixture(saplingFixturePath)
+	if err != nil {
+		c.Skip("missing sapling decrypt fixture")
+	}
+	saplingTxBytes, err := hex.DecodeString(saplingFix.TxHex)
+	c.Assert(err, IsNil)
+	assertDecryptShielded(c, saplingTxBytes, saplingFix.Height, saplingFix.Address, zec.ShieldedPoolSapling)
+
+	orchardFix, err := loadDecryptFixture(orchardFixturePath)
+	if err != nil {
+		c.Skip("missing orchard decrypt fixture")
+	}
+	orchardTxBytes, err := hex.DecodeString(orchardFix.TxHex)
+	c.Assert(err, IsNil)
+	assertDecryptShielded(c, orchardTxBytes, orchardFix.Height, orchardFix.Address, zec.ShieldedPoolOrchard)
+}
+
+func buildShieldedTxBytes(c *C, receiver string, memo string) ([]byte, uint32) {
+	total := testPtx.Inputs[0].Value
+	change := total - shieldedSendAmount - testPtx.Fee
+	c.Assert(change > 0, Equals, true)
+
+	ptx := testPtx
+	ptx.Outputs = []zec.Output{
+		{
+			Address: receiver,
+			Amount:  shieldedSendAmount,
+			Memo:    memo,
+		},
+		{
+			Address: testPtx.Outputs[1].Address,
+			Amount:  change,
+			Memo:    "",
+		},
+	}
+
+	pubKeyBytes, err := hex.DecodeString(vaultPubKeyHex)
+	c.Assert(err, IsNil)
+
+	built, err := zec.BuildPtx(pubKeyBytes, ptx, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+
+	signature := signSighashWithPrivKey(c, built.Sighashes[0])
+	txBytes, err := zec.ApplySignatures(pubKeyBytes, built, [][]byte{signature}, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+
+	return txBytes, built.Height
+}
+
+type decryptFixture struct {
+	TxHex   string `json:"tx_hex"`
+	Height  uint32 `json:"height"`
+	Address string `json:"address"`
+	Memo    string `json:"memo"`
+	Amount  uint64 `json:"amount"`
+}
+
+func assertDecryptShielded(c *C, txBytes []byte, height uint32, expectedAddr string, pool zec.ShieldedPool) {
+	outputs, err := zec.DecryptShieldedOutputs(txBytes, zec.NetworkRegtest, height)
+	c.Assert(err, IsNil)
+	c.Assert(outputs, HasLen, 1)
+	got := outputs[0]
+	c.Assert(got.Pool, Equals, pool)
+	c.Assert(got.Address, Equals, expectedAddr)
+	c.Assert(got.Memo, Equals, shieldedMemo)
+	c.Assert(got.Amount, Equals, shieldedSendAmount)
+}
+
+func saveDecryptFixture(c *C, relPath string, fixture decryptFixture) {
+	data, err := json.MarshalIndent(fixture, "", "  ")
+	c.Assert(err, IsNil)
+	if len(data) == 0 || data[len(data)-1] != '\n' {
+		data = append(data, '\n') // ensure trailing newline for format linters
+	}
+	if existing, err := os.ReadFile(relPath); err == nil {
+		if bytes.Equal(existing, data) {
+			return
+		}
+	}
+	dir := filepath.Dir(relPath)
+	if info, err := os.Stat(dir); err != nil {
+		if os.IsNotExist(err) {
+			c.Fatalf("fixture directory %s does not exist; create it before running shielded tests", dir)
+		}
+		c.Assert(err, IsNil)
+	} else {
+		c.Assert(info.IsDir(), Equals, true, Commentf("%s is not a directory", dir))
+	}
+	c.Assert(os.WriteFile(relPath, data, 0o644), IsNil)
+}
+
+func loadDecryptFixture(relPath string) (decryptFixture, error) {
+	data, err := os.ReadFile(relPath)
+	if err != nil {
+		return decryptFixture{}, err
+	}
+	var fix decryptFixture
+	if err := json.Unmarshal(data, &fix); err != nil {
+		return decryptFixture{}, err
+	}
+	return fix, nil
 }
 
 func (s ZecSuite) TestValidateAddress(c *C) {
@@ -274,12 +395,7 @@ func (s ZecSuite) TestValidateAddress(c *C) {
 
 func (s ZecSuite) TestDeriveIvksFromUivk(c *C) {
 	info, err := zec.DeriveInboundShieldedInfo("letter advice cage absurd amount doctor acoustic avoid letter advice cage above", zec.NetworkRegtest)
-	if err != nil {
-		if strings.Contains(err.Error(), "Shielded features disabled") {
-			c.Skip("shielded features disabled in this build")
-		}
-		c.Assert(err, IsNil)
-	}
+	c.Assert(err, IsNil)
 	c.Logf("Derived UIVK: %s", info.Uivk)
 	parsed, err := zec.DeriveIvksFromUivk(info.Uivk, zec.NetworkRegtest)
 	c.Assert(err, IsNil)
@@ -407,14 +523,12 @@ func (s ZecSuite) TestDeriveUnifiedAddressComponents(c *C) {
 	c.Assert(components.Transparent, NotNil)
 	c.Assert(zec.ValidateAddress(*components.Transparent, zec.NetworkRegtest, common.LatestVersion), IsNil)
 	c.Assert(*components.Transparent, Equals, "tmW8vdHND198SPheYfb3c8PAQSJsSLBNEP4")
-	if isShieldedEnabled(c) {
-		c.Assert(components.Sapling, NotNil)
-		c.Assert(components.Orchard, NotNil)
-		c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
-		c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
-		c.Assert(*components.Sapling, Equals, "zregtestsapling1n8cv8ef3gq6avyvtpg9erspwewx5va374f6x0vr2hr6u3klrl9ammd3ldrmswxr7z5usud9cz4q")
-		c.Assert(*components.Orchard, Equals, "uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf")
-	}
+	c.Assert(components.Sapling, NotNil)
+	c.Assert(components.Orchard, NotNil)
+	c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(*components.Sapling, Equals, "zregtestsapling1n8cv8ef3gq6avyvtpg9erspwewx5va374f6x0vr2hr6u3klrl9ammd3ldrmswxr7z5usud9cz4q")
+	c.Assert(*components.Orchard, Equals, "uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf")
 
 	ua = "uregtest1hyj2drnehygun73nk86rtt3z2j27z22kxtc7slrjmhv8ghcrujd444hcrq6alhmwdfxa68uchymue70899vgazhhx5h890mvufm43uj0ejxvc22zu8hume429fqv9eus4q228869jmdy5jpx4untlu66wyh8mtnj5c39cu7k8kz6nr36nl72jhm922j4086n85gf9l0p04mcvqsnnyl"
 	components, err = zec.DeriveUnifiedAddressComponents(ua, zec.NetworkRegtest)
@@ -423,14 +537,12 @@ func (s ZecSuite) TestDeriveUnifiedAddressComponents(c *C) {
 	c.Assert(components.Transparent, NotNil)
 	c.Assert(zec.ValidateAddress(*components.Transparent, zec.NetworkRegtest, common.LatestVersion), IsNil)
 	c.Assert(*components.Transparent, Equals, "tmKR3z9M3FzbNdSXrLSV43FQ1mtWAFvY9T8")
-	if isShieldedEnabled(c) {
-		c.Assert(components.Sapling, NotNil)
-		c.Assert(components.Orchard, NotNil)
-		c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
-		c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
-		c.Assert(*components.Sapling, Equals, "zregtestsapling122w4svkkfes5xr755mz593mytnv0hnz8hmq0sfaddfsqay0qs6yhn3ap8x7pvl5clmv4jxx7trr")
-		c.Assert(*components.Orchard, Equals, "uregtest1wsj8zmeh70k93v48khd6vym7zqd53wjpkeu36wlaft9ayzpkgqfpa5ec3k3dsw4373dhw0wwn70l2sq8q60saeqdd47f4xudxuh3q8uv")
-	}
+	c.Assert(components.Sapling, NotNil)
+	c.Assert(components.Orchard, NotNil)
+	c.Assert(zec.ValidateAddress(*components.Sapling, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(zec.ValidateAddress(*components.Orchard, zec.NetworkRegtest, common.LatestVersion), IsNil)
+	c.Assert(*components.Sapling, Equals, "zregtestsapling122w4svkkfes5xr755mz593mytnv0hnz8hmq0sfaddfsqay0qs6yhn3ap8x7pvl5clmv4jxx7trr")
+	c.Assert(*components.Orchard, Equals, "uregtest1wsj8zmeh70k93v48khd6vym7zqd53wjpkeu36wlaft9ayzpkgqfpa5ec3k3dsw4373dhw0wwn70l2sq8q60saeqdd47f4xudxuh3q8uv")
 }
 
 func getExpectedKeys(mnemonic string, index uint32, c *C) zec.ZecAccount {
@@ -449,4 +561,36 @@ func getExpectedKeys(mnemonic string, index uint32, c *C) zec.ZecAccount {
 		Transparent: address.String(),
 		Index:       index,
 	}
+}
+
+func (s ZecSuite) TestNormalizeAddressForOutbound(c *C) {
+	// TEX -> transparent (regtest)
+	tex := "texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw"
+	norm, err := zec.NormalizeAddressForOutbound(tex, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+	// Expect regtest transparent address (tm...)
+	c.Assert(strings.HasPrefix(norm, "tm"), Equals, true)
+
+	// Unified with orchard+sapling+transparent -> orchard-only UA
+	uaAll := "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04"
+	norm, err = zec.NormalizeAddressForOutbound(uaAll, zec.NetworkRegtest)
+	expectedOrchard := "uregtest1msgcwq4uy6ev97tx5yt8fzjmphr03cgm3xwj20zqs4xlcd8kua8ux4y0lce4j80tq6xydy7jczyxasek27m6ehtprqcqnzf7s5qk3sqf"
+	c.Assert(err, IsNil)
+	c.Assert(norm, Equals, expectedOrchard)
+
+	// Unified sapling-only -> sapling receiver string
+	uaSaplingOnly := "uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0"
+	norm, err = zec.NormalizeAddressForOutbound(uaSaplingOnly, zec.NetworkRegtest)
+	comps, derr := zec.DeriveUnifiedAddressComponents(uaSaplingOnly, zec.NetworkRegtest)
+	c.Assert(derr, IsNil)
+	c.Assert(comps.Sapling, NotNil)
+	expectedSapling := *comps.Sapling
+	c.Assert(err, IsNil)
+	c.Assert(norm, Equals, expectedSapling)
+
+	// Transparent -> unchanged
+	transparent := "tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
+	norm, err = zec.NormalizeAddressForOutbound(transparent, zec.NetworkRegtest)
+	c.Assert(err, IsNil)
+	c.Assert(norm, Equals, transparent)
 }

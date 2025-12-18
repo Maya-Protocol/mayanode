@@ -382,19 +382,6 @@ func (c Chain) MaxMemoLength() int {
 	}
 }
 
-func (c Chain) MaxOutMemoLength() int {
-	switch c {
-	case BTCChain, DASHChain:
-		return 80
-	case ZECChain:
-		return 512
-	default:
-		// Default to the max memo size that we will process, regardless
-		// of any higher memo size capable on other chains.
-		return constants.MaxMemoSize
-	}
-}
-
 // DefaultCoinbase returns the default coinbase address for each chain, returns 0 if no
 // coinbase emission is used. This is used used at the time of writing as a fallback
 // value in Bifrost, and for inbound confirmation count estimates in the quote APIs.

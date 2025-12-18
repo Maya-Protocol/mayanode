@@ -30,6 +30,10 @@ func (s *MultipleAffiliatesSuite) TestZECSwaps(c *C) {
 	c.Assert(err, IsNil)
 	refundAddr, err := common.NewAddress("t2HifwjUj9uyxr9bknR8LFuQbc98c3vkXtu", GetCurrentVersion())
 	c.Assert(err, IsNil)
+	uaTransparentRefund, err := common.NewAddress("uregtest1x5f6a9gfqzfwv9d9eqks96kc3mwr2uddtpqm822hvl2e3t5ry0c0elycc7u4lj3au70d38yc6kd8mp0vmatakuc75ee8jg392u089dlr834a53nuue5668ncmtyn4sjfqqpmx25ves6", GetCurrentVersion())
+	c.Assert(err, IsNil)
+	uaShieldedOnlyRefund, err := common.NewAddress("uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0", GetCurrentVersion())
+	c.Assert(err, IsNil)
 
 	cacaoAddr := GetRandomBaseAddress()
 	testCases := []struct {
@@ -118,7 +122,7 @@ func (s *MultipleAffiliatesSuite) TestZECSwaps(c *C) {
 			memo:   fmt.Sprintf("=:c:/%s", zec.RegtestNetParams.ShieldedSourceMarkerAddress),
 			fail:   true,
 			refund: false,
-			err:    "can't refund ZEC from shielded source without a transparent refund address",
+			err:    "can't refund ZEC from shielded source without a refund address",
 		},
 		{
 			name:   "9. swap from sapling to cacao - correct destination, marker as refund address - should swap even the refund is marker = invalid",
@@ -135,6 +139,28 @@ func (s *MultipleAffiliatesSuite) TestZECSwaps(c *C) {
 			asset:  common.ZECAsset,
 			amount: 100,
 			memo:   fmt.Sprintf("=:c:%s/blabla", cacaoAddr),
+		},
+		{
+			name:   "11. swap from sapling to transparent - UA refund with transparent component is accepted",
+			from:   zec.RegtestNetParams.ShieldedSourceMarkerAddress,
+			to:     uaTransparentRefund.String(),
+			asset:  common.ZECAsset,
+			amount: 100,
+			memo:   fmt.Sprintf("=:z:%s/%s", transparentAddr, uaTransparentRefund),
+			fail:   true,
+			refund: true,
+			err:    "swap Source and Target cannot be the same",
+		},
+		{
+			name:   "12. swap from sapling to transparent - UA refund without transparent component is accepted",
+			from:   zec.RegtestNetParams.ShieldedSourceMarkerAddress,
+			to:     uaShieldedOnlyRefund.String(),
+			asset:  common.ZECAsset,
+			amount: 100,
+			memo:   fmt.Sprintf("=:z:%s/%s", transparentAddr, uaShieldedOnlyRefund),
+			fail:   true,
+			refund: true,
+			err:    "swap Source and Target cannot be the same",
 		},
 	}
 

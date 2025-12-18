@@ -28,7 +28,7 @@ type ZECBaseActor struct {
 	zecClient     ZECClient
 	zecRpcClient  *zecrpc.ZcashClient
 
-	memoBuilder func() string
+	memoBuilder func() (string, bool)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -82,8 +82,8 @@ func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
 	return &a.Actor
 }
 
-func (a *ZECShieldedSendActor) buildDefaultMemo() string {
-	return ""
+func (a *ZECShieldedSendActor) buildDefaultMemo() (string, bool) {
+	return "", true
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -175,12 +175,18 @@ func (a *ZECShieldedSendActor) sendToShielded(config *OpConfig) OpResult {
 		a.Log().Error().Err(err).Msg("fail to get ZEC shielded address")
 	}
 
+	memo, ok := a.memoBuilder()
+	if !ok {
+		a.account.Release()
+		return OpResult{Finish: true}
+	}
+
 	// create tx out
 	tx := SimTx{
 		Chain:     common.ZECChain,
 		ToAddress: shieldedAddr,
 		Coin:      common.NewCoin(common.ZECAsset, amountToShielded),
-		Memo:      "",
+		Memo:      memo,
 	}
 
 	a.txID = a.sendTx(tx)
@@ -284,7 +290,11 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 
 	// 6) Build & sign the Z→T transaction using the appropriate Rust function
 	targetHeight := anchorHeight + 50
-	memo := a.memoBuilder()
+	memo, ok := a.memoBuilder()
+	if !ok {
+		a.account.Release()
+		return OpResult{Finish: true}
+	}
 	var txb []byte
 	if a.uaDestAddr != "" {
 		txb, err = zec.SendSaplingShieldedMemo(
@@ -418,7 +428,11 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 
 	// Build & sign the O→T transaction using the Orchard Rust function
 	targetHeight := anchorHeight + 50
-	memo := a.memoBuilder()
+	memo, ok := a.memoBuilder()
+	if !ok {
+		a.account.Release()
+		return OpResult{Finish: true}
+	}
 	var txb []byte
 	if a.uaDestAddr != "" {
 		txb, err = zec.SendOrchardShieldedMemo(

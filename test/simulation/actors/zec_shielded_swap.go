@@ -83,13 +83,19 @@ func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, us
 	return &a.Actor
 }
 
-func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() string {
+func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() (string, bool) {
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
 	if len(memo) > constants.MaxMemoSize {
-		a.Log().Fatal().Msgf("memo exceeds max size %d bytes: %s", constants.MaxMemoSize, memo)
+		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
+		return memo, false
 	}
-	return memo
+	if len(memo) > common.ZECChain.MaxMemoLength() {
+		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", common.ZECChain.MaxMemoLength(), memo)
+		return memo, false
+	}
+
+	return memo, true
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -150,19 +156,26 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 		}
 		ZECShieldedMemoEnabledMimir = 1
 	}
-	// set ZECShieldedMemoEnabled mimir
-	accNode, err := config.AdminAccount.GetMayaAddress()
+	shieldedMemoEnabled, err := config.AdminAccount.Mayachain.GetMimir("ZECShieldedMemoEnabled")
 	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
+		a.Log().Error().Err(err).Msg("failed to get ZECShieldedMemoEnabled mimir")
 		return OpResult{Continue: false}
 	}
-	mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
-	txid, err := config.AdminAccount.Mayachain.Broadcast(mimirMsg)
-	if err != nil {
-		a.Log().Error().Err(err).Msg("failed to broadcast tx")
-		return OpResult{Continue: false}
+	if shieldedMemoEnabled < 0 {
+		// set ZECShieldedMemoEnabled mimir
+		accNode, err := config.AdminAccount.GetMayaAddress()
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
+			return OpResult{Continue: false}
+		}
+		mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
+		txid, err := config.AdminAccount.Mayachain.Broadcast(mimirMsg)
+		if err != nil {
+			a.Log().Error().Err(err).Msg("failed to broadcast tx")
+			return OpResult{Continue: false}
+		}
+		a.Log().Info().Stringer("txid", txid).Msg("broadcasted admin mimir tx to enable trade assets")
 	}
-	a.Log().Info().Stringer("txid", txid).Msg("broadcasted admin mimir tx to enable trade assets")
 
 	// target must be other than ZEC
 	if a.to.Equals(common.ZECAsset) {
@@ -291,12 +304,9 @@ func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
 		return OpResult{Continue: false}
 	}
 
-	// Once the destination address is resolved the final memo can grow. Bail out
-	// early if the final memo would be too large for MAYAChain to accept so the
-	// simulation skips this actor instead of timing out later.
-	memo := a.memoBuilder()
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Warn().Msgf("skipping actor as memo exceeds max size %d bytes after destination resolution: %s", constants.MaxMemoSize, memo)
+	// Skip simulation if the final memo would be too large
+	_, ok := a.memoBuilder()
+	if !ok {
 		a.account.Release()
 		return OpResult{Finish: true}
 	}

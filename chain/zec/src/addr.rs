@@ -5,7 +5,9 @@ use tracing::{debug, info, warn}; // Import tracing macros
 #[cfg(feature = "uniffi")]
 use uniffi::{export, Enum};
 use zcash_address::unified::Typecode;
-use zcash_keys::address::Address;
+use zcash_keys::address::{Address, UnifiedAddress};
+use zcash_keys::encoding::AddressCodec;
+use crate::keys::derive_unified_address_components;
 use zcash_primitives::consensus::Parameters;
 
 bitflags! {
@@ -261,19 +263,49 @@ pub fn validate_shielded_source(address: &str, network: &Network) -> Result<(), 
     }
 }
 
-pub fn tex_to_transparent_address(address: &str) -> Option<String> {
-    let networks = [Network::Main, Network::Test, Network::Regtest];
-    for network in networks {
-        if let Some(Address::Tex(bytes)) = Address::decode(&network, address) {
-            if let Some(transparent) = Address::Tex(bytes).to_transparent_address() {
-                let normalized = Address::Transparent(transparent)
-                    .to_zcash_address(&network)
-                    .to_string();
-                return Some(normalized);
+/// Normalize a Zcash address to the exact receiver kind the transaction builder will use
+/// for outbounds, returning the canonical address string for that receiver on the given
+/// network.
+///
+/// Selection logic mirrors build_unauthorized_tx/build_ptx:
+/// - TEX or Transparent: convert/use the transparent receiver
+/// - Unified:
+///   - with shielded feature: prefer Orchard, then Sapling, then Transparent
+///   - without shielded: use Transparent only (error if shielded-only UA)
+/// - Sapling/Orchard:
+///   - with shielded feature: return as-is
+///   - without shielded: error (not supported in production)
+pub fn normalize_address_for_outbound(address: String, network: Network) -> Result<String, ZecError> {
+    let decoded: Option<Address> = Address::decode(&network, &address);
+    let addr = match decoded {
+        Some(a) => a,
+        None => return Err(ZecError::InvalidAddress(address)),
+    };
+
+    match addr {
+        Address::Tex(_) | Address::Transparent(_) => {
+            let t = addr
+                .to_transparent_address()
+                .ok_or_else(|| ZecError::GenericError("TEX/transparent address missing payload".into()))?;
+            Ok(Address::Transparent(t).to_zcash_address(&network).to_string())
+        }
+        // Return canonical Sapling address string
+        Address::Sapling(s) => Ok(s.encode(&network)),
+        Address::Unified(u) => {
+            // Use the existing helper to construct canonical receiver strings
+            let comps = derive_unified_address_components(u.encode(&network), network)?;
+            if let Some(o) = comps.orchard {
+                return Ok(o);
             }
+            if let Some(s) = comps.sapling {
+                return Ok(s);
+            }
+            if let Some(t) = comps.transparent {
+                return Ok(t);
+            }
+            Err(ZecError::GenericError("Unified address has no usable receiver".into()))
         }
     }
-    None
 }
 
 #[cfg(test)]
@@ -359,19 +391,30 @@ mod tests {
     }
 
     #[test]
-    fn tex_addresses_normalize_to_transparent() {
+    fn normalize_for_outbound_tex_to_transparent() {
         let tex_addr = tex_string(Network::Regtest);
-        let normalized =
-            super::tex_to_transparent_address(&tex_addr).expect("tex address should normalize");
-        assert!(
-            normalized.starts_with("tm"),
-            "normalized address should be regtest transparent, got {normalized}"
-        );
+        let norm = normalize_address_for_outbound(tex_addr.clone(), Network::Regtest)
+            .expect("normalize tex");
+        assert!(norm.starts_with("tm"), "expected regtest transparent, got {norm}");
+    }
 
-        let transparent = normalized.clone();
-        assert!(
-            super::tex_to_transparent_address(&transparent).is_none(),
-            "transparent addresses should not re-normalize"
-        );
+    #[test]
+    fn normalize_for_outbound_unified_prefers_orchard_or_transparent() {
+        // UA with orchard+sapling+transparent from Go tests
+        let ua = "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04".to_string();
+        let norm = normalize_address_for_outbound(ua, Network::Regtest);
+        assert!(norm.is_ok());
+        let v = norm.unwrap();
+        assert!(v.starts_with("uregtest1"), "expected orchard-only UA, got {v}");
+    }
+
+    #[test]
+    fn normalize_for_outbound_unified_sapling_only() {
+        // UA with sapling-only
+        let ua = "uregtest1yza8lfdp5l0gfek92x8kjztdg2a385re8kvx80apfwy6ymy77xjx2gwf0f8llgpdmhrk4tvkzw6du9mmz6lvrufaw0r6f66wys5grjq0".to_string();
+        let norm = normalize_address_for_outbound(ua, Network::Regtest);
+        assert!(norm.is_ok());
+        let v = norm.unwrap();
+        assert!(v.starts_with("zregtestsapling1"), "expected sapling address, got {v}");
     }
 }

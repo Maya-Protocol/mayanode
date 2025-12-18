@@ -20,6 +20,89 @@ import (
 
 var alphaNumRegex = regexp.MustCompile("^[:A-Za-z0-9]*$")
 
+func (addr Address) IsChainV125(chain Chain, version semver.Version) bool {
+	if addr.String() == "" {
+		return false
+	}
+
+	if chain.IsEVM() {
+		return strings.HasPrefix(addr.String(), "0x")
+	}
+	switch chain {
+	case BNBChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "bnb" || prefix == "tbnb"
+	case AZTECChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "aztec" || prefix == "taztec" || prefix == "saztec"
+	case BASEChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "maya" || prefix == "tmaya" || prefix == "smaya"
+	case THORChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "thor" || prefix == "tthor"
+	case KUJIChain:
+		prefix, _, _ := bech32.Decode(addr.String())
+		return prefix == "kujira"
+	case BTCChain:
+		prefix, _, err := bech32.Decode(addr.String())
+		if err == nil && (prefix == "bc" || prefix == "tb") {
+			return true
+		}
+		// Check mainnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = btcutil.DecodeAddress(addr.String(), &chaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		return false
+	case DASHChain:
+		// Check mainnet other formats
+		_, err := dashutil.DecodeAddress(addr.String(), &dashchaincfg.MainNetParams)
+		if err == nil {
+			return true
+		}
+		// Check testnet other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.TestNet3Params)
+		if err == nil {
+			return true
+		}
+		// Check mocknet / regression other formats
+		_, err = dashutil.DecodeAddress(addr.String(), &dashchaincfg.RegressionNetParams)
+		if err == nil {
+			return true
+		}
+		return false
+	case XRDChain:
+		_, err := ret.NewAddress(addr.String())
+		return err == nil
+	case ZECChain:
+		// Accept transparent addresses and unified addresses with transparent component
+		// IsOrHasTransparent returns true for:
+		// - Pure transparent addresses (t1, t3, tm)
+		// - TEX address - version 126+
+		// - Unified addresses that have a transparent receiver
+		// It returns false for:
+		// - Pure shielded addresses (zs1, zregtestsapling)
+		// - Unified addresses without a transparent receiver
+		// Try ZEC Mainnet
+		if zec.IsOrHasValidTransparentAddress(addr.String(), zec.MainNetParams.Net, version) {
+			return true
+		}
+		// Try ZEC Regtest
+		if zec.IsOrHasValidTransparentAddress(addr.String(), zec.RegtestNetParams.Net, version) {
+			return true
+		}
+		return false
+	default:
+		return true // if THORNode don't specifically check a chain yet, assume its ok.
+	}
+}
+
 // NewAddressV125 create a new Address with fix for ZEC shielded address validation
 func NewAddressV125(address string) (Address, error) {
 	if len(address) == 0 {

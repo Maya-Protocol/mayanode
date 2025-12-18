@@ -220,7 +220,7 @@ func (m *ObservedTxVoter) matchActionItemV127(outboundTx common.Tx) bool {
 		}
 		toiAddress := toi.ToAddress
 		if toi.Chain.Equals(common.ZECChain) {
-			toiAddress = toiAddress.NormalizeTransparentZcashAddress()
+			toiAddress = toiAddress.NormalizeZcashAddressForOutbound()
 		}
 		if strings.EqualFold(toi.Memo, outboundTx.Memo) &&
 			toiAddress.Equals(outboundTx.ToAddress) &&

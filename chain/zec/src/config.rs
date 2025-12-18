@@ -4,15 +4,11 @@ use tracing_subscriber::{fmt, layer::SubscriberExt, registry, util::SubscriberIn
 
 use crate::error::ZecError;
 use crate::network::Network;
-#[cfg(feature = "shielded")]
 use orchard::circuit::ProvingKey;
-#[cfg(feature = "shielded")]
 use zcash_proofs::{download_sapling_parameters, prover::LocalTxProver};
 
 // Lazy static provers - loaded only when first accessed
-#[cfg(feature = "shielded")]
 static SAPLING_PROVER: OnceCell<LocalTxProver> = OnceCell::new();
-#[cfg(feature = "shielded")]
 static ORCHARD_PROVER: OnceCell<ProvingKey> = OnceCell::new();
 
 pub fn init_zec() -> Result<(), ZecError> {
@@ -20,7 +16,6 @@ pub fn init_zec() -> Result<(), ZecError> {
     Ok(())
 }
 
-#[cfg(feature = "shielded")]
 pub fn sapling_prover() -> Result<&'static LocalTxProver, ZecError> {
     let prover_ref = SAPLING_PROVER.get_or_try_init(|| {
         info!("Loading Sapling prover...");
@@ -33,7 +28,6 @@ pub fn sapling_prover() -> Result<&'static LocalTxProver, ZecError> {
     Ok(prover_ref)
 }
 
-#[cfg(feature = "shielded")]
 pub fn orchard_prover() -> Result<&'static ProvingKey, ZecError> {
     let p = ORCHARD_PROVER.get_or_init(|| {
         info!("Loading Orchard prover...");
@@ -45,7 +39,6 @@ pub fn orchard_prover() -> Result<&'static ProvingKey, ZecError> {
 }
 
 // Optional: Load both provers at once if needed
-#[cfg(feature = "shielded")]
 pub fn preload_provers() -> Result<(), ZecError> {
     sapling_prover()?;
     orchard_prover()?;

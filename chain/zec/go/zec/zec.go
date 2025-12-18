@@ -371,6 +371,15 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_build_unified_address_from_components(uniffiStatus)
+		})
+		if checksum != 63123 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_build_unified_address_from_components: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_build_witness_from_blocks(uniffiStatus)
 		})
 		if checksum != 25321 {
@@ -403,6 +412,15 @@ func uniffiCheckChecksums() {
 		if checksum != 40570 {
 			// If this happens try cleaning and rebuilding your project
 			panic("zec: uniffi_zec_checksum_func_decrypt_orchard_notes_in_tx: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_decrypt_shielded_outputs(uniffiStatus)
+		})
+		if checksum != 45408 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_decrypt_shielded_outputs: UniFFI API checksum mismatch")
 		}
 	}
 	{
@@ -497,6 +515,15 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_normalize_address_for_outbound(uniffiStatus)
+		})
+		if checksum != 25425 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_normalize_address_for_outbound: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_send_from_orchard_to_transparent(uniffiStatus)
 		})
 		if checksum != 14380 {
@@ -533,11 +560,11 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
-			return C.uniffi_zec_checksum_func_tex_to_transparent_address(uniffiStatus)
+			return C.uniffi_zec_checksum_func_shielded_features_enabled(uniffiStatus)
 		})
-		if checksum != 58847 {
+		if checksum != 43169 {
 			// If this happens try cleaning and rebuilding your project
-			panic("zec: uniffi_zec_checksum_func_tex_to_transparent_address: UniFFI API checksum mismatch")
+			panic("zec: uniffi_zec_checksum_func_shielded_features_enabled: UniFFI API checksum mismatch")
 		}
 	}
 	{
@@ -823,6 +850,54 @@ func (c FfiConverterTypeDecryptedNote) Write(writer io.Writer, value DecryptedNo
 type FfiDestroyerTypeDecryptedNote struct{}
 
 func (_ FfiDestroyerTypeDecryptedNote) Destroy(value DecryptedNote) {
+	value.Destroy()
+}
+
+type DecryptedShieldedOutput struct {
+	Pool    ShieldedPool
+	Address string
+	Amount  uint64
+	Memo    string
+}
+
+func (r *DecryptedShieldedOutput) Destroy() {
+	FfiDestroyerTypeShieldedPool{}.Destroy(r.Pool)
+	FfiDestroyerString{}.Destroy(r.Address)
+	FfiDestroyerUint64{}.Destroy(r.Amount)
+	FfiDestroyerString{}.Destroy(r.Memo)
+}
+
+type FfiConverterTypeDecryptedShieldedOutput struct{}
+
+var FfiConverterTypeDecryptedShieldedOutputINSTANCE = FfiConverterTypeDecryptedShieldedOutput{}
+
+func (c FfiConverterTypeDecryptedShieldedOutput) Lift(rb RustBufferI) DecryptedShieldedOutput {
+	return LiftFromRustBuffer[DecryptedShieldedOutput](c, rb)
+}
+
+func (c FfiConverterTypeDecryptedShieldedOutput) Read(reader io.Reader) DecryptedShieldedOutput {
+	return DecryptedShieldedOutput{
+		FfiConverterTypeShieldedPoolINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterUint64INSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
+	}
+}
+
+func (c FfiConverterTypeDecryptedShieldedOutput) Lower(value DecryptedShieldedOutput) RustBuffer {
+	return LowerIntoRustBuffer[DecryptedShieldedOutput](c, value)
+}
+
+func (c FfiConverterTypeDecryptedShieldedOutput) Write(writer io.Writer, value DecryptedShieldedOutput) {
+	FfiConverterTypeShieldedPoolINSTANCE.Write(writer, value.Pool)
+	FfiConverterStringINSTANCE.Write(writer, value.Address)
+	FfiConverterUint64INSTANCE.Write(writer, value.Amount)
+	FfiConverterStringINSTANCE.Write(writer, value.Memo)
+}
+
+type FfiDestroyerTypeDecryptedShieldedOutput struct{}
+
+func (_ FfiDestroyerTypeDecryptedShieldedOutput) Destroy(value DecryptedShieldedOutput) {
 	value.Destroy()
 }
 
@@ -1515,6 +1590,38 @@ type FfiDestroyerTypeNetwork struct{}
 func (_ FfiDestroyerTypeNetwork) Destroy(value Network) {
 }
 
+type ShieldedPool uint
+
+const (
+	ShieldedPoolSapling ShieldedPool = 1
+	ShieldedPoolOrchard ShieldedPool = 2
+)
+
+type FfiConverterTypeShieldedPool struct{}
+
+var FfiConverterTypeShieldedPoolINSTANCE = FfiConverterTypeShieldedPool{}
+
+func (c FfiConverterTypeShieldedPool) Lift(rb RustBufferI) ShieldedPool {
+	return LiftFromRustBuffer[ShieldedPool](c, rb)
+}
+
+func (c FfiConverterTypeShieldedPool) Lower(value ShieldedPool) RustBuffer {
+	return LowerIntoRustBuffer[ShieldedPool](c, value)
+}
+func (FfiConverterTypeShieldedPool) Read(reader io.Reader) ShieldedPool {
+	id := readInt32(reader)
+	return ShieldedPool(id)
+}
+
+func (FfiConverterTypeShieldedPool) Write(writer io.Writer, value ShieldedPool) {
+	writeInt32(writer, int32(value))
+}
+
+type FfiDestroyerTypeShieldedPool struct{}
+
+func (_ FfiDestroyerTypeShieldedPool) Destroy(value ShieldedPool) {
+}
+
 type ZecError struct {
 	err error
 }
@@ -1928,6 +2035,49 @@ func (FfiDestroyerSequenceTypeDecryptedNote) Destroy(sequence []DecryptedNote) {
 	}
 }
 
+type FfiConverterSequenceTypeDecryptedShieldedOutput struct{}
+
+var FfiConverterSequenceTypeDecryptedShieldedOutputINSTANCE = FfiConverterSequenceTypeDecryptedShieldedOutput{}
+
+func (c FfiConverterSequenceTypeDecryptedShieldedOutput) Lift(rb RustBufferI) []DecryptedShieldedOutput {
+	return LiftFromRustBuffer[[]DecryptedShieldedOutput](c, rb)
+}
+
+func (c FfiConverterSequenceTypeDecryptedShieldedOutput) Read(reader io.Reader) []DecryptedShieldedOutput {
+	length := readInt32(reader)
+	if length == 0 {
+		return nil
+	}
+	result := make([]DecryptedShieldedOutput, 0, length)
+	for i := int32(0); i < length; i++ {
+		result = append(result, FfiConverterTypeDecryptedShieldedOutputINSTANCE.Read(reader))
+	}
+	return result
+}
+
+func (c FfiConverterSequenceTypeDecryptedShieldedOutput) Lower(value []DecryptedShieldedOutput) RustBuffer {
+	return LowerIntoRustBuffer[[]DecryptedShieldedOutput](c, value)
+}
+
+func (c FfiConverterSequenceTypeDecryptedShieldedOutput) Write(writer io.Writer, value []DecryptedShieldedOutput) {
+	if len(value) > math.MaxInt32 {
+		panic("[]DecryptedShieldedOutput is too large to fit into Int32")
+	}
+
+	writeInt32(writer, int32(len(value)))
+	for _, item := range value {
+		FfiConverterTypeDecryptedShieldedOutputINSTANCE.Write(writer, item)
+	}
+}
+
+type FfiDestroyerSequenceTypeDecryptedShieldedOutput struct{}
+
+func (FfiDestroyerSequenceTypeDecryptedShieldedOutput) Destroy(sequence []DecryptedShieldedOutput) {
+	for _, value := range sequence {
+		FfiDestroyerTypeDecryptedShieldedOutput{}.Destroy(value)
+	}
+}
+
 type FfiConverterSequenceTypeOrchardDecryptedNote struct{}
 
 var FfiConverterSequenceTypeOrchardDecryptedNoteINSTANCE = FfiConverterSequenceTypeOrchardDecryptedNote{}
@@ -2222,6 +2372,18 @@ func BuildPtx(vault []byte, ptx PartialTx, network Network) (PartialTx, error) {
 	}
 }
 
+func BuildUnifiedAddressFromComponents(components UnifiedAddressComponents, network Network) (string, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_build_unified_address_from_components(FfiConverterTypeUnifiedAddressComponentsINSTANCE.Lower(components), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue string
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterStringINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
 func BuildWitnessFromBlocks(mnemonic string, network Network, diversifier []byte, value uint64, rseed []byte, zip212 bool, blocksTxs [][][]byte, branchIdAtAnchor BranchId, expectedRoot *[]byte) (WitnessParts, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
 		return C.uniffi_zec_fn_func_build_witness_from_blocks(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterBytesINSTANCE.Lower(diversifier), FfiConverterUint64INSTANCE.Lower(value), FfiConverterBytesINSTANCE.Lower(rseed), FfiConverterBoolINSTANCE.Lower(zip212), FfiConverterSequenceSequenceBytesINSTANCE.Lower(blocksTxs), FfiConverterTypeBranchIdINSTANCE.Lower(branchIdAtAnchor), FfiConverterOptionalBytesINSTANCE.Lower(expectedRoot), _uniffiStatus)
@@ -2267,6 +2429,18 @@ func DecryptOrchardNotesInTx(mnemonic string, network Network, txBytes []byte, m
 		return _uniffiDefaultValue, _uniffiErr
 	} else {
 		return FfiConverterSequenceTypeOrchardDecryptedNoteINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
+func DecryptShieldedOutputs(txBytes []byte, network Network, minedHeight uint32) ([]DecryptedShieldedOutput, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_decrypt_shielded_outputs(FfiConverterBytesINSTANCE.Lower(txBytes), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterUint32INSTANCE.Lower(minedHeight), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue []DecryptedShieldedOutput
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterSequenceTypeDecryptedShieldedOutputINSTANCE.Lift(_uniffiRV), _uniffiErr
 	}
 }
 
@@ -2380,6 +2554,18 @@ func IsTransparentAddressV124(address string, network Network) bool {
 	}))
 }
 
+func NormalizeAddressForOutbound(address string, network Network) (string, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_normalize_address_for_outbound(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue string
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterStringINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
+}
+
 func SendFromOrchardToTransparent(mnemonic string, network Network, notesToSpend []OrchardSpendableNote, toTransparentAddress string, anchorBytes []byte, targetHeight uint32, memo *string) ([]byte, error) {
 	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
 		return C.uniffi_zec_fn_func_send_from_orchard_to_transparent(FfiConverterStringINSTANCE.Lower(mnemonic), FfiConverterTypeNetworkINSTANCE.Lower(network), FfiConverterSequenceTypeOrchardSpendableNoteINSTANCE.Lower(notesToSpend), FfiConverterStringINSTANCE.Lower(toTransparentAddress), FfiConverterBytesINSTANCE.Lower(anchorBytes), FfiConverterUint32INSTANCE.Lower(targetHeight), FfiConverterOptionalStringINSTANCE.Lower(memo), _uniffiStatus)
@@ -2428,9 +2614,9 @@ func SendSaplingShieldedMemo(mnemonic string, network Network, notesToSpend []Sp
 	}
 }
 
-func TexToTransparentAddress(address string) string {
-	return FfiConverterStringINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) RustBufferI {
-		return C.uniffi_zec_fn_func_tex_to_transparent_address(FfiConverterStringINSTANCE.Lower(address), _uniffiStatus)
+func ShieldedFeaturesEnabled() bool {
+	return FfiConverterBoolINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) C.int8_t {
+		return C.uniffi_zec_fn_func_shielded_features_enabled(_uniffiStatus)
 	}))
 }
 
