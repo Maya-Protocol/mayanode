@@ -320,6 +320,112 @@ func (c *Client) isSelfTransactionAndSpentUtxo(txID string, voutIndex uint32) (b
 	return isSelf, isSpent
 }
 
+// collectMempoolSpentUtxos builds a set of utxo keys currently spent by mempool transactions.
+// This helps detect stale spent-cache entries for vins that are actually free to use.
+func (c *Client) collectMempoolSpentUtxos() (map[string]struct{}, error) {
+	mempoolTxIDs, err := c.client.GetRawMempool()
+	if err != nil {
+		return nil, fmt.Errorf("fail to get mempool txids: %w", err)
+	}
+	if len(mempoolTxIDs) == 0 {
+		return nil, nil
+	}
+
+	verboseTxs, verboseErrs, err := c.client.BatchGetRawTransactionVerbose(mempoolTxIDs)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get verbose mempool txs: %w", err)
+	}
+
+	spent := make(map[string]struct{})
+	for idx, tx := range verboseTxs {
+		if tx == nil {
+			if len(verboseErrs) > idx && verboseErrs[idx] != nil {
+				c.logger.Err(verboseErrs[idx]).Msg("fail to fetch mempool tx verbose data")
+			}
+			continue
+		}
+		for _, vin := range tx.Vin {
+			if vin.IsCoinBase() {
+				continue
+			}
+			spent[formatUtxoKey(vin.Txid, vin.Vout)] = struct{}{}
+		}
+	}
+
+	return spent, nil
+}
+
+// vinsUnspent verifies checkpoint inputs against both the persisted spent cache and the
+// current Zcashd view for the vault address.
+// Return true if all the vins in PartialTx are unspent.
+func (c *Client) vinsUnspent(pubKey common.PubKey, ptx zec.PartialTx) (bool, error) {
+	addr, err := pubKey.GetAddress(common.ZECChain)
+	if err != nil {
+		return false, fmt.Errorf("fail to get address from vault pubkey: %w", err)
+	}
+	rpcUtxos, err := c.client.GetAddressUTXOs(addr.String())
+	if err != nil {
+		return false, fmt.Errorf("fail to get address utxos: %w", err)
+	}
+	onChainUnspentUtxos := make(map[string]struct{}, len(rpcUtxos))
+	for _, utxo := range rpcUtxos {
+		onChainUnspentUtxos[formatUtxoKey(utxo.Txid, utxo.Vout)] = struct{}{}
+	}
+
+	mempoolSpentUtxos, mempoolErr := c.collectMempoolSpentUtxos()
+	if mempoolErr != nil {
+		c.logger.Err(mempoolErr).Msg("fail to collect mempool spent utxos; falling back to spent cache only")
+	}
+
+	allUnspent := true
+	for idx, input := range ptx.Inputs {
+		utxoKey := formatUtxoKey(input.Txid, input.Vout)
+		_, onChainUnspent := onChainUnspentUtxos[utxoKey]
+		inMempoolSpent := false
+		if mempoolSpentUtxos != nil {
+			_, inMempoolSpent = mempoolSpentUtxos[utxoKey]
+		}
+
+		isSpent, err := c.temporalStorage.IsUtxoSpent(utxoKey)
+		if err != nil {
+			return false, fmt.Errorf("fail to check spent state for utxo %s: %w", utxoKey, err)
+		}
+		if isSpent {
+			if onChainUnspent && !inMempoolSpent {
+				c.logger.Warn().
+					Int("input_index", idx).
+					Str("utxo_key", utxoKey).
+					Msg("checkpoint vin marked spent in cache but available on chain and not in mempool - treating as spent")
+			} else {
+				c.logger.Warn().
+					Int("input_index", idx).
+					Str("utxo_key", utxoKey).
+					Bool("mempool_spent", inMempoolSpent).
+					Msg("checkpoint vin is already marked spent")
+			}
+			allUnspent = false
+			continue
+		}
+		if inMempoolSpent {
+			// Node may still show the UTXO as unspent, mempool-spent should fail the vin
+			c.logger.Warn().
+				Int("input_index", idx).
+				Str("utxo_key", utxoKey).
+				Msg("checkpoint vin being spent by mempool")
+			allUnspent = false
+			continue
+		}
+		if !onChainUnspent {
+			c.logger.Warn().
+				Int("input_index", idx).
+				Str("utxo_key", utxoKey).
+				Msg("checkpoint vin missing from node unspent set")
+			allUnspent = false
+		}
+	}
+	return allUnspent, nil
+}
+
 func (c *Client) getBlockHeight() (int64, error) {
 	height, err := c.client.GetLatestHeight()
 	if err != nil {
@@ -371,6 +477,29 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("failed to unmarshal ZEC checkpoint: %w", err)
 		}
+
+		// abort if any checkpoint VIN is spent
+		c.logger.Info().Stringer("in_hash", tx.InHash).Msgf("verifying checkpoint vins")
+		var unspent bool
+		unspent, err = c.vinsUnspent(tx.VaultPubKey, initialPtx)
+		if err != nil {
+			return nil, tx.Checkpoint, nil, fmt.Errorf("fail to verify checkpoint vins: %w", err)
+		}
+		if !unspent {
+			ptxID := hex.EncodeToString(initialPtx.Txid)
+			c.logger.Warn().
+				Stringer("in_hash", tx.InHash).
+				Str("checkpoint_txid", ptxID).
+				Msg("checkpoint inputs already spent; discarding checkpoint")
+			if err = c.temporalStorage.DeletePendingTxUtxos(ptxID); err != nil {
+				c.logger.Err(err).
+					Str("checkpoint_txid", ptxID).
+					Msg("fail to clear pending utxos for stale checkpoint")
+			}
+			// clear any lingering PendingSpentUtxos for this tx
+			c.clearPendingTxHeight(ptxID)
+			return nil, nil, nil, nil
+		}
 		var vaultPubKeyBytes []byte
 		vaultPubKeyBytes, err = tx.VaultPubKey.Bytes()
 		if err != nil {
@@ -384,7 +513,6 @@ func (c *Client) SignTx(tx stypes.TxOutItem, mayachainHeight int64) ([]byte, []b
 		// keep ptx height aligned with our local reservation bookkeeping
 		ptx.Height = uint32(chainHeight)
 		checkpoint = tx.Checkpoint // Keep the existing checkpoint data for potential further retries
-
 	} else {
 		ptx, checkpoint, err = c.buildPtx(tx)
 		if err != nil {
