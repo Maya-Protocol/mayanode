@@ -1,6 +1,7 @@
 package utxo
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -229,6 +230,35 @@ func (t *TemporalStorage) TrackMempoolTx(txid string) (bool, error) {
 	return true, err
 }
 
+// PruneMempoolTx removes tracked mempool txids that match the provided filter.
+// The filter should return true when the txid should be deleted.
+func (t *TemporalStorage) PruneMempoolTx(filter func(txid string) bool) error {
+	if filter == nil {
+		return nil
+	}
+
+	iter := t.db.NewIterator(util.BytesPrefix([]byte(PrefixMempool)), nil)
+	defer iter.Release()
+
+	for iter.Next() {
+		key := string(iter.Key()) // format: mempool-<txid>
+		txid := strings.TrimPrefix(key, PrefixMempool)
+		if txid == "" {
+			continue
+		}
+		if !filter(txid) {
+			continue
+		}
+		if err := t.db.Delete([]byte(key), nil); err != nil {
+			return fmt.Errorf("fail to delete mempool tx %s: %w", txid, err)
+		}
+		if t.mempoolTxIDCache != nil {
+			t.mempoolTxIDCache.Remove(key)
+		}
+	}
+	return iter.Error()
+}
+
 // SavePendingTxUtxos records the provided utxos as reserved inputs for the given txid.
 func (t *TemporalStorage) SavePendingTxUtxos(txID string, utxoKeys []string, height int64) error {
 	if len(utxoKeys) == 0 {
@@ -369,10 +399,9 @@ func (t *TemporalStorage) UntrackMempoolTx(txid string) error {
 	return err
 }
 
-// TrackObservedTx attempts to track the provided observed txid. Returns
-// true if the txid was successfully added, and false if the txid was already tracked or
-// an error occurred during write.
-func (t *TemporalStorage) TrackObservedTx(txid string) (bool, error) {
+// TrackObservedTx stores an observed txid along with the block height at which it was
+// seen. Returns true if the txid was newly added.
+func (t *TemporalStorage) TrackObservedTx(txid string, height int64) (bool, error) {
 	key := t.getObservedTxKey(txid)
 	exist, err := t.db.Has([]byte(key), nil)
 	if err != nil {
@@ -381,14 +410,130 @@ func (t *TemporalStorage) TrackObservedTx(txid string) (bool, error) {
 	if exist {
 		return false, nil
 	}
-	err = t.db.Put([]byte(key), []byte(txid), nil)
-	return true, err
+	buf := make([]byte, 8)
+	binary.BigEndian.PutUint64(buf, uint64(height))
+	return true, t.db.Put([]byte(key), buf, nil)
 }
 
 // UntrackObservedTx untracks the provided observed txid.
 func (t *TemporalStorage) UntrackObservedTx(txid string) error {
 	key := t.getObservedTxKey(txid)
 	return t.db.Delete([]byte(key), nil)
+}
+
+// PruneObservedTxBeforeHeight removes observed tx records that were stored at or before
+// the provided height.
+func (t *TemporalStorage) PruneObservedTxBeforeHeight(height int64) error {
+	iter := t.db.NewIterator(util.BytesPrefix([]byte(PrefixObservedTx)), nil)
+	defer iter.Release()
+
+	for iter.Next() {
+		val := iter.Value()
+		if len(val) != 8 {
+			continue
+		}
+		h := int64(binary.BigEndian.Uint64(val))
+		if h <= height {
+			if err := t.db.Delete(iter.Key(), nil); err != nil {
+				return err
+			}
+		}
+	}
+	return iter.Error()
+}
+
+// MigrateLegacyObservedTxHeights upgrades legacy observed-tx entries that stored the txid
+// itself as the value into the new height-tracking format (8-byte big-endian height).
+//
+// Height resolution:
+//   - If the txid is present in any stored BlockMeta, use the (highest) block height.
+//   - Otherwise, assign currentHeight so the entry ages out after MaxReorgRescanBlocks.
+//
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (t *TemporalStorage) MigrateLegacyObservedTxHeights(currentHeight int64) (int, error) {
+	if currentHeight <= 0 {
+		return 0, fmt.Errorf("currentHeight must be > 0 (got %d)", currentHeight)
+	}
+
+	txHeights := make(map[string]int64)
+	bmIter := t.db.NewIterator(util.BytesPrefix([]byte(PrefixBlockMeta)), nil)
+	defer bmIter.Release()
+	for bmIter.Next() {
+		buf := bmIter.Value()
+		if len(buf) == 0 {
+			continue
+		}
+		var blockMeta BlockMeta
+		if err := json.Unmarshal(buf, &blockMeta); err != nil {
+			log.Warn().Err(err).Str("key", string(bmIter.Key())).Msg("skip invalid block meta during observed-tx migration")
+			continue
+		}
+		height := blockMeta.Height
+		for _, txid := range blockMeta.SelfTransactions {
+			lower := strings.ToLower(txid)
+			if prev, ok := txHeights[lower]; !ok || height > prev {
+				txHeights[lower] = height
+			}
+		}
+		for _, txid := range blockMeta.CustomerTransactions {
+			lower := strings.ToLower(txid)
+			if prev, ok := txHeights[lower]; !ok || height > prev {
+				txHeights[lower] = height
+			}
+		}
+	}
+	if err := bmIter.Error(); err != nil {
+		return 0, fmt.Errorf("fail to iterate block metas for observed-tx migration: %w", err)
+	}
+
+	observedIter := t.db.NewIterator(util.BytesPrefix([]byte(PrefixObservedTx)), nil)
+	defer observedIter.Release()
+
+	var migrated int
+	batch := new(leveldb.Batch)
+
+	flush := func() error {
+		if batch.Len() == 0 {
+			return nil
+		}
+		if err := t.db.Write(batch, nil); err != nil {
+			return err
+		}
+		batch.Reset()
+		return nil
+	}
+
+	for observedIter.Next() {
+		val := observedIter.Value()
+		if len(val) == 8 {
+			continue
+		}
+		key := string(observedIter.Key())
+		txid := strings.TrimPrefix(key, PrefixObservedTx)
+		if txid == "" {
+			continue
+		}
+		h, ok := txHeights[strings.ToLower(txid)]
+		if !ok {
+			h = currentHeight
+		}
+		buf := make([]byte, 8)
+		binary.BigEndian.PutUint64(buf, uint64(h))
+		batch.Put(append([]byte(nil), observedIter.Key()...), buf)
+		migrated++
+		if batch.Len() >= 1000 {
+			if err := flush(); err != nil {
+				return migrated, fmt.Errorf("fail to write observed-tx migration batch: %w", err)
+			}
+		}
+	}
+	if err := observedIter.Error(); err != nil {
+		return migrated, fmt.Errorf("fail to iterate observed tx entries for migration: %w", err)
+	}
+	if err := flush(); err != nil {
+		return migrated, fmt.Errorf("fail to write observed-tx migration batch: %w", err)
+	}
+	return migrated, nil
 }
 
 func (t *TemporalStorage) getBlockMetaKey(height int64) string {

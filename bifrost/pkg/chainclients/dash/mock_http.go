@@ -96,7 +96,7 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 				if len(r.Params) >= 1 {
 					txid = fmt.Sprintf("%v", r.Params[0])
 				}
-				fixtureTxids := []string{"5da7", "5e6d", "8b3e", "9d34", "937c", "f3fc"}
+				fixtureTxids := []string{"5da7", "5e6d", "8b3e", "9d34", "937c", "f3fc", "0a0a"}
 				for _, fixtureTxid := range fixtureTxids {
 					if strings.HasPrefix(txid, fixtureTxid) {
 						fixture("/dash/tx-" + fixtureTxid + ".json")
@@ -116,6 +116,8 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 				fixture("/dash/estimatesmartfee.json")
 			case "listunspent":
 				fixture("/dash/listunspent.json")
+			case "getrawmempool":
+				fixture("/dash/getrawmempool_verbose.json")
 			default:
 				c.Fatalf("Dash node response for method '%s' has not been mocked.", r.Method)
 			}
@@ -126,7 +128,14 @@ func mockHttpResponses(c *C) http.HandlerFunc {
 			case req.RequestURI == "/mayachain/lastblock":
 				fixture("/endpoints/lastblock/dash.json")
 
+			case req.RequestURI == mayaclient.PoolsEndpoint:
+				fixture("/endpoints/pools/pools.json")
+
 			case req.RequestURI == "/mayachain/mimir/key/MaxUTXOsToSpend":
+				_, err := rw.Write([]byte(`-1`))
+				c.Assert(err, IsNil)
+
+			case req.RequestURI == "/mayachain/mimir/key/DashInstantSendUSDThreshold":
 				_, err := rw.Write([]byte(`-1`))
 				c.Assert(err, IsNil)
 

@@ -15,7 +15,7 @@ import (
 	"gitlab.com/mayachain/mayanode/config"
 )
 
-// MetricName
+// MetricName is an internal lookup key for collectors in this package.
 type MetricName string
 
 const (
@@ -37,6 +37,9 @@ const (
 	SignerError   MetricName = `signer_error`
 
 	PubKeyManagerError MetricName = `pubkey_manager_error`
+
+	// Exports as `dash_instantsend_observed_total`.
+	DashInstantSendObserved MetricName = `dash_instantsend_observed`
 )
 
 // Metrics used to provide promethus metrics
@@ -77,6 +80,12 @@ var (
 			Subsystem: "mayachain_client",
 			Name:      "tx_to_mayachain_signed_total",
 			Help:      "number of tx observer signed successfully",
+		}),
+		DashInstantSendObserved: prometheus.NewCounter(prometheus.CounterOpts{
+			Namespace: "dash",
+			Subsystem: "instantsend",
+			Name:      "observed_total",
+			Help:      "instantsend-locked transactions observed via mempool",
 		}),
 	}
 	counterVecs = map[MetricName]*prometheus.CounterVec{

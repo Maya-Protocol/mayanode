@@ -140,7 +140,13 @@ func (b *BlockScanner) scanMempool() {
 			} else {
 				// nothing in the mempool or for some chain like BNB & ETH, which doesn't need to scan
 				// mempool , back off here
-				time.Sleep(constants.MayachainBlockTime)
+				sleep := constants.MayachainBlockTime
+				// Dash mocknet blocks can be mined every second; poll faster so InstantSend-locked
+				// txs don't get mined out of the mempool before the next scan.
+				if common.CurrentChainNetwork == common.MockNet && b.cfg.ChainID.Equals(common.DASHChain) {
+					sleep = 250 * time.Millisecond
+				}
+				time.Sleep(sleep)
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package dash
 
 import (
+	"encoding/hex"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	cKeys "github.com/cosmos/cosmos-sdk/crypto/keyring"
 	ctypes "gitlab.com/mayachain/binance-sdk/common/types"
 	"gitlab.com/mayachain/dashd-go/btcjson"
+	dashtxscript "gitlab.com/mayachain/dashd-go/txscript"
 	. "gopkg.in/check.v1"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
@@ -28,6 +30,8 @@ import (
 const (
 	bob      = "bob"
 	password = "password"
+
+	testAsgardAddress common.Address = "XdbTQvYZyWapEewYfYKp62X3utk8EWU7E5"
 )
 
 func TestPackage(t *testing.T) { TestingT(t) }
@@ -52,6 +56,13 @@ var (
 	bridge  mayaclient.MayachainBridge
 	keybase cKeys.Keyring
 )
+
+// highValuePoolMgr forces a large USD quote so high-value thresholds are triggered.
+type highValuePoolMgr struct{}
+
+func (highValuePoolMgr) GetValue(source, target common.Asset, amount cosmos.Uint) (cosmos.Uint, error) {
+	return amount.MulUint64(100), nil // 1 DASH -> 100 USD-equivalent
+}
 
 func GetMetricForTest(c *C) *metrics.Metrics {
 	if m == nil {
@@ -126,6 +137,8 @@ func (s *DashSuite) SetUpSuite(c *C) {
 	// Set the shared instances on the suite
 	s.bridge = bridge
 	s.client = client
+
+	s.client.poolMgr = highValuePoolMgr{}
 }
 
 func (s *DashSuite) TearDownSuite(c *C) {
@@ -139,12 +152,69 @@ func (s *DashSuite) TearDownSuite(c *C) {
 	}
 }
 
+type instantSendTestSetup struct {
+	instantSendUSDThreshold uint64
+	minFeeRateSatPerVByte   float64
+	maxMempoolAge           time.Duration
+	asgardAddresses         []common.Address
+}
+
+func (s *DashSuite) setupInstantSendTest(c *C, setup instantSendTestSetup) func() {
+	origInstantSendCfg := s.client.instantSendCfg
+	origAsgardCache := s.client.asgardCache.Load()
+
+	s.client.instantSendCfg.Enabled = true
+	s.client.instantSendCfg.USDThreshold = setup.instantSendUSDThreshold
+	s.client.instantSendCfg.MinFeeRateSatPerVByte = setup.minFeeRateSatPerVByte
+	s.client.instantSendCfg.MaxMempoolAge = setup.maxMempoolAge
+
+	c.Assert(s.client.temporalStorage.PruneObservedTxBeforeHeight(1e18), IsNil)                 // clear all observed txs
+	c.Assert(s.client.temporalStorage.PruneMempoolTx(func(string) bool { return true }), IsNil) // clear all tracked mempool txids
+
+	asgardAddresses := setup.asgardAddresses
+	if len(asgardAddresses) == 0 {
+		asgardAddresses = []common.Address{testAsgardAddress}
+	}
+	s.client.asgardCache.Store(&utxo.AsgardCache{
+		Addresses: asgardAddresses,
+		FetchedAt: time.Now(),
+	})
+
+	return func() {
+		s.client.asgardCache.Store(origAsgardCache)
+		s.client.instantSendCfg = origInstantSendCfg
+	}
+}
+
 func (s *DashSuite) TestGetBlock(c *C) {
 	block, err := s.client.getBlock(1696761)
 	c.Assert(err, IsNil)
 	c.Assert(block.Hash, Equals, "0000000000000002cb2f0d030e9744cd6d93b913b80958b232e4f0b84d828ecf")
 	c.Assert(block.Tx[0].Txid, Equals, "cc80c1b9768195613e67703c6aca3df45f0705f585da8498d1ffaef3b746352a")
-	c.Assert(len(block.Tx), Equals, 9)
+	c.Assert(block.Tx, HasLen, 9)
+}
+
+func (s *DashSuite) TestMedianUSDValueForDash(c *C) {
+	price, err := s.client.medianUSDValueForDash(cosmos.NewUint(common.One))
+	c.Assert(err, IsNil)
+	c.Assert(price.Equal(cosmos.NewUint(100*common.One)), Equals, true) // 1 DASH -> 100 USD
+}
+
+// TestInstantSendBlockedByHighValueThreshold ensures high-value IS txs fall back to blocks.
+func (s *DashSuite) TestInstantSendBlockedByHighValueThreshold(c *C) {
+	// const txid = "b4c78aac6d5003f969d78c74920b0a47cc92d852ddc7a11d28141a71dafbe632"
+	cleanup := s.setupInstantSendTest(c, instantSendTestSetup{
+		instantSendUSDThreshold: 1, // force a high USD quote so the tx exceeds the threshold
+		minFeeRateSatPerVByte:   0,
+		maxMempoolAge:           0,
+	})
+	defer cleanup()
+
+	txIn, err := s.client.getInstantSendLocks(200)
+	c.Assert(err, IsNil)
+	// Should be skipped because USD value exceeds the tiny threshold.
+	c.Assert(txIn.TxArray, HasLen, 0)
+	c.Assert(txIn.Count, Equals, "0")
 }
 
 func (s *DashSuite) TestFetchTxs(c *C) {
@@ -170,7 +240,7 @@ func (s *DashSuite) TestFetchTxs(c *C) {
 	c.Assert(txs.TxArray[0].To, Equals, vaultAddressString)
 	c.Assert(txs.TxArray[0].Coins.Equals(common.Coins{common.NewCoin(common.DASHAsset, cosmos.NewUint(101483085))}), Equals, true)
 	c.Assert(txs.TxArray[0].Gas.Equals(common.Gas{common.NewCoin(common.DASHAsset, cosmos.NewUint(100000))}), Equals, true)
-	c.Assert(len(txs.TxArray), Equals, 3)
+	c.Assert(txs.TxArray, HasLen, 3)
 }
 
 func (s *DashSuite) TestGetSender(c *C) {
@@ -193,12 +263,13 @@ func (s *DashSuite) TestGetSender(c *C) {
 }
 
 func (s *DashSuite) TestGetMemo(c *C) {
+	script, err := dashtxscript.NullDataScript([]byte("thorchain:consolidate"))
+	c.Assert(err, IsNil)
 	tx := btcjson.TxRawResult{
 		Vout: []btcjson.Vout{
 			{
 				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:       "OP_RETURN 74686f72636861696e3a636f6e736f6c6964617465",
-					Hex:       "",
+					Hex:       hex.EncodeToString(script),
 					ReqSigs:   0,
 					Type:      "nulldata",
 					Addresses: nil,
@@ -210,17 +281,23 @@ func (s *DashSuite) TestGetMemo(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "thorchain:consolidate")
 
+	part1 := "swap:eth.0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:0xc54c1512696F3EA7956bd9aD41"
+	part2 := "0818eEcADCFfff:10000000000"
+	script1, err := dashtxscript.NullDataScript([]byte(part1))
+	c.Assert(err, IsNil)
+	script2, err := dashtxscript.NullDataScript([]byte(part2))
+	c.Assert(err, IsNil)
 	tx = btcjson.TxRawResult{
 		Vout: []btcjson.Vout{
 			{
 				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:  "OP_RETURN 737761703a6574682e3078633534633135313236393646334541373935366264396144343130383138654563414443466666663a30786335346331353132363936463345413739353662643961443431",
+					Hex:  hex.EncodeToString(script1),
 					Type: "nulldata",
 				},
 			},
 			{
 				ScriptPubKey: btcjson.ScriptPubKeyResult{
-					Asm:  "OP_RETURN 30383138654563414443466666663a3130303030303030303030",
+					Hex:  hex.EncodeToString(script2),
 					Type: "nulldata",
 				},
 			},
@@ -236,6 +313,153 @@ func (s *DashSuite) TestGetMemo(c *C) {
 	memo, err = s.client.getMemo(&tx)
 	c.Assert(err, IsNil)
 	c.Assert(memo, Equals, "")
+}
+
+func (s *DashSuite) TestGetMemoNew(c *C) {
+	// Prefer Hex even if asm is present or formatted strangely.
+	noopScript, err := dashtxscript.NullDataScript([]byte("NOOP"))
+	c.Assert(err, IsNil)
+	tx := btcjson.TxRawResult{
+		Vout: []btcjson.Vout{
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Asm:  "OP_RETURN 1347374926", // Dash Core may render short pushdata as a decimal script-number
+					Hex:  hex.EncodeToString(noopScript),
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	memo, err := s.client.getMemo(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "NOOP")
+
+	part1 := "swap:eth.0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:0xc54c1512696F3EA7956bd9aD41"
+	part2 := "0818eEcADCFfff:10000000000"
+	script1, err := dashtxscript.NullDataScript([]byte(part1))
+	c.Assert(err, IsNil)
+	script2, err := dashtxscript.NullDataScript([]byte(part2))
+	c.Assert(err, IsNil)
+	tx = btcjson.TxRawResult{
+		Vout: []btcjson.Vout{
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Hex:  hex.EncodeToString(script1),
+					Type: "nulldata",
+				},
+			},
+			{
+				ScriptPubKey: btcjson.ScriptPubKeyResult{
+					Hex:  hex.EncodeToString(script2),
+					Type: "nulldata",
+				},
+			},
+		},
+	}
+	memo, err = s.client.getMemo(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "swap:eth.0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:0xc54c1512696F3EA7956bd9aD410818eEcADCFfff:10000000000")
+
+	// No nulldata vouts yields empty memo.
+	tx = btcjson.TxRawResult{Vout: []btcjson.Vout{}}
+	memo, err = s.client.getMemo(&tx)
+	c.Assert(err, IsNil)
+	c.Assert(memo, Equals, "")
+}
+
+// TestGetInstantSendLocks surfaces an IS tx once and ignores it on subsequent scans.
+func (s *DashSuite) TestGetInstantSendLocks(c *C) {
+	const txid = "b4c78aac6d5003f969d78c74920b0a47cc92d852ddc7a11d28141a71dafbe632"
+	cleanup := s.setupInstantSendTest(c, instantSendTestSetup{
+		instantSendUSDThreshold: 10,
+		minFeeRateSatPerVByte:   0,
+		maxMempoolAge:           0,
+	})
+	defer cleanup()
+
+	txIn, err := s.client.getInstantSendLocks(123)
+	c.Assert(err, IsNil)
+	c.Assert(txIn.Finalised, Equals, true)
+	c.Assert(txIn.TxArray, HasLen, 1)
+	c.Assert(txIn.Count, Equals, "1")
+	c.Assert(txIn.TxArray[0].Tx, Equals, txid)
+
+	// second pass should be suppressed by tracked mempool/observed tx state
+	txInAgain, err := s.client.getInstantSendLocks(124)
+	c.Assert(err, IsNil)
+	c.Assert(txInAgain.TxArray, HasLen, 0)
+	c.Assert(txInAgain.Count, Equals, "0")
+}
+
+// TestGetInstantSendLocksMempoolAge blocks IS for txs that linger too long in mempool.
+func (s *DashSuite) TestGetInstantSendLocksMempoolAge(c *C) {
+	const txid = "b4c78aac6d5003f969d78c74920b0a47cc92d852ddc7a11d28141a71dafbe632"
+	cleanup := s.setupInstantSendTest(c, instantSendTestSetup{
+		instantSendUSDThreshold: 10,
+		minFeeRateSatPerVByte:   0,
+		maxMempoolAge:           time.Nanosecond,
+	})
+	defer cleanup()
+
+	txIn, err := s.client.getInstantSendLocks(125)
+	c.Assert(err, IsNil)
+	c.Assert(txIn.TxArray, HasLen, 0)
+	c.Assert(txIn.Count, Equals, "0")
+
+	// Ensure the tx wasn't marked observed; it should simply be skipped due to age.
+	exist, err := s.client.temporalStorage.TrackObservedTx(txid, 125)
+	c.Assert(err, IsNil)
+	c.Assert(exist, Equals, true)
+}
+
+// TestInstantSendTracksObservedTx confirms TrackObservedTx prevents duplicate observations.
+func (s *DashSuite) TestInstantSendTracksObservedTx(c *C) {
+	const txid = "b4c78aac6d5003f969d78c74920b0a47cc92d852ddc7a11d28141a71dafbe632"
+	cleanup := s.setupInstantSendTest(c, instantSendTestSetup{
+		instantSendUSDThreshold: 10,
+		minFeeRateSatPerVByte:   0,
+		maxMempoolAge:           0,
+	})
+	defer cleanup()
+
+	txIn, err := s.client.getInstantSendLocks(126)
+	c.Assert(err, IsNil)
+	c.Assert(txIn.TxArray, HasLen, 1)
+	c.Assert(txIn.TxArray[0].Tx, Equals, txid)
+
+	// TrackObservedTx inside getInstantSendLocks should make a subsequent call return false.
+	exist, err := s.client.temporalStorage.TrackObservedTx(txid, 126)
+	c.Assert(err, IsNil)
+	c.Assert(exist, Equals, false)
+}
+
+// TestInstantSendUsesFallbackPriceWhenPoolMgrUnavailable verifies mocknet/testnet can
+// price DASH for IS threshold checks even when pool data is unavailable.
+func (s *DashSuite) TestInstantSendUsesFallbackPriceWhenPoolMgrUnavailable(c *C) {
+	const txid = "b4c78aac6d5003f969d78c74920b0a47cc92d852ddc7a11d28141a71dafbe632"
+	cleanup := s.setupInstantSendTest(c, instantSendTestSetup{
+		instantSendUSDThreshold: 3, // allow under 50 USD/DASH fallback
+		minFeeRateSatPerVByte:   0,
+		maxMempoolAge:           0,
+	})
+	defer cleanup()
+
+	origPoolMgr := s.client.poolMgr
+	s.client.poolMgr = nil
+	defer func() { s.client.poolMgr = origPoolMgr }()
+
+	txIn, err := s.client.getInstantSendLocks(126)
+	c.Assert(err, IsNil)
+	if common.CurrentChainNetwork != common.MockNet && common.CurrentChainNetwork != common.TestNet {
+		// On mainnet/stagenet we require pool pricing for USD thresholds.
+		c.Assert(txIn.TxArray, HasLen, 0)
+		c.Assert(txIn.Count, Equals, "0")
+		return
+	}
+
+	c.Assert(txIn.TxArray, HasLen, 1)
+	c.Assert(txIn.Count, Equals, "1")
+	c.Assert(txIn.TxArray[0].Tx, Equals, txid)
 }
 
 func (s *DashSuite) TestIgnoreTx(c *C) {

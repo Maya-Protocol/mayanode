@@ -172,6 +172,9 @@ services:
       BIFROST_CHAINS_ARB_BLOCK_SCANNER_MAX_GAS_LIMIT: 5_000_000
       # so we can read the asgard noop for btc pool
       BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
+      # Enable InstantSend
+      BIFROST_CHAINS_DASH_INSTANT_SEND_ENABLED: "true"
+      BIFROST_CHAINS_DASH_INSTANT_SEND_USD_THRESHOLD: 100 # IS threshold $100
     ports:
       - 5040:5040
       - 6040:6040
@@ -507,7 +510,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-genesis.sh"
     ports:
       - "19898:19898"
@@ -524,7 +528,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash3:
@@ -538,7 +543,8 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   dash4:
@@ -552,7 +558,34 @@ services:
     volumes:
       - "./mocknet/dash:/mocknet"
     environment:
-      BLOCK_TIME: ${DASH_BLOCK_TIME:-1}
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
+    entrypoint: "/mocknet/entrypoint-masternode.sh"
+
+  # Why we run 5 Dash nodes in mocknet:
+  #   - dash1 is a special "genesis/miner" node (see `/mocknet/entrypoint-genesis.sh`):
+  #       * mines the initial blocks and then continuously mines blocks
+  #       * activates sporks and waits for quorums to form
+  #       * funds & registers the masternodes (ProTx) and exposes RPC/ZMQ for Bifrost
+  #         (`DASH_HOST` defaults to `dash1:19898`)
+  #   - dash2..dash5 are the masternodes (see `/mocknet/entrypoint-masternode.sh`)
+  #     and we need 4 of them to form the regtest LLMQ used for InstantSend/ChainLocks
+  #     (e.g. `llmq_test` / `llmq_test_dip0024`).
+  #
+  # So `dash5` is the 4th masternode required for quorum.
+  dash5:
+    container_name: dash-5
+    profiles:
+      - dash
+      - mocknet
+      - mocknet-cluster
+    hostname: dash5
+    image: registry.gitlab.com/mayachain/devops/node-launcher:dash-daemon-22.0.0
+    volumes:
+      - "./mocknet/dash:/mocknet"
+    environment:
+      BLOCK_TIME: ${DASH_BLOCK_TIME:-12}
+      BOOTSTRAP_BLOCK_TIME: ${DASH_BOOTSTRAP_BLOCK_TIME:-1}
     entrypoint: "/mocknet/entrypoint-masternode.sh"
 
   # ------------------------------ ethereum ------------------------------

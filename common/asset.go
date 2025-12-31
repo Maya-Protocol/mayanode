@@ -83,6 +83,13 @@ var (
 	BaseNative  = Asset{Chain: BASEChain, Symbol: "CACAO", Ticker: "CACAO", Synth: false}
 	MayaNative  = Asset{Chain: BASEChain, Symbol: "MAYA", Ticker: "MAYA", Synth: false}
 	AztecNative = Asset{Chain: BASEChain, Symbol: "AZTEC", Ticker: "AZTEC", Synth: false}
+
+	USDAssetStrings = []string{
+		"ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+		"ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+		"ARB.USDT-0XFD086BC7CD5C481DCC9C85EBE478A1C0B69FCBB9",
+		"ARB.USDC-0XAF88D065E77C8CC2239327C5EDB3A432268E5831",
+	}
 )
 
 // NewAsset parse the given input into Asset object
@@ -887,4 +894,16 @@ func ConvertMayachainAmountToWei(amt *big.Int) *big.Int {
 // ConvertMayachainAmountToCentiWei converts amt in 1e8 decimals to centiwei (1e16 decimals)
 func ConvertMayachainAmountToCentiWei(amt *big.Int) *big.Int {
 	return big.NewInt(0).Mul(amt, big.NewInt(MayachainAmountToCentiWeiFactor))
+}
+
+func GetUSDAssets() []Asset {
+	usdAssets := make([]Asset, 0, len(USDAssetStrings))
+	for _, assetStr := range USDAssetStrings {
+		asset, err := NewAsset(assetStr)
+		if err != nil {
+			continue
+		}
+		usdAssets = append(usdAssets, asset)
+	}
+	return usdAssets
 }

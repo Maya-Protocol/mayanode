@@ -550,7 +550,7 @@ func (c *Client) signUTXO(redeemTx *wire.MsgTx, tx stypes.TxOutItem, amount int6
 			}
 			c.logger.Info().Str("tx_id", txID.String()).Msgf("post keysign failure to mayachain")
 		}
-		return fmt.Errorf("fail to get witness: %w", err)
+		return fmt.Errorf("fail to sign tx input: %w", err)
 	}
 
 	pkData := signable.GetPubKey().SerializeCompressed()
@@ -749,7 +749,7 @@ func RawTxInSignatureUsingSignable(
 	}
 	signature, err := signable.Sign(hash)
 	if err != nil {
-		return nil, fmt.Errorf("cannot sign tx input: %s", err)
+		return nil, fmt.Errorf("cannot sign tx input: %w", err)
 	}
 
 	return append(signature.Serialize(), byte(hashType)), nil

@@ -223,10 +223,29 @@ func NewClient(
 func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
+	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+	c.migrateLegacyObservedTxHeights()
 	c.tssKeySigner.Start()
 	c.logger.Info().Msgf("Starting ZCASH blockscanner")
 	c.blockScanner.Start(globalTxsQueue)
 	c.wg.Add(1)
+}
+
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (c *Client) migrateLegacyObservedTxHeights() {
+	if c.temporalStorage != nil {
+		currentHeight, err := c.GetHeight()
+		if err != nil || currentHeight <= 0 {
+			currentHeight = c.blockScanner.PreviousHeight()
+		}
+		if currentHeight > 0 {
+			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
+				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
+			} else if migrated > 0 {
+				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
+			}
+		}
+	}
 }
 
 // Stop stops the block scanner
@@ -494,7 +513,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx, blockHeight); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -694,13 +713,16 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 
 	pruneHeight := height - c.cfg.BlockScanner.MaxReorgRescanBlocks
 	if pruneHeight > 0 {
-		defer func() {
+		defer func(pruneHeight int64) {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
 			} else {
 				c.prunePendingTxHeights(pruneHeight)
 			}
-		}()
+			if err = c.temporalStorage.PruneObservedTxBeforeHeight(pruneHeight); err != nil {
+				c.logger.Err(err).Msgf("fail to prune observed txs, height(%d)", pruneHeight)
+			}
+		}(pruneHeight)
 	}
 
 	txInBlock, err := c.extractTxs(block)
@@ -990,7 +1012,7 @@ func (c *Client) extractTxs(txBlock *rpc.BlockWithTx) (types.TxIn, error) {
 		if txInItem.Coins[0].Amount.LT(cosmos.NewUint(c.chain.DustThreshold().Uint64())) {
 			continue
 		}
-		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
+		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx, txBlock.Height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to determinate whether hash(%s) had been observed before", txInItem.Tx)
 		}

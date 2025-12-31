@@ -13,6 +13,10 @@ type SimTx struct {
 	ToAddress common.Address
 	Coin      common.Coin
 	Memo      string
+
+	// Optional fee override for UTXO-style chains, in satoshis/duffs.
+	// If zero, the client will fall back to its chain defaults.
+	FeeSats uint64
 }
 
 // SimContractTx is a struct used for simulation contract call transactions.

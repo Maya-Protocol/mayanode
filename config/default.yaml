@@ -92,6 +92,14 @@ bifrost:
       token_max_gas_multiplier: 0
       aggregator_max_gas_multiplier: 0
 
+      # instant-send is specific to dash but must be defined here to override with environment
+      instant_send: &default-instant-send
+        enabled: false
+        max_lock_age: 0
+        usd_threshold: 0
+        min_fee_rate_sat_per_vbyte: 0
+        max_mempool_age: 0
+
       block_scanner: &default-block-scanner
         max_reorg_rescan_blocks: 72 # 12h
         chain_id: BTC
@@ -235,6 +243,14 @@ bifrost:
     dash:
       <<: *default-chain
       chain_id: DASH
+      instant_send:
+        <<: *default-instant-send
+        enabled: true
+        usd_threshold: 5000
+        max_lock_age: 10m
+        min_fee_rate_sat_per_vbyte: 0
+        max_mempool_age: 2m
+
       block_scanner:
         <<: *default-block-scanner
         max_reorg_rescan_blocks: 288 # 12h

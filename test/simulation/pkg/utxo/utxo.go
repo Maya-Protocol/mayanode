@@ -25,11 +25,9 @@ import (
 	btctxscript "gitlab.com/mayachain/mayanode/bifrost/txscript/txscript"
 
 	dashutil "gitlab.com/mayachain/dashd-go/btcutil"
-	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
 	dashtxscript "gitlab.com/mayachain/dashd-go/txscript"
 	dashwire "gitlab.com/mayachain/dashd-go/wire"
 
-	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/dash"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/utxo/rpc"
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 
@@ -569,24 +567,26 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 	return selectedUtxos, nil
 }
 
-func (c *Client) getGasSats() float64 {
+func (c *Client) getGasSats() uint64 {
 	switch c.chain {
 	case common.DASHChain:
-		return 0.0001
+		return 10_000
 	case common.BTCChain:
-		return 0.0001
+		return 10_000
 	case common.ZECChain:
-		return 0.0001
+		return 10_000
 	default:
-		return 0.0
+		return 0
 	}
 }
 
 func (c *Client) getPaymentAmount(tx SimTx) float64 {
-	amtToPay1e8 := tx.Coin.Amount.Uint64()
-	amtToPay := btcutil.Amount(int64(amtToPay1e8)).ToBTC()
-	amtToPay += c.getGasSats()
-	return amtToPay
+	feeSats := c.getGasSats()
+	if tx.FeeSats > 0 {
+		feeSats = tx.FeeSats
+	}
+	totalSats := tx.Coin.Amount.Uint64() + feeSats
+	return float64(totalSats) / float64(common.One)
 }
 
 func (c *Client) buildTx(tx SimTx, sourceScript []byte) (
@@ -649,7 +649,11 @@ func (c *Client) buildTx(tx SimTx, sourceScript []byte) (
 	redeemTx.AddTxOut(redeemTxOut)
 
 	// add output to pay the balance back ourselves
-	balance := totalAmt - redeemTxOut.Value - int64(c.getGasSats()*common.One)
+	feeSats := int64(c.getGasSats())
+	if tx.FeeSats > 0 {
+		feeSats = int64(tx.FeeSats)
+	}
+	balance := totalAmt - redeemTxOut.Value - feeSats
 	if balance > 0 {
 		redeemTx.AddTxOut(wire.NewTxOut(balance, sourceScript))
 	}
@@ -839,20 +843,6 @@ func (c *Client) getChainCfgBTC() *btcchaincfg.Params {
 	}
 }
 
-func (c *Client) getChainCfgDASH() *dashchaincfg.Params {
-	switch common.CurrentChainNetwork {
-	case common.MockNet:
-		return &dashchaincfg.RegressionNetParams
-	case common.MainNet:
-		return &dashchaincfg.MainNetParams
-	case common.StageNet:
-		return &dashchaincfg.MainNetParams
-	default:
-		log.Error().Msg("unsupported chain")
-		return nil
-	}
-}
-
 func (c *Client) getChainCfgZEC() *zec.NetworkParams {
 	switch common.CurrentChainNetwork {
 	case common.MockNet:
@@ -870,31 +860,6 @@ func (c *Client) getChainCfgZEC() *zec.NetworkParams {
 }
 
 // ------------------------------ signing ------------------------------
-
-func (c *Client) signUTXODASH(redeemTx *dashwire.MsgTx, amount int64, sourceScript []byte, idx int) error {
-	v1PrivateKey, _ := btcec.PrivKeyFromBytes(btcec.S256(), c.getPrivKey().Serialize())
-	signable := btctxscript.NewPrivateKeySignable(v1PrivateKey)
-	sig, err := dash.RawTxInSignatureUsingSignable(redeemTx, idx, sourceScript, dashtxscript.SigHashAll, signable)
-	if err != nil {
-		return fmt.Errorf("fail to get witness: %w", err)
-	}
-
-	pkData := signable.GetPubKey().SerializeCompressed()
-	sigscript, err := dashtxscript.NewScriptBuilder().AddData(sig).AddData(pkData).Script()
-	if err != nil {
-		return fmt.Errorf("fail to build signature script: %w", err)
-	}
-	redeemTx.TxIn[idx].SignatureScript = sigscript
-	flag := dashtxscript.StandardVerifyFlags
-	engine, err := dashtxscript.NewEngine(sourceScript, redeemTx, idx, flag, nil, nil, amount)
-	if err != nil {
-		return fmt.Errorf("fail to create engine: %w", err)
-	}
-	if err = engine.Execute(); err != nil {
-		return fmt.Errorf("fail to execute the script: %w", err)
-	}
-	return nil
-}
 
 func (c *Client) signUTXOBTC(redeemTx *btcwire.MsgTx, amount int64, sourceScript []byte, idx int) error {
 	sigHashes := btctxscript.NewTxSigHashes(redeemTx)
@@ -1031,6 +996,35 @@ func (c *Client) signPtxParallel(ptx zec.PartialTx, privKeyBytes []byte, paralle
 	}
 
 	return signatures, nil
+}
+
+// WaitForBlockAdvance waits until height increases or times out.
+func (c *Client) WaitForBlockAdvance(timeout time.Duration) (int64, int64, error) {
+	start, err := c.rpc.GetBlockCount()
+	if err != nil {
+		return 0, 0, err
+	}
+
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		current, err := c.rpc.GetBlockCount()
+		if err == nil && current > start {
+			return start, current, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+
+	return start, start, fmt.Errorf("timeout waiting for block to advance from %d", start)
+}
+
+// GetBlockCount returns the current chain tip height.
+func (c *Client) GetBlockCount() (int64, error) {
+	return c.rpc.GetBlockCount()
+}
+
+// GetMempoolEntry fetches mempool details for the given txid.
+func (c *Client) GetMempoolEntry(txid string) (*btcjson.GetMempoolEntryResult, error) {
+	return c.rpc.GetMempoolEntry(txid)
 }
 
 // Helper function to write a varint to a buffer

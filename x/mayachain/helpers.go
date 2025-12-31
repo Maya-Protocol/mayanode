@@ -907,26 +907,29 @@ func isSynthMintPaused108(ctx cosmos.Context, mgr Manager, targetAsset common.As
 
 // DollarInRune gets the amount of rune that is equal to 1 USD
 func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
+	// TODO: remove on hardfork
 	// v124 adopted height
 	if ctx.BlockHeight() < 13_416_040 {
 		return DollarInRuneV98(ctx, mgr)
 	}
-	return DollarInRuneV124(ctx, mgr)
+	version := mgr.GetVersion()
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // feature/dash-scanner-instantlock-chainlock
+		return DollarInRuneV127(ctx, mgr)
+	default:
+		return DollarInRuneV124(ctx, mgr)
+	}
 }
 
 // DollarInRune gets the amount of rune that is equal to 1 USD
-func DollarInRuneV124(ctx cosmos.Context, mgr Manager) cosmos.Uint {
+func DollarInRuneV127(ctx cosmos.Context, mgr Manager) cosmos.Uint {
 	// check for mimir override
 	dollarInRune, err := mgr.Keeper().GetMimir(ctx, "DollarInRune")
 	if err == nil && dollarInRune > 0 {
 		return cosmos.NewUint(uint64(dollarInRune))
 	}
 
-	busd, _ := common.NewAsset("BNB.BUSD-BD1")
-	usdc, _ := common.NewAsset("ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48")
-	usdt, _ := common.NewAsset("ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7")
-	usdAssets := common.Assets{busd, usdc, usdt}
-
+	usdAssets := common.GetUSDAssets()
 	usd := make([]cosmos.Uint, 0)
 	for _, asset := range usdAssets {
 		if mgr.Keeper().IsGlobalTradingHalted(ctx) || mgr.Keeper().IsChainTradingHalted(ctx, asset.Chain) {

@@ -77,6 +77,7 @@ func main() {
 	root.Append(static.Swaps())
 	root.Append(static.ZecSwaps())
 	root.Append(static.Arbs())
+	root.Append(features.DashInstantSend())
 	root.Append(features.Consolidate())
 
 	// root.Append(static.Ragnarok())

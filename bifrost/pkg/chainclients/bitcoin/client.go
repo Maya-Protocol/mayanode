@@ -178,9 +178,28 @@ func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan ty
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
+	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+	c.migrateLegacyObservedTxHeights()
 	c.blockScanner.Start(globalTxsQueue)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
+}
+
+// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
+func (c *Client) migrateLegacyObservedTxHeights() {
+	if c.temporalStorage != nil {
+		currentHeight, err := c.GetHeight()
+		if err != nil || currentHeight <= 0 {
+			currentHeight = c.blockScanner.PreviousHeight()
+		}
+		if currentHeight > 0 {
+			if migrated, err := c.temporalStorage.MigrateLegacyObservedTxHeights(currentHeight); err != nil {
+				c.logger.Warn().Err(err).Msg("fail to migrate legacy observed tx entries")
+			} else if migrated > 0 {
+				c.logger.Info().Int("count", migrated).Msg("migrated legacy observed tx entries")
+			}
+		}
+	}
 }
 
 // Stop stops the block scanner
@@ -356,7 +375,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	if blockMeta == nil {
 		blockMeta = utxo.NewBlockMeta("", blockHeight, "")
 	}
-	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx); err != nil {
+	if _, err = c.temporalStorage.TrackObservedTx(txIn.Tx, blockHeight); err != nil {
 		c.logger.Err(err).Msgf("fail to add hash (%s) to observed tx cache", txIn.Tx)
 	}
 	if c.isAsgardAddress(txIn.Sender) {
@@ -639,6 +658,9 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 			if err = c.temporalStorage.PruneBlockMeta(pruneHeight, c.canDeleteBlock); err != nil {
 				c.logger.Err(err).Msgf("fail to prune block meta, height(%d)", pruneHeight)
 			}
+			if err = c.temporalStorage.PruneObservedTxBeforeHeight(pruneHeight); err != nil {
+				c.logger.Err(err).Msgf("fail to prune observed txs, height(%d)", pruneHeight)
+			}
 		}()
 	}
 
@@ -901,7 +923,7 @@ func (c *Client) extractTxs(block *btcjson.GetBlockVerboseTxResult) (types.TxIn,
 			c.logger.Info().Msgf("tx: %s is dust, ignore", txInItem.Tx)
 			continue
 		}
-		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx)
+		exist, err := c.temporalStorage.TrackObservedTx(txInItem.Tx, block.Height)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to determinate whether hash(%s) had been observed before", txInItem.Tx)
 		}

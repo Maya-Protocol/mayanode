@@ -1,6 +1,6 @@
 #!/bin/bash
 
-. /scripts/core.sh
+. /mocknet/core.sh
 
 masternode() {
   printsignerconfig
@@ -125,10 +125,15 @@ masternode() {
   waitformasternodesync "$(hostname)"
 
   echo "Adding other masternode peers..."
-  dash-cli addnode dash2 add
-  dash-cli addnode dash3 add
-  dash-cli addnode dash4 add
-  waitforpeerconnections "$(hostname)" 3
+  host="$(hostname)"
+  expectedConnections=1 # dash1
+  for peer in dash2 dash3 dash4 dash5; do
+    [[ $host == "$peer" ]] && continue
+    dash-cli addnode "$peer" add
+    expectedConnections=$((expectedConnections + 1))
+  done
+  # Expect connections to be at least the peers we just added plus the initial dash1 connection.
+  waitforpeerconnections "$host" "$expectedConnections"
 
   waitforquorumwithname llmq_test
 
