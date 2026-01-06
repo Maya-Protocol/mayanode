@@ -601,7 +601,7 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
 			continue
 		}
 		select {

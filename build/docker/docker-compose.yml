@@ -170,6 +170,8 @@ services:
       BIFROST_CHAINS_ETH_BLOCK_SCANNER_FIXED_GAS_RATE: 20_000_000_000 # 20 gwei
       BIFROST_CHAINS_ARB_BLOCK_SCANNER_FIXED_GAS_RATE: 100_000_000
       BIFROST_CHAINS_ARB_BLOCK_SCANNER_MAX_GAS_LIMIT: 5_000_000
+      # force frequent solvency checks on mocknet ARB
+      BIFROST_CHAINS_ARB_SOLVENCY_BLOCKS: 2
       # so we can read the asgard noop for btc pool
       BIFROST_CHAINS_BTC_BLOCK_SCANNER_START_BLOCK_HEIGHT: 1
       # Enable InstantSend

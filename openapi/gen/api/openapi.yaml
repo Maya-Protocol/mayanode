@@ -4405,6 +4405,7 @@ components:
         outbound_fee_multiplier: "15000"
         total_reserve: "21999180112172346"
         total_asgard: "21999180112172346"
+        vaults_migrating: false
       properties:
         bond_reward_cacao:
           description: total amount of cacao awarded to node operators
@@ -4422,6 +4423,11 @@ components:
           description: total asgard cacao
           example: "21999180112172346"
           type: string
+        vaults_migrating:
+          description: Returns true if there exist RetiringVaults which have not finished
+            migrating funds to new ActiveVaults
+          example: false
+          type: boolean
         gas_spent_cacao:
           description: Sum of the gas the network has spent to send outbounds
           example: "1000000000"
@@ -4441,6 +4447,7 @@ components:
       - total_asgard
       - total_bond_units
       - total_reserve
+      - vaults_migrating
       type: object
     OutboundFeesResponse:
       items:

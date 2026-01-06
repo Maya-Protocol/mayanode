@@ -67,7 +67,32 @@ func GetBalances(addr common.Address) (common.Coins, error) {
 	return coins, nil
 }
 
-func GetInboundAddress(chain common.Chain) (openapi.InboundAddress, error) {
+func GetInboundAddress(chain common.Chain) (address common.Address, router *common.Address, err error) {
+	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
+	var inboundAddresses []openapi.InboundAddress
+	err = Get(url, &inboundAddresses)
+	if err != nil {
+		return "", nil, err
+	}
+
+	// find address for chain
+	for _, inboundAddress := range inboundAddresses {
+		if inboundAddress.Chain != nil && *inboundAddress.Chain == string(chain) {
+			if inboundAddress.Address == nil {
+				return "", nil, fmt.Errorf("inbound address is nil for chain %s", chain)
+			}
+			if inboundAddress.Router != nil {
+				router = new(common.Address)
+				*router = common.Address(*inboundAddress.Router)
+			}
+			return common.Address(*inboundAddress.Address), router, nil
+		}
+	}
+
+	return "", nil, fmt.Errorf("no inbound address found for chain %s", chain)
+}
+
+func GetFullInboundAddress(chain common.Chain) (openapi.InboundAddress, error) {
 	url := fmt.Sprintf("%s/mayachain/inbound_addresses", mayanodeURL)
 	var inboundAddresses []openapi.InboundAddress
 	err := Get(url, &inboundAddresses)
@@ -181,6 +206,39 @@ func GetTradeAccount(address common.Address) ([]openapi.TradeAccountResponse, er
 	var tradeAccount []openapi.TradeAccountResponse
 	err := Get(url, &tradeAccount)
 	return tradeAccount, err
+}
+
+func GetMimir(key string) (int64, error) {
+	url := fmt.Sprintf("%s/mayachain/mimir/key/%s", mayanodeURL, strings.ToUpper(key))
+	var mimir int64
+	err := Get(url, &mimir)
+	return mimir, err
+}
+
+func GetMimirWithRef(template, ref string) (int64, error) {
+	key := fmt.Sprintf(template, ref)
+	return GetMimir(key)
+}
+
+func GetVaults() ([]openapi.Vault, error) {
+	url := fmt.Sprintf("%s/mayachain/vaults/asgard", mayanodeURL)
+	var vaults []openapi.Vault
+	err := Get(url, &vaults)
+	return vaults, err
+}
+
+func GetNodes() ([]openapi.Node, error) {
+	url := fmt.Sprintf("%s/mayachain/nodes", mayanodeURL)
+	var nodes []openapi.Node
+	err := Get(url, &nodes)
+	return nodes, err
+}
+
+func GetNetwork() (openapi.NetworkResponse, error) {
+	url := fmt.Sprintf("%s/mayachain/network", mayanodeURL)
+	var network openapi.NetworkResponse
+	err := Get(url, &network)
+	return network, err
 }
 
 func Get(url string, target interface{}) error {

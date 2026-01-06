@@ -3,6 +3,7 @@ package utxo
 import (
 	"encoding/binary"
 	"fmt"
+	"strings"
 
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/storage"
@@ -157,6 +158,420 @@ func (s *BitcoinTemporalStorageTestSuite) TestMigrateLegacyObservedTxHeights(c *
 	c.Assert(err, IsNil)
 	c.Assert(len(val), Equals, 8)
 	c.Assert(int64(binary.BigEndian.Uint64(val)), Equals, int64(5)) // unchanged
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestPendingUtxoStorage(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	reservationKey := "pending:ABC123"
+	utxoKeys := []string{"deadbeef:0", "cafebabe:1", "DEADBEEF:0"}
+	c.Assert(store.SavePendingTxUtxos(reservationKey, utxoKeys, 42), IsNil)
+
+	height, keys, err := store.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(42))
+	c.Assert(keys, HasLen, 2)
+
+	var iterated int
+	c.Assert(store.ForEachPendingTx(func(txID string, iterHeight int64, iterKeys []string) error {
+		iterated++
+		c.Assert(txID, Equals, strings.ToLower(reservationKey))
+		c.Assert(iterHeight, Equals, int64(42))
+		c.Assert(iterKeys, HasLen, 2)
+		return nil
+	}), IsNil)
+	c.Assert(iterated, Equals, 1)
+
+	isPending, err := store.IsUtxoPending("DEADBEEF:0")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, true)
+
+	committed, commitHeight, err := store.CommitPendingTxSpends(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(committed, HasLen, 2)
+	c.Assert(commitHeight, Equals, int64(42))
+
+	isPending, err = store.IsUtxoPending("deadbeef:0")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, false)
+
+	isSpent, err := store.IsUtxoSpent("deadbeef:0")
+	c.Assert(err, IsNil)
+	c.Assert(isSpent, Equals, true)
+
+	// deleting after commit should be a no-op
+	c.Assert(store.DeletePendingTxUtxos(reservationKey), IsNil)
+
+	// ensure pruning removes stale entries
+	c.Assert(store.SavePendingTxUtxos("old", []string{"abc123:9"}, 10), IsNil)
+	c.Assert(store.PrunePendingTxUtxos(11), IsNil)
+	oldHeight, _, err := store.FindPendingTxHeight("old")
+	c.Assert(err, IsNil)
+	c.Assert(oldHeight, Equals, int64(0))
+
+	c.Assert(store.PruneSpentUtxos(46), IsNil)
+	isSpent, err = store.IsUtxoSpent("deadbeef:0")
+	c.Assert(err, IsNil)
+	c.Assert(isSpent, Equals, false)
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestSelfUtxoStorage(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	outputs := []SelfTransactionOutput{
+		{
+			UtxoKey: "DEADBEEF:0",
+			TxID:    "deadbeef",
+			Vout:    0,
+			Address: "tmSomething",
+			Value:   100,
+			Script:  "51",
+			Height:  123,
+		},
+	}
+	c.Assert(store.SaveSelfUtxos(outputs), IsNil)
+
+	all, err := store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 1)
+	c.Assert(all[0].UtxoKey, Equals, "deadbeef:0")
+
+	var iterCount int
+	c.Assert(store.ForEachSelfUtxo(func(out SelfTransactionOutput) error {
+		iterCount++
+		c.Assert(out.TxID, Equals, "deadbeef")
+		return nil
+	}), IsNil)
+	c.Assert(iterCount, Equals, 1)
+
+	c.Assert(store.PruneSelfUtxos(100), IsNil)
+	all, err = store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 1)
+
+	c.Assert(store.DeleteSelfUtxo("deadbeef:0"), IsNil)
+	all, err = store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 0)
+
+	c.Assert(store.SaveSelfUtxos([]SelfTransactionOutput{
+		{
+			UtxoKey: "cafebabe:1",
+			TxID:    "cafebabe",
+			Vout:    1,
+			Address: "tmAnother",
+			Value:   200,
+			Script:  "51",
+			Height:  10,
+		},
+	}), IsNil)
+	c.Assert(store.PruneSelfUtxos(20), IsNil)
+	all, err = store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 0)
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestSelfUtxoEdgeCases(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	// Invalid UTXO key should fail normalization
+	err = store.SaveSelfUtxos([]SelfTransactionOutput{
+		{
+			UtxoKey: "invalid-key",
+			TxID:    "deadbeef",
+			Vout:    0,
+			Address: "tmFoo",
+			Value:   1,
+			Script:  "51",
+			Height:  1,
+		},
+	})
+	c.Assert(err, NotNil)
+
+	// Pending self change lifecycle
+	outputs := []SelfTransactionOutput{
+		{
+			UtxoKey: "deadbeef:0",
+			TxID:    "deadbeef",
+			Vout:    0,
+			Address: "tmFoo",
+			Value:   1,
+			Script:  "51",
+			Height:  10,
+		},
+	}
+	c.Assert(store.SavePendingSelfChange("deadbeef", outputs), IsNil)
+
+	loaded, err := store.GetPendingSelfChange("DEADBEEF")
+	c.Assert(err, IsNil)
+	c.Assert(loaded, HasLen, 1)
+	c.Assert(loaded[0].UtxoKey, Equals, "deadbeef:0")
+
+	// Saving empty slice should remove the pending entry
+	c.Assert(store.SavePendingSelfChange("deadbeef", nil), IsNil)
+	loaded, err = store.GetPendingSelfChange("deadbeef")
+	c.Assert(err, IsNil)
+	c.Assert(loaded, IsNil)
+
+	// Save again and delete explicitly
+	c.Assert(store.SavePendingSelfChange("deadbeef", outputs), IsNil)
+	c.Assert(store.DeletePendingSelfChange("deadbeef"), IsNil)
+	loaded, err = store.GetPendingSelfChange("deadbeef")
+	c.Assert(err, IsNil)
+	c.Assert(loaded, IsNil)
+
+	// Interaction: promote pending to main table and manually remove pending entry
+	c.Assert(store.SavePendingSelfChange("cafebabe", []SelfTransactionOutput{
+		{
+			UtxoKey: "cafebabe:1",
+			TxID:    "cafebabe",
+			Vout:    1,
+			Address: "tmFoo",
+			Value:   2,
+			Script:  "53",
+			Height:  20,
+		},
+	}), IsNil)
+	pending, err := store.GetPendingSelfChange("cafebabe")
+	c.Assert(err, IsNil)
+	c.Assert(len(pending), Equals, 1)
+	c.Assert(store.SaveSelfUtxos(pending), IsNil)
+	current, err := store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(current, HasLen, 1)
+	c.Assert(current[0].TxID, Equals, "cafebabe")
+	pending, err = store.GetPendingSelfChange("cafebabe")
+	c.Assert(err, IsNil)
+	// SaveSelfUtxos does not implicitly remove the pending entry; delete explicitly.
+	c.Assert(len(pending), Equals, 1)
+	c.Assert(store.DeletePendingSelfChange("cafebabe"), IsNil)
+	pending, err = store.GetPendingSelfChange("cafebabe")
+	c.Assert(err, IsNil)
+	c.Assert(len(pending), Equals, 0)
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestPrunePendingTxUtxosRemovesExpiredEntries(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	staleKey := "pending:stale"
+	freshKey := "pending:fresh"
+	c.Assert(store.SavePendingTxUtxos(staleKey, []string{"FEEDFACE:0"}, 10), IsNil)
+	c.Assert(store.SavePendingTxUtxos(freshKey, []string{"FEEDFACE:1"}, 100), IsNil)
+
+	isPending, err := store.IsUtxoPending("feedface:0")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, true)
+
+	c.Assert(store.PrunePendingTxUtxos(50), IsNil)
+
+	height, keys, err := store.FindPendingTxHeight(staleKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(len(keys), Equals, 0)
+	isPending, err = store.IsUtxoPending("FEEDFACE:0")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, false)
+
+	height, keys, err = store.FindPendingTxHeight(freshKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(100))
+	c.Assert(keys, DeepEquals, []string{"feedface:1"})
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestSavePendingTxUtxosDeduplicatesRepeatedKeys(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	reservationKey := "pending:dup"
+	c.Assert(store.SavePendingTxUtxos(reservationKey, []string{"deadbeef:0", "bada55:1"}, 5), IsNil)
+
+	duplicateSet := []string{"DEADBEEF:0", "deadbeef:0", "CAFEBABE:1", "FEEDFACE:2"}
+	c.Assert(store.SavePendingTxUtxos(reservationKey, duplicateSet, 6), IsNil)
+
+	height, keys, err := store.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(6))
+	c.Assert(keys, DeepEquals, []string{"deadbeef:0", "cafebabe:1", "feedface:2"})
+
+	isPending, err := store.IsUtxoPending("DEADBEEF:0")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, true)
+
+	isPending, err = store.IsUtxoPending("CAFEBABE:1")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, true)
+
+	isPending, err = store.IsUtxoPending("BADA55:1")
+	c.Assert(err, IsNil)
+	c.Assert(isPending, Equals, false)
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestSelfChangeMixedCaseNormalization(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	txID := "ABCDEF1234"
+	pendingOutputs := []SelfTransactionOutput{
+		{
+			UtxoKey: "ABCDEF1234:1",
+			TxID:    strings.ToLower(txID),
+			Vout:    1,
+			Address: "tmMixCase",
+			Value:   5,
+			Script:  "51",
+			Height:  10,
+		},
+	}
+	c.Assert(store.SavePendingSelfChange(txID, pendingOutputs), IsNil)
+
+	loaded, err := store.GetPendingSelfChange(strings.ToLower(txID))
+	c.Assert(err, IsNil)
+	c.Assert(loaded, HasLen, 1)
+	c.Assert(loaded[0].UtxoKey, Equals, "abcdef1234:1")
+
+	loaded, err = store.GetPendingSelfChange(strings.ToUpper(txID))
+	c.Assert(err, IsNil)
+	c.Assert(loaded, HasLen, 1)
+
+	c.Assert(store.SaveSelfUtxos([]SelfTransactionOutput{
+		{
+			UtxoKey: "FEEDFACECAFE:2",
+			TxID:    "FEEDFACECAFE",
+			Vout:    2,
+			Address: "tmMixCase",
+			Value:   7,
+			Script:  "53",
+			Height:  11,
+		},
+	}), IsNil)
+
+	all, err := store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 1)
+	c.Assert(all[0].UtxoKey, Equals, "feedfacecafe:2")
+
+	c.Assert(store.DeleteSelfUtxo("FeEdFaCeCaFe:2"), IsNil)
+	all, err = store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 0)
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestPendingSelfChangeHandlesZeroValues(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	pending := []SelfTransactionOutput{
+		{
+			UtxoKey: "00000001:0",
+			TxID:    "00000001",
+			Vout:    0,
+			Address: "",
+			Value:   0,
+			Script:  "",
+			Height:  0,
+		},
+	}
+	c.Assert(store.SavePendingSelfChange("00000001", pending), IsNil)
+
+	loaded, err := store.GetPendingSelfChange("00000001")
+	c.Assert(err, IsNil)
+	c.Assert(loaded, HasLen, 1)
+	c.Assert(loaded[0].Value, Equals, int64(0))
+	c.Assert(loaded[0].Script, Equals, "")
+	c.Assert(loaded[0].Address, Equals, "")
+
+	c.Assert(store.SaveSelfUtxos(loaded), IsNil)
+	current, err := store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(current, HasLen, 1)
+	c.Assert(current[0].Value, Equals, int64(0))
+	c.Assert(current[0].Script, Equals, "")
+
+	c.Assert(db.Close(), IsNil)
+}
+
+func (s *BitcoinTemporalStorageTestSuite) TestSelfChangeLifecycleFlow(c *C) {
+	memStorage := storage.NewMemStorage()
+	db, err := leveldb.Open(memStorage, nil)
+	c.Assert(err, IsNil)
+	store, err := NewTemporalStorage(db, 0)
+	c.Assert(err, IsNil)
+
+	txID := "feedface"
+	outputs := []SelfTransactionOutput{
+		{
+			UtxoKey: "feedface:0",
+			TxID:    txID,
+			Vout:    0,
+			Address: "tmLifecycle",
+			Value:   100,
+			Script:  "51",
+			Height:  50,
+		},
+	}
+	c.Assert(store.SavePendingSelfChange(txID, outputs), IsNil)
+
+	pending, err := store.GetPendingSelfChange(txID)
+	c.Assert(err, IsNil)
+	c.Assert(pending, HasLen, 1)
+
+	// signer bumps the height reference when moving the pending entry to the main table
+	pending[0].Height = 55
+	c.Assert(store.SaveSelfUtxos(pending), IsNil)
+	c.Assert(store.DeletePendingSelfChange(txID), IsNil)
+
+	stillPending, err := store.GetPendingSelfChange(txID)
+	c.Assert(err, IsNil)
+	c.Assert(len(stillPending), Equals, 0)
+
+	all, err := store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 1)
+	c.Assert(all[0].Height, Equals, int64(55))
+
+	c.Assert(store.DeleteSelfUtxo("FEEDFACE:0"), IsNil)
+	all, err = store.GetSelfUtxos()
+	c.Assert(err, IsNil)
+	c.Assert(all, HasLen, 0)
 
 	c.Assert(db.Close(), IsNil)
 }

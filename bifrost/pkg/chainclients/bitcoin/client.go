@@ -710,7 +710,7 @@ func (c *Client) ReportSolvency(bitcoinBlockHeight int64) error {
 			continue
 		}
 
-		if runners.IsVaultSolvent(acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate))) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate))) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}

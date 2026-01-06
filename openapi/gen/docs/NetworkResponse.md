@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **TotalBondUnits** | **string** | total bonded cacao | 
 **TotalReserve** | **string** | total reserve cacao | 
 **TotalAsgard** | **string** | total asgard cacao | 
+**VaultsMigrating** | **bool** | Returns true if there exist RetiringVaults which have not finished migrating funds to new ActiveVaults | 
 **GasSpentCacao** | **string** | Sum of the gas the network has spent to send outbounds | 
 **GasWithheldCacao** | **string** | Sum of the gas withheld from users to cover outbound gas | 
 **OutboundFeeMultiplier** | Pointer to **string** | Current outbound fee multiplier, in basis points | [optional] 
@@ -16,7 +17,7 @@ Name | Type | Description | Notes
 
 ### NewNetworkResponse
 
-`func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string, ) *NetworkResponse`
+`func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, vaultsMigrating bool, gasSpentCacao string, gasWithheldCacao string, ) *NetworkResponse`
 
 NewNetworkResponse instantiates a new NetworkResponse object
 This constructor will assign default values to properties that have it defined,
@@ -109,6 +110,26 @@ and a boolean to check if the value has been set.
 `func (o *NetworkResponse) SetTotalAsgard(v string)`
 
 SetTotalAsgard sets TotalAsgard field to given value.
+
+
+### GetVaultsMigrating
+
+`func (o *NetworkResponse) GetVaultsMigrating() bool`
+
+GetVaultsMigrating returns the VaultsMigrating field if non-nil, zero value otherwise.
+
+### GetVaultsMigratingOk
+
+`func (o *NetworkResponse) GetVaultsMigratingOk() (*bool, bool)`
+
+GetVaultsMigratingOk returns a tuple with the VaultsMigrating field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetVaultsMigrating
+
+`func (o *NetworkResponse) SetVaultsMigrating(v bool)`
+
+SetVaultsMigrating sets VaultsMigrating field to given value.
 
 
 ### GetGasSpentCacao

@@ -39,6 +39,9 @@ type LiteChainClient interface {
 
 	// BroadcastTx broadcasts the transaction and returns the hash.
 	BroadcastTx([]byte) (string, error)
+
+	// GetHeight retrieves the latest block height from the connected node.
+	GetHeight() (int64, error)
 }
 
 // LiteChainClientConstructor is a function that creates a new LiteChainClient.

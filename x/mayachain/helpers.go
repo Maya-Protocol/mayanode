@@ -1548,34 +1548,36 @@ func willSwapOutputExceedLimitAndFeesV127(ctx cosmos.Context, mgr Manager, msg M
 	target := common.NewCoin(msg.TargetAsset, msg.TradeTarget)
 
 	var emit cosmos.Uint
+	var sourcePool, targetPool Pool
 	switch {
 	case !source.Asset.IsNativeBase() && !target.Asset.IsNativeBase():
-		sourcePool, err := mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
+		sourcePool, err = mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
 		if err != nil {
 			return false, err.Error()
 		}
-		targetPool, err := mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
+		targetPool, err = mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
 		if err != nil {
 			return false, err.Error()
 		}
 		emit = swapper.CalcAssetEmission(sourcePool.BalanceAsset, source.Amount, sourcePool.BalanceCacao)
 		emit = swapper.CalcAssetEmission(targetPool.BalanceCacao, emit, targetPool.BalanceAsset)
 	case source.Asset.IsNativeBase():
-		pool, err := mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
+		sourcePool, err = mgr.Keeper().GetPool(ctx, target.Asset.GetLayer1Asset())
 		if err != nil {
 			return false, err.Error()
 		}
-		emit = swapper.CalcAssetEmission(pool.BalanceCacao, source.Amount, pool.BalanceAsset)
+		emit = swapper.CalcAssetEmission(sourcePool.BalanceCacao, source.Amount, sourcePool.BalanceAsset)
 	case target.Asset.IsNativeBase():
-		pool, err := mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
+		targetPool, err = mgr.Keeper().GetPool(ctx, source.Asset.GetLayer1Asset())
 		if err != nil {
 			return false, err.Error()
 		}
-		emit = swapper.CalcAssetEmission(pool.BalanceAsset, source.Amount, pool.BalanceCacao)
+		emit = swapper.CalcAssetEmission(targetPool.BalanceAsset, source.Amount, targetPool.BalanceCacao)
 	}
 
 	// Check that the swap will emit more than the limit amount + outbound fee
-	transactionFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
+	var transactionFee cosmos.Uint
+	transactionFee, err = mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
 	if err != nil {
 		return false, fmt.Errorf("fail to get transaction fee: %w", err).Error()
 	}

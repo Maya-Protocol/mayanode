@@ -463,7 +463,8 @@ func (s *Signer) sendKeygenToMayachain(height int64, poolPk common.PubKey, blame
 	strHeight := strconv.FormatInt(height, 10)
 
 	bf := backoff.NewExponentialBackOff()
-	bf.MaxElapsedTime = constants.MayachainBlockTime
+	// TODO: verify if we should increase this
+	bf.MaxElapsedTime = time.Minute
 	return backoff.Retry(func() error {
 		txID, err := s.mayachainBridge.Broadcast(keygenMsg)
 		if err != nil {

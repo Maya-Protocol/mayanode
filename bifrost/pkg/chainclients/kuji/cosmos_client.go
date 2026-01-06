@@ -588,7 +588,7 @@ func (c *KujiClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(acct, asgard, c.kujiScanner.lastFee) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.kujiScanner.lastFee) && c.IsBlockScannerHealthy() {
 			continue
 		}
 		select {

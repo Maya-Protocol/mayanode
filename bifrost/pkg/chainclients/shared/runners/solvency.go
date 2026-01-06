@@ -75,7 +75,6 @@ func SolvencyCheckRunner(chain common.Chain,
 				break
 			}
 			if provider.ShouldReportSolvency(currentBlockHeight) {
-				logger.Info().Msgf("current block height: %d, report solvency again", currentBlockHeight)
 				if err := provider.ReportSolvency(currentBlockHeight); err != nil {
 					logger.Err(err).Msg("fail to report solvency")
 				}
@@ -84,24 +83,28 @@ func SolvencyCheckRunner(chain common.Chain,
 	}
 }
 
-// IsVaultSolvent check whether the given vault is solvent or not , if it is not solvent , then it will need to report solvency to mayanode
-func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
+// IsVaultSolvent checks whether the chain-specific portion of the vault is solvent.
+// Vaults contain assets for all chains, so filter to the caller's chain before comparing
+// the account balances.
+func IsVaultSolvent(chain common.Chain, account common.Account, vault types.Vault, currentGasFee cosmos.Uint) bool {
 	logger := log.Logger
 
 	// mayanode allow 10x of MaxGas as the gap
 	currentGasFee10x := currentGasFee.MulUint64(10)
 
-	// Index wallet balances by asset
-	wallet := make(map[string]cosmos.Uint, len(account.Coins))
-	for _, c := range account.Coins {
-		wallet[c.Asset.String()] = c.Amount
-	}
-
 	// Compare against vault expectations (treat absent wallet asset as zero)
 	for _, asgardCoin := range vault.Coins {
-		walletAmt, ok := wallet[asgardCoin.Asset.String()]
-		if !ok {
-			walletAmt = cosmos.ZeroUint()
+		// Ignore assets from other chains
+		if !asgardCoin.Asset.Chain.Equals(chain) {
+			continue
+		}
+
+		walletAmt := cosmos.ZeroUint()
+		walletCoin := account.Coins.GetCoin(asgardCoin.Asset)
+		if walletCoin.IsEmpty() {
+			logger.Info().Stringer("asset", asgardCoin.Asset).Stringer("amount", asgardCoin.Amount).Msg("asset exist in vault , but not in wallet, insolvent")
+		} else {
+			walletAmt = walletCoin.Amount
 		}
 		if walletAmt.GTE(asgardCoin.Amount) {
 			continue
@@ -111,12 +114,19 @@ func IsVaultSolvent(account common.Account, vault types.Vault, currentGasFee cos
 			continue
 		}
 		logger.Info().
-			Str("asset", asgardCoin.Asset.String()).
-			Str("asgard_amount", asgardCoin.Amount.String()).
-			Str("wallet_amount", walletAmt.String()).
-			Str("gap", gap.String()).
+			Stringer("chain", chain).
+			Stringer("asset", asgardCoin.Asset).
+			Stringer("asgard_amount", asgardCoin.Amount).
+			Stringer("wallet_amount", walletAmt).
+			Stringer("gap", gap).
 			Msg("insolvency detected")
 		return false
 	}
+	logger.Info().
+		Stringer("chain", chain).
+		Stringer("vault", vault.Coins).
+		Stringer("wallet", account.Coins).
+		Stringer("currentGasFee10x", currentGasFee10x).
+		Msg("vault is solvent")
 	return true
 }

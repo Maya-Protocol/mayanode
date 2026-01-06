@@ -43,6 +43,7 @@ dictionary Output {
     string address;
     u64 amount;
     string memo;
+    string script;
 };
 
 dictionary PartialTx {
@@ -315,4 +316,7 @@ namespace zec {
 
     [Throws=ZecError]
     string normalize_address_for_outbound(string address, Network network);
+
+    [Throws=ZecError]
+    string transparent_script(string address, Network network);
 };

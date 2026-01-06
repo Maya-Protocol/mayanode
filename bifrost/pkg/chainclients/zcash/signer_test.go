@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -27,7 +28,6 @@ import (
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/utxo"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
-	"gitlab.com/mayachain/mayanode/x/mayachain"
 	mem "gitlab.com/mayachain/mayanode/x/mayachain/memo"
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
@@ -38,6 +38,13 @@ import (
 const (
 	regtestVaultPrivKeyHex = "8a74dce839bc2228428ed5de3c2edbabb5c9713f5e6eeb808f9c56640921c6c9" // value from maya_zcash regtest (func TestApplySignatures) - vault_sk
 	regtestVaultPubKeyHex  = "03c622fa3be76cd25180d5a61387362181caca77242023be11775134fd37f403f7"
+	testInboundTxIDHex     = "40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26"
+	testOutboundTxIDHex    = "e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f"
+)
+
+var (
+	testInboundMemo  = mem.NewOutboundMemo(common.TxID(testInboundTxIDHex)).String()
+	testOutboundMemo = mem.NewOutboundMemo(common.TxID(testOutboundTxIDHex)).String()
 )
 
 func createP2PKHScript(pubKey []byte) (string, error) {
@@ -88,6 +95,26 @@ func getPrivKeyHexFromSecret(secret []byte) string {
 	privKey := secp256k1.GenPrivKeyFromSecret(secret)
 	privKeyHex := hex.EncodeToString(privKey.Bytes())
 	return privKeyHex
+}
+
+type mockTemporalStorage struct {
+	storage
+	saveErr   error
+	commitErr error
+}
+
+func (m *mockTemporalStorage) SavePendingTxUtxos(txID string, utxoKeys []string, height int64) error {
+	if m.saveErr != nil {
+		return m.saveErr
+	}
+	return m.storage.SavePendingTxUtxos(txID, utxoKeys, height)
+}
+
+func (m *mockTemporalStorage) CommitPendingTxSpends(txID string) ([]string, int64, error) {
+	if m.commitErr != nil {
+		return nil, 0, m.commitErr
+	}
+	return m.storage.CommitPendingTxSpends(txID)
 }
 
 func (s *ZcashSuite) signTestCommon(c *C, expectedVaultPrivKey, expectedVaultPubKey, expectedScript string) ([]byte, error) {
@@ -289,7 +316,7 @@ func (s *ZcashSuite) TestSignClientPK(c *C) {
 }
 
 func (s *ZcashSuite) TestSignTx(c *C) {
-	inHash := mayachain.GetRandomTxHash()
+	inHash := common.TxID("40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26")
 	memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
 	txOutItem := stypes.TxOutItem{
 		Chain:       common.BTCChain, // invalid chain
@@ -331,7 +358,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	c.Assert(result, NotNil)
 
 	// release all utxos for spending again for testing
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
 
 	addr := types2.GetRandomZECAddress()
 	// Test cases
@@ -346,7 +373,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:ABCD",
+		Memo: memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "tx toAddress is invalid"), Equals, true)
@@ -365,7 +392,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
-		Memo: "OUT:ABCD",
+		Memo: memo,
 	}, 1)
 	c.Assert(err, NotNil)
 	c.Assert(strings.Contains(err.Error(), "fail to get vault pubkey bytes: decoding Bech32 address failed: must provide a non empty address"), Equals, true)
@@ -414,10 +441,10 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	c.Assert(obs, NotNil)
 
 	// release all utxos for spending again for testing
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
 
-	inHash = mayachain.GetRandomTxHash()
-	outHash := mayachain.GetRandomTxHash()
+	inHash = common.TxID("40be04a422716946e901ee1fb758d932325811edd7321054bfb71d1a4a7fec26")
+	outHash := common.TxID("e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f")
 	// Test 5: Valid refund transaction
 	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
 		Chain:       common.ZECChain,
@@ -439,7 +466,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	c.Assert(obs, NotNil)
 
 	// release all utxos for spending again for testing
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
 
 	// Test 6: Valid migrate transaction
 	signed1, signed2, obs, err = s.client.SignTx(stypes.TxOutItem{
@@ -461,7 +488,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 	c.Assert(obs, NotNil)
 
 	// release all utxos for spending again for testing
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
 }
 
 func (s *ZcashSuite) TestSignTxUnifiedAddressAbsurdFee(c *C) {
@@ -520,7 +547,7 @@ func (s *ZcashSuite) TestSignAndBroadcastTx(c *C) {
 	}
 	for _, toAddressStr := range testToAddress {
 		// clean spent utxos
-		c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+		s.pruneAllTemporalState(c)
 		var toAddress common.Address
 		toAddress, err = common.NewAddress(toAddressStr, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
@@ -604,6 +631,209 @@ func (s *ZcashSuite) TestBuildPtx(c *C) {
 	c.Assert(err, IsNil)
 }
 
+func (s *ZcashSuite) TestPendingReservationLifecycle(c *C) {
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		VaultPubKey: s.client.nodePubKey,
+		ToAddress:   types2.GetRandomZECAddress(),
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+		},
+		Memo: testInboundMemo,
+	}
+	reservationKey := pendingReservationKey(txOutItem)
+
+	// ensure a clean slate
+	s.client.cleanupPendingReservation(txOutItem)
+	height, keys, err := s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+
+	_, _, err = s.client.buildPtx(txOutItem)
+	c.Assert(err, IsNil)
+
+	height, keys, err = s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height > 0, Equals, true)
+	c.Assert(len(keys) > 0, Equals, true)
+
+	s.client.cleanupPendingReservation(txOutItem)
+
+	height, keys, err = s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+}
+
+func (s *ZcashSuite) TestBuildPtxFailsWhenReservationPersistenceFails(c *C) {
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		VaultPubKey: s.client.nodePubKey,
+		ToAddress:   types2.GetRandomZECAddress(),
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1500)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+		},
+		Memo: testInboundMemo,
+	}
+	reservationKey := pendingReservationKey(txOutItem)
+	s.client.cleanupPendingReservation(txOutItem)
+
+	origStore := s.client.temporalStorage
+	mockStore := &mockTemporalStorage{
+		storage: origStore,
+		saveErr: errors.New("kaboom"),
+	}
+	s.client.temporalStorage = mockStore
+	defer func() {
+		s.client.temporalStorage = origStore
+		s.client.cleanupPendingReservation(txOutItem)
+	}()
+
+	_, _, err := s.client.buildPtx(txOutItem)
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "fail to save pending spent utxos"), Equals, true)
+
+	height, keys, err := origStore.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+}
+
+func (s *ZcashSuite) TestPendingReservationWithSignAndBroadcast(c *C) {
+	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
+		return
+	}
+
+	s.restartZecd(c)
+
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		VaultPubKey: s.client.nodePubKey,
+		ToAddress:   "tmQ9jvRkHFL4XCUnHgTjT9wX8fdR3MWb5qa",
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(2500000)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
+		},
+		Memo:   testOutboundMemo,
+		InHash: common.TxID("pending-reservation-sign-broadcast"),
+	}
+	reservationKey := pendingReservationKey(txOutItem)
+
+	// ensure clean state
+	s.client.cleanupPendingReservation(txOutItem)
+	height, keys, err := s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+
+	signedTx, _, _, err := s.client.SignTx(txOutItem, 1)
+	c.Assert(err, IsNil)
+	c.Assert(signedTx, NotNil)
+
+	height, keys, err = s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height > 0, Equals, true)
+	c.Assert(len(keys) > 0, Equals, true)
+
+	txID, err := s.client.BroadcastTx(txOutItem, signedTx)
+	c.Assert(err, IsNil)
+	c.Assert(txID, Not(Equals), "")
+
+	height, keys, err = s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+
+	s.client.signerCacheManager.RemoveSigned(txID)
+}
+
+func (s *ZcashSuite) TestCleanupReservationKeyClearsPendingState(c *C) {
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		VaultPubKey: s.client.nodePubKey,
+		ToAddress:   types2.GetRandomZECAddress(),
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+		},
+		Memo: testOutboundMemo,
+	}
+	reservationKey := pendingReservationKey(txOutItem)
+	utxoKeys := []string{
+		formatUtxoKey("deadbeef", 0),
+		formatUtxoKey("cafebabe", 1),
+	}
+	c.Assert(s.client.temporalStorage.SavePendingTxUtxos(reservationKey, utxoKeys, 99), IsNil)
+
+	for _, key := range utxoKeys {
+		isPending, err := s.client.temporalStorage.IsUtxoPending(key)
+		c.Assert(err, IsNil)
+		c.Assert(isPending, Equals, true)
+	}
+
+	s.client.cleanupReservationKey(reservationKey)
+
+	height, keys, err := s.client.temporalStorage.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(0))
+	c.Assert(keys, HasLen, 0)
+
+	for _, key := range utxoKeys {
+		isPending, pendingErr := s.client.temporalStorage.IsUtxoPending(key)
+		c.Assert(pendingErr, IsNil)
+		c.Assert(isPending, Equals, false)
+	}
+}
+
+func (s *ZcashSuite) TestFinalizeReservationKeepsPendingOnCommitFailure(c *C) {
+	txOutItem := stypes.TxOutItem{
+		Chain:       common.ZECChain,
+		VaultPubKey: s.client.nodePubKey,
+		ToAddress:   types2.GetRandomZECAddress(),
+		Coins: common.Coins{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
+		},
+		MaxGas: common.Gas{
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+		},
+		Memo: testOutboundMemo,
+	}
+	reservationKey := pendingReservationKey(txOutItem)
+	utxoKeys := []string{formatUtxoKey("deadbeef", 0)}
+	c.Assert(s.client.temporalStorage.SavePendingTxUtxos(reservationKey, utxoKeys, 321), IsNil)
+
+	origStore := s.client.temporalStorage
+	mockStore := &mockTemporalStorage{
+		storage:   origStore,
+		commitErr: errors.New("kaboom"),
+	}
+	s.client.temporalStorage = mockStore
+	defer func() {
+		s.client.temporalStorage = origStore
+		s.client.cleanupPendingReservation(txOutItem)
+	}()
+
+	err := s.client.finalizeReservation(txOutItem, "deadbeef")
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "fail to commit pending utxos"), Equals, true)
+
+	height, keys, err := origStore.FindPendingTxHeight(reservationKey)
+	c.Assert(err, IsNil)
+	c.Assert(height, Equals, int64(321))
+	c.Assert(keys, DeepEquals, utxoKeys)
+}
+
 func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 	if common.CurrentChainNetwork.SoftEquals(common.MainNet) {
 		return // this test is not supported on mainnet as the wallet addresses are tesnet addresses
@@ -658,7 +888,7 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 	s.client.ksWrapper.tssKeyManager = &tss.MockMayachainKeyManager{}
 
 	for _, td := range testData {
-		c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+		s.pruneAllTemporalState(c)
 		wif, err := btcutil.DecodeWIF(td.wif)
 		c.Assert(err, IsNil)
 		pubKey := btcec.PublicKey(wif.PrivKey.PublicKey)
@@ -678,8 +908,8 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 		toAddress, err := common.NewAddress(td.to, types2.GetCurrentVersion())
 		c.Assert(err, IsNil)
 
-		inHash := mayachain.GetRandomTxHash()
-		memo := "OUT:" + inHash.String() // Memo must be parsable or ParseMemo will error.
+		inHash := "e56420fd3c149e25c9795dcc93aa97d4af780d221ae5f7d47d3063b15cf6977f"
+		memo := "OUT:" + inHash // Memo must be parsable or ParseMemo will error.
 
 		txOutItem := stypes.TxOutItem{
 			Chain:       common.ZECChain,
@@ -691,7 +921,7 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 			MaxGas: common.Gas{
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
 			},
-			InHash:  inHash,
+			InHash:  common.TxID(inHash),
 			OutHash: "",
 			Memo:    memo,
 		}
@@ -758,7 +988,7 @@ func (s *ZcashSuite) TestBroadcastTx(c *C) {
 		MaxGas: common.Gas{
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
 		},
-		InHash:  "",
+		InHash:  common.TxID("broadcast-tx-test"),
 		OutHash: "",
 	}
 	input := []byte("hello world")
@@ -819,7 +1049,7 @@ func (s *ZcashSuite) TestIsSpentUtxo(c *C) {
 	_, isSpent = s.client.isSelfTransactionAndSpentUtxo(someHash, 0)
 	c.Check(isSpent, Equals, false)
 
-	committed, err := s.client.temporalStorage.CommitPendingTxSpends(1024, txID)
+	committed, _, err := s.client.temporalStorage.CommitPendingTxSpends(txID)
 	c.Assert(err, IsNil)
 	c.Assert(committed, HasLen, 1)
 

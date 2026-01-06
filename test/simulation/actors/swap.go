@@ -193,21 +193,21 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 
 func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(a.from.Chain)
+	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(a.from.Chain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to get inbound address")
 		return OpResult{
 			Continue: false,
 		}
 	}
-	if inboundAddr.Address == nil {
+	if inboundAddr.IsEmpty() {
 		a.Log().Fatal().Msg("missing inbound address")
 	}
-	destAddr := common.Address(*inboundAddr.Address)
+	destAddr := inboundAddr
 
 	// For XRD, we need to use the router address instead of the inbound address
-	if a.from.Chain.Equals(common.XRDChain) && inboundAddr.Router != nil {
-		destAddr = common.Address(*inboundAddr.Router)
+	if a.from.Chain.Equals(common.XRDChain) && routerAddr != nil && !routerAddr.IsEmpty() {
+		destAddr = *routerAddr
 	}
 
 	// Skip simulation if the final memo would be too large

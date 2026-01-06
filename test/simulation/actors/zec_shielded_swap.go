@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
@@ -110,7 +111,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 	}
 
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(common.ZECChain)
+	inboundAddr, err := mayanode.GetFullInboundAddress(common.ZECChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("fail to get inbound address")
 		return OpResult{Continue: false}
@@ -163,13 +164,15 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 	}
 	if shieldedMemoEnabled < 0 {
 		// set ZECShieldedMemoEnabled mimir
-		accNode, err := config.AdminAccount.GetMayaAddress()
+		var accNode cosmos.AccAddress
+		accNode, err = config.AdminAccount.GetMayaAddress()
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to get maya address of admin account")
 			return OpResult{Continue: false}
 		}
 		mimirMsg := types.NewMsgMimir(constants.ZECShieldedMemoEnabled.String(), ZECShieldedMemoEnabledMimir, accNode)
-		txid, err := config.AdminAccount.Mayachain.Broadcast(mimirMsg)
+		var txid common.TxID
+		txid, err = config.AdminAccount.Mayachain.Broadcast(mimirMsg)
 		if err != nil {
 			a.Log().Error().Err(err).Msg("failed to broadcast tx")
 			return OpResult{Continue: false}

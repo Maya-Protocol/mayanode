@@ -660,6 +660,12 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		ctx.Logger().Error("fail to get vault", "error", err)
 		return nil, fmt.Errorf("fail to get vault: %w", err)
 	}
+	vaults, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, RetiringVault)
+	if err != nil {
+		return nil, fmt.Errorf("fail to get retiring vaults: %w", err)
+	}
+	vaultsMigrating := (len(vaults) != 0)
+
 	targetOutboundFeeSurplus := mgr.Keeper().GetConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
 	maxMultiplierBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
 	minMultiplierBasisPoints := mgr.Keeper().GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
@@ -670,6 +676,7 @@ func queryNetwork(ctx cosmos.Context, mgr *Mgrs) ([]byte, error) {
 		TotalBondUnits:        data.TotalBondUnits.String(),
 		TotalReserve:          mgr.Keeper().GetRuneBalanceOfModule(ctx, ReserveName).String(),
 		TotalAsgard:           mgr.Keeper().GetRuneBalanceOfModule(ctx, AsgardName).String(),
+		VaultsMigrating:       vaultsMigrating,
 		GasSpentCacao:         cosmos.NewUint(data.OutboundGasSpentCacao).String(),
 		GasWithheldCacao:      cosmos.NewUint(data.OutboundGasWithheldCacao).String(),
 		OutboundFeeMultiplier: wrapString(outboundFeeMultiplier.String()),

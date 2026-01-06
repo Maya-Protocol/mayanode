@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/client"
+	"github.com/cosmos/cosmos-sdk/client/grpc/tmservice"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptocodec "github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -123,8 +124,17 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 }
 
 func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
+	address := c.address
+	if pk != nil {
+		var err error
+		address, err = pk.GetAddress(c.chain)
+		if err != nil {
+			return nil, fmt.Errorf("fail to get address from pubkey(%s): %w", pk, err)
+		}
+	}
+
 	// get balances
-	balanceReq := &btypes.QueryAllBalancesRequest{Address: c.address.String()}
+	balanceReq := &btypes.QueryAllBalancesRequest{Address: address.String()}
 	balances, err := btypes.NewQueryClient(c.grpc).AllBalances(ctx(), balanceReq)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get account balance: %w", err)
@@ -155,7 +165,7 @@ func (c *Client) GetAccount(pk *common.PubKey) (*common.Account, error) {
 	}
 
 	// get account sequence
-	accountReq := &atypes.QueryAccountRequest{Address: c.address.String()}
+	accountReq := &atypes.QueryAccountRequest{Address: address.String()}
 	account, err := atypes.NewQueryClient(c.grpc).Account(ctx(), accountReq)
 	if err != nil {
 		return nil, fmt.Errorf("fail to get account: %w", err)
@@ -293,4 +303,17 @@ func (c *Client) BroadcastTx(signed []byte) (string, error) {
 	}
 
 	return broadcast.TxResponse.TxHash, nil
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// GetHeight
+////////////////////////////////////////////////////////////////////////////////////////
+
+func (c *Client) GetHeight() (int64, error) {
+	tmService := tmservice.NewServiceClient(c.grpc)
+	res, err := tmService.GetLatestBlock(ctx(), &tmservice.GetLatestBlockRequest{})
+	if err != nil {
+		return 0, fmt.Errorf("fail to get latest block: %w", err)
+	}
+	return res.Block.Header.Height, nil
 }

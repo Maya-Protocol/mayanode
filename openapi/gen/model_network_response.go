@@ -24,6 +24,8 @@ type NetworkResponse struct {
 	TotalReserve string `json:"total_reserve"`
 	// total asgard cacao
 	TotalAsgard string `json:"total_asgard"`
+	// Returns true if there exist RetiringVaults which have not finished migrating funds to new ActiveVaults
+	VaultsMigrating bool `json:"vaults_migrating"`
 	// Sum of the gas the network has spent to send outbounds
 	GasSpentCacao string `json:"gas_spent_cacao"`
 	// Sum of the gas withheld from users to cover outbound gas
@@ -36,12 +38,13 @@ type NetworkResponse struct {
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, gasSpentCacao string, gasWithheldCacao string) *NetworkResponse {
+func NewNetworkResponse(bondRewardCacao string, totalBondUnits string, totalReserve string, totalAsgard string, vaultsMigrating bool, gasSpentCacao string, gasWithheldCacao string) *NetworkResponse {
 	this := NetworkResponse{}
 	this.BondRewardCacao = bondRewardCacao
 	this.TotalBondUnits = totalBondUnits
 	this.TotalReserve = totalReserve
 	this.TotalAsgard = totalAsgard
+	this.VaultsMigrating = vaultsMigrating
 	this.GasSpentCacao = gasSpentCacao
 	this.GasWithheldCacao = gasWithheldCacao
 	return &this
@@ -151,6 +154,30 @@ func (o *NetworkResponse) SetTotalAsgard(v string) {
 	o.TotalAsgard = v
 }
 
+// GetVaultsMigrating returns the VaultsMigrating field value
+func (o *NetworkResponse) GetVaultsMigrating() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.VaultsMigrating
+}
+
+// GetVaultsMigratingOk returns a tuple with the VaultsMigrating field value
+// and a boolean to check if the value has been set.
+func (o *NetworkResponse) GetVaultsMigratingOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.VaultsMigrating, true
+}
+
+// SetVaultsMigrating sets field value
+func (o *NetworkResponse) SetVaultsMigrating(v bool) {
+	o.VaultsMigrating = v
+}
+
 // GetGasSpentCacao returns the GasSpentCacao field value
 func (o *NetworkResponse) GetGasSpentCacao() string {
 	if o == nil {
@@ -244,6 +271,9 @@ func (o NetworkResponse) MarshalJSON_deprecated() ([]byte, error) {
 	}
 	if true {
 		toSerialize["total_asgard"] = o.TotalAsgard
+	}
+	if true {
+		toSerialize["vaults_migrating"] = o.VaultsMigrating
 	}
 	if true {
 		toSerialize["gas_spent_cacao"] = o.GasSpentCacao

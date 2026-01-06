@@ -269,11 +269,13 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
                 address: dog_account.transparent.clone(), // Send to dog wallet
                 amount: send_amount,
                 memo: "".to_string(),
+                script: String::new(),
             },
             Output {
                 address: account.transparent.clone(), // Change back to main wallet
                 amount: change_amount,
                 memo: "".to_string(),
+                script: String::new(),
             },
         ],
         fee,
@@ -361,6 +363,7 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
             address: account.transparent.clone(), // Send back to main wallet
             amount: return_amount,
             memo: "".to_string(),
+            script: String::new(),
         }],
         fee: 50_000,
         sighashes: vec![],
@@ -444,6 +447,7 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
             address: account.sapling.clone(), // Sapling output
             amount: sapling_send_amount,
             memo: "Testing transparent to sapling".to_string(),
+            script: String::new(),
         }],
         fee: zip317_fee, // ZIP-317 compatible fee
         sighashes: vec![],
@@ -824,6 +828,7 @@ pub fn test_transparent_orchard_transparent_flow() -> Result<(), Box<dyn std::er
             address: orchard_ua.clone(), // unified address (Orchard receiver selected)
             amount: send_amount,
             memo: "T->Orchard (regtest integration)".to_string(),
+            script: String::new(),
         }],
         fee,
         sighashes: vec![],
@@ -1041,19 +1046,20 @@ mod tests {
             height: 100,
         };
 
-        let ptx = PartialTx {
-            height: 100,
-            txid: vec![],
-            inputs: vec![mock_utxo],
-            outputs: vec![Output {
-                address: account.sapling,
-                amount: 999_900_000, // 9.999 ZEC (leaving 0.001 for fee)
-                memo: "Test memo".to_string(),
-            }],
-            fee: 100_000,
-            sighashes: vec![],
-            expiry_height: 0,
-            version: 0,
+    let ptx = PartialTx {
+        height: 100,
+        txid: vec![],
+        inputs: vec![mock_utxo],
+        outputs: vec![Output {
+            address: account.sapling,
+            amount: 999_900_000, // 9.999 ZEC (leaving 0.001 for fee)
+            memo: "Test memo".to_string(),
+            script: String::new(),
+        }],
+        fee: 100_000,
+        sighashes: vec![],
+        expiry_height: 0,
+        version: 0,
         };
 
         // Test building partial transaction

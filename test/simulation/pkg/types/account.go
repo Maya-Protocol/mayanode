@@ -84,7 +84,7 @@ func NewAccount(mnemonic string, constructors map[common.Chain]LiteChainClientCo
 	mayaKeys := mayaclient.NewKeysWithKeybase(kr, name, "")
 	keys := NewExKeys(mayaKeys)
 	// for master use the old (maya HDPath) keys / address for ZEC
-	if name != "master" {
+	if !keys.IsMasterOrValidatorKey() {
 		// Set ZEC account keys
 		err = keys.DeriveZecAccountFromMnemonic(mnemonic)
 		if err != nil {
@@ -143,6 +143,14 @@ func (a *Account) Acquire() bool {
 // Release will release the lock.
 func (a *Account) Release() {
 	<-a.lock
+}
+
+// PubKey returns the public key of the client.
+func (a *Account) PubKey(chain common.Chain) common.PubKey {
+	if chain.GetSigningAlgo() == common.SigningAlgoEd25519 {
+		return a.eddsaPubkey
+	}
+	return a.pubkey
 }
 
 // Address returns the address of the client for the given chain.

@@ -910,7 +910,15 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 		return fmt.Errorf("fail to get asgards, err: %w", err)
 	}
 
-	currentGasFee := cosmos.NewUint(3 * c.cfg.BlockScanner.MaxGasLimit * c.evmScanner.lastReportedGasPrice)
+	// Previous - incorrect calculation:
+	// currentGasFee := cosmos.NewUint(3 * c.cfg.BlockScanner.MaxGasLimit * c.evmScanner.lastReportedGasPrice)
+
+	// Temporary solution until TC MR 3925, 3412, 3748 is implemented
+	gasPriceWei := cosmos.NewUint(c.evmScanner.lastReportedGasPrice)
+	gasFeeWei := gasPriceWei.MulUint64(c.cfg.BlockScanner.MaxGasLimit)
+	gasFeeWei = gasFeeWei.MulUint64(3)
+	// convert wei-sized gas allowance into mayanode 1e8 units so it matches account balances
+	currentGasFee := c.evmScanner.tokenManager.ConvertAmount(evm.NativeTokenAddr, gasFeeWei.BigInt())
 
 	for _, asgard := range asgardVaults {
 		acct, err := c.GetAccount(asgard.PubKey, new(big.Int).SetInt64(height))
@@ -920,7 +928,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 		}
 
 		// skip reporting solvency if the account is solvent and block scanner is healthy
-		solvent := runners.IsVaultSolvent(acct, asgard, currentGasFee)
+		solvent := runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, currentGasFee)
 		if solvent && c.IsBlockScannerHealthy() {
 			continue
 		}

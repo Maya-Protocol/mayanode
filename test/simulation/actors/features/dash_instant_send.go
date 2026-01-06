@@ -96,21 +96,18 @@ func (a *DashInstantSendActor) acquireUser(config *OpConfig) OpResult {
 // initDashContext fetches the inbound address, computes pricing defaults, and logs
 // the parameters that will drive the scenarios.
 func (a *DashInstantSendActor) initDashContext(config *OpConfig) OpResult {
-	inboundAddr, err := mayanode.GetInboundAddress(common.DASHChain)
+	inboundAddr, _, err := mayanode.GetInboundAddress(common.DASHChain)
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to fetch DASH inbound address")
 		return OpResult{Continue: false}
 	}
-	if inboundAddr.Address == nil {
+	if inboundAddr.IsEmpty() {
 		return OpResult{
 			Finish: true,
 			Error:  fmt.Errorf("DASH inbound address missing"),
 		}
 	}
-	a.inbound, err = common.NewAddress(*inboundAddr.Address, common.LatestVersion)
-	if err != nil {
-		return OpResult{Finish: true, Error: fmt.Errorf("invalid DASH inbound: %w", err)}
-	}
+	a.inbound = inboundAddr
 
 	a.Log().Info().
 		Stringer("inbound", a.inbound).

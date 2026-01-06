@@ -112,7 +112,7 @@ func GetEVMChains() []Chain {
 
 // GetUTXOChains returns all "UTXO" chains connected to THORChain.
 func GetUTXOChains() []Chain {
-	return []Chain{BTCChain, DASHChain}
+	return []Chain{BTCChain, DASHChain, ZECChain}
 }
 
 // IsEVM returns true if given chain is an EVM chain.

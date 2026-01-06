@@ -2922,6 +2922,7 @@ components:
         - total_bond_units
         - total_reserve
         - total_asgard
+        - vaults_migrating
         - gas_spent_cacao
         - gas_withheld_cacao
       properties:
@@ -2941,6 +2942,10 @@ components:
           type: string
           example: "21999180112172346"
           description: total asgard cacao
+        vaults_migrating:
+          type: boolean
+          example: false
+          description: Returns true if there exist RetiringVaults which have not finished migrating funds to new ActiveVaults
         gas_spent_cacao:
           type: string
           example: "1000000000"

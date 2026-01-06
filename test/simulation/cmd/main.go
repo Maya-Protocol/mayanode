@@ -12,6 +12,7 @@ import (
 	prefix "gitlab.com/mayachain/mayanode/cmd"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	"gitlab.com/mayachain/mayanode/test/simulation/actors"
 	"gitlab.com/mayachain/mayanode/test/simulation/actors/features"
 	pkgcosmos "gitlab.com/mayachain/mayanode/test/simulation/pkg/cosmos"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/dag"
@@ -74,12 +75,15 @@ func main() {
 	// combine all actor dags for the complete test run
 	root := &Actor{Name: "root"}
 	root.Append(static.Bootstrap())
+	root.Append(static.Insolvency())
+	root.Append(actors.NewSolvencyCheckActor())
 	root.Append(static.Swaps())
 	root.Append(static.ZecSwaps())
 	root.Append(static.Arbs())
 	root.Append(features.DashInstantSend())
 	root.Append(features.Consolidate())
 
+	root.Append(actors.NewChurnActor())
 	// root.Append(static.Ragnarok())
 
 	// gather config from the environment

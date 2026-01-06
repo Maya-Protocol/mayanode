@@ -16,24 +16,78 @@ import (
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
 
+// //////////////////////////////////////////////////////////////////////////////////////
+// Send L1 from fromAccount to toAddr
+// //////////////////////////////////////////////////////////////////////////////////////
+func Send(log *zerolog.Logger, fromAccount *Account, toAddr common.Address, asset common.Asset, memo string, amount cosmos.Uint) (string, error) {
+	// Check if the chain client exists in the map
+	chain := asset.GetChain()
+	client, ok := fromAccount.ChainClients[chain]
+	if !ok {
+		err := fmt.Errorf("fail to send funds: no chain client found for chain %s", chain)
+		log.Error().Err(err)
+		return "", err
+	}
+	fromAddr, err := fromAccount.GetAddress(chain)
+	if err != nil {
+		err = fmt.Errorf("fail to get address from pubkey for chain %s: %w", chain, err)
+		log.Error().Err(err)
+		return "", err
+	}
+
+	tx := SimTx{
+		Chain:     chain,
+		ToAddress: toAddr,
+		Coin:      common.NewCoin(asset, amount),
+		Memo:      memo,
+	}
+
+	// sign tx
+	signed, err := client.SignTx(tx)
+	if err != nil {
+		err = fmt.Errorf("failed to sign from tx: %s → %s (%d) for chain %s: %w", fromAddr, tx.ToAddress, tx.Coin.Amount.Uint64(), chain, err)
+		log.Error().Err(err)
+		return "", err
+	}
+
+	var txid string
+	// broadcast normally
+	txid, err = client.BroadcastTx(signed)
+	if err != nil {
+		return "", err
+	}
+
+	amountFloat := float64(amount.Uint64()) / float64(common.One)
+	log.Info().
+		Str("txid", txid).
+		Str("from", fromAccount.Name()).
+		Stringer("chain", chain).
+		Stringer("to_address", toAddr).
+		Stringer("from_address", fromAddr).
+		Str("amount", fmt.Sprintf("%08f", amountFloat)).
+		Msg("funds sent")
+
+	return txid, nil
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Deposit L1
 ////////////////////////////////////////////////////////////////////////////////////////
 
 func DepositL1(log *zerolog.Logger, client LiteChainClient, asset common.Asset, memo string, amount cosmos.Uint) (string, error) {
 	// get inbound address
-	inboundAddr, err := mayanode.GetInboundAddress(asset.Chain)
+	inboundAddr, _, err := mayanode.GetInboundAddress(asset.Chain)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get inbound address")
 		return "", err
 	}
-	if inboundAddr.Address == nil {
+	if inboundAddr.IsEmpty() {
 		log.Error().Msg("inbound address missing transparent address")
 		return "", fmt.Errorf("inbound address missing transparent address")
 	}
 
 	// create tx out
-	destAddr := common.Address(*inboundAddr.Address)
+	destAddr := inboundAddr
 	tx := SimTx{
 		Chain:     asset.Chain,
 		ToAddress: destAddr,
@@ -63,21 +117,20 @@ func DepositL1(log *zerolog.Logger, client LiteChainClient, asset common.Asset, 
 
 func DepositL1Token(log *zerolog.Logger, client LiteChainClient, asset common.Asset, memo string, amount cosmos.Uint) (string, error) {
 	// get router address
-	inboundAddr, err := mayanode.GetInboundAddress(asset.Chain)
+	inboundAddr, routerAddr, err := mayanode.GetInboundAddress(asset.Chain)
 	if err != nil {
 		log.Error().Err(err).Msg("failed to get inbound address")
 		return "", err
 	}
-	if inboundAddr.Router == nil {
+	if routerAddr == nil || routerAddr.IsEmpty() {
 		log.Error().Msg("failed to get router address")
 		return "", fmt.Errorf("failed to get router address")
 	}
-	if inboundAddr.Address == nil {
+	if inboundAddr.IsEmpty() {
 		log.Error().Msg("inbound address missing transparent address")
 		return "", fmt.Errorf("inbound address missing transparent address")
 	}
-	routerAddr := common.Address(*inboundAddr.Router)
-	destAddr := common.Address(*inboundAddr.Address)
+	destAddr := inboundAddr
 	token := evm.Tokens(asset.Chain)[asset]
 
 	// convert amount to token decimals
@@ -121,7 +174,7 @@ func DepositL1Token(log *zerolog.Logger, client LiteChainClient, asset common.As
 	eTokenAddr := ecommon.HexToAddress(token.Address)
 	tx = SimContractTx{
 		Chain:    asset.Chain,
-		Contract: routerAddr,
+		Contract: *routerAddr,
 		ABI:      evm.RouterABI(),
 		Method:   "depositWithExpiry",
 		Args: []interface{}{

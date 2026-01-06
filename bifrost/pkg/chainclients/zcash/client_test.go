@@ -2,10 +2,12 @@ package zcash
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -65,6 +67,7 @@ var (
 const (
 	mainnetVaultPubKeyStr = "mayapub1addwnpepqw0anseu8gqs52equc5phn980d78p2c8q7t2pwl92eg4lflr92hmu9xl2za"
 	testnetVaultPubKeyStr = "tmayapub1addwnpepqflvfv08t6qt95lmttd6wpf3ss8wx63e9vf6fvyuj2yy6nnyna5769e5dlr"
+	pruneEverythingHeight = math.MaxInt64
 )
 
 var testSnapshotWallets = []struct{ addr, privKeyWIF, pubKeyHex, pubKey string }{
@@ -243,8 +246,13 @@ func (s *ZcashSuite) TearDownSuite(c *C) {
 func (s *ZcashSuite) SetUpTest(c *C) {
 	// select the first wallet as vault
 	s.selectWallet(c, 0)
-	// clean spent utxos
-	c.Assert(s.client.temporalStorage.PruneBlockMeta(999999999999999, nil), IsNil)
+	s.pruneAllTemporalState(c)
+}
+
+func (s *ZcashSuite) pruneAllTemporalState(c *C) {
+	c.Assert(s.client.temporalStorage.PruneBlockMeta(pruneEverythingHeight, nil), IsNil)
+	c.Assert(s.client.temporalStorage.PrunePendingTxUtxos(pruneEverythingHeight), IsNil)
+	c.Assert(s.client.temporalStorage.PruneSpentUtxos(pruneEverythingHeight), IsNil)
 }
 
 func (s *ZcashSuite) restartZecd(c *C) {
@@ -337,6 +345,17 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 				} else {
 					httpTestStringHandler(c, rw, `{"result": 186, "error": null, "id": 3}`)
 				}
+			case "getrawmempool":
+				// Default to an empty mempool for unit tests.
+				httpTestStringHandler(c, rw, `{"result": [], "error": null, "id": 3}`)
+			case "getrawmemo":
+				memo := ""
+				if len(r.Params) > 0 {
+					if txid, ok := r.Params[0].(string); ok && len(txid) == 64 {
+						memo = "OUT:" + strings.ToUpper(txid)
+					}
+				}
+				httpTestStringHandler(c, rw, fmt.Sprintf(`{"result": %q, "error": null, "id": 3}`, memo))
 			case "sendrawtransaction":
 				if sendRawTxOverride != nil {
 					rawHex, _ := r.Params[0].(string)
@@ -380,7 +399,13 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 				case "050000800a27a726f04dec4d0000000000000000022ee093d5edb298fa2134117e96da929738c44bdfe4aab3ecbcc139fb1f43572a010000006b483045022100c76db320533427ba8b98216596b5ba3abfdbccbb7cdc28fd7fc04efb4100e93702205fb63705021f458f948ad577cd472d7d8c0cf7467039821c25e28471a3b10f6701210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffffd9cff0f746eae15e3f59eb448f1e0d95785ce7f213a26922ba5168407970a3ea000000006b483045022100a8bec62c59c64496c0ec4161d27bf28091c189ebd05916dbc9858a5ecd2664a902206c0cf6288615ad8f15f3c342f1d47505f80a7ddfab4ef307182d51bdd6f62aa001210390fe79d1719ab60369c9e710739aefb9d7db411733aa711b467b60232f47d81fffffffff0364000000000000001976a914e1d352d21f78478ff14ba9fe1bb4964019c45b3588ac0000000000000000466a444f55543a34443931414441464136393736354537383035423546463246334130424131444245363945333741314346434432304334384239394335323841413345453837d4706d83010000001976a91422db56f1d0f603ca56d85c2cb7b65d18c2802d1488ac000000":
 					httpTestStringHandler(c, rw, `{"result": "ff7457f21209e69ef11a45957cfd7b45d39c2a93c5af113bc50404c2c6ac7584","error": null,"id": 1}`)
 				default:
-					c.Fatalf("unexpected rpc call params for method %s %+v", r.Method, r.Params)
+					payloadHex, ok := r.Params[0].(string)
+					if !ok {
+						c.Fatalf("unexpected param type for sendrawtransaction: %+v", r.Params[0])
+					}
+					sum := sha256.Sum256([]byte(payloadHex))
+					txID := hex.EncodeToString(sum[:])
+					httpTestStringHandler(c, rw, fmt.Sprintf(`{"result": "%s","error": null,"id": 42}`, txID))
 				}
 			case "getblock":
 				if r.Params[0] == "000000008de7a25f64f9780b6c894016d2c63716a89f7c9e704ebb7e8377a0c8" { // height 182
@@ -388,12 +413,12 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 				}
 			case "getrawtransaction":
 				switch r.Params[0] {
-				case "e0f77e8fb935ed8046aeacc1a9d3e524a0fc99734a62badd128c1af1c643cfe2":
+				case "e0f77e8fb935ed8046aeacc1a9d3e524a0fc99734a62badd128c1af1c643cfe2",
+					"1e51b1c68520804a64e96e4d6614d141e1e68bd2eeaeb20a2e887c7f189c9116",
+					"d6c0eebf004bce52273d94c4031f6a7c41835dd457af36015ba33f69b9636192": // (self-change tracking)
 					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-e0f7.json")
 				case "eaa37079406851ba2269a213f2e75c78950d1e8f44eb593f5ee1ea46f7f0cfd9":
 					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-eaa3.json")
-				case "3005b0052fcd17a91da4ab975fed5fa1dd518477b37dd95a2dc015ef04538577":
-					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-b6a5.json")
 				// Added for sapling real tx fixture dependencies
 				case "2f6cf0fd7b084a93ead60ee982d482d0ab53b5f0656aa971d6468dcebf0f009d":
 					httpTestHandler(c, rw, "../../../../test/fixtures/zcash/tx-2f6c.json")
@@ -427,11 +452,11 @@ func (s *ZcashSuite) setupZcashMockServer(c *C) {
 				} else {
 					switch requestData.Addresses[0] {
 					case "tmLqsSEy6cDjcTnRUd3ENKu1wWAckuiVUFx":
-						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-fx.json") // used
+						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-fx.json")
 					case "tmAYgqddmQhUY6GnbUmCMyRwC7HcVnVZgWU":
-						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-wu.json") // used
+						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-wu.json")
 					case "tmCtf4gJ8eb8mXh7hBk6DVW2byu41wPo1GN":
-						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-gn.json") // used
+						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos-gn.json")
 					default:
 						httpTestHandler(c, rw, "../../../../test/fixtures/zcash/utxos.json")
 					}

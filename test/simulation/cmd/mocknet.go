@@ -19,6 +19,7 @@ import (
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/radix"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/utxo"
+	"gitlab.com/mayachain/mayanode/x/mayachain"
 	ttypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -96,6 +97,17 @@ func InitConfig(parallelism int) *OpConfig {
 			mu.Lock()
 			c.NodeAccounts = append(c.NodeAccounts, a)
 			mu.Unlock()
+
+			// halt churning
+			accAddr, err := a.PubKey(common.THORChain).GetMayaAddress()
+			if err != nil {
+				log.Error().Err(err).Msg("failed to get thor address")
+			}
+			mimir := mayachain.NewMsgMimir("HALTCHURNING", 1, accAddr)
+			_, err = a.Mayachain.Broadcast(mimir)
+			if err != nil {
+				log.Error().Err(err).Msg("failed to broadcast mimir")
+			}
 
 			// NOTE: We don't post THOR network fees here - bifrost handles this automatically
 			// as it scans blocks (every 10 blocks). Posting here causes sequence number races

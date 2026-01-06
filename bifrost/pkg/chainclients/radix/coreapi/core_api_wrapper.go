@@ -137,22 +137,44 @@ func (w *CoreApiWrapper) MethodPreview(componentAddress string, methodName strin
 	}
 
 	if *resp.GetReceipt().GetStatus() != models.SUCCEEDED_TRANSACTIONSTATUS {
-		if resp.GetReceipt().GetErrorMessage() != nil && strings.Contains(*resp.GetReceipt().GetErrorMessage(), "LockFeeInsufficientBalance") {
-			return nil, fmt.Errorf("method preview failed with status: %s, the lock fee account is out of funds to simulate the tx fee which is required to get the vault balance", resp.GetReceipt().GetStatus())
+		errorMsg := resp.GetReceipt().GetErrorMessage()
+		if errorMsg != nil {
+			if strings.Contains(*errorMsg, "LockFeeInsufficientBalance") {
+				return nil, fmt.Errorf("method preview failed with status: %s, the lock fee account is out of funds to simulate the tx fee which is required to get the vault balance", resp.GetReceipt().GetStatus())
+			}
+			return nil, fmt.Errorf("method preview failed with status: %s, err: %s", resp.GetReceipt().GetStatus(), *resp.GetReceipt().GetErrorMessage())
 		}
 		return nil, fmt.Errorf("method preview failed with status: %s", resp.GetReceipt().GetStatus())
 	}
 
-	if len(resp.GetReceipt().GetOutput()) == 0 {
+	outputs := resp.GetReceipt().GetOutput()
+	if len(outputs) < 1 {
 		return nil, fmt.Errorf("no instruction outputs in preview response")
 	}
 
-	return resp.GetReceipt().GetOutput()[1], nil
+	// The manifest can include a preliminary lock_fee call which returns an empty tuple.
+	// The target method output is always the last instruction output.
+	return outputs[len(outputs)-1], nil
 }
 
 func (w *CoreApiWrapper) buildManifest(componentAddress string, args []string) string {
+	// On localnet/mocknet we rely on free credit in preview (no lock_fee).
+	if w.network.LogicalName == "localnet" || w.network.Id == 240 {
+		return fmt.Sprintf(`CALL_METHOD 
+      Address("%s") 
+      "get_vault_balance" 
+      Address("%s") 
+      Address("%s");`,
+			componentAddress,
+			args[0],
+			args[1],
+		)
+	}
+
+	// Mainnet/stagenet require a fee payer; use the faucet account to lock a minimal fee.
+	const faucetAccount = "account_rdx12y5j239mtr75xh9s2egv3uxtcldvzr8l0wlq4pnh07njs3laqwq7k9"
 	return fmt.Sprintf(`CALL_METHOD 
-      Address("account_rdx12y5j239mtr75xh9s2egv3uxtcldvzr8l0wlq4pnh07njs3laqwq7k9")
+      Address("%s")
       "lock_fee" 
       Decimal("10");
   CALL_METHOD 
@@ -160,6 +182,7 @@ func (w *CoreApiWrapper) buildManifest(componentAddress string, args []string) s
       "get_vault_balance" 
       Address("%s") 
       Address("%s");`,
+		faucetAccount,
 		componentAddress,
 		args[0],
 		args[1],
@@ -179,7 +202,7 @@ func (w *CoreApiWrapper) setRequestParameters(req *models.TransactionPreviewRequ
 	req.SetSignerPublicKeys([]models.PublicKeyable{})
 
 	flags := models.NewPreviewFlags()
-	useFreeCredit := false
+	useFreeCredit := w.network.LogicalName == "localnet" || w.network.Id == 240 // only use free credit on localnet/mocknet
 	skipEpochCheck := false
 	assumeAllSignatureProofs := true
 	flags.SetUseFreeCredit(&useFreeCredit)

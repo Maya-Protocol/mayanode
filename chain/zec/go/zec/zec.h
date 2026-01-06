@@ -259,6 +259,12 @@ int8_t uniffi_zec_fn_func_shielded_features_enabled(
 	RustCallStatus* out_status
 );
 
+RustBuffer uniffi_zec_fn_func_transparent_script(
+	RustBuffer address,
+	RustBuffer network,
+	RustCallStatus* out_status
+);
+
 RustBuffer uniffi_zec_fn_func_try_decrypt_orchard_memo(
 	RustBuffer tx_bytes,
 	RustBuffer ivk_bytes,
@@ -702,6 +708,10 @@ uint16_t uniffi_zec_checksum_func_send_sapling_shielded_memo(
 );
 
 uint16_t uniffi_zec_checksum_func_shielded_features_enabled(
+	RustCallStatus* out_status
+);
+
+uint16_t uniffi_zec_checksum_func_transparent_script(
 	RustCallStatus* out_status
 );
 

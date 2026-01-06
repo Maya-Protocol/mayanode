@@ -64,3 +64,12 @@ func (exk *ExKeys) GetZECAddress(zecAddressKind zec.AddressKind) (common.Address
 	}
 	return common.NoAddress, errors.New("invalid ZEC address type")
 }
+
+func (exk *ExKeys) IsMasterOrValidatorKey() bool {
+	name := exk.GetSignerInfo().GetName()
+	switch name {
+	case "master", "dog", "cat", "fox", "pig":
+		return true
+	}
+	return false
+}

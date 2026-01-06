@@ -569,6 +569,15 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_zec_checksum_func_transparent_script(uniffiStatus)
+		})
+		if checksum != 64164 {
+			// If this happens try cleaning and rebuilding your project
+			panic("zec: uniffi_zec_checksum_func_transparent_script: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_zec_checksum_func_try_decrypt_orchard_memo(uniffiStatus)
 		})
 		if checksum != 53694 {
@@ -1117,12 +1126,14 @@ type Output struct {
 	Address string
 	Amount  uint64
 	Memo    string
+	Script  string
 }
 
 func (r *Output) Destroy() {
 	FfiDestroyerString{}.Destroy(r.Address)
 	FfiDestroyerUint64{}.Destroy(r.Amount)
 	FfiDestroyerString{}.Destroy(r.Memo)
+	FfiDestroyerString{}.Destroy(r.Script)
 }
 
 type FfiConverterTypeOutput struct{}
@@ -1138,6 +1149,7 @@ func (c FfiConverterTypeOutput) Read(reader io.Reader) Output {
 		FfiConverterStringINSTANCE.Read(reader),
 		FfiConverterUint64INSTANCE.Read(reader),
 		FfiConverterStringINSTANCE.Read(reader),
+		FfiConverterStringINSTANCE.Read(reader),
 	}
 }
 
@@ -1149,6 +1161,7 @@ func (c FfiConverterTypeOutput) Write(writer io.Writer, value Output) {
 	FfiConverterStringINSTANCE.Write(writer, value.Address)
 	FfiConverterUint64INSTANCE.Write(writer, value.Amount)
 	FfiConverterStringINSTANCE.Write(writer, value.Memo)
+	FfiConverterStringINSTANCE.Write(writer, value.Script)
 }
 
 type FfiDestroyerTypeOutput struct{}
@@ -2618,6 +2631,18 @@ func ShieldedFeaturesEnabled() bool {
 	return FfiConverterBoolINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) C.int8_t {
 		return C.uniffi_zec_fn_func_shielded_features_enabled(_uniffiStatus)
 	}))
+}
+
+func TransparentScript(address string, network Network) (string, error) {
+	_uniffiRV, _uniffiErr := rustCallWithError(FfiConverterTypeZecError{}, func(_uniffiStatus *C.RustCallStatus) RustBufferI {
+		return C.uniffi_zec_fn_func_transparent_script(FfiConverterStringINSTANCE.Lower(address), FfiConverterTypeNetworkINSTANCE.Lower(network), _uniffiStatus)
+	})
+	if _uniffiErr != nil {
+		var _uniffiDefaultValue string
+		return _uniffiDefaultValue, _uniffiErr
+	} else {
+		return FfiConverterStringINSTANCE.Lift(_uniffiRV), _uniffiErr
+	}
 }
 
 func TryDecryptOrchardMemo(txBytes []byte, ivkBytes []byte, minedHeight uint32, network Network) (*[]byte, error) {
