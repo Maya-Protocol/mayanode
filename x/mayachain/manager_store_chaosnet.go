@@ -5498,3 +5498,331 @@ func migrateStoreV126(ctx cosmos.Context, mgr *Mgrs) {
 
 	migrateStoreV126RequeueDroppedTxs(ctx, mgr)
 }
+
+// The tx was manually refunded in equal amount in Rune.
+// Then was paid back in store migration v125
+// Then was returned to the retiring vault as noop.
+// Then needs to be refunded again
+// In order to avoid insolvency the address will be updated and then will be requeued.
+func migrateStoreV127RequeueDanglingAction(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v127 - requeue dangling action tx")
+
+	destinationAddressString := "t1bNTTjS2T4PsZ9PV6nPXMWYkNWkhK4pYor"
+	txHash := "5B27D8F834422C34C1AB9FF218ED662263AE3FFCB94F2B72A5D60CEA86747CAB"
+	txID, err := common.NewTxID(txHash)
+	if err != nil {
+		ctx.Logger().Error("fail to parse tx hash", "error", err, "txHash", txHash)
+		return
+	}
+
+	// update voter -->
+	voter, err := mgr.Keeper().GetObservedTxInVoter(ctx, txID)
+	if err != nil {
+		ctx.Logger().Error("fail to get observed tx in voter", "error", err, "txID", txID)
+		return
+	}
+
+	newMemo := fmt.Sprintf("=:z:%s:0/5/0:leo/lref:28/12", destinationAddressString)
+	voter.Tx.Tx.Memo = newMemo
+
+	for i, tx := range voter.Txs {
+		tx.Tx.Memo = newMemo
+		voter.Txs[i] = tx
+	}
+
+	for i := 0; i < len(voter.Actions); i++ {
+		if voter.Actions[i].Chain.Equals(common.ZECChain) {
+			destinationAddress, err := common.NewAddress(destinationAddressString, mgr.Keeper().GetVersion())
+			if err != nil {
+				ctx.Logger().Error("fail to parse address", "error", err)
+				return
+			}
+			voter.Actions[i].ToAddress = destinationAddress
+			break
+		}
+	}
+	mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+	// <-- update voter
+
+	requeueDanglingActions(ctx, mgr, common.TxIDs{txID})
+
+	ctx.Logger().Info("Completed v127 migration - completed requeue dangling action tx")
+}
+
+func migrateStoreV127RemoveEd25519Pubkey(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v127 - removing ed25519 pubkey from all nodes")
+
+	naIterator := mgr.Keeper().GetNodeAccountIterator(ctx)
+	defer naIterator.Close()
+
+	successCount := 0
+	failCount := 0
+	for ; naIterator.Valid(); naIterator.Next() {
+		var na NodeAccount
+		if err := mgr.Keeper().Cdc().Unmarshal(naIterator.Value(), &na); err != nil {
+			ctx.Logger().Error("fail to unmarshal node account", "error", err)
+			failCount++
+			continue
+		}
+
+		if !na.PubKeySet.Ed25519.IsEmpty() {
+			na.PubKeySet.Ed25519 = common.EmptyPubKey
+			if err := mgr.Keeper().SetNodeAccount(ctx, na); err != nil {
+				ctx.Logger().Error("fail to save node account", "error", err, "node_address", na.NodeAddress.String())
+				failCount++
+				continue
+			}
+			successCount++
+		}
+	}
+
+	ctx.Logger().Info("Completed v127 migration - removed ed25519 pubkey", "success_count", successCount, "fail_count", failCount)
+}
+
+func migrateStoreV127RetryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v127 - retrying failed outbounds")
+
+	failedOutbounds := []failedOutbound{
+		// Transaction: 779C0204693BF2F4B56B270F1A612B88927EA95F3AE92B550DA837CF384117D4
+		// BTC.BTC swap to ARB.USDC
+		// {"level":"error","toi.Coin":{"asset":"ARB.USDC-0XAF88D065E77C8CC2239327C5EDB3A432268E5831","amount":"782385681800"},"toi.InHash":"779C0204693BF2F4B56B270F1A612B88927EA95F3AE92B550DA837CF384117D4",
+		// "time":"2025-11-25T15:59:57Z","caller":"/app/x/mayachain/helpers.go:1724","message":"fail to refund non-native tx, leaving coins in vault"}
+		makeFailedOutbound(
+			common.TxID("779C0204693BF2F4B56B270F1A612B88927EA95F3AE92B550DA837CF384117D4"),
+			common.ARBChain,
+			common.Address("0x9f15730c300450684fa1ac8582efecb8b0b810b3"),
+			common.AUSDCAsset,
+			cosmos.NewUint(782385681800),
+		),
+	}
+	retryFailedOutbounds(ctx, mgr, failedOutbounds)
+	ctx.Logger().Info("Completed v127 migration - retrying failed outbounds")
+}
+
+func migrateStoreV127RequeueDroppedTxs(ctx cosmos.Context, mgr *Mgrs) {
+	ctx.Logger().Info("Migrating store to v127 - requeuing dropped outbound transactions")
+
+	failedOutbounds := []failedOutbound{
+		// XRD.XRD outbound - 42415.278 XRD
+		// in_hash: 74EFF843ECF58A1B4BE46A1EDC86299495E221CBF0CCBCAABE2095C035E12DD1
+		makeFailedOutbound(
+			common.TxID("74EFF843ECF58A1B4BE46A1EDC86299495E221CBF0CCBCAABE2095C035E12DD1"),
+			common.XRDChain,
+			common.Address("account_rdx12yhlag7axg9s8awq3l47gt4udyzvahlkgaln7a9lnrs594q3qflstv"),
+			common.XRDAsset,
+			cosmos.NewUint(4241527800041),
+		),
+		// XRD.XRD outbound - 3727.81 XRD
+		// in_hash: B280E2E80F921C174A67A2AA91F42A03634D14F8C08EFED231C69A7C0647EAF3
+		makeFailedOutbound(
+			common.TxID("B280E2E80F921C174A67A2AA91F42A03634D14F8C08EFED231C69A7C0647EAF3"),
+			common.XRDChain,
+			common.Address("account_rdx12x2nga0m0agv9rqawp3uxe5zzksuv5hhwtsuxsnsv3hr67kh30n5rc"),
+			common.XRDAsset,
+			cosmos.NewUint(372781034525),
+		),
+		// XRD.XRD outbound - 72512.97 XRD
+		// in_hash: A7ADADF4AB7B66E06D02DA2FC20774E409403F05906CACB6F029D330D48BD6E8
+		makeFailedOutbound(
+			common.TxID("A7ADADF4AB7B66E06D02DA2FC20774E409403F05906CACB6F029D330D48BD6E8"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(7251296606060),
+		),
+		// XRD.XRD outbound - 143525.31 XRD
+		// in_hash: 819AE201716A17ED0D5ACD9CD428D8280DA503E598A1DA59F562982D5776D620
+		makeFailedOutbound(
+			common.TxID("819AE201716A17ED0D5ACD9CD428D8280DA503E598A1DA59F562982D5776D620"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(14352530963374),
+		),
+		// XRD.XRD outbound - 141310.92 XRD
+		// in_hash: 2A819325BD25A29341EDBAC7FCF49DD0604F07A6C97A176FC4EAC32CD0BEBBDD
+		makeFailedOutbound(
+			common.TxID("2A819325BD25A29341EDBAC7FCF49DD0604F07A6C97A176FC4EAC32CD0BEBBDD"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(14131091920171),
+		),
+		// XRD.XRD outbound - 139147.37 XRD
+		// in_hash: D1257FBC46CC20348011E0AEC378184D5CD1D9B30CA9295B5ACE2C384EBFE486
+		makeFailedOutbound(
+			common.TxID("D1257FBC46CC20348011E0AEC378184D5CD1D9B30CA9295B5ACE2C384EBFE486"),
+			common.XRDChain,
+			common.Address("account_rdx12ypaev8az5xj5rusrl3a79n5hyf4w0z4hms4yxqvw6zv4czp8e6dpa"),
+			common.XRDAsset,
+			cosmos.NewUint(13914736744784),
+		),
+		// XRD.XRD outbound - 188014.01 XRD
+		// in_hash: 152C187638E04ED242B3BAD5FD6548C8FD2A8EF289EFC7CB7EF5391BD692FAFF
+		makeFailedOutbound(
+			common.TxID("152C187638E04ED242B3BAD5FD6548C8FD2A8EF289EFC7CB7EF5391BD692FAFF"),
+			common.XRDChain,
+			common.Address("account_rdx12955hc0ugdux38tz0l0e25qtgcjmxvlvkkvafn2pdhnyvrahqkaemt"),
+			common.XRDAsset,
+			cosmos.NewUint(18801400953493),
+		),
+	}
+	retryFailedOutbounds(ctx, mgr, failedOutbounds)
+	ctx.Logger().Info("Completed v127 migration - requeuing dropped outbound transactions", "count", len(failedOutbounds))
+}
+
+func migrateStoreV127FakeDeposits(ctx cosmos.Context, mgr *Mgrs) {
+	type fakeDeposit struct {
+		targetAsset     common.Asset
+		destinationAddr string
+		targetAmount    cosmos.Uint
+	}
+
+	deposits := []fakeDeposit{
+		{
+			targetAsset:     common.ETHAsset,
+			destinationAddr: "0xA38805f679156391112A89d3ea0be94a27e5bC80",
+			targetAmount:    cosmos.NewUint(774000000), // 7.74
+		},
+		{
+			targetAsset:     common.ZECAsset,
+			destinationAddr: "t1bNTTjS2T4PsZ9PV6nPXMWYkNWkhK4pYor",
+			targetAmount:    cosmos.NewUint(5000000000), // 50
+		},
+		{
+			targetAsset:     common.USDTAsset,
+			destinationAddr: "0xA38805f679156391112A89d3ea0be94a27e5bC80",
+			targetAmount:    cosmos.NewUint(1000000000000), // 10,000
+		},
+		{
+			targetAsset:     common.DASHAsset,
+			destinationAddr: "XuCStbhLFTy9euhhZPYdrQnSjGzRamu3Uk",
+			targetAmount:    cosmos.NewUint(21900000000), // 219
+		},
+		{
+			targetAsset:     common.AETHAsset,
+			destinationAddr: "0xA38805f679156391112A89d3ea0be94a27e5bC80",
+			targetAmount:    cosmos.NewUint(215000000), // 2.15
+		},
+	}
+
+	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)
+	if err != nil || len(activeAsgards) == 0 {
+		ctx.Logger().Error("fail to get active asgard vaults", "error", err)
+		return
+	}
+	vault := activeAsgards[0]
+	vaultPubKey := vault.PubKey
+
+	for _, deposit := range deposits {
+		// Generate unique TxID based on deposit details
+		fromAddr, err := vaultPubKey.GetAddress(deposit.targetAsset.Chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get vault address", "chain", deposit.targetAsset.Chain, "error", err)
+			continue
+		}
+
+		toAddr, err := common.NewAddress(deposit.destinationAddr, mgr.GetVersion())
+		if err != nil {
+			ctx.Logger().Error("fail to parse destination address", "address", deposit.destinationAddr, "error", err)
+			continue
+		}
+
+		coins := common.NewCoins(common.NewCoin(deposit.targetAsset, deposit.targetAmount))
+		memo := fmt.Sprintf("=:%s:%s", deposit.targetAsset, toAddr)
+		txHash := makeTxID(fromAddr, fromAddr, coins, memo)
+
+		txID, err := common.NewTxID(txHash)
+		if err != nil {
+			ctx.Logger().Error("fail to create tx id", "error", err)
+			continue
+		}
+
+		vaultAddress, err := vaultPubKey.GetAddress(deposit.targetAsset.Chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get vault address for chain", "chain", deposit.targetAsset.Chain, "error", err)
+			continue
+		}
+
+		chainHeight, err := mgr.Keeper().GetLastChainHeight(ctx, deposit.targetAsset.Chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get chain height", "chain", deposit.targetAsset.Chain, "error", err)
+			chainHeight = ctx.BlockHeight() // fallback
+		}
+
+		observedTx := NewObservedTx(
+			common.Tx{
+				ID:          txID,
+				Chain:       deposit.targetAsset.Chain,
+				FromAddress: vaultAddress, // Fake from address (vault)
+				ToAddress:   vaultAddress, // To vault
+				Coins:       coins,
+				Gas: common.Gas{
+					{
+						Asset:  deposit.targetAsset.Chain.GetGasAsset(),
+						Amount: cosmos.ZeroUint(),
+					},
+				},
+				Memo: memo,
+			},
+			chainHeight,
+			vaultPubKey,
+			chainHeight,
+		)
+
+		observedTx.Status = types.Status_done
+
+		voter := NewObservedTxVoter(txID, []ObservedTx{observedTx})
+		voter.Tx = observedTx
+		voter.Height = ctx.BlockHeight()
+		voter.FinalisedHeight = ctx.BlockHeight()
+
+		mgr.Keeper().SetObservedTxInVoter(ctx, voter)
+
+		maxGas, err := mgr.GasMgr().GetMaxGas(ctx, deposit.targetAsset.Chain)
+		if err != nil {
+			ctx.Logger().Error("fail to get max gas", "chain", deposit.targetAsset.Chain, "error", err)
+			continue
+		}
+		gasRate := mgr.GasMgr().GetGasRate(ctx, deposit.targetAsset.Chain)
+
+		txOutItem := TxOutItem{
+			Chain:       deposit.targetAsset.Chain,
+			ToAddress:   toAddr,
+			Coin:        common.NewCoin(deposit.targetAsset, deposit.targetAmount),
+			InHash:      txID,
+			MaxGas:      common.Gas{maxGas},
+			GasRate:     int64(gasRate.Uint64()),
+			Memo:        fmt.Sprintf("OUT:%s", txID),
+			VaultPubKey: vaultPubKey,
+		}
+
+		err = mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, txOutItem, ctx.BlockHeight())
+		if err != nil {
+			ctx.Logger().Error("fail to add fake deposit outbound", "asset", deposit.targetAsset, "error", err)
+			continue
+		}
+
+		ctx.Logger().Info("Created fake deposit",
+			"asset", deposit.targetAsset,
+			"amount", deposit.targetAmount,
+			"destination", deposit.destinationAddr,
+			"txID", txID)
+	}
+
+	ctx.Logger().Info("Completed v127 fake deposits migration", "count", len(deposits))
+}
+
+func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v127", "error", err)
+		}
+	}()
+
+	migrateStoreV127RequeueDanglingAction(ctx, mgr)
+	migrateStoreV127RemoveEd25519Pubkey(ctx, mgr)
+	migrateStoreV127RetryFailedOutbounds(ctx, mgr)
+	migrateStoreV127RequeueDroppedTxs(ctx, mgr)
+	migrateStoreV127FakeDeposits(ctx, mgr)
+}

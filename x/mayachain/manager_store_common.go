@@ -712,6 +712,18 @@ type failedOutbound struct {
 	toAddress common.Address
 	asset     common.Asset
 	amount    cosmos.Uint
+	memo      string
+}
+
+func makeFailedOutbound(txID common.TxID, chain common.Chain, toAddress common.Address, asset common.Asset, amount cosmos.Uint) failedOutbound {
+	return failedOutbound{
+		txID:      txID,
+		chain:     chain,
+		toAddress: toAddress,
+		asset:     asset,
+		amount:    amount,
+		memo:      NewOutboundMemo(txID).String(),
+	}
 }
 
 func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []failedOutbound) {
@@ -741,6 +753,7 @@ func retryFailedOutbounds(ctx cosmos.Context, mgr *Mgrs, failedOutbounds []faile
 			MaxGas:      common.Gas{maxGas},
 			GasRate:     int64(mgr.GasMgr().GetGasRate(ctx, outbound.chain).Uint64()),
 			VaultPubKey: vaultPubKey,
+			Memo:        outbound.memo,
 		}
 
 		if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
