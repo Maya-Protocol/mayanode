@@ -1,6 +1,6 @@
 services:
   zcash-regtest:
-    image: electriccoinco/zcashd:v6.10.0
+    image: electriccoinco/zcashd:v6.11.0
     container_name: zcash-regtest-shielded-e2e
     ports:
       - "18232:18232" # RPC port for regtest

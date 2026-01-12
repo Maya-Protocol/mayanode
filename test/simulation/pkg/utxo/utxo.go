@@ -585,7 +585,7 @@ func (c *Client) getZecUtxosToSpend(amount cosmos.Uint) ([]zecrpc.Utxo, error) {
 func (c *Client) getGasSats() uint64 {
 	switch c.chain {
 	case common.DASHChain:
-		return 10_000
+		return 15_000
 	case common.BTCChain:
 		return 10_000
 	case common.ZECChain:
