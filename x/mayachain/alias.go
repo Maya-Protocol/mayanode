@@ -83,6 +83,9 @@ const (
 	TxLeave           = mem.TxLeave
 	TxWithdraw        = mem.TxWithdraw
 	TxMAYAName        = mem.TxMAYAName
+
+	// Exinfo
+	HaltChainExInfoReasonId = types.HaltChainExInfoReasonId
 )
 
 var (
@@ -222,8 +225,11 @@ var (
 	DefaultGenesis                 = types.DefaultGenesis
 	NewSolvencyVoter               = types.NewSolvencyVoter
 	NewMsgSolvency                 = types.NewMsgSolvency
+	NewHaltChainExInfoVoter        = types.NewHaltChainExInfoVoter
+	NewMsgExInfo                   = types.NewMsgExInfo
 	GetLiquidityPools              = types.GetLiquidityPools
 	EmptyBps                       = types.EmptyBps
+	NewExInfo                      = types.NewExInfo
 
 	// Memo
 	ParseMemo                  = mem.ParseMemo
@@ -274,6 +280,7 @@ type (
 	MsgNetworkFee             = types.MsgNetworkFee
 	MsgManageMAYAName         = types.MsgManageMAYAName
 	MsgSolvency               = types.MsgSolvency
+	MsgExInfo                 = types.MsgExInfo
 	MsgCacaoPoolDeposit       = types.MsgCacaoPoolDeposit
 	MsgCacaoPoolWithdraw      = types.MsgCacaoPoolWithdraw
 	MsgTradeAccountDeposit    = types.MsgTradeAccountDeposit
@@ -349,6 +356,8 @@ type (
 	TradeAccount              = types.TradeAccount
 	TradeUnit                 = types.TradeUnit
 	SwapperClout              = types.SwapperClout
+	ExInfo                    = types.ExInfo
+	ExInfoHaltChain           = types.ExInfoHaltChain
 
 	// Memo
 	SwapMemo                   = mem.SwapMemo

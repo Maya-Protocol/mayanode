@@ -229,9 +229,20 @@ func InitConfig(parallelism int) *OpConfig {
 				}
 
 				var isDeployed bool
-				isDeployed, err = evmClient.IsContractDeployed(token.Address)
-				if err != nil {
-					log.Fatal().Err(err).Msg("failed to get token decimals")
+				for range 30 {
+					isDeployed, err = evmClient.IsContractDeployed(token.Address)
+					if err != nil {
+						log.Fatal().Err(err).Msg("failed to check contract deployment")
+					}
+					if isDeployed {
+						break
+					}
+					log.Info().
+						Str("token", token.Address).
+						Stringer("asset", coin.Asset).
+						Stringer("chain", chain).
+						Msg("contract not deployed ... waiting 2 sec")
+					time.Sleep(2 * time.Second)
 				}
 				if !isDeployed {
 					log.Fatal().Str("token", token.Address).Stringer("asset", coin.Asset).Stringer("chain", chain).Msg("contract not deployed")

@@ -25,13 +25,13 @@ func Send(log *zerolog.Logger, fromAccount *Account, toAddr common.Address, asse
 	client, ok := fromAccount.ChainClients[chain]
 	if !ok {
 		err := fmt.Errorf("fail to send funds: no chain client found for chain %s", chain)
-		log.Error().Err(err)
+		log.Error().Err(err).Msg("failed to send funds")
 		return "", err
 	}
 	fromAddr, err := fromAccount.GetAddress(chain)
 	if err != nil {
 		err = fmt.Errorf("fail to get address from pubkey for chain %s: %w", chain, err)
-		log.Error().Err(err)
+		log.Error().Err(err).Msg("failed to derive sender address")
 		return "", err
 	}
 
@@ -46,7 +46,7 @@ func Send(log *zerolog.Logger, fromAccount *Account, toAddr common.Address, asse
 	signed, err := client.SignTx(tx)
 	if err != nil {
 		err = fmt.Errorf("failed to sign from tx: %s → %s (%d) for chain %s: %w", fromAddr, tx.ToAddress, tx.Coin.Amount.Uint64(), chain, err)
-		log.Error().Err(err)
+		log.Error().Err(err).Msg("failed to sign simulated tx")
 		return "", err
 	}
 
@@ -54,6 +54,7 @@ func Send(log *zerolog.Logger, fromAccount *Account, toAddr common.Address, asse
 	// broadcast normally
 	txid, err = client.BroadcastTx(signed)
 	if err != nil {
+		log.Error().Err(err).Msg("failed to broadcast tx")
 		return "", err
 	}
 

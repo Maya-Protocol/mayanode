@@ -31,6 +31,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -216,11 +217,11 @@ func NewEVMClient(
 }
 
 // Start starts the chain client with the given queues.
-func (c *EVMClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (c *EVMClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher) {
 	c.evmScanner.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySigner.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go c.unstuck()
 	c.wg.Add(1)

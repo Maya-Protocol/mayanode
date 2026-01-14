@@ -38,6 +38,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -493,10 +494,10 @@ func (c *Client) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	}
 }
 
-func (c *Client) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (c *Client) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher) {
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeySign.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1) // for SolvencyCheckRunner
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.mayaBridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }

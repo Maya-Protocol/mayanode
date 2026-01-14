@@ -81,6 +81,7 @@ type Keeper interface {
 	KeeperObservedNetworkFeeVoter
 	KeeperChainContract
 	KeeperSolvencyVoter
+	KeeperHaltChainExInfoVoter
 	KeeperMAYAName
 	KeeperHalt
 	KeeperForgiveSlashVoter
@@ -368,6 +369,11 @@ type KeeperChainContract interface {
 type KeeperSolvencyVoter interface {
 	SetSolvencyVoter(_ cosmos.Context, _ SolvencyVoter)
 	GetSolvencyVoter(_ cosmos.Context, _ common.TxID, _ common.Chain) (SolvencyVoter, error)
+}
+
+type KeeperHaltChainExInfoVoter interface {
+	SetHaltChainExInfoVoter(_ cosmos.Context, _ HaltChainExInfoVoter)
+	GetHaltChainExInfoVoter(ctx cosmos.Context, id common.TxID, reasonId int64, chain common.Chain) (HaltChainExInfoVoter, error)
 }
 
 // NewKeeper creates new instances of the thorchain Keeper

@@ -36,6 +36,7 @@ import (
 	stypes "gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -138,10 +139,10 @@ func NewBinance(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration,
 }
 
 // Start Binance chain client
-func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (b *Binance) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher btypes.ExInfoDispatcher) {
 	b.globalSolvencyQueue = globalSolvencyQueue
 	b.tssKeyManager.Start()
-	b.blockScanner.Start(globalTxsQueue)
+	b.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	b.wg.Add(1)
 	// Binance has 300ms block time , which is way faster than BASEChain block time , thus , discover block height in solvency runner should be more aggressive
 	go runners.SolvencyCheckRunner(b.GetChain(), b, b.mayachainBridge, b.stopchan, b.wg, b.GetConfig().BlockScanner.BlockHeightDiscoverBackoff)

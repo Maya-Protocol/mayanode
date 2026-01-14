@@ -38,6 +38,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/runners"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/signercache"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	bbtypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
@@ -184,10 +185,10 @@ func NewCosmosClient(
 }
 
 // Start Cosmos chain client
-func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency) {
+func (c *CosmosClient) Start(globalTxsQueue chan stypes.TxIn, globalErrataQueue chan stypes.ErrataBlock, globalSolvencyQueue chan stypes.Solvency, exInfoDispatcher bbtypes.ExInfoDispatcher) {
 	c.globalSolvencyQueue = globalSolvencyQueue
 	c.tssKeyManager.Start()
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.mayachainBridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }
@@ -642,6 +643,10 @@ func (c *CosmosClient) OnObservedTxIn(txIn stypes.TxInItem, blockHeight int64) {
 	if err = c.signerCacheManager.SetSigned(txIn.CacheHash(c.GetChain(), m.GetTxID().String()), txIn.CacheVault(c.GetChain()), txIn.Tx); err != nil {
 		c.logger.Err(err).Msg("fail to update signer cache")
 	}
+}
+
+func (c *CosmosClient) GetTHORChainMimir() (map[string]int64, error) {
+	return c.cosmosScanner.GetTHORChainMimir()
 }
 
 // getThorchainsChainID queries THORChains chain id for stagenet/mainnet, for mocknet returns THORChainMocknetChainID

@@ -8,7 +8,7 @@ ENV GOPATH=/go
 ENV CGO_ENABLED=1
 # Force the linker and runtime loader to prefer the libs we copy in
 ENV CGO_LDFLAGS="-L/usr/lib -Wl,-rpath,/usr/lib -lradix_engine_toolkit_uniffi -lzec"
-ENV LD_LIBRARY_PATH="/usr/lib:${LD_LIBRARY_PATH}"
+ENV LD_LIBRARY_PATH="/usr/lib"
 ENV ZEC_DIR=/usr/lib
 ENV LIB_DIR=/usr/lib
 ENV GOOS=linux

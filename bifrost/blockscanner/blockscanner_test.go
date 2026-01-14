@@ -152,7 +152,7 @@ func (s *BlockScannerTestSuite) TestBlockScanner(c *C) {
 		}
 	}()
 	globalChan := make(chan types.TxIn)
-	cbs.Start(globalChan)
+	cbs.Start(globalChan, nil)
 	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }
@@ -198,7 +198,7 @@ func (s *BlockScannerTestSuite) TestBadBlock(c *C) {
 	}, mss, m, bridge, DummyFetcher{})
 	c.Check(cbs, NotNil)
 	c.Check(err, IsNil)
-	cbs.Start(make(chan types.TxIn))
+	cbs.Start(make(chan types.TxIn), nil)
 	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }
@@ -239,7 +239,7 @@ func (s *BlockScannerTestSuite) TestBadConnection(c *C) {
 	}, mss, m, bridge, DummyFetcher{})
 	c.Check(cbs, NotNil)
 	c.Check(err, IsNil)
-	cbs.Start(make(chan types.TxIn))
+	cbs.Start(make(chan types.TxIn), nil)
 	time.Sleep(100 * time.Millisecond)
 	cbs.Stop()
 }

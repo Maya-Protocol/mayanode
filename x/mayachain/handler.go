@@ -66,6 +66,7 @@ func getHandlerMappingV65(mgr Manager) map[string]MsgHandler {
 	m[MsgBan{}.Type()] = NewBanHandler(mgr)
 	m[MsgNetworkFee{}.Type()] = NewNetworkFeeHandler(mgr)
 	m[MsgSolvency{}.Type()] = NewSolvencyHandler(mgr)
+	m[MsgExInfo{}.Type()] = NewExInfoHandler(mgr)
 	m[MsgForgiveSlash{}.Type()] = NewForgiveSlashHandler(mgr)
 
 	// cli handlers (non-consensus)

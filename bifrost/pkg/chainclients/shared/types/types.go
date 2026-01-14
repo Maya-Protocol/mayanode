@@ -4,6 +4,7 @@ import (
 	"math/big"
 
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
+	btypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 )
@@ -15,6 +16,7 @@ type ChainClient interface {
 		globalTxsQueue chan types.TxIn,
 		globalErrataQueue chan types.ErrataBlock,
 		globalSolvencyQueue chan types.Solvency,
+		exInfoDispatcher btypes.ExInfoDispatcher,
 	)
 
 	// Stop stops the chain client.

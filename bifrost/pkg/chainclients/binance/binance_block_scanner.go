@@ -346,7 +346,7 @@ func (b *BinanceBlockScanner) UnmarshalBlock(buf []byte) ([]string, error) {
 	return block.Result.Block.Data.Txs, nil
 }
 
-func (c *BinanceBlockScanner) FetchMemPool(height int64) (stypes.TxIn, error) {
+func (b *BinanceBlockScanner) FetchMemPool(height int64) (stypes.TxIn, error) {
 	return stypes.TxIn{}, nil
 }
 

@@ -3,7 +3,6 @@ package features
 import (
 	"fmt"
 	"sync"
-	"time"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -50,6 +49,7 @@ func NewConsolidateActor(asset common.Asset, consolidateCount int64) *Actor {
 		Actor: Actor{
 			Name: fmt.Sprintf("feature-Consolidate-%s", asset),
 			Ops:  []Op{},
+			// Timeout: 3 * time.Minute,
 		},
 		asset:            asset,
 		consolidateCount: consolidateCount,
@@ -171,16 +171,7 @@ func (a *ConsolidateActor) donate(config *OpConfig) OpResult {
 	a.Log().Info().Stringer("asset", a.asset).Stringer("donateAmount", a.donateAmount).Stringer("account-from", from).Msg("starting DONATE")
 	memo := fmt.Sprintf("DONATE:%s", a.asset)
 	client := a.account.ChainClients[a.asset.Chain]
-	if a.asset.Chain.Equals(common.ZECChain) {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-	}
 	txid, err := DepositL1(a.Log(), client, a.asset, memo, a.donateAmount)
-	if a.asset.Chain.Equals(common.ZECChain) {
-		// wait for the tx to be mined
-		time.Sleep(2 * time.Second)
-	}
-
 	if err != nil {
 		a.Log().Error().Err(err).Msg("failed to deposit L1")
 		return OpResult{

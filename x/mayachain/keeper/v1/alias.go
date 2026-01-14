@@ -84,6 +84,7 @@ var (
 	GetRandomPubKeySet         = types.GetRandomPubKeySet
 	GetCurrentVersion          = types.GetCurrentVersion
 	NewObservedNetworkFeeVoter = types.NewObservedNetworkFeeVoter
+	NewHaltChainExInfoVoter    = types.NewHaltChainExInfoVoter
 	NewNetworkFee              = types.NewNetworkFee
 	NewTssKeysignFailVoter     = types.NewTssKeysignFailVoter
 	SetupConfigForTest         = types.SetupConfigForTest
@@ -126,6 +127,7 @@ type (
 	VaultStatus              = types.VaultStatus
 	NetworkFee               = types.NetworkFee
 	ObservedNetworkFeeVoter  = types.ObservedNetworkFeeVoter
+	HaltChainExInfoVoter     = types.HaltChainExInfoVoter
 	RagnarokWithdrawPosition = types.RagnarokWithdrawPosition
 	TssKeygenMetric          = types.TssKeygenMetric
 	TssKeysignMetric         = types.TssKeysignMetric

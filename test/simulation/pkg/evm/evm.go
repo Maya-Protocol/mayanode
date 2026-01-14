@@ -487,3 +487,7 @@ func (c *Client) GetVaultAllowance(router, vault common.Address, asset common.As
 	allowance.Div(allowance, big.NewInt(1).Exp(big.NewInt(10), big.NewInt(int64(token.Decimals)), nil))
 	return cosmos.NewUintFromBigInt(allowance), nil
 }
+
+func (c *Client) RPCClient() *ethclient.Client {
+	return c.rpc
+}

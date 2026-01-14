@@ -15,6 +15,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient"
 	"gitlab.com/mayachain/mayanode/bifrost/mayaclient/types"
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -37,19 +38,20 @@ type Block struct {
 
 // BlockScanner is used to discover block height
 type BlockScanner struct {
-	cfg             config.BifrostBlockScannerConfiguration
-	logger          zerolog.Logger
-	wg              *sync.WaitGroup
-	scanChan        chan int64
-	stopChan        chan struct{}
-	scannerStorage  ScannerStorage
-	metrics         *metrics.Metrics
-	previousBlock   int64
-	globalTxsQueue  chan types.TxIn
-	errorCounter    *prometheus.CounterVec
-	mayachainBridge mayaclient.MayachainBridge
-	chainScanner    BlockScannerFetcher
-	healthy         *atomic.Bool
+	cfg              config.BifrostBlockScannerConfiguration
+	logger           zerolog.Logger
+	wg               *sync.WaitGroup
+	scanChan         chan int64
+	stopChan         chan struct{}
+	scannerStorage   ScannerStorage
+	metrics          *metrics.Metrics
+	previousBlock    int64
+	globalTxsQueue   chan types.TxIn
+	exInfoDispatcher stypes.ExInfoDispatcher
+	errorCounter     *prometheus.CounterVec
+	mayachainBridge  mayaclient.MayachainBridge
+	chainScanner     BlockScannerFetcher
+	healthy          *atomic.Bool
 }
 
 // NewBlockScanner create a new instance of BlockScanner
@@ -100,8 +102,9 @@ func (b *BlockScanner) GetMessages() <-chan int64 {
 }
 
 // Start block scanner
-func (b *BlockScanner) Start(globalTxsQueue chan types.TxIn) {
+func (b *BlockScanner) Start(globalTxsQueue chan types.TxIn, exInfoDispatcher stypes.ExInfoDispatcher) {
 	b.globalTxsQueue = globalTxsQueue
+	b.exInfoDispatcher = exInfoDispatcher
 	currentPos, err := b.scannerStorage.GetScanPos()
 	if err != nil {
 		b.logger.Error().Err(err).Msgf("fail to get current block scan pos, %s will start from %d", b.cfg.ChainID, b.previousBlock)
@@ -194,8 +197,8 @@ func (b *BlockScanner) isChainPaused() bool {
 
 // scanBlocks
 func (b *BlockScanner) scanBlocks() {
-	b.logger.Debug().Msg("start to scan blocks")
-	defer b.logger.Debug().Msg("stop scan blocks")
+	b.logger.Debug().Stringer("chain", b.cfg.ChainID).Msg("start to scan blocks")
+	defer b.logger.Debug().Stringer("chain", b.cfg.ChainID).Msg("stop scan blocks")
 	defer b.wg.Done()
 
 	lastMimirCheck := time.Now().Add(-constants.MayachainBlockTime)
@@ -242,6 +245,11 @@ func (b *BlockScanner) scanBlocks() {
 				}
 				time.Sleep(b.cfg.BlockHeightDiscoverBackoff)
 				continue
+			}
+
+			// trigger exinfo (including solvency) checkers for current chain
+			if b.exInfoDispatcher != nil {
+				b.exInfoDispatcher.Process(b.cfg.ChainID, currentBlock)
 			}
 
 			// determine how often we print a info log line for scanner

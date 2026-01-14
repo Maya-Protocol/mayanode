@@ -50,6 +50,9 @@ const (
 
 	// GasLimit is the default gas limit we will use for all outbound transactions.
 	GasLimit = 4000000000
+
+	// Mimir Endpoint
+	MimirEndpoint = "/thorchain/mimir"
 )
 
 var (
@@ -370,4 +373,27 @@ func (c *CosmosBlockScanner) FetchTxs(height, chainHeight int64) (types.TxIn, er
 	}
 
 	return txIn, nil
+}
+
+func (c *CosmosBlockScanner) GetTHORChainMimir() (map[string]int64, error) {
+	uri := url.URL{
+		Scheme: "http",
+		Host:   c.cfg.ChainAPI,
+		Path:   MimirEndpoint,
+	}
+
+	result, _, err := c.get(uri.String())
+	if err != nil {
+		c.logger.Error().Msgf("failed to get Mimir: %v", err)
+		return map[string]int64{}, err
+	}
+
+	var mimirResp map[string]int64
+	err = json.Unmarshal(result, &mimirResp)
+	if err != nil {
+		c.logger.Error().Msgf("failed to unmarshal Mimir: %v", err)
+		return map[string]int64{}, err
+	}
+
+	return mimirResp, nil
 }

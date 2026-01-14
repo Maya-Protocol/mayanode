@@ -163,7 +163,7 @@ func (s *Signer) Start() error {
 	s.wg.Add(1)
 	go s.signTransactions()
 
-	s.blockScanner.Start(nil)
+	s.blockScanner.Start(nil, nil)
 	return nil
 }
 

@@ -440,6 +440,7 @@ services:
       THOR_COSMOS_GRPC_ENABLE: "true"
       SIGNER_NAME: thorchain
       SIGNER_PASSWD: password
+      SIGNER_SEED_PHRASE: ${THOR_SIGNER_SEED_PHRASE:-}
     ports:
       - 26659:26657
       - 26658:26656

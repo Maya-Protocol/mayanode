@@ -5,6 +5,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"gitlab.com/mayachain/mayanode/common"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/test/simulation/actors"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
@@ -39,7 +40,7 @@ func Bootstrap() *Actor {
 		}
 
 		// skip found, except BTC since it's used for liquidity nodes bootstrapping
-		if found && gasPool.BalanceAsset != "0" && gasPool.BalanceCacao != "0" {
+		if found && gasPool.BalanceAsset != "0" && gasPool.BalanceCacao != "0" && !chain.Equals(common.BTCChain) {
 			log.Info().Str("chain", chain.GetGasAsset().String()).Msg("skip existing pool bootstrap")
 			continue
 		}

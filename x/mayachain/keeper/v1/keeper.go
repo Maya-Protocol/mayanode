@@ -82,6 +82,7 @@ const (
 	prefixTssKeysignMetricLatest   kvTypes.DbPrefix = "latest_tss_keysign_metric/"
 	prefixChainContract            kvTypes.DbPrefix = "chain_contract/"
 	prefixSolvencyVoter            kvTypes.DbPrefix = "solvency_voter/"
+	prefixHaltChainExInfoVoter     kvTypes.DbPrefix = "exinfo_voter/"
 	prefixMAYAName                 kvTypes.DbPrefix = "mayaname/"
 	prefixAffiliateCollector       kvTypes.DbPrefix = "aff_col/"
 	prefixRollingPoolLiquidityFee  kvTypes.DbPrefix = "rolling_pool_liquidity_fee/"

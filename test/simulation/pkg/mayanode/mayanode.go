@@ -13,6 +13,7 @@ import (
 	sdk "gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	stypes "gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -239,6 +240,13 @@ func GetNetwork() (openapi.NetworkResponse, error) {
 	var network openapi.NetworkResponse
 	err := Get(url, &network)
 	return network, err
+}
+
+func GetAsgards() (stypes.Vaults, error) {
+	url := fmt.Sprintf("%s/mayachain/vaults/asgard", mayanodeURL)
+	var vaults stypes.Vaults
+	err := Get(url, &vaults)
+	return vaults, err
 }
 
 func Get(url string, target interface{}) error {

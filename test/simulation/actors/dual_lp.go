@@ -2,12 +2,14 @@ package actors
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/go-multierror"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -27,6 +29,9 @@ type DualLPActor struct {
 	l1Address      common.Address
 	runeAmount     cosmos.Uint
 	l1Amount       cosmos.Uint
+	prevLPUnits    cosmos.Uint
+	prevCacaoValue cosmos.Uint
+	prevAssetValue cosmos.Uint
 }
 
 func NewDualLPActor(asset common.Asset) *Actor {
@@ -142,6 +147,14 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		}
 		a.account = user
 
+		// Cache any existing LP state so verification accounts for pre-existing liquidity.
+		if err := a.cacheLPBaseline(); err != nil {
+			a.Log().Error().Err(err).Msg("failed to cache existing LP state")
+			user.Release()
+			a.account = nil
+			continue
+		}
+
 		// TODO: above amounts could check for existing pool and use same exchange rate
 
 		break
@@ -229,6 +242,104 @@ func (a *DualLPActor) depositCacao(config *OpConfig) OpResult {
 	}
 }
 
+// cacheLPBaseline captures any existing LP units and deposit values for this user/asset.
+// This makes verification resilient when the pool already has liquidity.
+func (a *DualLPActor) cacheLPBaseline() error {
+	// Default to zero in case there is no existing LP record.
+	a.prevLPUnits = cosmos.ZeroUint()
+	a.prevCacaoValue = cosmos.ZeroUint()
+	a.prevAssetValue = cosmos.ZeroUint()
+
+	// Query existing LPs and ignore "not found" when no pool exists yet.
+	lps, err := mayanode.GetLiquidityProviders(a.asset)
+	if err != nil {
+		if strings.Contains(err.Error(), "HTTP: 404") {
+			return nil
+		}
+		return err
+	}
+
+	// Look for the LP that matches the user addresses.
+	for _, lp := range lps {
+		if lp.CacaoAddress == nil || lp.AssetAddress == nil {
+			continue
+		}
+		if !common.Address(*lp.CacaoAddress).Equals(a.mayaAddress) ||
+			!common.Address(*lp.AssetAddress).Equals(a.l1Address) {
+			continue
+		}
+		if lp.PendingAsset != "0" || lp.PendingCacao != "0" {
+			// Avoid mixing pending liquidity into the baseline.
+			return fmt.Errorf("existing LP has pending liquidity")
+		}
+
+		// Parse the existing LP values so we can compute expected deltas later.
+		units, err := cosmos.ParseUint(lp.Units)
+		if err != nil {
+			return fmt.Errorf("parse LP units: %w", err)
+		}
+		cacaoValue, err := cosmos.ParseUint(lp.CacaoDepositValue)
+		if err != nil {
+			return fmt.Errorf("parse LP cacao deposit value: %w", err)
+		}
+		assetValue, err := cosmos.ParseUint(lp.AssetDepositValue)
+		if err != nil {
+			return fmt.Errorf("parse LP asset deposit value: %w", err)
+		}
+
+		a.prevLPUnits = units
+		a.prevCacaoValue = cacaoValue
+		a.prevAssetValue = assetValue
+		// Log for visibility when we start from a non-zero baseline.
+		a.Log().Info().
+			Str("lp_units", units.String()).
+			Str("cacao_value", cacaoValue.String()).
+			Str("asset_value", assetValue.String()).
+			Msg("cached existing LP state")
+		return nil
+	}
+
+	return nil
+}
+
+// expectedDepositValues returns the expected LP deposit values based on pool-share accounting.
+// This mirrors the chain logic, so pre-existing liquidity doesn't cause false mismatches.
+func (a *DualLPActor) expectedDepositValues(lp openapi.LiquidityProvider) (cosmos.Uint, cosmos.Uint, error) {
+	// Parse current LP units and ensure they did not decrease.
+	lpUnits, err := cosmos.ParseUint(lp.Units)
+	if err != nil {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("parse LP units: %w", err)
+	}
+	if lpUnits.LT(a.prevLPUnits) {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("LP units decreased from %s to %s", a.prevLPUnits, lpUnits)
+	}
+
+	// Fetch current pool state for the share calculation.
+	pool, err := mayanode.GetPool(a.asset)
+	if err != nil {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), err
+	}
+	poolUnits, err := cosmos.ParseUint(pool.PoolUnits)
+	if err != nil {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("parse pool units: %w", err)
+	}
+	balanceCacao, err := cosmos.ParseUint(pool.BalanceCacao)
+	if err != nil {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("parse pool cacao balance: %w", err)
+	}
+	balanceAsset, err := cosmos.ParseUint(pool.BalanceAsset)
+	if err != nil {
+		return cosmos.ZeroUint(), cosmos.ZeroUint(), fmt.Errorf("parse pool asset balance: %w", err)
+	}
+
+	// Compute expected deposit values from the delta in LP units.
+	addedUnits := lpUnits.Sub(a.prevLPUnits)
+	// Deposit values are tracked as pool shares, so compute the expected delta the same way.
+	expectedCacao := a.prevCacaoValue.Add(common.GetSafeShare(addedUnits, poolUnits, balanceCacao))
+	expectedAsset := a.prevAssetValue.Add(common.GetSafeShare(addedUnits, poolUnits, balanceAsset))
+	return expectedCacao, expectedAsset, nil
+}
+
 func (a *DualLPActor) verifyLP(config *OpConfig) OpResult {
 	lps, err := mayanode.GetLiquidityProviders(a.asset)
 	if err != nil {
@@ -257,14 +368,25 @@ func (a *DualLPActor) verifyLP(config *OpConfig) OpResult {
 				Finish: true,
 			}
 
-			// verify the amounts
-			if lp.CacaoDepositValue != a.runeAmount.String() {
-				err = fmt.Errorf("mismatch CACAO amount: %s != %s", lp.CacaoDepositValue, a.runeAmount)
+			expectedCacao, expectedAsset, err := a.expectedDepositValues(lp)
+			if err != nil {
 				res.Error = multierror.Append(res.Error, err)
-			}
-			if lp.AssetDepositValue != a.l1Amount.String() {
-				err = fmt.Errorf("mismatch L1 amount: %s != %s", lp.AssetDepositValue, a.l1Amount)
-				res.Error = multierror.Append(res.Error, err)
+			} else {
+				// verify the amounts using pool-share accounting
+				actualCacao, err := cosmos.ParseUint(lp.CacaoDepositValue)
+				if err != nil {
+					res.Error = multierror.Append(res.Error, fmt.Errorf("invalid CACAO amount %q: %w", lp.CacaoDepositValue, err))
+				} else if !actualCacao.Equal(expectedCacao) {
+					err = fmt.Errorf("mismatch CACAO amount: %s != %s", actualCacao, expectedCacao)
+					res.Error = multierror.Append(res.Error, err)
+				}
+				actualAsset, err := cosmos.ParseUint(lp.AssetDepositValue)
+				if err != nil {
+					res.Error = multierror.Append(res.Error, fmt.Errorf("invalid L1 amount %q: %w", lp.AssetDepositValue, err))
+				} else if !actualAsset.Equal(expectedAsset) {
+					err = fmt.Errorf("mismatch L1 amount: %s != %s", actualAsset, expectedAsset)
+					res.Error = multierror.Append(res.Error, err)
+				}
 			}
 			if res.Error != nil {
 				a.Log().Error().Err(res.Error).Msg("invalid liquidity provider")

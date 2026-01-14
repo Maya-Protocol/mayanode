@@ -552,7 +552,12 @@ type Bifrost struct {
 	Metrics         BifrostMetricsConfiguration                `mapstructure:"metrics"`
 	Chains          map[common.Chain]BifrostChainConfiguration `mapstructure:"chains"`
 	TSS             BifrostTSSConfiguration                    `mapstructure:"tss"`
+	ExInfo          BifrostExInfoConfiguration                 `mapstructure:"exinfo"`
 	ObserverLevelDB LevelDBOptions                             `mapstructure:"observer_leveldb"`
+}
+
+type BifrostExInfoConfiguration struct {
+	HaltChainKnownThorchainChains []string `mapstructure:"haltchain_known_thorchain_chains"`
 }
 
 // LevelDBOptions are a superset of the options passed to the LevelDB constructor.

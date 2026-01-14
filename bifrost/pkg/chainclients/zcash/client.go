@@ -40,6 +40,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/txscript"
 	"gitlab.com/mayachain/mayanode/bifrost/tss"
+	stypes "gitlab.com/mayachain/mayanode/bifrost/types"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -57,8 +58,6 @@ const (
 	MinUTXOConfirmation = 1  // // MinUTXOConfirmation UTXO that has less confirmation then this will not be spent , unless it is yggdrasil
 	expiryHeightDelta   = 35 // Should be equal to SigningTransactionPeriod's time in Zcash blocks
 )
-
-var ErrTxHassShieldedOuts = fmt.Errorf("transaction contains shielded outputs; UTXO logic not applicable")
 
 type decryptedShieldedOutput struct {
 	address string
@@ -216,14 +215,14 @@ func NewClient(
 }
 
 // Start starts the block scanner
-func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency) {
+func (c *Client) Start(globalTxsQueue chan types.TxIn, globalErrataQueue chan types.ErrataBlock, globalSolvencyQueue chan types.Solvency, exInfoDispatcher stypes.ExInfoDispatcher) {
 	c.globalErrataQueue = globalErrataQueue
 	c.globalSolvencyQueue = globalSolvencyQueue
 	// TODO: remove on next release (V127+ // feature/dash-scanner-instantlock-chainlock)
 	c.migrateLegacyObservedTxHeights()
 	c.tssKeySigner.Start()
 	c.logger.Info().Msgf("Starting ZCASH blockscanner")
-	c.blockScanner.Start(globalTxsQueue)
+	c.blockScanner.Start(globalTxsQueue, exInfoDispatcher)
 	c.wg.Add(1)
 	go runners.SolvencyCheckRunner(c.GetChain(), c, c.bridge, c.stopchan, c.wg, constants.MayachainBlockTime)
 }

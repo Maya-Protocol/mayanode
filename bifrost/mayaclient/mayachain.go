@@ -87,11 +87,13 @@ type MayachainBridge interface {
 	GetKeygenStdTx(poolPubKey common.PubKey, keyshares []byte, blame []stypes.Blame, inputPks common.PubKeys, keygenType stypes.KeygenType, chains common.Chains, height, keygenTime int64, poolPubKeyEddsa common.PubKey, keysharesBackupEddsa []byte) (sdk.Msg, error)
 	GetKeysignParty(vaultPubKey common.PubKey) (common.PubKeys, error)
 	GetMimir(key string) (int64, error)
+	GetMimirWithRef(template, ref string) (int64, error)
 	GetObservationsStdTx(txIns stypes.ObservedTxs) ([]cosmos.Msg, error)
 	GetPools() (stypes.Pools, error)
 	GetPubKeys() ([]PubKeyContractAddressPair, error)
 	GetAsgardPubKeys() ([]PubKeyContractAddressPair, error)
 	GetSolvencyMsg(height int64, chain common.Chain, pubKey common.PubKey, coins common.Coins) sdk.Msg
+	GetExInfoMsg(exInfo stypes.ExInfo) sdk.Msg
 	GetMAYAName(name string) (stypes.MAYAName, error)
 	GetMayachainVersion() (semver.Version, error)
 	IsCatchingUp() (bool, error)
@@ -322,6 +324,16 @@ func (b *mayachainBridge) GetSolvencyMsg(height int64, chain common.Chain, pubKe
 	msg, err := stypes.NewMsgSolvency(chain, pubKey, coins, height, b.keys.GetSignerInfo().GetAddress())
 	if err != nil {
 		b.logger.Err(err).Msg("fail to create MsgSolvency")
+		return nil
+	}
+	return msg
+}
+
+// GetExInfoMsg create MsgExInfo from the given parameters
+func (b *mayachainBridge) GetExInfoMsg(exInfo stypes.ExInfo) sdk.Msg {
+	msg, err := stypes.NewMsgExInfo(exInfo, b.keys.GetSignerInfo().GetAddress())
+	if err != nil {
+		b.logger.Err(err).Msg("fail to create MsgExInfo")
 		return nil
 	}
 	return msg
@@ -747,6 +759,14 @@ func (b *mayachainBridge) GetMimir(key string) (int64, error) {
 		return 0, fmt.Errorf("fail to unmarshal mimir: %w", err)
 	}
 	return value, nil
+}
+
+// GetMimirWithRef is a helper function to more readably insert references (such as Asset MimirString or Chain) into Mimir key templates.
+func (b *mayachainBridge) GetMimirWithRef(template, ref string) (int64, error) {
+	// 'template' should be something like "Halt%sChain" (to halt an arbitrary specified chain)
+	// or "Ragnarok-%s" (to halt the pool of an arbitrary specified Asset (MimirString used for Assets to join Chain and Symbol with a hyphen).
+	key := fmt.Sprintf(template, ref)
+	return b.GetMimir(key)
 }
 
 // PubKeyContractAddressPair is an entry to map pubkey and contract addresses

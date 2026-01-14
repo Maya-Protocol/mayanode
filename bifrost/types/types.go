@@ -27,3 +27,7 @@ type TxItem struct {
 	Gas   common.Gas
 	Memo  string
 }
+
+type ExInfoDispatcher interface {
+	Process(chain common.Chain, height int64)
+}

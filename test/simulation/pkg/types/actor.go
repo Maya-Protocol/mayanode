@@ -154,20 +154,29 @@ func (a *Actor) Append(b *Actor) {
 		return
 	}
 
-	// Gather all unique final descendants (leaves) of a.
-	leavesSet := map[*Actor]bool{}
-	a.WalkDepthFirst(func(actor *Actor) bool {
-		if len(actor.Children) == 0 {
-			leavesSet[actor] = true
+	// Prevent cycles: if 'a' is reachable from 'b', appending would create a cycle.
+	cycle := false
+	b.WalkDepthFirst(func(n *Actor) bool {
+		if n == a {
+			cycle = true
+			return false
 		}
 		return true
 	})
-
-	// Convert set to slice
-	var leaves []*Actor
-	for leaf := range leavesSet {
-		leaves = append(leaves, leaf)
+	if cycle {
+		return
 	}
+
+	// Gather unique final descendants (leaves) of a in stable DFS order.
+	var leaves []*Actor
+	seenLeaves := map[*Actor]bool{}
+	a.WalkDepthFirst(func(actor *Actor) bool {
+		if len(actor.Children) == 0 && !seenLeaves[actor] {
+			seenLeaves[actor] = true
+			leaves = append(leaves, actor)
+		}
+		return true
+	})
 
 	// Append b as a child to each unique leaf, avoiding duplicate edges.
 	for _, leaf := range leaves {
@@ -183,18 +192,22 @@ func (a *Actor) Append(b *Actor) {
 		}
 	}
 
-	// Update b.parents to the union of existing parents and new leaves.
-	parentSet := map[*Actor]bool{}
+	// Rebuild parents preserving insertion order: existing parents then new leaves.
+	seen := map[*Actor]bool{}
+	newParents := make([]*Actor, 0, len(b.parents)+len(leaves))
 	for _, p := range b.parents {
-		parentSet[p] = true
+		if !seen[p] {
+			seen[p] = true
+			newParents = append(newParents, p)
+		}
 	}
 	for _, leaf := range leaves {
-		parentSet[leaf] = true
+		if !seen[leaf] {
+			seen[leaf] = true
+			newParents = append(newParents, leaf)
+		}
 	}
-	b.parents = b.parents[:0]
-	for p := range parentSet {
-		b.parents = append(b.parents, p)
-	}
+	b.parents = newParents
 }
 
 // SetLogger will set the logger for the actor.

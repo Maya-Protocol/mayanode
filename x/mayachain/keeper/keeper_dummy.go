@@ -623,6 +623,11 @@ func (k KVStoreDummy) GetSolvencyVoter(_ cosmos.Context, _ common.TxID, _ common
 	return SolvencyVoter{}, kaboom
 }
 
+func (k KVStoreDummy) SetHaltChainExInfoVoter(_ cosmos.Context, _ HaltChainExInfoVoter) {}
+func (k KVStoreDummy) GetHaltChainExInfoVoter(_ cosmos.Context, _ common.TxID, _ int64, _ common.Chain) (HaltChainExInfoVoter, error) {
+	return HaltChainExInfoVoter{}, kaboom
+}
+
 func (k KVStoreDummy) MAYANameExists(ctx cosmos.Context, _ string) bool { return false }
 func (k KVStoreDummy) GetMAYAName(ctx cosmos.Context, _ string) (MAYAName, error) {
 	return MAYAName{}, kaboom

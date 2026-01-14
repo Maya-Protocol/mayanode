@@ -62,6 +62,14 @@ bifrost:
     bootstrap_peers: ""
     external_ip: ""
     max_keyshare_recover_scan_blocks: 100
+  exinfo:
+    haltchain_known_thorchain_chains:
+      - AVAX
+      - BCH
+      - BNB
+      - BSC
+      - BTC
+      - THOR
   chains:
     btc: &default-chain
       disabled: false
