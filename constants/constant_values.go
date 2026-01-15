@@ -103,6 +103,8 @@ const (
 	IBCReceiveEnabled
 	IBCSendEnabled
 	RagnarokProcessNumOfLPPerIteration
+	RagnarokForceRemoveLP
+	RagnarokWithBondEnabled
 	SaverDepositDisabled
 	SaverWithdrawalDisabled
 	SwapOutDexAggregationDisabled
@@ -267,6 +269,8 @@ var nameToString = map[ConstantName]string{
 	POLSynthUtilization:                 "POLSynthUtilization",
 	POLBuffer:                           "POLBuffer",
 	RagnarokProcessNumOfLPPerIteration:  "RagnarokProcessNumOfLPPerIteration",
+	RagnarokForceRemoveLP:               "RagnarokForceRemoveLP",
+	RagnarokWithBondEnabled:             "RagnarokWithBondEnabled",
 	SynthYieldBasisPoints:               "SynthYieldBasisPoints",
 	SynthYieldCycle:                     "SynthYieldCycle",
 	MinimumL1OutboundFeeUSD:             "MinimumL1OutboundFeeUSD",
@@ -339,8 +343,10 @@ type ConstantValues interface {
 // GetConstantValues will return an  implementation of ConstantValues which provide ways to get constant values
 func GetConstantValues(ver semver.Version) ConstantValues {
 	switch {
-	case ver.GTE(semver.MustParse("1.127.0")):
+	case ver.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
 		return NewConstantValueVCUR()
+	case ver.GTE(semver.MustParse("1.126.0")):
+		return NewConstantValueV126()
 	case ver.GTE(semver.MustParse("1.125.0")):
 		return NewConstantValueV125()
 	case ver.GTE(semver.MustParse("1.124.0")):

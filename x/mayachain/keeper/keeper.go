@@ -302,6 +302,8 @@ type KeeperRagnarok interface {
 	SetRagnarokWithdrawPosition(ctx cosmos.Context, position RagnarokWithdrawPosition)
 	SetPoolRagnarokStart(ctx cosmos.Context, asset common.Asset)
 	GetPoolRagnarokStart(ctx cosmos.Context, asset common.Asset) (int64, error)
+	DeletePoolRagnarokStart(ctx cosmos.Context, asset common.Asset)
+	IsRagnarok(ctx cosmos.Context, assets []common.Asset) bool
 }
 
 type KeeperErrataTx interface {

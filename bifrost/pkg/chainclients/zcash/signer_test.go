@@ -326,7 +326,7 @@ func (s *ZcashSuite) TestSignTx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		InHash:  inHash,
 		OutHash: "",
@@ -621,7 +621,7 @@ func (s *ZcashSuite) TestBuildPtx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		InHash:  "",
 		OutHash: "",
@@ -640,7 +640,7 @@ func (s *ZcashSuite) TestPendingReservationLifecycle(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		Memo: testInboundMemo,
 	}
@@ -678,7 +678,7 @@ func (s *ZcashSuite) TestBuildPtxFailsWhenReservationPersistenceFails(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1500)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		Memo: testInboundMemo,
 	}
@@ -765,7 +765,7 @@ func (s *ZcashSuite) TestCleanupReservationKeyClearsPendingState(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		Memo: testOutboundMemo,
 	}
@@ -805,7 +805,7 @@ func (s *ZcashSuite) TestFinalizeReservationKeepsPendingOnCommitFailure(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(1200)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(30000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		Memo: testOutboundMemo,
 	}
@@ -919,7 +919,7 @@ func (s *ZcashSuite) TestSignTxWithTSS(c *C) {
 				common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 			},
 			MaxGas: common.Gas{
-				common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+				common.NewCoin(common.ZECAsset, cosmos.NewUint(40000)),
 			},
 			InHash:  common.TxID(inHash),
 			OutHash: "",
@@ -986,7 +986,7 @@ func (s *ZcashSuite) TestBroadcastTx(c *C) {
 			common.NewCoin(common.ZECAsset, cosmos.NewUint(100)),
 		},
 		MaxGas: common.Gas{
-			common.NewCoin(common.ZECAsset, cosmos.NewUint(25000)),
+			common.NewCoin(common.ZECAsset, cosmos.NewUint(50000)),
 		},
 		InHash:  common.TxID("broadcast-tx-test"),
 		OutHash: "",

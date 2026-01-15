@@ -33,6 +33,7 @@ func (vm *NetworkMgrDummy) UpdateNetwork(ctx cosmos.Context, constAccessor const
 	return nil
 }
 
+// TODO remove on hard fork
 func (vm *NetworkMgrDummy) RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNodeKeys common.PubKeys) error {
 	return nil
 }

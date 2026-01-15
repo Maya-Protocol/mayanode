@@ -114,6 +114,7 @@ type NetworkManager interface {
 	RotateVault(ctx cosmos.Context, vault Vault) error
 	EndBlock(ctx cosmos.Context, mgr Manager) error
 	UpdateNetwork(ctx cosmos.Context, constAccessor constants.ConstantValues, gasManager GasManager, eventMgr EventManager) error
+	// TODO remove on hard fork
 	RecallChainFunds(ctx cosmos.Context, chain common.Chain, mgr Manager, excludeNode common.PubKeys) error
 	DistributeMayaFund(ctx cosmos.Context, mgr Manager)
 	DynamicInflation(ctx cosmos.Context, mgr Manager, constAccessor constants.ConstantValues) error
@@ -407,7 +408,7 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
 		return newTxOutStorageV124(keeper, constAccessor, eventMgr, gasManager), nil
@@ -443,9 +444,9 @@ func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventM
 // GetNetworkManager  retrieve a NetworkManager that is compatible with the given version
 func GetNetworkManager(version semver.Version, keeper keeper.Keeper, txOutStore TxOutStore, eventMgr EventManager) (NetworkManager, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, maya-pool
 		return newNetworkMgrVCUR(keeper, txOutStore, eventMgr), nil
-	case version.GTE(semver.MustParse("1.125.0")):
+	case version.GTE(semver.MustParse("1.125.0")): // gasless-tx && eddsa-rc
 		return newNetworkMgrV125(keeper, txOutStore, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")): // gasless-tx && eddsa-rc
 		return newNetworkMgrV124(keeper, txOutStore, eventMgr), nil
@@ -548,8 +549,10 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
 		return newSlasherVCUR(keeper, eventMgr), nil
+	case version.GTE(semver.MustParse("1.124.0")):
+		return newSlasherV124(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.115.0")):
 		return newSlasherV115(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.113.0")):

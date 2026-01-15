@@ -26,5 +26,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
+RUN mkdir -p /root/.zcash-params
+COPY ci/zcash-params/ /root/.zcash-params/
 
 RUN --mount=type=cache,target=/root/.cache/go-build make _build-test-simulation

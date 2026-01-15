@@ -175,6 +175,14 @@ func (k KVStoreDummy) GetPoolRagnarokStart(ctx cosmos.Context, asset common.Asse
 	return 0, kaboom
 }
 
+// DeletePoolRagnarokStart deletes the pool ragnarok start block height
+func (k KVStoreDummy) DeletePoolRagnarokStart(ctx cosmos.Context, asset common.Asset) {}
+
+// IsRagnarok returns whether any provided asset (or its gas asset) is in ragnarok
+func (k KVStoreDummy) IsRagnarok(ctx cosmos.Context, assets []common.Asset) bool {
+	return false
+}
+
 func (k KVStoreDummy) GetPoolBalances(_ cosmos.Context, _, _ common.Asset) (cosmos.Uint, cosmos.Uint) {
 	return cosmos.ZeroUint(), cosmos.ZeroUint()
 }

@@ -235,8 +235,6 @@ test-simulation:
       mkdir -p $(dirname $PLUGIN)
       wget https://github.com/docker/compose/releases/download/v2.11.1/docker-compose-linux-x86_64 -O $PLUGIN
       chmod +x $PLUGIN
-      mkdir -p ~/.zcash-params
-      cp ci/zcash-params/sapling-*.params ~/.zcash-params/
   script:
     - make test-simulation
   after_script:

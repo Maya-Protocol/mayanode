@@ -159,6 +159,13 @@ func GetTxDetails(hash string) (openapi.TxDetailsResponse, error) {
 	return details, err
 }
 
+func GetNodes() ([]openapi.Node, error) {
+	url := fmt.Sprintf("%s/mayachain/nodes", mayanodeURL)
+	var nodes []openapi.Node
+	err := Get(url, &nodes)
+	return nodes, err
+}
+
 func GetSwapQuote(from, to common.Asset, amount sdk.Uint) (openapi.QuoteSwapResponse, error) {
 	baseURL := fmt.Sprintf("%s/mayachain/quote/swap", mayanodeURL)
 	parsedURL, err := url.Parse(baseURL)
@@ -228,13 +235,6 @@ func GetVaults() ([]openapi.Vault, error) {
 	return vaults, err
 }
 
-func GetNodes() ([]openapi.Node, error) {
-	url := fmt.Sprintf("%s/mayachain/nodes", mayanodeURL)
-	var nodes []openapi.Node
-	err := Get(url, &nodes)
-	return nodes, err
-}
-
 func GetNetwork() (openapi.NetworkResponse, error) {
 	url := fmt.Sprintf("%s/mayachain/network", mayanodeURL)
 	var network openapi.NetworkResponse
@@ -277,4 +277,15 @@ func Get(url string, target interface{}) error {
 
 	// decode response
 	return json.Unmarshal(buf, target)
+}
+
+func IsPoolNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	// REST errors are stringy; check for "404" or "not found".
+	if strings.Contains(err.Error(), "HTTP: 404") {
+		return true
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "not found")
 }

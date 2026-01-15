@@ -872,6 +872,8 @@ func getWithdrawLimitV102(ctx cosmos.Context, mgr Manager, cv constants.Constant
 func isSynthMintPaused(ctx cosmos.Context, mgr Manager, targetAsset common.Asset, outputAmt cosmos.Uint) error {
 	version := mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
+		return isSynthMintPaused127(ctx, mgr, targetAsset, outputAmt)
 	case version.GTE(semver.MustParse("1.108.0")):
 		return isSynthMintPaused108(ctx, mgr, targetAsset, outputAmt)
 	default:
@@ -879,7 +881,17 @@ func isSynthMintPaused(ctx cosmos.Context, mgr Manager, targetAsset common.Asset
 	}
 }
 
-func isSynthMintPaused108(ctx cosmos.Context, mgr Manager, targetAsset common.Asset, outputAmt cosmos.Uint) error {
+func isSynthMintPaused127(ctx cosmos.Context, mgr Manager, targetAsset common.Asset, outputAmt cosmos.Uint) error {
+	// check if the pool is in ragnarok
+	k := "RAGNAROK-" + targetAsset.MimirString()
+	v, err := mgr.Keeper().GetMimir(ctx, k)
+	if err != nil {
+		return err
+	}
+	if v > 0 {
+		return fmt.Errorf("pool is in ragnarok")
+	}
+
 	maxSynths, err := mgr.Keeper().GetMimir(ctx, constants.MaxSynthPerPoolDepth.String())
 	if maxSynths < 0 || err != nil {
 		maxSynths = mgr.GetConstants().GetInt64Value(constants.MaxSynthPerPoolDepth)

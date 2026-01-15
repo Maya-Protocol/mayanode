@@ -364,230 +364,121 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	c.Check(item.Coin.Amount.Uint64(), Equals, uint64(7899962500), Commentf("%d", item.Coin.Amount.Uint64()))
 }
 
-// func (s *ThorchainSuite) TestRagnarok(c *C) {
-// 	SetupConfigForTest()
-// 	var err error
-// 	ctx, mgr := setupManagerForTest(c)
-//
-// 	// zlyzol's error log collector
-// 	errLogs := NewErrorLogCollector("", "E", []string{"\033[43m", "\033[0m", "ignore me", "ignore this error"})
-// 	// Create a logger that uses the custom message collector
-// 	logger := log.NewTMLogger(errLogs)
-// 	ctx = ctx.WithLogger(logger)
-//
-// 	ctx = ctx.WithBlockHeight(10)
-// 	ver := GetCurrentVersion()
-// 	consts := constants.GetConstantValues(ver)
-// 	FundModule(c, ctx, mgr.Keeper(), BondName, 100_00000000*common.One)
-// 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BNBChain, NetworkFee{
-// 		Chain:              common.BNBChain,
-// 		TransactionSize:    1,
-// 		TransactionFeeRate: bnbSingleTxFee.Uint64(),
-// 	}), IsNil)
-//
-// 	// create active asgard vault
-// 	asgard := GetRandomVault()
-// 	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
-//
-// 	// create pools
-// 	pool := NewPool()
-// 	pool.Asset = common.BNBAsset
-// 	pool.Status = PoolAvailable
-// 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-// 	boltAsset, err := common.NewAsset("BNB.BOLT-123")
-// 	c.Assert(err, IsNil)
-// 	pool.Asset = boltAsset
-// 	pool.Status = PoolAvailable
-// 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-// 	pool = NewPool()
-// 	pool.Asset = common.BTCAsset
-// 	pool.Status = PoolAvailable
-// 	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
-// 	addHandler := NewAddLiquidityHandler(mgr)
-// 	// add liquidity providers
-// 	lp1 := GetRandomBaseAddress() // LiquidityProvider1
-// 	lp1asset := GetRandomBNBAddress()
-// 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(10*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 1)
-// 	c.Assert(err, IsNil)
-// 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(50*common.One), cosmos.NewUint(110*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 1)
-// 	c.Assert(err, IsNil)
-//
-// 	lp2 := GetRandomBaseAddress() // liquidity provider 2
-// 	lp2asset := GetRandomBNBAddress()
-// 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 1)
-// 	c.Assert(err, IsNil)
-// 	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(20*common.One), cosmos.NewUint(40*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 1)
-// 	c.Assert(err, IsNil)
-//
-// 	lp3 := GetRandomBaseAddress() // liquidity provider 3
-// 	lp3asset := GetRandomBNBAddress()
-// 	err = addHandler.addLiquidity(ctx, common.BNBAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp3, lp3asset, GetRandomTx(), false, consts, 1)
-// 	c.Assert(err, IsNil)
-//
-// 	lp4 := GetRandomBaseAddress() // liquidity provider 4 , BTC
-// 	lp4Asset := GetRandomBTCAddress()
-// 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), lp4, lp4Asset, GetRandomTx(), false, consts, 0)
-// 	c.Assert(err, IsNil)
-//
-// 	lp5 := GetRandomBaseAddress() // Rune only
-// 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), lp5, common.NoAddress, GetRandomTx(), false, consts, 0)
-// 	c.Assert(err, IsNil)
-//
-// 	lp6Asset := GetRandomBTCAddress() // BTC only
-// 	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), common.NoAddress, lp6Asset, GetRandomTx(), false, consts, 0)
-// 	c.Assert(err, IsNil)
-//
-// 	asgard.AddFunds(common.Coins{
-// 		common.NewCoin(common.BTCAsset, cosmos.NewUint(101*common.One)),
-// 	})
-//
-// 	lps := []common.Address{
-// 		lp1, lp2, lp3,
-// 	}
-// 	lpsAssets := []common.Address{
-// 		lp1asset, lp2asset, lp3asset,
-// 	}
-//
-// 	// get new pool data
-// 	bnbPool, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
-// 	c.Assert(err, IsNil)
-// 	boltPool, err := mgr.Keeper().GetPool(ctx, boltAsset)
-// 	c.Assert(err, IsNil)
-//
-// 	// Add bonders/validators
-// 	bonderCount := 3
-// 	bonders := make(NodeAccounts, bonderCount)
-// 	for i := 1; i <= bonderCount; i++ {
-// 		na := GetRandomValidatorNode(NodeActive)
-// 		naBond := cosmos.NewUint(1_000_000 * uint64(i) * common.One)
-// 		bp := NewBondProviders(na.NodeAddress)
-// 		lp, _ := SetupLiquidityBondForTest(c, ctx, mgr.Keeper(), common.ETHAsset, na.BondAddress, na, naBond)
-// 		lp.NodeBondAddress = na.NodeAddress
-// 		mgr.Keeper().SetLiquidityProvider(ctx, lp)
-// 		c.Assert(err, IsNil)
-// 		var acc cosmos.AccAddress
-// 		acc, err = na.BondAddress.AccAddress()
-// 		c.Assert(err, IsNil)
-// 		bp.Providers = append(bp.Providers, NewBondProvider(acc))
-// 		bp.Providers[0].Bonded = true
-// 		c.Assert(mgr.Keeper().SetBondProviders(ctx, bp), IsNil)
-// 		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
-// 		bonders[i-1] = na
-//
-// 		// Add bond to asgard
-// 		asgard.AddFunds(common.Coins{
-// 			common.NewCoin(common.BaseAsset(), naBond),
-// 		})
-// 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
-//
-// 		var ethPool Pool
-// 		ethPool, err = mgr.Keeper().GetPool(ctx, common.ETHAsset)
-// 		c.Assert(err, IsNil)
-//
-// 		// create yggdrasil vault, with 1/3 of the liquidity provider funds
-// 		ygg := GetRandomVault()
-// 		ygg.PubKey = na.PubKeySet.Secp256k1
-// 		ygg.Type = YggdrasilVault
-// 		ygg.AddFunds(common.Coins{
-// 			common.NewCoin(common.BaseAsset(), bnbPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
-// 			common.NewCoin(common.BNBAsset, bnbPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-// 			common.NewCoin(common.BaseAsset(), boltPool.BalanceCacao.QuoUint64(uint64(bonderCount))),
-// 			common.NewCoin(boltAsset, boltPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-// 			common.NewCoin(common.ETHAsset, ethPool.BalanceAsset.QuoUint64(uint64(bonderCount))),
-// 		})
-// 		c.Assert(mgr.Keeper().SetVault(ctx, ygg), IsNil)
-// 	}
-//
-// 	// ////////////////////////////////////////////////////////
-// 	// ////////////// Start Ragnarok Protocol /////////////////
-// 	// ////////////////////////////////////////////////////////
-// 	network := Network{
-// 		BondRewardRune: cosmos.NewUint(1000_000 * common.One),
-// 		TotalBondUnits: cosmos.NewUint(3 * 1014), // block height * node count
-// 	}
-// 	FundModule(c, ctx, mgr.Keeper(), ReserveName, 400_100_000*common.One)
-// 	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
-// 	ctx = ctx.WithBlockHeight(1024)
-//
-// 	active, err := mgr.Keeper().ListActiveValidators(ctx)
-// 	c.Assert(err, IsNil)
-// 	// this should trigger stage 1 of the ragnarok protocol. We should see a tx
-// 	// out per node account
-// 	c.Assert(mgr.ValidatorMgr().processRagnarok(ctx, mgr), IsNil)
-// 	// after ragnarok get triggered , we pay bond reward immediately
-// 	for idx, bonder := range bonders {
-// 		var na NodeAccount
-// 		na, err = mgr.Keeper().GetNodeAccount(ctx, bonder.NodeAddress)
-// 		c.Assert(err, IsNil)
-// 		bonders[idx].Reward = na.Reward
-// 	}
-// 	// make sure all yggdrasil vault get recalled
-// 	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
-// 	c.Assert(err, IsNil)
-// 	c.Assert(items, HasLen, bonderCount)
-// 	for _, item := range items {
-// 		c.Assert(item.Coin.Equals(common.NewCoin(common.BaseAsset(), cosmos.ZeroUint())), Equals, true)
-// 	}
-//
-// 	// we'll assume the signer does it's job and sends the yggdrasil funds back
-// 	// to asgard, and do it ourselves here manually
-// 	for _, na := range active {
-// 		ygg, err2 := mgr.Keeper().GetVault(ctx, na.PubKeySet.Secp256k1)
-// 		c.Assert(err2, IsNil)
-// 		asgard.AddFunds(ygg.Coins)
-// 		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
-// 		ygg.SubFunds(ygg.Coins)
-// 		c.Assert(mgr.Keeper().SetVault(ctx, ygg), IsNil)
-// 	}
-// 	mgr.TxOutStore().ClearOutboundItems(ctx) // clear out txs
-//
-// 	errLogs.ignore = append(errLogs.ignore, "vault with pubkey() doesn't exist")
-// 	eleventhItems := 0
-// 	for i := 1; i <= 11; i++ { // simulate each round of ragnarok (max of ten)
-// 		err = mgr.ValidatorMgr().processRagnarok(ctx, mgr)
-// 		err = checkErrorLogs(err, errLogs) // create/add error if error logs occurred
-// 		if i == 11 {
-// 			// TODO: resolve these two errors
-// 			c.Assert(
-// 				strings.Contains(err.Error(), "fail to process withdraw request: 2 errors occurred") &&
-// 					// these errors relate to the fact that we don't perform unbonding during ragnarok
-// 					strings.Contains(err.Error(), "msg withdraw fail validation") &&
-// 					strings.Contains(err.Error(), "some units are bonded, withdrawing 10000 basis points exceeds remaining 0 units") &&
-// 					// these errors relate to the fact that network fees are not set
-// 					strings.Contains(err.Error(), "fail to prepare outbound tx: insufficient funds for outbound request") &&
-// 					strings.Contains(err.Error(), "prepare outbound tx not successful") &&
-// 					strings.Contains(err.Error(), "fail to prepare outbound tx: max gas cannot be empty: [0 BTC.BTC]"),
-// 				Equals, true)
-// 			c.Assert(err, NotNil)
-// 		} else {
-// 			c.Assert(err, IsNil)
-// 		}
-// 		_, err = mgr.TxOutStore().GetOutboundItems(ctx)
-// 		c.Assert(err, IsNil)
-// 		// validate liquidity providers get their returns
-// 		for j, lp := range lpsAssets {
-// 			items = mgr.TxOutStore().GetOutboundItemByToAddress(ctx, lp)
-// 			if i == 1 { // nolint
-// 				if j == len(lps)-1 { // the last provider has only one asset in pools and it's a gas/liq asset, so there is no txout in the first round
-// 					c.Assert(items, HasLen, 0, Commentf("%d", len(items)))
-// 				} else { // first and second providers have two assets in pools, one non-gas (bolt) and one gas asset. The non-gas/non-liq asset is withrdawn in the first round
-// 					c.Assert(items, HasLen, 1, Commentf("%d", len(items)))
-// 				}
-// 			} else if i == 11 { // in the 10th round, the gas/liq assets are withdrawn for the first and the second provider
-// 				eleventhItems += len(items)
-// 			} else if i < 11 { // all non-gas/non-liq assets have been withdrawn in the first round, gas/liq assets will be withdrawn in the 10th round
-// 				c.Assert(items, HasLen, 0)
-// 			}
-// 		}
-// 		mgr.TxOutStore().ClearOutboundItems(ctx) // clear out txs
-// 		mgr.Keeper().SetRagnarokPending(ctx, 0)
-// 		items, err = mgr.TxOutStore().GetOutboundItems(ctx)
-// 		c.Assert(items, HasLen, 0)
-// 		c.Assert(err, IsNil)
-// 	}
-// 	// verify that in the 10th round, the gas/liq assets for the first and the second provider were withdrawn
-// 	c.Assert(eleventhItems, Equals, 2)
-// }
+func (s *ThorchainSuite) TestRagnarok(c *C) {
+	SetupConfigForTest()
+	var err error
+	ctx, mgr := setupManagerForTest(c)
+	ctx = ctx.WithBlockHeight(10)
+	ver := GetCurrentVersion()
+	consts := constants.GetConstantValues(ver)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
+		Chain:              common.ETHChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 10000,
+	}), IsNil)
+
+	// create active asgard vault
+	asgard := GetRandomVault()
+	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
+
+	// create pools
+	pool := NewPool()
+	pool.Asset = common.ETHAsset
+	pool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	boltAsset, err := common.NewAsset("ETH.BOLT-123")
+	c.Assert(err, IsNil)
+	pool.Asset = boltAsset
+	pool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	pool = NewPool()
+	pool.Asset = common.BTCAsset
+	pool.Status = PoolAvailable
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+	addHandler := NewAddLiquidityHandler(mgr)
+	// add liquidity providers
+	lp1 := GetRandomBaseAddress() // LiquidityProvider1
+	lp1asset := GetRandomETHAddress()
+	err = addHandler.addLiquidity(ctx, common.ETHAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(10*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(50*common.One), cosmos.NewUint(11*common.One), lp1, lp1asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+	lp2 := GetRandomBaseAddress() // liquidity provider 2
+	lp2asset := GetRandomETHAddress()
+	err = addHandler.addLiquidity(ctx, common.ETHAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+	err = addHandler.addLiquidity(ctx, boltAsset, cosmos.NewUint(20*common.One), cosmos.NewUint(4*common.One), lp2, lp2asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+	lp3 := GetRandomBaseAddress() // liquidity provider 3
+	lp3asset := GetRandomETHAddress()
+	err = addHandler.addLiquidity(ctx, common.ETHAsset, cosmos.NewUint(155*common.One), cosmos.NewUint(15*common.One), lp3, lp3asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+
+	lp4 := GetRandomBaseAddress() // liquidity provider 4 , BTC
+	lp4Asset := GetRandomBTCAddress()
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.NewUint(100*common.One), lp4, lp4Asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+
+	lp5 := GetRandomBaseAddress() // Rune only
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.NewUint(100*common.One), cosmos.ZeroUint(), lp5, common.NoAddress, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+	lp6Asset := GetRandomBTCAddress() // BTC only
+
+	err = addHandler.addLiquidity(ctx, common.BTCAsset, cosmos.ZeroUint(), cosmos.NewUint(100*common.One), common.NoAddress, lp6Asset, GetRandomTx(), false, consts, 0)
+	c.Assert(err, IsNil)
+
+	asgard.AddFunds(common.Coins{
+		common.NewCoin(common.BTCAsset, cosmos.NewUint(101*common.One)),
+	})
+
+	lpsAssets := []common.Address{
+		lp1asset, lp2asset, lp3asset,
+	}
+
+	// Add bonders/validators
+	bonderCount := 3
+	bonders := make(NodeAccounts, bonderCount)
+	for i := 1; i <= bonderCount; i++ {
+		na := GetRandomValidatorNode(NodeActive)
+		na.Bond = cosmos.NewUint(1_000_000 * uint64(i) * common.One)
+		FundModule(c, ctx, mgr.Keeper(), BondName, na.Bond.Uint64())
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, na), IsNil)
+		bonders[i-1] = na
+
+		// Add bond to asgard
+		asgard.AddFunds(common.Coins{
+			common.NewCoin(common.BaseAsset(), na.Bond),
+		})
+		c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
+	}
+
+	// ////////////////////////////////////////////////////////
+	// ////////////// Start Ragnarok Protocol /////////////////
+	// ////////////////////////////////////////////////////////
+	network := Network{
+		BondRewardRune: cosmos.NewUint(1000_000 * common.One),
+		TotalBondUnits: cosmos.NewUint(3 * 1014), // block height * node count
+	}
+	FundModule(c, ctx, mgr.Keeper(), ReserveName, 400_100_000*common.One)
+	c.Assert(mgr.Keeper().SetNetwork(ctx, network), IsNil)
+	ctx = ctx.WithBlockHeight(1024)
+
+	for i := 1; i <= 11; i++ { // simulate each round of ragnarok (max of ten)
+		c.Assert(mgr.ValidatorMgr().processRagnarok(ctx, mgr), IsNil)
+		_, err := mgr.TxOutStore().GetOutboundItems(ctx)
+		c.Assert(err, IsNil)
+		// validate liquidity providers get their returns
+		for _, lp := range lpsAssets {
+			items := mgr.TxOutStore().GetOutboundItemByToAddress(ctx, lp)
+			c.Assert(items, HasLen, 0)
+		}
+		mgr.TxOutStore().ClearOutboundItems(ctx) // clear out txs
+		mgr.Keeper().SetRagnarokPending(ctx, 0)
+		items, err := mgr.TxOutStore().GetOutboundItems(ctx)
+		c.Assert(items, HasLen, 0)
+		c.Assert(err, IsNil)
+	}
+}
 
 func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 	var err error
@@ -687,8 +578,7 @@ func (s *ThorchainSuite) TestRagnarokNoOneLeave(c *C) {
 		})
 		msg := NewMsgReserveContributor(GetRandomTx(), res, bonders[0].NodeAddress)
 		err = resHandler.handle(ctx, *msg)
-		_ = err
-		// c.Assert(err, IsNil)
+		c.Assert(err, IsNil)
 	}
 	c.Assert(mgr.Keeper().SetVault(ctx, asgard), IsNil)
 	asgard.Membership = asgard.Membership[:len(asgard.Membership)-1]

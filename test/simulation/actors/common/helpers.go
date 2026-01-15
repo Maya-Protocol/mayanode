@@ -202,3 +202,56 @@ func DepositL1Token(log *zerolog.Logger, client LiteChainClient, asset common.As
 
 	return txid, err
 }
+
+// //////////////////////////////////////////////////////////////////////////////////////
+// Check received amount is within expected range
+// //////////////////////////////////////////////////////////////////////////////////////
+func CheckReceivedAmount(received, minExpected, maxExpected cosmos.Uint, logger *zerolog.Logger) error {
+	var err error
+	tolerance := maxExpected.Sub(minExpected).QuoUint64(2)
+	expectedOut := minExpected.Add(maxExpected).QuoUint64(2)
+	logger.Info().
+		Stringer("received", received).
+		Stringer("minExpected", minExpected).
+		Stringer("maxExpected", maxExpected).
+		Msg("swap complete")
+
+	// fail if received amount is outside expected range
+	if received.LT(minExpected) || received.GT(maxExpected) {
+		expected := expectedOut
+		tolerancePctStr := "n/a"
+		diffPctStr := "n/a"
+
+		if !expected.IsZero() {
+			expectedDec := cosmos.NewDecFromBigInt(expected.BigInt())
+			tolerancePct := cosmos.NewDecFromBigInt(tolerance.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
+			var diffAbs cosmos.Uint
+			diffIsNegative := false
+			if received.GT(expected) {
+				diffAbs = received.Sub(expected)
+			} else {
+				diffAbs = expected.Sub(received)
+				diffIsNegative = true
+			}
+			diffPct := 0.0
+			if !diffAbs.IsZero() {
+				diffPct = cosmos.NewDecFromBigInt(diffAbs.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
+			}
+			if diffIsNegative {
+				diffPct = -diffPct
+			}
+			tolerancePctStr = fmt.Sprintf("%.2f", tolerancePct)
+			diffPctStr = fmt.Sprintf("%.2f", diffPct)
+		}
+
+		err = fmt.Errorf("received amount outside of tolerance: expected within [%s, %s] (±%s%% around %s) but received %s (%s%% deviation)",
+			minExpected.String(),
+			maxExpected.String(),
+			tolerancePctStr,
+			expected.String(),
+			received.String(),
+			diffPctStr,
+		)
+	}
+	return err
+}

@@ -12,6 +12,7 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
@@ -354,10 +355,8 @@ func (a *ZECShieldedSwapActor) verifyOutbound(config *OpConfig) OpResult {
 			}
 		}
 
-		// fail if received amount is outside expected range
-		if received.LT(a.minExpected) || received.GT(a.maxExpected) {
-			err = fmt.Errorf("received amount outside of tolerance")
-		}
+		// check received amount
+		err = CheckReceivedAmount(received, a.minExpected, a.maxExpected, a.Log())
 	}
 
 	a.Log().Info().

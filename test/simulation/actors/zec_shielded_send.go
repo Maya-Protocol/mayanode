@@ -12,6 +12,7 @@ import (
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
@@ -488,15 +489,11 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 }
 
 func (a *ZECShieldedSendActor) verifyResult(config *OpConfig) OpResult {
+	// check received amount
 	balance := a.getZecBalance()
-	ok := balance.GTE(a.fromBalance.SubUint64(a.maxFee*3)) && balance.LTE(a.fromBalance)
-	a.Log().Debug().Msgf("Final amount: %s, Expected: [%s - %s], in tolerance: %t", balance, a.fromBalance.SubUint64(a.maxFee*3), a.fromBalance, ok)
-
-	var err error
-	// fail if received amount is outside expected range
-	if !ok {
-		err = fmt.Errorf("received amount outside of tolerance")
-	}
+	minExpected := a.fromBalance.SubUint64(a.maxFee * 3)
+	maxExpected := a.fromBalance
+	err := CheckReceivedAmount(balance, minExpected, maxExpected, a.Log())
 
 	// release user
 	a.account.Release()

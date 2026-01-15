@@ -662,6 +662,15 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 						}
 					}
 					if !isLiquidityAuction(ctx, tos.keeper) {
+						// drop any gas asset outputs below the dust threshold
+						if toi.Coin.Asset.IsGasAsset() && outputs[i].Coin.Amount.LT(toi.Chain.DustThreshold()) {
+							ctx.Logger().
+								With("inbound", toi.InHash).
+								With("amount", outputs[i].Coin.Amount).
+								With("fee", transactionFee).
+								Error("dropping gas asset output below dust threshold")
+							continue
+						}
 						var poolDeduct cosmos.Uint
 						runeFee = pool.CacaoDisbursementForAssetAdd(assetFee)
 						if runeFee.GT(pool.BalanceCacao) {

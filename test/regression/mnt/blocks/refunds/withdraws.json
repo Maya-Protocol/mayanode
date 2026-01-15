@@ -695,7 +695,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "288147",
+          "gas_used": "290147",
           "events": [
             {
               "fee": "",
@@ -748,7 +748,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "38FB31F0D3C619861E1B84021E66CB19159E7F6B52A97FF1E132971B0262EAD1",
-      "last_results_hash": "1DAAC9FFAA7434D87BEAFBB1422E95BBB76F50AB6ADC4A4D6F915C99A8D05D96",
+      "last_results_hash": "A1D55E14CB6E42A15973AC833B4FFDD98EF20173CDA04F7B9A34DDF51C39DB93",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -1061,7 +1061,7 @@
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
           "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "287775",
+          "gas_used": "289775",
           "events": [
             {
               "fee": "",
@@ -1114,7 +1114,7 @@
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
       "app_hash": "121A62A9EE4569DC12F90B6B839EFC6B85F88130A7987E52CC81A30062B8D87A",
-      "last_results_hash": "E1C6846DB39D2729C63D822C9B9CED4139CE401ED6646FA6417A3D3B4A9D7F92",
+      "last_results_hash": "4B76736B631E775CC47C5582B4D6D67D2FE9C444A18E449DB7427F4961FA502C",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },

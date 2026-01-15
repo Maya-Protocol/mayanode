@@ -102,3 +102,31 @@ func (k KVStore) GetPoolRagnarokStart(ctx cosmos.Context, asset common.Asset) (i
 	_, err := k.getInt64(ctx, k.GetKey(ctx, prefixRagnarokPoolHeight, asset.String()), &record)
 	return record, err
 }
+
+// DeletePoolRagnarokStart deletes the pool ragnarok start block height
+func (k KVStore) DeletePoolRagnarokStart(ctx cosmos.Context, asset common.Asset) {
+	k.del(ctx, k.GetKey(ctx, prefixRagnarokPoolHeight, asset.String()))
+}
+
+// IsRagnarok returns whether any provided asset (or its gas asset) is in ragnarok
+func (k KVStore) IsRagnarok(ctx cosmos.Context, assets []common.Asset) bool {
+	// add any corresponding gas assets
+	seen := make(map[string]bool)
+	for i := range assets {
+		gasAsset := assets[i].GetChain().GetGasAsset()
+		if !assets[i].Equals(gasAsset) && !seen[gasAsset.MimirString()] {
+			assets = append(assets, gasAsset)
+			seen[gasAsset.MimirString()] = true
+		}
+	}
+
+	for i := range assets {
+		key := "RAGNAROK-" + assets[i].MimirString()
+		v, err := k.GetMimir(ctx, key)
+		if err == nil && v > 0 {
+			return true
+		}
+	}
+
+	return false
+}

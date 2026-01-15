@@ -369,6 +369,70 @@ func (s TxOutStoreVCURSuite) TestTryAddTxOutItemWithNoopAddress(c *C) {
 	c.Assert(msgs, HasLen, 0)
 }
 
+func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFeeOrDust(c *C) {
+	w := getHandlerTestWrapper(c, 1, true, true)
+
+	// BTC has a non-zero dust threshold (10_000 sats) so use it to exercise the dust path.
+	c.Assert(w.keeper.SaveNetworkFee(w.ctx, common.BTCChain, NetworkFee{
+		Chain:              common.BTCChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 1, // keeps the computed fee tiny and predictable
+	}), IsNil)
+
+	btcPool := NewPool()
+	btcPool.Asset = common.BTCAsset
+	btcPool.Status = PoolAvailable
+	btcPool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	btcPool.BalanceCacao = cosmos.NewUint(100 * common.One)
+	btcPool.LPUnits = cosmos.NewUint(100 * common.One)
+	c.Assert(w.keeper.SetPool(w.ctx, btcPool), IsNil)
+
+	vault := NewVault(w.ctx.BlockHeight(), ActiveVault, AsgardVault, w.activeNodeAccount.PubKeySet.Secp256k1, common.Chains{common.BTCChain}.Strings(), nil)
+	vault.Membership = []string{w.activeNodeAccount.PubKeySet.Secp256k1.String()}
+	vault.AddFunds(common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(20000))))
+	c.Assert(w.keeper.SetVault(w.ctx, vault), IsNil)
+
+	run := func(amount uint64) {
+		inTxID := GetRandomTxHash()
+		voter := NewObservedTxVoter(inTxID, ObservedTxs{
+			ObservedTx{
+				Tx: common.Tx{
+					ID:          inTxID,
+					Chain:       common.BTCChain,
+					FromAddress: GetRandomBTCAddress(),
+					ToAddress:   GetRandomBTCAddress(),
+					Coins:       common.NewCoins(common.NewCoin(common.BTCAsset, cosmos.NewUint(1))),
+				},
+				Status:         types.Status_incomplete,
+				BlockHeight:    1,
+				Signers:        []string{w.activeNodeAccount.NodeAddress.String()},
+				KeysignMs:      0,
+				FinaliseHeight: 1,
+			},
+		})
+		w.keeper.SetObservedTxInVoter(w.ctx, voter)
+
+		toi := TxOutItem{
+			Chain:     common.BTCChain,
+			ToAddress: GetRandomBTCAddress(),
+			InHash:    inTxID,
+			Coin:      common.NewCoin(common.BTCAsset, cosmos.NewUint(amount)),
+		}
+		txOutStore := newTxOutStorageVCUR(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
+		ok, err := txOutStore.TryAddTxOutItem(w.ctx, w.mgr, toi, cosmos.ZeroUint())
+		c.Assert(err, Equals, ErrNotEnoughToPayFee)
+		c.Assert(ok, Equals, false)
+		msgs, err := txOutStore.GetOutboundItems(w.ctx)
+		c.Assert(err, IsNil)
+		c.Assert(msgs, HasLen, 0)
+	}
+
+	// amount < fee
+	run(1)
+	// amount > fee but post-fee amount < dust (10_000)
+	run(10001)
+}
+
 func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, true)
 	vault := GetRandomVault()

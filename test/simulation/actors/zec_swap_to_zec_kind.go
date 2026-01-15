@@ -11,6 +11,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
@@ -168,49 +169,8 @@ func (a *ZECSwapToZECKindActor) verifyOutbound(config *OpConfig) OpResult {
 		}
 	}
 
-	a.Log().Info().
-		Stringer("received", received).
-		Stringer("minExpected", a.minExpected).
-		Stringer("maxExpected", a.maxExpected).
-		Msg("swap complete")
-
-	// fail if received amount is outside expected range
-	if received.LT(a.minExpected) || received.GT(a.maxExpected) {
-		expected := a.expectedOut
-		tolerancePctStr := "n/a"
-		diffPctStr := "n/a"
-
-		if !expected.IsZero() {
-			expectedDec := sdk.NewDecFromBigInt(expected.BigInt())
-			tolerancePct := sdk.NewDecFromBigInt(a.tolerance.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
-			var diffAbs sdk.Uint
-			diffIsNegative := false
-			if received.GT(expected) {
-				diffAbs = received.Sub(expected)
-			} else {
-				diffAbs = expected.Sub(received)
-				diffIsNegative = true
-			}
-			diffPct := 0.0
-			if !diffAbs.IsZero() {
-				diffPct = sdk.NewDecFromBigInt(diffAbs.BigInt()).Quo(expectedDec).MulInt64(100).MustFloat64()
-			}
-			if diffIsNegative {
-				diffPct = -diffPct
-			}
-			tolerancePctStr = fmt.Sprintf("%.2f", tolerancePct)
-			diffPctStr = fmt.Sprintf("%.2f", diffPct)
-		}
-
-		err = fmt.Errorf("received amount outside of tolerance: expected within [%s, %s] (±%s%% around %s) but received %s (%s%% deviation)",
-			a.minExpected.String(),
-			a.maxExpected.String(),
-			tolerancePctStr,
-			expected.String(),
-			received.String(),
-			diffPctStr,
-		)
-	}
+	// check received amount
+	err = CheckReceivedAmount(received, a.minExpected, a.maxExpected, a.Log())
 
 	// release user
 	a.account.Release()

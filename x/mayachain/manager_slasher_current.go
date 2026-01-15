@@ -490,9 +490,15 @@ func (s *SlasherVCUR) LackSigning(ctx cosmos.Context, mgr Manager) error {
 			}
 
 			// if a pool with the asset name doesn't exist, skip rescheduling
+			// (except for Ragnarok outbounds, which should be allowed to settle
+			// even after the pool has been removed).
 			if !tx.Coin.Asset.IsBase() && !s.keeper.PoolExist(ctx, tx.Coin.Asset) {
-				ctx.Logger().Error("fail to add outbound to queue", "error", "coin is not cacao and does not have an associated pool")
-				continue
+				if memo.IsType(TxRagnarok) {
+					ctx.Logger().Info("outbound ragnarok tx for asset with no pool, allowing to proceed", "asset", tx.Coin.Asset.String(), "hash", tx.InHash)
+				} else {
+					ctx.Logger().Error("fail to add outbound to queue", "error", "coin is not cacao and does not have an associated pool")
+					continue
+				}
 			}
 
 			// round up to next coalesce block

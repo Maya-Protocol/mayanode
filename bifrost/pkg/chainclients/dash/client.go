@@ -953,7 +953,7 @@ func (c *Client) medianUSDValueForDash(amount cosmos.Uint) (cosmos.Uint, error) 
 		for _, usdAsset := range usdAssets {
 			value, err := c.poolMgr.GetValue(common.DASHAsset, usdAsset, amount)
 			if err != nil {
-				c.logger.Debug().Err(err).Str("asset", usdAsset.String()).Msg("fail to price DASH in USD")
+				c.logger.Debug().Err(err).Str("asset", usdAsset.String()).Msg("fail to fetch USD pool for pricing DASH in USD")
 				continue
 			}
 			if value.IsZero() {
@@ -968,7 +968,7 @@ func (c *Client) medianUSDValueForDash(amount cosmos.Uint) (cosmos.Uint, error) 
 			// Example: 1 DASH (1e8) at $50 => 50e8.
 			return amount.MulUint64(priceDashUSDForSimulationTesting), nil
 		}
-		return cosmos.ZeroUint(), errors.New("no USD pool values available")
+		return cosmos.ZeroUint(), errors.New("no USD pool values available for pricing DASH in USD")
 	}
 	sort.Slice(values, func(i, j int) bool {
 		return values[i].LT(values[j])
@@ -1058,6 +1058,7 @@ func (c *Client) getInstantSendLocks(height int64) (types.TxIn, error) {
 			c.logger.Debug().Err(err).Msg("unable to fetch DASH/USD price, instant-send falls back to blocks")
 		} else {
 			usdPerDash = cosmosAmountToFloat(price)
+			c.logger.Debug().Float64("dash_price", usdPerDash).Msg("Instant-send DASH/USD price calculated")
 		}
 	}
 

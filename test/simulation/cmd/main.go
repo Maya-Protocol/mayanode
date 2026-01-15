@@ -84,8 +84,7 @@ func main() {
 	root.Append(actors.NewHaltChainActor(common.THORChain))
 	root.Append(features.Consolidate())
 	root.Append(actors.NewChurnActor())
-
-	// root.Append(static.Ragnarok())
+	root.Append(static.Ragnarok())
 
 	// gather config from the environment
 	parallelism := os.Getenv("PARALLELISM")

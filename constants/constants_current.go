@@ -90,6 +90,8 @@ func NewConstantValueVCUR() *ConstantVals {
 			POLSynthUtilization:                 0,                   // target synth utilization for POL (basis points)
 			POLBuffer:                           0,                   // buffer around the POL synth utilization (basis points added to/subtracted from POLSynthUtilization basis points)
 			RagnarokProcessNumOfLPPerIteration:  200,                 // the number of LP to be processed per iteration during ragnarok pool
+			RagnarokForceRemoveLP:               0,                   // if > 0, force remove LP on ragnarok withdrawal failure (use with caution, funds may be lost)
+			RagnarokWithBondEnabled:             0,                   // if > 0, Ragnarok will automatically unbond bonded LPs
 			SynthYieldBasisPoints:               6000,                // amount of the yield the capital earns the synth holder receives
 			SynthYieldCycle:                     0,                   // number of blocks when the network pays out rewards to yield bearing synths
 			MinimumL1OutboundFeeUSD:             1,                   // Minimum fee in USD to charge for LP swap, default to $0.01 , nodes need to vote it to a larger value
