@@ -589,7 +589,7 @@ func (c *KujiClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.kujiScanner.lastFee) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.kujiScanner.getLastFee()) && c.IsBlockScannerHealthy() {
 			continue
 		}
 		select {
@@ -611,7 +611,7 @@ func (c *KujiClient) ShouldReportSolvency(height int64) bool {
 	// blocks/min). Since the last fee is used as a buffer we also want to ensure that is
 	// non-zero (enough blocks have been seen) before checking insolvency to avoid false
 	// positives.
-	return height%10 == 0 && !c.kujiScanner.lastFee.IsZero()
+	return height%10 == 0 && !c.kujiScanner.getLastFee().IsZero()
 }
 
 // OnObservedTxIn update the signer cache (in case we haven't already)

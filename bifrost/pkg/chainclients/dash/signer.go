@@ -316,10 +316,11 @@ func (c *Client) buildTx(tx stypes.TxOutItem, sourceScript []byte) (*wire.MsgTx,
 		diffSats := gasAmtSats - uint64(maxFeeSats) // in sats
 		c.logger.Info().Msgf("gas amount: %d is larger than maximum fee: %d , diff: %d", gasAmtSats, uint64(maxFeeSats), diffSats)
 		gasAmtSats = uint64(maxFeeSats)
-	} else if gasAmtSats < c.minRelayFeeSats {
-		diffStats := c.minRelayFeeSats - gasAmtSats
-		c.logger.Info().Msgf("gas amount: %d is less than min relay fee: %d, diff remove from customer: %d", gasAmtSats, c.minRelayFeeSats, diffStats)
-		gasAmtSats = c.minRelayFeeSats
+	} else if gasAmtSats < c.minRelayFeeSats.Load() {
+		minRelayFeeSats := c.minRelayFeeSats.Load()
+		diffStats := minRelayFeeSats - gasAmtSats
+		c.logger.Info().Msgf("gas amount: %d is less than min relay fee: %d, diff remove from customer: %d", gasAmtSats, minRelayFeeSats, diffStats)
+		gasAmtSats = minRelayFeeSats
 	}
 
 	memo, err := mem.ParseMemo(common.LatestVersion, tx.Memo)
@@ -689,7 +690,7 @@ func (c *Client) consolidateUTXOs() {
 				return
 			}
 			// BASEChain usually pay 1.5 of the last observed fee rate
-			feeRate := math.Ceil(float64(c.lastFeeRate) * 3 / 2)
+			feeRate := math.Ceil(float64(c.lastFeeRate.Load()) * 3 / 2)
 			amt, err := btcutil.NewAmount(total)
 			if err != nil {
 				c.logger.Err(err).Msgf("fail to convert to amount: %f", total)

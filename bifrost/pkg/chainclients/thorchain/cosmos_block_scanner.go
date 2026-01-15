@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	rpcclient "github.com/cometbft/cometbft/rpc/client/http"
@@ -72,7 +74,7 @@ type CosmosBlockScanner struct {
 	cdc              *codec.ProtoCodec
 	txConfig         client.TxConfig
 	rpc              CometBFTRPC
-	lastFee          ctypes.Uint
+	lastFee          atomic.Pointer[ctypes.Uint]
 	httpClient       *retryablehttp.Client
 	bridge           mayaclient.MayachainBridge
 	solvencyReporter SolvencyReporter
@@ -119,18 +121,19 @@ func NewCosmosBlockScanner(cfg config.BifrostBlockScannerConfiguration,
 	httpClient := retryablehttp.NewClient()
 	httpClient.Logger = nil
 
-	return &CosmosBlockScanner{
+	scanner := &CosmosBlockScanner{
 		cfg:              cfg,
 		logger:           logger,
 		db:               scanStorage,
 		cdc:              cdc,
 		txConfig:         txConfig,
 		rpc:              rpcClient,
-		lastFee:          ctypes.NewUint(0),
 		bridge:           bridge,
 		httpClient:       httpClient,
 		solvencyReporter: solvencyReporter,
-	}, nil
+	}
+	scanner.setLastFee(ctypes.NewUint(0))
+	return scanner, nil
 }
 
 // GetHeight returns the height from the latest block minus 1
@@ -199,6 +202,19 @@ func (c *CosmosBlockScanner) getFee() (ctypes.Uint, error) {
 	return fee, nil
 }
 
+func (c *CosmosBlockScanner) getLastFee() ctypes.Uint {
+	feePtr := c.lastFee.Load()
+	if feePtr == nil {
+		return ctypes.NewUint(0)
+	}
+	return ctypes.NewUintFromBigInt(new(big.Int).Set(feePtr.BigInt()))
+}
+
+func (c *CosmosBlockScanner) setLastFee(fee ctypes.Uint) {
+	feeCopy := ctypes.NewUintFromBigInt(new(big.Int).Set(fee.BigInt()))
+	c.lastFee.Store(&feeCopy)
+}
+
 func (c *CosmosBlockScanner) get(url string) ([]byte, int, error) {
 	resp, err := c.httpClient.Get(url)
 	if err != nil {
@@ -238,7 +254,7 @@ func (c *CosmosBlockScanner) updateFee(height int64) error {
 	}
 
 	// post the gas fee over every cache period when we have a full gas cache or when gas fee is different from last one
-	if height%updateBlocks == 0 || !fee.Equal(c.lastFee) {
+	if height%updateBlocks == 0 || !fee.Equal(c.getLastFee()) {
 		// NOTE: We post the fee to the network instead of the transaction rate, and set the
 		// transaction size 1 to ensure the MaxGas in the generated TxOut contains the
 		// correct fee.
@@ -246,7 +262,7 @@ func (c *CosmosBlockScanner) updateFee(height int64) error {
 		if err != nil {
 			return err
 		}
-		c.lastFee = fee
+		c.setLastFee(fee)
 		c.logger.Info().
 			Str("tx", feeTx.String()).
 			Uint64("fee", fee.Uint64()).
@@ -318,13 +334,13 @@ func (c *CosmosBlockScanner) processMessage(msg ctypes.Msg, txData TxData) ([]*t
 	var err error
 	switch m := msg.(type) {
 	case *banktypes.MsgSend:
-		txIn, err = processBankMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.lastFee)
+		txIn, err = processBankMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.getLastFee())
 		if err != nil {
 			return nil, err
 		}
 		txIns = append(txIns, txIn)
 	case *mayachaintypes.MsgSend:
-		txIn, err = processThorchainMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.lastFee)
+		txIn, err = processThorchainMsgSend(m, txData, c.cfg.ChainID.GetGasAsset(), c.getLastFee())
 		if err != nil {
 			return nil, err
 		}

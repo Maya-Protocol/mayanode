@@ -71,7 +71,7 @@ type Client struct {
 	stopchan                chan struct{}
 	globalSolvencyQueue     chan stypes.Solvency
 	signerCacheManager      *signercache.CacheManager
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 }
 
 // NewClient create new instance of Ethereum client
@@ -689,7 +689,7 @@ func (c *Client) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *sty
 	// create the observation to be sent by the signer before broadcast
 	chainHeight, err := c.GetHeight()
 	if err != nil { // fall back to the scanner height, thornode voter does not use height
-		chainHeight = c.ethScanner.currentBlockHeight
+		chainHeight = c.ethScanner.currentBlockHeight.Load()
 	}
 	coin := tx.Coins[0]
 	gas := common.MakeEVMGas(c.GetChain(), createdTx.GasPrice(), createdTx.Gas())
@@ -887,8 +887,8 @@ func (c *Client) ConfirmationCountReady(txIn stypes.TxIn) bool {
 		Int("transactions", len(txIn.TxArray)).
 		Msg("pending confirmations")
 
-	// every tx in txIn already have at least 1 confirmation
-	return (c.ethScanner.currentBlockHeight - blockHeight) >= confirm
+		// every tx in txIn already have at least 1 confirmation
+	return (c.ethScanner.currentBlockHeight.Load() - blockHeight) >= confirm
 }
 
 func (c *Client) getBlockReward(height int64) (*big.Int, error) {
@@ -1048,7 +1048,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 
 	// when block scanner is not healthy, only report from auto-unhalt SolvencyCheckRunner
 	// (FetchTxs passes currentBlockHeight, while SolvencyCheckRunner passes chainHeight)
-	if !c.IsBlockScannerHealthy() && ethBlockHeight == c.ethScanner.currentBlockHeight {
+	if !c.IsBlockScannerHealthy() && ethBlockHeight == c.ethScanner.currentBlockHeight.Load() {
 		return nil
 	}
 
@@ -1063,7 +1063,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.cfg.BlockScanner.MaxGasLimit*c.ethScanner.lastReportedGasPrice)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.cfg.BlockScanner.MaxGasLimit*c.ethScanner.lastReportedGasPrice.Load())) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			// when block scanner is not healthy , usually that means the chain is halted , in that scenario , we continue to report solvency
 			continue
@@ -1079,7 +1079,7 @@ func (c *Client) ReportSolvency(ethBlockHeight int64) error {
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = ethBlockHeight
+	c.lastSolvencyCheckHeight.Store(ethBlockHeight)
 	return nil
 }
 

@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -60,7 +61,7 @@ type Client struct {
 	signerCacheManager      *signercache.CacheManager
 	pubKeyValidator         pubkeymanager.PubKeyValidator
 	signerHelper            *SignerHelper
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight atomic.Int64
 	tokensBySymbol          map[string]tokenlist.RadixToken
 }
 
@@ -534,7 +535,7 @@ func (c *Client) Stop() {
 }
 
 func (c *Client) ShouldReportSolvency(xrdHeight int64) bool {
-	return xrdHeight-c.lastSolvencyCheckHeight > 1000 // Report every 1000 "blocks"
+	return xrdHeight-c.lastSolvencyCheckHeight.Load() > 1000 // Report every 1000 "blocks"
 }
 
 func (c *Client) ReportSolvency(xrdHeight int64) error {
@@ -576,6 +577,6 @@ func (c *Client) ReportSolvency(xrdHeight int64) error {
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = xrdHeight
+	c.lastSolvencyCheckHeight.Store(xrdHeight)
 	return nil
 }

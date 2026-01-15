@@ -718,7 +718,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 	// empty blocks should not count
 	bs.updateGasPrice([]*big.Int{})
 	c.Assert(len(bs.gasCache), Equals, 99)
-	c.Assert(bs.gasPrice.Cmp(big.NewInt(0)), Equals, 0)
+	c.Assert(bs.GetGasPrice().Cmp(big.NewInt(0)), Equals, 0)
 
 	// now we should get the average of the 25th percentile gas (2)
 	bs.updateGasPrice([]*big.Int{
@@ -728,7 +728,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 		big.NewInt(4 * TestGasPriceResolution),
 	})
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(3*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(3*TestGasPriceResolution).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 6 (3 + 3x stddev)
 	for i := 0; i < 50; i++ {
@@ -740,7 +740,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 4
 	for i := 0; i < 50; i++ {
@@ -752,7 +752,7 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(6*TestGasPriceResolution).String())
 
 	// add 50 more blocks with 2x the 25th percentile and we should get 12 (6 + 3x stddev)
 	for i := 0; i < 50; i++ {
@@ -764,5 +764,5 @@ func (s *BlockScannerTestSuite) TestUpdateGasPrice(c *C) {
 		})
 	}
 	c.Assert(len(bs.gasCache), Equals, 100)
-	c.Assert(bs.gasPrice.String(), Equals, big.NewInt(12*TestGasPriceResolution).String())
+	c.Assert(bs.GetGasPrice().String(), Equals, big.NewInt(12*TestGasPriceResolution).String())
 }

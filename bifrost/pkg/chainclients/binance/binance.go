@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -62,7 +63,7 @@ type Binance struct {
 	signerCacheManager      *signercache.CacheManager
 	wg                      *sync.WaitGroup
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight atomic.Int64
 }
 
 // NewBinance create new instance of binance client
@@ -298,8 +299,8 @@ func (b *Binance) GetAddress(poolPubKey common.PubKey) string {
 func (b *Binance) getGasFee(count uint64) common.Gas {
 	coins := make(common.Coins, count)
 	gasInfo := []cosmos.Uint{
-		cosmos.NewUint(b.bnbScanner.singleFee),
-		cosmos.NewUint(b.bnbScanner.multiFee),
+		cosmos.NewUint(b.bnbScanner.singleFee.Load()),
+		cosmos.NewUint(b.bnbScanner.multiFee.Load()),
 	}
 	return common.CalcBinanceGasPrice(common.Tx{Coins: coins}, common.BNBAsset, gasInfo)
 }
@@ -623,7 +624,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 		return nil
 	}
 	// blockchain scanner is catching up , no solvency check messages
-	if !b.IsBlockScannerHealthy() && bnbBlockHeight == b.bnbScanner.currentScanningHeight {
+	if !b.IsBlockScannerHealthy() && bnbBlockHeight == b.bnbScanner.currentScanningHeight.Load() {
 		return nil
 	}
 
@@ -637,7 +638,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 			b.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(b.cfg.ChainID, acct, asgard, cosmos.NewUint(3*b.bnbScanner.singleFee)) && b.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(b.cfg.ChainID, acct, asgard, cosmos.NewUint(3*b.bnbScanner.singleFee.Load())) && b.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}
@@ -652,7 +653,7 @@ func (b *Binance) ReportSolvency(bnbBlockHeight int64) error {
 			b.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
-	b.lastSolvencyCheckHeight = bnbBlockHeight
+	b.lastSolvencyCheckHeight.Store(bnbBlockHeight)
 	return nil
 }
 

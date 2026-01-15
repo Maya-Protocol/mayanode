@@ -457,6 +457,6 @@ func (s *BlockScannerTestSuite) TestUpdateGasFees(c *C) {
 		m:      s.m,
 	}
 	c.Assert(b.updateFees(10), IsNil)
-	c.Check(b.singleFee, Equals, uint64(37500))
-	c.Check(b.multiFee, Equals, uint64(30000))
+	c.Check(b.singleFee.Load(), Equals, uint64(37500))
+	c.Check(b.multiFee.Load(), Equals, uint64(30000))
 }

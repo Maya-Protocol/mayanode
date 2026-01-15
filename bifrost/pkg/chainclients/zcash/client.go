@@ -97,13 +97,13 @@ type Client struct {
 	lastShieldedTrialHeight int64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
-	lastFeeRate             uint64
+	lastFeeRate             stdsync.Uint64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 	ksWrapper               *KeySignWrapper
 	client                  *rpc.ZcashClient
 }
@@ -794,7 +794,7 @@ func (c *Client) ReportSolvency(height int64) error {
 			continue
 		}
 
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*c.lastFeeRate.Load())) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}
@@ -815,13 +815,13 @@ func (c *Client) ReportSolvency(height int64) error {
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = height
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 10
+	return height-c.lastSolvencyCheckHeight.Load() > 10
 }
 
 func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
@@ -854,13 +854,13 @@ func (c *Client) getMaxGas() uint64 {
 func (c *Client) sendNetworkFee(height int64) error {
 	feeRate := c.getMaxGas()
 	// send network fee if changed and every 100-th block (~= every 2 hours) just to be safe
-	if c.lastFeeRate != feeRate || height%100 == 0 {
+	if c.lastFeeRate.Load() != feeRate || height%100 == 0 {
 		c.m.GetCounter(metrics.GasPriceChange(common.ZECChain)).Inc()
 		txid, err := c.bridge.PostNetworkFee(height, common.ZECChain, 1, feeRate)
 		if err != nil {
 			return fmt.Errorf("fail to post network fee to thornode: %w", err)
 		}
-		c.lastFeeRate = feeRate
+		c.lastFeeRate.Store(feeRate)
 		c.logger.Debug().Str("txid", txid.String()).Msg("send network fee to THORNode successfully")
 	}
 	return nil

@@ -72,16 +72,16 @@ type Client struct {
 	nodePubKey              common.PubKey
 	currentBlockHeight      *atomic.Int64
 	asgardCache             stdsync.Pointer[utxo.AsgardCache]
-	minRelayFeeSats         uint64
+	minRelayFeeSats         stdsync.Uint64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
-	lastFeeRate             int64
+	lastFeeRate             stdsync.Int64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 }
 
 // NewClient generates a new Client
@@ -133,7 +133,6 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		ksWrapper:             ksWrapper,
 		bridge:                bridge,
 		nodePubKey:            nodePubKey,
-		minRelayFeeSats:       1000, // 1000 sats is the default minimal relay fee
 		tssKeySigner:          tssKm,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
@@ -142,6 +141,7 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
 	}
+	c.minRelayFeeSats.Store(1000) // 1000 sats is the default minimal relay fee
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -711,7 +711,7 @@ func (c *Client) ReportSolvency(bitcoinBlockHeight int64) error {
 			continue
 		}
 
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate))) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate.Load()))) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}
@@ -727,13 +727,13 @@ func (c *Client) ReportSolvency(bitcoinBlockHeight int64) error {
 			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = bitcoinBlockHeight
+	c.lastSolvencyCheckHeight.Store(bitcoinBlockHeight)
 	return nil
 }
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 1
+	return height-c.lastSolvencyCheckHeight.Load() > 1
 }
 
 func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
@@ -760,7 +760,7 @@ func (c *Client) updateNetworkInfo() {
 		c.logger.Err(err).Msg("fail to get minimum relay fee")
 		return
 	}
-	c.minRelayFeeSats = uint64(amt.ToUnit(btcutil.AmountSatoshi))
+	c.minRelayFeeSats.Store(uint64(amt.ToUnit(btcutil.AmountSatoshi)))
 }
 
 func (c *Client) sendNetworkFee(height int64) error {
@@ -773,19 +773,20 @@ func (c *Client) sendNetworkFee(height int64) error {
 		return nil
 	}
 	feeRate := result.AverageFeeRate
-	if EstimateAverageTxSize*uint64(feeRate) < c.minRelayFeeSats {
-		feeRate = int64(c.minRelayFeeSats) / EstimateAverageTxSize
-		if uint64(feeRate)*EstimateAverageTxSize < c.minRelayFeeSats {
+	minRelayFeeSats := c.minRelayFeeSats.Load()
+	if EstimateAverageTxSize*uint64(feeRate) < minRelayFeeSats {
+		feeRate = int64(minRelayFeeSats) / EstimateAverageTxSize
+		if uint64(feeRate)*EstimateAverageTxSize < minRelayFeeSats {
 			feeRate++
 		}
 	}
 
 	c.m.GetGauge(metrics.GasPrice(common.BTCChain)).Set(float64(feeRate))
-	if c.lastFeeRate != feeRate {
+	if c.lastFeeRate.Load() != feeRate {
 		c.m.GetCounter(metrics.GasPriceChange(common.BTCChain)).Inc()
 	}
 
-	c.lastFeeRate = feeRate
+	c.lastFeeRate.Store(feeRate)
 	txid, err := c.bridge.PostNetworkFee(height, common.BTCChain, uint64(EstimateAverageTxSize), uint64(feeRate))
 	if err != nil {
 		return fmt.Errorf("fail to post network fee to thornode: %w", err)

@@ -89,16 +89,16 @@ type Client struct {
 	nodePubKey              common.PubKey
 	currentBlockHeight      *atomic.Int64
 	asgardCache             stdsync.Pointer[utxo.AsgardCache]
-	minRelayFeeSats         uint64
+	minRelayFeeSats         stdsync.Uint64
 	tssKeySigner            *tss.KeySign
-	lastFeeRate             uint64
+	lastFeeRate             stdsync.Uint64
 	wg                      *sync.WaitGroup
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
 	signerCacheManager      *signercache.CacheManager
 	stopchan                chan struct{}
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight stdsync.Int64
 	poolMgr                 mayaclient.PoolManager
 }
 
@@ -165,7 +165,6 @@ func NewClient(
 		keySignWrapper:        keySignWrapper,
 		bridge:                bridge,
 		nodePubKey:            nodePubKey,
-		minRelayFeeSats:       1000, // 1000 sats is the default minimal relay fee
 		tssKeySigner:          tssKeySigner,
 		wg:                    &sync.WaitGroup{},
 		signerLock:            &sync.Mutex{},
@@ -175,6 +174,7 @@ func NewClient(
 		currentBlockHeight:    atomic.NewInt64(0),
 		poolMgr:               mayaclient.NewPoolMgr(bridge),
 	}
+	c.minRelayFeeSats.Store(1000) // 1000 sats is the default minimal relay fee
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -549,12 +549,12 @@ func (c *Client) updateNetworkInfo() {
 		c.logger.Err(err).Msg("fail to get minimum relay fee")
 		return
 	}
-	c.minRelayFeeSats = uint64(amt.ToUnit(dashutil.AmountSatoshi))
+	c.minRelayFeeSats.Store(uint64(amt.ToUnit(dashutil.AmountSatoshi)))
 }
 
 func (c *Client) sendNetworkFee(height int64) error {
 	feeRate := EstimatedDashGasRate
-	c.lastFeeRate = uint64(feeRate)
+	c.lastFeeRate.Store(uint64(feeRate))
 	c.m.GetGauge(metrics.GasPrice(common.DASHChain)).Set(float64(feeRate))
 
 	txid, err := c.bridge.PostNetworkFee(height, common.DASHChain, uint64(EstimateAverageTxSize), uint64(feeRate))
@@ -1258,7 +1258,7 @@ func (c *Client) GetVaultLock(vaultPubKey string) *sync.Mutex {
 
 // ShouldReportSolvency based on the given block height , should the client report solvency to THORNode
 func (c *Client) ShouldReportSolvency(height int64) bool {
-	return height-c.lastSolvencyCheckHeight > 5
+	return height-c.lastSolvencyCheckHeight.Load() > 5
 }
 
 func (c *Client) ReportSolvency(dashBlockHeight int64) error {
@@ -1275,7 +1275,7 @@ func (c *Client) ReportSolvency(dashBlockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*c.lastFeeRate)) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*c.lastFeeRate.Load())) && c.IsBlockScannerHealthy() {
 			// when vault is solvent , don't need to report solvency
 			continue
 		}
@@ -1290,6 +1290,6 @@ func (c *Client) ReportSolvency(dashBlockHeight int64) error {
 			c.logger.Info().Msgf("fail to send solvency info to MAYAChain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = dashBlockHeight
+	c.lastSolvencyCheckHeight.Store(dashBlockHeight)
 	return nil
 }

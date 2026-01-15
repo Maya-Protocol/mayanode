@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/crypto/codec"
@@ -62,7 +63,7 @@ type EVMClient struct {
 	stopchan                chan struct{}
 	globalSolvencyQueue     chan stypes.Solvency
 	signerCacheManager      *signercache.CacheManager
-	lastSolvencyCheckHeight int64
+	lastSolvencyCheckHeight atomic.Int64
 }
 
 // NewEVMClient creates a new EVMClient.
@@ -752,7 +753,7 @@ func (c *EVMClient) SignTx(tx stypes.TxOutItem, height int64) ([]byte, []byte, *
 	// create the observation to be sent by the signer before broadcast
 	chainHeight, err := c.GetHeight()
 	if err != nil { // fall back to the scanner height, thornode voter does not use height
-		chainHeight = c.evmScanner.currentBlockHeight
+		chainHeight = c.evmScanner.currentBlockHeight.Load()
 	}
 
 	coin := tx.Coins[0]
@@ -901,7 +902,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 	}
 
 	// skip reporting solvency if the block scanner is unhealthy and we are synced
-	if !c.IsBlockScannerHealthy() && height == c.evmScanner.currentBlockHeight {
+	if !c.IsBlockScannerHealthy() && height == c.evmScanner.currentBlockHeight.Load() {
 		return nil
 	}
 
@@ -915,7 +916,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 	// currentGasFee := cosmos.NewUint(3 * c.cfg.BlockScanner.MaxGasLimit * c.evmScanner.lastReportedGasPrice)
 
 	// Temporary solution until TC MR 3925, 3412, 3748 is implemented
-	gasPriceWei := cosmos.NewUint(c.evmScanner.lastReportedGasPrice)
+	gasPriceWei := cosmos.NewUint(c.evmScanner.lastReportedGasPrice.Load())
 	gasFeeWei := gasPriceWei.MulUint64(c.cfg.BlockScanner.MaxGasLimit)
 	gasFeeWei = gasFeeWei.MulUint64(3)
 	// convert wei-sized gas allowance into mayanode 1e8 units so it matches account balances
@@ -950,7 +951,7 @@ func (c *EVMClient) ReportSolvency(height int64) error {
 			c.logger.Info().Msg("fail to send solvency info to mayachain, timeout")
 		}
 	}
-	c.lastSolvencyCheckHeight = height
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 

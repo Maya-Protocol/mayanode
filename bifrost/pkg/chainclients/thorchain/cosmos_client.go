@@ -306,7 +306,7 @@ func (c *CosmosClient) processOutboundTx(tx stypes.TxOutItem, thorchainHeight in
 		// Handle yggdrasil return. Leave enough coin to pay for gas
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			if coin.Asset == c.cfg.ChainID.GetGasAsset() {
-				subtractFee := c.cosmosScanner.lastFee
+				subtractFee := c.cosmosScanner.getLastFee()
 				if coin.Amount.LT(subtractFee) {
 					// not enough gas to pay for transaction
 					return &tcTypes.MsgSend{}, fmt.Errorf("not enough gas to pay for transaction, have %d want %d", coin.Amount.Uint64(), subtractFee.Uint64())
@@ -425,7 +425,7 @@ func (c *CosmosClient) SignTx(tx stypes.TxOutItem, thorchainHeight int64) (signe
 		if strings.HasPrefix(tx.Memo, "YGGDRASIL-:") {
 			gasCoins = append(gasCoins, common.NewCoin(
 				c.GetChain().GetGasAsset(),
-				c.cosmosScanner.lastFee,
+				c.cosmosScanner.getLastFee(),
 			))
 		} else {
 			err = errors.New("exactly one gas coin must be provided")
@@ -602,7 +602,7 @@ func (c *CosmosClient) ReportSolvency(blockHeight int64) error {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.cosmosScanner.lastFee) && c.IsBlockScannerHealthy() {
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.cosmosScanner.getLastFee()) && c.IsBlockScannerHealthy() {
 			continue
 		}
 		select {
@@ -624,7 +624,7 @@ func (c *CosmosClient) ShouldReportSolvency(height int64) bool {
 	// blocks/min). Since the last fee is used as a buffer we also want to ensure that is
 	// non-zero (enough blocks have been seen) before checking insolvency to avoid false
 	// positives.
-	return height%10 == 0 && !c.cosmosScanner.lastFee.IsZero()
+	return height%10 == 0 && !c.cosmosScanner.getLastFee().IsZero()
 }
 
 // OnObservedTxIn update the signer cache (in case we haven't already)

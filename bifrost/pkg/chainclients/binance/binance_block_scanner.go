@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
@@ -43,11 +44,11 @@ type BinanceBlockScanner struct {
 	m                     *metrics.Metrics
 	errCounter            *prometheus.CounterVec
 	http                  *http.Client
-	singleFee             uint64
-	multiFee              uint64
+	singleFee             atomic.Uint64
+	multiFee              atomic.Uint64
 	bridge                mayaclient.MayachainBridge
 	solvencyReporter      SolvencyReporter
-	currentScanningHeight int64
+	currentScanningHeight atomic.Int64
 }
 
 // NewBinanceBlockScanner create a new instance of BlockScan
@@ -180,20 +181,20 @@ func (b *BinanceBlockScanner) updateFees(height int64) error {
 				return fmt.Errorf("dev error: fail to type cast TransferFeeParam")
 			}
 			if transferFee.FixedFeeParams.Fee > 0 {
-				if b.singleFee != uint64(transferFee.FixedFeeParams.Fee) {
+				if b.singleFee.Load() != uint64(transferFee.FixedFeeParams.Fee) {
 					changed = true
 				}
-				b.singleFee = uint64(transferFee.FixedFeeParams.Fee)
+				b.singleFee.Store(uint64(transferFee.FixedFeeParams.Fee))
 			}
 			if transferFee.MultiTransferFee > 0 {
-				b.multiFee = uint64(transferFee.MultiTransferFee)
+				b.multiFee.Store(uint64(transferFee.MultiTransferFee))
 			}
 		}
 	}
 	// b.m.GetGauge(metrics.GasPrice(common.BNBChain)).Set(float64(b.singleFee))
 	if changed {
 		// b.m.GetCounter(metrics.GasPriceChange(common.BNBChain)).Inc()
-		if _, err := b.bridge.PostNetworkFee(height, common.BNBChain, 1, b.singleFee); err != nil {
+		if _, err := b.bridge.PostNetworkFee(height, common.BNBChain, 1, b.singleFee.Load()); err != nil {
 			b.logger.Err(err).Msg("fail to post Binance chain single transfer fee to THORNode")
 		}
 	}
@@ -355,7 +356,7 @@ func (b *BinanceBlockScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, 
 	if err != nil {
 		return stypes.TxIn{}, err
 	}
-	b.currentScanningHeight = height
+	b.currentScanningHeight.Store(height)
 	block := blockscanner.Block{Height: height, Txs: rawTxs}
 	b.logger.Debug().Int64("block", block.Height).Msg("processing block")
 	txIn, err := b.processBlock(block)
@@ -461,7 +462,7 @@ func (b *BinanceBlockScanner) fromStdTx(hash string, stdTx tx.StdTx, blockHeight
 				continue
 			}
 			// Calculate gas for this tx
-			txInItem.Gas = common.CalcBinanceGasPrice(common.Tx{Coins: txInItem.Coins}, common.BNBAsset, []cosmos.Uint{cosmos.NewUint(b.singleFee), cosmos.NewUint(b.multiFee)})
+			txInItem.Gas = common.CalcBinanceGasPrice(common.Tx{Coins: txInItem.Coins}, common.BNBAsset, []cosmos.Uint{cosmos.NewUint(b.singleFee.Load()), cosmos.NewUint(b.multiFee.Load())})
 
 			txs = append(txs, txInItem)
 		default:

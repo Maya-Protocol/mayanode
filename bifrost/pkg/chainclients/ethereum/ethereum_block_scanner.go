@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/blang/semver"
 	"github.com/ethereum/go-ethereum"
@@ -62,8 +63,8 @@ type ETHScanner struct {
 	m                    *metrics.Metrics
 	errCounter           *prometheus.CounterVec
 	gasPriceChanged      bool
-	gasPrice             *big.Int
-	lastReportedGasPrice uint64
+	gasPrice             atomic.Pointer[big.Int]
+	lastReportedGasPrice atomic.Uint64
 	client               *ethclient.Client
 	blockMetaAccessor    evm.BlockMetaAccessor
 	globalErrataQueue    chan<- stypes.ErrataBlock
@@ -73,7 +74,7 @@ type ETHScanner struct {
 	bridge               mayaclient.MayachainBridge
 	pubkeyMgr            pubkeymanager.PubKeyValidator
 	eipSigner            etypes.Signer
-	currentBlockHeight   int64
+	currentBlockHeight   atomic.Int64
 	gasCache             []*big.Int
 	solvencyReporter     SolvencyReporter
 	whitelistTokens      []tokenlist.ERC20Token
@@ -120,28 +121,28 @@ func NewETHScanner(cfg config.BifrostBlockScannerConfiguration,
 		return nil, fmt.Errorf("fail to create contract abi: %w", err)
 	}
 
-	return &ETHScanner{
-		cfg:                  cfg,
-		logger:               log.Logger.With().Str("module", "block_scanner").Str("chain", common.ETHChain.String()).Logger(),
-		errCounter:           m.GetCounterVec(metrics.BlockScanError(common.ETHChain)),
-		client:               client,
-		db:                   storage,
-		m:                    m,
-		gasPrice:             big.NewInt(initialGasPrice),
-		lastReportedGasPrice: 0,
-		gasPriceChanged:      false,
-		blockMetaAccessor:    blockMetaAccessor,
-		tokens:               tokens,
-		bridge:               bridge,
-		vaultABI:             vaultABI,
-		erc20ABI:             erc20ABI,
-		eipSigner:            etypes.NewPragueSigner(chainID),
-		pubkeyMgr:            pubkeyMgr,
-		gasCache:             make([]*big.Int, 0),
-		solvencyReporter:     solvencyReporter,
-		whitelistTokens:      tokenlist.GetETHTokenList(semver.MustParse("9999.0.0")).Tokens,
-		signerCacheManager:   signerCacheManager,
-	}, nil
+	scanner := &ETHScanner{
+		cfg:                cfg,
+		logger:             log.Logger.With().Str("module", "block_scanner").Str("chain", common.ETHChain.String()).Logger(),
+		errCounter:         m.GetCounterVec(metrics.BlockScanError(common.ETHChain)),
+		client:             client,
+		db:                 storage,
+		m:                  m,
+		gasPriceChanged:    false,
+		blockMetaAccessor:  blockMetaAccessor,
+		tokens:             tokens,
+		bridge:             bridge,
+		vaultABI:           vaultABI,
+		erc20ABI:           erc20ABI,
+		eipSigner:          etypes.NewPragueSigner(chainID),
+		pubkeyMgr:          pubkeyMgr,
+		gasCache:           make([]*big.Int, 0),
+		solvencyReporter:   solvencyReporter,
+		whitelistTokens:    tokenlist.GetETHTokenList(semver.MustParse("9999.0.0")).Tokens,
+		signerCacheManager: signerCacheManager,
+	}
+	scanner.storeGasPrice(big.NewInt(initialGasPrice))
+	return scanner, nil
 }
 
 // GetGasPrice returns current gas price
@@ -149,7 +150,24 @@ func (e *ETHScanner) GetGasPrice() *big.Int {
 	if e.cfg.FixedGasRate > 0 {
 		return big.NewInt(e.cfg.FixedGasRate)
 	}
-	return e.gasPrice
+	return e.loadGasPrice()
+}
+
+func (e *ETHScanner) loadGasPrice() *big.Int {
+	pricePtr := e.gasPrice.Load()
+	if pricePtr == nil {
+		return big.NewInt(0)
+	}
+	return new(big.Int).Set(pricePtr)
+}
+
+func (e *ETHScanner) storeGasPrice(price *big.Int) {
+	if price == nil {
+		e.gasPrice.Store(nil)
+		return
+	}
+	priceCopy := new(big.Int).Set(price)
+	e.gasPrice.Store(priceCopy)
 }
 
 func (e *ETHScanner) getContext() (context.Context, context.CancelFunc) {
@@ -195,7 +213,7 @@ func (e *ETHScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, error) {
 		e.logger.Err(err).Msgf("fail to save block meta of height: %d ", blockMeta.Height)
 	}
 
-	e.currentBlockHeight = height
+	e.currentBlockHeight.Store(height)
 	pruneHeight := height - e.cfg.MaxReorgRescanBlocks
 	if pruneHeight > 0 {
 		defer func() {
@@ -218,11 +236,12 @@ func (e *ETHScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, error) {
 	}
 
 	// post to thorchain if there is a fee and it has changed
-	if gasPrice.Cmp(big.NewInt(0)) != 0 && tcGasPrice != e.lastReportedGasPrice {
+	lastReportedGasPrice := e.lastReportedGasPrice.Load()
+	if gasPrice.Cmp(big.NewInt(0)) != 0 && tcGasPrice != lastReportedGasPrice {
 		if _, err = e.bridge.PostNetworkFee(height, common.ETHChain, e.cfg.MaxGasLimit, tcGasPrice); err != nil {
 			e.logger.Err(err).Msg("fail to post ETH chain single transfer fee to MAYANode")
 		} else {
-			e.lastReportedGasPrice = tcGasPrice
+			e.lastReportedGasPrice.Store(tcGasPrice)
 		}
 	}
 
@@ -287,10 +306,11 @@ func (e *ETHScanner) updateGasPriceFromCache() {
 	std.Sqrt(std)
 
 	// mean + 3x standard deviation over cache blocks
-	e.gasPrice = mean.Add(mean, std.Mul(std, big.NewInt(3)))
+	gasPrice := mean.Add(mean, std.Mul(std, big.NewInt(3)))
+	e.storeGasPrice(gasPrice)
 
 	// record metrics
-	gasPriceFloat, _ := new(big.Float).SetInt64(e.gasPrice.Int64()).Float64()
+	gasPriceFloat, _ := new(big.Float).SetInt64(gasPrice.Int64()).Float64()
 	e.m.GetGauge(metrics.GasPrice(common.ETHChain)).Set(gasPriceFloat)
 	e.m.GetCounter(metrics.GasPriceChange(common.ETHChain)).Inc()
 }
