@@ -1940,6 +1940,16 @@ func migrateStoreV127FakeDeposits(ctx cosmos.Context, mgr *Mgrs) {
 			destinationAddr: "0xA38805f679156391112A89d3ea0be94a27e5bC80",
 			targetAmount:    cosmos.NewUint(215000000), // 2.15
 		},
+		{
+			targetAsset:     common.KUJIAsset,
+			destinationAddr: "kujira1ce8twfde5faj732k77vpl0dpnsz9p3gyeeyppu",
+			targetAmount:    cosmos.NewUint(2313862000000), // 23,138.62
+		},
+		{
+			targetAsset:     common.USKAsset,
+			destinationAddr: "kujira1ce8twfde5faj732k77vpl0dpnsz9p3gyeeyppu",
+			targetAmount:    cosmos.NewUint(19000000000), // 190
+		},
 	}
 
 	activeAsgards, err := mgr.Keeper().GetAsgardVaultsByStatus(ctx, ActiveVault)

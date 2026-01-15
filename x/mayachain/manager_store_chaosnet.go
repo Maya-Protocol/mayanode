@@ -5666,6 +5666,94 @@ func migrateStoreV127RequeueDroppedTxs(ctx cosmos.Context, mgr *Mgrs) {
 			common.XRDAsset,
 			cosmos.NewUint(18801400953493),
 		),
+
+		// dropped xrd txs Jan/12/2026
+		makeFailedOutbound(
+			common.TxID("7BCFD5AFDAAFD0F30783E0A071CFA63747DA2FE5485053D06ABE182566792BB2"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9831774740662),
+		),
+		makeFailedOutbound(
+			common.TxID("9171281F191085CDC1357341505798622A1B36DF06E858D52BCFC862DE9E0DF1"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9886683521866),
+		),
+		makeFailedOutbound(
+			common.TxID("4BFBFC06A342C229733AB1EB12372CE0CF60D50448B9F92BF2D86190CC1236A1"),
+			common.XRDChain,
+			common.Address("account_rdx128zfcnh6h7smcqc4m9nsatud36xlm89rmscj5z8wkluw5thqyy7ddg"),
+			common.XRDAsset,
+			cosmos.NewUint(9834505816481),
+		),
+
+		// dropped dash txs Jan/12/2026
+		makeFailedOutbound(
+			common.TxID("CFA7BAFF782AED1F6D2684020CA9F65D21DA17899F1924602C0606A3D3E2DACB"),
+			common.DASHChain,
+			common.Address("XntcejJS3D3qyUAVw5sxg9s2Ri7nrN8SWn"),
+			common.DASHAsset,
+			cosmos.NewUint(5232272722),
+		),
+		makeFailedOutbound(
+			common.TxID("9611BB6A2CF9D4FF6CEBF200B3C01D3F848358D248D7365CFDE541A475D7B524"),
+			common.DASHChain,
+			common.Address("XkHeALkzEo6roAa9TZZxKfpEJHtSjW6crU"),
+			common.DASHAsset,
+			cosmos.NewUint(69830305),
+		),
+		makeFailedOutbound(
+			common.TxID("C267071EBF6D2A6FEA7E378ECBC20EE1A36BEBFC8E563290C5620D8E3BB3BF79"),
+			common.DASHChain,
+			common.Address("Xx2ZCxiqtTAhAMjjC1cyNcKRLSjcy3WbMH"),
+			common.DASHAsset,
+			cosmos.NewUint(12754301274),
+		),
+		makeFailedOutbound(
+			common.TxID("54E914862D19AD82949E530D7BDD3A5044EA3E6F35820672137107B9CE70E09F"),
+			common.DASHChain,
+			common.Address("XjbgU21bimuKEX1wg3BubvEGJfbrWKVQ3Y"),
+			common.DASHAsset,
+			cosmos.NewUint(7172068559),
+		),
+		makeFailedOutbound(
+			common.TxID("07FC035B0CB71E44BEC3BDF74F460190E6022414A15BB27635BD28896F4AC8B6"),
+			common.DASHChain,
+			common.Address("Xj5EE1VjU93kuVfKsgVTx25wubFyDdSbcG"),
+			common.DASHAsset,
+			cosmos.NewUint(5271787060),
+		),
+		makeFailedOutbound(
+			common.TxID("3EDC75948AB7F1113D930D26666DF22307FE4B8E6CA2FE5654F2FEA2D21A30AC"),
+			common.DASHChain,
+			common.Address("Xy5QxrHatkXAHnoqbgENxjyD5kwHfr6kd2"),
+			common.DASHAsset,
+			cosmos.NewUint(25991857297),
+		),
+		makeFailedOutbound(
+			common.TxID("0FA36538B6DCE25FB6E441C440D350EFCC865F6EF8746F35258B1D60E562A226"),
+			common.DASHChain,
+			common.Address("XszZ2jCi8E7kTqXNV8brXogunw3UrqmSAX"),
+			common.DASHAsset,
+			cosmos.NewUint(11137425),
+		),
+		makeFailedOutbound(
+			common.TxID("C0BE46E0784B5EAF44570F2B7B1BC26C26637C122E1864B4AE07A139DCAF773D"),
+			common.DASHChain,
+			common.Address("XuuPDzX3uHZA3CjVg8YJ5qpXVWWcKHPPa8"),
+			common.DASHAsset,
+			cosmos.NewUint(39889850202),
+		),
+		makeFailedOutbound(
+			common.TxID("C719AD68867AB776EA2BB0BEE0F7A5597DE0531A5CFE984361CA4CBD12380A80"),
+			common.DASHChain,
+			common.Address("XpLWfaWCmNmkjcfgo7qQkMzX65avZcdCEk"),
+			common.DASHAsset,
+			cosmos.NewUint(12911093008),
+		),
 	}
 	retryFailedOutbounds(ctx, mgr, failedOutbounds)
 	ctx.Logger().Info("Completed v127 migration - requeuing dropped outbound transactions", "count", len(failedOutbounds))
@@ -5703,6 +5791,16 @@ func migrateStoreV127FakeDeposits(ctx cosmos.Context, mgr *Mgrs) {
 			targetAsset:     common.AETHAsset,
 			destinationAddr: "0xA38805f679156391112A89d3ea0be94a27e5bC80",
 			targetAmount:    cosmos.NewUint(215000000), // 2.15
+		},
+		{
+			targetAsset:     common.KUJIAsset,
+			destinationAddr: "kujira1ce8twfde5faj732k77vpl0dpnsz9p3gyeeyppu",
+			targetAmount:    cosmos.NewUint(2313862000000), // 23,138.62
+		},
+		{
+			targetAsset:     common.USKAsset,
+			destinationAddr: "kujira1ce8twfde5faj732k77vpl0dpnsz9p3gyeeyppu",
+			targetAmount:    cosmos.NewUint(19000000000), // 190
 		},
 	}
 

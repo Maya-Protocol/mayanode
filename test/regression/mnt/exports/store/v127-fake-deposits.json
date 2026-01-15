@@ -377,6 +377,42 @@
           "withdraw_counter": "0"
         },
         {
+          "asset": "KUJI.KUJI",
+          "asset_address": "kujira1zf3gsk7edzwl9syyefvfhle37cjtql35yzu54t",
+          "asset_deposit_value": "1000000000",
+          "bonded_nodes": [
+            {
+              "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+              "units": "10000000000000"
+            }
+          ],
+          "cacao_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+          "cacao_deposit_value": "10000000000000",
+          "last_add_height": "1",
+          "pending_asset": "0",
+          "pending_cacao": "0",
+          "units": "10000000000000",
+          "withdraw_counter": "0"
+        },
+        {
+          "asset": "KUJI.USK",
+          "asset_address": "kujira1zf3gsk7edzwl9syyefvfhle37cjtql35yzu54t",
+          "asset_deposit_value": "1000000000",
+          "bonded_nodes": [
+            {
+              "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+              "units": "10000000000000"
+            }
+          ],
+          "cacao_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
+          "cacao_deposit_value": "10000000000000",
+          "last_add_height": "1",
+          "pending_asset": "0",
+          "pending_cacao": "0",
+          "units": "10000000000000",
+          "withdraw_counter": "0"
+        },
+        {
           "asset": "ZEC.ZEC",
           "asset_address": "tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT",
           "asset_deposit_value": "1000000000",
@@ -418,6 +454,11 @@
           "chain": "ETH",
           "transaction_fee_rate": "225000000000",
           "transaction_size": "21000"
+        },
+        {
+          "chain": "KUJI",
+          "transaction_fee_rate": "1",
+          "transaction_size": "50000"
         },
         {
           "chain": "ZEC",
@@ -492,6 +533,28 @@
         },
         {
           "LP_units": "10000000000000",
+          "asset": "KUJI.KUJI",
+          "balance_asset": "1000000000",
+          "balance_cacao": "10000000000000",
+          "decimals": "6",
+          "pending_inbound_asset": "0",
+          "pending_inbound_cacao": "0",
+          "status": "Available",
+          "synth_units": "0"
+        },
+        {
+          "LP_units": "10000000000000",
+          "asset": "KUJI.USK",
+          "balance_asset": "1000000000",
+          "balance_cacao": "10000000000000",
+          "decimals": "6",
+          "pending_inbound_asset": "0",
+          "pending_inbound_cacao": "0",
+          "status": "Available",
+          "synth_units": "0"
+        },
+        {
+          "LP_units": "10000000000000",
           "asset": "ZEC.ZEC",
           "balance_asset": "1000000000",
           "balance_cacao": "10000000000000",
@@ -517,7 +580,8 @@
             "ETH",
             "ZEC",
             "DASH",
-            "ARB"
+            "ARB",
+            "KUJI"
           ],
           "coins": [
             {
@@ -544,6 +608,16 @@
               "amount": "1000000000000000",
               "asset": "ARB.ETH",
               "decimals": "8"
+            },
+            {
+              "amount": "1000000000000000",
+              "asset": "KUJI.KUJI",
+              "decimals": "6"
+            },
+            {
+              "amount": "1000000000000000",
+              "asset": "KUJI.USK",
+              "decimals": "6"
             }
           ],
           "membership": [
