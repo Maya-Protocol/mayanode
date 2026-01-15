@@ -323,11 +323,11 @@ create_maya_user() {
   SIGNER_PASSWD="$2"
   SIGNER_SEED_PHRASE="$3"
 
-  echo "Checking if MAYANode Thor '$SIGNER_NAME' account exists"
+  echo "Checking if MAYANode '$SIGNER_NAME' account exists"
   echo "$SIGNER_PASSWD" | mayanode keys show "$SIGNER_NAME" --keyring-backend file 1>/dev/null 2>&1
   # shellcheck disable=SC2181
   if [ $? -ne 0 ]; then
-    echo "Creating MAYANode Thor '$SIGNER_NAME' account"
+    echo "Creating MAYANode '$SIGNER_NAME' account"
     if [ -n "$SIGNER_SEED_PHRASE" ]; then
       printf "%s\n%s\n%s\n" "$SIGNER_SEED_PHRASE" "$SIGNER_PASSWD" "$SIGNER_PASSWD" | mayanode keys --keyring-backend file add "$SIGNER_NAME" --recover
     else

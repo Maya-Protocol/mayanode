@@ -14,11 +14,7 @@ import (
 )
 
 const (
-	DefaultEd25519KeyName           = `ed-mayachain`
-	ThorchainDefaultBIP39PassPhrase = "thorchain"
-	BIP44Prefix                     = "44'/931'/"
-	PartialPath                     = "0'/0/0"
-	FullPath                        = BIP44Prefix + PartialPath
+	DefaultEd25519KeyName = `mayachain`
 )
 
 func GetEd25519Keys() *cobra.Command {

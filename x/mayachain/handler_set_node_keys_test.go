@@ -109,9 +109,15 @@ func (s *HandlerSetNodeKeysSuite) TestValidate(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(result, NotNil)
 
-	// cannot set keys again
+	// cannot set different ed25519 key when keys are already assigned
 	keeper.na.PubKeySet = pubKeys
-	err = handler.validate(ctx, *msg)
+	differentEd25519 := GetRandomPubKeySet().Ed25519
+	pubKeysWithDifferentEd25519 := common.PubKeySet{
+		Secp256k1: pubKeys.Secp256k1,
+		Ed25519:   differentEd25519,
+	}
+	msgDifferentKeys := NewMsgSetNodeKeys(pubKeysWithDifferentEd25519, consensPubKey, signer)
+	err = handler.validate(ctx, *msgDifferentKeys)
 	c.Assert(err, NotNil)
 
 	// cannot set node keys for active account
