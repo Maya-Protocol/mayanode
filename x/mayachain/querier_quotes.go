@@ -45,6 +45,7 @@ const (
 	intervalParam      = "streaming_interval"
 	quantityParam      = "streaming_quantity"
 	refundAddressParam = "refund_address"
+	fromAddressParam   = "from_address"
 
 	quoteWarning         = "Do not cache this response. Do not send funds after the expiry."
 	quoteExpiration      = 15 * time.Minute
@@ -719,6 +720,8 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 			TxType: TxSwap,
 			Asset:  toAsset,
 		},
+		// Force cast Destination and RefundAddress to common.Address to keep TEX addresses unchanged
+		// NewAddress would normalize to transparent and break swap-quote memos
 		Destination:           destination,
 		SlipLimit:             limit,
 		Affiliates:            affiliates,
@@ -741,6 +744,12 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 	fromAddress, err = fromPubkey.GetAddress(fromChain)
 	if err != nil {
 		return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+	}
+	if len(params[fromAddressParam]) > 0 {
+		fromAddress, err = quoteParseAddress(ctx, mgr, params[fromAddressParam][0], fromChain)
+		if err != nil {
+			return quoteErrorResponse(fmt.Errorf("bad from address: %w", err))
+		}
 	}
 
 	// if from asset is a trade asset, create fake balance
@@ -902,8 +911,9 @@ func queryQuoteSwap(ctx cosmos.Context, req abci.RequestQuery, mgr *Mgrs) ([]byt
 		}
 
 		// this is the shortest we can make it
-		if len(memoString) > fromAsset.GetChain().MaxMemoLength() {
-			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), fromAsset.Chain.MaxMemoLength()))
+		maxInMemoLen := fromAsset.GetChain().MaxMemoLength(fromAddress)
+		if len(memoString) > maxInMemoLen {
+			return quoteErrorResponse(fmt.Errorf("generated memo too long for source chain: %s (%d/%d)", memoString, len(memoString), maxInMemoLen))
 		}
 	}
 

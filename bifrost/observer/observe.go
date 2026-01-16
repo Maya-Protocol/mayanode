@@ -616,7 +616,7 @@ func (o *Observer) getThorchainTxIns(txIn types.TxIn) (stypes.ObservedTxs, error
 			o.logger.Info().Msgf("item(%+v) , coins are empty , so ignore", item)
 			continue
 		}
-		if len([]byte(item.Memo)) > constants.MaxMemoSize {
+		if len([]byte(item.Memo)) > constants.MaxMayaMemoSize {
 			o.logger.Info().Msgf("tx (%s) memo (%s) too long", item.Tx, item.Memo)
 			continue
 		}

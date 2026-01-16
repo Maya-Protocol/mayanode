@@ -206,6 +206,8 @@ pub fn test_transparent_sapling_transparent_flow() -> Result<(), Box<dyn std::er
         .expect("regtest transparent address should decode"));
     assert!(is_or_has_transparent_v127(&account.tex, &network)
         .expect("regtest TEX address should decode"));
+    assert!(is_or_has_transparent_v125(&account.tex, &network)
+        .is_err(), "TEX address should be rejected by v125 validator");
     assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
     // Import our address for tracking (non-wallet mode)
@@ -1031,6 +1033,8 @@ mod tests {
             .expect("regtest transparent address should decode"));
         assert!(is_or_has_transparent_v127(&account.tex, &network)
             .expect("regtest TEX address should decode"));
+        assert!(is_or_has_transparent_v125(&account.tex, &network)
+            .is_err(), "TEX address should be rejected by v125 validator");
         assert!(validate_address_v124(account.sapling.clone(), network).is_ok());
 
         println!("Address validation test passed");

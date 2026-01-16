@@ -12,6 +12,23 @@ import (
 	"gitlab.com/mayachain/mayanode/constants"
 )
 
+func (h DepositHandler) validateV111(ctx cosmos.Context, msg MsgDeposit) error {
+	if err := msg.ValidateBasicV1(); err != nil {
+		return err
+	}
+
+	if len(msg.Coins) != 1 {
+		return errors.New("only one coin is allowed")
+	}
+
+	// TODO on hard fork move to Coin.Valid() and call that from ValidateBasic
+	if err := msg.Coins[0].Asset.Valid(); err != nil {
+		return fmt.Errorf("invalid coin: %w", err)
+	}
+
+	return nil
+}
+
 func (h DepositHandler) handleV110(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	var haltHeight int64

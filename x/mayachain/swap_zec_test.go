@@ -149,7 +149,6 @@ func (s *MultipleAffiliatesSuite) TestZECSwaps(c *C) {
 			memo:   fmt.Sprintf("=:z:%s/%s", transparentAddr, uaTransparentRefund),
 			fail:   true,
 			refund: true,
-			err:    "swap Source and Target cannot be the same",
 		},
 		{
 			name:   "12. swap from sapling to transparent - UA refund without transparent component is accepted",

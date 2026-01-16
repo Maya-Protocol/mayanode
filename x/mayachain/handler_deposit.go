@@ -45,6 +45,8 @@ func (h DepositHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Result, e
 func (h DepositHandler) validate(ctx cosmos.Context, msg MsgDeposit) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return h.validateV127(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.111.0")):
 		return h.validateV111(ctx, msg)
 	case version.GTE(semver.MustParse("0.1.0")):
@@ -53,8 +55,8 @@ func (h DepositHandler) validate(ctx cosmos.Context, msg MsgDeposit) error {
 	return errInvalidVersion
 }
 
-func (h DepositHandler) validateV111(ctx cosmos.Context, msg MsgDeposit) error {
-	if err := msg.ValidateBasic(); err != nil {
+func (h DepositHandler) validateV127(ctx cosmos.Context, msg MsgDeposit, version semver.Version) error {
+	if err := msg.ValidateBasicVersioned(version); err != nil {
 		return err
 	}
 
@@ -74,7 +76,7 @@ func (h DepositHandler) handle(ctx cosmos.Context, msg MsgDeposit) (*cosmos.Resu
 	ctx.Logger().Info("receive MsgDeposit", "from", msg.GetSigners()[0], "coins", msg.Coins, "memo", msg.Memo)
 	version := h.mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
 		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.handleV124(ctx, msg)
@@ -291,6 +293,17 @@ func (h DepositHandler) handleV127(ctx cosmos.Context, msg MsgDeposit) (*cosmos.
 			return nil, newErr
 		}
 
+		return &cosmos.Result{}, nil
+	}
+
+	if err = validateOutboundMemoLength(m, txIn); err != nil {
+		ctx.Logger().Error("outbound memo too long", "error", err, "tx hash", tx.ID.String())
+		if txIn.Tx.Coins.IsEmpty() {
+			return &cosmos.Result{}, nil
+		}
+		if newErr := refundTx(ctx, txIn, h.mgr, CodeInvalidMemo, err.Error(), targetModule); newErr != nil {
+			return nil, ErrInternal(newErr, "fail to refund")
+		}
 		return &cosmos.Result{}, nil
 	}
 

@@ -53,6 +53,8 @@ func (h AddLiquidityHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*cosmos.Resu
 func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return h.validateV127(ctx, msg, version)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return h.validateV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
@@ -72,7 +74,7 @@ func (h AddLiquidityHandler) validate(ctx cosmos.Context, msg MsgAddLiquidity) e
 	}
 }
 
-func (h AddLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgAddLiquidity) error {
+func (h AddLiquidityHandler) validateV127(ctx cosmos.Context, msg MsgAddLiquidity, version semver.Version) error {
 	// check if it is an addition to Savers & if saver deposits are enabled
 	saverDepositDisabled, err := h.mgr.Keeper().GetMimir(ctx, constants.SaverDepositDisabled.String())
 	if saverDepositDisabled < 0 || err != nil {
@@ -84,7 +86,7 @@ func (h AddLiquidityHandler) validateV124(ctx cosmos.Context, msg MsgAddLiquidit
 	}
 
 	if !msg.Tx.ID.IsBlank() { // don't validate tx if internal txn
-		if err = msg.ValidateBasicV112(); err != nil {
+		if err = msg.ValidateBasicVersioned(version); err != nil {
 			ctx.Logger().Error(err.Error())
 			return errAddLiquidityFailValidation
 		}

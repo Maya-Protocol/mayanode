@@ -2100,3 +2100,102 @@ func nativeOutboundTxID(ctx cosmos.Context, k keeper.Keeper, toi TxOutItem) (com
 	ctx.Logger().Info("native outbound tx id", "in_hash", toi.InHash, "outbound_count", count, "tx_id", id)
 	return id, nil
 }
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Memo Limit Helpers
+////////////////////////////////////////////////////////////////////////////////////////
+
+// memoSuffix extracts the outbound memo suffix (data after the first '|') from
+// the provided memo, or returns an empty string when none is present.
+func memoSuffix(memo string) string {
+	parts := strings.SplitN(memo, "|", 2)
+	if len(parts) == 2 {
+		return parts[1]
+	}
+	return ""
+}
+
+// trimMemoToChainLimit ensures the memo fits within the chain-specific limit.
+// When trimming is required, it prefers trimming the suffix (after '|')
+// and leaves the base memo intact when possible.
+func trimMemoToChainLimit(memo string, chain common.Chain, dest common.Address) (string, bool) {
+	limit := chain.MaxMemoLength(dest)
+	memoBytes := []byte(memo)
+	if len(memoBytes) <= limit {
+		return memo, false
+	}
+
+	parts := strings.SplitN(memo, "|", 2)
+	if len(parts) == 2 {
+		base := parts[0]
+		baseBytes := []byte(base)
+		// If the base itself exceeds the limit, fall back to hard truncation.
+		if len(baseBytes) >= limit {
+			return string(baseBytes[:limit]), true
+		}
+
+		maxSuffixBytes := limit - len(baseBytes) - 1 // account for the pipe
+		if maxSuffixBytes < 0 {
+			return string(memoBytes[:limit]), true
+		}
+
+		suffixBytes := []byte(parts[1])
+		if len(suffixBytes) > maxSuffixBytes {
+			suffixBytes = suffixBytes[:maxSuffixBytes]
+		}
+		return base + "|" + string(suffixBytes), true
+	}
+
+	return string(memoBytes[:limit]), true
+}
+
+// validateOutboundMemoLength ensures the final outbound memo (OUT:<hash> plus
+// any inbound suffix) will fit on all destination chains.
+// Returns an error when the memo is too long for any chain.
+func validateOutboundMemoLength(msg cosmos.Msg, tx ObservedTx) error {
+	chain, addr := outboundChainForMsg(msg)
+	if chain.IsEmpty() {
+		return nil
+	}
+	memo := outboundMemo(tx.Tx.ID, tx.Tx.Memo)
+	memoLen := len([]byte(memo))
+	limit := chain.MaxMemoLength(addr)
+	if memoLen > limit {
+		return fmt.Errorf("outbound memo length %d exceeds %s max %d", memoLen, chain, limit)
+	}
+	return nil
+}
+
+// helpers
+//
+// outboundChainForMsg returns the single destination chain an inbound message
+// may emit outbound transactions on, for memo-length validation.
+// Returns BASEChain when there is no external-chain outbound.
+func outboundChainForMsg(msg cosmos.Msg) (destChain common.Chain, destAddress common.Address) {
+	switch m := msg.(type) {
+	case *MsgSwap:
+		return m.TargetAsset.GetChain(), m.Destination
+	case *MsgWithdrawLiquidity:
+		// Symm withdraw
+		if m.WithdrawalAsset.IsEmpty() {
+			return m.Asset.GetChain(), m.WithdrawAddress
+		}
+		// Asset-only asymm withdraw
+		if !m.WithdrawalAsset.IsEmpty() && !m.WithdrawalAsset.IsBase() {
+			return m.WithdrawalAsset.GetChain(), m.WithdrawAddress
+		}
+	case *MsgTradeAccountWithdrawal:
+		return m.Asset.GetChain(), m.AssetAddress
+	}
+	return common.BASEChain, common.NoAddress
+}
+
+// outboundMemo builds the outbound memo for an inbound hash, preserving any
+// suffix carried on the inbound memo.
+func outboundMemo(inHash common.TxID, inboundMemo string) string {
+	base := NewOutboundMemo(inHash).String()
+	if suffix := memoSuffix(inboundMemo); suffix != "" {
+		return fmt.Sprintf("%s|%s", base, suffix)
+	}
+	return base
+}

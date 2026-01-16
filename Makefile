@@ -65,7 +65,9 @@ BIFROST_UTXO_CLIENT_PKGS := ./bifrost/pkg/chainclients/bitcoin/... \
 
 # docker tty args are disabled in CI
 ifndef CI
+ifneq ($(shell test -t 0 && echo yes),)
 DOCKER_TTY_ARGS=-it
+endif
 endif
 
 # image build settings

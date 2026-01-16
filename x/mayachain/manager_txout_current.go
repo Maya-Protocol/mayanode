@@ -478,14 +478,14 @@ func (tos *TxOutStorageVCUR) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 		// fetch inbound txn memo, and append arbitrary data (if applicable)
 		inboundVoter, err := tos.keeper.GetObservedTxInVoter(ctx, toi.InHash)
 		if err == nil {
-			parts := strings.SplitN(inboundVoter.Tx.Tx.Memo, "|", 2)
-			if len(parts) == 2 {
-				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, parts[1])
-				if len(toi.Memo) > constants.MaxMemoSize {
-					toi.Memo = toi.Memo[:constants.MaxMemoSize]
-				}
+			if suffix := memoSuffix(inboundVoter.Tx.Tx.Memo); suffix != "" {
+				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, suffix)
 			}
 		}
+	}
+	if trimmed, ok := trimMemoToChainLimit(toi.Memo, toi.Chain, toi.ToAddress); ok {
+		ctx.Logger().Info("trimmed outbound memo to fit chain limit", "chain", toi.Chain, "in_hash", toi.InHash)
+		toi.Memo = trimmed
 	}
 	if toi.ToAddress.IsEmpty() {
 		return outputs, cosmos.ZeroUint(), fmt.Errorf("empty to address, can't send out")

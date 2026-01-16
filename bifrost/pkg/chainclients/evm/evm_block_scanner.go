@@ -434,7 +434,7 @@ func (e *EVMScanner) getTxInOptimized(method string, block *etypes.Block) (stype
 		if len(txInItem.To) == 0 {
 			continue
 		}
-		if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
+		if len([]byte(txInItem.Memo)) > constants.MaxMayaMemoSize {
 			continue
 		}
 
@@ -547,7 +547,7 @@ func (e *EVMScanner) getTxIn(block *etypes.Block) (stypes.TxIn, error) {
 			if len(txInItem.To) == 0 {
 				continue
 			}
-			if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
+			if len([]byte(txInItem.Memo)) > constants.MaxMayaMemoSize {
 				continue
 			}
 

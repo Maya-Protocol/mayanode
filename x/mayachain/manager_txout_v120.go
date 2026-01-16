@@ -448,8 +448,8 @@ func (tos *TxOutStorageV120) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 			parts := strings.SplitN(inboundVoter.Tx.Tx.Memo, "|", 2)
 			if len(parts) == 2 {
 				toi.Memo = fmt.Sprintf("%s|%s", toi.Memo, parts[1])
-				if len(toi.Memo) > constants.MaxMemoSize {
-					toi.Memo = toi.Memo[:constants.MaxMemoSize]
+				if len(toi.Memo) > constants.MaxMayaMemoSizeV1 {
+					toi.Memo = toi.Memo[:constants.MaxMayaMemoSizeV1]
 				}
 			}
 		}

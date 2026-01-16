@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 
 	"github.com/btcsuite/btcd/btcjson"
 	zecrpc "gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
@@ -29,7 +29,7 @@ type ZECBaseActor struct {
 	zecClient     ZECClient
 	zecRpcClient  *zecrpc.ZcashClient
 
-	memoBuilder func() (string, bool)
+	memoBuilder func() (string, error)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -45,8 +45,8 @@ type ZECShieldedSendActor struct {
 	uaDestAddr     string // this can't be common.Address because it may be UA inbound without transparent part which we don't support in common.Address
 	useLegacyMemo  bool
 
-	fromBalance sdk.Uint
-	sendAmount  sdk.Uint
+	fromBalance cosmos.Uint
+	sendAmount  cosmos.Uint
 	txID        string
 	vtx         *btcjson.TxRawResult
 }
@@ -83,8 +83,8 @@ func NewZECShieldedSendActor(zecAddressKind zec.AddressKind) *Actor {
 	return &a.Actor
 }
 
-func (a *ZECShieldedSendActor) buildDefaultMemo() (string, bool) {
-	return "", true
+func (a *ZECShieldedSendActor) buildDefaultMemo() (string, error) {
+	return "", nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -132,7 +132,7 @@ func (a *ZECShieldedSendActor) acquireUser(config *OpConfig) OpResult {
 		a.fromBalance = a.getZecBalance() // transparent balance
 
 		// skip users that don't have enough asset balance
-		if a.fromBalance.LT(sdk.NewUint(10 * a.maxFee)) {
+		if a.fromBalance.LT(cosmos.NewUint(10 * a.maxFee)) {
 			a.Log().Error().Msg("user has insufficient from balance")
 			user.Release()
 			continue
@@ -176,10 +176,15 @@ func (a *ZECShieldedSendActor) sendToShielded(config *OpConfig) OpResult {
 		a.Log().Error().Err(err).Msg("fail to get ZEC shielded address")
 	}
 
-	memo, ok := a.memoBuilder()
-	if !ok {
+	var memo string
+	memo, err = a.memoBuilder()
+	// Skip simulation if the final memo would be too long
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		if isMemoExceedsMaxChainMemoSizeError(err) {
+			return OpResult{Finish: true}
+		}
+		return OpResult{Error: err, Finish: true}
 	}
 
 	// create tx out
@@ -291,10 +296,14 @@ func (a *ZECShieldedSendActor) sendFromSaplingToTransparent(config *OpConfig) Op
 
 	// 6) Build & sign the Z→T transaction using the appropriate Rust function
 	targetHeight := anchorHeight + 50
-	memo, ok := a.memoBuilder()
-	if !ok {
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 	var txb []byte
 	if a.uaDestAddr != "" {
@@ -429,10 +438,14 @@ func (a *ZECShieldedSendActor) sendFromOrchardToTransparent(config *OpConfig) Op
 
 	// Build & sign the O→T transaction using the Orchard Rust function
 	targetHeight := anchorHeight + 50
-	memo, ok := a.memoBuilder()
-	if !ok {
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 	var txb []byte
 	if a.uaDestAddr != "" {
@@ -526,7 +539,7 @@ func (a *ZECBaseActor) getZecRpcClient(user *Account) bool {
 	return true
 }
 
-func (a *ZECBaseActor) getBalance(asset common.Asset) sdk.Uint {
+func (a *ZECBaseActor) getBalance(asset common.Asset) cosmos.Uint {
 	if asset.IsBase() {
 		userMayaAddress, err := a.account.GetAddress(common.BASEChain)
 		if err != nil {
@@ -538,13 +551,13 @@ func (a *ZECBaseActor) getBalance(asset common.Asset) sdk.Uint {
 	acct, err := a.account.ChainClients[asset.Chain].GetAccount(nil)
 	if err != nil {
 		a.Log().Warn().Err(err).Msg("failed to get to account")
-		return sdk.ZeroUint()
+		return cosmos.ZeroUint()
 	}
 
 	return acct.Coins.GetCoin(asset).Amount
 }
 
-func (a *ZECBaseActor) getZecBalance() sdk.Uint {
+func (a *ZECBaseActor) getZecBalance() cosmos.Uint {
 	return a.getBalance(common.ZECAsset)
 }
 

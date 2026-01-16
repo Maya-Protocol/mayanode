@@ -45,7 +45,7 @@ func (h DonateHandler) validate(ctx cosmos.Context, msg MsgDonate) error {
 	version := h.mgr.GetVersion()
 	switch {
 	case version.GTE(semver.MustParse("0.80.0")):
-		return h.validateV80(ctx, msg)
+		return h.validateV80(ctx, msg, version)
 	default:
 		return errBadVersion
 	}
@@ -63,6 +63,29 @@ func (h DonateHandler) handle(ctx cosmos.Context, msg MsgDonate) error {
 	default:
 		return errBadVersion
 	}
+}
+
+func (h DonateHandler) validateV80(ctx cosmos.Context, msg MsgDonate, version semver.Version) error {
+	if err := msg.ValidateBasicVersioned(version); err != nil {
+		return err
+	}
+	if msg.Asset.IsSyntheticAsset() {
+		ctx.Logger().Error("asset cannot be synth", "error", errInvalidMessage)
+		return errInvalidMessage
+	}
+
+	if isLiquidityAuction(ctx, h.mgr.Keeper()) {
+		pool, err := h.mgr.Keeper().GetPool(ctx, msg.Asset)
+		if err != nil {
+			return ErrInternal(err, fmt.Sprintf("fail to get pool(%s)", msg.Asset))
+		}
+
+		if pool.Status != PoolAvailable {
+			return errInvalidPoolStatus
+		}
+	}
+
+	return nil
 }
 
 func (h DonateHandler) handleV101(ctx cosmos.Context, msg MsgDonate) error {

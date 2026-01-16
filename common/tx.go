@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
 )
@@ -174,7 +175,7 @@ func (tx Tx) EqualsEx(tx2 Tx) bool {
 
 // Valid do some data sanity check , if the tx contains invalid information
 // it will return an none nil error
-func (tx Tx) Valid() error {
+func (tx Tx) Valid(version semver.Version) error {
 	if tx.ID.IsEmpty() {
 		return errors.New("Tx ID cannot be empty")
 	}
@@ -199,11 +200,21 @@ func (tx Tx) Valid() error {
 	if err := tx.Gas.Valid(); err != nil {
 		return err
 	}
-	// relax this check from 150 -> 180
-	if len([]byte(tx.Memo)) > constants.MaxMemoSize {
-		return fmt.Errorf("memo must not exceed %d bytes: %d", constants.MaxMemoSize, len([]byte(tx.Memo)))
+
+	maxMemoSize := constants.MaxMayaMemoSize
+	// TODO: Remove on hardfork
+	if version.LT(semver.MustParse("1.127.0")) { // zoly/guard-out-memo-len
+		maxMemoSize = constants.MaxMayaMemoSizeV1
+	}
+
+	if len([]byte(tx.Memo)) > maxMemoSize {
+		return fmt.Errorf("memo must not exceed %d bytes: %d", maxMemoSize, len([]byte(tx.Memo)))
 	}
 	return nil
+}
+
+func (tx Tx) ValidV1() error {
+	return tx.Valid(semver.MustParse("0.0.0"))
 }
 
 // ToAttributes push all the tx fields into a slice of cosmos Attribute(key value pairs)

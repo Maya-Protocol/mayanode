@@ -2,8 +2,11 @@ package types
 
 import (
 	"errors"
+	"fmt"
 	"math"
 )
+
+var ErrNotImplemented = fmt.Errorf("internal error: not implemented")
 
 const (
 	// SuperMajorityFactor - super majority 2/3

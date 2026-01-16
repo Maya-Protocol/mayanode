@@ -525,7 +525,7 @@ func (c *Client) OnObservedTxIn(txIn types.TxInItem, blockHeight int64) {
 	// update the signer cache
 	m, err := mem.ParseMemo(common.LatestVersion, txIn.Memo)
 	if err != nil {
-		c.logger.Err(err).Msgf("fail to parse memo: %s", txIn.Memo)
+		c.logger.Err(err).Msgf("fail to parse transparent memo: %s", txIn.Memo)
 		return
 	}
 	if !m.IsOutbound() {
@@ -925,8 +925,8 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 	if err != nil {
 		return nil, fmt.Errorf("fail to get memo from tx: %w", err)
 	}
-	if len([]byte(memo)) > constants.MaxMemoSize {
-		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+	if len([]byte(memo)) > constants.MaxMayaMemoSize {
+		return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)
 	if err != nil {
@@ -962,8 +962,8 @@ func (c *Client) getTxIn(tx *rpc.TxVerbose, height int64) (*types.TxInItem, erro
 		// For outbound shielded txs (sender is Asgard) the memo is recovered via zero-OVK here.
 		if shieldedInfo.memo != "" {
 			memo = shieldedInfo.memo
-			if len([]byte(memo)) > constants.MaxMemoSize {
-				return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+			if len([]byte(memo)) > constants.MaxMayaMemoSize {
+				return nil, fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 			}
 		}
 	} else {

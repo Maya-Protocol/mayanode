@@ -607,8 +607,8 @@ func (c *Client) getTxIn(tx *btcjson.TxRawResult, height int64) (txInItem types.
 		err = fmt.Errorf("fail to get memo from tx: %w", err)
 		return
 	}
-	if len([]byte(memo)) > constants.MaxMemoSize {
-		err = fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMemoSize)
+	if len([]byte(memo)) > constants.MaxMayaMemoSize {
+		err = fmt.Errorf("memo (%s) longer than max allow length(%d)", memo, constants.MaxMayaMemoSize)
 		return
 	}
 	m, err := mem.ParseMemo(common.LatestVersion, memo)

@@ -68,6 +68,8 @@ func (h ObservedTxInHandler) validateV1(ctx cosmos.Context, msg MsgObservedTxIn)
 func (h ObservedTxInHandler) handle(ctx cosmos.Context, msg MsgObservedTxIn) (*cosmos.Result, error) {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.124.0")):
 		return h.handleV124(ctx, msg)
 	case version.GTE(semver.MustParse("1.112.0")):
@@ -143,7 +145,7 @@ func (h ObservedTxInHandler) preflightV110(ctx cosmos.Context, voter ObservedTxV
 	return voter, ok
 }
 
-func (h ObservedTxInHandler) handleV124(ctx cosmos.Context, msg MsgObservedTxIn) (*cosmos.Result, error) {
+func (h ObservedTxInHandler) handleV127(ctx cosmos.Context, msg MsgObservedTxIn) (*cosmos.Result, error) {
 	activeNodeAccounts, err := h.mgr.Keeper().ListActiveValidators(ctx)
 	if err != nil {
 		return nil, wrapError(ctx, err, "fail to get list of active node accounts")
@@ -271,6 +273,14 @@ func (h ObservedTxInHandler) handleV124(ctx cosmos.Context, msg MsgObservedTxIn)
 		if txErr != nil {
 			ctx.Logger().Error("fail to process inbound tx", "error", txErr.Error(), "tx hash", tx.Tx.ID.String())
 			if newErr := refundTx(ctx, tx, h.mgr, CodeInvalidMemo, txErr.Error(), ""); nil != newErr {
+				ctx.Logger().Error("fail to refund", "error", newErr)
+			}
+			continue
+		}
+
+		if err = validateOutboundMemoLength(m, voter.Tx); err != nil {
+			ctx.Logger().Error("outbound memo too long", "error", err, "tx hash", tx.Tx.ID.String())
+			if newErr := refundTx(ctx, tx, h.mgr, CodeInvalidMemo, err.Error(), ""); nil != newErr {
 				ctx.Logger().Error("fail to refund", "error", newErr)
 			}
 			continue

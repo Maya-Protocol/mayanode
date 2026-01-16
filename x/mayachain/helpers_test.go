@@ -1655,3 +1655,193 @@ func (s *HelperSuite) TestcalculateMinAddedSwapFeeBps(c *C) {
 	fee = calculateMinAddedSwapFeeBps(ctx, mgr, false, false, true)
 	c.Assert(fee, Equals, uint64(10), Commentf("Single swap for trade accounts should have 10 bps fee"))
 }
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Memo Limit Helpers Tests
+////////////////////////////////////////////////////////////////////////////////////////
+
+type MemoLimitsSuite struct{}
+
+var _ = Suite(&MemoLimitsSuite{})
+
+func (s *MemoLimitsSuite) TestMemoSuffix(c *C) {
+	testCases := []struct {
+		name     string
+		memo     string
+		expected string
+	}{
+		{"with suffix", "SWAP|AFFILIATE", "AFFILIATE"},
+		{"multiple pipes", "SWAP|AFF|EXTRA", "AFF|EXTRA"},
+		{"no suffix", "SWAP", ""},
+		{"empty suffix", "SWAP|", ""},
+	}
+	for _, tc := range testCases {
+		c.Check(memoSuffix(tc.memo), Equals, tc.expected, Commentf(tc.name))
+	}
+}
+
+func (s *MemoLimitsSuite) TestOutboundMemoPreservesSuffix(c *C) {
+	inHash := GetRandomTxHash()
+	suffix := "AFF:123"
+	inboundMemo := fmt.Sprintf("=:BTC.BTC:%s|%s", GetRandomBTCAddress(), suffix)
+
+	outMemo := outboundMemo(inHash, inboundMemo)
+	expectedPrefix := fmt.Sprintf("OUT:%s|", inHash)
+	c.Assert(strings.HasPrefix(outMemo, expectedPrefix), Equals, true)
+	c.Assert(strings.HasSuffix(outMemo, suffix), Equals, true)
+}
+
+func (s *MemoLimitsSuite) TestTrimMemoToChainLimit(c *C) {
+	SetupConfigForTest()
+
+	// trims suffix before base
+	{
+		inHash := GetRandomTxHash()
+		base := NewOutboundMemo(inHash).String()
+		suffix := strings.Repeat("a", 32)
+		memo := base + "|" + suffix
+		dest := GetRandomBTCAddress()
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len([]byte(trimmed)) <= common.BTCChain.MaxMemoLength(dest), Equals, true)
+		c.Assert(strings.HasPrefix(trimmed, base+"|"), Equals, true)
+	}
+
+	// truncates when base exceeds limit
+	{
+		dest := GetRandomBTCAddress()
+		limit := common.BTCChain.MaxMemoLength(dest)
+		base := strings.Repeat("b", limit+8)
+		memo := base + "|extra"
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len(trimmed), Equals, limit)
+		c.Assert(trimmed, Equals, base[:limit])
+	}
+
+	// truncates simple memo without delimiter
+	{
+		dest := GetRandomBTCAddress()
+		limit := common.BTCChain.MaxMemoLength(dest)
+		memo := strings.Repeat("c", limit+5)
+
+		trimmed, trimmedFlag := trimMemoToChainLimit(memo, common.BTCChain, dest)
+		c.Assert(trimmedFlag, Equals, true)
+		c.Assert(len(trimmed), Equals, limit)
+	}
+}
+
+func (s *MemoLimitsSuite) TestMsgDepositMemoLengthValidation(c *C) {
+	SetupConfigForTest()
+
+	coins := common.Coins{
+		common.NewCoin(common.BaseNative, cosmos.NewUint(common.One)),
+	}
+	signer := GetRandomBech32Addr()
+
+	validMemo := strings.Repeat("m", constants.MaxMayaMemoSize)
+	c.Assert(NewMsgDeposit(coins, validMemo, signer).ValidateBasic(), IsNil)
+
+	longMemo := strings.Repeat("x", constants.MaxMayaMemoSize+1)
+	c.Assert(NewMsgDeposit(coins, longMemo, signer).ValidateBasic(), NotNil)
+}
+
+func (s *MemoLimitsSuite) TestMsgObservedTxInMemoLengthValidation(c *C) {
+	SetupConfigForTest()
+
+	pk := GetRandomPubKey()
+	toAddr, err := pk.GetAddress(common.BASEChain)
+	c.Assert(err, IsNil)
+
+	longMemo := strings.Repeat("z", constants.MaxMayaMemoSize+1)
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomBaseAddress(),
+		toAddr,
+		common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(1))},
+		common.Gas{},
+		longMemo,
+	)
+	observed := NewObservedTx(tx, 1, pk, 1)
+	msg := NewMsgObservedTxIn(ObservedTxs{observed}, GetRandomBech32Addr())
+
+	err = msg.ValidateBasic()
+	c.Assert(err, NotNil)
+	c.Assert(strings.Contains(err.Error(), "memo must not exceed"), Equals, true)
+}
+
+func (s *MemoLimitsSuite) TestValidateOutboundMemoLengthAcrossChains(c *C) {
+	SetupConfigForTest()
+
+	transparentZEC := common.Address("tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua")
+	shieldedZEC := common.Address("uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+
+	testCases := []struct {
+		name      string
+		target    common.Asset
+		dest      common.Address
+		suffixLen int
+		expectErr bool
+	}{
+		{
+			name:      "btc swap rejects long outbound memo",
+			target:    common.BTCAsset,
+			dest:      GetRandomBTCAddress(),
+			suffixLen: 20,
+			expectErr: true,
+		},
+		{
+			name:      "btc swap within limit passes",
+			target:    common.BTCAsset,
+			dest:      GetRandomBTCAddress(),
+			suffixLen: 4,
+			expectErr: false,
+		},
+		{
+			name:      "eth swap allows longer memo",
+			target:    common.ETHAsset,
+			dest:      GetRandomETHAddress(),
+			suffixLen: 340,
+			expectErr: false,
+		},
+		{
+			name:      "maya swap enforces max memo length",
+			target:    common.BaseNative,
+			dest:      GetRandomBaseAddress(),
+			suffixLen: 445, // keeps inbound memo valid but outbound memo exceeds 512 bytes
+			expectErr: true,
+		},
+		{
+			name:      "zec transparent enforces short memo",
+			target:    common.ZECAsset,
+			dest:      transparentZEC,
+			suffixLen: 20,
+			expectErr: true,
+		},
+		{
+			name:      "zec shielded/unified allows larger memo",
+			target:    common.ZECAsset,
+			dest:      shieldedZEC,
+			suffixLen: 250,
+			expectErr: false,
+		},
+	}
+
+	for _, tc := range testCases {
+		msg := &MsgSwap{TargetAsset: tc.target, Destination: tc.dest}
+		inboundMemo := fmt.Sprintf("=:%s:%s|%s", tc.target.String(), tc.dest, strings.Repeat("s", tc.suffixLen))
+		if len([]byte(inboundMemo)) > constants.MaxMayaMemoSize {
+			c.Fatalf("inbound memo length %d exceeds allowed max, adjust test data", len([]byte(inboundMemo)))
+		}
+		tx := ObservedTx{Tx: common.Tx{ID: GetRandomTxHash(), Memo: inboundMemo}}
+
+		err := validateOutboundMemoLength(msg, tx)
+		if tc.expectErr {
+			c.Check(err, NotNil, Commentf(tc.name))
+		} else {
+			c.Check(err, IsNil, Commentf(tc.name))
+		}
+	}
+}

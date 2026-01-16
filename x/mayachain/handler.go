@@ -335,14 +335,7 @@ func processOneTxInV123(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 	version := keeper.GetVersion()
 	switch m := newMsg.(type) {
 	case *MsgAddLiquidity:
-		switch {
-		case keeper.GetVersion().GTE(semver.MustParse("1.108.0")):
-			return newMsg, m.ValidateBasicV108()
-		case keeper.GetVersion().GTE(semver.MustParse("0.63.0")):
-			return newMsg, m.ValidateBasicV63()
-		default:
-			return newMsg, m.ValidateBasic()
-		}
+		return newMsg, m.ValidateBasicVersioned(version)
 	case *MsgSwap:
 		switch {
 		case keeper.GetVersion().GTE(semver.MustParse("1.112.0")):
@@ -369,6 +362,32 @@ func processOneTxInV123(ctx cosmos.Context, keeper keeper.Keeper, tx ObservedTx,
 			return newMsg, m.ValidateBasic()
 		}
 	case *MsgTradeAccountWithdrawal:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgBond:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgDeposit:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgDonate:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgTssKeysignFail:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgYggdrasil:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgConsolidate:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgMigrate:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgNoOp:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgObservedTxIn:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgObservedTxOut:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgRagnarok:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgRefundTx:
+		return newMsg, m.ValidateBasicVersioned(version)
+	case *MsgOutboundTx:
 		return newMsg, m.ValidateBasicVersioned(version)
 	}
 	return newMsg, newMsg.ValidateBasic()

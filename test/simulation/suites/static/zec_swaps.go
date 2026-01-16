@@ -70,7 +70,7 @@ func ZecSwaps() *Actor {
 		)
 	}
 
-	// Swaps to various ZEC address kinds (Transparent, TEX, UA, UAOrchardSapling, UASaplingOnly)
+	// Swaps to various ZEC address kinds (Transparent, TEX, Sapling, Unified, UAOrchardSapling, UASaplingOnly)
 	for _, zecExAddressKind := range []ZECAddressKindExtended{Transparent, TEX, Sapling, Unified, UAOrchardSapling, UASaplingOnly} {
 		for _, sourceChain := range Chains {
 			// skip swap from self

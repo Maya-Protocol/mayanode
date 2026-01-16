@@ -34,13 +34,13 @@ func ValidateGenesis(data GenesisState) error {
 	}
 
 	for _, voter := range data.ObservedTxInVoters {
-		if err := voter.Valid(); err != nil {
+		if err := voter.Valid(common.LatestVersion); err != nil {
 			return err
 		}
 	}
 
 	for _, voter := range data.ObservedTxOutVoters {
-		if err := voter.Valid(); err != nil {
+		if err := voter.Valid(common.LatestVersion); err != nil {
 			return err
 		}
 	}

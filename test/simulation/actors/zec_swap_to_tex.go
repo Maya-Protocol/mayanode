@@ -6,7 +6,6 @@ import (
 
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/constants"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
@@ -31,6 +30,8 @@ func NewZECSwapToTEXActor(from common.Asset) *Actor {
 			to:   common.ZECAsset,
 		},
 	}
+
+	a.memoBuilder = a.buildDefaultMemo
 
 	// lock an account with from balance
 	a.Ops = append(a.Ops, a.acquireUser)
@@ -63,17 +64,22 @@ func (a *ZECSwapToTEXActor) sendSwap(config *OpConfig) OpResult {
 		destAddr = *routerAddr
 	}
 
-	var toAddress common.Address
-	toAddress, err = a.account.GetZECAddress(zec.TEX)
+	a.toAddress, err = a.account.GetZECAddress(zec.TEX)
 	if err != nil {
 		a.Log().Fatal().Err(err).Msg("failed to get L1 address")
 	}
 
-	// create tx out
-	memo := fmt.Sprintf("=:%s:%s", a.to, toAddress)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Fatal().Msgf("memo exceeds max size %d bytes: %s", constants.MaxMemoSize, memo)
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
+		a.account.Release()
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
+
+	// create tx out
 	tx := SimTx{
 		Chain:     a.from.Chain,
 		ToAddress: destAddr,

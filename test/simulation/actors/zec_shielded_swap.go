@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
-
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
@@ -30,19 +28,19 @@ type ZECShieldedSwapActor struct {
 	// maxFee          uint64          - set in parent.checkParams
 	// zecAddressKind  zec.AddressKind - set in NewZECShieldedSwapActor
 	// tDestAddr       common.Address  - set in sendSwapFromShielded
-	// fromBalance sdk.Uint            - set in acquireUser
-	// sendAmount      sdk.Uint        - used in prepareShielded
+	// fromBalance cosmos.Uint            - set in acquireUser
+	// sendAmount      cosmos.Uint        - used in prepareShielded
 	// txID            string          - used ad-hoc
 
 	to                 common.Asset
 	toAddress          common.Address
-	toBalance          sdk.Uint
+	toBalance          cosmos.Uint
 	inboundUA          string // this can't be common.Address because it may be UA without transparent part which we don't support in common.Address
 	inboundTransparent common.Address
 
-	swapAmount  sdk.Uint
-	minExpected sdk.Uint
-	maxExpected sdk.Uint
+	swapAmount  cosmos.Uint
+	minExpected cosmos.Uint
+	maxExpected cosmos.Uint
 }
 
 func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, useLegacyMemo bool) *Actor {
@@ -85,19 +83,16 @@ func NewZECShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, us
 	return &a.Actor
 }
 
-func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() (string, bool) {
+func (a *ZECShieldedSwapActor) buildDefaultSwapMemo() (string, error) {
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
-		return memo, false
-	}
-	if len(memo) > common.ZECChain.MaxMemoLength() {
-		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", common.ZECChain.MaxMemoLength(), memo)
-		return memo, false
+	// source is ZEC shielded, no need to check max memo len for source address
+	toMaxMemoLen := a.to.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > toMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(toMaxMemoLen, memo)
 	}
 
-	return memo, true
+	return memo, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -196,7 +191,7 @@ func (a *ZECShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 			Continue: false,
 		}
 	}
-	a.swapAmount = sdk.NewUintFromString(poolZEC.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
+	a.swapAmount = cosmos.NewUintFromString(poolZEC.BalanceAsset).QuoUint64(200) // swap 0.5% of `from` pool depth
 
 	return OpResult{
 		Continue: true,
@@ -274,14 +269,14 @@ func (a *ZECShieldedSwapActor) getQuote(config *OpConfig) OpResult {
 	}
 
 	// store expected range to fail if received amount is outside ±10% tolerance
-	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
+	quoteOut := cosmos.NewUintFromString(quote.ExpectedAmountOut)
 	tolerance := quoteOut.QuoUint64(10)
 	a.minExpected = quoteOut.Sub(tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
 	// utxo chains may give excess gas to user
 	if a.to.Chain.IsUTXO() {
-		a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound).MulUint64(2))
+		a.maxExpected = a.maxExpected.Add(cosmos.NewUintFromString(*quote.Fees.Outbound).MulUint64(2))
 	}
 
 	return OpResult{
@@ -308,11 +303,14 @@ func (a *ZECShieldedSwapActor) swap(config *OpConfig) OpResult {
 		return OpResult{Continue: false}
 	}
 
-	// Skip simulation if the final memo would be too large
-	_, ok := a.memoBuilder()
-	if !ok {
+	// Skip simulation if the final memo would be too long
+	_, err = a.memoBuilder()
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		if isMemoExceedsMaxChainMemoSizeError(err) {
+			return OpResult{Finish: true}
+		}
+		return OpResult{Error: err, Finish: true}
 	}
 
 	// send with swap memo from shielded to transparent inbound

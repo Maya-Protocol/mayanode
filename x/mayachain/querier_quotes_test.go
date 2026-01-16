@@ -1,13 +1,19 @@
 package mayachain
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/url"
+	"strings"
 
 	. "gopkg.in/check.v1"
+
+	abci "github.com/tendermint/tendermint/abci/types"
 
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
+	openapi "gitlab.com/mayachain/mayanode/openapi/gen"
 	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 )
 
@@ -38,6 +44,33 @@ func (s *QuerierQuotesSuite) SetUpTest(c *C) {
 	// Setup a node account for queries
 	nodeAccount := GetRandomValidatorNode(NodeActive)
 	c.Assert(s.k.SetNodeAccount(s.ctx, nodeAccount), IsNil)
+}
+
+func (s *QuerierQuotesSuite) setupZecSwapContext(c *C) {
+	// Ensure ZEC chain has gas info and a usable pool depth for swap simulation
+	c.Assert(s.k.SaveNetworkFee(s.ctx, common.ZECChain, NetworkFee{
+		Chain:              common.ZECChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 10_000,
+	}), IsNil)
+
+	pool := NewPool()
+	pool.Asset = common.ZECAsset
+	pool.BalanceAsset = cosmos.NewUint(1_000_000_000)
+	pool.BalanceCacao = cosmos.NewUint(100_000_000_000)
+	pool.LPUnits = cosmos.NewUint(1_000_000_000)
+	pool.Status = PoolAvailable
+	c.Assert(s.k.SetPool(s.ctx, pool), IsNil)
+
+	// Seed the active Asgard vault with ZEC so outbound simulation can succeed
+	vaults, err := s.k.GetAsgardVaultsByStatus(s.ctx, ActiveVault)
+	c.Assert(err, IsNil)
+	c.Assert(len(vaults) > 0, Equals, true)
+	vault := vaults[0]
+	vault.AddFunds(common.Coins{
+		common.NewCoin(common.ZECAsset, cosmos.NewUint(1_000_000_000)), // 10 ZEC
+	})
+	c.Assert(s.k.SetVault(s.ctx, vault), IsNil)
 }
 
 // TestQuoteInboundInfo_ZECMaxConfirmation tests that ZEC chain respects MaxConfirmations-ZEC mimir
@@ -387,4 +420,128 @@ func (s *QuerierQuotesSuite) TestQuoteInboundInfo_BASEChainNoAddress(c *C) {
 	c.Assert(address.Equals(common.NoAddress), Equals, true, Commentf("BASEChain should return NoAddress"))
 	c.Assert(router.Equals(common.NoAddress), Equals, true, Commentf("BASEChain should return NoAddress for router"))
 	c.Assert(confirmations, Equals, int64(0), Commentf("BASEChain should have 0 confirmations"))
+}
+
+func (s *QuerierQuotesSuite) TestQuoteSwapZecTransparentFromAddressMemoTooLong(c *C) {
+	s.setupZecSwapContext(c)
+
+	// Create ZEC pool
+	poolZEC := NewPool()
+	poolZEC.Asset = common.ZECAsset
+	poolZEC.BalanceAsset = cosmos.NewUint(1000000 * common.One)
+	poolZEC.BalanceCacao = cosmos.NewUint(100000000 * common.One)
+	poolZEC.LPUnits = cosmos.NewUint(1000000 * common.One)
+	poolZEC.Status = PoolAvailable
+	c.Assert(s.k.SetPool(s.ctx, poolZEC), IsNil)
+
+	q := url.Values{}
+	q.Add(fromAssetParam, common.ZECAsset.String())
+	q.Add(toAssetParam, common.BaseAsset().String())
+	q.Add(amountParam, "1000000000")
+	q.Add(destinationParam, "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt")
+	q.Add(refundAddressParam, "tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT")
+	q.Add(intervalParam, "1")
+	q.Add(quantityParam, "0")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
+	c.Assert(err, IsNil)
+
+	var errorResp struct {
+		Error string `json:"error"`
+	}
+	c.Assert(json.Unmarshal(res, &errorResp), IsNil)
+	c.Assert(strings.Contains(errorResp.Error, "generated memo too long for source chain"), Equals, true)
+}
+
+func (s *QuerierQuotesSuite) TestQuoteSwapZecSaplingFromAddressMemoOk(c *C) {
+	s.setupZecSwapContext(c)
+
+	// Create ZEC pool
+	poolZEC := NewPool()
+	poolZEC.Asset = common.ZECAsset
+	poolZEC.BalanceAsset = cosmos.NewUint(1000000 * common.One)
+	poolZEC.BalanceCacao = cosmos.NewUint(100000000 * common.One)
+	poolZEC.LPUnits = cosmos.NewUint(1000000 * common.One)
+	poolZEC.Status = PoolAvailable
+	c.Assert(s.k.SetPool(s.ctx, poolZEC), IsNil)
+
+	q := url.Values{}
+	q.Add(fromAssetParam, common.ZECAsset.String())
+	q.Add(toAssetParam, common.BaseAsset().String())
+	q.Add(amountParam, "100000000000")
+	q.Add(destinationParam, "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt")
+	q.Add(refundAddressParam, "tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT")
+	q.Add(intervalParam, "1")
+	q.Add(quantityParam, "0")
+	q.Add(fromAddressParam, "zregtestsapling18wz9q62v2t872a0dt70xtrfrk06hpa8a8kgej4hs7xsazk86u9er3xlkzkkmc9llx2zvz85l232")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
+	c.Assert(err, IsNil)
+
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	c.Assert(qsr.Memo, NotNil)
+	c.Assert(*qsr.Memo, Equals, "=:c:tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt/tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT:0/1/0")
+}
+
+func (s *QuerierQuotesSuite) TestQuoteSwapZecUnifiedFromAddressMemoOk(c *C) {
+	s.setupZecSwapContext(c)
+
+	// Create ZEC pool
+	poolZEC := NewPool()
+	poolZEC.Asset = common.ZECAsset
+	poolZEC.BalanceAsset = cosmos.NewUint(1000000 * common.One)
+	poolZEC.BalanceCacao = cosmos.NewUint(100000000 * common.One)
+	poolZEC.LPUnits = cosmos.NewUint(1000000 * common.One)
+	poolZEC.Status = PoolAvailable
+	c.Assert(s.k.SetPool(s.ctx, poolZEC), IsNil)
+
+	q := url.Values{}
+	q.Add(fromAssetParam, common.ZECAsset.String())
+	q.Add(toAssetParam, common.BaseAsset().String())
+	q.Add(amountParam, "10000000000")
+	q.Add(destinationParam, "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt")
+	q.Add(refundAddressParam, "tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT")
+	q.Add(intervalParam, "1")
+	q.Add(quantityParam, "0")
+	q.Add(fromAddressParam, "u1k399t95pnvkz46tz632mgfyr38ncs97h7g8cdp6e06ktzasqam7g7n96n3yw4ytva6gepkzjpnph7e8r658vvzqcadhw2lm5x57p0yw4")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
+	c.Assert(err, IsNil)
+
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	c.Assert(qsr.Memo, NotNil)
+	c.Assert(*qsr.Memo, Equals, "=:c:tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt/tmBPZXnxb9rDmvcoNwToVUbFotMVsrmt5YT:0/1/0")
+}
+
+func (s *QuerierQuotesSuite) TestQuoteSwapToZecUnifiedFromMayaMemoOk(c *C) {
+	s.setupZecSwapContext(c)
+
+	// Create ZEC pool
+	poolZEC := NewPool()
+	poolZEC.Asset = common.ZECAsset
+	poolZEC.BalanceAsset = cosmos.NewUint(100000000 * common.One)
+	poolZEC.BalanceCacao = cosmos.NewUint(10000000000 * common.One)
+	poolZEC.LPUnits = cosmos.NewUint(100000000 * common.One)
+	poolZEC.Status = PoolAvailable
+	c.Assert(s.k.SetPool(s.ctx, poolZEC), IsNil)
+
+	q := url.Values{}
+	q.Add(fromAssetParam, common.BaseAsset().String())
+	q.Add(toAssetParam, common.ZECAsset.String())
+	q.Add(amountParam, "50000000")
+	q.Add(destinationParam, "uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
+
+	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + q.Encode())}
+	res, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
+	c.Assert(err, IsNil)
+
+	var qsr openapi.QuoteSwapResponse
+	c.Assert(json.Unmarshal(res, &qsr), IsNil)
+	c.Assert(qsr.Memo, NotNil)
+	c.Assert(*qsr.Memo, Equals, "=:ZEC.ZEC:uregtest177ng78krqe8mz8qhme9lj6jndp58m6z459ve4w08gekk5098y4yeskaghjgt9ruz6da60875z0hr4k8cftdszhqgxyzwmuse9rqn2f540rnch6ud93lzt5nqv74evamnry726exlyle7wfjwy3ucf4t0tz85vgrpv276sjh5lj7r79qjjd7a8fxrh3s2cpejj8l2m26mr3v7xdy2e04")
 }

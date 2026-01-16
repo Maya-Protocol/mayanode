@@ -223,6 +223,12 @@ pub fn is_or_has_transparent_v127(address: &str, network: &Network) -> Result<bo
 pub fn is_or_has_transparent_v125(address: &str, network: &Network) -> Result<bool, ZecError> {
     if let Some(addr) = Address::decode(network, address) {
         let has_transparent = match addr {
+            Address::Tex(_) => {
+                return Err(ZecError::InvalidAddress(format!(
+                    "Invalid address type (TEX) for {:?}",
+                    network
+                )))
+            }
             Address::Transparent(_) => true,
             Address::Unified(ua) => ua.transparent().is_some(),
             _ => false,

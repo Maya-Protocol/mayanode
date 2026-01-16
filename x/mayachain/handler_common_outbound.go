@@ -185,6 +185,8 @@ func (h CommonOutboundTxHandler) handleV127(ctx cosmos.Context, tx ObservedTx, i
 						ctx.Logger().Info("slash node", "max gas", maxGasAmt, "real gas spend", realGasAmt, "gap", common.SafeSub(realGasAmt, maxGasAmt).String())
 						matchCoin = false
 					}
+				} else {
+					ctx.Logger().Info("tx out match mismatch", "field", "total_spend", "expected", intendToSpend, "observed", actualSpend, "inbound txid", inTxID, "outbound txid", tx.Tx.ID)
 				}
 			}
 			if txOutItem.Chain.Equals(common.ETHChain) {

@@ -369,16 +369,20 @@ func (c Chain) DustThreshold() cosmos.Uint {
 }
 
 // MaxMemoLength returns the max memo length for each chain. Returns 0 if no max is configured.
-func (c Chain) MaxMemoLength() int {
+func (c Chain) MaxMemoLength(dest Address) int {
 	switch c {
 	case BTCChain, DASHChain:
 		return 80
 	case ZECChain:
-		return 512
+		if !dest.IsEmpty() && dest.IsShieldedZcashAddress() {
+			return 512
+		} else {
+			return 80
+		}
 	default:
 		// Default to the max memo size that we will process, regardless
 		// of any higher memo size capable on other chains.
-		return constants.MaxMemoSize
+		return constants.MaxMayaMemoSize
 	}
 }
 

@@ -408,7 +408,7 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/guard-out-memo-len, add-maya-pool, issue-84 (asset specific outbound fees)
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
 		return newTxOutStorageV124(keeper, constAccessor, eventMgr, gasManager), nil

@@ -409,7 +409,7 @@ func (e *ETHScanner) extractTxs(block *etypes.Block) (stypes.TxIn, error) {
 		if len(txInItem.To) == 0 {
 			return
 		}
-		if len([]byte(txInItem.Memo)) > constants.MaxMemoSize {
+		if len([]byte(txInItem.Memo)) > constants.MaxMayaMemoSize {
 			return
 		}
 		txInItem.BlockHeight = block.Number().Int64()

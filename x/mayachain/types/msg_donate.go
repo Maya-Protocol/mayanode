@@ -3,6 +3,7 @@ package types
 import (
 	"errors"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -24,8 +25,16 @@ func (m *MsgDonate) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgDonate) Type() string { return "donate" }
 
-// ValidateBasic runs stateless checks on the message
 func (m *MsgDonate) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgDonate) ValidateBasicVersioned(version semver.Version) error {
+	return m.ValidateBasicV1(version)
+}
+
+// ValidateBasic runs stateless checks on the message
+func (m *MsgDonate) ValidateBasicV1(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -38,7 +47,7 @@ func (m *MsgDonate) ValidateBasic() error {
 	if m.CacaoAmount.IsZero() && m.AssetAmount.IsZero() {
 		return errors.New("rune and asset amount cannot be zero")
 	}
-	if err := m.Tx.Valid(); err != nil {
+	if err := m.Tx.Valid(version); err != nil {
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	return nil

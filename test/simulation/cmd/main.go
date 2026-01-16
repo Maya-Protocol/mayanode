@@ -79,6 +79,7 @@ func main() {
 	root.Append(actors.NewSolvencyCheckActor())
 	root.Append(static.Swaps())
 	root.Append(static.ZecSwaps())
+	root.Append(static.ZecMemoLimits())
 	root.Append(static.Arbs())
 	root.Append(features.DashInstantSend())
 	root.Append(actors.NewHaltChainActor(common.THORChain))

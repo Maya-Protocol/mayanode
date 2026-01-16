@@ -6,7 +6,6 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/constants"
 	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
@@ -35,7 +34,7 @@ type SwapActor struct {
 	tolerance   sdk.Uint
 	swapTxID    string
 
-	memoBuilder func() (string, bool)
+	memoBuilder func() (string, error)
 }
 
 func NewSwapActor(from, to common.Asset) *Actor {
@@ -65,19 +64,19 @@ func NewSwapActor(from, to common.Asset) *Actor {
 	return &a.Actor
 }
 
-func (a *SwapActor) buildDefaultMemo() (string, bool) {
+func (a *SwapActor) buildDefaultMemo() (string, error) {
 	memo := fmt.Sprintf("=:%s:%s", a.to, a.toAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
-		return memo, false
+	fromMaxMemoLen := a.from.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > fromMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(fromMaxMemoLen, memo)
 	}
-	if len(memo) > a.from.Chain.MaxMemoLength() {
-		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", a.from.Chain.MaxMemoLength(), memo)
-		return memo, false
+	toMaxMemoLen := a.to.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > toMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(toMaxMemoLen, memo)
 	}
 
-	return memo, true
+	return memo, nil
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -212,10 +211,14 @@ func (a *SwapActor) sendSwap(config *OpConfig) OpResult {
 	}
 
 	// Skip simulation if the final memo would be too large
-	memo, ok := a.memoBuilder()
-	if !ok {
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 
 	// create tx out

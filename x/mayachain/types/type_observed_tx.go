@@ -26,8 +26,8 @@ func NewObservedTx(tx common.Tx, height int64, pk common.PubKey, finalisedHeight
 }
 
 // Valid check whether the observed tx represent valid information
-func (m *ObservedTx) Valid() error {
-	if err := m.Tx.Valid(); err != nil {
+func (m *ObservedTx) Valid(version semver.Version) error {
+	if err := m.Tx.Valid(version); err != nil {
 		return err
 	}
 	// Memo should not be empty, but it can't be checked here, because a
@@ -169,14 +169,14 @@ func NewObservedTxVoter(txID common.TxID, txs []ObservedTx) ObservedTxVoter {
 }
 
 // Valid check whether the tx is valid , if it is not , then an error will be returned
-func (m *ObservedTxVoter) Valid() error {
+func (m *ObservedTxVoter) Valid(version semver.Version) error {
 	if m.TxID.IsEmpty() {
 		return errors.New("cannot have an empty tx id")
 	}
 
 	// check all other normal tx
 	for _, in := range m.Txs {
-		if err := in.Valid(); err != nil {
+		if err := in.Valid(version); err != nil {
 			return err
 		}
 	}

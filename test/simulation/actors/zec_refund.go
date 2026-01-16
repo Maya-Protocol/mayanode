@@ -5,10 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
-	"gitlab.com/mayachain/mayanode/constants"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	. "gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
 )
@@ -78,23 +77,20 @@ func (a *ZECRefundActor) checkParams(config *OpConfig) OpResult {
 	}
 }
 
-func (a *ZECRefundActor) buildRefundMemo() (string, bool) {
+func (a *ZECRefundActor) buildRefundMemo() (string, error) {
 	// Add TEX or UA or Shielded as refud address and unprocessable limit to triggers refund
 	refundAddress, err := a.getExAddress(a.refundKind)
 	if err != nil {
-		a.Log().Fatal().Err(err).Msg("failed to get L1 address")
+		return "", fmt.Errorf("failed to get L1 address: %w", err)
 	}
 	memo := fmt.Sprintf("=:%s:%s/%s:999999999999999999999", a.to, a.toAddress, refundAddress)
 	a.Log().Debug().Msgf("memo: %s", memo)
-	if len(memo) > constants.MaxMemoSize {
-		a.Log().Warn().Msgf("memo exceeds max size %d memo: %s", constants.MaxMemoSize, memo)
-		return memo, false
+	// source is ZEC shielded, no need to check max memo len for source address
+	toMaxMemoLen := a.to.Chain.MaxMemoLength(a.toAddress)
+	if len(memo) > toMaxMemoLen {
+		return memo, newMemoExceedsMaxChainMemoSizeError(toMaxMemoLen, memo)
 	}
-	if len(memo) > common.ZECChain.MaxMemoLength() {
-		a.Log().Warn().Msgf("memo exceeds max chain memo size %d memo: %s", common.ZECChain.MaxMemoLength(), memo)
-		return memo, false
-	}
-	return memo, true
+	return memo, nil
 }
 
 func (a *ZECRefundActor) verifyRefundOutbound(config *OpConfig) OpResult {
@@ -183,32 +179,32 @@ func (a *ZECRefundActor) verifyRefundOutbound(config *OpConfig) OpResult {
 		errs = append(errs, fmt.Errorf("refund sent to %s instead of refund address %s", refundToAddr, expectedRefundAddr))
 	}
 
-	refundAmount := sdk.ZeroUint()
+	refundAmount := cosmos.ZeroUint()
 	for _, coin := range refundTx.GetCoins() {
 		asset, assetErr := common.NewAsset(coin.GetAsset())
 		if assetErr != nil {
 			continue
 		}
 		if asset.Equals(common.ZECAsset) {
-			refundAmount = sdk.NewUintFromString(coin.GetAmount())
+			refundAmount = cosmos.NewUintFromString(coin.GetAmount())
 			break
 		}
 	}
 	if refundAmount.IsZero() {
 		errs = append(errs, fmt.Errorf("refund tx missing ZEC amount"))
 	} else {
-		refundGas := sdk.ZeroUint()
+		refundGas := cosmos.ZeroUint()
 		for _, gasCoin := range refundTx.GetGas() {
 			asset, assetErr := common.NewAsset(gasCoin.GetAsset())
 			if assetErr != nil {
 				continue
 			}
 			if asset.Equals(common.ZECAsset) {
-				refundGas = refundGas.Add(sdk.NewUintFromString(gasCoin.GetAmount()))
+				refundGas = refundGas.Add(cosmos.NewUintFromString(gasCoin.GetAmount()))
 			}
 		}
 
-		shortfall := sdk.ZeroUint()
+		shortfall := cosmos.ZeroUint()
 		if a.swapAmount.GT(refundAmount) {
 			shortfall = a.swapAmount.Sub(refundAmount)
 		}

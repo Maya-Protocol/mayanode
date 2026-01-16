@@ -1,6 +1,8 @@
 package types
 
 import (
+	"github.com/blang/semver"
+	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
@@ -21,7 +23,15 @@ func (m MsgNoOp) Type() string { return "set_noop" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgNoOp) ValidateBasic() error {
-	if err := m.ObservedTx.Valid(); err != nil {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgNoOp) ValidateBasicVersioned(version semver.Version) error {
+	return m.ValidateBasicV1(version)
+}
+
+func (m *MsgNoOp) ValidateBasicV1(version semver.Version) error {
+	if err := m.ObservedTx.Valid(version); err != nil {
 		return cosmos.ErrInvalidCoins(err.Error())
 	}
 	if m.Signer.Empty() {

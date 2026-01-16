@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
@@ -25,6 +26,19 @@ func (m MsgDeposit) Type() string { return "deposit" }
 
 // ValidateBasic runs stateless checks on the message
 func (m *MsgDeposit) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgDeposit) ValidateBasicVersioned(version semver.Version) error {
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return m.ValidateBasicV127(version)
+	default:
+		return m.ValidateBasicV1()
+	}
+}
+
+func (m *MsgDeposit) ValidateBasicV127(_ semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
@@ -33,8 +47,8 @@ func (m *MsgDeposit) ValidateBasic() error {
 			return cosmos.ErrUnknownRequest("all coins must be native to BASEChain")
 		}
 	}
-	if len([]byte(m.Memo)) > constants.MaxMemoSize {
-		err := fmt.Errorf("memo must not exceed %d bytes: %d", constants.MaxMemoSize, len([]byte(m.Memo)))
+	if len([]byte(m.Memo)) > constants.MaxMayaMemoSize {
+		err := fmt.Errorf("memo must not exceed %d bytes: %d", constants.MaxMayaMemoSize, len([]byte(m.Memo)))
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	return nil

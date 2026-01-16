@@ -42,13 +42,10 @@ use zcash_transparent::{
 
 use orchard::{
     bundle::Flags, value::NoteValue, keys::OutgoingViewingKey,
-};
-use sapling::{note_encryption::Zip212Enforcement};
-
-use orchard::{
     builder::BundleType, Proof,
 };
-use sapling::{Anchor};
+use sapling::{note_encryption::Zip212Enforcement, Anchor};
+
 use zcash_proofs::prover::LocalTxProver;
 
 // Restored Sapling and Orchard imports

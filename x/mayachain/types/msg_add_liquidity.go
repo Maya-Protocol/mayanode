@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/blang/semver"
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
@@ -29,15 +30,33 @@ func (m *MsgAddLiquidity) Route() string { return RouterKey }
 // Type should return the action
 func (m MsgAddLiquidity) Type() string { return "add_liquidity" }
 
+func (m *MsgAddLiquidity) ValidateBasic() error {
+	return m.ValidateBasicVersioned(common.LatestVersion)
+}
+
+func (m *MsgAddLiquidity) ValidateBasicVersioned(version semver.Version) error {
+	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/guard-out-memo-len
+		return m.ValidateBasicV127(version)
+	// Note: V112 is deliberately omitted, mirroring the previous implementation in processOneTxInV123, where it was omitted too
+	case version.GTE(semver.MustParse("1.108.0")):
+		return m.ValidateBasicV108()
+	case version.GTE(semver.MustParse("0.63.0")):
+		return m.ValidateBasicV63()
+	default:
+		return m.ValidateBasicV1()
+	}
+}
+
 // ValidateBasicV112 runs stateless checks on the message
-func (m *MsgAddLiquidity) ValidateBasicV112() error {
+func (m *MsgAddLiquidity) ValidateBasicV127(version semver.Version) error {
 	if m.Signer.Empty() {
 		return cosmos.ErrInvalidAddress(m.Signer.String())
 	}
 	if m.Asset.IsEmpty() {
 		return cosmos.ErrUnknownRequest("add liquidity asset cannot be empty")
 	}
-	if err := m.Tx.Valid(); err != nil {
+	if err := m.Tx.Valid(version); err != nil {
 		return cosmos.ErrUnknownRequest(err.Error())
 	}
 	// There is no dedicate pool for RUNE, because every pool will have RUNE, that's by design

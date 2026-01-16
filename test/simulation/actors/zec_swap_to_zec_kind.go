@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/zcash/rpc"
 	"gitlab.com/mayachain/mayanode/chain/zec/go/zec"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	. "gitlab.com/mayachain/mayanode/test/simulation/actors/common"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/mayanode"
 	"gitlab.com/mayachain/mayanode/test/simulation/pkg/types"
@@ -78,10 +78,14 @@ func (a *ZECSwapToZECKindActor) sendSwap(config *OpConfig) OpResult {
 		a.Log().Fatal().Err(err).Msgf("failed to get ZEC %s address", a.toKind)
 	}
 
-	memo, ok := a.memoBuilder()
-	if !ok {
+	var memo string
+	memo, err = a.memoBuilder()
+	if err != nil {
 		a.account.Release()
-		return OpResult{Finish: true}
+		return OpResult{
+			Error:  err,
+			Finish: true,
+		}
 	}
 
 	// create tx out
@@ -239,22 +243,22 @@ func (a *ZECSwapToZECKindActor) getOutboundTxID() (string, error) {
 	return "", fmt.Errorf("no outbound tx found for %s", a.swapTxID)
 }
 
-func (a *ZECSwapToZECKindActor) decryptShieldedReceiveAmount(zecClient *rpc.ZcashClient, txid string) (sdk.Uint, error) {
+func (a *ZECSwapToZECKindActor) decryptShieldedReceiveAmount(zecClient *rpc.ZcashClient, txid string) (cosmos.Uint, error) {
 	rawBytes, minedHeight, err := a.fetchRawTxBytes(zecClient, txid)
 	if err != nil {
-		return sdk.ZeroUint(), err
+		return cosmos.ZeroUint(), err
 	}
 
 	var total uint64
 	total, err = a.sumAllShieldedNotes(a.account.GetZECMnemonic(), zec.NetworkRegtest, rawBytes, minedHeight)
 	if err != nil {
-		return sdk.ZeroUint(), err
+		return cosmos.ZeroUint(), err
 	}
 	if total == 0 {
-		return sdk.ZeroUint(), fmt.Errorf("no shielded notes decrypted for tx %s", txid)
+		return cosmos.ZeroUint(), fmt.Errorf("no shielded notes decrypted for tx %s", txid)
 	}
 
-	return sdk.NewUint(total), nil
+	return cosmos.NewUint(total), nil
 }
 
 func (a *ZECSwapToZECKindActor) fetchRawTxBytes(zecClient *rpc.ZcashClient, txid string) ([]byte, uint32, error) {

@@ -211,7 +211,7 @@ func (s TypeObservedTxSuite) TestVoter(c *C) {
 			Memo:        item.memo,
 		}
 		txIn := NewObservedTx(tx, item.blockHeight, item.observePoolAddr, item.blockHeight)
-		c.Assert(txIn.Valid(), NotNil)
+		c.Assert(txIn.Valid(common.LatestVersion), NotNil)
 	}
 }
 
@@ -434,13 +434,13 @@ func (TypeObservedTxSuite) TestObservedTxEquals(c *C) {
 func (TypeObservedTxSuite) TestObservedTxVote(c *C) {
 	tx := GetRandomTx()
 	voter := NewObservedTxVoter("", []ObservedTx{NewObservedTx(tx, 1, GetRandomPubKey(), 1)})
-	c.Check(voter.Valid(), NotNil)
+	c.Check(voter.Valid(common.LatestVersion), NotNil)
 
 	voter1 := NewObservedTxVoter(GetRandomTxHash(), []ObservedTx{NewObservedTx(tx, 0, "", 0)})
-	c.Check(voter1.Valid(), NotNil)
+	c.Check(voter1.Valid(common.LatestVersion), NotNil)
 
 	voter2 := NewObservedTxVoter(GetRandomTxHash(), []ObservedTx{NewObservedTx(tx, 1024, GetRandomPubKey(), 1024)})
-	c.Check(voter2.Valid(), IsNil)
+	c.Check(voter2.Valid(common.LatestVersion), IsNil)
 
 	observedTx := NewObservedTx(GetRandomTx(), 1024, GetRandomPubKey(), 1024)
 	addr := GetRandomBech32Addr()
