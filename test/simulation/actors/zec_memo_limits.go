@@ -16,9 +16,35 @@ import (
 )
 
 const (
-	minShieldedMemoSwapAmount uint64 = 1_000_000  // keep above outbound fee requirements
-	maxShieldedMemoSwapAmount uint64 = 10_000_000 // avoid exhausting BTC outbound liquidity in mocknet
+	shieldedMemoSwapPoolCapDivisor uint64 = 100 // cap at 1% of ZEC pool depth
+
+	minShieldedMemoSwapAmountDefault uint64 = 1_000_000  // keep above outbound fee requirements
+	maxShieldedMemoSwapAmountDefault uint64 = 10_000_000 // avoid exhausting BTC outbound liquidity in mocknet
+	minShieldedMemoSwapAmountEVM     uint64 = 5_000_000
+	maxShieldedMemoSwapAmountEVM     uint64 = 200_000_000
 )
+
+type shieldedMemoSwapBounds struct {
+	min uint64
+	max uint64
+}
+
+var shieldedMemoSwapBoundsByChain = map[common.Chain]shieldedMemoSwapBounds{
+	common.ETHChain:  {min: minShieldedMemoSwapAmountEVM, max: maxShieldedMemoSwapAmountEVM},
+	common.ARBChain:  {min: minShieldedMemoSwapAmountEVM, max: maxShieldedMemoSwapAmountEVM},
+	common.BTCChain:  {min: minShieldedMemoSwapAmountDefault, max: maxShieldedMemoSwapAmountDefault},
+	common.DASHChain: {min: minShieldedMemoSwapAmountDefault, max: maxShieldedMemoSwapAmountDefault},
+	common.THORChain: {min: minShieldedMemoSwapAmountDefault, max: maxShieldedMemoSwapAmountDefault},
+	common.XRDChain:  {min: minShieldedMemoSwapAmountDefault, max: maxShieldedMemoSwapAmountDefault},
+	common.KUJIChain: {min: minShieldedMemoSwapAmountDefault, max: maxShieldedMemoSwapAmountDefault},
+}
+
+func shieldedMemoSwapBoundsForChain(chain common.Chain) (uint64, uint64) {
+	if bounds, ok := shieldedMemoSwapBoundsByChain[chain]; ok {
+		return bounds.min, bounds.max
+	}
+	return minShieldedMemoSwapAmountDefault, maxShieldedMemoSwapAmountDefault
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Shielded: ZEC -> L1 memo-limit swaps
@@ -32,6 +58,9 @@ type ZECMemoShieldedSwapActor struct {
 
 	memoSuffixLength int
 	expectRefund     bool
+
+	minSwapAmount cosmos.Uint
+	maxSwapAmount cosmos.Uint
 }
 
 func newZECMemoShieldedSwapActor(to common.Asset, zecAddressKind zec.AddressKind, memoSuffixLength int, expectRefund bool) *ZECMemoShieldedSwapActor {
@@ -135,13 +164,31 @@ func (a *ZECMemoShieldedSwapActor) checkParams(config *OpConfig) OpResult {
 		return opres
 	}
 
-	// Keep swap sizes within a narrow band to avoid mocknet BTC outbound liquidity exhaustion or dust-size failures
-	minSwap := cosmos.NewUint(minShieldedMemoSwapAmount)
-	maxSwap := cosmos.NewUint(maxShieldedMemoSwapAmount)
-	if a.swapAmount.LT(minSwap) {
-		a.swapAmount = minSwap
-	} else if a.swapAmount.GT(maxSwap) {
-		a.swapAmount = maxSwap
+	// Keep swap sizes within per-chain bounds and a small share of the ZEC pool depth.
+	minSwap, maxSwap := shieldedMemoSwapBoundsForChain(a.to.Chain)
+	minSwapAmount := cosmos.NewUint(minSwap)
+	maxSwapAmount := cosmos.NewUint(maxSwap)
+
+	pool, err := mayanode.GetPool(common.ZECAsset)
+	if err != nil {
+		a.Log().Warn().Err(err).Msg("failed to get ZEC pool for memo swap cap")
+	} else {
+		poolCap := cosmos.NewUintFromString(pool.BalanceAsset).QuoUint64(shieldedMemoSwapPoolCapDivisor)
+		if !poolCap.IsZero() && poolCap.LT(maxSwapAmount) {
+			maxSwapAmount = poolCap
+		}
+	}
+	if maxSwapAmount.LT(minSwapAmount) {
+		minSwapAmount = maxSwapAmount
+	}
+
+	a.minSwapAmount = minSwapAmount
+	a.maxSwapAmount = maxSwapAmount
+
+	if a.swapAmount.LT(a.minSwapAmount) {
+		a.swapAmount = a.minSwapAmount
+	} else if a.swapAmount.GT(a.maxSwapAmount) {
+		a.swapAmount = a.maxSwapAmount
 	}
 
 	return OpResult{Continue: true}
@@ -212,7 +259,11 @@ func (a *ZECMemoShieldedSwapActor) getQuote(config *OpConfig) OpResult {
 		case strings.Contains(errStr, "not enough asset to pay for fees"):
 			// increase size so outbound fees fit
 			next := a.swapAmount.MulUint64(2)
-			maxSwap := cosmos.NewUint(maxShieldedMemoSwapAmount)
+			maxSwap := a.maxSwapAmount
+			if maxSwap.IsZero() {
+				_, max := shieldedMemoSwapBoundsForChain(a.to.Chain)
+				maxSwap = cosmos.NewUint(max)
+			}
 			if next.GT(maxSwap) {
 				next = maxSwap
 			}
@@ -224,7 +275,11 @@ func (a *ZECMemoShieldedSwapActor) getQuote(config *OpConfig) OpResult {
 			a.Log().Warn().Stringer("retryAmount", a.swapAmount).Msg("quote failed due to fee shortfall; increasing swap amount")
 		case strings.Contains(errStr, "insufficient funds for outbound request"):
 			next := a.swapAmount.QuoUint64(2)
-			minSwap := cosmos.NewUint(minShieldedMemoSwapAmount)
+			minSwap := a.minSwapAmount
+			if minSwap.IsZero() {
+				min, _ := shieldedMemoSwapBoundsForChain(a.to.Chain)
+				minSwap = cosmos.NewUint(min)
+			}
 			if next.LT(minSwap) {
 				next = minSwap
 			}
