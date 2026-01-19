@@ -21,14 +21,14 @@ func (s TxOutStoreV123Suite) TestAddGasFees(c *C) {
 	version := semver.MustParse("1.123.0")
 	mgr.currentVersion = version
 	constAccessor := constants.GetConstantValues(version)
-	mgr.gasMgr = newGasMgrVCUR(constAccessor, mgr.Keeper())
+	mgr.gasMgr = newGasMgrV123(constAccessor, mgr.Keeper())
 	err := addGasFees(ctx, mgr, tx)
 	c.Assert(err, IsNil)
 	c.Assert(mgr.GasMgr().GetGas(), HasLen, 1)
 }
 
 func (s TxOutStoreV123Suite) TestEndBlock(c *C) {
-	w := getHandlerTestWrapper(c, 1, true, true)
+	w := getHandlerTestWrapperWithVersion(c, 1, true, true, semver.MustParse("1.123.0"))
 	txOutStore := newTxOutStorageV123(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
 
 	item := TxOutItem{
@@ -52,7 +52,7 @@ func (s TxOutStoreV123Suite) TestEndBlock(c *C) {
 }
 
 func (s TxOutStoreV123Suite) TestAddOutTxItem(c *C) {
-	w := getHandlerTestWrapper(c, 1, true, true)
+	w := getHandlerTestWrapperWithVersion(c, 1, true, true, semver.MustParse("1.123.0"))
 	vault := GetRandomVault()
 	vault.Coins = common.Coins{
 		common.NewCoin(common.BaseAsset(), cosmos.NewUint(10000*common.One)),

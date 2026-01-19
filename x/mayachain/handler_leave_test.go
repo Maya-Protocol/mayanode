@@ -411,7 +411,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_AbandonYggdrasilVault(c *C) {
 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
 		Chain:              common.ETHChain,
 		TransactionSize:    80000,
-		TransactionFeeRate: 300,
+		TransactionFeeRate: 3000, // scale to gas-rate units
 	}), IsNil)
 	nodeAccount := GetRandomValidatorNode(NodeStandby)
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
@@ -451,7 +451,7 @@ func (HandlerLeaveSuite) TestLeaveHandler_WhenTooMuchGasAssetLeft_LeaveShouldNot
 	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
 		Chain:              common.ETHChain,
 		TransactionSize:    80000,
-		TransactionFeeRate: 300,
+		TransactionFeeRate: 3000, // scale to gas-rate units
 	}), IsNil)
 	nodeAccount := GetRandomValidatorNode(NodeStandby)
 	activeNodeAccount := GetRandomValidatorNode(NodeActive)
@@ -461,7 +461,8 @@ func (HandlerLeaveSuite) TestLeaveHandler_WhenTooMuchGasAssetLeft_LeaveShouldNot
 	tx.FromAddress = nodeAccount.BondAddress
 	vault := NewVault(1024, ActiveVault, YggdrasilVault, nodeAccount.PubKeySet.Secp256k1, common.Chains{common.BNBChain, common.BTCChain, common.ETHChain}.Strings(), []ChainContract{})
 	vault.AddFunds(common.Coins{
-		common.NewCoin(common.ETHAsset, cosmos.NewUint(500000000)),
+		// exceed 10x max gas to ensure abandon is not allowed
+		common.NewCoin(common.ETHAsset, cosmos.NewUint(5_000_000_000_000)),
 	})
 	c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
 	asgardVault := NewVault(1024, ActiveVault, AsgardVault, GetRandomPubKey(), common.Chains{common.BNBChain, common.BTCChain, common.ETHChain}.Strings(), []ChainContract{})

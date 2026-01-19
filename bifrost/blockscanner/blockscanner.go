@@ -29,6 +29,8 @@ type BlockScannerFetcher interface {
 	FetchTxs(fetchHeight, chainHeight int64) (types.TxIn, error)
 	// GetHeight return current block height
 	GetHeight() (int64, error)
+	// GetNetworkFee returns current network fee details
+	GetNetworkFee() (transactionSize, transactionFeeRate uint64)
 }
 
 type Block struct {
@@ -252,11 +254,21 @@ func (b *BlockScanner) scanBlocks() {
 				b.exInfoDispatcher.Process(b.cfg.ChainID, currentBlock)
 			}
 
+			ms := b.cfg.ChainID.ApproximateBlockMilliseconds()
+			if ms == 0 {
+				b.logger.Error().Str("chain", b.cfg.ChainID.String()).Msg("ApproximateBlockMilliseconds returned 0, cannot calculate network fee cadence")
+			} else {
+				// determine how often we compare MAYANode network fee to Bifrost network fee.
+				// General goal is about once per day.
+				mod := ((24 * 60 * 60 * 1000) + ms - 1) / ms
+				if currentBlock%mod == 0 {
+					b.updateStaleNetworkFee(currentBlock)
+				}
+			}
+
 			// determine how often we print a info log line for scanner
 			// progress. General goal is about once per minute
 			// commented out to reduce log spam caused by extremely short XRD block time in regtest
-			ms := b.cfg.ChainID.ApproximateBlockMilliseconds()
-			// mod := (60_000 + ms - 1) / ms
 			// enable this one , so we could see how far it is behind
 			// if currentBlock%mod == 0 || !b.healthy.Load() {
 			// 	b.logger.Info().Int64("block height", currentBlock).Int("txs", len(txIn.TxArray)).Msg("scan block")
@@ -288,6 +300,41 @@ func (b *BlockScanner) scanBlocks() {
 			}
 		}
 	}
+}
+
+// updateStaleNetworkFee broadcasts a network fee observation if the local scanner fee
+// does not match the fee published to MAYANode. This can be called periodically to
+// ensure fee changes find consensus despite raciness on the observation height.
+func (b *BlockScanner) updateStaleNetworkFee(currentBlock int64) {
+	// Only broadcast MsgNetworkFee if the chain isn't MAYAChain
+	// and the scanner is healthy.
+	if b.cfg.ChainID.Equals(common.BASEChain) || !b.healthy.Load() {
+		return
+	}
+
+	transactionSize, transactionFeeRate := b.chainScanner.GetNetworkFee()
+	mayaTransactionSize, mayaTransactionFeeRate, err := b.mayachainBridge.GetNetworkFee(b.cfg.ChainID)
+	if err != nil {
+		b.logger.Error().Err(err).Msg("fail to get mayanode network fee")
+		return
+	}
+	// Do not broadcast a regularly-timed network fee if the MAYANode network fee is already consistent with the scanner's.
+	if mayaTransactionSize == transactionSize && mayaTransactionFeeRate == transactionFeeRate {
+		return
+	}
+
+	feeTxID, err := b.mayachainBridge.PostNetworkFee(currentBlock, b.cfg.ChainID, transactionSize, transactionFeeRate)
+	if err != nil {
+		b.logger.Error().Err(err).Msg("fail to send timed chain network fee to MAYAChain")
+		return
+	}
+
+	b.logger.Info().
+		Str("tx", feeTxID.String()).
+		Int64("height", currentBlock).
+		Uint64("size", transactionSize).
+		Uint64("rate", transactionFeeRate).
+		Msg("sent timed network fee to MAYAChain")
 }
 
 // FetchLastHeight determines the height to start scanning:

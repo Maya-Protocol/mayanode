@@ -470,7 +470,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -488,7 +488,7 @@
               "in_hash": "E42A5D45BB81BCBA50647D6A53B5BF38FF52BFAA22B16C927D7CD1A046A649B1",
               "max_gas": [
                 {
-                  "amount": "10500",
+                  "amount": "10000",
                   "asset": "BTC.BTC",
                   "decimals": "8"
                 }
@@ -626,7 +626,7 @@
               "in_hash": "E42A5D45BB81BCBA50647D6A53B5BF38FF52BFAA22B16C927D7CD1A046A649B1",
               "max_gas": [
                 {
-                  "amount": "10500",
+                  "amount": "10000",
                   "asset": "BTC.BTC",
                   "decimals": "8"
                 }

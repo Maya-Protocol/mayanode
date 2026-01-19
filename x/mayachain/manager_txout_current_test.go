@@ -7,7 +7,6 @@ import (
 	"gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/constants"
-	"gitlab.com/mayachain/mayanode/x/mayachain/keeper"
 	"gitlab.com/mayachain/mayanode/x/mayachain/types"
 )
 
@@ -36,10 +35,10 @@ func (s TxOutStoreVCURSuite) TestEndBlock(c *C) {
 	txOutStore := newTxOutStorageVCUR(w.keeper, w.mgr.GetConstants(), w.mgr.EventMgr(), w.mgr.GasMgr())
 
 	item := TxOutItem{
-		Chain:     common.BNBChain,
-		ToAddress: GetRandomBNBAddress(),
+		Chain:     common.ETHChain,
+		ToAddress: GetRandomETHAddress(),
 		InHash:    GetRandomTxHash(),
-		Coin:      common.NewCoin(common.BNBAsset, cosmos.NewUint(20*common.One)),
+		Coin:      common.NewCoin(common.ETHAsset, cosmos.NewUint(20*common.One)),
 	}
 	err := txOutStore.UnSafeAddTxOutItem(w.ctx, w.mgr, item, w.ctx.BlockHeight())
 	c.Assert(err, IsNil)
@@ -49,10 +48,10 @@ func (s TxOutStoreVCURSuite) TestEndBlock(c *C) {
 	items, err := txOutStore.GetOutboundItems(w.ctx)
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 1)
-	c.Check(items[0].GasRate, Equals, int64(56250))
+	c.Check(items[0].GasRate, Equals, int64(562_500), Commentf("%d", items[0].GasRate)) // 562,500 gwei
 	c.Assert(items[0].MaxGas, HasLen, 1)
-	c.Check(items[0].MaxGas[0].Asset.Equals(common.BNBAsset), Equals, true)
-	c.Check(items[0].MaxGas[0].Amount.Uint64(), Equals, uint64(37500))
+	c.Check(items[0].MaxGas[0].Asset.Equals(common.ETHAsset), Equals, true)
+	c.Check(items[0].MaxGas[0].Amount.Uint64(), Equals, uint64(56250), Commentf("%d", items[0].MaxGas[0].Amount.Uint64()))
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
@@ -182,15 +181,19 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 	c.Assert(msgs, HasLen, 1)
 	c.Check(msgs[0].VaultPubKey.String(), Equals, vault.PubKey.String())
 
+	cofCacao, err := w.mgr.GasMgr().GetAssetOutboundFee(w.ctx, common.BNBAsset, false)
+	c.Assert(err, IsNil)
+	ofCacao := int64(cofCacao.Uint64())
+
 	// outbound originating from a pool should pay fee from asgard to reserve
 	FundModule(c, w.ctx, w.keeper, AsgardName, 1000*common.One)
 	testAndCheckModuleBalances(c, w.ctx, w.keeper,
 		func() {
 			item = TxOutItem{
-				Chain:     common.BASEChain,
-				ToAddress: GetRandomBaseAddress(),
+				Chain:     common.BNBChain,
+				ToAddress: GetRandomBNBAddress(),
 				InHash:    inTxID,
-				Coin:      common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
+				Coin:      common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
 			}
 			txOutStore.ClearOutboundItems(w.ctx)
 			success, err = txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
@@ -198,11 +201,11 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 			c.Assert(success, Equals, true)
 			msgs, err = txOutStore.GetOutboundItems(w.ctx)
 			c.Assert(err, IsNil)
-			c.Assert(msgs, HasLen, 0)
+			c.Assert(msgs, HasLen, 1)
 		},
 		ModuleBalances{
-			Asgard:  -1000_00000000,
-			Reserve: 20_00000000,
+			Asgard:  -1 * ofCacao,
+			Reserve: ofCacao,
 		},
 	)
 
@@ -212,10 +215,10 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 		func() {
 			item = TxOutItem{
 				ModuleName: BondName,
-				Chain:      common.BASEChain,
-				ToAddress:  GetRandomBaseAddress(),
+				Chain:      common.BNBChain,
+				ToAddress:  GetRandomBNBAddress(),
 				InHash:     inTxID,
-				Coin:       common.NewCoin(common.BaseAsset(), cosmos.NewUint(1000*common.One)),
+				Coin:       common.NewCoin(common.BNBAsset, cosmos.NewUint(common.One)),
 			}
 			txOutStore.ClearOutboundItems(w.ctx)
 			success, err = txOutStore.TryAddTxOutItem(w.ctx, w.mgr, item, cosmos.ZeroUint())
@@ -223,11 +226,11 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItem(c *C) {
 			c.Assert(success, Equals, true)
 			msgs, err = txOutStore.GetOutboundItems(w.ctx)
 			c.Assert(err, IsNil)
-			c.Assert(msgs, HasLen, 0)
+			c.Assert(msgs, HasLen, 1)
 		},
 		ModuleBalances{
-			Bond:    -1000_00000000,
-			Reserve: 20_00000000,
+			Bond:    -ofCacao,
+			Reserve: ofCacao,
 		},
 	)
 
@@ -501,34 +504,6 @@ func (s TxOutStoreVCURSuite) TestAddOutTxItemNotEnoughForFee(c *C) {
 	msgs, err := txOutStore.GetOutboundItems(w.ctx)
 	c.Assert(err, IsNil)
 	c.Assert(msgs, HasLen, 0)
-}
-
-// using int64 so this can also represent deltas
-type ModuleBalances struct {
-	Asgard  int64
-	Bond    int64
-	Reserve int64
-	Module  int64
-}
-
-func getModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper) ModuleBalances {
-	return ModuleBalances{
-		Asgard:  int64(k.GetRuneBalanceOfModule(ctx, AsgardName).Uint64()),
-		Bond:    int64(k.GetRuneBalanceOfModule(ctx, BondName).Uint64()),
-		Reserve: int64(k.GetRuneBalanceOfModule(ctx, ReserveName).Uint64()),
-		Module:  int64(k.GetRuneBalanceOfModule(ctx, ModuleName).Uint64()),
-	}
-}
-
-func testAndCheckModuleBalances(c *C, ctx cosmos.Context, k keeper.Keeper, runTest func(), expDeltas ModuleBalances) {
-	before := getModuleBalances(c, ctx, k)
-	runTest()
-	after := getModuleBalances(c, ctx, k)
-
-	c.Assert(expDeltas.Asgard, Equals, after.Asgard-before.Asgard)
-	c.Assert(expDeltas.Bond, Equals, after.Bond-before.Bond)
-	c.Assert(expDeltas.Reserve, Equals, after.Reserve-before.Reserve)
-	c.Assert(expDeltas.Module, Equals, after.Module-before.Module)
 }
 
 func (s TxOutStoreVCURSuite) TestAddOutTxItemDeductMaxGasFromYggdrasil(c *C) {

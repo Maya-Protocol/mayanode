@@ -53,6 +53,7 @@ const (
 	// which is average at 250 vbytes , however asgard will consolidate UTXOs , which will take up to 1000 vbytes
 	EstimateAverageTxSize = 1000
 	MaxMempoolScanPerTry  = 500
+	EstimatedFeeRate      = 4 // Default fee rate in sat/vbyte
 )
 
 // Client observes bitcoin chain and allows to sign and broadcast tx
@@ -75,7 +76,7 @@ type Client struct {
 	minRelayFeeSats         stdsync.Uint64
 	tssKeySigner            *tss.KeySign
 	wg                      *sync.WaitGroup
-	lastFeeRate             stdsync.Int64
+	lastFeeRate             stdsync.Uint64
 	signerLock              *sync.Mutex
 	vaultLocks              map[string]*sync.Mutex
 	consolidateInProgress   *atomic.Bool
@@ -141,7 +142,8 @@ func NewClient(thorKeys *mayaclient.Keys, cfg config.BifrostChainConfiguration, 
 		consolidateInProgress: atomic.NewBool(false),
 		currentBlockHeight:    atomic.NewInt64(0),
 	}
-	c.minRelayFeeSats.Store(1000) // 1000 sats is the default minimal relay fee
+	c.lastFeeRate.Store(EstimatedFeeRate) // initialize to 4 sat/vbyte to prevent zero gas fee in early solvency reports
+	c.minRelayFeeSats.Store(1000)         // 1000 sats is the default minimal relay fee
 
 	var path string // if not set later, will in memory storage
 	if len(c.cfg.BlockScanner.DBPath) > 0 {
@@ -225,6 +227,11 @@ func (c *Client) GetChain() common.Chain {
 // GetHeight returns current block height
 func (c *Client) GetHeight() (int64, error) {
 	return c.client.GetBlockCount()
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *Client) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return EstimateAverageTxSize, c.lastFeeRate.Load()
 }
 
 // GetBlockScannerHeight returns blockscanner height
@@ -696,38 +703,76 @@ func (c *Client) FetchTxs(height, chainHeight int64) (types.TxIn, error) {
 	return txIn, nil
 }
 
-func (c *Client) ReportSolvency(bitcoinBlockHeight int64) error {
-	if !c.ShouldReportSolvency(bitcoinBlockHeight) {
+func (c *Client) ReportSolvency(height int64) error {
+	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.bridge.GetAsgards()
 	if err != nil {
-		return fmt.Errorf("fail to get asgards,err: %w", err)
+		return fmt.Errorf("fail to get asgards: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, nil)
+
+	currentGasFee := cosmos.NewUint(3 * EstimateAverageTxSize * c.lastFeeRate.Load())
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]types.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]types.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
+		checkedVaults++
 
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, cosmos.NewUint(3*EstimateAverageTxSize*uint64(c.lastFeeRate.Load()))) && c.IsBlockScannerHealthy() {
-			// when vault is solvent , don't need to report solvency
+		msg := types.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
 
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to mayachain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- types.Solvency{
-			Height: bitcoinBlockHeight,
-			Chain:  common.BTCChain,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
-	c.lastSolvencyCheckHeight.Store(bitcoinBlockHeight)
+	c.lastSolvencyCheckHeight.Store(height)
 	return nil
 }
 
@@ -772,11 +817,11 @@ func (c *Client) sendNetworkFee(height int64) error {
 	if result.AverageFeeRate == 0 {
 		return nil
 	}
-	feeRate := result.AverageFeeRate
+	feeRate := uint64(result.AverageFeeRate)
 	minRelayFeeSats := c.minRelayFeeSats.Load()
 	if EstimateAverageTxSize*uint64(feeRate) < minRelayFeeSats {
-		feeRate = int64(minRelayFeeSats) / EstimateAverageTxSize
-		if uint64(feeRate)*EstimateAverageTxSize < minRelayFeeSats {
+		feeRate = minRelayFeeSats / EstimateAverageTxSize
+		if feeRate*EstimateAverageTxSize < minRelayFeeSats {
 			feeRate++
 		}
 	}

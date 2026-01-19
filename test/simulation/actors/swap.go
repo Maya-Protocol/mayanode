@@ -2,6 +2,7 @@ package actors
 
 import (
 	"fmt"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -40,8 +41,9 @@ type SwapActor struct {
 func NewSwapActor(from, to common.Asset) *Actor {
 	a := &SwapActor{
 		Actor: Actor{
-			Name: fmt.Sprintf("Swap %s => %s", from, to),
-			Ops:  []Op{},
+			Name:    fmt.Sprintf("Swap %s => %s", from, to),
+			Ops:     []Op{},
+			Timeout: 3 * time.Minute,
 		},
 		from: from,
 		to:   to,
@@ -173,18 +175,28 @@ func (a *SwapActor) getQuote(config *OpConfig) OpResult {
 		}
 	}
 
-	// store expected range to fail if received amount is outside 5% tolerance
+	// store expected range to fail if received amount is outside tolerance.
+	// ExpectedAmountOut already has outbound fee deducted
 	quoteOut := sdk.NewUintFromString(quote.ExpectedAmountOut)
-	tolerance := quoteOut.QuoUint64(10)
+	tolerance := quoteOut.QuoUint64(10) // 10% base tolerance
+
+	// add extra tolerance for outbound fee fluctuations
+	// the outbound fee can fluctuate up to 3x, so we add 2x the fee to tolerance.
+	// We will verify the expectedOut against the actual L1 balance received (not the scheduled outbound)
+	if quote.Fees.Outbound != nil {
+		outboundFee := sdk.NewUintFromString(*quote.Fees.Outbound)
+		tolerance = tolerance.Add(outboundFee.MulUint64(2))
+	}
+
 	a.expectedOut = quoteOut
 	a.tolerance = tolerance
-	a.minExpected = quoteOut.Sub(tolerance)
+	a.minExpected = common.SafeSub(quoteOut, tolerance)
 	a.maxExpected = quoteOut.Add(tolerance)
 
-	// utxo chains may give excess gas to user
-	if a.to.Chain.IsUTXO() {
-		a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound))
-	}
+	// // utxo chains may give excess gas to user
+	// if a.to.Chain.IsUTXO() {
+	// 	a.maxExpected = a.maxExpected.Add(sdk.NewUintFromString(*quote.Fees.Outbound))
+	// }
 
 	return OpResult{
 		Continue: true,

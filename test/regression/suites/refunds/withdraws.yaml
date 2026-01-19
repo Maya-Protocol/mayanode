@@ -442,7 +442,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499998000000000
 ---
 ########################################################################################
 # cacao withdraw non-existent position
@@ -471,7 +471,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 96000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 98000000000
 ---
 ########################################################################################
 # cacao withdraw non-existent pool
@@ -490,7 +490,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 92000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 96000000000
 ---
 ########################################################################################
 # final checks - each pool should still have 2 lps and 1 saver
@@ -547,7 +547,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499890000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499894000000000
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block

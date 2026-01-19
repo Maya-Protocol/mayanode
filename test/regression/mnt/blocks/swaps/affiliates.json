@@ -69,7 +69,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "071939339DF95D76D4EAC3F94FD37047812977A8DCF6DCA1E230708914D7C147",
+      "app_hash": "B480A7926A28F330EEB51578DA3F7752AE98E2DA0CFAB39B71B519886E53DE1C",
       "last_results_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -159,7 +159,7 @@
         "coin_decimals": "0",
         "gas_rate": "10",
         "in_hash": "BB89D804F219290DD6B7A12EAC556234E6D8CF46B058A703DF9BDA92DFC08E20",
-        "max_gas_amount_0": "10500",
+        "max_gas_amount_0": "10000",
         "max_gas_asset_0": "BTC.BTC",
         "max_gas_decimals_0": "8",
         "memo": "OUT:BB89D804F219290DD6B7A12EAC556234E6D8CF46B058A703DF9BDA92DFC08E20",
@@ -462,7 +462,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "491340CB2160A6B248FEEE028B0B6E36B16D5011C4A76E2F8E8DBB99C7176A29",
+      "app_hash": "03442990392F83BF1FB7F4744370D571467530BD8D521D46D7817D89DA6FA420",
       "last_results_hash": "6E2DEE9E5D9E0C133858231AC9A64AA417384DD2A198E45011EC8F014CAF1CB9",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -507,43 +507,17 @@
         "type": "swap"
       },
       {
-        "coins": "2000000000 MAYA.CACAO",
-        "pool_deduct": "0",
-        "tx_id": "BB89D804F219290DD6B7A12EAC556234E6D8CF46B058A703DF9BDA92DFC08E20",
-        "type": "fee"
-      },
-      {
-        "amount": "2000000000cacao",
+        "amount": "14999496412cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "2000000000cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "2000000000cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
-        "amount": "12999496412cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "12999496412cacao",
+        "amount": "14999496412cacao",
         "receiver": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
         "type": "coin_received"
       },
       {
-        "amount": "12999496412cacao",
+        "amount": "14999496412cacao",
         "recipient": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -554,7 +528,7 @@
       },
       {
         "chain": "MAYA",
-        "coin": "12999496412 MAYA.CACAO",
+        "coin": "14999496412 MAYA.CACAO",
         "from": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "id": "0000000000000000000000000000000000000000000000000000000000000001",
         "in_tx_id": "BB89D804F219290DD6B7A12EAC556234E6D8CF46B058A703DF9BDA92DFC08E20",
@@ -839,7 +813,7 @@
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "91ABF75C84883F45E6D8C20CB2F519DFE2A3A9062121529EB9818DD4A5BD9C51",
+      "app_hash": "88288930EC3ABBD74241A550C616454ED35A2C93782DDFD9FB15D1CAD900EBED",
       "last_results_hash": "A9EDEE4F078A6F5B3E06F0252A197EA0C931A12B98E07ED4726102558ED717F9",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
@@ -917,43 +891,17 @@
         "type": "affiliate_fee"
       },
       {
-        "coins": "2000000000 MAYA.CACAO",
-        "pool_deduct": "0",
-        "tx_id": "0000000000000000000000000000000000000000000000000000000000000002",
-        "type": "fee"
-      },
-      {
-        "amount": "2000000000cacao",
+        "amount": "492975607262cacao",
         "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "coin_spent"
       },
       {
-        "amount": "2000000000cacao",
-        "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "type": "coin_received"
-      },
-      {
-        "amount": "2000000000cacao",
-        "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "transfer"
-      },
-      {
-        "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "message"
-      },
-      {
-        "amount": "490975607262cacao",
-        "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-        "type": "coin_spent"
-      },
-      {
-        "amount": "490975607262cacao",
+        "amount": "492975607262cacao",
         "receiver": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
         "type": "coin_received"
       },
       {
-        "amount": "490975607262cacao",
+        "amount": "492975607262cacao",
         "recipient": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
         "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "type": "transfer"
@@ -964,7 +912,7 @@
       },
       {
         "chain": "MAYA",
-        "coin": "490975607262 MAYA.CACAO",
+        "coin": "492975607262 MAYA.CACAO",
         "from": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
         "id": "0000000000000000000000000000000000000000000000000000000000000000",
         "in_tx_id": "0000000000000000000000000000000000000000000000000000000000000002",

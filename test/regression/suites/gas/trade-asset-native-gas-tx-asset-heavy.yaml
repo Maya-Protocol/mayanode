@@ -162,17 +162,16 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
-  - ${GAS=2000000000}
-  - ${GAS_LOWER=1980000000} == ${GAS} * 99 / 100   # 1% precision
-  - ${GAS_UPPER=2020000000} == ${GAS} * 101 / 100 # 1% precision
+  - ${GAS=1999990000}
+  - ${GAS_LOWER=1979990100} == ${GAS} * 99 / 100   # 1% precision
+  - ${GAS_UPPER=2019989900} == ${GAS} * 101 / 100 # 1% precision
 # Verify the fee-swap result is ~the expected 0.2 CACAO fee, and capture the actual amount
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) >= ${GAS_LOWER}
   - (.txs[0].result.events | map(select(.type == "swap" and .memo == "")) | .[0].emit_asset | split(" ")[0] | tonumber) <= ${GAS_UPPER}
-# V127+: 89% reserve, 10% maya fund, 1% maya auto buyer (same as native asset gas)
+# V127+: 89% reserve, 10% maya fund, 1% maya auto buyer
 # Verify that a coin_received event exists for the 89% fee distribution to the Reserve
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_reserve }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.89 and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.89)) | length == 1'
 # Verify that a coin_received event exists for the 10% fee distribution to the Maya Fund
   - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_fund }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.1 and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.1)) | length == 1'
-# Verify that a coin_received event exists for the 1% fee distribution to the Maya Auto Buyer
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.01)) | length >= 1'
-  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.01)) | length >= 1'
+# Verify that a coin_received event exists for the 5% fee distribution to the Maya Auto Buyer
+  - '.txs[0].result.events | map(select(.type == "coin_received" and .receiver == "{{ addr_module_maya_auto_buyer }}" and (.amount | sub("cacao$";"") | tonumber) >= ${GAS_LOWER} * 0.01 and (.amount | sub("cacao$";"") | tonumber) <= ${GAS_UPPER} * 0.01)) | length == 1'

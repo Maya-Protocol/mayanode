@@ -189,7 +189,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "17122721419118",
+              "amount": "17124721077778",
               "denom": "cacao"
             }
           ]
@@ -216,7 +216,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3501500704698216",
+              "amount": "3501498705039556",
               "denom": "cacao"
             }
           ]
@@ -425,7 +425,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -464,8 +464,8 @@
         {
           "LP_units": "10000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "853003034",
-          "balance_cacao": "11550499196895",
+          "balance_asset": "852855385",
+          "balance_cacao": "11552498855555",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",

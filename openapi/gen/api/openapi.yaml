@@ -5922,6 +5922,7 @@ components:
     InboundAddress:
       example:
         halted: false
+        observed_fee_rate: "114"
         chain: BTC
         address: bc1qn9esxuw8ca7ts8l6w66kdh800s09msvutydc46
         gas_rate: "214"
@@ -5965,6 +5966,13 @@ components:
           description: Returns true if LP actions are paused for this chain
           example: false
           type: boolean
+        observed_fee_rate:
+          description: "The chain's observed fee rate in gas_rate_units (see gas_rate_units),\
+            \ before the 1.5x that makes an outbound more likely to have a sufficient\
+            \ gas rate.  Used by validators to check whether they need to report a\
+            \ fee change."
+          example: "114"
+          type: string
         gas_rate:
           description: The minimum fee rate used by vaults to send outbound TXs. The
             actual fee rate may be higher. For EVM chains this is returned in gwei

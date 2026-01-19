@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"gitlab.com/mayachain/mayanode/common/tokenlist"
 
@@ -25,6 +26,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/metrics"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/common"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 )
 
@@ -41,6 +43,14 @@ type RadixScanner struct {
 	pubKeyValidator  pubkeymanager.PubKeyValidator
 	solvencyReporter SolvencyReporter
 	tokensByAddress  map[string]tokenlist.RadixToken
+	networkFeeSnap   atomic.Pointer[feeSnapshot]
+}
+
+// feeSnapshot stores an immutable view of the latest network-fee data.
+type feeSnapshot struct {
+	txSize   uint64
+	feeRate  uint64
+	feeTotal cosmos.Uint
 }
 
 func NewRadixScanner(
@@ -69,7 +79,7 @@ func NewRadixScanner(
 		Str("module", "block_scanner").
 		Str("chain", common.XRDChain.String()).Logger()
 
-	return &RadixScanner{
+	rs := &RadixScanner{
 		cfg:             cfg,
 		logger:          logger,
 		scannerStorage:  scannerStorage,
@@ -79,7 +89,12 @@ func NewRadixScanner(
 		mayaBridge:      mayaBridge,
 		pubKeyValidator: pubKeyValidator,
 		tokensByAddress: tokensByAddress,
-	}, nil
+	}
+
+	// seed network fee snapshot with defaults
+	rs.setNetworkFee(1, XrdFeeEstimateInRadixSubunits.Uint64(), XrdFeeEstimateInMayaSubunits)
+
+	return rs, nil
 }
 
 func (e *RadixScanner) FetchMemPool(_ int64) (stypes.TxIn, error) {
@@ -119,19 +134,54 @@ func (e *RadixScanner) FetchTxs(fetchHeight, chainHeight int64) (stypes.TxIn, er
 	return resultantTxIn, nil
 }
 
+// func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
+// 	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
+// 	if shouldPost {
+// 		// Similarly to e.g. BNB, we post the total fee amount as a single value,
+// 		// accompanied by a transaction size of 1.
+// 		// In Radix the sender of the transaction doesn't specify the "gas price".
+// 		// Txn prioritization is done via a tipping mechanism instead.
+// 		// We're just using a fixed fee here (and a fixed tip percentage when signing).
+// 		_, err := e.mayaBridge.PostNetworkFee(
+// 			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
+// 			common.XRDChain,
+// 			1,
+// 			XrdFeeEstimateInMayaSubunits.Uint64())
+// 		return err
+// 	}
+// 	return nil
+// }
+
+// postNetworkFeeToMayaIfNeeded publishes the latest Radix network fee (derived from the receipt)
+// to Maya at a regular cadence, falling back to a static estimate when parsing fails.
 func (e *RadixScanner) postNetworkFeeToMayaIfNeeded(committedTxn models.CommittedTransactionable) error {
 	shouldPost := *committedTxn.GetResultantStateIdentifiers().GetStateVersion()%1000 == 0
 	if shouldPost {
-		// Similarly to e.g. BNB, we post the total fee amount as a single value,
-		// accompanied by a transaction size of 1.
-		// In Radix the sender of the transaction doesn't specify the "gas price".
-		// Txn prioritization is done via a tipping mechanism instead.
-		// We're just using a fixed fee here (and a fixed tip percentage when signing).
-		_, err := e.mayaBridge.PostNetworkFee(
+		feeSummary := committedTxn.GetReceipt().GetFeeSummary()
+
+		txSize, txFeeRate, totalFeeMaya, err := ExtractNetworkFeeFromSummary(feeSummary)
+		if err != nil || txSize == 0 || txFeeRate == 0 || totalFeeMaya.IsZero() {
+			if err != nil {
+				e.logger.Warn().Err(err).Msg("failed to derive network fee from fee summary, using fallback")
+			} else {
+				e.logger.Warn().
+					Uint64("txSize", txSize).
+					Uint64("txFeeRate", txFeeRate).
+					Str("totalFeeMaya", totalFeeMaya.String()).
+					Msg("fee summary produced invalid values, using fallback")
+			}
+			txSize = 1
+			txFeeRate = XrdFeeEstimateInRadixSubunits.Uint64()
+			totalFeeMaya = XrdFeeEstimateInMayaSubunits
+		}
+
+		e.setNetworkFee(txSize, txFeeRate, totalFeeMaya)
+
+		_, err = e.mayaBridge.PostNetworkFee(
 			*committedTxn.GetResultantStateIdentifiers().GetStateVersion(),
 			common.XRDChain,
-			1,
-			XrdFeeEstimateInMayaSubunits.Uint64())
+			txSize,
+			txFeeRate)
 		return err
 	}
 	return nil
@@ -286,6 +336,34 @@ func (e *RadixScanner) extractTxInItemsFromCommittedTxn(committedTxn models.Comm
 
 func (e *RadixScanner) GetHeight() (int64, error) {
 	return e.coreApiWrapper.GetCurrentStateVersion()
+}
+
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *RadixScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	snap := c.networkFeeSnap.Load()
+	if snap == nil {
+		return 1, XrdFeeEstimateInRadixSubunits.Uint64()
+	}
+	return snap.txSize, snap.feeRate
+}
+
+// getLastFeeTotalMaya exposes the last fee total (MAYA subunits) for solvency checks.
+func (c *RadixScanner) getLastFeeTotalMaya() cosmos.Uint {
+	snap := c.networkFeeSnap.Load()
+	if snap == nil {
+		return XrdFeeEstimateInMayaSubunits
+	}
+	return snap.feeTotal
+}
+
+// setNetworkFee atomically replaces the cached network-fee snapshot.
+func (c *RadixScanner) setNetworkFee(transactionSize, transactionFeeRate uint64, totalFeeMaya cosmos.Uint) {
+	clonedFee := cosmos.NewUintFromBigInt(totalFeeMaya.BigInt())
+	c.networkFeeSnap.Store(&feeSnapshot{
+		txSize:   transactionSize,
+		feeRate:  transactionFeeRate,
+		feeTotal: clonedFee,
+	})
 }
 
 // func (e *RadixScanner) getContextForApiCalls() (context.Context, context.CancelFunc) {

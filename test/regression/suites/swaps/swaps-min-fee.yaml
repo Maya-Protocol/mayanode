@@ -45,14 +45,14 @@ params:
   amount: 500000
   destination: {{ addr_maya_fox }}
 asserts:
-  - .expected_amount_out|tonumber == 47006212717 #47503725155 when no fee floor
+  - .expected_amount_out|tonumber == 49006212717 #47503725155 when no fee floor
   - .memo == "=:c:{{ addr_maya_fox }}"
-  - .recommended_min_amount_in == "80000"
+  - .recommended_min_amount_in == "56000"
   - .fees.liquidity == "247518625"
-  - .fees.outbound == "2000000000"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 150 #49 when no fee floor
-  - .fees.total_bps == 438 #434 when no fee floor
+  - .fees.total_bps == 50 #434 when no fee floor
   - has("recommended_gas_rate")
   - has("gas_rate_units")
 ---
@@ -83,7 +83,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500047006212717 # initial balance + swap amount
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500049006212717 # initial balance + swap amount
 ---
 ########################################################################################
 # Cacao to BTC (Single swap)
@@ -97,8 +97,9 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   - .expected_amount_out|tonumber == 965982 #976006 when no fee floor
+  - .expected_amount_out|tonumber == 965982 #976006 when no fee floor
   - .memo == "=:BTC.BTC:{{ addr_btc_fox }}"
-  - .recommended_min_amount_in == "8000000000"
+  - .recommended_min_amount_in == "5544665764"
   - .fees.liquidity == "9948" #9949 when no fee floor
   - .fees.outbound == "14000"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
@@ -163,11 +164,14 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   - .expected_amount_out|tonumber == 900541 #900541 when no fee floor
+  - .expected_amount_out|tonumber == 900541 #900541 when no fee floor
   - .memo == "=:b:{{ addr_btc_fox }}"
   - .recommended_min_amount_in == "5120000"
   - .fees.liquidity == "18630" #18630 when no fee floor
   - .fees.outbound == "13999"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
+  - .fees.slippage_bps == 399 #399 when no fee floor
+  - .fees.total_bps == 344 #344 when no fee floor
   - .fees.slippage_bps == 399 #399 when no fee floor
   - .fees.total_bps == 344 #344 when no fee floor
   - has("recommended_gas_rate")
@@ -241,14 +245,14 @@ params:
   amount: 100000000000
   destination: {{ addr_maya_fox }}
 asserts:
-  - .expected_amount_out|tonumber == 924697 #924697 when no fee floor
+  - .expected_amount_out|tonumber == 943771 #924697 when no fee floor
   - .memo == "=:BTC~BTC:{{ addr_maya_fox }}"
-  - .recommended_min_amount_in == "4000000000"
+  - .recommended_min_amount_in == "0"
   - .fees.liquidity == "9400"
-  - .fees.outbound == "19074"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 198
-  - .fees.total_bps == 292
+  - .fees.total_bps == 98
   - has("recommended_gas_rate")|not
   - has("gas_rate_units")|not
 ---
@@ -267,5 +271,5 @@ endpoint: http://localhost:1317/mayachain/trade/account/{{ addr_maya_fox }}
 asserts:
   - .|length == 1
   - .[0]|.asset == "BTC~BTC"
-  - .[0]|.units|tonumber == 924697
+  - .[0]|.units|tonumber == 943771
   - .[0]|.owner == "{{ addr_maya_fox }}"

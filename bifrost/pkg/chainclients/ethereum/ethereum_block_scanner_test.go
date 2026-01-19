@@ -26,6 +26,7 @@ import (
 	"gitlab.com/mayachain/mayanode/bifrost/pkg/chainclients/shared/evm/types"
 	"gitlab.com/mayachain/mayanode/bifrost/pubkeymanager"
 	"gitlab.com/mayachain/mayanode/cmd"
+	mayacommon "gitlab.com/mayachain/mayanode/common"
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 	"gitlab.com/mayachain/mayanode/config"
 	"gitlab.com/mayachain/mayanode/x/mayachain"
@@ -77,7 +78,8 @@ func getConfigForTest(rpcHost string) config.BifrostBlockScannerConfiguration {
 		BlockRetryInterval:         time.Second,
 		Concurrency:                1,
 		GasCacheBlocks:             40,
-		GasPriceResolution:         10_000_000_000,
+		GasPriceResolution:         10,                  // 10 gwei
+		ChainID:                    mayacommon.ETHChain, // Important for determining gas rate units.
 	}
 }
 
@@ -734,7 +736,8 @@ func (s *BlockScannerTestSuite) TestGasPriceV3(c *C) {
 	c.Assert(bs, NotNil)
 
 	baseFee := big.NewInt(0)
-	var resolution int64 = 1e10
+	var resolution int64 = 10 // 10 gwei
+	resolution *= 1e9         // gwei to wei, for the below usage.
 
 	// almost fill gas cache
 	for i := 0; i < 39; i++ {

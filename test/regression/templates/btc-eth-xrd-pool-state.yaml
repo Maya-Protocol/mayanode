@@ -98,10 +98,10 @@ genesis:
           transaction_fee_rate: "7"
           transaction_size: "1000"
         - chain: ETH
-          transaction_fee_rate: "8"
+          transaction_fee_rate: "80" # 80 gwei (gas rate units)
           transaction_size: "80000"
         - chain: XRD
-          transaction_fee_rate: "750000000"
+          transaction_fee_rate: "500000000000000000" # 0.5 XRD per cost unit (atto XRD gas rate units)
           transaction_size: "1"
       vaults:
         - block_height: "0"

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/blang/semver"
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/simapp"
 	"github.com/cosmos/cosmos-sdk/store"
@@ -76,6 +77,10 @@ func makeTestCodec() *codec.LegacyAmino {
 var keyThorchain = cosmos.NewKVStoreKey(StoreKey)
 
 func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
+	return setupManagerForTestVersion(c, GetCurrentVersion())
+}
+
+func setupManagerForTestVersion(c *C, version semver.Version) (cosmos.Context, *Mgrs) {
 	SetupConfigForTest()
 	keyAcc := cosmos.NewKVStoreKey(authtypes.StoreKey)
 	keyBank := cosmos.NewKVStoreKey(banktypes.StoreKey)
@@ -145,10 +150,15 @@ func setupManagerForTest(c *C) (cosmos.Context, *Mgrs) {
 		TransactionSize:    1,
 		TransactionFeeRate: 2_000_000,
 	}), IsNil)
+	c.Assert(k.SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
+		Chain:              common.ETHChain,
+		TransactionSize:    1,
+		TransactionFeeRate: 375_000,
+	}), IsNil)
 
 	os.Setenv("NET", "mocknet")
 	mgr := NewManagers(k, marshaler, bk, ak, ibck, keyThorchain)
-	constants.SWVersion = GetCurrentVersion()
+	constants.SWVersion = version
 
 	_, hasVerStored := k.GetVersionWithCtx(ctx)
 	c.Assert(hasVerStored, Equals, false,
@@ -353,6 +363,67 @@ func getHandlerTestWrapper(c *C, height int64, withActiveNode, withActieBNBPool 
 	}
 }
 
+func getHandlerTestWrapperWithVersion(c *C, height int64, withActiveNode, withActieBNBPool bool, version semver.Version) handlerTestWrapper {
+	ctx, mgr := setupManagerForTest(c)
+	ctx = ctx.WithBlockHeight(height)
+
+	acc1 := GetRandomValidatorNode(NodeActive)
+	beginBlockVersion := version
+	if version.LT(semver.MustParse("1.96.0")) {
+		beginBlockVersion = GetCurrentVersion()
+	}
+	acc1.Version = beginBlockVersion.String()
+	if withActiveNode {
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, acc1), IsNil)
+	}
+	if withActieBNBPool {
+		p, err := mgr.Keeper().GetPool(ctx, common.BNBAsset)
+		c.Assert(err, IsNil)
+		p.Asset = common.BNBAsset
+		p.Status = PoolAvailable
+		p.BalanceCacao = cosmos.NewUint(100 * common.One)
+		p.BalanceAsset = cosmos.NewUint(100 * common.One)
+		p.LPUnits = cosmos.NewUint(100 * common.One)
+		c.Assert(mgr.Keeper().SetPool(ctx, p), IsNil)
+	}
+
+	FundModule(c, ctx, mgr.Keeper(), AsgardName, 100000000)
+
+	c.Assert(mgr.BeginBlock(ctx), IsNil)
+	if version.LT(semver.MustParse("1.96.0")) {
+		acc1.Version = version.String()
+		if withActiveNode {
+			c.Assert(mgr.Keeper().SetNodeAccount(ctx, acc1), IsNil)
+		}
+		mgr.currentVersion = version
+		mgr.constAccessor = constants.GetConstantValues(version)
+		var err error
+		mgr.gasMgr, err = GetGasManager(version, mgr.Keeper())
+		c.Assert(err, IsNil)
+	}
+
+	if version.LT(semver.MustParse("1.127.0")) {
+		// Before v1.127.0 the network fee TransactionFeeRate was stored in MAYAChain 1e8 units
+		// (for ETH that is gwei/10). `setupManagerForTest` seeds fee-rate in gas-rate units (gwei),
+		// so convert it back when testing pre-1.127 versions.
+		nf, err := mgr.Keeper().GetNetworkFee(ctx, common.ETHChain)
+		c.Assert(err, IsNil)
+		nf.TransactionFeeRate = common.ETHChain.NativeGasToMayachain(cosmos.NewUint(nf.TransactionFeeRate)).Uint64()
+		c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, nf), IsNil)
+	}
+
+	mgr.gasMgr.BeginBlock(mgr)
+	c.Assert(mgr.ValidatorMgr().BeginBlock(ctx, mgr, nil), IsNil)
+
+	return handlerTestWrapper{
+		ctx:                  ctx,
+		keeper:               mgr.Keeper(),
+		mgr:                  mgr,
+		activeNodeAccount:    acc1,
+		notActiveNodeAccount: GetRandomValidatorNode(NodeDisabled),
+	}
+}
+
 func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	w := getHandlerTestWrapper(c, 1, true, false)
 
@@ -414,7 +485,8 @@ func (HandlerSuite) TestHandleTxInWithdrawLiquidityMemo(c *C) {
 	c.Check(pool.Status, Equals, PoolStaged)
 	c.Check(pool.LPUnits.Uint64(), Equals, uint64(0), Commentf("%d", pool.LPUnits.Uint64()))
 	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(0), Commentf("%d", pool.BalanceCacao.Uint64()))
-	remainGas := uint64(37500)
+	// Base BNB fee (37,500) is multiplied by the min outbound fee multiplier (1.5x) after gasRateUnits, leaving 56,250 for gas.
+	remainGas := uint64(56250)
 	c.Check(pool.BalanceAsset.Uint64(), Equals, remainGas, Commentf("%d", pool.BalanceAsset.Uint64())) // leave a little behind for gas
 }
 

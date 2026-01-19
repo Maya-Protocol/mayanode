@@ -89,7 +89,7 @@ func InitConfig(parallelism int) *OpConfig {
 	config.Init()
 
 	// validators
-	for _, mnemonic := range mocknetValidatorMnemonics {
+	for i, mnemonic := range mocknetValidatorMnemonics {
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(mnemonic string) {
@@ -97,6 +97,11 @@ func InitConfig(parallelism int) *OpConfig {
 			mu.Lock()
 			c.NodeAccounts = append(c.NodeAccounts, a)
 			mu.Unlock()
+
+			defer func() {
+				<-sem
+				wg.Done()
+			}()
 
 			// halt churning
 			accAddr, err := a.PubKey(common.THORChain).GetMayaAddress()
@@ -109,12 +114,41 @@ func InitConfig(parallelism int) *OpConfig {
 				log.Error().Err(err).Msg("failed to broadcast mimir")
 			}
 
-			// NOTE: We don't post THOR network fees here - bifrost handles this automatically
-			// as it scans blocks (every 10 blocks). Posting here causes sequence number races
-			// with bifrost's regular network fee submissions.
+			// only the first mnemonic is an active node at init
+			if i != 0 {
+				return
+			}
 
-			<-sem
-			wg.Done()
+			// default network fees on chains needing a window of blocks before bifrost sends
+			defaultFees := []struct {
+				chain common.Chain
+				size  uint64
+				rate  uint64
+			}{
+				{common.ETHChain, 80000, 300},
+				{common.ARBChain, 70000, 100},
+				{common.BTCChain, 1000, 4},
+				{common.DASHChain, 1000, 4},
+				{common.THORChain, 1, 2_000_000},
+				{common.KUJIChain, 1, 200_000_000},
+				{common.XRDChain, 1, 500_000_000_000_000_000},
+				{common.ZECChain, 1, 85_000},
+			}
+			for _, fee := range defaultFees {
+				log.Info().Msgf("posting %s network fee", fee.chain)
+				for {
+					_, err := a.Mayachain.PostNetworkFee(1, fee.chain, fee.size, fee.rate)
+					if err == nil {
+						break
+					}
+					if strings.Contains(err.Error(), "account sequence mismatch") {
+						time.Sleep(2 * time.Second)
+						continue
+					}
+					log.Error().Err(err).Msg("failed to post network fee")
+					time.Sleep(2 * time.Second)
+				}
+			}
 		}(mnemonic)
 	}
 
@@ -287,15 +321,17 @@ func InitConfig(parallelism int) *OpConfig {
 		var chainSeedAmount cosmos.Uint
 		switch chain {
 		case common.BTCChain:
-			chainSeedAmount = sdk.NewUint(200 * common.One)
-		case common.ARBChain, common.ETHChain:
-			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 1000 ETH master balance)
+			chainSeedAmount = sdk.NewUint(400 * common.One)
+		case common.ARBChain:
+			chainSeedAmount = sdk.NewUint(75 * common.One) // 12 users × 75 = 900 ETH (fits in 950 ETH master balance)
+		case common.ETHChain:
+			chainSeedAmount = sdk.NewUint(150 * common.One) // 12 users × 150 = 1800 ETH (fits in 2000 ETH master balance)
 		case common.DASHChain, common.ZECChain:
-			chainSeedAmount = sdk.NewUint(200 * common.One)
+			chainSeedAmount = sdk.NewUint(400 * common.One)
 		case common.THORChain:
-			chainSeedAmount = sdk.NewUint(1000 * common.One)
+			chainSeedAmount = sdk.NewUint(2000 * common.One)
 		case common.XRDChain:
-			chainSeedAmount = sdk.NewUint(1000 * common.One)
+			chainSeedAmount = sdk.NewUint(2000 * common.One)
 		default:
 			continue // all other chains currently unsupported
 		}

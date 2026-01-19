@@ -196,8 +196,8 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_reserve }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL} + ${GAS_89_PERC=1788892809} # approx the 89% of standard gas fee
-  - ${RES_BAL=3500001788892809} == 3500001788892809
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${RES_BAL} + ${GAS_90_PERC=1788892809} # approx the 90% of standard gas fee
+  - ${RES_BAL=3500001808992119} == 3500001808992119
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_module_maya_fund }}
@@ -230,7 +230,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 147653804672 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 149953804672 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
 ---
 # verify fox cacao and maya balance
 type: check
@@ -279,7 +279,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL=2500147653804672}
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL=2500149953804672}
 ---
 # save fox maya balance
 type: check
@@ -304,7 +304,7 @@ count: 1
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_cat }}
 asserts:
-  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 147607630682 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
+  - .balances[]|select(.denom=="cacao")|.amount|tonumber == ${CAT_BAL} + 149907630682 # previous balance + swap result (pool ratio was 10:1 & decimals 4 vs 10 so the result is ~10^7x the swap amount)
 ---
 # verify fox cacao and maya balance
 type: check

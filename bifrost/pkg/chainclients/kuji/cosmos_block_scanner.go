@@ -170,6 +170,11 @@ func (c *KujiBlockScanner) GetHeight() (int64, error) {
 	return resultHeight.Block.Header.Height - 1, nil
 }
 
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *KujiBlockScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return 1, c.getLastFee().Uint64()
+}
+
 // FetchMemPool returns nothing since we are only concerned about finalized transactions in Cosmos
 func (c *KujiBlockScanner) FetchMemPool(height int64) (types.TxIn, error) {
 	return types.TxIn{}, nil
@@ -226,6 +231,13 @@ func (c *KujiBlockScanner) updateGasCache(tx ctypes.FeeTx) {
 	fee := price.Mul(ctypes.NewUint(GasLimit))                // tx fee for default gas limit
 	fee = fee.Quo(ctypes.NewUint(GasPriceFactor))             // unroll the multiple
 	c.feeCacheMu.Lock()
+
+	// gas rate from MAYAChain decimals to gas rate units
+	fee = c.cfg.ChainID.MayachainToNativeGas(fee)
+	if fee.IsZero() {
+		fee = cosmos.OneUint()
+	}
+
 	c.feeCache = append(c.feeCache, fee)
 
 	// truncate gas prices older than our max cached transactions
@@ -251,7 +263,7 @@ func (c *KujiBlockScanner) averageFeeFromCache(cache []ctypes.Uint) ctypes.Uint 
 	for _, val := range cache {
 		sum = sum.Add(val)
 	}
-	mean := sum.Quo(ctypes.NewUint(uint64(len(cache))))
+	mean := sum.QuoUint64(uint64(len(cache)))
 
 	// round the price up to avoid fee noise
 	resolution := ctypes.NewUint(GasPriceResolution)
@@ -284,11 +296,11 @@ func (c *KujiBlockScanner) updateGasFees(height int64) error {
 			return nil
 		}
 
-		// NOTE: We post the fee to the network instead of the transaction rate, and set the
-		// transaction size 1 to ensure the MaxGas in the generated TxOut contains the
-		// correct fee. We cannot pass the proper size and rate without a deeper change to
-		// Thornode, as the rate on Cosmos chains is less than 1 and cannot be represented
-		// by the uint. This follows the pattern set in the BNB chain client.
+		// NOTE: We post the fee to the network as the transaction rate (in gas rate units),
+		// and set the transaction size 1 to ensure the MaxGas in the generated TxOut
+		// contains the correct fee. We previously could not pass the proper size and rate
+		// without a deeper change to Thornode, as the rate on Cosmos chains can be less
+		// than 1.
 		feeTx, err := c.bridge.PostNetworkFee(height, c.cfg.ChainID, 1, gasFee.Uint64())
 		if err != nil {
 			return err

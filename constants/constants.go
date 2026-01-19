@@ -38,6 +38,11 @@ const MaxMayaMemoSize = 512
 // streaming swap math
 const StreamingSwapMinBPFeeMulti = int64(100)
 
+// DollarMulti is a precision multiplier for intermediate calculations, not a blockchain precision constant.
+// It represents a scaling factor to preserve precision when calculating price ratios.
+// Its purpose: To amplify the calculation to avoid rounding errors, then divide it back out.
+const DollarMulti = 1e9
+
 // MaxETHGas define the maximum gas for a single transaction on ETH
 const MaxETHGas = 50000000
 

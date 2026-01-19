@@ -575,32 +575,73 @@ func (c *KujiClient) GetConfirmationCount(txIn stypes.TxIn) int64 {
 	return 0
 }
 
-func (c *KujiClient) ReportSolvency(blockHeight int64) error {
-	if !c.ShouldReportSolvency(blockHeight) {
+func (c *KujiClient) ReportSolvency(height int64) error {
+	if !c.ShouldReportSolvency(height) {
 		return nil
 	}
+	// fetch all asgard vaults
 	asgardVaults, err := c.mayachainBridge.GetAsgards()
 	if err != nil {
 		return fmt.Errorf("fail to get asgards,err: %w", err)
 	}
-	for _, asgard := range asgardVaults {
-		acct, err := c.GetAccount(asgard.PubKey, big.NewInt(0))
+
+	currentGasFee := c.kujiScanner.getLastFee()
+
+	// report insolvent asgard vaults,
+	// or else all if the chain is halted and all are solvent
+	msgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	solventMsgs := make([]stypes.Solvency, 0, len(asgardVaults))
+	checkedVaults := 0
+	for i := range asgardVaults {
+		var acct common.Account
+		acct, err = c.GetAccount(asgardVaults[i].PubKey, nil)
 		if err != nil {
 			c.logger.Err(err).Msgf("fail to get account balance")
 			continue
 		}
-		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgard, c.kujiScanner.getLastFee()) && c.IsBlockScannerHealthy() {
+		checkedVaults++
+
+		msg := stypes.Solvency{
+			Height: height,
+			Chain:  c.cfg.ChainID,
+			PubKey: asgardVaults[i].PubKey,
+			Coins:  acct.Coins,
+		}
+
+		if runners.IsVaultSolvent(c.cfg.ChainID, acct, asgardVaults[i], currentGasFee) {
+			solventMsgs = append(solventMsgs, msg) // Solvent-vault message
 			continue
 		}
+		msgs = append(msgs, msg) // Insolvent-vault message
+	}
+
+	// Only if the block scanner is unhealthy (e.g. solvency-halted) and all vaults are solvent,
+	// report that all the vaults are solvent.
+	// If there are any insolvent vaults, report only them.
+	// Not reporting both solvent and insolvent vaults is to avoid noise (spam):
+	// Reporting both could halt-and-unhalt SolvencyHalt in the same MAYA block
+	// (resetting its height), plus making it harder to know at a glance from solvency reports which vaults were insolvent.
+	//
+	// Note: only report "all solvent" when every vault was successfully checked,
+	// to avoid clearing a solvency halt on partial data.
+	solvent := false
+	if !c.IsBlockScannerHealthy() && checkedVaults == len(asgardVaults) && len(solventMsgs) == len(asgardVaults) {
+		msgs = solventMsgs
+		solvent = true
+	}
+
+	for i := range msgs {
+		c.logger.Info().
+			Stringer("asgard", msgs[i].PubKey).
+			Interface("coins", msgs[i].Coins).
+			Bool("solvent", solvent).
+			Msg("reporting solvency")
+
+		// send solvency to thorchain via global queue consumed by the observer
 		select {
-		case c.globalSolvencyQueue <- stypes.Solvency{
-			Height: blockHeight,
-			Chain:  c.cfg.ChainID,
-			PubKey: asgard.PubKey,
-			Coins:  acct.Coins,
-		}:
+		case c.globalSolvencyQueue <- msgs[i]:
 		case <-time.After(constants.MayachainBlockTime):
-			c.logger.Info().Msgf("fail to send solvency info to BASEChain, timeout")
+			c.logger.Warn().Msgf("timeout sending solvency to mayachain")
 		}
 	}
 	return nil

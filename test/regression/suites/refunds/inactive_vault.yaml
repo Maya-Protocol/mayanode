@@ -112,7 +112,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "4975500"
+        - amount: "4990000"
           asset: "BTC.BTC"
           decimals: 8
       gas:

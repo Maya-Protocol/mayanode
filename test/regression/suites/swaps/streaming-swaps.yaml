@@ -27,6 +27,7 @@ asserts:
   ###
   - .[2].chain == "ETH"
   - .[2].gas_rate == "120"
+  - .[2].gas_rate_units == "gwei"
   - .[2].outbound_tx_size == "80000"
   - .[2].outbound_fee == "1280000"
 ---
@@ -35,7 +36,7 @@ type: check
 endpoint: http://localhost:1317/mayachain/outbound_fees
 asserts:
   - .|length == 3
-  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"2000000000"}
+  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"0"}
   ###
   - .[1].asset == "BTC.BTC"
   - .[1].outbound_fee == "14000"
@@ -114,6 +115,7 @@ asserts:
   - .|length == 1
   - .[0]|.in_hash == "${INBOUND_TXID}"
   - .[0]|.coin.asset == "${OUTPUT_ASSET}"
+  - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
   - .[0]|.coin.amount == "${OUTPUT_AMOUNT=43331207}"
 ---
 type: tx-observed-out

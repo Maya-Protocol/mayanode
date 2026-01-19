@@ -161,9 +161,9 @@
         "result": {
           "code": 0,
           "data": "\n\u0018\n\u0016/types.MsgObservedTxIn",
-          "log": "[{\"events\":[{\"type\":\"coin_received\",\"attributes\":[{\"key\":\"receiver\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"amount\",\"value\":\"13998040cacao\"}]},{\"type\":\"coin_spent\",\"attributes\":[{\"key\":\"spender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"13998040cacao\"}]},{\"type\":\"fee\",\"attributes\":[{\"key\":\"tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"coins\",\"value\":\"14000 BTC.BTC\"},{\"key\":\"pool_deduct\",\"value\":\"13998040\"}]},{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"}]},{\"type\":\"refund\",\"attributes\":[{\"key\":\"code\",\"value\":\"104\"},{\"key\":\"reason\",\"value\":\"observed inbound tx to an inactive vault\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"to\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"coin\",\"value\":\"5000000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"+:BTC.BTC\"}]},{\"type\":\"scheduled_outbound\",\"attributes\":[{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"to_address\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"vault_pub_key\",\"value\":\"tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx\"},{\"key\":\"coin_asset\",\"value\":\"BTC.BTC\"},{\"key\":\"coin_amount\",\"value\":\"4975500\"},{\"key\":\"coin_decimals\",\"value\":\"8\"},{\"key\":\"memo\",\"value\":\"REFUND:0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"gas_rate\",\"value\":\"10\"},{\"key\":\"in_hash\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"out_hash\"},{\"key\":\"module_name\"},{\"key\":\"max_gas_asset_0\",\"value\":\"BTC.BTC\"},{\"key\":\"max_gas_amount_0\",\"value\":\"10500\"},{\"key\":\"max_gas_decimals_0\",\"value\":\"8\"}]},{\"type\":\"transfer\",\"attributes\":[{\"key\":\"recipient\",\"value\":\"tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7\"},{\"key\":\"sender\",\"value\":\"tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6\"},{\"key\":\"amount\",\"value\":\"13998040cacao\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txin\"}]},{\"type\":\"refund\",\"attributes\":[{\"key\":\"code\",\"value\":\"104\"},{\"key\":\"reason\",\"value\":\"observed inbound tx to an inactive vault\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"to\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"coin\",\"value\":\"5000000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"+:BTC.BTC\"}]},{\"type\":\"scheduled_outbound\",\"attributes\":[{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"to_address\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"vault_pub_key\",\"value\":\"tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx\"},{\"key\":\"coin_asset\",\"value\":\"BTC.BTC\"},{\"key\":\"coin_amount\",\"value\":\"4990000\"},{\"key\":\"coin_decimals\",\"value\":\"8\"},{\"key\":\"memo\",\"value\":\"REFUND:0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"gas_rate\",\"value\":\"10\"},{\"key\":\"in_hash\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"out_hash\"},{\"key\":\"module_name\"},{\"key\":\"max_gas_asset_0\",\"value\":\"BTC.BTC\"},{\"key\":\"max_gas_amount_0\",\"value\":\"10000\"},{\"key\":\"max_gas_decimals_0\",\"value\":\"8\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "1102420",
+          "gas_used": "1100846",
           "events": [
             {
               "fee": "",
@@ -183,39 +183,13 @@
               "type": "message"
             },
             {
-              "coins": "14000 BTC.BTC",
-              "pool_deduct": "13998040",
-              "tx_id": "0000000000000000000000000000000000000000000000000000000000000001",
-              "type": "fee"
-            },
-            {
-              "amount": "13998040cacao",
-              "spender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-              "type": "coin_spent"
-            },
-            {
-              "amount": "13998040cacao",
-              "receiver": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-              "type": "coin_received"
-            },
-            {
-              "amount": "13998040cacao",
-              "recipient": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
-              "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-              "type": "transfer"
-            },
-            {
-              "sender": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
-              "type": "message"
-            },
-            {
               "chain": "BTC",
-              "coin_amount": "4975500",
+              "coin_amount": "4990000",
               "coin_asset": "BTC.BTC",
               "coin_decimals": "8",
               "gas_rate": "10",
               "in_hash": "0000000000000000000000000000000000000000000000000000000000000001",
-              "max_gas_amount_0": "10500",
+              "max_gas_amount_0": "10000",
               "max_gas_asset_0": "BTC.BTC",
               "max_gas_decimals_0": "8",
               "memo": "REFUND:0000000000000000000000000000000000000000000000000000000000000001",
@@ -265,12 +239,12 @@
         }
       },
       "last_commit_hash": "",
-      "data_hash": "020B05D71C7E916BE0E09F27467EDF853686BCF6BDAB85B41A8982AC0F20F419",
+      "data_hash": "61401347E6BC7785A4E415D2D379D965C7EC580EDA0B04789B5B4C3786877FFB",
       "validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "next_validators_hash": "9A0FC1918CDCB81267B61959D511436CC2B19E3A48538EC664B2E46E3D6E61C6",
       "consensus_hash": "048091BC7DDC283F77BFBF91D73C44DA58C3DF8A9CBC867405D8B7F3DAADA22F",
-      "app_hash": "C52FA5A73628AC1108837D83E75806C1FE0B10446A7ECA15CD76E9D4B2663761",
-      "last_results_hash": "001111EC8309D96638E3B07E55DAAE38C27F1A5D82199F4748E9024A6AB11CBD",
+      "app_hash": "894701DA4ED80842701178A91D74C843A228E0B93E8176B981A11F820999343C",
+      "last_results_hash": "36B1D438997FBF107AFBB865454D3E8F80723A213026CB9EB92C5780C07251CA",
       "evidence_hash": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
       "proposer_address": "E557CD61B142A7E76E89BB3020D395A15D97C452"
     },
@@ -283,7 +257,7 @@
     ],
     "txs": [
       {
-        "hash": "677B12689AF7AD1913DDDA90E452EBDC9BBAF14704679162405E05AC4824CBEB",
+        "hash": "F3340AAF047120090DFDDA6150E2B617E0C3E4F1A4D41AAA529EF35CD77B76CA",
         "tx": {
           "auth_info": {
             "fee": {
@@ -330,7 +304,7 @@
                       "chain": "BTC",
                       "coins": [
                         {
-                          "amount": "4975500",
+                          "amount": "4990000",
                           "asset": "BTC.BTC",
                           "decimals": "8"
                         }
@@ -355,15 +329,15 @@
             "timeout_height": "0"
           },
           "signatures": [
-            "7qBlofDVV1v5jiisax94dsY3bZHpoaLqhCuF/DilZGMdwTQ/BtycO0c5PK5XlYRHdSo5nmY7tr0633CNEemVCQ=="
+            "uS7Opap063cZDQKVhKs92QvGvf3HvMU4lur5/Ipb1AEh592y7zeiLjv5q3IMAO94rPlPyYMt9mhgj+oejxV78w=="
           ]
         },
         "result": {
           "code": 0,
           "data": "\n\u0019\n\u0017/types.MsgObservedTxOut",
-          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"4975500 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"REFUND:0000000000000000000000000000000000000000000000000000000000000001\"}]}]}]",
+          "log": "[{\"events\":[{\"type\":\"message\",\"attributes\":[{\"key\":\"action\",\"value\":\"set_observed_txout\"}]},{\"type\":\"outbound\",\"attributes\":[{\"key\":\"in_tx_id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000001\"},{\"key\":\"id\",\"value\":\"0000000000000000000000000000000000000000000000000000000000000002\"},{\"key\":\"chain\",\"value\":\"BTC\"},{\"key\":\"from\",\"value\":\"bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk\"},{\"key\":\"to\",\"value\":\"bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw\"},{\"key\":\"coin\",\"value\":\"4990000 BTC.BTC\"},{\"key\":\"memo\",\"value\":\"REFUND:0000000000000000000000000000000000000000000000000000000000000001\"}]}]}]",
           "gas_wanted": "2000000",
-          "gas_used": "258043",
+          "gas_used": "258013",
           "events": [
             {
               "fee": "",
@@ -375,7 +349,7 @@
               "type": "tx"
             },
             {
-              "signature": "7qBlofDVV1v5jiisax94dsY3bZHpoaLqhCuF/DilZGMdwTQ/BtycO0c5PK5XlYRHdSo5nmY7tr0633CNEemVCQ==",
+              "signature": "uS7Opap063cZDQKVhKs92QvGvf3HvMU4lur5/Ipb1AEh592y7zeiLjv5q3IMAO94rPlPyYMt9mhgj+oejxV78w==",
               "type": "tx"
             },
             {
@@ -384,7 +358,7 @@
             },
             {
               "chain": "BTC",
-              "coin": "4975500 BTC.BTC",
+              "coin": "4990000 BTC.BTC",
               "from": "bcrt1qzf3gsk7edzwl9syyefvfhle37cjtql35tlzesk",
               "id": "0000000000000000000000000000000000000000000000000000000000000002",
               "in_tx_id": "0000000000000000000000000000000000000000000000000000000000000001",

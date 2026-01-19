@@ -4,6 +4,13 @@
     "auth": {
       "accounts": [
         {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          "account_number": "14",
+          "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
+          "pub_key": null,
+          "sequence": "0"
+        },
+        {
           "@type": "/cosmos.auth.v1beta1.ModuleAccount",
           "base_account": {
             "account_number": "2",
@@ -161,6 +168,15 @@
     "bank": {
       "balances": [
         {
+          "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
+          "coins": [
+            {
+              "amount": "30000234",
+              "denom": "cacao"
+            }
+          ]
+        },
+        {
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "coins": [
             {
@@ -177,7 +193,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "20004249145744",
+              "amount": "20004249168676",
               "denom": "cacao"
             }
           ]
@@ -186,15 +202,15 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "10013660308",
+              "amount": "10013659915",
               "denom": "aztec"
             },
             {
-              "amount": "199946005064430942",
+              "amount": "199946011032358972",
               "denom": "cacao"
             },
             {
-              "amount": "10000286977",
+              "amount": "10000286769",
               "denom": "maya"
             }
           ]
@@ -221,7 +237,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3533056040090214",
+              "amount": "3533048041792015",
               "denom": "cacao"
             }
           ]
@@ -230,15 +246,15 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "9989986339692",
+              "amount": "9989986340085",
               "denom": "aztec"
             },
             {
-              "amount": "9799999977999938756",
+              "amount": "9799999979999938756",
               "denom": "cacao"
             },
             {
-              "amount": "9989999713023",
+              "amount": "9989999713231",
               "denom": "maya"
             }
           ]
@@ -247,7 +263,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "3555970528121",
+              "amount": "3555970757437",
               "denom": "cacao"
             }
           ]
@@ -256,7 +272,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "1777085264059",
+              "amount": "1777085378716",
               "denom": "cacao"
             }
           ]
@@ -274,7 +290,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "23590602164",
+              "amount": "23590605194",
               "denom": "cacao"
             }
           ]
@@ -482,7 +498,7 @@
       "network": {
         "LPIncomeSplit": "9992",
         "NodeIncomeSplit": "8",
-        "bond_reward_rune": "23590602164",
+        "bond_reward_rune": "23590605194",
         "total_bond_units": "15"
       },
       "network_fees": [
@@ -493,7 +509,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -517,13 +533,13 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "720446538",
+          "amount": "720446467",
           "asset": "BTC.BTC"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "963233650",
+          "amount": "963233598",
           "asset": "BTC.BTC"
         }
       ],
@@ -531,8 +547,8 @@
         {
           "LP_units": "200000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "16808773925",
-          "balance_cacao": "480509841004727",
+          "balance_asset": "16808775041",
+          "balance_cacao": "480509810148774",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -553,8 +569,8 @@
         {
           "LP_units": "100000000000000000",
           "asset": "MAYA.AZTEC",
-          "balance_asset": "10013660308",
-          "balance_cacao": "99863766567988905",
+          "balance_asset": "10013659915",
+          "balance_cacao": "99863770488591664",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -563,8 +579,8 @@
         {
           "LP_units": "100000000000000000",
           "asset": "MAYA.MAYA",
-          "balance_asset": "10000286977",
-          "balance_cacao": "99997328655437310",
+          "balance_asset": "10000286769",
+          "balance_cacao": "99997330733618534",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
           "status": "Available",
@@ -578,13 +594,19 @@
         {
           "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
           "reclaimed": "0",
-          "score": "8024373416632",
+          "score": "8024373780473",
           "spent": "0"
         },
         {
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "reclaimed": "0",
-          "score": "47165983957509",
+          "score": "47165985886831",
+          "spent": "0"
+        },
+        {
+          "address": "tmaya1qk8c8sfrmfm0tkncs0zxeutc8v5mx3pjjcq6rv",
+          "reclaimed": "0",
+          "score": "1",
           "spent": "0"
         }
       ],
@@ -605,7 +627,7 @@
           ],
           "coins": [
             {
-              "amount": "16808773925",
+              "amount": "16808775041",
               "asset": "BTC.BTC",
               "decimals": "8"
             },

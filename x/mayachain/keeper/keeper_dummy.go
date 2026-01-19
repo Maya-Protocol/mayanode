@@ -710,6 +710,12 @@ func (k KVStoreDummy) IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset
 func (k KVStoreDummy) IsLPPaused(ctx cosmos.Context, chain common.Chain) bool           { return false }
 func (k KVStoreDummy) IsChurningHalted(ctx cosmos.Context) bool                         { return false }
 
+func (k KVStoreDummy) AnchorMedian(ctx cosmos.Context, assets []common.Asset) cosmos.Uint {
+	return cosmos.ZeroUint()
+}
+func (k KVStoreDummy) DollarsPerRune(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
+func (k KVStoreDummy) RunePerDollar(ctx cosmos.Context) cosmos.Uint  { return cosmos.ZeroUint() }
+
 func (k KVStoreDummy) GetNativeTxFee(ctx cosmos.Context) cosmos.Uint   { return cosmos.ZeroUint() }
 func (k KVStoreDummy) GetOutboundTxFee(ctx cosmos.Context) cosmos.Uint { return cosmos.ZeroUint() }
 func (k KVStoreDummy) GetMAYANameRegisterFee(ctx cosmos.Context) cosmos.Uint {

@@ -97,4 +97,3 @@ asserts:
   - .address == "{{ addr_module_reserve }}" # "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7"
   - .coins|length == 1
   - .coins[0].amount|tonumber == ${RESERVE_BAL} + ${RESERVE_GAS} + ${FIVE_PERCENT_REWARD} + ${OTHER=24094216849}
-

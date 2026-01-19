@@ -60,13 +60,9 @@ func (gm *GasMgrV124) GetGas() common.Gas {
 	return gm.gas
 }
 
-func (gm *GasMgrV124) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
-	return cosmos.ZeroUint(), nil
-}
-
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
 // the return value is the amount of fee in RUNE
-func (gm *GasMgrV124) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
+func (gm *GasMgrV124) GetFeeDeprecated(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
 	transactionFee := gm.keeper.GetOutboundTxFee(ctx)
 	// if the asset is Native CACAO, then we could just return the transaction Fee
 	// because transaction fee is always in native CACAO. This is called from both
@@ -107,7 +103,7 @@ func (gm *GasMgrV124) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	oneDollarRune := cosmos.ZeroUint()
 	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
 	if gm.mgr != nil {
-		oneDollarRune = DollarInRune(ctx, gm.mgr)
+		oneDollarRune = DollarInRuneDeprecated(ctx, gm.mgr)
 	}
 	minAsset := cosmos.ZeroUint()
 	if !oneDollarRune.IsZero() {
@@ -239,7 +235,7 @@ func (gm *GasMgrV124) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 
 	return cosmos.RoundToDecimal(
 		cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
-		chain.GetGasAssetDecimal(),
+		chain.GetGasAssetDecimalV1(),
 	)
 }
 
@@ -273,7 +269,7 @@ func (gm *GasMgrV124) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 	}
 
 	gasCoin := common.NewCoin(gasAsset, amount)
-	chainGasAssetPrecision := chain.GetGasAssetDecimal()
+	chainGasAssetPrecision := chain.GetGasAssetDecimalV1()
 	gasCoin.Amount = cosmos.RoundToDecimal(amount, chainGasAssetPrecision)
 	gasCoin.Decimals = chainGasAssetPrecision
 	return gasCoin, nil
@@ -366,4 +362,14 @@ func (gm *GasMgrV124) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 	if err := keeper.SetNetwork(ctx, network); err != nil {
 		ctx.Logger().Error("fail to set network data", "error", err)
 	}
+}
+
+func (gm *GasMgrV124) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
+	// this ensures a fee is still returned when the network is upgrading from 126->127 // zoly/tc/GasRate-in-gas_rate_units
+	// https://gitlab.com/thorchain/thornode/-/merge_requests/3519#note_1880232775
+	return gm.GetFeeDeprecated(ctx, asset.GetChain(), asset), nil
+}
+
+func (m *GasMgrV124) GetGasDetails(ctx cosmos.Context, chain common.Chain) (common.Coin, int64, error) {
+	return common.NoCoin, 1, nil
 }

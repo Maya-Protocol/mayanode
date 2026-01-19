@@ -87,7 +87,7 @@ asserts:
   - .expected_amount_out|tonumber == 475802672
   - .memo == "=:BTC.BTC:{{ addr_btc_fox }}"
   - .inbound_address == null
-  - .recommended_min_amount_in == "800"
+  - .recommended_min_amount_in == "112"
   - .fees.liquidity == "4999012043018"
   - .fees.outbound == "14000"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
@@ -160,15 +160,15 @@ params:
   amount: 5000000
   destination: {{ addr_maya_fox }}
 asserts:
-  - .expected_amount_out|tonumber == 9799
+  - .expected_amount_out|tonumber == 9999
   - .memo == "=:MAYA.MAYA:{{ addr_maya_fox }}"
   - .inbound_address != null
-  - .recommended_min_amount_in == "399800"
+  - .recommended_min_amount_in == "56000"
   - .fees.liquidity == "3"
-  - .fees.outbound == "200"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 2
-  - .fees.total_bps == 198
+  - .fees.total_bps == 2
   - has("recommended_gas_rate") # present for L1 inbound
   - has("gas_rate_units")
 ---
@@ -200,7 +200,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 3
-  - .balances[]|select(.denom == "cacao")|.amount == "9899999991999938756"
+  - .balances[]|select(.denom == "cacao")|.amount == "9899999993999938756"
   - .balances[]|select(.denom == "maya")|.amount|tonumber == ${INITIAL_FOX_MAYA} - ${POOL_MAYA_AMOUNT}
   - .balances[]|select(.denom == "aztec")|.amount|tonumber == ${INITIAL_FOX_AZTEC}
 ---
@@ -253,7 +253,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "85999"
+        - amount: "84499"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -275,7 +275,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
-  - .balances|length == 0
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 30000234
 ---
 ########################################################################################
 # quote and swap a streaming swap
@@ -299,7 +299,7 @@ asserts:
   - .fees.total_bps == 99
   - .streaming_swap_seconds == 14940
   - .total_swap_seconds == 14940
-  - .expected_amount_out == "49010507001"
+  - .expected_amount_out == "49010514251"
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/quote/swap
@@ -310,7 +310,7 @@ params:
   destination: {{ addr_btc_fox }}
 asserts:
   # same as last quote, just sanity check higher slippage without streaming
-  - .fees.liquidity == "10577954038"
+  - .fees.liquidity == "10577955307"
   - .fees.slippage_bps == 7198
   - .fees.total_bps == 7198
 ---
@@ -382,14 +382,14 @@ asserts:
   - .inbound_address == null
   - has("recommended_gas_rate")|not # skipped for native inbound
   - has("gas_rate_units")|not
-  - .recommended_min_amount_in == "800"
+  - .recommended_min_amount_in == "112"
   - .fees.asset == "BTC.BTC"
-  - .fees.liquidity == "802425474"
+  - .fees.liquidity == "802425631"
   - .fees.outbound == "13999"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 2006
   - .fees.total_bps == 2006
-  - .expected_amount_out == "3196125076"
+  - .expected_amount_out == "3196125460"
   - .max_streaming_quantity == 0
   - .streaming_swap_blocks == 0
 ---
@@ -418,7 +418,7 @@ txs:
       from_address: {{ addr_btc_dog }}
       to_address: {{ addr_btc_fox }}
       coins:
-        - amount: "3196125076"
+        - amount: "3196125460"
           asset: "BTC.BTC"
           decimals: 8
       gas:
@@ -452,17 +452,17 @@ asserts:
   - .inbound_address != null
   - has("recommended_gas_rate") # present for L1 inbound
   - has("gas_rate_units")
-  - .recommended_min_amount_in == "279124"
+  - .recommended_min_amount_in == "55996"
   - .recommended_gas_rate == "10"
   - .gas_rate_units == "satsperbyte"
   - .dust_threshold == "10000"
   - .fees.asset == "MAYA.AZTEC"
   - .fees.liquidity == "4"
-  - .fees.outbound == "200"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 2
-  - .fees.total_bps == 140
-  - .expected_amount_out == "${BTC_TO_AZTEC_EXPECTED_OUT=14121}"
+  - .fees.total_bps == 2
+  - .expected_amount_out == "${BTC_TO_AZTEC_EXPECTED_OUT=14321}"
   - .max_streaming_quantity == 0
   - .streaming_swap_blocks == 0
   - .total_swap_seconds == 600
@@ -514,14 +514,14 @@ asserts:
   - .inbound_address == null
   - has("recommended_gas_rate")|not # skipped for native inbound
   - has("gas_rate_units")|not
-  - .recommended_min_amount_in == "400"
+  - .recommended_min_amount_in == "0"
   - .fees.asset == "MAYA.AZTEC"
   - .fees.liquidity == "1927475"
-  - .fees.outbound == "197"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 196
   - .fees.total_bps == 196
-  - .expected_amount_out == "${MAYA_TO_AZTEC_EXPECTED_OUT=96325571}"
+  - .expected_amount_out == "${MAYA_TO_AZTEC_EXPECTED_OUT=96325764}"
   - .max_streaming_quantity == 0
   - .streaming_swap_blocks == 0
 ---
@@ -557,14 +557,14 @@ asserts:
   - .inbound_address == null
   - has("recommended_gas_rate")|not # skipped for native inbound
   - has("gas_rate_units")|not
-  - .recommended_min_amount_in == "394"
+  - .recommended_min_amount_in == "0"
   - .fees.asset == "MAYA.MAYA"
   - .fees.liquidity == "2030540"
-  - .fees.outbound == "200"
+  - .fees.outbound == "0"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)
   - .fees.slippage_bps == 199
   - .fees.total_bps == 199
-  - .expected_amount_out == "${AZTEC_TO_MAYA_EXPECTED_OUT=99713023}"
+  - .expected_amount_out == "${AZTEC_TO_MAYA_EXPECTED_OUT=99713231}"
   - .max_streaming_quantity == 0
   - .streaming_swap_blocks == 0
 ---

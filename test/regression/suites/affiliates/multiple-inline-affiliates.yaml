@@ -283,7 +283,7 @@ type: tx-deposit
 signer: {{ addr_maya_dog }}
 coins:
 # 1 cacap swap
-  - amount: "${SWAP_AMT=5000000000000}"
+  - amount: "${SWAP_AMT=500000000000}"
     asset: "cacao"
 memo: "=:BTC.BTC:{{ addr_btc_fox }}::cat"
 ---
@@ -294,22 +294,22 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/cat
 asserts:
-  - (${SWAP_AMT} * 0.0075 - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * 0.0075 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * 0.0075) - (.affiliate_collector_cacao|tonumber) < ((${SWAP_AMT} - ${GAS}) * 0.0075) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/fox
 asserts:
-  - (${SWAP_AMT} * 0.0027 - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * 0.0027 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * 0.0027) - (.affiliate_collector_cacao|tonumber) < ((${SWAP_AMT} - ${GAS}) * 0.0027) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/pig
 asserts:
-  - (${SWAP_AMT} * 0.0018 - ${GAS}) - (.affiliate_collector_cacao|tonumber) < (${SWAP_AMT} * 0.0018 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * 0.0018) - (.affiliate_collector_cacao|tonumber) < ((${SWAP_AMT} - ${GAS}) * 0.0018) * 0.001 # 10 bps tolerance
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_goat }}
 asserts:
-  - (${SWAP_AMT} * 0.0012 - ${GAS}) - (.balances[]|select(.denom=="cacao")|.amount|tonumber- ${GOAT_BALANCE}) < (${SWAP_AMT} * 0.0012 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * 0.0012) - (.balances[]|select(.denom=="cacao")|.amount|tonumber- ${GOAT_BALANCE}) < ((${SWAP_AMT} - ${GAS}) * 0.0012) * 0.001 # 10 bps tolerance
 ---
 # frog doesn't have preferred asset, fee moves directly to the maya alias
 type: check
@@ -320,7 +320,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_frog }}
 asserts:
-  - (${SWAP_AMT} * 0.0018 - ${GAS}) - (.balances[]|select(.denom=="cacao")|.amount|tonumber - ${FROG_BALANCE}) < (${SWAP_AMT} * 0.0018 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * 0.0018) - (.balances[]|select(.denom=="cacao")|.amount|tonumber - ${FROG_BALANCE}) < ((${SWAP_AMT} - ${GAS}) * 0.0018) * 0.001 # 10 bps tolerance
 ---
 # check the outbound queue and then clear it
 type: check
@@ -338,7 +338,7 @@ txs:
     from_address: {{ addr_btc_dog }}
     to_address: {{ addr_btc_fox }}
     coins:
-      - amount: "487597692"
+      - amount: "49186787"
         asset: "BTC.BTC"
         decimals: 8
     gas:

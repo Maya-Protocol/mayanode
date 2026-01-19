@@ -3,6 +3,7 @@ package common
 import (
 	"github.com/btcsuite/btcd/chaincfg"
 	dashchaincfg "gitlab.com/mayachain/dashd-go/chaincfg"
+	"gitlab.com/mayachain/mayanode/common/cosmos"
 	btypes "gitlab.com/thorchain/binance-sdk/common/types"
 	. "gopkg.in/check.v1"
 )
@@ -63,4 +64,25 @@ func (s ChainSuite) TestChain(c *C) {
 	c.Assert(ZECChain.AddressPrefix(TestNet), Equals, "tm")
 	c.Assert(ZECChain.AddressPrefix(MainNet), Equals, "t")
 	c.Assert(ZECChain.AddressPrefix(StageNet), Equals, "t")
+
+	// Test GetGasUnits
+	gasUnits, gasRateUnitsPerOne := BTCChain.GetGasUnits()
+	c.Assert(gasUnits, Equals, "satsperbyte")
+	c.Assert(gasRateUnitsPerOne.String(), Equals, cosmos.NewUint(1e8).String())
+	c.Assert(BTCChain.GetGasAssetDecimal(), Equals, int64(cosmos.DefaultCoinDecimals))
+
+	gasUnits, gasRateUnitsPerOne = ARBChain.GetGasUnits()
+	c.Assert(gasUnits, Equals, "centigwei")
+	c.Assert(gasRateUnitsPerOne.String(), Equals, cosmos.NewUint(1e11).String())
+	c.Assert(ARBChain.GetGasAssetDecimal(), Equals, int64(cosmos.DefaultCoinDecimals))
+
+	gasUnits, gasRateUnitsPerOne = XRDChain.GetGasUnits()
+	c.Assert(gasUnits, Equals, "attoxrdpercostunit")
+	c.Assert(gasRateUnitsPerOne.String(), Equals, cosmos.NewUint(1e18).String())
+	c.Assert(XRDChain.GetGasAssetDecimal(), Equals, int64(cosmos.DefaultCoinDecimals))
+
+	gasUnits, gasRateUnitsPerOne = ZECChain.GetGasUnits()
+	c.Assert(gasUnits, Equals, "satsperbyte")
+	c.Assert(gasRateUnitsPerOne.String(), Equals, cosmos.NewUint(1e8).String())
+	c.Assert(ZECChain.GetGasAssetDecimal(), Equals, int64(cosmos.DefaultCoinDecimals))
 }

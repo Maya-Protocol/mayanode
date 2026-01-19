@@ -267,7 +267,7 @@ func (s *HandlerSwapSuite) TestHandle(c *C) {
 		"",
 	)
 	msgSwapPriceProtection := NewMsgSwap(tx, common.BNBAsset, signerBNBAddr, cosmos.NewUint(200*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, observerAddr)
-	result, err = handler.Run(ctx, msgSwapPriceProtection)
+	result, err = handler.handle(ctx, *msgSwapPriceProtection)
 	c.Assert(err.Error(), Equals, errors.New("emit asset 192233756 less than price limit 20000000000").Error())
 	c.Assert(result, IsNil)
 
@@ -537,6 +537,12 @@ func (s *HandlerSwapSuite) TestSwapOutDexIntegration(c *C) {
 	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
 	pool.BalanceCacao = cosmos.NewUint(100 * common.One)
 	c.Assert(mgr.K.SetPool(ctx, pool), IsNil)
+
+	c.Assert(mgr.K.SaveNetworkFee(ctx, common.ETHChain, NetworkFee{
+		Chain:              common.ETHChain,
+		TransactionSize:    10,
+		TransactionFeeRate: 500_000, // scale to gas-rate units
+	}), IsNil)
 
 	swapMemo := "swap:ETH.ETH:" + types.GetRandomETHAddress().String() + "::::2f2386f3848:" + types.GetRandomETHAddress().String()
 	m, err := ParseMemoWithMAYANames(ctx, mgr.Keeper(), swapMemo)

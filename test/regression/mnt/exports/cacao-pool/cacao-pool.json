@@ -264,7 +264,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "35035708980466",
+              "amount": "35033708980466",
               "denom": "cacao"
             }
           ]
@@ -273,7 +273,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2484002475000",
+              "amount": "2486002475000",
               "denom": "cacao"
             },
             {
@@ -472,7 +472,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],

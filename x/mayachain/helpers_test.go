@@ -576,19 +576,17 @@ func (s *HelperSuite) TestRefundBondDisableRequestToLeaveNode(c *C) {
 	c.Assert(standByNode.Status, Equals, NodeDisabled)
 }
 
-func (s *HelperSuite) TestDollarInRune(c *C) {
+func (s *HelperSuite) TestDollarsPerRune(c *C) {
 	ctx, k := setupKeeperForTest(c)
 	mgr := NewDummyMgrWithKeeper(k)
-	busd, err := common.NewAsset("BNB.BUSD-BD1")
-	c.Assert(err, IsNil)
 	pool := NewPool()
-	pool.Asset = busd
+	pool.Asset = common.USDCAsset
 	pool.Status = PoolAvailable
-	pool.BalanceCacao = cosmos.NewUint(85515078103667)
+	pool.BalanceCacao = cosmos.NewUint(8551507810366700)
 	pool.BalanceAsset = cosmos.NewUint(709802235538353)
 	c.Assert(k.SetPool(ctx, pool), IsNil)
 
-	runeUSDPrice := telem(DollarInRune(ctx, mgr))
+	runeUSDPrice := telem(mgr.Keeper().RunePerDollar(ctx))
 	c.Assert(runeUSDPrice, Equals, float32(0.12047733))
 }
 
@@ -1516,6 +1514,117 @@ func (s *HelperSuite) TestIsLiquidityAuction(c *C) {
 
 	ctx = ctx.WithBlockHeight(51)
 	c.Assert(isLiquidityAuction(ctx, mgr.Keeper()), Equals, false)
+}
+
+func (HandlerSuite) TestWillSwapSucceed(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	// Set up some pools
+	pool := NewPool()
+	pool.Asset = common.BTCAsset
+	pool.Status = PoolAvailable
+	pool.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+	pool.BalanceAsset = cosmos.NewUint(100 * common.One)
+	pool.Decimals = 8
+	c.Assert(mgr.Keeper().SetPool(ctx, pool), IsNil)
+
+	pool2 := NewPool()
+	pool2.Asset = common.ETHAsset
+	pool2.Status = PoolAvailable
+	pool2.BalanceCacao = cosmos.NewUint(100_000 * common.One)
+	pool2.BalanceAsset = cosmos.NewUint(1000 * common.One)
+	pool2.Decimals = 8
+	c.Assert(mgr.Keeper().SetPool(ctx, pool2), IsNil)
+
+	// Set Network fees
+	networkFee := NewNetworkFee(common.ETHChain, 1, 1000)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.ETHChain, networkFee), IsNil)
+
+	networkFee = NewNetworkFee(common.BTCChain, 1000, 10)
+	c.Assert(mgr.Keeper().SaveNetworkFee(ctx, common.BTCChain, networkFee), IsNil)
+
+	tx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomBTCAddress(),
+		GetRandomBTCAddress(),
+		common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))},
+		common.Gas{
+			{Asset: common.BTCAsset, Amount: cosmos.NewUint(37500)},
+		},
+		"",
+	)
+
+	// swap from BTC to ETH
+
+	willSwapOutputExceedLimitAndFeesWrapper := func(ctx cosmos.Context, mgr Manager, msg MsgSwap) bool {
+		success, _ := willSwapOutputExceedLimitAndFees(ctx, mgr, msg)
+		return success
+	}
+	// no limit, should succeed
+	msg := NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// no limit, but small swap, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(1))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// limit too high, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.NewUint(100*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// limit not too high, should succeed
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.ETHAsset, GetRandomBTCAddress(), cosmos.NewUint(1*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	cacaoTx := common.NewTx(
+		GetRandomTxHash(),
+		GetRandomTHORAddress(),
+		GetRandomTHORAddress(),
+		common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(common.One*50))},
+		common.Gas{
+			{Asset: common.BaseNative, Amount: cosmos.NewUint(20000)},
+		},
+		"",
+	)
+
+	// swaps from CACAO
+
+	// swap from CACAO no limit, should succeed
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swap from CACAO, no limit, but small swap, should fail
+	cacaoTx.Coins = common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(1))}
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap from CACAO, limit too high, should fail
+	cacaoTx.Coins = common.Coins{common.NewCoin(common.BaseNative, cosmos.NewUint(common.One*50))}
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.NewUint(100*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap from CACAO, limit not too high, should succeed
+	msg = NewMsgSwap(cacaoTx, common.BTCAsset, GetRandomBTCAddress(), cosmos.NewUint(0.01*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swaps to CACAO
+
+	// swap to CACAO, no limit, should succeed
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.ZeroUint(), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
+
+	// swap to CACAO, limit too high, should fail
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.NewUint(100_000*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, false)
+
+	// swap to CACAO, limit not too high, should succeed
+	tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(common.One))}
+	msg = NewMsgSwap(tx, common.BaseNative, GetRandomTHORAddress(), cosmos.NewUint(1*common.One), common.NoAddress, cosmos.ZeroUint(), "", "", nil, MarketOrder, 0, 0, GetRandomBech32Addr())
+	c.Assert(willSwapOutputExceedLimitAndFeesWrapper(ctx, mgr, *msg), Equals, true)
 }
 
 func (s *HelperSuite) TestAffiliateShareCalculating(c *C) {

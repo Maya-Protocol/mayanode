@@ -22,7 +22,7 @@ import (
 func refundTx(ctx cosmos.Context, tx ObservedTx, mgr Manager, refundCode uint32, refundReason, sourceModuleName string) error {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // feat/zec-shielded-out
+	case version.GTE(semver.MustParse("1.127.0")): // feat/zec-shielded-out // zoly/tc/GasRate-in-gas_rate_units
 		return refundTxV127(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
 	case version.GTE(semver.MustParse("1.124.0")): // zec-shielded
 		return refundTxV124(ctx, tx, mgr, refundCode, refundReason, sourceModuleName)
@@ -917,75 +917,6 @@ func isSynthMintPaused127(ctx cosmos.Context, mgr Manager, targetAsset common.As
 	return nil
 }
 
-// DollarInRune gets the amount of rune that is equal to 1 USD
-func DollarInRune(ctx cosmos.Context, mgr Manager) cosmos.Uint {
-	// TODO: remove on hardfork
-	// v124 adopted height
-	if ctx.BlockHeight() < 13_416_040 {
-		return DollarInRuneV98(ctx, mgr)
-	}
-	version := mgr.GetVersion()
-	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // feature/dash-scanner-instantlock-chainlock
-		return DollarInRuneV127(ctx, mgr)
-	default:
-		return DollarInRuneV124(ctx, mgr)
-	}
-}
-
-// DollarInRune gets the amount of rune that is equal to 1 USD
-func DollarInRuneV127(ctx cosmos.Context, mgr Manager) cosmos.Uint {
-	// check for mimir override
-	dollarInRune, err := mgr.Keeper().GetMimir(ctx, "DollarInRune")
-	if err == nil && dollarInRune > 0 {
-		return cosmos.NewUint(uint64(dollarInRune))
-	}
-
-	usdAssets := common.GetUSDAssets()
-	usd := make([]cosmos.Uint, 0)
-	for _, asset := range usdAssets {
-		if mgr.Keeper().IsGlobalTradingHalted(ctx) || mgr.Keeper().IsChainTradingHalted(ctx, asset.Chain) {
-			continue
-		}
-		var pool Pool
-		pool, err = mgr.Keeper().GetPool(ctx, asset)
-		if err != nil {
-			ctx.Logger().Error("fail to get usd pool", "asset", asset.String(), "error", err)
-			continue
-		}
-		if pool.Status != PoolAvailable {
-			continue
-		}
-		value := pool.AssetValueInRune(cosmos.NewUint(common.One))
-		if !value.IsZero() {
-			usd = append(usd, value)
-		}
-	}
-
-	if len(usd) == 0 {
-		return cosmos.ZeroUint()
-	}
-
-	sort.SliceStable(usd, func(i, j int) bool {
-		return usd[i].Uint64() < usd[j].Uint64()
-	})
-
-	// calculate median of our USD figures
-	var median cosmos.Uint
-	if len(usd)%2 > 0 {
-		// odd number of figures in our slice. Take the middle figure. Since
-		// slices start with an index of zero, just need to length divide by two.
-		medianSpot := len(usd) / 2
-		median = usd[medianSpot]
-	} else {
-		// even number of figures in our slice. Average the middle two figures.
-		pt1 := usd[len(usd)/2-1]
-		pt2 := usd[len(usd)/2]
-		median = pt1.Add(pt2).QuoUint64(2)
-	}
-	return median
-}
-
 func telem(input cosmos.Uint) float32 {
 	if !input.BigInt().IsUint64() {
 		return 0
@@ -1097,7 +1028,7 @@ func emitEndBlockTelemetry(ctx cosmos.Context, mgr Manager) error {
 	}
 
 	// get 1 RUNE price in USD
-	runeUSDPrice := 1 / telem(DollarInRune(ctx, mgr))
+	runeUSDPrice := 1 / telem(mgr.Keeper().DollarsPerRune(ctx))
 	telemetry.SetGauge(runeUSDPrice, "mayanode", "price", "usd", "thor", "rune")
 
 	// emit pool metrics
@@ -1541,9 +1472,9 @@ func NewSimpleSwapMemo(ctx cosmos.Context, mgr Manager, targetAsset common.Asset
 // willSwapOutputExceedLimitAndFees returns true if the swap output will exceed the
 // limit (if provided) + the outbound fee on the destination chain
 func willSwapOutputExceedLimitAndFees(ctx cosmos.Context, mgr Manager, msg MsgSwap) (willSucceed bool, reason string) {
-	version := mgr.GetVersion()
+	version := mgr.Keeper().GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
 		return willSwapOutputExceedLimitAndFeesV127(ctx, mgr, msg)
 	default:
 		return willSwapOutputExceedLimitAndFeesV1(ctx, mgr, msg)
@@ -1588,15 +1519,17 @@ func willSwapOutputExceedLimitAndFeesV127(ctx cosmos.Context, mgr Manager, msg M
 	}
 
 	// Check that the swap will emit more than the limit amount + outbound fee
-	var transactionFee cosmos.Uint
-	transactionFee, err = mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
-	if err != nil {
-		return false, fmt.Errorf("fail to get transaction fee: %w", err).Error()
+	transactionFeeAsset := cosmos.ZeroUint()
+	if !msg.TargetAsset.IsNative() {
+		transactionFeeAsset, err = mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, false)
+		if err != nil {
+			return false, err.Error()
+		}
 	}
-	emitExceedFee := emit.GT(target.Amount.Add(transactionFee))
+	emitExceedFee := emit.GT(target.Amount.Add(transactionFeeAsset))
 	if !emitExceedFee {
 		reason = fmt.Sprintf("swap output is less than transaction fee, source amount: %s, source asset: %s, target asset: %s, emit: %s, transaction fee in target asset: %s",
-			source.Amount, source.Asset, target.Asset, emit, transactionFee)
+			source.Amount, source.Asset, target.Asset, emit, transactionFeeAsset)
 	}
 	return emitExceedFee, reason
 }
@@ -1843,7 +1776,7 @@ func atTVLCapV127(ctx cosmos.Context, coins common.Coins, mgr Manager) bool {
 func getPreferredAssetSwapThreshold(ctx cosmos.Context, mgr Manager, preferredAsset common.Asset) cosmos.Uint {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
 		return getPreferredAssetSwapThresholdV127(ctx, mgr, preferredAsset)
 	case version.GTE(semver.MustParse("1.118.0")):
 		return getPreferredAssetSwapThresholdV118(ctx, mgr, preferredAsset)
@@ -1860,9 +1793,10 @@ func getPreferredAssetSwapThresholdV127(ctx cosmos.Context, mgr Manager, preferr
 	}
 	ofCacao, err := mgr.GasMgr().GetAssetOutboundFee(ctx, preferredAsset, true)
 	if err != nil {
-		ctx.Logger().Error("fail to get asset outbound fee", "error", err)
+		ctx.Logger().Error("failed to get outbound fee for preferred asset", "asset", preferredAsset, "error", err)
 		return cosmos.ZeroUint()
 	}
+
 	multiplier := mgr.Keeper().GetConfigInt64(ctx, constants.PreferredAssetOutboundFeeMultiplier)
 	threshold := ofCacao.Mul(cosmos.NewUint(uint64(multiplier)))
 	ctx.Logger().Debug("getPreferredAssetSwapThreshold", "preferredAsset", preferredAsset, "ofCacao", ofCacao, "multiplier", multiplier, "threshold", threshold)
@@ -1899,7 +1833,7 @@ func addSwapDirectV118(ctx cosmos.Context, mgr Manager, msg MsgSwap) {
 func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
 	version := mgr.GetVersion()
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
 		return calculateNativeAssetGasV127(ctx, mgr, asset)
 	default:
 		return calculateNativeAssetGasV1(ctx, mgr, asset)
@@ -1907,10 +1841,7 @@ func calculateNativeAssetGas(ctx cosmos.Context, mgr Manager, asset common.Asset
 }
 
 func calculateNativeAssetGasV127(ctx cosmos.Context, mgr Manager, asset common.Asset) (cosmos.Uint, error) {
-	nativeFee, err := mgr.GasMgr().GetAssetOutboundFee(ctx, common.BaseNative, true)
-	if err != nil {
-		return cosmos.ZeroUint(), fmt.Errorf("fail to get asset outbound fee: %w", err)
-	}
+	nativeFee := mgr.Keeper().GetNativeTxFee(ctx)
 
 	// Disable native asset gas fee for invalid or unavailable pool asset
 	pool, err := mgr.Keeper().GetPool(ctx, asset.GetLayer1Asset())

@@ -164,7 +164,7 @@
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "coins": [
             {
-              "amount": "499988600000000",
+              "amount": "499988700000000",
               "denom": "cacao"
             },
             {
@@ -213,7 +213,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500015591581793",
+              "amount": "3500013491581793",
               "denom": "cacao"
             }
           ]
@@ -222,7 +222,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2499984000000000",
+              "amount": "2499986000000000",
               "denom": "cacao"
             }
           ]
@@ -476,7 +476,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -505,7 +505,7 @@
                 "amount": "8494770",
                 "asset": "ETH.ETH"
               },
-              "gas_rate": "12",
+              "gas_rate": "120",
               "in_hash": "DFF8E36FA470F043AAD19F179B9B8FB5D1FC0A96800A6830D3B684D63A314E11",
               "max_gas": [
                 {
@@ -659,7 +659,7 @@
                 "amount": "8494770",
                 "asset": "ETH.ETH"
               },
-              "gas_rate": "12",
+              "gas_rate": "120",
               "in_hash": "DFF8E36FA470F043AAD19F179B9B8FB5D1FC0A96800A6830D3B684D63A314E11",
               "max_gas": [
                 {

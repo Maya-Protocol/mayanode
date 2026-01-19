@@ -66,7 +66,7 @@ func (gm *GasMgrV100) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset
 
 // GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
 // the return value is the amount of fee in RUNE
-func (gm *GasMgrV100) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
+func (gm *GasMgrV100) GetFeeDeprecated(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
 	outboundTxFee, err := gm.keeper.GetMimir(ctx, constants.OutboundTransactionFee.String())
 	if outboundTxFee < 0 || err != nil {
 		outboundTxFee = gm.constantsAccessor.GetInt64Value(constants.OutboundTransactionFee)
@@ -110,7 +110,7 @@ func (gm *GasMgrV100) GetFee(ctx cosmos.Context, chain common.Chain, asset commo
 	oneDollarRune := cosmos.ZeroUint()
 	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
 	if gm.mgr != nil {
-		oneDollarRune = DollarInRune(ctx, gm.mgr)
+		oneDollarRune = DollarInRuneDeprecated(ctx, gm.mgr)
 	}
 	minAsset := cosmos.ZeroUint()
 	if !oneDollarRune.IsZero() {
@@ -201,7 +201,7 @@ func (gm *GasMgrV100) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.
 	}
 	return cosmos.RoundToDecimal(
 		cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
-		chain.GetGasAssetDecimal(),
+		chain.GetGasAssetDecimalV1(),
 	)
 }
 
@@ -224,7 +224,7 @@ func (gm *GasMgrV100) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.
 		amount = cosmos.NewUint(nf.TransactionSize * nf.TransactionFeeRate).MulUint64(3).QuoUint64(2)
 	}
 	gasCoin := common.NewCoin(gasAsset, amount)
-	chainGasAssetPrecision := chain.GetGasAssetDecimal()
+	chainGasAssetPrecision := chain.GetGasAssetDecimalV1()
 	gasCoin.Amount = cosmos.RoundToDecimal(amount, chainGasAssetPrecision)
 	gasCoin.Decimals = chainGasAssetPrecision
 	return gasCoin, nil
@@ -314,4 +314,8 @@ func (gm *GasMgrV100) ProcessGas(ctx cosmos.Context, keeper keeper.Keeper) {
 
 func (gm *GasMgrV100) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint {
 	return cosmos.ZeroUint()
+}
+
+func (m *GasMgrV100) GetGasDetails(ctx cosmos.Context, chain common.Chain) (common.Coin, int64, error) {
+	return common.NoCoin, 1, nil
 }

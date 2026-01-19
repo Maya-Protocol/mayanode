@@ -39,8 +39,8 @@ type: check
 endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result[0].denom == "cacao"
-  - .result[0].amount|tonumber == ${INITIAL_FOX_CACAO}-2*${TX_FEE=2000000000} # 25,000 CACAO - 2x (send and refund) 0.2 CACAO tx fee
-  - .result[0].amount == "${INITIAL_FOX_CACAO=2496000000000}" # 24,960 CACAO
+  - .result[0].amount|tonumber == ${INITIAL_FOX_CACAO}-1*${TX_FEE=2000000000} # 25,000 CACAO - 1x (only send) 0.2 CACAO tx fee
+  - .result[0].amount == "${INITIAL_FOX_CACAO=2498000000000}" # 24,980 CACAO
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/balance/module/cacao_pool
@@ -83,7 +83,7 @@ type: check
 endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result[0].denom == "cacao"
-  - .result[0].amount == "${INITIAL_FOX_CACAO=2496000000000}" # 24,960 CACAO
+  - .result[0].amount == "${INITIAL_FOX_CACAO=2498000000000}" # 24,980 CACAO
 ---
 type: check
 endpoint: http://localhost:1317/bank/balances/{{ addr_maya_cat }}
@@ -154,8 +154,8 @@ type: check
 endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result[0].denom == "cacao"
-  - .result[0].amount|tonumber == ${INITIAL_FOX_CACAO}-${DEPOSIT_FOX_CACAO}/2-2*${TX_FEE} # 24,960 CACAO - 6677 CACAO + 50% withdraw - 2x 0.2 CACAO tx fee
-  - .result[0].amount|tonumber == ${BALANCE_FOX_CACAO=2158150000000}
+  - .result[0].amount|tonumber == ${INITIAL_FOX_CACAO}-${DEPOSIT_FOX_CACAO}/2-2*${TX_FEE} # 24,960 CACAO - 6677 CACAO + 50% withdraw - 2x 0.2 CACAO tx fee (this withdraw and the earlier deposit tx-deposit)
+  - .result[0].amount|tonumber == ${BALANCE_FOX_CACAO=2160150000000}
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/balance/module/cacao_pool
@@ -433,7 +433,7 @@ type: check
 endpoint: http://localhost:1317/bank/balances/{{ addr_maya_fox }}
 asserts:
   - .result[0].denom == "cacao"
-  - .result[0].amount|tonumber == ${BALANCE_FOX_CACAO=1818300000000}
+  - .result[0].amount|tonumber == ${BALANCE_FOX_CACAO=1820300000000}
 ---
 ########################################################################################
 # withdraw cacao with affiliate -> there was profit -> affiliate gets some fees

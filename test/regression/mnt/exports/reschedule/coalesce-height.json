@@ -406,7 +406,7 @@
               "in_hash": "AA3C715D2DF73DDDE3D65CE8A754D448047F70FE95BDF6E06BFCB3FE13BB427A",
               "max_gas": [
                 {
-                  "amount": "10500",
+                  "amount": "10000",
                   "asset": "BTC.BTC",
                   "decimals": "8"
                 }
@@ -523,7 +523,7 @@
               "in_hash": "AA3C715D2DF73DDDE3D65CE8A754D448047F70FE95BDF6E06BFCB3FE13BB427A",
               "max_gas": [
                 {
-                  "amount": "10500",
+                  "amount": "10000",
                   "asset": "BTC.BTC",
                   "decimals": "8"
                 }

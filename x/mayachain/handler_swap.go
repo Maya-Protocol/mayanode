@@ -285,6 +285,8 @@ func (h SwapHandler) handle(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result, er
 	ctx.Logger().Info("receive MsgSwap", "request tx hash", msg.Tx.ID, "source asset", msg.Tx.Coins[0].Asset, "target asset", msg.TargetAsset, "signer", msg.Signer.String())
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units
+		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.127.0")):
 		return h.handleV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.118.0")):
@@ -419,14 +421,9 @@ func (h SwapHandler) handleV127(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		if err != nil {
 			return nil, err
 		}
-		var transactionFee cosmos.Uint
-		transactionFee, err = h.mgr.GasMgr().GetAssetOutboundFee(ctx, msg.TargetAsset, true)
-		if err != nil {
-			return nil, fmt.Errorf("fail to get transaction fee: %w", err)
-		}
-		addCacaoAmt := common.SafeSub(emit, transactionFee)
+		// we don't charge fees for affiliate swaps to collector
 		swapIndex := 0
-		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)
+		err = updateAffiliateCollector(ctx, h.mgr, emit, mayaname, &swapIndex)
 		if err != nil {
 			return &cosmos.Result{}, fmt.Errorf("failed to update affiliate collector, err: %w", err)
 		}
@@ -464,7 +461,7 @@ func (h SwapHandler) handleV127(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 
 	if parseMemoErr != nil {
 		ctx.Logger().Error("swap handler failed to parse memo", "memo", msg.Tx.Memo, "error", parseMemoErr)
-		return nil, err
+		return nil, parseMemoErr
 	}
 	if mem.IsType(TxAdd) {
 		m, ok := mem.(AddLiquidityMemo)

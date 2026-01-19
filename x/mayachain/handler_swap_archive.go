@@ -127,7 +127,7 @@ func (h SwapHandler) handleV118(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 		if err != nil {
 			return nil, err
 		}
-		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, common.BASEChain, common.BaseAsset())
 		addCacaoAmt := common.SafeSub(emit, transactionFee)
 		swapIndex := 0
 		err = updateAffiliateCollector(ctx, h.mgr, addCacaoAmt, mayaname, &swapIndex)
@@ -845,7 +845,7 @@ func (h SwapHandler) handleV95(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result,
 	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
-	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
+	transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, destinationChain, common.BaseAsset())
 	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
 	if synthVirtualDepthMult < 1 || err != nil {
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
@@ -922,7 +922,7 @@ func (h SwapHandler) handleV108(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 	if !common.CurrentChainNetwork.SoftEquals(msg.Destination.GetNetwork(h.mgr.GetVersion(), destinationChain)) {
 		return nil, fmt.Errorf("address(%s) is not same network", msg.Destination)
 	}
-	transactionFee := h.mgr.GasMgr().GetFee(ctx, destinationChain, common.BaseAsset())
+	transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, destinationChain, common.BaseAsset())
 	synthVirtualDepthMult, err := h.mgr.Keeper().GetMimir(ctx, constants.VirtualMultSynthsBasisPoints.String())
 	if synthVirtualDepthMult < 1 || err != nil {
 		synthVirtualDepthMult = h.mgr.GetConstants().GetInt64Value(constants.VirtualMultSynthsBasisPoints)
@@ -1305,7 +1305,7 @@ func (h SwapHandler) handleV112(ctx cosmos.Context, msg MsgSwap) (*cosmos.Result
 			return &cosmos.Result{}, err2
 		}
 		// The TargetAsset has already been established to be CACAO.
-		transactionFee := h.mgr.GasMgr().GetFee(ctx, common.BASEChain, common.BaseAsset())
+		transactionFee := h.mgr.GasMgr().GetFeeDeprecated(ctx, common.BASEChain, common.BaseAsset())
 		addCacaoAmt := common.SafeSub(emit, transactionFee)
 		affCol.CacaoAmount = affCol.CacaoAmount.Add(addCacaoAmt)
 		h.mgr.Keeper().SetAffiliateCollector(ctx, affCol)

@@ -389,8 +389,8 @@ func (tos *TxOutStorageV113) prepareTxOutItem(ctx cosmos.Context, toi TxOutItem)
 	}
 
 	signingTransactionPeriod := tos.constAccessor.GetInt64Value(constants.SigningTransactionPeriod)
-	transactionFeeRune := tos.gasManager.GetFee(ctx, toi.Chain, common.BaseAsset())
-	transactionFeeAsset := tos.gasManager.GetFee(ctx, toi.Chain, toi.Coin.Asset)
+	transactionFeeRune := tos.gasManager.GetFeeDeprecated(ctx, toi.Chain, common.BaseAsset())
+	transactionFeeAsset := tos.gasManager.GetFeeDeprecated(ctx, toi.Chain, toi.Coin.Asset)
 	maxGasAsset, err := tos.gasManager.GetMaxGas(ctx, toi.Chain)
 	if err != nil {
 		ctx.Logger().Error("fail to get max gas asset", "error", err)

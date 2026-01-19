@@ -94,8 +94,8 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_pig }}
 asserts:
   - .balances|length == 1
-  - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) < 1.0001 # 10 bps precision
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE=12999496412}
+  - (.balances[]|select(.denom == "cacao")|.amount|tonumber) / (${SWAP_AMT} * ${BPS} / 10000) < 1.0001 # 10 bps precision
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == ${PIG_BALANCE=14999496412}
 ---
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}

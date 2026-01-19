@@ -325,7 +325,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499998000000000
 ---
 ########################################################################################
 # cacao single side deposit to non-existent pool
@@ -344,7 +344,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499992000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499996000000000
 ---
 ########################################################################################
 # cacao double side deposit with bad l1 address
@@ -363,7 +363,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499980000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499984000000000
 ---
 ########################################################################################
 # cacao saver deposit when saver deposits disabled
@@ -397,7 +397,7 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499976000000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499982000000000
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block

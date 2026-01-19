@@ -28,7 +28,7 @@ endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
   - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499898000000000
-  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 970271
+  - .balances[]|select(.denom == "btc/btc")|.amount|tonumber == 990074
 ---
 ########################################################################################
 # swap insufficient cacao for refund (cacao sent to reserve)
@@ -47,13 +47,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499898000000000-2000000000-1000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499898000000000-2000000000-0
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
-  - '[.end_block_events[]|select(.type=="reserve")]|length == 1'
-  - .end_block_events[]|select(.type=="reserve")|.coin == "1000000 MAYA.CACAO"
+  - '[.end_block_events[]|select(.type=="refund")]|length == 1'
+  - .end_block_events[]|select(.type=="refund")|.coin == "1000000 MAYA.CACAO"
 ---
 ########################################################################################
 # swap insufficient synth for refund (synth sent to reserve)
@@ -72,13 +72,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 2
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499898000000000-4000000000-1000000
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2499894010098999
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/block
 asserts:
-  - '[.end_block_events[]|select(.type=="reserve")]|length == 1'
-  - .end_block_events[]|select(.type=="reserve")|.coin == "100 BTC/BTC"
+  - '[.end_block_events[]|select(.type=="swap")]|length == 1'
+  - .end_block_events[]|select(.type=="swap")|.coin == "100 BTC/BTC"
 ---
 ########################################################################################
 # swap l1 to cacao failed limit (l1 left in vault, removed from pool)
@@ -114,7 +114,7 @@ asserts:
 type: check
 endpoint: http://localhost:1317/mayachain/pool/btc.btc
 asserts:
-  - .balance_asset|tonumber == 100000000
+  - .balance_asset|tonumber == 100001000
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/queue/outbound

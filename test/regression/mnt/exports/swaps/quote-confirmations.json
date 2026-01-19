@@ -409,7 +409,7 @@
       "network_fees": [
         {
           "chain": "ARB",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "8000",
           "transaction_size": "80000"
         },
         {
@@ -424,7 +424,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         },
         {

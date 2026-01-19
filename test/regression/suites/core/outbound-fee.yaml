@@ -9,7 +9,7 @@ type: check
 endpoint: http://localhost:1317/mayachain/outbound_fees
 asserts:
   - .|length == 3
-  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"2000000000"} # Only those two fields, others omitted.
+  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"0"} # Only those two fields, others omitted.
   ###
   - .[1].asset == "BTC.BTC"
   - .[1].outbound_fee == "14000"
@@ -103,13 +103,13 @@ type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_fox }}
 asserts:
   - .balances|length == 1
-  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500440347312125
+  - .balances[]|select(.denom == "cacao")|.amount|tonumber == 2500442347312125
 ---
 type: check
 endpoint: http://localhost:1317/mayachain/outbound_fees
 asserts:
   - .|length == 3
-  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"2000000000"}
+  - .[0] == {"asset":"MAYA.CACAO","outbound_fee":"0"}
   ###
   - .[1].asset == "BTC.BTC"
   - .[1].outbound_fee == "13999"

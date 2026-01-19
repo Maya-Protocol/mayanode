@@ -257,4 +257,16 @@ func migrateStoreV123(ctx cosmos.Context, mgr *Mgrs) {}
 func migrateStoreV124(ctx cosmos.Context, mgr *Mgrs) {}
 func migrateStoreV125(ctx cosmos.Context, mgr *Mgrs) {}
 func migrateStoreV126(ctx cosmos.Context, mgr *Mgrs) {}
-func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {}
+
+func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
+	defer func() {
+		if err := recover(); err != nil {
+			ctx.Logger().Error("fail to migrate store to v127", "error", err)
+		}
+	}()
+
+	var err error
+	if err = migrateLegacy1e8TransactionFeeRate(ctx, mgr); err != nil {
+		ctx.Logger().Info("Fail to migrate Legacy 1e8 Transaction Fee Rates: %w", err)
+	}
+}

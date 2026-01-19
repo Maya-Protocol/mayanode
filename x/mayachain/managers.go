@@ -62,12 +62,14 @@ type GasManager interface {
 	AddGasAsset(_ common.Asset, gas common.Gas, increaseTxCount bool)
 	ProcessGas(ctx cosmos.Context, keeper keeper.Keeper)
 	GetGas() common.Gas
-	GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint // TODO remove on hard fork
 	GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error)
-	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
+	GetGasDetails(ctx cosmos.Context, chain common.Chain) (common.Coin, int64, error)
 	GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error)
 	GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint
+	GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error)
 	CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplusRune, gasSpentRune, gasWithheldRune, maxMultiplier, minMultiplier cosmos.Uint) cosmos.Uint
+	// TODO: remove on hard fork
+	GetFeeDeprecated(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint // TODO: remove on hard fork
 }
 
 // EventManager define methods need to be support to manage events
@@ -365,9 +367,9 @@ func GetKeeper(version semver.Version, cdc codec.BinaryCodec, coinKeeper bankkee
 func GetGasManager(version semver.Version, keeper keeper.Keeper) (GasManager, error) {
 	constAcessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")):
+	case version.GTE(semver.MustParse("1.127.0")): // zoly/tc/GasRate-in-gas_rate_units = TC: 3748, 3412, 3925, 3519, 3408, 2941
 		return newGasMgrVCUR(constAcessor, keeper), nil
-	case version.GTE(semver.MustParse("1.124.0")):
+	case version.GTE(semver.MustParse("1.124.0")): // cleanup-halt-fees
 		return newGasMgrV124(constAcessor, keeper), nil
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return newGasMgrV123(constAcessor, keeper), nil
@@ -408,7 +410,7 @@ func GetEventManager(version semver.Version) (EventManager, error) {
 func GetTxOutStore(version semver.Version, keeper keeper.Keeper, eventMgr EventManager, gasManager GasManager) (TxOutStore, error) {
 	constAccessor := constants.GetConstantValues(version)
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/guard-out-memo-len, add-maya-pool, issue-84 (asset specific outbound fees)
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/guard-out-memo-len, add-maya-pool, issue-84 (asset specific outbound fees), zoly/tc/GasRate-in-gas_rate_units = TC: 3748, 3412, 3925, 3519, 3408, 2941
 		return newTxOutStorageVCUR(keeper, constAccessor, eventMgr, gasManager), nil
 	case version.GTE(semver.MustParse("1.124.0")): // unique-ids-to-native-outbounds & over-assigned-gas-asset-outbounds
 		return newTxOutStorageV124(keeper, constAccessor, eventMgr, gasManager), nil
@@ -549,7 +551,7 @@ func GetOrderBook(version semver.Version, keeper keeper.Keeper) (OrderBook, erro
 // GetSlasher return an implementation of Slasher
 func GetSlasher(version semver.Version, keeper keeper.Keeper, eventMgr EventManager) (Slasher, error) {
 	switch {
-	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok
+	case version.GTE(semver.MustParse("1.127.0")): // fix/ragnarok, zoly/tc/GasRate-in-gas_rate_units
 		return newSlasherVCUR(keeper, eventMgr), nil
 	case version.GTE(semver.MustParse("1.124.0")):
 		return newSlasherV124(keeper, eventMgr), nil

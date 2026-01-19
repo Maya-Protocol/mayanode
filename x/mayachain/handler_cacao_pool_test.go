@@ -76,7 +76,7 @@ func (s *CacaoPoolTestSuite) SetUpTest(c *C) {
 	logger := log.NewTMLogger(s.errLogs)
 	s.ctx = s.ctx.WithLogger(logger)
 
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, common.BASEChain, common.BaseAsset())
+	gasFee := s.mgr.Keeper().GetNativeTxFee(s.ctx)
 	gas := common.Gas{common.NewCoin(common.BaseNative, gasFee)}
 	from := GetRandomBaseAddress()
 	to := GetRandomBaseAddress()

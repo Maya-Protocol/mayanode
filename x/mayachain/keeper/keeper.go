@@ -84,6 +84,7 @@ type Keeper interface {
 	KeeperHaltChainExInfoVoter
 	KeeperMAYAName
 	KeeperHalt
+	KeeperAnchors
 	KeeperForgiveSlashVoter
 	KeeperStreamingSwap
 	KeeperSwapperClout
@@ -399,6 +400,12 @@ type KeeperHalt interface {
 	IsPoolTradingHalted(ctx cosmos.Context, asset common.Asset) bool
 	IsLPPaused(ctx cosmos.Context, chain common.Chain) bool
 	IsChurningHalted(ctx cosmos.Context) bool
+}
+
+type KeeperAnchors interface {
+	AnchorMedian(ctx cosmos.Context, assets []common.Asset) cosmos.Uint
+	DollarsPerRune(ctx cosmos.Context) cosmos.Uint
+	RunePerDollar(ctx cosmos.Context) cosmos.Uint
 }
 
 type KeeperTradeAccount interface {

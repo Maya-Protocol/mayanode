@@ -214,7 +214,7 @@
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "coins": [
             {
-              "amount": "454794000000000",
+              "amount": "458794000000000",
               "denom": "cacao"
             },
             {
@@ -227,7 +227,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "15246980788",
+              "amount": "15061963192",
               "denom": "cacao"
             }
           ]
@@ -245,7 +245,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "100041895778345588",
+              "amount": "100037982949734982",
               "denom": "cacao"
             }
           ]
@@ -263,7 +263,7 @@
           "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
           "coins": [
             {
-              "amount": "2370105018691",
+              "amount": "2370503025711",
               "denom": "cacao"
             }
           ]
@@ -281,7 +281,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3503616506480099",
+              "amount": "3503546698772893",
               "denom": "cacao"
             }
           ]
@@ -299,7 +299,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "152469807878",
+              "amount": "150619631918",
               "denom": "cacao"
             }
           ]
@@ -308,7 +308,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "74934903938",
+              "amount": "74009815959",
               "denom": "cacao"
             }
           ]
@@ -326,7 +326,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "1198958463020",
+              "amount": "1184157055347",
               "denom": "cacao"
             }
           ]
@@ -455,7 +455,7 @@
           "cacao_deposit_value": "0",
           "pending_asset": "0",
           "pending_cacao": "0",
-          "units": "7814362782",
+          "units": "7783678784",
           "withdraw_counter": "0"
         },
         {
@@ -464,7 +464,7 @@
           "bonded_nodes": [
             {
               "node_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
-              "units": "999992185637218"
+              "units": "999992216321216"
             }
           ],
           "cacao_address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
@@ -472,7 +472,7 @@
           "last_add_height": "1",
           "pending_asset": "0",
           "pending_cacao": "0",
-          "units": "999992185637218",
+          "units": "999992216321216",
           "withdraw_counter": "0"
         },
         {
@@ -589,7 +589,7 @@
       "msg_swaps": [],
       "network": {
         "NodeIncomeSplit": "10000",
-        "bond_reward_rune": "1198958463020",
+        "bond_reward_rune": "1184157055347",
         "total_bond_units": "18"
       },
       "network_fees": [
@@ -626,19 +626,19 @@
             {
               "chain": "ETH",
               "coin": {
-                "amount": "298522307",
+                "amount": "299168563",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+              "in_hash": "F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+              "memo": "OUT:F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
               "to_address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             }
@@ -652,31 +652,31 @@
               "chain": "MAYA",
               "coins": [
                 {
-                  "amount": "313275958483",
+                  "amount": "302267626118",
                   "asset": "MAYA.CACAO"
                 }
               ],
               "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
               "gas": null,
-              "id": "C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+              "id": "F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
               "memo": "MAYA-PREFERRED-ASSET-cat",
               "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
             }
           },
-          "tx_id": "C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+          "tx_id": "F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
           "txs": [
             {
               "tx": {
                 "chain": "MAYA",
                 "coins": [
                   {
-                    "amount": "313275958483",
+                    "amount": "302267626118",
                     "asset": "MAYA.CACAO"
                   }
                 ],
                 "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
                 "gas": null,
-                "id": "C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+                "id": "F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
                 "memo": "MAYA-PREFERRED-ASSET-cat",
                 "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
               }
@@ -688,19 +688,19 @@
             {
               "chain": "ETH",
               "coin": {
-                "amount": "109092522",
+                "amount": "118588664",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+              "in_hash": "B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+              "memo": "OUT:B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
               "to_address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             }
@@ -714,31 +714,31 @@
               "chain": "MAYA",
               "coins": [
                 {
-                  "amount": "122882899411",
+                  "amount": "120879572378",
                   "asset": "MAYA.CACAO"
                 }
               ],
               "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
               "gas": null,
-              "id": "3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+              "id": "B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
               "memo": "MAYA-PREFERRED-ASSET-pig",
               "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
             }
           },
-          "tx_id": "3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+          "tx_id": "B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
           "txs": [
             {
               "tx": {
                 "chain": "MAYA",
                 "coins": [
                   {
-                    "amount": "122882899411",
+                    "amount": "120879572378",
                     "asset": "MAYA.CACAO"
                   }
                 ],
                 "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
                 "gas": null,
-                "id": "3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+                "id": "B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
                 "memo": "MAYA-PREFERRED-ASSET-pig",
                 "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
               }
@@ -750,19 +750,19 @@
             {
               "chain": "ETH",
               "coin": {
-                "amount": "96319168",
+                "amount": "106350019",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+              "in_hash": "948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+              "memo": "OUT:948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
               "to_address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             }
@@ -776,31 +776,31 @@
               "chain": "MAYA",
               "coins": [
                 {
-                  "amount": "110172350648",
+                  "amount": "108769362798",
                   "asset": "MAYA.CACAO"
                 }
               ],
               "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
               "gas": null,
-              "id": "879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+              "id": "948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
               "memo": "MAYA-PREFERRED-ASSET-fox",
               "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
             }
           },
-          "tx_id": "879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+          "tx_id": "948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
           "txs": [
             {
               "tx": {
                 "chain": "MAYA",
                 "coins": [
                   {
-                    "amount": "110172350648",
+                    "amount": "108769362798",
                     "asset": "MAYA.CACAO"
                   }
                 ],
                 "from_address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
                 "gas": null,
-                "id": "879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+                "id": "948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
                 "memo": "MAYA-PREFERRED-ASSET-fox",
                 "to_address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6"
               }
@@ -811,17 +811,17 @@
       "observed_tx_out_voters": null,
       "outbound_fee_spent_cacao": [
         {
-          "amount": "9694997011",
+          "amount": "9619233631",
           "asset": "BTC.BTC"
         }
       ],
       "outbound_fee_withheld_cacao": [
         {
-          "amount": "293816419",
+          "amount": "291550675",
           "asset": "BTC.BTC"
         },
         {
-          "amount": "38591996950",
+          "amount": "3870800507",
           "asset": "ETH.ETH"
         }
       ],
@@ -829,8 +829,8 @@
         {
           "LP_units": "1000000000000000",
           "asset": "BTC.BTC",
-          "balance_asset": "95898356183",
-          "balance_cacao": "1041390531331304",
+          "balance_asset": "96263299192",
+          "balance_cacao": "1037457246067081",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -840,8 +840,8 @@
         {
           "LP_units": "100000000000000",
           "asset": "ETH.ETH",
-          "balance_asset": "99496066003",
-          "balance_cacao": "100505247014284",
+          "balance_asset": "99475892754",
+          "balance_cacao": "100525703667901",
           "decimals": "8",
           "pending_inbound_asset": "0",
           "pending_inbound_cacao": "0",
@@ -856,43 +856,43 @@
         {
           "address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
           "reclaimed": "0",
-          "score": "487648500",
+          "score": "454079000",
           "spent": "0"
         },
         {
           "address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
           "reclaimed": "0",
-          "score": "75091163",
+          "score": "72665136",
           "spent": "0"
         },
         {
           "address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
           "reclaimed": "0",
-          "score": "60309664",
+          "score": "58779086",
           "spent": "0"
         },
         {
           "address": "bcrt1q3wrmhnh2qe98rjse30pl7u6jxszjjwl44ls6uw",
           "reclaimed": "0",
-          "score": "748668120674",
+          "score": "739454778678",
           "spent": "0"
         },
         {
           "address": "tmaya12e7ngn5h22su4hecdf0h8aw7hvnly5tch5hprp",
           "reclaimed": "0",
-          "score": "2472034",
+          "score": "2471519",
           "spent": "0"
         },
         {
           "address": "tmaya1dl7un46w7l7f3ewrnrm6nq58nerjtp0d8azwyc",
           "reclaimed": "0",
-          "score": "678446683",
+          "score": "640909396",
           "spent": "0"
         },
         {
           "address": "tmaya1zf3gsk7edzwl9syyefvfhle37cjtql35hdgtzt",
           "reclaimed": "0",
-          "score": "748725990058",
+          "score": "739512636368",
           "spent": "0"
         }
       ],
@@ -907,19 +907,19 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "298522307",
+                "amount": "299168563",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+              "in_hash": "F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:C36B7AF170CB1E623DD229B4896B8FA81BFBE63482646B0E8221B06E8E745081",
+              "memo": "OUT:F66546F25FE88D207F1A734EF38B34230A151AD36C1EAB2975716289848BE773",
               "to_address": "0x1b03d088612a00df0049634e9cc8684d622cada2",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             },
@@ -928,19 +928,19 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "109092522",
+                "amount": "118588664",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+              "in_hash": "B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:3D5D951C1E76B7B4AAC85749A60512004D6004320C187D2375B759C15FE756D9",
+              "memo": "OUT:B92D778DFFA4339EF1E24FB8F7CE29F66F8F97F58E9B1D1324A4E9F7FD2DAB21",
               "to_address": "0xdd99304abf262d653e2eb6722d874c2b86efdcea",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             },
@@ -949,19 +949,19 @@
               "chain": "ETH",
               "clout_spent": "0",
               "coin": {
-                "amount": "96319168",
+                "amount": "106350019",
                 "asset": "ETH.ETH"
               },
               "gas_rate": "120",
-              "in_hash": "879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+              "in_hash": "948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
               "max_gas": [
                 {
-                  "amount": "9600000",
+                  "amount": "960000",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
               ],
-              "memo": "OUT:879D18D25C7B8B30403AD21E751BA806E88C574D606D4615E3DEFA4FEBC7DA6F",
+              "memo": "OUT:948D1D5B2C4B97A5DAFE245517DBDEDF2E0B7F3B239D098ED60A4917741B1C63",
               "to_address": "0xe3c64974c78f5693bd2bc68b3221d58df5c6e877",
               "vault_pub_key": "tmayapub1addwnpepqfshsq2y6ejy2ysxmq4gj8n8mzuzyulk9wh4n946jv5w2vpwdn2yuz3v0gx"
             }

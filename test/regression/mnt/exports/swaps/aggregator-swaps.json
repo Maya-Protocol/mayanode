@@ -410,7 +410,7 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         }
       ],
@@ -441,7 +441,7 @@
                 "amount": "81364628",
                 "asset": "ETH.ETH"
               },
-              "gas_rate": "12",
+              "gas_rate": "120",
               "in_hash": "347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
               "max_gas": [
                 {
@@ -571,7 +571,7 @@
                 "amount": "81364628",
                 "asset": "ETH.ETH"
               },
-              "gas_rate": "12",
+              "gas_rate": "120",
               "in_hash": "347A731D7D756B7C7408258529EDF1C66134678634DAB1CFD9E9353A79B74FC8",
               "max_gas": [
                 {

@@ -55,10 +55,10 @@ func NewDualLPActor(asset common.Asset) *Actor {
 	// lock a user that has L1 and CACAO balance
 	a.Ops = append(a.Ops, a.acquireUser)
 
-	// deposit 10% of the user CACAO balance
+	// deposit 40% of the user CACAO balance (2x the previous 20%)
 	a.Ops = append(a.Ops, a.depositCacao)
 
-	// deposit 10% of the user L1 balance to match
+	// deposit 40% of the user L1 balance to match (2x the previous 20%)
 	a.Ops = append(a.Ops, a.depositL1)
 
 	// ensure the lp is created and release the account
@@ -66,6 +66,12 @@ func NewDualLPActor(asset common.Asset) *Actor {
 
 	return &a.Actor
 }
+
+const (
+	dualLPCacaoPercent = uint64(40)
+	dualLPL1Percent    = uint64(40)
+	dualLPL1XRDPercent = uint64(40)
+)
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Ops
@@ -139,11 +145,17 @@ func (a *DualLPActor) acquireUser(config *OpConfig) OpResult {
 		a.mayaAddress = mayaAddress
 		a.mayaAccAddress = mayaAccAddress
 		a.l1Address = l1Address
-		a.runeAmount = mayaBalances.GetCoin(common.BaseAsset()).Amount.QuoUint64(5)
+		a.runeAmount = mayaBalances.GetCoin(common.BaseAsset()).Amount.
+			MulUint64(dualLPCacaoPercent).
+			QuoUint64(100)
 		if a.asset.Chain.Equals(common.XRDChain) {
-			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(2)
+			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.
+				MulUint64(dualLPL1XRDPercent).
+				QuoUint64(100)
 		} else {
-			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.QuoUint64(5)
+			a.l1Amount = l1Acct.Coins.GetCoin(a.asset).Amount.
+				MulUint64(dualLPL1Percent).
+				QuoUint64(100)
 		}
 		a.account = user
 

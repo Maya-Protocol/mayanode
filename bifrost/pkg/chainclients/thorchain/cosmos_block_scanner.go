@@ -151,6 +151,11 @@ func (c *CosmosBlockScanner) GetHeight() (int64, error) {
 	return resultBlock.Block.Header.Height - 1, nil
 }
 
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *CosmosBlockScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return 1, c.getLastFee().Uint64()
+}
+
 // FetchMemPool returns nothing since we are only concerned about finalized transactions in Cosmos
 func (c *CosmosBlockScanner) FetchMemPool(height int64) (types.TxIn, error) {
 	return types.TxIn{}, nil

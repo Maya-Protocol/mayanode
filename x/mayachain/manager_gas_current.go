@@ -96,83 +96,65 @@ func (gm *GasMgrVCUR) GetGas() common.Gas {
 	return gas
 }
 
+// TODO: remove on hardfork
+func (gm *GasMgrVCUR) GetFeeDeprecated(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
+	fee, _ := gm.GetAssetOutboundFee(ctx, asset, asset.IsNativeBase())
+	return fee
+}
+
 // GetAssetOutboundFee returns current outbound fee for the asset. fee = chainBaseFee *
 // assetDOFM (asset-specific Dynamic Outbound Fee Multiplier)
 // - asset: the asset to calculate the fee for
-// - inRune: whether the fee should be returned in RUNE. If false the fee is returned in
+// - inCacao: whether the fee should be returned in CACAO. If false the fee is returned in
 // asset units.
-func (gm *GasMgrVCUR) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inRune bool) (cosmos.Uint, error) {
-	mayachainOutboundFee := gm.keeper.GetOutboundTxFee(ctx)
-
-	// If the asset is native RUNE, return the default native outbound fee.
-	if asset.IsNativeBase() {
-		return mayachainOutboundFee, nil
-	}
-
-	// Asset is on MAYAChain, but not Cacao, convert the fee to asset value.
-	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
-		return gm.getRuneInAssetValue(ctx, mayachainOutboundFee, asset), nil
-	}
-
-	// Other native assets MAYA, AZTEC should use mayachain outbound fee converted to asset value
+//
+//nolint:govet
+func (gm *GasMgrVCUR) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset, inCacao bool) (cosmos.Uint, error) {
+	// If the asset is native to MAYA Chain, no need to charge an outbound fee.
+	// Including MAYA/AZTEC
 	if asset.IsNative() {
-		if inRune {
-			return mayachainOutboundFee, nil
-		}
-		fee := gm.getRuneInAssetValue(ctx, mayachainOutboundFee, asset)
-		return fee, nil
+		return cosmos.ZeroUint(), nil
 	}
 
 	chainOutboundFee, err := gm.keeper.GetNetworkFee(ctx, asset.GetChain())
 	if err != nil {
-		ctx.Logger().Error("fail to get network fee", "error", err)
-		return mayachainOutboundFee, nil
+		return cosmos.ZeroUint(), err
 	}
-	if err = chainOutboundFee.Valid(); err != nil {
-		ctx.Logger().Error("network fee is invalid", "error", err)
-		return mayachainOutboundFee, nil
+	if err := chainOutboundFee.Valid(); err != nil {
+		// If the network fee is invalid, usually because consensus hasn't been reached, a
+		// fee can't be deducted. So return 0 and no error
+		return cosmos.ZeroUint(), nil
 	}
 
-	var gasPool keeper.Pool
-	gasPool, err = gm.keeper.GetPool(ctx, asset.GetChain().GetGasAsset())
+	gasPool, err := gm.keeper.GetPool(ctx, asset.GetChain().GetGasAsset())
 	if err != nil {
-		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return mayachainOutboundFee, nil
+		return cosmos.ZeroUint(), err
 	}
 
-	var minOutboundUSD int64
-	minOutboundUSD, err = gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
+	minOutboundUSD, err := gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
 	if minOutboundUSD < 0 || err != nil {
 		minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
 	}
-	cacaoUSDPrice := cosmos.ZeroUint()
-	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
-	if gm.mgr != nil {
-		cacaoUSDPrice = DollarInRune(ctx, gm.mgr)
-	}
-
+	cacaoUSDPrice := gm.keeper.DollarsPerRune(ctx)
 	minAsset := cosmos.ZeroUint()
 	if !cacaoUSDPrice.IsZero() {
-		// since MinOutboundUSD is in USD value , thus need to figure out how much RUNE
+		// since MinOutboundUSD is in USD value , thus need to figure out how much CACAO
 		// here use GetShare instead GetSafeShare it is because minOutboundUSD can set to more than $1
-		minOutboundInRune := common.GetUncappedShare(cosmos.NewUint(uint64(minOutboundUSD)),
-			cosmos.NewUint(common.One),
-			cacaoUSDPrice)
+		minOutboundInCacao := common.GetUncappedShare(cosmos.NewUint(uint64(minOutboundUSD)),
+			cacaoUSDPrice,
+			cosmos.NewUint(common.CacaoOne))
 
-		minAsset = gasPool.RuneValueInAsset(minOutboundInRune)
+		minAsset = gasPool.RuneValueInAsset(minOutboundInCacao)
 	}
 
-	var outboundFeeWithheldCacao cosmos.Uint
-	outboundFeeWithheldCacao, err = gm.keeper.GetOutboundFeeWithheldCacao(ctx, asset)
+	outboundFeeWithheldCacao, err := gm.keeper.GetOutboundFeeWithheldCacao(ctx, asset)
 	if err != nil {
-		ctx.Logger().Error("fail to get outbound fee withheld rune", "outbound asset", asset, "error", err)
+		ctx.Logger().Error("fail to get outbound fee withheld cacao", "outbound asset", asset, "error", err)
 		outboundFeeWithheldCacao = cosmos.ZeroUint()
 	}
-
-	var outboundFeeSpentCacao cosmos.Uint
-	outboundFeeSpentCacao, err = gm.keeper.GetOutboundFeeSpentCacao(ctx, asset)
+	outboundFeeSpentCacao, err := gm.keeper.GetOutboundFeeSpentCacao(ctx, asset)
 	if err != nil {
-		ctx.Logger().Error("fail to get outbound fee spent rune", "outbound asset", asset, "error", err)
+		ctx.Logger().Error("fail to get outbound fee spent cacao", "outbound asset", asset, "error", err)
 		outboundFeeSpentCacao = cosmos.ZeroUint()
 	}
 
@@ -181,14 +163,10 @@ func (gm *GasMgrVCUR) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset
 	minMultiplierBasisPoints := gm.keeper.GetConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
 
 	// Calculate outbound fee based on current fee multiplier
-	chainBaseFee := chainOutboundFee.TransactionSize * chainOutboundFee.TransactionFeeRate
-
-	if asset.GetChain().Equals(common.ARBChain) {
-		chainBaseFee /= 1000 // convert from 1e11 to 1e8
-	}
-
+	_, gasRateUnitsPerOne := asset.GetChain().GetGasUnits()
+	chainBaseFee := cosmos.NewUint(chainOutboundFee.TransactionSize).MulUint64(chainOutboundFee.TransactionFeeRate).MulUint64(common.One).Quo(gasRateUnitsPerOne)
 	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), outboundFeeSpentCacao, outboundFeeWithheldCacao, cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
-	finalFee := common.GetUncappedShare(feeMultiplierBps, cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUint(chainBaseFee))
+	finalFee := common.GetUncappedShare(feeMultiplierBps, cosmos.NewUint(constants.MaxBasisPts), chainBaseFee)
 
 	fee := cosmos.RoundToDecimal(
 		finalFee,
@@ -200,181 +178,33 @@ func (gm *GasMgrVCUR) GetAssetOutboundFee(ctx cosmos.Context, asset common.Asset
 		fee = minAsset
 	}
 
-	// If feeAsset = gas asset && inRune = false, we are in the correct units, return
-	if asset.Equals(asset.GetChain().GetGasAsset()) && !inRune {
+	// If feeAsset = gas asset && inCacao = false, we are in the correct units, return
+	if asset.Equals(asset.GetChain().GetGasAsset()) && !inCacao {
 		return fee, nil
 	}
 
-	if gasPool.BalanceAsset.Equal(cosmos.ZeroUint()) || gasPool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		ctx.Logger().Error("fail to calculate fee as gas pool balance is zero, returning 0 fee", "pool", gasPool.Asset.String(), "rune", gasPool.BalanceCacao.String(), "asset", gasPool.BalanceAsset.String())
-		// hardcode value to previous transactionFee value
-		return cosmos.NewUint(2_000000), nil
+	if gasPool.BalanceAsset.IsZero() || gasPool.BalanceCacao.IsZero() {
+		ctx.Logger().Error("fail to calculate fee as gas pool balance is zero, returning 0 fee", "pool", gasPool.Asset.String(), "cacao", gasPool.BalanceCacao.String(), "asset", gasPool.BalanceAsset.String())
+		return cosmos.ZeroUint(), nil
 	}
 
-	// Convert gas asset fee to rune, if inRune = true, return
+	// Convert gas asset fee to cacao, if inCacao = true, return
 	fee = gasPool.AssetValueInRune(fee)
-	if inRune {
+	if inCacao {
 		return fee, nil
-	}
-
-	// convert rune value into non-gas asset value
-	var assetPool keeper.Pool
-	assetPool, err = gm.keeper.GetPool(ctx, asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return mayachainOutboundFee, nil
-	}
-	if assetPool.BalanceAsset.Equal(cosmos.ZeroUint()) || assetPool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		ctx.Logger().Error("fail to calculate fee as asset pool balance is zero, returning 0 fee", "pool", gasPool.Asset.String(), "rune", gasPool.BalanceCacao.String(), "asset", gasPool.BalanceAsset.String())
-		// hardcode value to previous transactionFee value
-		return cosmos.NewUint(2_000000), nil
-	}
-
-	return assetPool.RuneValueInAsset(fee), nil
-}
-
-// GetFee retrieve the network fee information from kv store, and calculate the dynamic fee customer should pay
-// the return value is the amount of fee in RUNE
-func (gm *GasMgrVCUR) GetFee(ctx cosmos.Context, chain common.Chain, asset common.Asset) cosmos.Uint {
-	transactionFee := gm.keeper.GetOutboundTxFee(ctx)
-	// if the asset is Native CACAO, then we could just return the transaction Fee
-	// because transaction fee is always in native CACAO. This is called from both
-	// ends when a tx is sent out to BASEChain so we need to check the MAYA.CACAO case
-	if asset.IsBase() && chain.Equals(common.BASEChain) {
-		return transactionFee
-	}
-
-	// Asset is on MAYAChain, but not CACAO, convert the fee to asset value.
-	if asset.IsNative() && chain.Equals(common.BASEChain) {
-		fee := gm.getRuneInAssetValue(ctx, transactionFee, asset)
-
-		// Apply USD minimum like external chains
-		if gm.mgr != nil {
-			oneDollarRune := DollarInRune(ctx, gm.mgr)
-			if !oneDollarRune.IsZero() {
-				minOutboundUSD, err := gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
-				if minOutboundUSD < 0 || err != nil {
-					minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
-				}
-				minOutboundInRune := common.GetUncappedShare(
-					cosmos.NewUint(uint64(minOutboundUSD)),
-					cosmos.NewUint(common.One),
-					oneDollarRune)
-
-				pool, err := gm.keeper.GetPool(ctx, asset)
-				if err == nil && !pool.BalanceAsset.IsZero() && !pool.BalanceCacao.IsZero() {
-					minAsset := pool.RuneValueInAsset(minOutboundInRune)
-					if fee.LT(minAsset) {
-						fee = minAsset
-					}
-				}
-			}
-		}
-		return fee
-	}
-
-	pool, err := gm.keeper.GetPool(ctx, chain.GetGasAsset())
-	if err != nil {
-		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return transactionFee
-	}
-
-	var fee cosmos.Uint
-
-	networkFee, err := gm.keeper.GetNetworkFee(ctx, chain)
-	if err != nil {
-		ctx.Logger().Error("fail to get network fee", "error", err)
-		return transactionFee
-	}
-
-	if err = networkFee.Valid(); err != nil {
-		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
-		return transactionFee
-	}
-
-	minOutboundUSD, err := gm.keeper.GetMimir(ctx, constants.MinimumL1OutboundFeeUSD.String())
-	if minOutboundUSD < 0 || err != nil {
-		minOutboundUSD = gm.constantsAccessor.GetInt64Value(constants.MinimumL1OutboundFeeUSD)
-	}
-	oneDollarRune := cosmos.ZeroUint()
-	// since gm.mgr get set at BeginBlock , so here add a safeguard in case gm.mgr is nil
-	if gm.mgr != nil {
-		oneDollarRune = DollarInRune(ctx, gm.mgr)
-	}
-	minAsset := cosmos.ZeroUint()
-	if !oneDollarRune.IsZero() {
-		// since MinOutboundUSD is in USD value , thus need to figure out how much RUNE
-		// here use GetShare instead GetSafeShare it is because minOutboundUSD can set to more than $1
-		minOutboundInRune := common.GetUncappedShare(cosmos.NewUint(uint64(minOutboundUSD)),
-			cosmos.NewUint(common.One),
-			oneDollarRune)
-
-		minAsset = pool.RuneValueInAsset(minOutboundInRune)
-	}
-	outboundFeeWithheldCacao, err := gm.keeper.GetOutboundFeeWithheldCacao(ctx, asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get outbound fee withheld cacao", "outbound asset", asset, "error", err)
-		outboundFeeWithheldCacao = cosmos.ZeroUint()
-	}
-	outboundFeeSpentCacao, err := gm.keeper.GetOutboundFeeSpentCacao(ctx, asset)
-	if err != nil {
-		ctx.Logger().Error("fail to get outbound fee spent cacao", "outbound asset", asset, "error", err)
-		outboundFeeSpentCacao = cosmos.ZeroUint()
-	}
-	getConfigInt64 := func(ctx cosmos.Context, c constants.ConstantName) int64 {
-		val, err2 := gm.keeper.GetMimir(ctx, c.String())
-		if val < 0 || err2 != nil {
-			val = gm.constantsAccessor.GetInt64Value(c)
-		}
-		return val
-	}
-	targetOutboundFeeSurplus := getConfigInt64(ctx, constants.TargetOutboundFeeSurplusRune)
-	maxMultiplierBasisPoints := getConfigInt64(ctx, constants.MaxOutboundFeeMultiplierBasisPoints)
-	minMultiplierBasisPoints := getConfigInt64(ctx, constants.MinOutboundFeeMultiplierBasisPoints)
-
-	// Calculate outbound fee based on current fee multiplier
-	chainBaseFee := networkFee.TransactionSize * networkFee.TransactionFeeRate
-	if chain.Equals(common.ARBChain) {
-		chainBaseFee /= 1000 // convert from 1e11 to 1e8
-	}
-	feeMultiplierBps := gm.CalcOutboundFeeMultiplier(ctx, cosmos.NewUint(uint64(targetOutboundFeeSurplus)), outboundFeeSpentCacao, outboundFeeWithheldCacao, cosmos.NewUint(uint64(maxMultiplierBasisPoints)), cosmos.NewUint(uint64(minMultiplierBasisPoints)))
-	finalFee := common.GetUncappedShare(feeMultiplierBps, cosmos.NewUint(constants.MaxBasisPts), cosmos.NewUint(chainBaseFee))
-	fee = cosmos.RoundToDecimal(
-		finalFee,
-		pool.Decimals,
-	)
-
-	// Ensure fee is always more than minAsset
-	if fee.LT(minAsset) {
-		fee = minAsset
-	}
-
-	if asset.Equals(asset.GetChain().GetGasAsset()) && chain.Equals(asset.GetChain()) {
-		return fee
-	}
-
-	// convert gas asset value into cacao
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		// hardcode value to previous transactionFee value
-		return cosmos.NewUint(2_000000)
-	}
-
-	fee = pool.AssetValueInRune(fee)
-	if asset.IsBase() {
-		return fee
 	}
 
 	// convert cacao value into non-gas asset value
-	pool, err = gm.keeper.GetPool(ctx, asset)
+	assetPool, err := gm.keeper.GetPool(ctx, asset)
 	if err != nil {
-		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return transactionFee
+		return cosmos.ZeroUint(), err
 	}
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		// hardcode value to previous transactionFee value
-		return cosmos.NewUint(2_000000)
+	if assetPool.BalanceAsset.IsZero() || assetPool.BalanceCacao.IsZero() {
+		ctx.Logger().Error("fail to calculate fee as asset pool balance is zero, returning 0 fee", "pool", assetPool.Asset.String(), "cacao", assetPool.BalanceCacao.String(), "asset", assetPool.BalanceAsset.String())
+		return cosmos.ZeroUint(), nil
 	}
-	return pool.RuneValueInAsset(fee)
+
+	return assetPool.RuneValueInAsset(fee), nil
 }
 
 // CalcOutboundFeeMultiplier returns the current outbound fee multiplier based on current and target outbound fee surplus
@@ -397,67 +227,59 @@ func (gm *GasMgrVCUR) CalcOutboundFeeMultiplier(ctx cosmos.Context, targetSurplu
 	return common.SafeSub(maxMultiplier, multiplierReducedBps)
 }
 
-// getRuneInAssetValue convert the transaction fee to asset value , when the given asset is synthetic , it will need to get
-// the layer1 asset first , and then use the pool to convert
-func (gm *GasMgrVCUR) getRuneInAssetValue(ctx cosmos.Context, transactionFee cosmos.Uint, asset common.Asset) cosmos.Uint {
-	if asset.IsSyntheticAsset() || asset.IsTradeAsset() {
-		asset = asset.GetLayer1Asset()
-	}
-	pool, err := gm.keeper.GetPool(ctx, asset)
+// TODO: Replace combined GetMaxGas/GetGasRate calls with single GetGasDetails calls, so GetNetworkFee called only once.
+// (If done completely, perhaps mark GetMaxGas/GetGasRate to be removed on hard fork.)
+//
+// GetGasDetails calculates a consistent MaxGas Coin and GasRate for the network's TransactionSize.
+func (gm *GasMgrVCUR) GetGasDetails(ctx cosmos.Context, chain common.Chain) (common.Coin, int64, error) {
+	networkFee, err := gm.GetNetworkFee(ctx, chain)
 	if err != nil {
-		ctx.Logger().Error("fail to get pool", "asset", asset, "error", err)
-		return gm.getNativeAssetFallbackFee(ctx, asset)
+		ctx.Logger().Error("fail to get network fee", "error", err, "chain", chain)
+		return common.NoCoin, 0, fmt.Errorf("fail to get network fee for chain(%s): %w", chain, err)
 	}
-	if pool.BalanceAsset.Equal(cosmos.ZeroUint()) || pool.BalanceCacao.Equal(cosmos.ZeroUint()) {
-		return gm.getNativeAssetFallbackFee(ctx, asset)
+	if err := networkFee.Valid(); err != nil {
+		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
+		return common.NoCoin, 0, fmt.Errorf("network fee for chain(%s) is invalid: %w", chain, err)
 	}
 
-	return pool.RuneValueInAsset(transactionFee)
-}
-
-// getNativeAssetFallbackFee returns fallback fee adjusted for MAYA/AZTEC (4 decimals) vs CACAO (10 decimals)
-func (gm *GasMgrVCUR) getNativeAssetFallbackFee(ctx cosmos.Context, asset common.Asset) cosmos.Uint {
-	transactionFee := gm.keeper.GetOutboundTxFee(ctx) // in 10 decimals (CACAO)
-
-	// MAYA and AZTEC use 4 decimals, CACAO uses 10 decimals
-	// Convert from 10 decimals to 4 decimals: divide by 10^6
-	if asset.Equals(common.MayaNative) || asset.Equals(common.AztecNative) {
-		return transactionFee.QuoUint64(1_000_000) // 1e10 -> 1e4
+	gasRate := cosmos.NewUint(networkFee.TransactionFeeRate)
+	if !chain.IsBASEChain() && !chain.Equals(common.THORChain) {
+		// BASEChain & THORChain has exactly-knowable gas costs, but otherwise overestimate the gas rate by 1.5x
+		// to increase the likelihood of transaction acceptance.
+		gasRate = gasRate.MulUint64(3).QuoUint64(2)
 	}
-	return transactionFee // Already in 10 decimals for CACAO
+	chainGasAssetPrecision := chain.GetGasAssetDecimal()
+
+	// convert to chain base precision for the max gas coin
+	_, gasRateUnitsPerOne := chain.GetGasUnits()
+	maxGasAmount := gasRate.MulUint64(networkFee.TransactionSize)
+	precision := uint64(common.One)
+	// Use BASEChain's 1e10 base units (CACAO) here, GetGasAssetDecimal is display/rounding only.
+	if chain.IsBASEChain() {
+		precision = common.CacaoOne
+	}
+	maxGasAmountBase := maxGasAmount.MulUint64(precision).Quo(gasRateUnitsPerOne)
+	maxGasAmountBase = cosmos.RoundToDecimal(
+		maxGasAmountBase,
+		chainGasAssetPrecision,
+	)
+
+	maxGasCoin := common.NewCoin(chain.GetGasAsset(), maxGasAmountBase)
+	maxGasCoin.Decimals = chainGasAssetPrecision
+
+	return maxGasCoin, int64(gasRate.Uint64()), nil
 }
 
 // GetGasRate return the gas rate
 func (gm *GasMgrVCUR) GetGasRate(ctx cosmos.Context, chain common.Chain) cosmos.Uint {
-	transactionFee := gm.keeper.GetOutboundTxFee(ctx)
-	if chain.Equals(common.BASEChain) {
-		return transactionFee
-	}
-
-	networkFee, err := gm.keeper.GetNetworkFee(ctx, chain)
-	if err != nil {
-		ctx.Logger().Error("fail to get network fee", "error", err)
-		return transactionFee
-	}
-	if err := networkFee.Valid(); err != nil {
-		ctx.Logger().Error("network fee is invalid", "error", err, "chain", chain)
-		return transactionFee
-	}
-	if chain.Equals(common.THORChain) {
-		return cosmos.NewUint(networkFee.TransactionFeeRate)
-	}
-
-	return cosmos.RoundToDecimal(
-		cosmos.NewUint(networkFee.TransactionFeeRate*3/2),
-		chain.GetGasAssetDecimal(),
-	)
+	_, gasRate, _ := gm.GetGasDetails(ctx, chain)
+	return cosmos.NewUint(uint64(gasRate))
 }
 
 func (gm *GasMgrVCUR) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (NetworkFee, error) {
-	outboundTxFee := gm.keeper.GetOutboundTxFee(ctx)
-
 	if chain.Equals(common.BASEChain) {
-		return types.NewNetworkFee(chain, 1, outboundTxFee.Uint64()), nil
+		transactionFee := gm.keeper.GetOutboundTxFee(ctx)
+		return types.NewNetworkFee(chain, 1, transactionFee.Uint64()), nil
 	}
 
 	return gm.keeper.GetNetworkFee(ctx, chain)
@@ -465,28 +287,8 @@ func (gm *GasMgrVCUR) GetNetworkFee(ctx cosmos.Context, chain common.Chain) (Net
 
 // GetMaxGas will calculate the maximum gas fee a tx can use
 func (gm *GasMgrVCUR) GetMaxGas(ctx cosmos.Context, chain common.Chain) (common.Coin, error) {
-	gasAsset := chain.GetGasAsset()
-	var amount cosmos.Uint
-
-	nf, err := gm.keeper.GetNetworkFee(ctx, chain)
-	if err != nil {
-		return common.NoCoin, fmt.Errorf("fail to get network fee for chain(%s): %w", chain, err)
-	}
-	if chain.IsBNB() || chain.Equals(common.THORChain) {
-		amount = cosmos.NewUint(nf.TransactionSize * nf.TransactionFeeRate)
-	} else {
-		amount = cosmos.NewUint(nf.TransactionSize * nf.TransactionFeeRate).MulUint64(3).QuoUint64(2)
-	}
-
-	if chain.Equals(common.ARBChain) {
-		amount = amount.QuoUint64(1000) // convert from 1e11 to 1e8
-	}
-
-	gasCoin := common.NewCoin(gasAsset, amount)
-	chainGasAssetPrecision := chain.GetGasAssetDecimal()
-	gasCoin.Amount = cosmos.RoundToDecimal(amount, chainGasAssetPrecision)
-	gasCoin.Decimals = chainGasAssetPrecision
-	return gasCoin, nil
+	maxGasCoin, _, err := gm.GetGasDetails(ctx, chain)
+	return maxGasCoin, err
 }
 
 // EndBlock emit the events

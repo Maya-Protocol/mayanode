@@ -14,8 +14,12 @@ import (
 	"gitlab.com/mayachain/mayanode/common/cosmos"
 )
 
-// One is useful type so THORNode doesn't need to manage 8 zeroes all the time
-const One = 100000000
+// One is useful type so MAYANode doesn't need to manage 8 zeroes all the time
+const (
+	One       = 100000000           // One is a useful constant so MAYANode doesn't need to manage 8 zeroes all the time. Standard asset precision (1e8).
+	CacaoOne  = 10000000000         // CacaoOne represents 1 CACAO in base units. CACAO uses 10 decimals (1e10 precision)
+	WeiPerOne = 1000000000000000000 // Relevant for chain clients which record numbers in Wei.
+)
 
 // GetSafeShare does the same as GetUncappedShare , but GetSafeShare will guarantee the result will not more than total.
 // The first two arguments should always have the same units (cancelling out to represent a unitless ratio applied to the allocation).

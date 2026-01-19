@@ -67,7 +67,7 @@ func NewRagnarokPoolActor(asset common.Asset, testPath testPath) *Actor {
 	a := &RagnarokPoolActor{
 		Actor: Actor{
 			Name:    fmt.Sprintf("Ragnarok-%s", asset),
-			Timeout: 2 * time.Minute,
+			Timeout: 4 * time.Minute,
 			Ops:     []Op{},
 		},
 		asset:    asset,

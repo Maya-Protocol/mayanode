@@ -68,21 +68,22 @@ const (
 	LimitOrder  = types.OrderType_limit
 
 	// Memos
-	TxSwap            = mem.TxSwap
-	TxLimitOrder      = mem.TxLimitOrder
-	TxAdd             = mem.TxAdd
-	TxBond            = mem.TxBond
-	TxYggdrasilFund   = mem.TxYggdrasilFund
-	TxYggdrasilReturn = mem.TxYggdrasilReturn
-	TxMigrate         = mem.TxMigrate
-	TxRagnarok        = mem.TxRagnarok
-	TxReserve         = mem.TxReserve
-	TxOutbound        = mem.TxOutbound
-	TxRefund          = mem.TxRefund
-	TxUnBond          = mem.TxUnbond
-	TxLeave           = mem.TxLeave
-	TxWithdraw        = mem.TxWithdraw
-	TxMAYAName        = mem.TxMAYAName
+	TxSwap              = mem.TxSwap
+	TxLimitOrder        = mem.TxLimitOrder
+	TxAdd               = mem.TxAdd
+	TxBond              = mem.TxBond
+	TxYggdrasilFund     = mem.TxYggdrasilFund
+	TxYggdrasilReturn   = mem.TxYggdrasilReturn
+	TxMigrate           = mem.TxMigrate
+	TxRagnarok          = mem.TxRagnarok
+	TxReserve           = mem.TxReserve
+	TxOutbound          = mem.TxOutbound
+	TxRefund            = mem.TxRefund
+	TxUnBond            = mem.TxUnbond
+	TxLeave             = mem.TxLeave
+	TxWithdraw          = mem.TxWithdraw
+	TxMAYAName          = mem.TxMAYAName
+	TxCacaoPoolWithdraw = mem.TxCacaoPoolWithdraw
 
 	// Exinfo
 	HaltChainExInfoReasonId = types.HaltChainExInfoReasonId

@@ -24,7 +24,7 @@ asserts:
   - .expected_amount_out|tonumber == 898002
   - .memo == "=:ZEC.ZEC:tmPqRmAf3fPtBBCbHigHbXCt4dP9B9LA5ua"
   - .inbound_address == null
-  - .recommended_min_amount_in == "8000000000"
+  - .recommended_min_amount_in == "4000000000"
   - .fees.liquidity == "998"
   - .fees.outbound == "100000"
   - (.fees.total|tonumber) == (.fees.liquidity|tonumber)+(.fees.outbound|tonumber)

@@ -756,19 +756,15 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 		cc := vault.GetContract(chain)
 		gasRate := mgr.GasMgr().GetGasRate(ctx, chain)
 		var networkFeeInfo NetworkFee
-		networkFeeInfo, err = mgr.GasMgr().GetNetworkFee(ctx, chain)
+		networkFeeInfo, err = mgr.Keeper().GetNetworkFee(ctx, chain)
 		if err != nil {
 			ctx.Logger().Error("fail to get network fee info", "error", err)
 			return nil, fmt.Errorf("fail to get network fee info: %w", err)
 		}
 
-		// because THORNode is using 1e8, while GWei in ETH is in 1e9, thus the minimum THORNode can represent is 10Gwei
-		// here convert the gas rate to Gwei , so api user don't need to convert it , make it easier for people to understand
-		if chain.IsEVM() && !chain.Equals(common.ARBChain) {
-			gasRate = gasRate.MulUint64(10)
-		}
 		// Retrieve the outbound fee for the chain's gas asset - fee will be zero if no network fee has been posted/the pool doesn't exist
 		outboundFee, _ := mgr.GasMgr().GetAssetOutboundFee(ctx, chain.GetGasAsset(), false)
+		gasUnits, _ := chain.GetGasUnits()
 
 		addr := openapi.InboundAddress{
 			Chain:                wrapString(chain.String()),
@@ -779,8 +775,9 @@ func queryInboundAddresses(ctx cosmos.Context, path []string, req abci.RequestQu
 			GlobalTradingPaused:  wrapBool(isGlobalTradingHalt),
 			ChainTradingPaused:   wrapBool(isChainTradingPaused),
 			ChainLpActionsPaused: wrapBool(isChainLpPaused),
+			ObservedFeeRate:      wrapString(cosmos.NewUint(networkFeeInfo.TransactionFeeRate).String()),
 			GasRate:              wrapString(gasRate.String()),
-			GasRateUnits:         wrapString(chain.GetGasUnits()),
+			GasRateUnits:         wrapString(gasUnits),
 			OutboundTxSize:       wrapString(cosmos.NewUint(networkFeeInfo.TransactionSize).String()),
 			OutboundFee:          wrapString(outboundFee.String()),
 			DustThreshold:        wrapString(chain.DustThreshold().String()),

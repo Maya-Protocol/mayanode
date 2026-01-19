@@ -253,3 +253,49 @@ func (s *StoreManagerTestSuite) TestRemoveBondedNodeFromLP(c *C) {
 	c.Assert(newLp.BondedNodes[1].NodeAddress.Equals(accAddress2), Equals, true)
 	c.Assert(newLp.BondedNodes[2].NodeAddress.Equals(accAddress4), Equals, true)
 }
+
+func (s *StoreManagerTestSuite) TestMigrateLegacy1e8TransactionFeeRate(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+	SetupConfigForTest()
+
+	rate := uint64(25000)
+	rateInc := uint64(25)
+	expRates := make(map[string]uint64, len(common.AllChains))
+	for _, chain := range common.AllChains {
+		if chain.IsBASEChain() { // GetGasUnits doesn't have a MAYAChain entry
+			continue
+		}
+		_, gasRateUnitsPerOne := chain.GetGasUnits()
+		if gasRateUnitsPerOne.Equal(cosmos.NewUint(common.One)) {
+			// This is already in the right units.
+			continue
+		}
+
+		c.Assert(mgr.K.SaveNetworkFee(ctx, chain, NetworkFee{
+			Chain:              chain,
+			TransactionSize:    1,
+			TransactionFeeRate: rate,
+		}), IsNil)
+		networkFee, err := mgr.Keeper().GetNetworkFee(ctx, chain)
+		c.Assert(err, IsNil)
+		c.Assert(networkFee.TransactionFeeRate, Equals, rate)
+
+		// calculate expected rate
+		c.Assert(gasRateUnitsPerOne.IsZero(), Equals, false)
+		c.Assert(gasRateUnitsPerOne.Equal(cosmos.NewUint(common.One)), Equals, false)
+		exp := cosmos.NewUint(rate).Mul(gasRateUnitsPerOne).QuoUint64(common.One).Uint64()
+
+		expRates[chain.String()] = exp
+
+		rate += rateInc
+	}
+
+	c.Assert(migrateLegacy1e8TransactionFeeRate(ctx, mgr), IsNil)
+
+	// verify
+	for chain, exp := range expRates {
+		networkFee, err := mgr.K.GetNetworkFee(ctx, common.Chain(chain))
+		c.Assert(err, IsNil)
+		c.Assert(networkFee.TransactionFeeRate, Equals, exp)
+	}
+}

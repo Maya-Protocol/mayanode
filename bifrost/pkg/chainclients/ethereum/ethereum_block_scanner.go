@@ -190,6 +190,11 @@ func (e *ETHScanner) FetchMemPool(_ int64) (stypes.TxIn, error) {
 	return stypes.TxIn{}, nil
 }
 
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (e *ETHScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return e.cfg.MaxGasLimit, e.lastReportedGasPrice.Load()
+}
+
 // GetTokens return all the token meta data
 func (e *ETHScanner) GetTokens() ([]*types.TokenMeta, error) {
 	return e.tokens.GetTokens()
@@ -228,20 +233,21 @@ func (e *ETHScanner) FetchTxs(height, chainHeight int64) (stypes.TxIn, error) {
 		return txIn, nil
 	}
 
-	// gas price to 1e8
+	// gas rate from wei to gas rate units
 	gasPrice := e.GetGasPrice()
-	tcGasPrice := new(big.Int).Div(gasPrice, big.NewInt(common.One*100)).Uint64()
-	if tcGasPrice == 0 {
-		tcGasPrice = 1
+	_, gasRateUnitsPerOne := e.cfg.ChainID.GetGasUnits()
+	gasRate := cosmos.NewUintFromBigInt(gasPrice).Mul(gasRateUnitsPerOne).QuoUint64(common.WeiPerOne).Uint64()
+	if gasRate == 0 {
+		gasRate = 1
 	}
 
 	// post to thorchain if there is a fee and it has changed
 	lastReportedGasPrice := e.lastReportedGasPrice.Load()
-	if gasPrice.Cmp(big.NewInt(0)) != 0 && tcGasPrice != lastReportedGasPrice {
-		if _, err = e.bridge.PostNetworkFee(height, common.ETHChain, e.cfg.MaxGasLimit, tcGasPrice); err != nil {
+	if gasPrice.Cmp(big.NewInt(0)) != 0 && gasRate != lastReportedGasPrice {
+		if _, err = e.bridge.PostNetworkFee(height, common.ETHChain, e.cfg.MaxGasLimit, gasRate); err != nil {
 			e.logger.Err(err).Msg("fail to post ETH chain single transfer fee to MAYANode")
 		} else {
-			e.lastReportedGasPrice.Store(tcGasPrice)
+			e.lastReportedGasPrice.Store(gasRate)
 		}
 	}
 
@@ -267,8 +273,9 @@ func (e *ETHScanner) updateGasPriceV3(baseFee *big.Int, priorityFees []*big.Int)
 	// consider gas price as base fee + 25th percentile priority fee
 	gasPriceWei := new(big.Int).Add(baseFee, priorityFee)
 
-	// round the price up to nearest configured resolution
-	resolution := big.NewInt(e.cfg.GasPriceResolution)
+	// round the price up to nearest configured resolution, converting gas rate units to wei
+	_, gasRateUnitsPerOne := e.cfg.ChainID.GetGasUnits()
+	resolution := cosmos.NewUint(uint64(e.cfg.GasPriceResolution)).MulUint64(common.WeiPerOne).Quo(gasRateUnitsPerOne).BigInt()
 	gasPriceWei.Add(gasPriceWei, new(big.Int).Sub(resolution, big.NewInt(1)))
 	gasPriceWei = gasPriceWei.Div(gasPriceWei, resolution)
 	gasPriceWei = gasPriceWei.Mul(gasPriceWei, resolution)

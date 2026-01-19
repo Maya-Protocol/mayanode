@@ -335,6 +335,14 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	c.Assert(err, IsNil)
 	c.Check(na.Status == NodeActive, Equals, true)
 
+	// Note: Expected values updated after GasRate-in-gas_rate_units merge
+	//   as TxMigrate, Ygg returns, Ragnarok, etc. are now "fee‑exempt" transactions
+	//   so migrations now skip the outbound fee but still subtract the full MaxGas (56 250 on BNB)
+	//   to ensure the retiring vault has enough gas,
+	//   the migrated coin amounts drop by exactly that extra gas reserve compared to the old fee‑deduction path
+	//   - Previous deduction: 37 500 -> amount 1 579 962 500
+	//   - New deduction: 56 250 -> amount 1 579 943 750 (difference 18 750)
+	//
 	// check that the funds can be migrated from the retiring vault to the new
 	// vault
 	ctx = ctx.WithBlockHeight(vault1.StatusSince)
@@ -346,7 +354,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 1)
 	item := items[0]
-	c.Check(item.Coin.Amount.Uint64(), Equals, uint64(1579962500), Commentf("%d", item.Coin.Amount.Uint64()))
+	c.Check(item.Coin.Amount.Uint64(), Equals, uint64(1579943750), Commentf("%d", item.Coin.Amount.Uint64()))
 	// check we empty the rest at the last migration event
 	// Ensure that the height is past the SigningTransactionPeriod,
 	// so not deducting the previous migrate amount as a pending outbound.
@@ -361,7 +369,7 @@ func (s *ThorchainSuite) TestChurn(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(items, HasLen, 1, Commentf("%d", len(items)))
 	item = items[0]
-	c.Check(item.Coin.Amount.Uint64(), Equals, uint64(7899962500), Commentf("%d", item.Coin.Amount.Uint64()))
+	c.Check(item.Coin.Amount.Uint64(), Equals, uint64(7899943750), Commentf("%d", item.Coin.Amount.Uint64()))
 }
 
 func (s *ThorchainSuite) TestRagnarok(c *C) {

@@ -353,7 +353,7 @@
       "network_fees": [
         {
           "chain": "ARB",
-          "transaction_fee_rate": "150000000000",
+          "transaction_fee_rate": "150000000000000",
           "transaction_size": "80000"
         },
         {

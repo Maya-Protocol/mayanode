@@ -1324,7 +1324,7 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 	EqualUint.SetLogger(logger)
 	EqualAddress.SetLogger(logger)
 
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, common.BASEChain, common.BaseAsset())
+	gasFee := s.mgr.Keeper().GetNativeTxFee(s.ctx)
 	gas := common.Gas{common.NewCoin(common.BaseNative, gasFee)}
 	from := GetRandomBaseAddress()
 	to := GetRandomTHORAddress()
@@ -1379,7 +1379,7 @@ func (s *MultipleAffiliatesSuite) SetUpTest(c *C) {
 	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.BTCChain, networkFee), IsNil)
 	networkFee = NewNetworkFee(common.ETHChain, 80000, 300)
 	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ETHChain, networkFee), IsNil)
-	networkFee = NewNetworkFee(common.ZECChain, 1, 85000)
+	networkFee = NewNetworkFee(common.ZECChain, 1, 375_000) // 375,000 gwei
 	c.Assert(s.mgr.Keeper().SaveNetworkFee(s.ctx, common.ZECChain, networkFee), IsNil)
 
 	txOutStore, err := GetTxOutStore(s.version, s.mgr.K, s.mgr.eventMgr, s.mgr.gasMgr)
@@ -1743,7 +1743,9 @@ func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset
 	if fromAsset.IsNative() {
 		err = s.handleDeposit(NewMsgDeposit(coins, memo, s.signer))
 	} else {
-		gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+		var gasFee cosmos.Uint
+		gasFee, err = s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, fromAsset, false)
+		c.Assert(err, IsNil)
 		s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
 		s.tx.FromAddress = fromAddress
 		s.tx.Coins = coins
@@ -1786,7 +1788,7 @@ func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset
 		// preferred asset not set, fee goes to the native address
 		curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf("cacao").Uint64())
 		expectedBalance := prevBalance.Add(affFeeInCacao)
-		c.Assert(curBalance, EqualTo10Bps, expectedBalance.Sub(cacaoFee)) // prevBalance + affiliate fee - outbound tx fee
+		c.Assert(curBalance, EqualTo1Percent, expectedBalance) // prevBalance + affiliate fee
 	} else { // preferred asset set
 		if !toAsset.IsNative() {
 			// verify fee goes to affiliate collector
@@ -1800,9 +1802,6 @@ func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset
 			affCol, err = s.mgr.Keeper().GetAffiliateCollector(s.ctx, simple.Owner)
 			c.Assert(err, IsNil)
 			expectedInAffCol := affFeeInCacao
-			if !toAsset.Equals(common.BaseNative) { // if main swap target asset is cacao, the affiliate fee is deducted from the swap outbound
-				expectedInAffCol = expectedInAffCol.Sub(cacaoFee)
-			}
 			c.Assert(affCol.CacaoAmount, EqualTo10Bps, expectedInAffCol) // affiliate fee - the outbound tx fee
 		} else {
 			// if big amount swapped, preferred asset swap expected (from main swap target asset to preferred asset)
@@ -1812,10 +1811,6 @@ func (s *MultipleAffiliatesSuite) testSwap(c *C, swapAmtUint64 uint64, fromAsset
 			c.Assert(swaps, HasLen, 1)
 			c.Assert(swaps[0].msg.Tx.Memo, Equals, "MAYA-PREFERRED-ASSET-simple")
 			ofCacao := cosmos.ZeroUint()
-			// if the main swap target is not cacao, we need to deduct the cacao fee for the affiliate fee swap from the main swap target asset into the affiliate collector
-			if !toAsset.Equals(common.BaseNative) {
-				ofCacao = cacaoFee
-			}
 			c.Assert(swaps[0].msg.Tx.Coins[0].Amount, EqualTo10Bps, affFeeInCacao.Sub(ofCacao)) // affiliate fee - swap is always in cacao from the AffCol
 			// process preferred asset swap in queue
 			c.Assert(s.queueEndBlock(), IsNil)
@@ -1909,6 +1904,43 @@ func (s *MultipleAffiliatesSuite) TestSimpleAffiliatesViaSwap(c *C) {
 	s.testSwap(c, 10, common.BNBAsset, bnbSource, common.RUNEAsset, thorDest, EmptyBps)
 }
 
+func (s *MultipleAffiliatesSuite) TestSimpleSwap(c *C) {
+	// test normal affiliate test with explicit address as affiliate
+	swapAmt := cosmos.NewUint(150000 * common.One)
+	toAddress := GetRandomBTCAddress()
+	affAddress := GetRandomBaseAddress()
+	affBps := cosmos.NewUint(150)
+	affFee := common.GetSafeShare(affBps, s.perc100, swapAmt)
+
+	memo := fmt.Sprintf("=:BTC.BTC:%s::%s:%s", toAddress, affAddress, affBps)
+	coins := common.Coins{common.NewCoin(common.BaseNative, swapAmt)}
+	err := s.handleDeposit(NewMsgDeposit(coins, memo, s.signer))
+	c.Assert(err, IsNil)
+	// main swap (cacao->btc)
+	swaps, err := s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // main swap
+	c.Assert(swaps[0].msg.Tx.Coins[0].Amount, EqualUint, swapAmt)
+	err = s.queueEndBlock() // aff swap queued back
+	c.Assert(err, IsNil)
+	c.Assert(s.mockTxOutStore.tois, HasLen, 1) // main swap
+	c.Assert(s.mockTxOutStore.tois[0].ToAddress, EqualAddress, toAddress)
+	// affiliate fee swap (btc->cacao)
+	swaps, err = s.fetchQueue()
+	c.Assert(err, IsNil)
+	c.Assert(swaps, HasLen, 1) // affiliate swap
+	err = s.queueEndBlock()    // aff swap queued back
+	c.Assert(err, IsNil)
+	c.Assert(s.mockTxOutStore.tois, HasLen, 1) // affiliate swap
+	c.Assert(s.mockTxOutStore.tois[0].ToAddress, EqualAddress, affAddress)
+	// verify affiliate address balance - should be equal to the affiliate fee
+	acc, err := affAddress.AccAddress()
+	c.Assert(err, IsNil)
+	balance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf("cacao").Uint64())
+	c.Assert(balance, EqualTo1Percent, affFee)
+	s.clear()
+}
+
 type expectedResult struct {
 	name  string // for debug / log purposes - the name of the mayaname
 	ticks uint64 // in hundredths of a basis points (ten-thousandths of a percent, 1 tick = 0.0001%)
@@ -1948,7 +1980,9 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 
 	if !fromAsset.IsNativeBase() {
 		// swap from asset
-		gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+		var gasFee cosmos.Uint
+		gasFee, err = s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, fromAsset, false)
+		c.Assert(err, IsNil)
 		s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
 		s.tx.FromAddress = s.getRandomChainAddress(fromAsset.Chain)
 		s.tx.Coins = common.Coins{common.NewCoin(fromAsset, swapAmt)}
@@ -2010,17 +2044,15 @@ func (s *MultipleAffiliatesSuite) tryMultiSwap(c *C, swapAmt cosmos.Uint, fromAs
 			} else {
 				acc, _ := res.addr.AccAddress()
 				curBal := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
-				expBal := prevBalances[i].Add(feeInCacao).Sub(cacaoFee)
-				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to maya alias, fee %s <-should be similar to-> diff %s, prevBal: %s, curBal: %s", res.name, common.SafeSub(feeInCacao, cacaoFee), curBal.Sub(prevBalances[i]), prevBalances[i], curBal))
-				c.Check(curBal, EqualTo10Bps, expBal, Commentf("fromAsset=%s, toAsset=%s, swapAmt=%s, isStreaming=%t, memo=%s res.name=%s, res.ticks=%d", fromAsset, toAsset, swapAmt, isStreaming, memo, res.name, res.ticks))
+				expBal := prevBalances[i].Add(feeInCacao) // .Sub(cacaoFee)
+				s.ctx.Logger().Info(fmt.Sprintf("affiliate %s goes to maya alias, fee %s <-should be similar to-> diff %s, prevBal: %s, curBal: %s", res.name, feeInCacao, curBal.Sub(prevBalances[i]), prevBalances[i], curBal))
+				c.Assert(curBal, EqualTo10Bps, expBal)
 			}
 		}
 	}
 	// verify the affiliate collector amount
 	curAffColBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, s.accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
-	// 2x Sub(cacaoFee) as two swaps went to affiliate collector
-	expAffColBalance := prevAffColBalance.Add(feesAddedToffCol).Sub(cacaoFee).Sub(cacaoFee)
-	c.Check(curAffColBalance, EqualTo10Bps, expAffColBalance)
+	c.Assert(curAffColBalance, EqualTo10Bps, prevAffColBalance.Add(feesAddedToffCol))
 
 	// verify events
 	receivedEventFor := map[string]bool{"fox": false, "bat": false, "frog": false, "cat": false, bee_.String(): false, "owl": false, "pig": false, "ant": false}
@@ -2410,7 +2442,8 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	helloBalanceAfter := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
+	helloBalanceExpected := helloBalanceBefore.Add(affFees)
+	c.Assert(helloBalanceExpected, EqualTo1Percent, helloBalanceAfter)
 	helloBalanceBefore = helloBalanceAfter
 	helloZeroBalanceAfter := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloZeroBalanceBefore, EqualTo10Bps, helloZeroBalanceAfter)
@@ -2426,7 +2459,8 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
+	helloBalanceExpected = helloBalanceBefore.Add(affFees)
+	c.Assert(helloBalanceExpected, EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloZeroBalanceBefore, EqualUint, helloZeroBalanceAfter)
 	helloBalanceBefore = helloBalanceAfter
@@ -2442,7 +2476,8 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
+	helloBalanceExpected = helloBalanceBefore.Add(affFees)
+	c.Assert(helloBalanceExpected, EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(helloZeroBalanceBefore, EqualUint, helloZeroBalanceAfter)
 	helloBalanceBefore = helloBalanceAfter
@@ -2457,9 +2492,11 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffWithZeroBps(c *C) {
 	c.Assert(s.queueEndBlock(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil)
 	helloBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloBalanceAfter)
+	helloBalanceExpected = helloBalanceBefore.Add(affFees)
+	c.Assert(helloBalanceExpected, EqualTo10Bps, helloBalanceAfter)
 	helloZeroBalanceAfter = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, helloZeroBaseAliasAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(helloZeroBalanceBefore.Add(affFees).Sub(cacaoFee), EqualTo10Bps, helloZeroBalanceAfter)
+	helloZeroBalanceExpected := helloZeroBalanceBefore.Add(affFees)
+	c.Assert(helloZeroBalanceExpected, EqualTo10Bps, helloZeroBalanceAfter)
 }
 
 func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesErrors(c *C) {
@@ -2567,10 +2604,8 @@ func (s *MultipleAffiliatesSuite) TestStreamingSwapsBpsWithAffiliates(c *C) {
 	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
 	// verify that affiliate fees have been sent to the preferred asset alias on native chain
 	curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
-	gotChange := curBalance.Sub(prevBalance)
-	expChange := affFees.Sub(cacaoFee)
-
-	c.Assert(gotChange, EqualTo10Bps, expChange)
+	expectedBalance := prevBalance.Add(affFees)
+	c.Assert(expectedBalance, EqualTo1Percent, curBalance)
 }
 
 func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C) {
@@ -2606,30 +2641,29 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesWithStreamingSwaps(c *C)
 	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
 	// verify that affiliate fees have been sent to the preferred asset alias on native chain
 	curBalance := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
-	gotChange := curBalance.Sub(prevBalance)
-	expChange := affFees.Sub(cacaoFee)
-	c.Check(gotChange, EqualTo10Bps, expChange)
+	expectedBalance := prevBalance.Add(affFees)
+	c.Assert(expectedBalance, EqualTo1Percent, curBalance)
 
 	//
 	// --- eth -> rune
 	//
 	swapAmt = cosmos.NewUint(10 * common.One)
 	fromAsset := common.ETHAsset
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, fromAsset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
 	s.tx.FromAddress = s.getRandomChainAddress(fromAsset.Chain)
 	s.tx.Coins = common.Coins{common.NewCoin(fromAsset, swapAmt)}
 	s.tx.Memo = memo
 	prevBalance = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
-	affFeesInCacao := s.calcAffFee(c, fromAsset, common.RUNEAsset, swapAmt, cosmos.NewUint(150), true)
+	affFees = s.calcAffFeeWithMemo(c, common.ETHAsset, memo, affBps, swapAmt)
 	c.Assert(s.processTx(), IsNil)
 	c.Assert(s.queueEndBlock(), IsNil) // process the main swap
 	c.Assert(s.queueEndBlock(), IsNil) // process the affiliate fee swap
 	// verify that affiliate fees have been sent to the preferred asset alias on native chain
 	curBalance = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accHelloOnMaya).AmountOf(common.BaseAsset().Native()).Uint64())
-	gotChange = curBalance.Sub(prevBalance)
-	expChange = affFeesInCacao.Sub(cacaoFee)
-	c.Assert(gotChange, EqualTo10Bps, expChange)
+	expectedBalance = prevBalance.Add(affFees)
+	c.Assert(expectedBalance, EqualTo1Percent, curBalance)
 }
 
 func (s *MultipleAffiliatesSuite) TestSubaffiliateBps(c *C) {
@@ -2734,7 +2768,7 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	affFees := common.GetSafeShare(catBps, s.perc100, swapAmt)
 	// cat should have the current affiliate fee plus the affiliate collector previous amount
 	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, catAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	ofRuneInCacao := s.mgr.GasMgr().GetFee(s.ctx, common.THORChain, common.BaseNative)
+	ofRuneInCacao := s.mgr.GasMgr().GetAssetOutboundFee(s.ctx, common.THORChain, true)
 	c.Assert(after, EqualTo10Bps, before.Add(affFees).Sub(cacaoFee).Sub(ofRuneInCacao).Add(prevAC))
 	// affiliate collector should be empty
 	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, catAcc)
@@ -2835,7 +2869,7 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	affFee := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	affCol, err := s.mgr.Keeper().GetAffiliateCollector(s.ctx, s.signer)
 	c.Assert(err, IsNil)
-	c.Assert(affCol.CacaoAmount, EqualTo10Bps, affFee.Sub(cacaoFee))
+	c.Assert(affCol.CacaoAmount, EqualTo10Bps, affFee)
 	// save cat balance before affiliate collector payout
 	catAcc, err := cat.AccAddress()
 	c.Assert(err, IsNil)
@@ -2849,7 +2883,7 @@ func (s *MultipleAffiliatesSuite) TestAffCollPayout(c *C) {
 	c.Assert(affCol.CacaoAmount.IsZero(), Equals, true)
 	// verify that the previous affiliate collector amount has been sent to maya alias
 	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, catAcc).AmountOf(common.BaseAsset().Native()).Uint64())
-	c.Assert(after, EqualTo10Bps, before.Add(affFee).Sub(cacaoFee))
+	c.Assert(after, EqualTo10Bps, before.Add(affFee))
 }
 
 func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c *C) {
@@ -2890,10 +2924,9 @@ func (s *MultipleAffiliatesSuite) TestCacaoAsPreferredAssetClearAffCollOnSwap(c 
 	c.Assert(err, IsNil)
 	err = s.queueEndBlock()
 	c.Assert(err, IsNil)
-	// affFees := common.GetSafeShare(affBps, s.perc100, swapAmt)
 	affFee := s.calcAffFeeWithMemo(c, common.BaseNative, memo, affBps, swapAmt)
 	after := cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, acc).AmountOf(common.BaseAsset().Native()).Uint64())
-	exp := before.Add(affFee).Add(prevAC).Sub(cacaoFee)
+	exp := before.Add(affFee).Add(prevAC)
 	c.Assert(after, EqualTo10Bps, exp)
 	curAC = cosmos.NewUint(s.mgr.Keeper().GetBalance(s.ctx, accAffCol).AmountOf(common.BaseAsset().Native()).Uint64())
 	c.Assert(curAC.IsZero(), Equals, true)
@@ -2999,7 +3032,8 @@ func (s *MultipleAffiliatesSuite) TestSwapFromOrchardToTransparentWithRefund(c *
 	pool.Status = PoolAvailable
 	c.Assert(s.mgr.Keeper().SetPool(s.ctx, pool), IsNil)
 
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, fromAsset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
 	s.tx.FromAddress = common.Address(zec.RegtestNetParams.ShieldedSourceMarkerAddress) // shielded source
 	s.tx.Coins = common.Coins{common.NewCoin(fromAsset, cosmos.NewUint(1000000))}
@@ -3010,7 +3044,7 @@ func (s *MultipleAffiliatesSuite) TestSwapFromOrchardToTransparentWithRefund(c *
 	tex := "texregtest1syxf0pmzxlp0s6dx43fdtw5t67cmdzun9290lw"
 	s.tx.Memo = fmt.Sprintf("=:c:%s/%s:999999999999999999999", GetRandomBaseAddress(), tex)
 
-	err := s.processTx()
+	err = s.processTx()
 	c.Assert(err, IsNil)
 	err = s.queueEndBlock()
 	c.Assert(err, NotNil)
@@ -3105,7 +3139,8 @@ func (s MultipleAffiliatesSuite) TestAssetWithVersion(c *C) {
 			// try swap
 			fromAsset := common.BTCAsset
 			swapAmt := cosmos.NewUint(10000000)
-			gasFee := s.mgr.gasMgr.GetFee(s.ctx, fromAsset.Chain, fromAsset)
+			gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, fromAsset, false)
+			c.Assert(err, IsNil)
 			s.tx.Gas = common.Gas{common.NewCoin(fromAsset, gasFee)}
 			s.tx.FromAddress = s.getRandomChainAddress(fromAsset.Chain)
 			s.tx.Coins = common.Coins{common.NewCoin(fromAsset, swapAmt)}

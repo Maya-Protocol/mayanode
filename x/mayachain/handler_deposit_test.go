@@ -251,7 +251,7 @@ func (s *HandlerDepositSuite) TestAddSwap(c *C) {
 
 func (s *HandlerDepositSuite) TestTargetModule(c *C) {
 	fee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(20_00000000))
-	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(17_80000000)) // 89% of 20 CACAO (v1.125.0+)
+	gasFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(17_80000000)) // 89% of 20 CACAO (v1.127.0+ // zoly/tc/GasRate-in-gas_rate_units)
 	mayaFee := common.NewCoin(common.BaseAsset(), cosmos.NewUint(2_00000000))
 	acctAddr := GetRandomBech32Addr()
 	mayaAcctAddr := GetRandomBech32Addr()
@@ -365,7 +365,8 @@ func (s *MultipleAffiliatesSuite) TestMultipleAffiliatesNoMayaAliasOrOwner(c *C)
 	c.Assert(s.queue.EndBlock(s.ctx, s.mgr), IsNil)
 	s.clear()
 
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, common.BTCChain, common.BTCAsset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, common.BTCAsset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(common.BTCAsset, gasFee)}
 	s.tx.FromAddress = GetRandomBTCAddress()
 	s.tx.Coins = common.Coins{common.NewCoin(common.BTCAsset, cosmos.NewUint(21000000))}
@@ -560,7 +561,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAssetNativeGasDeposit(c *C) {
 	// Prepare Trade account
 	// deposit btc 0.1 BTC
 	amt := cosmos.NewUint(10000000)
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, asset.Chain, asset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, asset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(asset, gasFee)}
 	s.tx.FromAddress = foxBtc
 	s.tx.ToAddress = dogBtc

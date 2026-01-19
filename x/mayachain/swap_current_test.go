@@ -494,12 +494,15 @@ func (s *SwapVCURSuite) TestSynthSwap_RuneSynthRune(c *C) {
 
 		totalSynthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
 		// Note: Expected values updated after gas fee distribution change (85/10/5 split in v1.125.0)
-		c.Check(totalSynthSupply.Uint64(), Equals, uint64(87730042),
-			Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(87730042)))
+		// Note2: Expected values updated after GasRate-in-gas_rate_units merge
+		//   as native assets (CACAO, synths, trade/secured tokens) now return a zero outbound fee
+		//   so the swapper receives the full synth amount with nothing withheld for gas.
+		c.Check(totalSynthSupply.Uint64(), Equals, uint64(146354579),
+			Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(146354579)))
 		pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 		c.Check(pool.BalanceAsset.Uint64(), Equals, newBalanceAsset.Uint64())
-		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(114026286859),
-			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(114026286859)))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(115992386351),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(115992386351)))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
@@ -568,8 +571,8 @@ func (s *SwapVCURSuite) TestSynthSwap_RuneSynthRune(c *C) {
 		c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 			Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
 		// Note: Expected value updated after gas fee distribution change (85/10/5 split in v1.125.0)
-		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(110721177096),
-			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(110721177096)))
+		c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(112630288197),
+			Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(112630288197)))
 		c.Check(pool.LPUnits.Uint64(), Equals, uint64(111100000000), Commentf("%d", pool.LPUnits.Uint64()))
 		// We don't check pool.SynthUnits to not duplicate the calculation here,
 		// but we did check BalanceAsset, LPUnits, and totalSynthSupply, the
@@ -644,12 +647,13 @@ func (s *SwapVCURSuite) TestSynthSwap_AssetSynth(c *C) {
 	c.Check(pool.BalanceAsset.Uint64(), Equals, expBalanceAsset.Uint64(),
 		Commentf("Actual: %d Exp: %d", pool.BalanceAsset.Uint64(), expBalanceAsset.Uint64()))
 	// Note: Expected values updated after gas fee distribution change (85/10/5 split in v1.125.0)
+	// Note2: Expected values updated after GasRate-in-gas_rate_units merge
 	// The new distribution affects fee routing and pool balances
-	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(6699178454645),
-		Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(6699178454645)))
+	c.Check(pool.BalanceCacao.Uint64(), Equals, uint64(6701177857911),
+		Commentf("Actual: %d Exp: %d", pool.BalanceCacao.Uint64(), uint64(6701177857911)))
 	totalSynthSupply := mgr.Keeper().GetTotalSupply(ctx, pool.Asset.GetSyntheticAsset())
-	c.Check(totalSynthSupply.Uint64(), Equals, uint64(296693999429),
-		Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(296693999429)))
+	c.Check(totalSynthSupply.Uint64(), Equals, uint64(296944701624),
+		Commentf("Actual: %d Exp: %d", totalSynthSupply.Uint64(), uint64(296944701624)))
 	pool.CalcUnits(mgr.GetVersion(), totalSynthSupply)
 	c.Check(pool.LPUnits.Uint64(), Equals, expLPUnits.Uint64(), Commentf("%d", pool.LPUnits.Uint64()))
 	// We don't check pool.SynthUnits to not duplicate the calculation here,

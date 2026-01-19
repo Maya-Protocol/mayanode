@@ -198,40 +198,54 @@ func (c Chain) GetGasAsset() Asset {
 	}
 }
 
-// GetGasUnits returns name of the gas unit for each chain
-func (c Chain) GetGasUnits() string {
+// GetGasUnits returns the name of the gas unit for each chain
+// as well as the number of gas units per 'One'.
+// gasRateUnitsPerOne type is cosmos.Uint to avoid uint64 overflow through
+// for example .Mul(gasRateUnitsPerOne).QuoUint64(common.One)
+// rather than * gasRateUnitsPerOne / common.One .
+func (c Chain) GetGasUnits() (gasRateUnits string, gasRateUnitsPerOne cosmos.Uint) {
 	switch c {
 	case AVAXChain:
-		return "nAVAX"
+		return "nAVAX", cosmos.NewUint(1e9)
 	case BNBChain:
-		return "ubnb"
-	case BTCChain:
-		return "satsperbyte"
-	case DASHChain:
-		return "duffsperbyte"
+		return "ubnb", cosmos.NewUint(1e8)
+	case BTCChain, DASHChain, ZECChain:
+		return "satsperbyte", cosmos.NewUint(1e8)
 	case ETHChain:
-		return "gwei"
+		return "gwei", cosmos.NewUint(1e9)
 	case ARBChain:
-		return "centigwei"
+		return "centigwei", cosmos.NewUint(1e11) // centigwei = 1e7 wei, so 1e18/1e7
 	case KUJIChain:
-		return "ukuji"
+		return "ukuji", cosmos.NewUint(1e6)
 	case THORChain:
-		return "rune"
+		return "rune", cosmos.NewUint(1e8)
 	case XRDChain:
-		return "costunits"
-	case ZECChain:
-		return "satsperbyte"
+		return "attoxrdpercostunit", cosmos.NewUint(1e18)
+	case BASEChain:
+		return "cacao", cosmos.NewUint(CacaoOne) // 1e10 - CACAO uses 10 decimals
 	default:
-		return ""
+		return "", cosmos.OneUint() // Avoid any divide-by-zero.
 	}
 }
 
+// NativeGasToMayachain converts native gas units to MAYAChain units (1e8).
+func (c Chain) NativeGasToMayachain(native cosmos.Uint) cosmos.Uint {
+	_, gasRateUnitsPerOne := c.GetGasUnits()
+	return native.MulUint64(One).Quo(gasRateUnitsPerOne)
+}
+
+// MayachainToNativeGas converts MAYAChain units (1e8) to native gas units.
+func (c Chain) MayachainToNativeGas(mayachain cosmos.Uint) cosmos.Uint {
+	_, gasRateUnitsPerOne := c.GetGasUnits()
+	return mayachain.Mul(gasRateUnitsPerOne).QuoUint64(One)
+}
+
 // GetGasAssetDecimal for the gas asset of given chain , what kind of precision it is using
-// BASEChain is using 1E8, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
+// BASEChain is using 1E10, if an external chain's gas asset is larger than 1E8, just return cosmos.DefaultCoinDecimals
 func (c Chain) GetGasAssetDecimal() int64 {
 	switch c {
-	case BASEChain, THORChain:
-		return 8
+	case BASEChain:
+		return 10
 	case KUJIChain:
 		return 6
 	default:

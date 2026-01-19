@@ -96,6 +96,11 @@ func (b *BinanceBlockScanner) getTxHash(encodedTx string) (string, error) {
 	return fmt.Sprintf("%X", sha256.Sum256(decodedTx)), nil
 }
 
+// GetNetworkFee returns current chain network fee according to Bifrost.
+func (c *BinanceBlockScanner) GetNetworkFee() (transactionSize, transactionFeeRate uint64) {
+	return 1, c.singleFee.Load()
+}
+
 func (b *BinanceBlockScanner) GetHeight() (int64, error) {
 	u, err := url.Parse(b.cfg.RPCHost)
 	if err != nil {

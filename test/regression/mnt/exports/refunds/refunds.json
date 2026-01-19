@@ -175,7 +175,7 @@
           "address": "tmaya1g98cy3n9mmjrpn0sxmn63lztelera37nrn4zh6",
           "coins": [
             {
-              "amount": "97985997553",
+              "amount": "99985997553",
               "denom": "cacao"
             }
           ]
@@ -202,7 +202,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500017914002447",
+              "amount": "3500008914002447",
               "denom": "cacao"
             }
           ]
@@ -211,7 +211,7 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2499983000000000",
+              "amount": "2499990000000000",
               "denom": "cacao"
             }
           ]

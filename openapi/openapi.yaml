@@ -3028,6 +3028,10 @@ components:
             type: boolean
             example: false
             description: "Returns true if LP actions are paused for this chain"
+          observed_fee_rate:
+            type: string
+            example: "114"
+            description: "The chain's observed fee rate in gas_rate_units (see gas_rate_units), before the 1.5x that makes an outbound more likely to have a sufficient gas rate.  Used by validators to check whether they need to report a fee change."
           gas_rate:
             type: string
             example: "214"

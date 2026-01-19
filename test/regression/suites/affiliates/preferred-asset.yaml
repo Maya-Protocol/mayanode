@@ -93,14 +93,14 @@ asserts:
   - .aliases[1].address == "{{ addr_btc_frog }}"
   - .aliases[2].address == "{{ addr_eth_frog }}"
   - .affiliate_collector_cacao|tonumber == ${PREV_FROG_AFFCOLL_BAL=0}
-  - .preferred_asset_swap_threshold_cacao == "64000000000"
+  - .preferred_asset_swap_threshold_cacao == "6400000000"
   - .affiliate_bps == ${BPS}
 ---
 # do a small swap first not to trigger preferred asset payment
 type: tx-deposit
 signer: {{ addr_maya_cat }}
 coins:
-  - amount: "${SWAP_AMT=500000000000}"
+  - amount: "${SWAP_AMT=50000000000}"
     asset: "cacao"
 memo: "=:ETH.ETH:{{ addr_eth_fox }}::frog"
 ---
@@ -111,7 +111,7 @@ count: 2
 type: check
 endpoint: http://localhost:1317/mayachain/mayaname/frog
 asserts:
-  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.affiliate_collector_cacao|tonumber - ${PREV_FROG_AFFCOLL_BAL}) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * ${BPS} / 10000) - (.affiliate_collector_cacao|tonumber - ${PREV_FROG_AFFCOLL_BAL}) < ((${SWAP_AMT} - ${GAS}) * ${BPS} / 10000) * 0.001 # 10 bps tolerance
 ---
 # check the outbound queue and then clear it
 type: check
@@ -129,7 +129,7 @@ txs:
     from_address: {{ addr_eth_dog }}
     to_address: {{ addr_eth_fox }}
     coins:
-      - amount: "474811692"
+      - amount: "47920786"
         asset: "ETH.ETH"
         decimals: 8
     gas:
@@ -199,7 +199,7 @@ asserts:
 type: tx-deposit
 signer: {{ addr_maya_cat }}
 coins:
-  - amount: "${SWAP_AMT=200000000000}"
+  - amount: "${SWAP_AMT=20000000000}"
     asset: "cacao"
 memo: "=:BTC.BTC:{{ addr_btc_fox }}::frog"
 ---
@@ -215,4 +215,4 @@ asserts:
 type: check
 endpoint: http://localhost:1317/cosmos/bank/v1beta1/balances/{{ addr_maya_frog }}
 asserts:
-  - (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) - (.balances[]|select(.denom=="cacao")|.amount|tonumber) < (${SWAP_AMT} * ${BPS} / 10000 - ${GAS}) * 0.001 # 10 bps tolerance
+  - ((${SWAP_AMT} - ${GAS}) * ${BPS} / 10000) - (.balances[]|select(.denom=="cacao")|.amount|tonumber) < ((${SWAP_AMT} - ${GAS}) * ${BPS} / 10000) * 0.001 # 10 bps tolerance

@@ -228,7 +228,7 @@ func (ymgr YggMgrVCUR) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coi
 				continue
 			}
 
-			gasCoin, err := mgr.GasMgr().GetMaxGas(ctx, coin.Asset.GetChain())
+			gasCoin, gasRate, err := mgr.GasMgr().GetGasDetails(ctx, coin.Asset.GetChain())
 			if err != nil {
 				ctx.Logger().Error("fail to get max gas coin", "error", err)
 				continue
@@ -289,7 +289,7 @@ func (ymgr YggMgrVCUR) sendCoinsToYggdrasil(ctx cosmos.Context, coins common.Coi
 				MaxGas: common.Gas{
 					gasCoin,
 				},
-				GasRate: int64(mgr.GasMgr().GetGasRate(ctx, coin.Asset.GetChain()).Uint64()),
+				GasRate: gasRate,
 			}
 			if err := mgr.TxOutStore().UnSafeAddTxOutItem(ctx, mgr, toi, ctx.BlockHeight()); err != nil {
 				return count, err

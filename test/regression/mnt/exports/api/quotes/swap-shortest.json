@@ -445,12 +445,12 @@
         },
         {
           "chain": "ETH",
-          "transaction_fee_rate": "8",
+          "transaction_fee_rate": "80",
           "transaction_size": "80000"
         },
         {
           "chain": "XRD",
-          "transaction_fee_rate": "750000000",
+          "transaction_fee_rate": "500000000000000000",
           "transaction_size": "1"
         }
       ],

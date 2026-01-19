@@ -5923,4 +5923,9 @@ func migrateStoreV127(ctx cosmos.Context, mgr *Mgrs) {
 	migrateStoreV127RetryFailedOutbounds(ctx, mgr)
 	migrateStoreV127RequeueDroppedTxs(ctx, mgr)
 	migrateStoreV127FakeDeposits(ctx, mgr)
+
+	var err error
+	if err = migrateLegacy1e8TransactionFeeRate(ctx, mgr); err != nil {
+		ctx.Logger().Info("Fail to migrate Legacy 1e8 Transaction Fee Rates: %w", err)
+	}
 }

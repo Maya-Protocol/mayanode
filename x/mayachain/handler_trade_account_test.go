@@ -182,6 +182,13 @@ func (s *MultipleAffiliatesSuite) getSwapQuote(from, to common.Asset, destinatio
 	swapReq := abci.RequestQuery{Data: []byte("/mayachain/quote/swap?" + params.Encode())}
 	jsonData, err := queryQuoteSwap(s.ctx, swapReq, s.mgr)
 	c.Assert(err, IsNil)
+	// try unmarshal error first
+	errorResp := struct {
+		Error string `json:"error"`
+	}{}
+	err = json.Unmarshal(jsonData, &errorResp)
+	c.Assert(err, IsNil)
+	c.Assert(errorResp.Error, Equals, "", Commentf("unexpected response: %s", errorResp.Error))
 	err = json.Unmarshal(jsonData, &resp)
 	c.Assert(err, IsNil)
 	return resp
@@ -200,7 +207,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 
 	// deposit btc
 	asset := common.BTCAsset
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, asset.Chain, asset)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, asset, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(asset, gasFee)}
 	amt := cosmos.NewUint(10000000)
 	// deposit 0.1 btc
@@ -273,7 +281,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYaml(c *C) {
 	c.Assert(ta[0].Units, EqualUint, amt)
 	c.Assert(ta[0].Owner, Equals, fox.String())
 	c.Assert(ta[1].Asset, Equals, common.ETHAsset.GetTradeAsset().String())
-	ethUnits := cosmos.NewUint(1995972016)
+	ethUnits := cosmos.NewUint(1999972000)
 	c.Assert(ta[1].Units, EqualUint, ethUnits)
 	c.Assert(ta[1].Owner, Equals, fox.String())
 
@@ -294,7 +302,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 
 	// deposit btc
 	btc := common.BTCAsset
-	gasFee := s.mgr.gasMgr.GetFee(s.ctx, btc.Chain, btc)
+	gasFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, btc, false)
+	c.Assert(err, IsNil)
 	s.tx.Gas = common.Gas{common.NewCoin(btc, gasFee)}
 	amt := cosmos.NewUint(9483211)
 	// deposit 0.1 btc
@@ -317,7 +326,8 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 	c.Assert(ta[0].Units, EqualUint, amt)
 	c.Assert(ta[0].Owner, Equals, fox.String())
 
-	btcOutFee := s.mgr.gasMgr.GetFee(s.ctx, btc.Chain, btc)
+	btcOutFee, err := s.mgr.gasMgr.GetAssetOutboundFee(s.ctx, btc, false)
+	c.Assert(err, IsNil)
 
 	// withdraw ~2/3, leave 3000000
 	withdrawAmt := cosmos.NewUint(6483211)
@@ -352,6 +362,7 @@ func (s *MultipleAffiliatesSuite) TestTradeAccountRegressionTradeYamlWithdrawalA
 
 	teth := common.ETHAsset.GetTradeAsset()
 	sq := s.getSwapQuote(btct, teth, fox, cosmos.NewUint(5000000), c)
+	c.Assert(sq, NotNil)
 	c.Assert(*sq.Memo, Equals, fmt.Sprintf("=:ETH~ETH:%s", fox))
-	c.Assert(sq.ExpectedAmountOut, Equals, "1995971736")
+	c.Assert(sq.ExpectedAmountOut, Equals, "1999971720")
 }

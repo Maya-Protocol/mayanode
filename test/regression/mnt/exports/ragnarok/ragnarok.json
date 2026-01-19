@@ -180,7 +180,7 @@
           "address": "tmaya19764xganmndarzhn7mrls7tc0r59c7gjsulxmm",
           "coins": [
             {
-              "amount": "148779845",
+              "amount": "148775064",
               "denom": "cacao"
             }
           ]
@@ -216,7 +216,7 @@
           "address": "tmaya1dheycdevq39qlkxs2a6wuuzyn4aqxhve3qfhf7",
           "coins": [
             {
-              "amount": "3500073693245272",
+              "amount": "3500074207766351",
               "denom": "cacao"
             }
           ]
@@ -225,11 +225,11 @@
           "address": "tmaya13wrmhnh2qe98rjse30pl7u6jxszjjwl4fd6gwn",
           "coins": [
             {
-              "amount": "2499942261052940",
+              "amount": "2499942003812674",
               "denom": "cacao"
             },
             {
-              "amount": "21250938003",
+              "amount": "22145328719",
               "denom": "eth/eth"
             }
           ]
@@ -238,7 +238,7 @@
           "address": "tmaya1577sz8j7xnthm3cl3vgfvmdmkrp7dqrhfj6dsg",
           "coins": [
             {
-              "amount": "1487798454",
+              "amount": "1487750644",
               "denom": "cacao"
             }
           ]
@@ -247,7 +247,7 @@
           "address": "tmaya167q2uvp3pzqjkefx3qd275yfdgee9fadhejgwg",
           "coins": [
             {
-              "amount": "143899227",
+              "amount": "143875322",
               "denom": "cacao"
             }
           ]
@@ -256,11 +256,11 @@
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "coins": [
             {
-              "amount": "2499982261052940",
+              "amount": "2499982003812675",
               "denom": "cacao"
             },
             {
-              "amount": "3513870136",
+              "amount": "4373613928",
               "denom": "eth/eth"
             }
           ]
@@ -269,7 +269,7 @@
           "address": "tmaya17gw75axcnr8747pkanye45pnrwk7p9c3uquyle",
           "coins": [
             {
-              "amount": "4171322",
+              "amount": "4207270",
               "denom": "cacao"
             }
           ]
@@ -286,7 +286,7 @@
           "denom": "cacao"
         },
         {
-          "amount": "24764808139",
+          "amount": "26518942647",
           "denom": "eth/eth"
         },
         {
@@ -433,7 +433,7 @@
       "msg_swaps": [],
       "network": {
         "LPIncomeSplit": "10000",
-        "bond_reward_rune": "4171322",
+        "bond_reward_rune": "4207270",
         "total_bond_units": "11"
       },
       "network_fees": [
@@ -489,7 +489,7 @@
         {
           "address": "tmaya1uuds8pd92qnnq0udw0rpg0szpgcslc9p8gps0z",
           "reclaimed": "0",
-          "score": "109818452",
+          "score": "109340348",
           "spent": "0"
         }
       ],
@@ -511,7 +511,7 @@
               "in_hash": "0000000000000000000000000000000000000000000000000000000000000000",
               "max_gas": [
                 {
-                  "amount": "15000",
+                  "amount": "1500",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
@@ -532,7 +532,7 @@
               "in_hash": "0000000000000000000000000000000000000000000000000000000000000000",
               "max_gas": [
                 {
-                  "amount": "15000",
+                  "amount": "1500",
                   "asset": "ETH.ETH",
                   "decimals": "8"
                 }
