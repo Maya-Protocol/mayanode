@@ -15,6 +15,79 @@ import (
 	. "gopkg.in/check.v1"
 )
 
+func (s *MultipleAffiliatesSuite) TestTradeAccountWithdrawalNetworkValidation(c *C) {
+	ctx, mgr := setupManagerForTest(c)
+
+	// Set version to 1.127.0 to test the network validation feature
+	// Create active validator nodes with version 1.127.0 so GetLowestActiveVersion returns 1.127.0
+	for i := 0; i < 3; i++ {
+		acc := GetRandomValidatorNode(NodeActive)
+		acc.Version = "1.127.0"
+		c.Assert(mgr.Keeper().SetNodeAccount(ctx, acc), IsNil)
+	}
+	// Reinitialize managers with the new version
+	c.Assert(mgr.BeginBlock(ctx), IsNil)
+
+	asset := common.BTCAsset
+	addr := GetRandomBech32Addr()
+
+	// Enable trade accounts
+	mgr.Keeper().SetMimir(ctx, "TradeAccountsEnabled", 1)
+
+	// Test that addresses from a different network are rejected
+	// MainNet and StageNet both use bc1 (mainnet format), MockNet uses tb1 (testnet format)
+	var wrongNetworkAddr common.Address
+	var err error
+	version := types.GetCurrentVersion()
+	if common.CurrentChainNetwork == common.MockNet {
+		// On mocknet, mainnet address is wrong
+		wrongNetworkAddr, err = common.NewAddress("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3", version)
+	} else {
+		// On mainnet/stagenet, testnet address is wrong
+		wrongNetworkAddr, err = common.NewAddress("tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx", version)
+	}
+	c.Assert(err, IsNil)
+
+	dummyTx := common.Tx{ID: "test"}
+
+	// Setup: Deposit some assets first
+	{
+		msg := NewMsgTradeAccountDeposit(asset, cosmos.NewUint(500), addr, addr, dummyTx)
+		h := NewTradeAccountDepositHandler(mgr)
+
+		_, err = h.Run(ctx, msg)
+		c.Assert(err, IsNil)
+
+		bal := mgr.TradeAccountManager().BalanceOf(ctx, asset, addr)
+		c.Check(bal.String(), Equals, "500")
+
+		vault := GetRandomVault()
+		vault.Status = ActiveVault
+		vault.Coins = common.Coins{
+			common.NewCoin(asset, cosmos.NewUint(500*common.One)),
+		}
+		c.Assert(mgr.Keeper().SetVault(ctx, vault), IsNil)
+	}
+
+	// Attempt withdrawal to wrong network address should be rejected
+	msg := NewMsgTradeAccountWithdrawal(asset.GetTradeAsset(), cosmos.NewUint(350), wrongNetworkAddr, addr, dummyTx)
+
+	// Handler should reject wrong network address
+	h := NewTradeAccountWithdrawalHandler(mgr)
+	_, err = h.Run(ctx, msg)
+	c.Assert(err, NotNil)
+	c.Check(err.Error(), Matches, ".*not same network.*")
+
+	// Verify balance unchanged
+	bal := mgr.TradeAccountManager().BalanceOf(ctx, asset, addr)
+	c.Check(bal.String(), Equals, "500")
+
+	// Verify no outbound created
+	items, err := mgr.TxOutStore().GetOutboundItems(ctx)
+	c.Assert(err, IsNil)
+	c.Assert(items, HasLen, 0)
+}
+
 func (s *MultipleAffiliatesSuite) TestTradeAccountWithdrawal(c *C) {
 	ctx, mgr := setupManagerForTest(c)
 	asset := common.BTCAsset

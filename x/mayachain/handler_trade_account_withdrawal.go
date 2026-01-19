@@ -44,6 +44,8 @@ func (h TradeAccountWithdrawalHandler) Run(ctx cosmos.Context, m cosmos.Msg) (*c
 func (h TradeAccountWithdrawalHandler) validate(ctx cosmos.Context, msg MsgTradeAccountWithdrawal) error {
 	version := h.mgr.GetVersion()
 	switch {
+	case version.GTE(semver.MustParse("1.127.0")):
+		return h.validateV127(ctx, msg)
 	case version.GTE(semver.MustParse("1.123.0")): // trade-accounts
 		return h.validateV123(ctx, msg)
 	default:
@@ -51,16 +53,23 @@ func (h TradeAccountWithdrawalHandler) validate(ctx cosmos.Context, msg MsgTrade
 	}
 }
 
-func (h TradeAccountWithdrawalHandler) validateV123(ctx cosmos.Context, msg MsgTradeAccountWithdrawal) error {
+func (h TradeAccountWithdrawalHandler) validateV127(ctx cosmos.Context, msg MsgTradeAccountWithdrawal) error {
 	tradeAccountsEnabled := h.mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsEnabled)
 	tradeAccountsWithdrawEnabled := h.mgr.Keeper().GetConfigInt64(ctx, constants.TradeAccountsWithdrawEnabled)
 	if tradeAccountsEnabled <= 0 {
 		return fmt.Errorf("trade accounts are disabled")
 	}
 	if tradeAccountsWithdrawEnabled <= 0 {
-		ctx.Logger().Debug("Trade account deposits are disabled")
+		ctx.Logger().Debug("Trade account withdrawals are disabled")
 		return fmt.Errorf("trade accounts withdrawals are disabled")
 	}
+
+	// Validate that the address network matches the current chain network
+	layer1Asset := msg.Asset.GetLayer1Asset()
+	if !common.CurrentChainNetwork.SoftEquals(msg.AssetAddress.GetNetwork(h.mgr.GetVersion(), layer1Asset.GetChain())) {
+		return fmt.Errorf("address(%s) is not same network", msg.AssetAddress)
+	}
+
 	return msg.ValidateBasicVersioned(h.mgr.GetVersion())
 }
 
@@ -74,7 +83,7 @@ func (h TradeAccountWithdrawalHandler) handle(ctx cosmos.Context, msg MsgTradeAc
 	}
 }
 
-// handle process MsgTradeAccountWithdrawal
+// handleV123 process MsgTradeAccountWithdrawal
 func (h TradeAccountWithdrawalHandler) handleV123(ctx cosmos.Context, msg MsgTradeAccountWithdrawal) error {
 	withdraw, err := h.mgr.TradeAccountManager().Withdrawal(ctx, msg.Asset, msg.Amount, msg.Signer, msg.AssetAddress, msg.Tx.ID)
 	if err != nil {
@@ -93,9 +102,6 @@ func (h TradeAccountWithdrawalHandler) handleV123(ctx cosmos.Context, msg MsgTra
 		return err
 	}
 
-	if err != nil {
-		return err
-	}
 	toi := TxOutItem{
 		Chain:     layer1Asset.GetChain(),
 		InHash:    txID,
