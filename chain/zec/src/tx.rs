@@ -440,16 +440,17 @@ fn build_unauthorized_tx(
         orchard::Anchor::empty_tree(), // fine if no Orchard spends
     );
 
-    // Route each output via handle_receiver (OP_RETURN only for T; empty memos for shielded)
+    // Route each output via handle_receiver (shielded memos inline; transparent memo appended last)
+    let mut transparent_memo: Option<String> = None;
     for o in &ptx.outputs {
         let recipient = Address::decode(&network, &o.address)
             .ok_or(ZecError::InvalidAddress(o.address.clone()))?;
 
-        let mut hr = |rx: Receiver| {
+        let mut hr = |rx: Receiver, memo: &str| {
             handle_receiver(
                 rx,
                 o.amount,
-                &o.memo,
+                memo,
                 &zero_ovk,
                 &mut tbuilder,
                 &mut sbuilder,
@@ -463,16 +464,32 @@ fn build_unauthorized_tx(
                 let t = recipient.to_transparent_address().ok_or_else(|| {
                     ZecError::GenericError("TEX/transparent address missing payload".into())
                 })?;
-                hr(Receiver::Transparent(t))?;
+                if !o.memo.is_empty() {
+                    if transparent_memo.is_some() {
+                        return Err(ZecError::GenericError(
+                            "multiple transparent memos are not supported".into(),
+                        ));
+                    }
+                    transparent_memo = Some(o.memo.clone());
+                }
+                hr(Receiver::Transparent(t), "")?;
             }
-            Address::Sapling(s) => hr(Receiver::Sapling(s))?,
+            Address::Sapling(s) => hr(Receiver::Sapling(s), &o.memo)?,
             Address::Unified(u) => {
-                if let Some(&o) = u.orchard() {
-                    hr(Receiver::Orchard(o))?;
-                } else if let Some(&s) = u.sapling() {
-                    hr(Receiver::Sapling(s))?;
-                } else if let Some(&t) = u.transparent() {
-                    hr(Receiver::Transparent(t))?;
+                if let Some(&orch) = u.orchard() {
+                    hr(Receiver::Orchard(orch), &o.memo)?;
+                } else if let Some(&sap) = u.sapling() {
+                    hr(Receiver::Sapling(sap), &o.memo)?;
+                } else if let Some(&taddr) = u.transparent() {
+                    if !o.memo.is_empty() {
+                        if transparent_memo.is_some() {
+                            return Err(ZecError::GenericError(
+                                "multiple transparent memos are not supported".into(),
+                            ));
+                        }
+                        transparent_memo = Some(o.memo.clone());
+                    }
+                    hr(Receiver::Transparent(taddr), "")?;
                 } else {
                     return Err(ZecError::GenericError(
                         "Unified address has no usable receiver".into(),
@@ -480,6 +497,15 @@ fn build_unauthorized_tx(
                 }
             }
         }
+    }
+
+    if let Some(memo) = transparent_memo {
+        if memo.len() > 80 {
+            return Err(ZecError::GenericError("OP_RETURN memo > 80 bytes".into()));
+        }
+        tbuilder
+            .add_null_data_output(memo.as_bytes())
+            .map_err(to_zecerror(anyhow!("Cannot add transparent memo")))?;
     }
 
     // Build bundles

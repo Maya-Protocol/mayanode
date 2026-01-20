@@ -25,6 +25,7 @@ import (
 	tssp "gitlab.com/mayachain/mayanode/bifrost/tss/go-tss/tss"
 
 	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcjson"
 
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	tmcrypto "github.com/tendermint/tendermint/crypto"
@@ -651,12 +652,7 @@ func (c *Client) confirmTx(txHash *chainhash.Hash) bool {
 	}
 	c.logger.Err(err).Msgf("fail to get tx (%s) from chain", txHash)
 	// double check mempool
-	_, err = c.client.GetMempoolEntry(txHash.String())
-	if err != nil {
-		c.logger.Err(err).Msgf("fail to get tx(%s) from mempool", txHash)
-		return false
-	}
-	return true
+	return c.isInMempool(txHash.String())
 }
 
 // FetchMemPool retrieves txs from mempool
@@ -872,12 +868,56 @@ func (c *Client) canDeleteBlock(blockMeta *utxo.BlockMeta) bool {
 		return true
 	}
 	for _, tx := range blockMeta.SelfTransactions {
-		if result, err := c.client.GetMempoolEntry(tx); err == nil && result != nil {
+		if c.isInMempool(tx) {
 			c.logger.Info().Msgf("tx: %s still in mempool , block can't be deleted", tx)
 			return false
 		}
 	}
 	return true
+}
+
+func (c *Client) isInMempool(txid string) bool {
+	result, err := c.client.GetMempoolEntry(txid)
+	if err == nil {
+		return result != nil
+	}
+
+	if rpcErr, ok := err.(*btcjson.RPCError); ok {
+		if rpcErr.Code == btcjson.ErrRPCMethodNotFound.Code {
+			return c.isInRawMempool(txid)
+		}
+		if isTxNotInMempoolErr(rpcErr) {
+			return false
+		}
+	}
+
+	c.logger.Err(err).Msgf("fail to get tx(%s) from mempool", txid)
+	return false
+}
+
+func (c *Client) isInRawMempool(txid string) bool {
+	txids, err := c.client.GetRawMempool()
+	if err != nil {
+		c.logger.Err(err).Msg("fail to get raw mempool")
+		return false
+	}
+	for _, id := range txids {
+		if id == txid {
+			return true
+		}
+	}
+	return false
+}
+
+func isTxNotInMempoolErr(rpcErr *btcjson.RPCError) bool {
+	if rpcErr == nil {
+		return false
+	}
+	if rpcErr.Code != btcjson.ErrRPCNoTxInfo && rpcErr.Code != btcjson.ErrRPCInvalidAddressOrKey {
+		return false
+	}
+	msg := strings.ToLower(rpcErr.Message)
+	return strings.Contains(msg, "not in mempool") || strings.Contains(msg, "no such mempool")
 }
 
 func getUsualGas() uint64 {

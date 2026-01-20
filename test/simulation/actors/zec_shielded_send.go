@@ -630,7 +630,7 @@ func (a *ZECShieldedSendActor) fetchBlockTxsUpTo(height uint32) ([][][]byte, err
 			if vtx.Hex != "" {
 				hexStr = vtx.Hex
 			} else {
-				// rare on zcashd with verbosity=2, but safe fallback
+				// rare with verbosity=2, but safe fallback
 				rawHex, err := a.zecRpcClient.GetRawTransaction(vtx.Txid)
 				if err != nil {
 					return nil, fmt.Errorf("getrawtransaction(%s): %w", vtx.Txid, err)

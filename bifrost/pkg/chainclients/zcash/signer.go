@@ -277,7 +277,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		return utxos, fmt.Errorf("fail to get vault address: %w", err)
 	}
 	lowerAddr := strings.ToLower(addr.String())
-	// Track every utxo already returned by zcashd so we don’t duplicate entries
+	// Track every UTXO already returned by the node so we don’t duplicate entries
 	existing := make(map[string]struct{}, len(utxos))
 	for _, u := range utxos {
 		existing[formatUtxoKey(u.Txid, u.Vout)] = struct{}{}
@@ -295,7 +295,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 	}
 
 	// Build a quick lookup of the current mempool so we only reuse change
-	// for transactions zcashd already knows about
+	// for transactions the node already knows about
 	mempoolEntries, err := c.client.GetRawMempool()
 	if err != nil {
 		return utxos, fmt.Errorf("fail to get raw mempool: %w", err)

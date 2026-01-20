@@ -223,18 +223,18 @@ For example, in the case of Zcash, we would have
 
 {{< mermaid >}}
 sequenceDiagram
-zcashd ->> zcash_client: observe zcash network
+zebrad ->> zcash_client: observe zcash network
 zcash_client ->> bifrost: wallet, tx parsing
 bifrost ->> mayanode: pool event
 {{< /mermaid >}}
 
 {{% notice info %}}
 The `zcash_client` is a program that bridges
-the fullnode zcash client `zcashd` with bifrost.
+the fullnode Zebra node (`zebrad`) with bifrost.
 {{% /notice %}}
 
 There are several functionalities that were
-not included in `zcashd` that `bitcoind` has.
+not included in Zcash nodes that `bitcoind` has.
 They are going to be emulated by the `zcash_client`.
 
 Moreover, the RPC that the bifrost chain client
@@ -294,7 +294,7 @@ type BlockScannerFetcher interface {
 
 The Zcash client implementation follows the Bitcoin pattern but with key differences to accommodate Zcash's unique features. The implementation is structured as:
 
-- **ZcashClient**: Implements the UTXOClient interface for interacting with zcashd
+- **ZcashClient**: Implements the UTXOClient interface for interacting with zebrad
 - **Rust Library**: Core Zcash functions are implemented in Rust and exposed to Go via UniFFI bindings
 
 The client handles these primary responsibilities:
@@ -416,12 +416,20 @@ smoke tests script and to the test transactions.
 
 ## Docker & Deployment
 
-`zcashd` has a fairly high deprecation rate. Every
-6 months, node operators will have to deploy a new
-version. The docker image can be found on a hub.
-We need to include it in the docker compose file
-and create a zcash service that also has the
-`zcash-client`.
+Zebra releases regularly, so node operators should
+keep their zebrad binaries current. For development/testing we pin
+a forked Zebra image for mocknet and regtest because OP_RETURN
+standardness is required by Maya flows ("zebra fork build with
+OP_RETURN standardness changes"). The docker-compose files in
+`build/docker`, `chain/zec/ts`, and `chain/zec/go` reference
+`registry.gitlab.com/mayachain/devops/node-launcher@sha256:90dfd443b5525510feb756b9240ab9b35bbc768d2694e52e7192b1c2c43f5814`;
+once the upstream PR is merged we will switch those
+development/testing environments back to the official `zfnd/zebra`
+image. Production deployments (mainnet/chaosnet and stagenet) use
+the node-launcher Helm chart in `mayachain/devops/node-launcher`
+(see `zebra-daemon/values.yaml`) for the image tag used there.
+Cookie auth is disabled in the regtest/mocknet setup so bifrost can
+authenticate via basic auth.
 
 This is similar to the deployment of other chains
 such as LTC, DOGE, etc.

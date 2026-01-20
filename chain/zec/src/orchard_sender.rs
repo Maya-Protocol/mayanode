@@ -224,7 +224,7 @@ pub fn send_from_orchard_to_transparent(
     let to_taddr = TransparentAddress::decode(&network, &to_transparent_address)
         .map_err(|_| ZecError::InvalidAddress(to_transparent_address.clone()))?;
 
-    // OP_RETURN length check (zcashd limits nulldata to 80 bytes)
+    // OP_RETURN length check (standard 80-byte nulldata limit)
     let memo_bytes_opt = memo.map(|m| m.into_bytes());
     if let Some(ref d) = memo_bytes_opt {
         if d.len() > 80 {
@@ -248,12 +248,8 @@ pub fn send_from_orchard_to_transparent(
     let orchard_anchor: OrchardAnchor = Option::from(OrchardAnchor::from_bytes(anchor_arr))
         .ok_or_else(|| ZecError::GenericError("bad Orchard anchor bytes".into()))?;
 
-    // choose height (force modern rules on regtest/testnet)
-    let adjusted_height = match network {
-        Network::Main => target_height,
-        _ => std::cmp::max(target_height, 500_000),
-    };
-    let height = BlockHeight::from_u32(adjusted_height);
+    // Use the actual anchor height so expiry and consensus rules align with the chain tip.
+    let height = BlockHeight::from_u32(target_height);
 
     let fee_rule = zip317::FeeRule::standard();
 
@@ -384,11 +380,8 @@ pub fn send_orchard_shielded_memo(
     let orchard_anchor: OrchardAnchor = Option::from(OrchardAnchor::from_bytes(anchor_arr))
         .ok_or_else(|| ZecError::GenericError("bad Orchard anchor bytes".into()))?;
 
-    let adjusted_height = match network {
-        Network::Main => target_height,
-        _ => std::cmp::max(target_height, 500_000),
-    };
-    let height = BlockHeight::from_u32(adjusted_height);
+    // Use the actual anchor height so expiry and consensus rules align with the chain tip.
+    let height = BlockHeight::from_u32(target_height);
 
     let fee_rule = zip317::FeeRule::standard();
 

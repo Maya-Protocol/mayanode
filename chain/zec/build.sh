@@ -10,6 +10,8 @@ ROOT_LIB="$(cd ../../lib && pwd)"
 DELETE_TARGET="${DELETE_TARGET:-false}"
 SKIP_E2E="${SKIP_E2E:-0}"
 BUILD_TARGET="${BUILD_TARGET:-all}" # Options: all, go, node
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}/scripts/rpc.sh"
 
 # --- Helper Functions ---
 print_usage() {
@@ -279,33 +281,44 @@ build_node() {
     echo "INFO: Running Node.js tests..."
     if echo " ${ZEC_FEATURES} " | grep -qw e2e && [ "$SKIP_E2E" != "1" ]; then
       # Start regtest container if not running
-      echo "INFO: Ensuring zcash regtest node is running for Node.js tests..."
-      if ! docker ps | grep -q "zcash-regtest-e2e"; then
-        echo "INFO: Starting zcash regtest container..."
+      echo "INFO: Ensuring zebra regtest node is running for Node.js tests..."
+      # shellcheck disable=SC2034 # used by rpc_call in scripts/rpc.sh
+      RPC_CONTAINER="zebra-regtest-e2e"
+      if ! docker ps | grep -q "zebra-regtest-e2e"; then
+        echo "INFO: Starting zebra regtest container..."
         (cd ts && docker compose up -d)
         echo "INFO: Waiting for regtest RPC to become ready..."
         # Wait for RPC to be responsive and initial blocks to be generated
         ATTEMPTS=0
-        until docker exec zcash-regtest-e2e zcash-cli -regtest -rpcuser=mayachain -rpcpassword=password getblockcount >/dev/null 2>&1; do
+        until rpc_call "getblockcount" "[]" | grep -Eq '"result"[[:space:]]*:[[:space:]]*[0-9]+'; do
           sleep 3
           ATTEMPTS=$((ATTEMPTS + 1))
           if [ "$ATTEMPTS" -gt 60 ]; then
-            echo "ERROR: zcashd RPC did not become ready in time" >&2
+            echo "ERROR: zebrad RPC did not become ready in time" >&2
             exit 1
           fi
         done
-        echo "INFO: RPC up; waiting for initial funding (blocks >= 160)..."
+        echo "INFO: RPC up; waiting for initial funding (blocks >= 150)..."
         # Wait for regtest-setup.sh to mine and fund addresses
         ATTEMPTS=0
         while true; do
-          COUNT=$(docker exec zcash-regtest-e2e zcash-cli -regtest -rpcuser=mayachain -rpcpassword=password getblockcount)
-          if [ "$COUNT" -ge 160 ]; then
+          RAW=$(rpc_call "getblockcount" "[]")
+          COUNT=$(printf '%s\n' "$RAW" | sed -E -n 's/.*"result"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p')
+          if [[ ! $COUNT =~ ^[0-9]+$ ]]; then
+            COUNT=0
+          fi
+          if [ "$COUNT" -ge 150 ]; then
             break
           fi
           sleep 3
           ATTEMPTS=$((ATTEMPTS + 1))
           if [ "$ATTEMPTS" -gt 120 ]; then
             echo "WARN: Blockcount still $COUNT; proceeding anyway"
+            echo "INFO: Last getblockcount response: $RAW"
+            echo "INFO: zebra-regtest-e2e container status:"
+            docker ps -a | grep zebra-regtest-e2e || true
+            echo "INFO: zebra-regtest-e2e logs (tail 200):"
+            docker logs zebra-regtest-e2e --tail=200 2>/dev/null || true
             break
           fi
         done

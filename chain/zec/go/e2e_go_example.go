@@ -28,7 +28,7 @@ const (
 )
 
 // ---------------------------
-// Minimal zcashd RPC client
+// Minimal zebrad RPC client
 // ---------------------------
 
 type ZcashRPC struct {
@@ -66,7 +66,7 @@ func NewZcashRPC(base, user, pass string) *ZcashRPC {
 }
 
 func (z *ZcashRPC) call(method string, params ...interface{}) (interface{}, error) {
-	reqBody := rpcReq{Jsonrpc: "1.0", ID: "goffi", Method: method, Params: params}
+	reqBody := rpcReq{Jsonrpc: "2.0", ID: "goffi", Method: method, Params: params}
 	raw, _ := json.Marshal(reqBody)
 
 	req, err := http.NewRequest("POST", z.BaseURL, bytes.NewReader(raw))
@@ -128,8 +128,7 @@ func (z *ZcashRPC) SendRawTransaction(txHex string) (string, error) {
 	return s, nil
 }
 
-// Return hex string (verbosity=0 MUST be an integer; bool causes
-// "JSON value is not an integer as expected" on zcashd).
+// Return hex string (verbosity=0 MUST be an integer).
 func (z *ZcashRPC) GetRawTransactionHex(txid string) (string, error) {
 	r, err := z.call("getrawtransaction", txid, 0)
 	if err != nil {
@@ -163,7 +162,7 @@ type ZcashUTXO struct {
 	Height uint32
 }
 
-// zcashd (regtest) utility call (no wallet): getaddressutxos
+// zebrad (regtest) utility call (no wallet): getaddressutxos
 func (z *ZcashRPC) GetAddressUTXOs(address string) ([]ZcashUTXO, error) {
 	r, err := z.call("getaddressutxos", map[string]interface{}{"addresses": []string{address}})
 	if err != nil {
@@ -348,9 +347,9 @@ func main() {
 	// Connectivity check
 	tip, err := rpc.GetBlockCount()
 	if err != nil {
-		log.Fatalf("zcashd connect failed: %v", err)
+		log.Fatalf("zebrad connect failed: %v", err)
 	}
-	fmt.Printf("✅ Connected to zcashd, current height: %d\n", tip)
+	fmt.Printf("✅ Connected to zebrad, current height: %d\n", tip)
 
 	// Derive our account (ZIP32 from test mnemonic)
 	acct, err := zec.DeriveAccountFromMnemonic(testMnemonic, regtestNetwork)

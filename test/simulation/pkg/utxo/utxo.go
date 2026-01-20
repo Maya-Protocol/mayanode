@@ -151,11 +151,13 @@ func NewClient(chain common.Chain, host string, keys *ExKeys) (LiteChainClient, 
 			return nil, fmt.Errorf("fail to create rpc client: %w", err)
 		}
 
-		// Import address to wallet, rescan if master account
-		if keys.GetSignerInfo().GetName() == "master" {
-			err = rpcClient.ImportAddressRescan(address.String(), true)
-		} else {
-			err = rpcClient.ImportAddress(address.String())
+		if !chain.Equals(common.ZECChain) {
+			// Import address to wallet, rescan if master account
+			if keys.GetSignerInfo().GetName() == "master" {
+				err = rpcClient.ImportAddressRescan(address.String(), true)
+			} else {
+				err = rpcClient.ImportAddress(address.String())
+			}
 		}
 	}
 

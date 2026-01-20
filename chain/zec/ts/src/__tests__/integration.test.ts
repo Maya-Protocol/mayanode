@@ -119,7 +119,7 @@ describe("Integration Tests", () => {
       const client = new ZcashRPCClient(testConfig);
 
       expect(client).toBeDefined();
-      // Note: We can't test actual RPC calls without a running zcashd
+      // Note: We can't test actual RPC calls without a running zebrad
       // but we can verify the client is properly constructed
     });
 

@@ -1,48 +1,56 @@
 #!/bin/sh
 set -eu
 
-zcashd \
-  -regtest=1 \
-  -txindex \
-  -nuparams=4dec4df0:1 \
-  -minetolocalwallet=1 \
-  -experimentalfeatures=1 \
-  -lightwalletd=1 \
-  -rpcallowip=0.0.0.0/0 \
-  -rpcbind=0.0.0.0 \
-  -rpcbind="$(hostname)" &
+SIGNER_NAME="${SIGNER_NAME:=mayachain}"
+SIGNER_PASSWD="${SIGNER_PASSWD:=password}"
+ZCASH_MASTER_ADDR="${ZCASH_MASTER_ADDR:=tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU}"
+
+ZEBRA_HOME="${HOME:-/home/zebra}"
+ZEBRA_CACHE_DIR="${ZEBRA_HOME}/.cache/zebra"
+ZEBRA_CONFIG="${ZEBRA_HOME}/zebrad.toml"
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+. "${SCRIPT_DIR}/rpc.sh"
+
+mkdir -p "${ZEBRA_CACHE_DIR}"
+
+cat >"${ZEBRA_CONFIG}" <<EOF
+[network]
+network = "Regtest"
+listen_addr = "0.0.0.0:18233"
+cache_dir = "${ZEBRA_CACHE_DIR}"
+
+[network.testnet_parameters.activation_heights]
+NU5 = 2
+NU6 = 3
+"NU6.1" = 4
+
+[state]
+ephemeral = true
+cache_dir = "${ZEBRA_CACHE_DIR}"
+
+[rpc]
+listen_addr = "0.0.0.0:18232"
+enable_cookie_auth = false
+
+[mining]
+miner_address = "${ZCASH_MASTER_ADDR}"
+EOF
+
+zebrad --config "${ZEBRA_CONFIG}" &
+ZEBRA_PID=$!
 
 echo "Generating initial blocks..."
-# give time to zcashd to start
 INIT_BLOCKS=150
 while true; do
-  zcash-cli -regtest generate "$INIT_BLOCKS" && break
+  if rpc_call "generate" "[${INIT_BLOCKS}]" | grep -q '"result"'; then
+    break
+  fi
   sleep 5
 done
 
-# With -minetolocalwallet=1, the initial generated blocks credit the local wallet.
-# No need for getnewaddress/generatetoaddress; proceed to send funds from the wallet.
-
-# Send funds directly from the mining address to test addresses
-echo "Sending funds to test addresses..."
-
-# Send to first test address (tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6)
-echo "Sending 5.40 ZEC to tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6..."
-zcash-cli -regtest -rpcport=18232 sendtoaddress "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6" 5.40
-
-# Send to second test address (tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU)
-echo "Sending 1.20 ZEC to tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU..."
-zcash-cli -regtest -rpcport=18232 sendtoaddress "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU" 1.20
-
-# Generate final blocks to confirm transactions
-echo "Generating blocks to confirm transactions..."
-zcash-cli -regtest -rpcport=18232 generate 10
-
 echo "Regtest setup complete!"
-echo "Test addresses funded:"
-echo "  tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6: 5.40 ZEC"
-echo "  tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU: 1.20 ZEC"
+echo "Test mineraddress funded:"
+echo "  ${ZCASH_MASTER_ADDR}"
 echo "RPC available at localhost:18232"
 
-# Keep the container running by waiting for the background zcashd process
-wait
+wait "${ZEBRA_PID}"

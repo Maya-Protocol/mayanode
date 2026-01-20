@@ -147,7 +147,7 @@ services:
       BNB_DISABLED: true
       BTC_HOST: ${BTC_HOST:-bitcoin:18443}
       DASH_HOST: ${DASH_HOST:-dash1:19898}
-      ZCASH_HOST: ${ZCASH_HOST:-zcash:18232}
+      ZCASH_HOST: ${ZCASH_HOST:-zebra:18232}
       ETH_HOST: ${ETH_HOST:-http://ethereum:8545}
       ARB_HOST: ${ARB_HOST:-http://arbitrum:8547}
       XRD_HOST: ${XRD_HOST:-http://radix:3333/core}
@@ -490,25 +490,26 @@ services:
       - 18444:18444
     entrypoint: /mocknet/btc/start-btc.sh
 
-  # ------------------------------ zcash ------------------------------
+  # ------------------------------ zebra ------------------------------
 
-  zcash:
-    container_name: zcash
+  zebra:
+    container_name: zebra
     user: root
     profiles:
       - mocknet
       - mocknet-cluster
-    image: electriccoinco/zcashd:v6.11.0
+    # image: zfnd/zebra:3.1.0
+    # Replace with zfnd/zebra:x.y.z once OP_RETURN standardness is upstream.
+    image: registry.gitlab.com/mayachain/devops/node-launcher@sha256:90dfd443b5525510feb756b9240ab9b35bbc768d2694e52e7192b1c2c43f5814 # fork with OP_RETURN standardness changes
     restart: unless-stopped
     environment:
       ZCASH_MASTER_ADDR: ${ZCASH_MASTER_ADDR:-tmGn7qKhnpbnwZPsaPt9XXAQz1Q3HAUCrwh}
       BLOCK_TIME: ${BLOCK_TIME:-1}
     volumes:
-      - "./mocknet/zec/zcash.conf:/srv/zcashd/.zcash/zcash.conf"
-      - "./mocknet/zec/start-zcash.sh:/srv/zcashd/start-zcash.sh"
+      - "./mocknet/zec/start-zebra.sh:/home/zebra/start-zebra.sh"
     ports:
       - 18232:18232
-    entrypoint: /srv/zcashd/start-zcash.sh
+    entrypoint: /home/zebra/start-zebra.sh
 
   # ------------------------------ dash ------------------------------
 

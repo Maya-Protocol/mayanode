@@ -35,10 +35,10 @@ describe("Regtest E2E Tests", () => {
     network: "regtest",
   };
 
-  // Test addresses that should be funded by the regtest setup
+  // Test address funded by the regtest setup (coinbase miner address)
   const testAddresses = {
-    source: "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU", // Should have 1.20 ZEC
-    destination: "tmGys6dBuEGjch5LFnhdo5gpSa7jiNRWse6", // Should have 5.40 ZEC
+    source: "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU",
+    destination: "tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU",
   };
 
   // Test private key for signing (WIF format for regtest)
@@ -96,7 +96,8 @@ describe("Regtest E2E Tests", () => {
       const blockchainInfo = await rpcClient.getBlockchainInfo();
 
       expect(blockchainInfo).toBeDefined();
-      expect(blockchainInfo.chain).toBe("regtest");
+      const expectedChains = ["regtest", "test"]; // Zcashd returns "regtest", Zebra returns "test" on regtest
+      expect(expectedChains).toContain(blockchainInfo.chain);
       expect(blockchainInfo.blocks).toBeGreaterThan(100); // Should have generated blocks
 
       console.log("Blockchain Info:", {
@@ -133,15 +134,13 @@ describe("Regtest E2E Tests", () => {
 
   describe("Address Balances and UTXOs", () => {
     test("should have funded test addresses", async () => {
-      // Check source address balance (should be ~1.20 ZEC)
+      // Check source address balance
       const sourceBalance = await rpcClient.getBalance(testAddresses.source);
-      expect(sourceBalance).toBeGreaterThan(1.0);
-      expect(sourceBalance).toBeLessThan(2.0);
+      expect(sourceBalance).toBeGreaterThan(0.1);
 
-      // Check destination address balance (should be ~5.40 ZEC)
+      // Destination shares the funded address in regtest
       const destBalance = await rpcClient.getBalance(testAddresses.destination);
-      expect(destBalance).toBeGreaterThan(5.0);
-      expect(destBalance).toBeLessThan(6.0);
+      expect(destBalance).toBeGreaterThan(0.1);
 
       console.log("Address balances:", {
         source: `${sourceBalance} ZEC`,

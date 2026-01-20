@@ -183,16 +183,13 @@ Timeout - Async callback was not invoked
 
 ## Manual Testing
 
-You can also interact with the regtest node manually:
+You can also interact with the regtest node manually (from the repo root):
 
 ```bash
-# Connect to container
-docker exec -it zcash-regtest-e2e bash
-
-# Run zcash-cli commands
-zcash-cli -datadir=/opt/zcash/data/regtest -rpcport=18232 getinfo
-zcash-cli -datadir=/opt/zcash/data/regtest -rpcport=18232 getblockchaininfo
-zcash-cli -datadir=/opt/zcash/data/regtest -rpcport=18232 getaddressbalance tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU
+# Run RPC commands from the host (RPC port 18232 is exposed)
+./scripts/zebra-cli getinfo
+./scripts/zebra-cli getblockchaininfo
+./scripts/zebra-cli getaddressbalance '{"addresses":["tmP9jLgTnhDdKdWJCm4BT2t6acGnxqP14yU"]}'
 ```
 
 ## Integration with CI/CD

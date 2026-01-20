@@ -301,16 +301,8 @@ pub fn send_from_sapling_to_transparent(
 
     let fee_rule = zip317::FeeRule::standard();
 
-    // For non-mainnet networks (regtest/testnet), use a high enough block height
-    // to ensure we get modern transaction versions (Overwinter or later)
-    // This prevents "pre-overwinter transactions not supported" errors in test environments
-    // The height is primarily used for consensus rule selection, not chain state validation
-    // The actual anchor and chain state are validated separately
-    let adjusted_height = match network {
-        Network::Main => target_height,
-        _ => std::cmp::max(target_height, 500000), // Force modern tx version for test networks
-    };
-    let height = BlockHeight::from_u32(adjusted_height);
+    // Use the actual anchor height so expiry and consensus rules align with the chain tip.
+    let height = BlockHeight::from_u32(target_height);
 
     // ---------- PASS 1: mirror final structure to compute ZIP-317 fee ----------
     let mut b1 = TxBuilder::new(
@@ -432,11 +424,8 @@ pub fn send_sapling_shielded_memo(
 
     let fee_rule = zip317::FeeRule::standard();
 
-    let adjusted_height = match network {
-        Network::Main => target_height,
-        _ => std::cmp::max(target_height, 500000),
-    };
-    let height = BlockHeight::from_u32(adjusted_height);
+    // Use the actual anchor height so expiry and consensus rules align with the chain tip.
+    let height = BlockHeight::from_u32(target_height);
 
     // ---------- PASS 1 ----------
     let mut b1 = TxBuilder::new(
