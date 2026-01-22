@@ -39,6 +39,7 @@ use zcash_transparent::{
     // Replaces zcash_primitives::transaction::sighash::SIGHASH_ALL
     sighash::SIGHASH_ALL,
 };
+use zcash_script::script::{Code, Evaluable};
 
 use orchard::{
     bundle::Flags, value::NoteValue, keys::OutgoingViewingKey,
@@ -142,9 +143,9 @@ pub fn build_ptx(
         let value = Zatoshis::from_u64(inp.value)
             .map_err(|e| ZecError::InvalidAmount(inp.value, e.into()))?;
 
-        let script = Script(hex::decode(&inp.script).map_err(|e| {
+        let script = Script(Code(hex::decode(&inp.script).map_err(|e| {
             ZecError::GenericError(format!("Invalid script hex for input {index}: {e}"))
-        })?);
+        })?));
 
         // For P2PKH, the script_code is the script without the leading byte (length) and
         // the two trailing bytes (CHECKSIG). This might vary depending on script type.
@@ -188,10 +189,10 @@ pub fn transparent_script(address: String, network: Network) -> Result<String, Z
     let recipient =
         Address::decode(&network, &address).ok_or(ZecError::InvalidAddress(address.clone()))?;
     match recipient {
-        Address::Transparent(t) => Ok(hex::encode(t.script().0)),
+        Address::Transparent(t) => Ok(hex::encode(t.script().to_bytes())),
         Address::Unified(u) => {
             if let Some(&t) = u.transparent() {
-                Ok(hex::encode(t.script().0))
+                Ok(hex::encode(t.script().to_bytes()))
             } else {
                 Err(ZecError::GenericError(
                     "Unified address has no transparent receiver".into(),
@@ -411,14 +412,13 @@ fn build_unauthorized_tx(
     let mut tbuilder = TransparentBuilder::empty();
     for i in &ptx.inputs {
         let op = OutPoint::new(to_hash(&i.txid)?, i.vout);
-        let coin = TxOut {
-            value: Zatoshis::from_u64(i.value)
-                .map_err(|e| ZecError::InvalidAmount(i.value, e.into()))?,
-            script_pubkey: Script(
-                hex::decode(&i.script)
-                    .map_err(|e| ZecError::GenericError(format!("Invalid script hex: {e}")))?,
-            ),
-        };
+        let value = Zatoshis::from_u64(i.value)
+            .map_err(|e| ZecError::InvalidAmount(i.value, e.into()))?;
+        let script_pubkey = Script(Code(
+            hex::decode(&i.script)
+                .map_err(|e| ZecError::GenericError(format!("Invalid script hex: {e}")))?,
+        ));
+        let coin = TxOut::new(value, script_pubkey);
         tbuilder
             .add_input(pk, op, coin)
             .map_err(|e| ZecError::GenericError(format!("Failed to add transparent input: {e}")))?;
