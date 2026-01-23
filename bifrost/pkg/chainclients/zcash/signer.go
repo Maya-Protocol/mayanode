@@ -85,7 +85,7 @@ func (c *Client) logReservationState(context, reservationKey string) {
 		logger.Err(err).Msg("reservation snapshot lookup failed")
 		return
 	}
-	logger.Info().Msg("reservation snapshot")
+	logger.Debug().Msg("reservation snapshot")
 }
 
 func (c *Client) logReservationSnapshot(context string, tx stypes.TxOutItem, txID string) {
@@ -136,7 +136,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 			Msg("fail to add mempool self-change utxos")
 	}
 
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("address", addr.String()).
 		Int("candidate_count", len(utxos)).
@@ -167,7 +167,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	for _, utxo := range utxos {
 		isValidUTXO, _ := c.getValidUTXOAddress(utxo.Script)
 		if !isValidUTXO {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -187,7 +187,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 			continue
 		}
 		if isPending {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -197,7 +197,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 
 		isSelfTx, isSpentUtxo := c.isSelfTransactionAndSpentUtxo(utxo.Txid, utxo.Vout)
 		if isSpentUtxo {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", utxo.Txid).
 				Uint32("vout", utxo.Vout).
@@ -220,7 +220,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		// Add the current UTXO
 		selectedUtxos = append(selectedUtxos, utxo)
 		inputAmount = inputAmount.AddUint64(uint64(utxo.Value))
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", utxo.Txid).
 			Uint32("vout", utxo.Vout).
@@ -232,7 +232,7 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 		// as too much UTXO will cause huge pressure on TSS, also make sure it will spend at least maxUTXOsToSpend
 		// so the UTXOs will be consolidated
 		if int64(len(selectedUtxos)) >= maxUtxosToSpend && inputAmount.GTE(amount) {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Int("selected_count", len(selectedUtxos)).
 				Int64("max_utxos_to_spend", maxUtxosToSpend).
@@ -244,12 +244,12 @@ func (c *Client) getUtxoToSpend(pubKey common.PubKey, amount cosmos.Uint) ([]rpc
 	}
 
 	if len(selectedUtxos) == 0 {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Msg("no spendable UTXOs selected")
 	} else {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("address", addr.String()).
 			Int("selected_count", len(selectedUtxos)).
@@ -309,7 +309,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		// Skip utxos already returned by getaddressutxos – they’re confirmed now
 		key := strings.ToLower(record.UtxoKey)
 		if _, ok := existing[key]; ok {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", record.TxID).
 				Uint32("vout", record.Vout).
@@ -324,7 +324,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 		}
 		// Skip utxos not in mempool
 		if _, ok := mempoolSet[strings.ToLower(record.TxID)]; !ok {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("txid", record.TxID).
 				Uint32("vout", record.Vout).
@@ -352,7 +352,7 @@ func (c *Client) appendSelfChangeUtxos(pubKey common.PubKey, utxos []rpc.Utxo) (
 			Uint32("vout", record.Vout).
 			Msg("added tracked self-change utxo to spend set")
 	}
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Int("tracked_candidates", len(relevant)).
 		Int("merged_utxos", len(utxos)).
@@ -747,7 +747,7 @@ func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error 
 				Int64("reservation_height", reservationHeight).
 				Msg("no pending utxos found for broadcast tx")
 		} else {
-			c.logger.Info().
+			c.logger.Debug().
 				Str("tag", "[ZEC-UTXO]").
 				Str("reservation_key", reservationKey).
 				Int("utxo_count", len(committed)).
@@ -767,7 +767,7 @@ func (c *Client) finalizeReservation(txOut stypes.TxOutItem, txId string) error 
 		// sanity check log
 		{
 			height, keys, err := c.temporalStorage.FindPendingTxHeight(reservationKey)
-			c.logger.Info().
+			c.logger.Debug().
 				Err(err).
 				Str("tag", "[ZEC-UTXO]").
 				Str("reservation_key", reservationKey).
@@ -855,7 +855,7 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 				Str("txid", txID).
 				Msg("fail to delete pending self-change metadata after save")
 		}
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", txID).
 			Int("change_outputs", len(pending)).
@@ -916,7 +916,7 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 		})
 	}
 	if len(outputs) == 0 {
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Str("txid", txID).
 			Msg("no self-change outputs detected to track")
@@ -929,7 +929,7 @@ func (c *Client) trackSelfChangeUtxos(txOut stypes.TxOutItem, txID string, heigh
 			Msg("fail to persist self-change utxos")
 		return
 	}
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("txid", txID).
 		Int("change_outputs", len(outputs)).
@@ -1236,7 +1236,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 
 	// Get UTXOs to spend
 	targetAmount := c.getZECPaymentAmount(tx)
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("vault_pubkey", tx.VaultPubKey.String()).
 		Str("target_amount", targetAmount.String()).
@@ -1317,9 +1317,9 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 		change = totalInputAmount.Sub(amountToCustomer).SubUint64(fee).BigInt().Uint64()
 	}
 
-	c.logger.Info().Str("tag", "[ZEC-UTXO]").Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
+	c.logger.Debug().Str("tag", "[ZEC-UTXO]").Msgf("total inputs: %d, to customer: %d, gas: %d, change: %d",
 		totalInputAmount.Uint64(), amountToCustomer, fee, change)
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Int("input_count", len(utxos)).
 		Str("total_inputs", totalInputAmount.String()).
@@ -1346,7 +1346,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 	// Add change output if needed
 	if change > 0 {
 		c.logger.Info().Msgf("send %d back to self", change)
-		c.logger.Info().
+		c.logger.Debug().
 			Str("tag", "[ZEC-UTXO]").
 			Uint64("change", change).
 			Str("self_address", from.String()).
@@ -1382,7 +1382,7 @@ func (c *Client) buildPtx(tx stypes.TxOutItem) (zec.PartialTx, []byte, error) {
 			Msg("fail to record pending self-change utxos")
 	}
 	c.logger.Info().Str("txid", ptxID).Int("num_sighashes", len(ptx.Sighashes)).Msg("Rust build_ptx successful")
-	c.logger.Info().
+	c.logger.Debug().
 		Str("tag", "[ZEC-UTXO]").
 		Str("txid", ptxID).
 		Int("input_count", len(ptx.Inputs)).
