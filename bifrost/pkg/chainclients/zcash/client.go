@@ -273,7 +273,7 @@ func (c *Client) GetHeight() (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	c.logger.Info().Msgf("height %d", height)
+	c.logger.Debug().Msgf("height %d", height)
 	return height, nil
 }
 
